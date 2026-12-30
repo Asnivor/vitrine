@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 309 systems, 1331 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 310 systems, 1337 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -55,7 +55,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Camputers | Camputers Lynx | 1983 | Lynx 48K, Lynx 96K, Lynx 128K |
 | Canon | Canon X-07 | 1983 | Canon X-07 (1983) |
 | Capcom | CPS Changer | 1994 |  |
-| Casio | FP-1100 | 1982 |  |
+| Casio | FP-1100 | 1982 | FP-1000, FP-1100 |
 | Casio | Casio PV-2000 | 1983 |  |
 | Casio | PV-1000 | 1983 |  |
 | Casio | Loopy | 1995 |  |
@@ -209,6 +209,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Research Machines | 380Z | 1978 | 380Z, COS 3.4 (40 columns), 380Z, COS 4.0 (80 columns) |
 | Research Machines | 480Z | 1981 | LINK 480Z Mk 1, LINK 480Z Mk 2 |
 | Research Machines | RM Nimbus | 1985 | Nimbus PC-186 |
+| RFC2795 | RC2014 | 2014 | RC2014 Classic / Classic II, RC2014 Mini II, RC2014 Pro, RC2014 Zed |
 | Robotron | KC 87 | 1984 | Z 9001 (1984), KC 85/1 (1985), KC 87.11 (1987), KC 87.21 (1988, Plotter-BASIC) |
 | Robotron | Robotron KC 85 | 1984 | KC 85/3, HC 900 / KC 85/2, KC 85/4, KC 85/5 |
 | Robotron | Z 1013 | 1985 | Z1013.01 (1 MHz, 16K), Z1013.12 (1K), Z1013.16 (16K), Z1013.64 (64K) |
@@ -252,7 +253,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Talking Electronics | TEC-1 | 1983 | TEC-1, TEC-1A with JMON |
 | Tandy | TRS-80 | 1977 | Model I (Level I BASIC, 4K), Model I (Level II BASIC, 16K), Model III (48K), Model 4, Model 4P (portable), EACA Video Genie (System 80, PMC-80), EACA Genie I (System 80 blue label), EACA Genie II (System 80 Mark II, PMC-81), EACA Genie III (Germany), HT-1080Z Series I, HT-1080Z Series II, LNW Research LNW80, Aster CT-80, Lobo MAX-80, Prologica CP-500, Mera-Elzab Meritum I, Mera-Elzab Meritum II |
 | Tandy | TRS-80 Model II | 1979 | TRS-80 Model II, TRS-80 Model 12 |
-| Tandy | Model 100 | 1983 | TRS-80 Model 100 (1983), Tandy 102 (1986), Tandy 200 (1984), Olivetti M10 (1983), NEC PC-8201A (1983), NEC PC-8201, Japan (1983) |
+| Tandy | Model 100 | 1983 | TRS-80 Model 100 (1983), Tandy 102 (1986), Tandy 200 (1984), Kyotronic 85 (1983), Olivetti M10 (1983), NEC PC-8201A (1983), NEC PC-8201, Japan (1983) |
 | Tandy | Tandy2000 | 1983 | 2000 |
 | Tandy | TRS-80 MC-10 / Matra Alice | 1983 | TRS-80 MC-10, Matra Alice, Matra Alice 32, Matra Alice 90 |
 | Tandy | VIS | 1992 |  |

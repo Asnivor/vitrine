@@ -975,14 +975,14 @@ file can also be chosen by hand for any id.
 | `nascom.basic` | Nascom 8K BASIC ROM | **required** | no | `Nascom 8K BASIC (Microsoft)`, 8192, `c41669c2b6d6dea808741a2738426d97bccc9b07`, `5cb5197b`, ideal |
 | `nascom.nassys3` | Nascom 2 monitor ROM (Nas-Sys 3) | **required** | no | `Nas-Sys 3`, 2048, `d55dccec2d1da992a39c38b0b6d24e3809073513`, `6804e675`, ideal |
 | `nascom.nasbugt4` | Nascom 1 monitor ROM (NasBug T4) | **required** | no | `NasBug T4`, 2048, `00218652927afc6360c57e77d6a4fd32d4e34566`, `f391df68`, ideal |
-| `nascom.cpm32` | Nascom 2 CP/M boot ROM 3.2 | optional | no | `CP/M 2.2 boot, revision 3.2`, 2048, `d0958c231e5b121b6c4c97d03c76c207acf90f5a`, ideal |
-| `nascom.cpm21` | Nascom 2 CP/M boot ROM 2.1 | optional | no | `CP/M 2.2 boot, revision 2.1`, 2048, `60c8335f24798f8de7ad48a4cd03e56a60d87b63`, ideal |
-| `nascom.nasdos` | NAS-DOS (4K) | optional | no | `NAS-DOS 1.4`, 4096, `1d063d04be5024f128bd589e6edc066e9a63fc1b`, ideal |
-| `nascom.zeap` | ZEAP 2.1 assembler (4K) | optional | no | `ZEAP 2.1`, 4096, `e6dff4c30eecc9a5557395088d1d83776b9b4514`, ideal |
-| `nascom.nasdis` | Debug and Nas-Dis (4K) | optional | no | `Super-Debug 3.1 and Nas-Dis`, 4096, `545466ab12bcf2ab613d6aff90946efa319bd943`, ideal |
-| `nascom.naspen` | Naspen text editor (2K) | optional | no | `Naspen 1.0`, 2048, `6e69b3eb679f1b6c7363aa1b751f3b17aac284b1`, ideal |
-| `nascom.nasprint` | NAS-Print 80 (2K) | optional | no | `NAS-Print 80`, 2048, `9d4a912d7b4fda49690cb44ea317983cf12d6974`, ideal |
-| `nascom.sysex` | Sys-Ex (2K) | optional | no | `Sys-Ex`, 2048, `3e8b9dcd1f42db00a11f68cde2fbc43aa3498646`, ideal |
+| `nascom.cpm32` | Nascom 2 CP/M boot ROM 3.2 | optional | no | `CP/M 2.2 boot, revision 3.2`, 2048, `d0958c231e5b121b6c4c97d03c76c207acf90f5a`, `724f03ba`, ideal |
+| `nascom.cpm21` | Nascom 2 CP/M boot ROM 2.1 | optional | no | `CP/M 2.2 boot, revision 2.1`, 2048, `60c8335f24798f8de7ad48a4cd03e56a60d87b63`, `44b67ffc`, ideal |
+| `nascom.nasdos` | NAS-DOS (4K) | optional | no | `NAS-DOS 1.4`, 4096, `1d063d04be5024f128bd589e6edc066e9a63fc1b`, `54a36f6d`, ideal |
+| `nascom.zeap` | ZEAP 2.1 assembler (4K) | optional | no | `ZEAP 2.1`, 4096, `e6dff4c30eecc9a5557395088d1d83776b9b4514`, `87ce8f68`, ideal |
+| `nascom.nasdis` | Debug and Nas-Dis (4K) | optional | no | `Super-Debug 3.1 and Nas-Dis`, 4096, `545466ab12bcf2ab613d6aff90946efa319bd943`, `b0dce113`, ideal |
+| `nascom.naspen` | Naspen text editor (2K) | optional | no | `Naspen 1.0`, 2048, `6e69b3eb679f1b6c7363aa1b751f3b17aac284b1`, `279a100d`, ideal |
+| `nascom.nasprint` | NAS-Print 80 (2K) | optional | no | `NAS-Print 80`, 2048, `9d4a912d7b4fda49690cb44ea317983cf12d6974`, `086aa1a9`, ideal |
+| `nascom.sysex` | Sys-Ex (2K) | optional | no | `Sys-Ex`, 2048, `3e8b9dcd1f42db00a11f68cde2fbc43aa3498646`, `6c144399`, ideal |
 | `nascom.nassys1` | Nascom 2 monitor ROM (Nas-Sys 1) | optional | no | `Nas-Sys 1`, 2048, `29da7d462ba3f569f70ed3ecd93b981f81c7adfa`, `b6300716`, ideal |
 | `nascom.nassys3a` | Nascom 2 monitor ROM (Nas-Sys 3, AVC) | optional | no | `Nas-Sys 3 (AVC)`, 2048, `7bfb574c1f8ce0f460a53b9a6c11c711aabccbb8`, `39d24a05`, ideal |
 | `nascom.nassys3n` | Nascom 2 monitor ROM (Nas-Sys 3, NET) | optional | no | `Nas-Sys 3 (NET)`, 2048, `dab81511925be36044b3e8b0ba26a0c717fe83ae`, `87ef62bb`, ideal |
@@ -1256,8 +1256,8 @@ file can also be chosen by hand for any id.
 | `amiga.a1000_boot` | Amiga 1000 boot ROM | optional | no | `252179-01, 252180-01`, 65536, `ba93b8b85ca0d83a68225cc33b95050d72d2fdd7`, `0b1ad2d0`, ideal<br>`8 KB dump`, 8192, `c87f9fada4ee4e69f3cca0c36193be822b9f5fe6`, `62f11c04`, ideal |
 | `amiga.a1000_boot_hi` | Amiga 1000 boot ROM, even bytes | optional | no | `252179-01`, 32768, `2155b4887f064c5e01e0a2ebb4a0cc2a3e88d9e8`, `76bd46ec`, ideal |
 | `amiga.a1000_boot_lo` | Amiga 1000 boot ROM, odd bytes | optional | no | `252180-01`, 32768, `2c307d02f10ad332a479b50767fd0463efc2844b`, `dd516b6d`, ideal |
-| `amiga.action_replay3` | Action Replay MK III ROM | optional | no | `3.17`, 262144, `0439d6ccc2a0e5c2e83fcf2389dc4d4a440a4c62`, ideal<br>`3.09`, 262144, `3209f58954b73c1b9ab708fd581573d76027d26a`, ideal |
-| `amiga.action_replay2` | Action Replay MK II ROM | optional | no | `2.14`, 131072, `14b1f5a69efb6f4e2331970e6ca0f33c0f04ac91`, ideal<br>`2.12`, 131072, `76c2900457badf22b742f0af48b78937e8b67694`, ideal<br>`2.05`, 131072, `9df22b1d3285b522c223697c83d144d04e961a4a`, ideal |
+| `amiga.action_replay3` | Action Replay MK III ROM | optional | no | `3.17`, 262144, `0439d6ccc2a0e5c2e83fcf2389dc4d4a440a4c62`, `009f7768`, ideal<br>`3.09`, 262144, `3209f58954b73c1b9ab708fd581573d76027d26a`, `2c76df24`, ideal |
+| `amiga.action_replay2` | Action Replay MK II ROM | optional | no | `2.14`, 131072, `14b1f5a69efb6f4e2331970e6ca0f33c0f04ac91`, `1bb3d0a8`, ideal<br>`2.12`, 131072, `76c2900457badf22b742f0af48b78937e8b67694`, `d29bdd86`, ideal<br>`2.05`, 131072, `9df22b1d3285b522c223697c83d144d04e961a4a`, `4051eef8`, ideal |
 | `amiga.whdload` | WHDLoad (C/WHDLoad), for WHDLoad packs | optional | no | `WHDLoad 20.1`, 162674, `72a7099df38d6decef6d7daab8f06fe8ab438d1f`, `1654051a`, ideal |
 | `amiga.whdload_rtb12` | Kickstart 1.2 relocation table for WHDLoad (skick346) | optional | no | `kick33180.A500.RTB`, 3882, `1d1c557f4a0f5ea88aeb96d68b09f41990340f70`, `c61d5663`, ideal |
 | `amiga.whdload_rtb13` | Kickstart 1.3 relocation table for WHDLoad (skick346) | optional | no | `kick34005.A500.RTB`, 4020, `209c109855f94c935439b60950d049527d2f2484`, `ae7a9ac7`, ideal |
@@ -1871,6 +1871,8 @@ file can also be chosen by hand for any id.
 | `bk.focal` | BK-0010 FOCAL | optional | no | `BK-0010 FOCAL`, 8192, `75df26f81ebd281bcb5c55ba81a7d97f31e388b2`, `717149b7`, ideal |
 | `bk.tests` | BK-0010 tests | optional | no | `BK-0010 tests`, 8064, `6b14d552045194a3004bb6b795a2538110921519`, `91aecb4d`, ideal |
 | `bk.disk327` | BK disk controller, 327 | optional | no | `BK disk controller, 327`, 4096, `28eefbb63047b26e4aec104aeeca74e2f9d0276c`, `ed8a43ae`, ideal |
+| `bk.disk326` | BK disk controller, 326 | optional | no | `BK disk controller, 326`, 4096, `14f29dcb0fa81f7f1a8efade0bda66b042e47aba`, ideal |
+| `bk.smk512` | SMK-512 BIOS 2.05 | optional | no | `SMK-512 BIOS 2.05`, 4096, `4796f373e343460b2c9acf769fd4ddfa46e6e90f`, ideal |
 | `bk.bos` | BK-0011M system ROM | optional | no | `BK-0011M system ROM`, 8192, `7e9a30e38d7b78981999821640a68a201bb6df01`, `8ffd5efa`, ideal |
 | `bk.basic11m0` | BK-0011M BASIC, ROM 1 | optional | no | `BK-0011M BASIC, ROM 1`, 16384, `9d76f3eefd64e032c763fa1ebf9cd3d9bd22317a`, `e71f9339`, ideal |
 | `bk.basic11m1` | BK-0011M BASIC, ROM 2 | optional | no | `BK-0011M BASIC, ROM 2`, 8192, `34fa37599f2f9eb607390ef2458a3c22d87f09a9`, `4c68ff59`, ideal |
@@ -2069,6 +2071,7 @@ file can also be chosen by hand for any id.
 | `m100.rom` | TRS-80 Model 100: the ROM | optional | no | `Model 100 (m100rom.m12)`, 32768, `094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d`, `730a3611`, ideal |
 | `m100.rom102` | Tandy 102: the ROM | optional | no | `Tandy 102 (m102rom.m12)`, 32768, `b6ede7735a361c80419f4c9c0e36e7d480c36d11`, `08e9f89c`, ideal |
 | `m100.rom200` | Tandy 200: the ROM | optional | no | `Tandy 200 (t200rom.bin)`, 73728, `35d4e6a5fb8fc584419f57ec12b423f6021c0991`, `e3358b38`, ideal |
+| `m100.rom_kc85` | Kyotronic 85: the ROM | optional | no | `Kyotronic 85 (kc85rom.bin)`, 32768, `9d18cb525580c9e071e23bc3c472380aa46356c0`, ideal |
 | `m100.rom_m10` | Olivetti M10: the ROM | optional | no | `Olivetti M10 (m10rom.m12)`, 32768, `d58867276213116a79f7074109b7d7ce02e8a3af`, `f0e8447a`, ideal |
 | `m100.rom_pc8201a` | NEC PC-8201A: the ROM | optional | no | `NEC PC-8201A (pc8201rom.rom)`, 32768, `96f33ff235db3028bf5296052acedbc94437c596`, `30555035`, ideal |
 | `m100.rom_pc8201` | NEC PC-8201: the ROM | optional | no | `NEC PC-8201 (3256a41-3b1 n 82 basic.rom0)`, 32768, `9886a973faa639ca9e0ba478790bab20e5163495`, `3dbaa484`, ideal |
@@ -2656,6 +2659,8 @@ file can also be chosen by hand for any id.
 | `fp1100-sub1.rom` | FP-1100 ROM inside the uPD7801G-101 | **required** | no | `uPD7801G-101`, 4096, `917d5b398b9e7b9a6bfa5e2f88c5b99923c3c2a3`, `8feda489`, ideal |
 | `fp1100-sub2.rom` | FP-1100 second processor's ROM | **required** | no | `FP-1100`, 4096, `0188d5a7b859075cb156ee55318611bd004128d7`, `359f007e`, ideal |
 | `fp1100-sub3.rom` | FP-1100 characters | **required** | no | `FP-1100`, 3968, `a9ae6b03e06ea2f5db30dfd51ebf5aede01d9672`, `fb2b577a`, ideal |
+| `fp1000-sub2.rom` | FP-1000 second processor's ROM | optional | no | `FP-1000, chip E21`, 4096, `37fb9308505b47db36f8c341144ca3fe3fec64af`, ideal |
+| `fp1000-sub3.rom` | FP-1000 characters | optional | no | `FP-1000, chip E8`, 4096, `b3cc5484426c19a7266d17ea5c4d55441b4e3be8`, ideal |
 
 ## Mitsubishi MULTI 8 (`multi8`)
 
@@ -4109,8 +4114,8 @@ file can also be chosen by hand for any id.
 | `poly88.monitor` | Monitor | **required** | no | `Poly-88 monitor 4.0`, 1024, `c6cf4b89bdde200813d34aab08150d5f3025ce33`, `0baa1a4c`, ideal |
 | `poly88.rom2` | Tiny BASIC, first ROM | optional | no | `Tiny BASIC 1`, 1024, `bc606c58ef5f046200bdf402eda66ec070464306`, `ec22740e`, ideal |
 | `poly88.rom3` | Tiny BASIC, second ROM | optional | no | `Tiny BASIC 2`, 1024, `eb6fb0356d2fb153111cfddf39eab10253cb4c53`, `f2619232`, ideal |
-| `poly88.disk1` | Poly-8813 disk system, first ROM | optional | no | `Poly-8813 disk system, 0400`, 1024, `228eb54b9f62649b3b674e9f1bf21f2981e12c03`, ideal |
-| `poly88.disk2` | Poly-8813 disk system, second ROM | optional | no | `Poly-8813 disk system, 0800`, 1024, `767f2111b4eb856a077b1b4afe9209aca3866e52`, ideal |
+| `poly88.disk1` | Poly-8813 disk system, first ROM | optional | no | `Poly-8813 disk system, 0400`, 1024, `228eb54b9f62649b3b674e9f1bf21f2981e12c03`, `7011f3a3`, ideal |
+| `poly88.disk2` | Poly-8813 disk system, second ROM | optional | no | `Poly-8813 disk system, 0800`, 1024, `767f2111b4eb856a077b1b4afe9209aca3866e52`, `9f7570e2`, ideal |
 | `poly88.characters` | Characters (MCM6571) | **required** | no | `MCM6571`, 2048, `7b9fee0c8ef2605b85d12b6d9fe8feb82418c63a`, `5a25144b`, ideal |
 
 ## Cromemco SCC (`cromemco`)
@@ -4513,6 +4518,7 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `videobrain.resident1` | VideoBrain resident ROM 1 | **required** | no | `UVRES 1N`, 2048, `9776f9b18cd4d7142e58eff45ac5ee4bc1fa5a2a`, `065fe7c2`, ideal |
 | `videobrain.resident2` | VideoBrain resident ROM 2 | **required** | no | `RESN2`, 2048, `26c5a25d1289dedf107fa43aa8dfc14692fd9ee6`, `1d85d7be`, ideal |
+| `videobrain.expander1` | VideoBrain Expander 1 ROM | optional | no | `Expander 1`, 2048, `e1ac7a9d654c2a70979effc744d98f21d13b4e05`, ideal |
 
 ## Sage II (`sage2`)
 
@@ -4665,6 +4671,14 @@ This core uses no firmware.
 | `socrates.rom` | Socrates (America) | **required** | no | `27-00817-000-000.u1`, 262144, `4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f`, `80f5aa20`, ideal |
 | `socrates.rom_saitout` | Socrates Saitout (Canada) | optional | no | `27-00884-001-000.u1`, 262144, `9ffc67b2721683b2536727d0592798fbc4d061cb`, `042d9d21`, ideal |
 | `socrates.rom_weiss` | Yeno Professor Weiss-Alles (Germany) | optional | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, `fcaf8850`, ideal<br>`lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, acceptable |
+| `socrates.speech_english_internal` | Speech module, English: in the chip | optional | no | `speech_eng_internal.bin`, 8192, `78b4631fc3b1c038e14911047f9edd6c4e8bae58`, ideal |
+| `socrates.speech_english_1` | Speech module, English: serial ROM 1 | optional | no | `speech_eng_vsm1.bin`, 16384, `33af6a21ba6d826071c9d48557b1c9012752570b`, ideal |
+| `socrates.speech_english_2` | Speech module, English: serial ROM 2 | optional | no | `speech_eng_vsm2.bin`, 16384, `3dfa853b02df756a9b72def94a39310992ee11c7`, ideal |
+| `socrates.speech_english_3` | Speech module, English: serial ROM 3 | optional | no | `speech_eng_vsm3.bin`, 16384, `ffcb1d633ca6bffc7f481ec505da447e5b847f16`, ideal |
+| `socrates.speech_french_internal` | Speech module, French: in the chip | optional | no | `speech_fra_internal.bin`, 8192, `43a3ac3f8206a3bd11d9ac8bac1e93031f935523`, ideal |
+| `socrates.speech_french_1` | Speech module, French: serial ROM 1 | optional | no | `speech_fra_vsm1.bin`, 16384, `a2738a017b8257fe0f82731883e90d87a7232560`, ideal |
+| `socrates.speech_german_internal` | Speech module, German: in the chip | optional | no | `speech_ger_internal.bin`, 8192, `8ef128561a846762a20e3fe9513a4a22aaadc7f6`, ideal |
+| `socrates.speech_german_1` | Speech module, German: serial ROM 1 | optional | no | `speech_ger_vsm1.bin`, 16384, `0290844619dbdf336757003aaab3ffd0a75b7ee9`, ideal |
 
 ## Famicom / NES (`nes`)
 
@@ -5003,28 +5017,28 @@ The Pro, the default model, needs `24886009.bin`. The others belong to the other
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `rc2014.r0000009` | RC2014 switchable ROM r0000009 (BASIC 32K ACIA + SCM 9), 64K | optional | no | `r0000009.bin`, 65536, `40a030b931ebe6cca654ce056c228297f245b057`, `3fb1ced7`, ideal |
-| `rc2014.r0000009plus` | RC2014 Plus ROM r0000009plus (128K) | optional | no | `r0000009plus.bin`, 131072, `3c4f9f984475095115e403f6431891ffd1d02ed1`, `88be9571`, ideal |
-| `rc2014.00001000` | RC2014 pageable ROM 00001000 (CP/M Monitor ACIA) | optional | no | `00001000.bin`, 65536, `e5f3b528e972f63cd243bd5057e7e7850436b671`, `e6509de9`, ideal |
-| `rc2014.r0001000` | RC2014 switchable ROM r0001000 (BASIC 32K + CP/M Monitor ACIA) | optional | no | `r0001000.bin`, 65536, `97c204ada65129ef61507faf74e29c8ec7a05064`, `5b174833`, ideal |
-| `rc2014.r0001009` | RC2014 switchable ROM r0001009 (BASIC 32K + CP/M Monitor + SCM ACIA) | optional | no | `r0001009.bin`, 65536, `0077ab5e669da6e95ed2f66c9e759067c4236e36`, `074a2d70`, ideal |
-| `rc2014.k0001000` | RC2014 switchable ROM k0001000 (BASIC 56K + CP/M Monitor ACIA) | optional | no | `k0001000.bin`, 65536, `c1213316746a6e2a7d2030b283f75c4f3a9c177a`, `619a9c3e`, ideal |
-| `rc2014.k0000000` | RC2014 BASIC 56K ACIA (8K Intel HEX) | optional | no | `k0000000.hex`, 19725, `471ca07e1aea7bfc871ddbdf478a46f1dc779447`, `8b12dce2`, ideal |
-| `rc2014.r0000000` | RC2014 BASIC 32K ACIA (8K Intel HEX) | optional | no | `r0000000.hex`, 19725, `cb148755ed8de1cd96ed3242ceed4ed957264cec`, `5108395e`, ideal |
-| `rc2014.24006000` | RC2014 pageable ROM 24006000 (BASIC + CP/M Monitor SIO/2) | optional | no | `24006000.bin`, 65536, `ff5b3873abdcbe8ab48f62a9dbdf39314b938e89`, `3532872b`, ideal |
-| `rc2014.24886009` | RC2014 pageable ROM 24886009 (BASIC + CP/M + SCM88 + SCM9, SIO/2) | **required** | no | `24886009.bin`, 65536, `e9ac663cb85de4e3e041bce444712c00f46b6eb2`, `2731ca52`, ideal |
-| `rc2014.r9.r90r9plus` | RC2014 Plus ROM r9.r90r9plus (128K) | optional | no | `r9.r90r9plus.bin`, 131072, `4a620f759a5b03b4cbc2c2599a204535ef5f260e`, `f19878e1`, ideal |
-| `rc2014.r0881099` | RC2014 Mini II CP/M upgrade ROM r0881099 (SCM 88), 64K | optional | no | `r0881099.bin`, 65536, `c96e9ebd6ce019c264aaea156532fcf807d4c74c`, `5619f399`, ideal |
-| `rc2014.mini_ii_v1.2` | RC2014 Mini II ROM v1.2, 128K Intel HEX | optional | no | `mini_ii_v1.2.hex`, 368687, `979352115a7a5e9b7465f8fca138cf378ebcce08`, `baf93487`, ideal |
-| `rc2014.rc_1.512k` | RomWBW RC_Std 2.9.1-pre5 RC2014 kit ROM (Zed), 512K | optional | no | `rc_1.512k.rom`, 524288, `e9c0c79f873eecff9184836025c13915630274c5`, `f360d908`, ideal |
-| `rc2014.rc_2.512k` | RomWBW RC_Std 2.9.1-pre5 with PPIDE, 512K | optional | no | `rc_2.512k.rom`, 524288, `34541851dc781033b00cdfbe445e1d91811da5c2`, `c3aefb4e`, ideal |
-| `rc2014.rc_3.512k` | RomWBW RC_Std 2.9.1-pre5 with RTC, 512K | optional | no | `rc_3.512k.rom`, 524288, `2b78bb5ad0595b63c95dc58d48c5144320237362`, `749f7973`, ideal |
-| `rc2014.rc_4.512k` | RomWBW RC_Std 2.9.1-pre5 with PPIDE and RTC, 512K | optional | no | `rc_4.512k.rom`, 524288, `ae0407f0a605e9b1262ce00acf393c30fd87d1e4`, `fbe44292`, ideal |
-| `rc2014.rc_5.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, 512K | optional | no | `rc_5.512k.rom`, 524288, `57b21ce416a0a23e034c2efdb54f669f4b110878`, `4e1d00dd`, ideal |
-| `rc2014.rc_6.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and PPIDE, 512K | optional | no | `rc_6.512k.rom`, 524288, `9121ca4246c520169cca47fda07143de8e903b3e`, `f2f1535e`, ideal |
-| `rc2014.rc_7.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and RTC, 512K | optional | no | `rc_7.512k.rom`, 524288, `b9ee93215d69c185d5af511a1105ee06e6474ff2`, `57efe210`, ideal |
-| `rc2014.rc_8.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, PPIDE and RTC, 512K | optional | no | `rc_8.512k.rom`, 524288, `6e740224276b9d0ae32bb28095c8a8ccb47c38b5`, `38cc2dfc`, ideal |
-| `rc2014.rcz80_std_3_6_0` | RomWBW 3.6.0 RCZ80 standard, 512K | optional | no | `rcz80_std_3_6_0.rom`, 524288, `087b3094ab250946cacfb2af8ea146b670da39bd`, `87f2775f`, ideal |
+| `rc2014.r0000009` | RC2014 switchable ROM r0000009 (BASIC 32K ACIA + SCM 9), 64K | optional | no | `R0000009.BIN`, 65536, `40a030b931ebe6cca654ce056c228297f245b057`, ideal |
+| `rc2014.r0000009plus` | RC2014 Plus ROM r0000009plus (128K) | optional | no | `R0000009Plus.BIN`, 131072, `3c4f9f984475095115e403f6431891ffd1d02ed1`, ideal |
+| `rc2014.00001000` | RC2014 pageable ROM 00001000 (CP/M Monitor ACIA) | optional | no | `00001000.BIN`, 65536, `e5f3b528e972f63cd243bd5057e7e7850436b671`, ideal |
+| `rc2014.r0001000` | RC2014 switchable ROM r0001000 (BASIC 32K + CP/M Monitor ACIA) | optional | no | `R0001000.BIN`, 65536, `97c204ada65129ef61507faf74e29c8ec7a05064`, ideal |
+| `rc2014.r0001009` | RC2014 switchable ROM r0001009 (BASIC 32K + CP/M Monitor + SCM ACIA) | optional | no | `R0001009.BIN`, 65536, `0077ab5e669da6e95ed2f66c9e759067c4236e36`, ideal |
+| `rc2014.k0001000` | RC2014 switchable ROM k0001000 (BASIC 56K + CP/M Monitor ACIA) | optional | no | `K0001000.BIN`, 65536, `c1213316746a6e2a7d2030b283f75c4f3a9c177a`, ideal |
+| `rc2014.k0000000` | RC2014 BASIC 56K ACIA (8K Intel HEX) | optional | no | `K0000000.hex`, 19725, `471ca07e1aea7bfc871ddbdf478a46f1dc779447`, ideal |
+| `rc2014.r0000000` | RC2014 BASIC 32K ACIA (8K Intel HEX) | optional | no | `R0000000.HEX`, 19725, `cb148755ed8de1cd96ed3242ceed4ed957264cec`, ideal |
+| `rc2014.24006000` | RC2014 pageable ROM 24006000 (BASIC + CP/M Monitor SIO/2) | optional | no | `24006000.BIN`, 65536, `ff5b3873abdcbe8ab48f62a9dbdf39314b938e89`, ideal |
+| `rc2014.24886009` | RC2014 pageable ROM 24886009 (BASIC + CP/M + SCM88 + SCM9, SIO/2) | **required** | no | `24886009.BIN`, 65536, `e9ac663cb85de4e3e041bce444712c00f46b6eb2`, ideal |
+| `rc2014.r9.r90r9plus` | RC2014 Plus ROM r9.r90r9plus (128K) | optional | no | `R9.R90R9plus.bin`, 131072, `4a620f759a5b03b4cbc2c2599a204535ef5f260e`, ideal |
+| `rc2014.r0881099` | RC2014 Mini II CP/M upgrade ROM r0881099 (SCM 88), 64K | optional | no | `R0881099.BIN`, 65536, `c96e9ebd6ce019c264aaea156532fcf807d4c74c`, ideal |
+| `rc2014.mini_ii_v1.2` | RC2014 Mini II ROM v1.2, 128K Intel HEX | optional | no | `Mini II v1.2.HEX`, 368687, `979352115a7a5e9b7465f8fca138cf378ebcce08`, ideal |
+| `rc2014.rc_1.512k` | RomWBW RC_Std 2.9.1-pre5 RC2014 kit ROM (Zed), 512K | optional | no | `RC_1.512k.rom`, 524288, `e9c0c79f873eecff9184836025c13915630274c5`, ideal |
+| `rc2014.rc_2.512k` | RomWBW RC_Std 2.9.1-pre5 with PPIDE, 512K | optional | no | `RC_2.512k.rom`, 524288, `34541851dc781033b00cdfbe445e1d91811da5c2`, ideal |
+| `rc2014.rc_3.512k` | RomWBW RC_Std 2.9.1-pre5 with RTC, 512K | optional | no | `RC_3.512k.rom`, 524288, `2b78bb5ad0595b63c95dc58d48c5144320237362`, ideal |
+| `rc2014.rc_4.512k` | RomWBW RC_Std 2.9.1-pre5 with PPIDE and RTC, 512K | optional | no | `RC_4.512k.rom`, 524288, `ae0407f0a605e9b1262ce00acf393c30fd87d1e4`, ideal |
+| `rc2014.rc_5.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, 512K | optional | no | `RC_5.512k.rom`, 524288, `57b21ce416a0a23e034c2efdb54f669f4b110878`, ideal |
+| `rc2014.rc_6.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and PPIDE, 512K | optional | no | `RC_6.512k.rom`, 524288, `9121ca4246c520169cca47fda07143de8e903b3e`, ideal |
+| `rc2014.rc_7.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and RTC, 512K | optional | no | `RC_7.512k.rom`, 524288, `b9ee93215d69c185d5af511a1105ee06e6474ff2`, ideal |
+| `rc2014.rc_8.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, PPIDE and RTC, 512K | optional | no | `RC_8.512k.rom`, 524288, `6e740224276b9d0ae32bb28095c8a8ccb47c38b5`, ideal |
+| `rc2014.rcz80_std_3_6_0` | RomWBW 3.6.0 RCZ80 standard, 512K | optional | no | `rcz80_std_3_6_0.rom`, 524288, `087b3094ab250946cacfb2af8ea146b670da39bd`, ideal |
 
 ## CERBERUS (`cerberus`)
 
@@ -5058,5 +5072,11 @@ Boot EPROM setting.
 | `z80ne.ep548_6` | EP548 16K BASIC, chip 6 (548-6.ic6, 2K) | optional | no | `EP548 16K BASIC, chip 6 (548-6.ic6, 2K)`, 2048, `57588be4e360658dbb313946d7a608e36c1fdd68`, `6d663034`, ideal |
 | `z80ne.ep548_7` | EP548 16K BASIC, chip 7 (548-7.ic7, 2K) | optional | no | `EP548 16K BASIC, chip 7 (548-7.ic7, 2K)`, 2048, `d52f1519c798e91f25648e996b1db174d90ce0f5`, `0bab06c0`, ideal |
 | `z80ne.ep548_8` | EP548 16K BASIC, chip 8 (548-8.ic8, 2K) | optional | no | `EP548 16K BASIC, chip 8 (548-8.ic8, 2K)`, 2048, `2de7a8941ba48d463974c73d62e994d3cbe2868d`, `f381b594`, ideal |
-| `z80ne.ep529` | EP529 character generator, characters 00-7F (LX529, 2K) | optional | no | `EP529 character generator, characters 00-7F (LX529, 2K)`, 2048, `06412336458fd5687675a2d5a470ce4b14acbf0c`, `85a63f89`, ideal; `EP529 version 2 (patched, LX529, 2K)`, 2048, `3ab3b899b4d434db3afff851da1da91d5b7f724b`, `5cf894b4`, acceptable |
-| `z80ne.ep530` | EP530 character generator, characters 80-FF (LX529, 2K) | optional | no | `EP530 character generator, characters 80-FF (LX529, 2K)`, 2048, `b52d5574852042b88af775fddc070977ec6fb6e2`, `2de246c5`, ideal; `EP530 version 2 (patched, LX529, 2K)`, 2048, `88ea422c356964c315d429e3901df813c1593d2a`, `5ecdb818`, acceptable |
+| `z80ne.ep529` | EP529 character generator, characters 00-7F (LX529, 2K) | optional | no | `EP529 character generator, characters 00-7F (LX529, 2K)`, 2048, `06412336458fd5687675a2d5a470ce4b14acbf0c`, `85a63f89`, ideal<br>`EP529 version 2 (patched, LX529, 2K)`, 2048, `3ab3b899b4d434db3afff851da1da91d5b7f724b`, `5cf894b4`, acceptable |
+| `z80ne.ep530` | EP530 character generator, characters 80-FF (LX529, 2K) | optional | no | `EP530 character generator, characters 80-FF (LX529, 2K)`, 2048, `b52d5574852042b88af775fddc070977ec6fb6e2`, `2de246c5`, ideal<br>`EP530 version 2 (patched, LX529, 2K)`, 2048, `88ea422c356964c315d429e3901df813c1593d2a`, `5ecdb818`, acceptable |
+
+## Interton VC 4000 and its relatives (`vc4000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `vc4000.hobby` | Hobby Module's monitor | optional | no | `HobbyModule.bin`, 2048, `43956f8e2a8e59238ed7a50e98aef0c7646730d9`, ideal |

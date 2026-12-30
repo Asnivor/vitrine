@@ -25511,11 +25511,31 @@
      "processor": "Zilog Z80A, 3.58 MHz",
      "video": "Texas Instruments TMS9918A",
      "sound": "Texas Instruments SN76489A",
-     "memory": "4K",
+     "memory": "4K, 8K or 20K",
      "media": "cartridge, cassette"
     }
    ],
    "machine_settings": [
+    {
+     "key": "memory_cartridge",
+     "name": "Memory cartridge",
+     "about": "Casio's extra memory for BASIC, in the slot beside the game cartridge's.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None (4K)"
+      },
+      {
+       "id": "or104",
+       "name": "OR-104 (4K more)"
+      },
+      {
+       "id": "or116",
+       "name": "OR-116 (16K more)"
+      }
+     ]
+    },
     {
      "key": "auto_tape",
      "name": "Auto-load/stop tape",
@@ -47990,9 +48010,29 @@
      "default": false
     },
     {
+     "key": "controller",
+     "name": "Disk controller's type",
+     "about": "The usual one with one of its two ROMs, or AltPro's SMK-512, which has 512K of memory for the programs that ask for it.",
+     "default": "327",
+     "options": [
+      {
+       "id": "327",
+       "name": "ROM 327"
+      },
+      {
+       "id": "326",
+       "name": "ROM 326"
+      },
+      {
+       "id": "smk512",
+       "name": "SMK-512"
+      }
+     ]
+    },
+    {
      "key": "sound",
      "name": "Sound board",
-     "about": "What is plugged into the user's port beside the joystick: an AY sound chip or a Covox.",
+     "about": "What is plugged into the user's port beside the joysticks: an AY sound chip or a Covox.",
      "default": "none",
      "options": [
       {
@@ -48006,6 +48046,10 @@
       {
        "id": "covox",
        "name": "Covox"
+      },
+      {
+       "id": "covox-stereo",
+       "name": "Stereo Covox"
       }
      ]
     },
@@ -48141,6 +48185,30 @@
        "size": 4096,
        "sha1": "28eefbb63047b26e4aec104aeeca74e2f9d0276c",
        "crc32": "ed8a43ae"
+      }
+     ]
+    },
+    {
+     "id": "bk.disk326",
+     "about": "BK disk controller, 326",
+     "required": false,
+     "files": [
+      {
+       "name": "BK disk controller, 326",
+       "size": 4096,
+       "sha1": "14f29dcb0fa81f7f1a8efade0bda66b042e47aba"
+      }
+     ]
+    },
+    {
+     "id": "bk.smk512",
+     "about": "SMK-512 BIOS 2.05",
+     "required": false,
+     "files": [
+      {
+       "name": "SMK-512 BIOS 2.05",
+       "size": 4096,
+       "sha1": "4796f373e343460b2c9acf769fd4ddfa46e6e90f"
       }
      ]
     },
@@ -48287,7 +48355,15 @@
     "P1 Fire 4": "Pad1 Y",
     "P1 Left": "Pad1 Left, Pad1 LStickLeft",
     "P1 Right": "Pad1 Right, Pad1 LStickRight",
-    "P1 Up": "Pad1 Up, Pad1 LStickUp"
+    "P1 Up": "Pad1 Up, Pad1 LStickUp",
+    "P2 Down": "Pad2 Down, Pad2 LStickDown",
+    "P2 Fire": "Pad2 A",
+    "P2 Fire 2": "Pad2 B",
+    "P2 Fire 3": "Pad2 X",
+    "P2 Fire 4": "Pad2 Y",
+    "P2 Left": "Pad2 Left, Pad2 LStickLeft",
+    "P2 Right": "Pad2 Right, Pad2 LStickRight",
+    "P2 Up": "Pad2 Up, Pad2 LStickUp"
    },
    "slots": [
     {
@@ -53526,7 +53602,7 @@
    "system": "Model 100",
    "maker": "Tandy",
    "year": 1983,
-   "about": "A portable computer that was popular with journalists. It has Microsoft BASIC, a text editor and a terminal program in ROM, an eight-line display, and memory that keeps its files when switched off. Also the later Tandy 102 and 200, and the Olivetti M10 and NEC PC-8201 made by the same factory.",
+   "about": "A portable computer that was popular with journalists. It has Microsoft BASIC, a text editor and a terminal program in ROM, an eight-line display, and memory that keeps its files when switched off. Also the later Tandy 102 and 200, and the Kyotronic 85, Olivetti M10 and NEC PC-8201 made by the same factory.",
    "models": [
     {
      "id": "M100",
@@ -53553,6 +53629,15 @@
      "video": "Hitachi HD61830, 240x128 LCD",
      "sound": "beeper",
      "memory": "24K to 72K",
+     "media": "Cassettes, option ROM, serial port"
+    },
+    {
+     "id": "KC85",
+     "name": "Kyotronic 85 (1983)",
+     "processor": "80C85, 2.46 MHz",
+     "video": "Hitachi HD44102, 240x64 LCD",
+     "sound": "beeper",
+     "memory": "8K to 32K",
      "media": "Cassettes, option ROM, serial port"
     },
     {
@@ -53587,7 +53672,7 @@
     {
      "key": "ram",
      "name": "RAM",
-     "about": "Kept by the battery. The Model 100, 102 and M10 take up to 32K; the 200 has banks of 24K, and the PC-8201 16K or banks of 32K.",
+     "about": "Kept by the battery. The Model 100, 102, Kyotronic 85 and M10 take up to 32K; the 200 has banks of 24K, and the PC-8201 16K or banks of 32K.",
      "default": "32",
      "options": [
       {
@@ -53697,6 +53782,18 @@
        "size": 73728,
        "sha1": "35d4e6a5fb8fc584419f57ec12b423f6021c0991",
        "crc32": "e3358b38"
+      }
+     ]
+    },
+    {
+     "id": "m100.rom_kc85",
+     "about": "Kyotronic 85: the ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "Kyotronic 85 (kc85rom.bin)",
+       "size": 32768,
+       "sha1": "9d18cb525580c9e071e23bc3c472380aa46356c0"
       }
      ]
     },
@@ -68237,6 +68334,15 @@
    "about": "Casio's home computer of 1982: a Z80, and a second processor with 48K of its own for 640x200 dots in 8 colours, the keyboard and the cassette.",
    "models": [
     {
+     "id": "fp1000",
+     "name": "FP-1000",
+     "processor": "Zilog Z80A, 3.99 MHz; NEC uPD7801G, 2.00 MHz",
+     "video": "Hitachi HD46505S, 640x200 without colours, 16K",
+     "sound": "Bell of 2400 Hz",
+     "memory": "64K",
+     "media": "Cassette, 5.25-inch disk"
+    },
+    {
      "id": "fp1100",
      "name": "FP-1100",
      "processor": "Zilog Z80A, 3.99 MHz; NEC uPD7801G, 2.00 MHz",
@@ -68277,6 +68383,9 @@
        "id": "400",
        "name": "400"
       }
+     ],
+     "models": [
+      "fp1100"
      ]
     },
     {
@@ -68360,6 +68469,30 @@
        "size": 3968,
        "sha1": "a9ae6b03e06ea2f5db30dfd51ebf5aede01d9672",
        "crc32": "fb2b577a"
+      }
+     ]
+    },
+    {
+     "id": "fp1000-sub2.rom",
+     "about": "FP-1000 second processor's ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "FP-1000, chip E21",
+       "size": 4096,
+       "sha1": "37fb9308505b47db36f8c341144ca3fe3fec64af"
+      }
+     ]
+    },
+    {
+     "id": "fp1000-sub3.rom",
+     "about": "FP-1000 characters",
+     "required": false,
+     "files": [
+      {
+       "name": "FP-1000, chip E8",
+       "size": 4096,
+       "sha1": "b3cc5484426c19a7266d17ea5c4d55441b4e3be8"
       }
      ]
     }
@@ -82583,9 +82716,9 @@
       "bin"
      ],
      "typed": {
-      "bin": "~60{EX}{=}",
-      "hex": "~60{EX}{=}",
-      "txt": "~60{EX}{=}"
+      "bin": "~60{EX}{EX}{=}",
+      "hex": "~60{EX}{EX}{=}",
+      "txt": "~60{EX}{EX}{=}"
      }
     }
    ]
@@ -85647,9 +85780,9 @@
       "bin"
      ],
      "typed": {
-      "bin": "~200{EX}",
-      "hex": "~200{EX}",
-      "txt": "~200{EX}"
+      "bin": "~800{ADR}{EX}",
+      "hex": "~800{ADR}{EX}",
+      "txt": "~800{ADR}{EX}"
      }
     }
    ]
@@ -92733,10 +92866,17 @@
      "video": "VideoBrain UV201 and UV202, 16 objects in 16 colours",
      "sound": "two bits, by the processor",
      "memory": "1K",
-     "media": "cartridge"
+     "media": "cartridge, cassettes with the Expander 1"
     }
    ],
-   "machine_settings": [],
+   "machine_settings": [
+    {
+     "key": "expander1",
+     "name": "Expander 1",
+     "about": "The box with two cassette recorders, which Money Minder, Information Manager and Computational Language save on. It needs its ROM.",
+     "default": true
+    }
+   ],
    "settings": [
     {
      "key": "volume",
@@ -92769,6 +92909,18 @@
        "size": 2048,
        "sha1": "26c5a25d1289dedf107fa43aa8dfc14692fd9ee6",
        "crc32": "1d85d7be"
+      }
+     ]
+    },
+    {
+     "id": "videobrain.expander1",
+     "about": "VideoBrain Expander 1 ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "Expander 1",
+       "size": 2048,
+       "sha1": "e1ac7a9d654c2a70979effc744d98f21d13b4e05"
       }
      ]
     }
@@ -92829,6 +92981,22 @@
      "extensions": [
       "bin",
       "rom"
+     ]
+    },
+    {
+     "id": "tape",
+     "name": "Cassette",
+     "extensions": [
+      "wav",
+      "csw"
+     ]
+    },
+    {
+     "id": "tape2",
+     "name": "Cassette 2",
+     "extensions": [
+      "wav",
+      "csw"
      ]
     }
    ]
@@ -99700,7 +99868,7 @@
      "video": "Signetics 2636 PVI",
      "sound": "2636's tone, noise and explosions",
      "memory": "37 bytes in the 2636",
-     "media": "cartridge"
+     "media": "cartridge; cassette with the Hobby Module"
     },
     {
      "id": "apvs",
@@ -99709,7 +99877,7 @@
      "video": "Signetics 2636 PVI",
      "sound": "2636's tone, noise and explosions",
      "memory": "37 bytes in the 2636",
-     "media": "cartridge"
+     "media": "cartridge; cassette with the Hobby Module"
     },
     {
      "id": "mpu1000",
@@ -99718,7 +99886,7 @@
      "video": "Signetics 2636 PVI",
      "sound": "2636's tone, noise and explosions",
      "memory": "37 bytes in the 2636",
-     "media": "cartridge"
+     "media": "cartridge; cassette with the Hobby Module"
     },
     {
      "id": "database",
@@ -99727,7 +99895,7 @@
      "video": "Signetics 2636 PVI",
      "sound": "2636's tone, noise and explosions",
      "memory": "37 bytes in the 2636",
-     "media": "cartridge"
+     "media": "cartridge; cassette with the Hobby Module"
     },
     {
      "id": "rowtron",
@@ -99736,7 +99904,7 @@
      "video": "Signetics 2636 PVI",
      "sound": "2636's tone, noise and explosions",
      "memory": "37 bytes in the 2636",
-     "media": "cartridge"
+     "media": "cartridge; cassette with the Hobby Module"
     }
    ],
    "machine_settings": [
@@ -99755,6 +99923,15 @@
        "name": "Stay"
       }
      ]
+    },
+    {
+     "key": "hobby",
+     "name": "Hobby Module",
+     "about": "Radofin's module to write programs with, in the cartridge's place: a monitor, 2K of memory and a cassette recorder. It needs its ROM.",
+     "default": false,
+     "models": [
+      "apvs"
+     ]
     }
    ],
    "settings": [
@@ -99765,7 +99942,20 @@
      "default": 75
     }
    ],
-   "firmware": [],
+   "firmware": [
+    {
+     "id": "vc4000.hobby",
+     "about": "Hobby Module's monitor",
+     "required": false,
+     "files": [
+      {
+       "name": "HobbyModule.bin",
+       "size": 2048,
+       "sha1": "43956f8e2a8e59238ed7a50e98aef0c7646730d9"
+      }
+     ]
+    }
+   ],
    "keys": {
     "P1 0": "Keypad 0, 0",
     "P1 1": "Keypad 1, 1, Pad1 X",
@@ -112186,7 +112376,7 @@
      "name": "Socrates (America)",
      "processor": "Toshiba TMPZ84C00 (Z80), 3.58 MHz",
      "video": "Toshiba gate array, 256 by 228 dots in 16 colours a line",
-     "sound": "gate array, 2 voices",
+     "sound": "gate array, 2 voices; Toshiba TC8802 speech",
      "memory": "64K",
      "media": "cartridge"
     },
@@ -112195,7 +112385,7 @@
      "name": "Socrates (Europe)",
      "processor": "Toshiba TMPZ84C00 (Z80), 3.33 MHz",
      "video": "Toshiba gate array, 256 by 228 dots in 16 colours a line",
-     "sound": "gate array, 2 voices",
+     "sound": "gate array, 2 voices; Toshiba TC8802 speech",
      "memory": "64K",
      "media": "cartridge"
     },
@@ -112204,7 +112394,7 @@
      "name": "Socrates Saitout (Canada)",
      "processor": "Toshiba TMPZ84C00 (Z80), 3.58 MHz",
      "video": "Toshiba gate array, 256 by 228 dots in 16 colours a line",
-     "sound": "gate array, 2 voices",
+     "sound": "gate array, 2 voices; Toshiba TC8802 speech",
      "memory": "64K",
      "media": "cartridge"
     },
@@ -112213,17 +112403,30 @@
      "name": "Yeno Professor Weiss-Alles (Germany)",
      "processor": "Toshiba TMPZ84C00 (Z80), 3.33 MHz",
      "video": "Toshiba gate array, 256 by 228 dots in 16 colours a line",
-     "sound": "gate array, 2 voices",
+     "sound": "gate array, 2 voices; Toshiba TC8802 speech",
      "memory": "64K",
      "media": "cartridge"
     }
    ],
-   "machine_settings": [],
+   "machine_settings": [
+    {
+     "key": "speech",
+     "name": "Speech module",
+     "about": "The module with which the console talks, in the model's language. It needs its ROMs.",
+     "default": true
+    }
+   ],
    "settings": [
     {
      "key": "volume",
      "name": "Volume",
      "about": "",
+     "default": 75
+    },
+    {
+     "key": "speech_volume",
+     "name": "Speech volume",
+     "about": "The speech module's.",
      "default": 75
     }
    ],
@@ -112269,6 +112472,102 @@
        "name": "lh53216d.u1",
        "size": 262144,
        "sha1": "b80574a3abacf18133dacb9d3a8d9e2916730423"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_english_internal",
+     "about": "Speech module, English: in the chip",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_eng_internal.bin",
+       "size": 8192,
+       "sha1": "78b4631fc3b1c038e14911047f9edd6c4e8bae58"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_english_1",
+     "about": "Speech module, English: serial ROM 1",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_eng_vsm1.bin",
+       "size": 16384,
+       "sha1": "33af6a21ba6d826071c9d48557b1c9012752570b"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_english_2",
+     "about": "Speech module, English: serial ROM 2",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_eng_vsm2.bin",
+       "size": 16384,
+       "sha1": "3dfa853b02df756a9b72def94a39310992ee11c7"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_english_3",
+     "about": "Speech module, English: serial ROM 3",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_eng_vsm3.bin",
+       "size": 16384,
+       "sha1": "ffcb1d633ca6bffc7f481ec505da447e5b847f16"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_french_internal",
+     "about": "Speech module, French: in the chip",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_fra_internal.bin",
+       "size": 8192,
+       "sha1": "43a3ac3f8206a3bd11d9ac8bac1e93031f935523"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_french_1",
+     "about": "Speech module, French: serial ROM 1",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_fra_vsm1.bin",
+       "size": 16384,
+       "sha1": "a2738a017b8257fe0f82731883e90d87a7232560"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_german_internal",
+     "about": "Speech module, German: in the chip",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_ger_internal.bin",
+       "size": 8192,
+       "sha1": "8ef128561a846762a20e3fe9513a4a22aaadc7f6"
+      }
+     ]
+    },
+    {
+     "id": "socrates.speech_german_1",
+     "about": "Speech module, German: serial ROM 1",
+     "required": false,
+     "files": [
+      {
+       "name": "speech_ger_vsm1.bin",
+       "size": 16384,
+       "sha1": "0290844619dbdf336757003aaab3ffd0a75b7ee9"
       }
      ]
     }
@@ -120239,6 +120538,684 @@
    ]
   },
   {
+   "id": "rc2014",
+   "system": "RC2014",
+   "maker": "RFC2795",
+   "year": 2014,
+   "about": "A Z80 computer built from kit modules: the Classic, the Mini II, the Pro and the Zed, with BASIC or CP/M on a terminal and a CompactFlash card.",
+   "models": [
+    {
+     "id": "classic",
+     "name": "RC2014 Classic / Classic II",
+     "processor": "Zilog Z80, 7.3728 MHz",
+     "video": "a serial terminal, 80x24 at 115,200 baud",
+     "sound": "the terminal's bell",
+     "memory": "32K",
+     "media": "the ROM module's 8K bank; .hex programs; a .rom"
+    },
+    {
+     "id": "mini",
+     "name": "RC2014 Mini II",
+     "processor": "Zilog Z80, 7.3728 MHz",
+     "video": "a serial terminal, 80x24 at 115,200 baud",
+     "sound": "the terminal's bell",
+     "memory": "32K, 64K with the CP/M upgrade",
+     "media": "ROM module; a CompactFlash card with the CP/M upgrade; .hex programs"
+    },
+    {
+     "id": "pro",
+     "name": "RC2014 Pro",
+     "processor": "Zilog Z80, 7.3728 MHz",
+     "video": "a serial terminal, 80x24 at 115,200 baud",
+     "sound": "the terminal's bell",
+     "memory": "64K",
+     "media": "a pageable ROM; a CompactFlash card; .hex programs"
+    },
+    {
+     "id": "zed",
+     "name": "RC2014 Zed",
+     "processor": "Zilog Z80, 7.3728 MHz",
+     "video": "a serial terminal, 80x24 at 115,200 baud",
+     "sound": "the terminal's bell, optional TMS9918A and AY sound card",
+     "memory": "512K of RAM and 512K of ROM",
+     "media": "a 512K ROM module; a CompactFlash card; .hex programs"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "rom",
+     "name": "ROM module",
+     "about": "Which factory ROM is fitted in the ROM module.",
+     "default": "auto",
+     "options": [
+      {
+       "id": "auto",
+       "name": "The model's own"
+      },
+      {
+       "id": "r0000009",
+       "name": "r0000009: BASIC 32K + SCM 9 (ACIA)"
+      },
+      {
+       "id": "r0000009plus",
+       "name": "r0000009plus: BASIC 32K + SCM 9, 128K (ACIA, Plus)"
+      },
+      {
+       "id": "00001000",
+       "name": "00001000: CP/M Monitor (ACIA)"
+      },
+      {
+       "id": "r0001000",
+       "name": "r0001000: BASIC 32K + CP/M Monitor (ACIA)"
+      },
+      {
+       "id": "r0001009",
+       "name": "r0001009: BASIC 32K + CP/M Monitor + SCM 9 (ACIA)"
+      },
+      {
+       "id": "k0001000",
+       "name": "k0001000: BASIC 56K + CP/M Monitor (ACIA)"
+      },
+      {
+       "id": "k0000000",
+       "name": "k0000000: BASIC 56K (ACIA, 8K)"
+      },
+      {
+       "id": "r0000000",
+       "name": "r0000000: BASIC 32K (ACIA, 8K)"
+      },
+      {
+       "id": "24006000",
+       "name": "24006000: BASIC + CP/M Monitor (SIO/2, pageable)"
+      },
+      {
+       "id": "24886009",
+       "name": "24886009: BASIC + CP/M + SCM (SIO/2, pageable)"
+      },
+      {
+       "id": "r9.r90r9plus",
+       "name": "r9.r90r9plus: 128K Plus (ACIA)"
+      },
+      {
+       "id": "r0881099",
+       "name": "r0881099: Mini II CP/M upgrade (SCM 88, ACIA)"
+      },
+      {
+       "id": "mini_ii_v1.2",
+       "name": "Mini II v1.2 (BASIC loader, SCM)"
+      },
+      {
+       "id": "rc_1.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std (Zed)"
+      },
+      {
+       "id": "rc_2.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std with PPIDE"
+      },
+      {
+       "id": "rc_3.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std with RTC"
+      },
+      {
+       "id": "rc_4.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std with PPIDE and RTC"
+      },
+      {
+       "id": "rc_5.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std with WDC Floppy"
+      },
+      {
+       "id": "rc_6.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std with WDC Floppy and PPIDE"
+      },
+      {
+       "id": "rc_7.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std with WDC Floppy and RTC"
+      },
+      {
+       "id": "rc_8.512k",
+       "name": "RomWBW 2.9.1-pre5 RC_Std with WDC Floppy, PPIDE and RTC"
+      },
+      {
+       "id": "rcz80_std_3_6_0",
+       "name": "RomWBW 3.6.0 RCZ80 standard"
+      }
+     ]
+    },
+    {
+     "key": "cpm_upgrade",
+     "name": "Mini CP/M Upgrade",
+     "about": "The Mini II's CP/M upgrade card: 64K of RAM, a pageable ROM and a CompactFlash socket.",
+     "default": false
+    },
+    {
+     "key": "rom_bank",
+     "name": "ROM page (jumpers)",
+     "about": "The ROM module's jumpers: an 8K bank on the Classic and Mini, a 16K page on the Pro and the Mini's CP/M upgrade.",
+     "default": "auto",
+     "options": [
+      {
+       "id": "auto",
+       "name": "As fitted"
+      },
+      {
+       "id": "0",
+       "name": "0"
+      },
+      {
+       "id": "1",
+       "name": "1"
+      },
+      {
+       "id": "2",
+       "name": "2"
+      },
+      {
+       "id": "3",
+       "name": "3"
+      },
+      {
+       "id": "4",
+       "name": "4"
+      },
+      {
+       "id": "5",
+       "name": "5"
+      },
+      {
+       "id": "6",
+       "name": "6"
+      },
+      {
+       "id": "7",
+       "name": "7"
+      }
+     ]
+    },
+    {
+     "key": "tms9918",
+     "name": "TMS9918A video card",
+     "about": "The video card, and whose ports it answers at.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "msx",
+       "name": "Yes, MSX ports (98/99)"
+      },
+      {
+       "id": "coleco",
+       "name": "Yes, ColecoVision ports (BE/BF)"
+      }
+     ]
+    },
+    {
+     "key": "ay",
+     "name": "Sound card",
+     "about": "The YM2149/AY-3-8910 sound card, and its ports.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "rc2014",
+       "name": "Yes, the RC2014 card (D8/D0)"
+      },
+      {
+       "id": "msx",
+       "name": "Yes, MSX ports (A0/A1/A2)"
+      }
+     ]
+    },
+    {
+     "key": "digital_io",
+     "name": "Digital I/O module",
+     "about": "Eight lights and eight switches at port 0.",
+     "default": false
+    },
+    {
+     "key": "rtc",
+     "name": "Real-time clock",
+     "about": "A DS1302 clock at port C0, counting from the clock start.",
+     "default": false
+    },
+    {
+     "key": "clock_start",
+     "name": "Clock start",
+     "about": "The date and time the real-time clock starts at, as YYYY-MM-DD HH:MM:SS. It counts emulated time from there, never the host's, so a run repeats.",
+     "default": "2014-01-01 00:00:00"
+    }
+   ],
+   "settings": [
+    {
+     "key": "display",
+     "name": "Screen",
+     "about": "What the picture shows: the terminal, the TMS9918A card, or both side by side.",
+     "default": "terminal",
+     "options": [
+      {
+       "id": "terminal",
+       "name": "Terminal"
+      },
+      {
+       "id": "tms",
+       "name": "TMS9918A card"
+      },
+      {
+       "id": "both",
+       "name": "Both side by side"
+      }
+     ]
+    },
+    {
+     "key": "phosphor",
+     "name": "Screen colour",
+     "about": "The colour of the terminal's phosphor.",
+     "default": "Green",
+     "options": [
+      {
+       "id": "Green",
+       "name": "Green"
+      },
+      {
+       "id": "White",
+       "name": "White"
+      },
+      {
+       "id": "Amber",
+       "name": "Amber"
+      }
+     ]
+    },
+    {
+     "key": "volume",
+     "name": "Terminal bell",
+     "about": "The volume of the terminal's bell.",
+     "default": 50
+    },
+    {
+     "key": "ay_volume",
+     "name": "Sound card",
+     "about": "The volume of the sound card.",
+     "default": 70
+    }
+   ],
+   "firmware": [
+    {
+     "id": "rc2014.r0000009",
+     "about": "RC2014 switchable ROM r0000009 (BASIC 32K ACIA + SCM 9), 64K",
+     "required": false,
+     "files": [
+      {
+       "name": "R0000009.BIN",
+       "size": 65536,
+       "sha1": "40a030b931ebe6cca654ce056c228297f245b057"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.r0000009plus",
+     "about": "RC2014 Plus ROM r0000009plus (128K)",
+     "required": false,
+     "files": [
+      {
+       "name": "R0000009Plus.BIN",
+       "size": 131072,
+       "sha1": "3c4f9f984475095115e403f6431891ffd1d02ed1"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.00001000",
+     "about": "RC2014 pageable ROM 00001000 (CP/M Monitor ACIA)",
+     "required": false,
+     "files": [
+      {
+       "name": "00001000.BIN",
+       "size": 65536,
+       "sha1": "e5f3b528e972f63cd243bd5057e7e7850436b671"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.r0001000",
+     "about": "RC2014 switchable ROM r0001000 (BASIC 32K + CP/M Monitor ACIA)",
+     "required": false,
+     "files": [
+      {
+       "name": "R0001000.BIN",
+       "size": 65536,
+       "sha1": "97c204ada65129ef61507faf74e29c8ec7a05064"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.r0001009",
+     "about": "RC2014 switchable ROM r0001009 (BASIC 32K + CP/M Monitor + SCM ACIA)",
+     "required": false,
+     "files": [
+      {
+       "name": "R0001009.BIN",
+       "size": 65536,
+       "sha1": "0077ab5e669da6e95ed2f66c9e759067c4236e36"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.k0001000",
+     "about": "RC2014 switchable ROM k0001000 (BASIC 56K + CP/M Monitor ACIA)",
+     "required": false,
+     "files": [
+      {
+       "name": "K0001000.BIN",
+       "size": 65536,
+       "sha1": "c1213316746a6e2a7d2030b283f75c4f3a9c177a"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.k0000000",
+     "about": "RC2014 BASIC 56K ACIA (8K Intel HEX)",
+     "required": false,
+     "files": [
+      {
+       "name": "K0000000.hex",
+       "size": 19725,
+       "sha1": "471ca07e1aea7bfc871ddbdf478a46f1dc779447"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.r0000000",
+     "about": "RC2014 BASIC 32K ACIA (8K Intel HEX)",
+     "required": false,
+     "files": [
+      {
+       "name": "R0000000.HEX",
+       "size": 19725,
+       "sha1": "cb148755ed8de1cd96ed3242ceed4ed957264cec"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.24006000",
+     "about": "RC2014 pageable ROM 24006000 (BASIC + CP/M Monitor SIO/2)",
+     "required": false,
+     "files": [
+      {
+       "name": "24006000.BIN",
+       "size": 65536,
+       "sha1": "ff5b3873abdcbe8ab48f62a9dbdf39314b938e89"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.24886009",
+     "about": "RC2014 pageable ROM 24886009 (BASIC + CP/M + SCM88 + SCM9, SIO/2)",
+     "required": true,
+     "files": [
+      {
+       "name": "24886009.BIN",
+       "size": 65536,
+       "sha1": "e9ac663cb85de4e3e041bce444712c00f46b6eb2"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.r9.r90r9plus",
+     "about": "RC2014 Plus ROM r9.r90r9plus (128K)",
+     "required": false,
+     "files": [
+      {
+       "name": "R9.R90R9plus.bin",
+       "size": 131072,
+       "sha1": "4a620f759a5b03b4cbc2c2599a204535ef5f260e"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.r0881099",
+     "about": "RC2014 Mini II CP/M upgrade ROM r0881099 (SCM 88), 64K",
+     "required": false,
+     "files": [
+      {
+       "name": "R0881099.BIN",
+       "size": 65536,
+       "sha1": "c96e9ebd6ce019c264aaea156532fcf807d4c74c"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.mini_ii_v1.2",
+     "about": "RC2014 Mini II ROM v1.2, 128K Intel HEX",
+     "required": false,
+     "files": [
+      {
+       "name": "Mini II v1.2.HEX",
+       "size": 368687,
+       "sha1": "979352115a7a5e9b7465f8fca138cf378ebcce08"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_1.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 RC2014 kit ROM (Zed), 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_1.512k.rom",
+       "size": 524288,
+       "sha1": "e9c0c79f873eecff9184836025c13915630274c5"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_2.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 with PPIDE, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_2.512k.rom",
+       "size": 524288,
+       "sha1": "34541851dc781033b00cdfbe445e1d91811da5c2"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_3.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 with RTC, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_3.512k.rom",
+       "size": 524288,
+       "sha1": "2b78bb5ad0595b63c95dc58d48c5144320237362"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_4.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 with PPIDE and RTC, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_4.512k.rom",
+       "size": 524288,
+       "sha1": "ae0407f0a605e9b1262ce00acf393c30fd87d1e4"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_5.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_5.512k.rom",
+       "size": 524288,
+       "sha1": "57b21ce416a0a23e034c2efdb54f669f4b110878"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_6.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and PPIDE, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_6.512k.rom",
+       "size": 524288,
+       "sha1": "9121ca4246c520169cca47fda07143de8e903b3e"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_7.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and RTC, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_7.512k.rom",
+       "size": 524288,
+       "sha1": "b9ee93215d69c185d5af511a1105ee06e6474ff2"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rc_8.512k",
+     "about": "RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, PPIDE and RTC, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "RC_8.512k.rom",
+       "size": 524288,
+       "sha1": "6e740224276b9d0ae32bb28095c8a8ccb47c38b5"
+      }
+     ]
+    },
+    {
+     "id": "rc2014.rcz80_std_3_6_0",
+     "about": "RomWBW 3.6.0 RCZ80 standard, 512K",
+     "required": false,
+     "files": [
+      {
+       "name": "rcz80_std_3_6_0.rom",
+       "size": 524288,
+       "sha1": "087b3094ab250946cacfb2af8ea146b670da39bd"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key '": "'",
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key ;": ";",
+    "Key =": "=",
+    "Key A": "A",
+    "Key B": "B",
+    "Key Backspace": "Backspace",
+    "Key C": "C",
+    "Key Caps Lock": "CapsLock",
+    "Key Ctrl": "Left Ctrl, Right Ctrl",
+    "Key D": "D",
+    "Key Del": "Delete",
+    "Key Down": "Down",
+    "Key E": "E",
+    "Key Esc": "Escape",
+    "Key F": "F",
+    "Key G": "G",
+    "Key H": "H",
+    "Key I": "I",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Left": "Left",
+    "Key Line Feed": "PageDown",
+    "Key M": "M",
+    "Key N": "N",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Return": "Return",
+    "Key Right": "Right",
+    "Key S": "S",
+    "Key Shift": "Left Shift, Right Shift",
+    "Key Space": "Space",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key Up": "Up",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key [": "[",
+    "Key \\": "\\",
+    "Key ]": "]",
+    "Key `": "`"
+   },
+   "slots": [
+    {
+     "id": "program",
+     "name": "Program (.hex, .bas, .com)",
+     "extensions": [
+      "hex",
+      "bas",
+      "com"
+     ],
+     "typed": {
+      "bas": "~80\n~212RUN\n"
+     }
+    },
+    {
+     "id": "rom",
+     "name": "ROM module (its place)",
+     "extensions": [
+      "rom",
+      "bin"
+     ]
+    },
+    {
+     "id": "cf",
+     "name": "CompactFlash",
+     "extensions": [
+      "img",
+      "cf",
+      "ide"
+     ],
+     "typed": {
+      "cf": "~120cpm\n",
+      "ide": "~120cpm\n",
+      "img": "~120cpm\n"
+     },
+     "models": [
+      "pro",
+      "zed"
+     ]
+    }
+   ]
+  },
+  {
    "id": "cerberus",
    "system": "CERBERUS",
    "maker": "The Byte Attic",
@@ -122831,6 +123808,17 @@
    "machines": []
   },
   {
+   "id": "rc2014cf",
+   "name": "CompactFlash card (RC2014)",
+   "extensions": [
+    "cf",
+    "ide"
+   ],
+   "machines": [
+    "rc2014"
+   ]
+  },
+  {
    "id": "hdz",
    "name": "HDZ (a compressed HDF)",
    "extensions": [
@@ -124948,6 +125936,26 @@
    ]
   },
   {
+   "id": "rc2014hex",
+   "name": "HEX program (RC2014)",
+   "extensions": [
+    "hex"
+   ],
+   "machines": [
+    "rc2014"
+   ]
+  },
+  {
+   "id": "rc2014bas",
+   "name": "BASIC as text (RC2014)",
+   "extensions": [
+    "bas"
+   ],
+   "machines": [
+    "rc2014"
+   ]
+  },
+  {
    "id": "altairhex",
    "name": "HEX program (Altair, IMSAI)",
    "extensions": [
@@ -125342,7 +126350,8 @@
     "tvc"
    ],
    "machines": [
-    "tvgc"
+    "tvgc",
+    "vc4000"
    ]
   },
   {
@@ -125355,6 +126364,16 @@
    ],
    "machines": [
     "microbee"
+   ]
+  },
+  {
+   "id": "rc2014com",
+   "name": "CP/M program (RC2014 made card)",
+   "extensions": [
+    "com"
+   ],
+   "machines": [
+    "rc2014"
    ]
   },
   {
