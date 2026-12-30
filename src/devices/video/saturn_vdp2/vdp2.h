@@ -193,12 +193,25 @@ private:
   void draw_turned(unsigned plane);
   void draw_plane(unsigned plane, bool turned);
   [[nodiscard]] std::uint32_t one_word_pattern(const Plane& plane, std::uint16_t data) const;
+  [[nodiscard]] unsigned find_cell(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
+                                   const std::array<std::uint32_t, 16>& pages, unsigned plane_shift,
+                                   unsigned size) const;
   template <Format kFormat>
   [[nodiscard]] Dot cell_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
                              const std::array<std::uint32_t, 16>& pages, unsigned plane_shift, unsigned size) const;
   template <Format kFormat>
   [[nodiscard]] Dot pattern_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
                                 unsigned cell) const;
+  // Where the dots of a pattern's or a bitmap's row are, and what they have in common. Dot `x` is at `at + (x ^ flip)`.
+  struct Source {
+    std::uint32_t base, at, flip, palette;
+    bool calculates, priority, bitmap;
+  };
+  template <Format kFormat>
+  [[nodiscard]] Source pattern_source(const Plane& plane, std::uint32_t pattern, std::uint32_t y, unsigned cell) const;
+  template <Format kFormat>
+  void draw_run(const Plane& plane, Fetch& fetch, const Source& source, unsigned from, unsigned count, Layer& layer,
+                std::size_t to) const;
   template <Format kFormat>
   [[nodiscard]] Dot bitmap_dot(const Plane& plane, Fetch& fetch, std::uint32_t base, std::uint32_t x,
                                std::uint32_t y) const;

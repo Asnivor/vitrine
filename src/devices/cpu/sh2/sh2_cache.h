@@ -41,11 +41,16 @@ public:
 
   // The line's place among the 256, or kMiss.
   [[nodiscard]] int find(std::uint32_t address) {
-    const std::uint32_t tag = tag_of(address);
+    const std::uint32_t tag = tag_of(address), entry = entry_of(address);
+    if (const std::uint32_t way = first_[entry]; tags_[way * kEntries + entry] == tag) {
+      touch(way, entry);
+      return static_cast<int>(way * kEntries + entry);
+    }
     for (std::uint32_t way = kWays; way-- > 0;) {
-      if (tags_[way * kEntries + entry_of(address)] == tag) {
-        touch(way, entry_of(address));
-        return static_cast<int>(way * kEntries + entry_of(address));
+      if (tags_[way * kEntries + entry] == tag) {
+        first_[entry] = static_cast<std::uint8_t>(way);
+        touch(way, entry);
+        return static_cast<int>(way * kEntries + entry);
       }
     }
     return kMiss;
@@ -56,6 +61,7 @@ public:
     const std::uint32_t way = oldest(ages_[entry]);
     const std::size_t place = way * kEntries + entry;
     tags_[place] = tag_of(address);
+    first_[entry] = static_cast<std::uint8_t>(way);
     touch(way, entry);
     for (std::size_t index = 0; index < line.size(); ++index) {
       data_[place * 4 + index] = line[index];
@@ -100,6 +106,7 @@ public:
   void write_tag(std::uint32_t address, std::uint32_t value) {
     tags_[chosen_way() * kEntries + entry_of(address)] =
         tag_of(address) | ((address & kValid) != 0 ? 0U : std::uint32_t{kInvalid});
+    first_[entry_of(address)] = kWays - 1; // a program can give two ways the same address: the last one counts
     ages_[entry_of(address)] = static_cast<std::uint8_t>(value >> 4 & 0x3F);
   }
 
@@ -109,6 +116,9 @@ public:
       archive.sync_array("tags", std::span(tags_));
       archive.sync_array("ages", std::span(ages_));
       archive.sync("control", control_);
+      if (archive.is_reading()) {
+        first_.fill(kWays - 1);
+      }
     });
   }
 
@@ -126,6 +136,7 @@ private:
 
   void clear() {
     tags_.fill(kInvalid);
+    first_.fill(kWays - 1);
     ages_.fill(0);
   }
 
@@ -166,6 +177,7 @@ private:
   std::array<std::uint32_t, kWords> data_{};
   std::array<std::uint32_t, std::size_t{kWays} * kEntries> tags_{};
   std::array<std::uint8_t, kEntries> ages_{};
+  std::array<std::uint8_t, kEntries> first_{}; // the way to look at first; the answer is the same without it
   std::uint8_t control_ = 0;
 };
 

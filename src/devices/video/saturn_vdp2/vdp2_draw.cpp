@@ -688,13 +688,12 @@ std::uint32_t SaturnVdp2::one_word_pattern(const Plane& plane, std::uint16_t dat
 }
 
 template <SaturnVdp2::Format kFormat>
-SaturnVdp2::Dot SaturnVdp2::pattern_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
-                                        unsigned cell) const {
-  const std::uint32_t pattern = fetch.current;
-  x &= 7;
+SaturnVdp2::Source SaturnVdp2::pattern_source(const Plane& plane, std::uint32_t pattern, std::uint32_t y,
+                                              unsigned cell) const {
+  std::uint32_t flip = 0;
   y &= 7;
   if ((pattern & 0x40000000) != 0) {
-    x ^= 7;
+    flip = 7;
     if (plane.big_cells)
       cell ^= 1;
   }
@@ -707,15 +706,77 @@ SaturnVdp2::Dot SaturnVdp2::pattern_dot(const Plane& plane, Fetch& fetch, std::u
                              : kFormat == Format::Rgb555  ? 2
                              : kFormat == Format::Rgb888  ? 3
                                                           : 1;
-  return dot<kFormat>(plane, fetch, ((pattern & 0x7FFF) + (cell << kSize)) << 5, y * 8 + x, (pattern >> 16 & 0x7F) << 4,
-                      (pattern & 0x10000000) != 0, (pattern & 0x20000000) != 0, false);
+  return {((pattern & 0x7FFF) + (cell << kSize)) << 5,
+          y * 8,
+          flip,
+          (pattern >> 16 & 0x7F) << 4,
+          (pattern & 0x10000000) != 0,
+          (pattern & 0x20000000) != 0,
+          false};
+}
+
+template <SaturnVdp2::Format kFormat>
+SaturnVdp2::Dot SaturnVdp2::pattern_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
+                                        unsigned cell) const {
+  const Source source = pattern_source<kFormat>(plane, fetch.current, y, cell);
+  return dot<kFormat>(plane, fetch, source.base, source.at + ((x & 7) ^ source.flip), source.palette, source.calculates,
+                      source.priority, false);
+}
+
+// Some of the eight dots of a cell's row at once, from the `from`th on: the same as dot() for each.
+template <SaturnVdp2::Format kFormat>
+void SaturnVdp2::draw_run(const Plane& plane, Fetch& fetch, const Source& source, unsigned from, unsigned count,
+                          Layer& layer, std::size_t to) const {
+  const auto put = [&layer](std::size_t place, const Dot& dot) {
+    layer.colour[place] = dot.colour;
+    layer.priority[place] = dot.priority;
+    layer.calculates[place] = dot.calculates;
+  };
+  if constexpr (kFormat != Format::Colours16 && kFormat != Format::Colours256) {
+    for (unsigned x = from; x < from + count; ++x)
+      put(to++, dot<kFormat>(plane, fetch, source.base, source.at + (x ^ source.flip), source.palette,
+                             source.calculates, source.priority, source.bitmap));
+  } else {
+    // The row lies within one piece of eight bytes. Its first dot is fetched as any, which finds the piece.
+    put(to, dot<kFormat>(plane, fetch, source.base, source.at + (from ^ source.flip), source.palette, source.calculates,
+                         source.priority, source.bitmap));
+    constexpr bool kBytes = kFormat == Format::Colours256;
+    const std::uint32_t row = fetch.from | ((source.base + (kBytes ? source.at : source.at >> 1)) & 7);
+    const std::uint32_t palette = plane.colours + (kBytes ? source.palette & 0x700 : source.palette);
+    const std::uint32_t mask = colour_mode() == 1 ? 0x7FF : 0x3FF;
+    const auto priority_with = [&](bool special) {
+      const bool high = source.priority && (plane.priority_mode == 1 || (plane.priority_mode == 2 && special));
+      return plane.priority_mode == 1 || plane.priority_mode == 2
+                 ? static_cast<std::uint8_t>((plane.priority & 6) | (high ? 1 : 0))
+                 : plane.priority;
+    };
+    const std::array<std::uint8_t, 2> priorities{priority_with(false), priority_with(true)};
+    for (unsigned x = from + 1; x < from + count; ++x) {
+      ++to;
+      const std::uint32_t at = x ^ source.flip;
+      std::uint32_t data = 0;
+      if (fetch.readable)
+        data = kBytes ? memory_[row + at] : static_cast<std::uint32_t>(memory_[row + (at >> 1)]) >> (~at & 1) * 4 & 15;
+      if (plane.clear && data == 0) {
+        put(to, {0, 0, false});
+        continue;
+      }
+      const std::uint32_t colour = colour_at((palette + data) & mask);
+      const bool special = (plane.codes >> (data >> 1 & 7) & 1) != 0;
+      bool calculates = plane.calculates;
+      if (calculates && plane.calculation_mode != 0)
+        calculates = plane.calculation_mode == 1   ? source.calculates
+                     : plane.calculation_mode == 2 ? source.calculates && special
+                                                   : colour >> 31 != 0;
+      put(to, {colour, priorities[special ? 1 : 0], calculates});
+    }
+  }
 }
 
 // `plane_shift` is 1 for a map of two by two planes, 2 for one of four by four; `size` how many pages a plane has.
-template <SaturnVdp2::Format kFormat>
-SaturnVdp2::Dot SaturnVdp2::cell_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
-                                     const std::array<std::uint32_t, 16>& pages, unsigned plane_shift,
-                                     unsigned size) const {
+// Reads the pattern there, if it isn't the last one, and answers which of a large one's four cells it is.
+unsigned SaturnVdp2::find_cell(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
+                               const std::array<std::uint32_t, 16>& pages, unsigned plane_shift, unsigned size) const {
   const unsigned wide_plane = size & 1, high_plane = size >> 1;
   const std::uint32_t map_mask = (1U << plane_shift) - 1;
   const std::uint32_t map_x = x >> (9 + wide_plane) & map_mask, map_y = y >> (9 + high_plane) & map_mask;
@@ -739,7 +800,14 @@ SaturnVdp2::Dot SaturnVdp2::cell_dot(const Plane& plane, Fetch& fetch, std::uint
     if (cell_x == 1)
       fetch.current = fetch.next;
   }
-  return pattern_dot<kFormat>(plane, fetch, x, y, cell_x + cell_y * 2);
+  return cell_x + cell_y * 2;
+}
+
+template <SaturnVdp2::Format kFormat>
+SaturnVdp2::Dot SaturnVdp2::cell_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
+                                     const std::array<std::uint32_t, 16>& pages, unsigned plane_shift,
+                                     unsigned size) const {
+  return pattern_dot<kFormat>(plane, fetch, x, y, find_cell(plane, fetch, x, y, pages, plane_shift, size));
 }
 
 template <SaturnVdp2::Format kFormat>
@@ -788,6 +856,29 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
     return plane.bitmap ? bitmap_dot<kFormat>(plane, fetch, bitmap, x >> 8, from_y)
                         : cell_dot<kFormat>(plane, fetch, x >> 8, from_y, pages_[which], 1, size);
   };
+  // A picture of its own size is drawn eight dots at a time, up to where a window begins.
+  constexpr std::uint32_t kOwnSize = 0x100;
+  const bool by_cells = scrolled.step == kOwnSize && !plane.mosaic;
+  const auto draw_cell = [&](std::size_t to) {
+    const std::uint32_t from_x = x >> 8, from_y = (y + column_y) >> 8;
+    const std::size_t most = std::min<std::size_t>(8 - (from_x & 7), static_cast<std::size_t>(dots_) - to);
+    std::size_t count = 1;
+    while (count < most && !outside[to + count])
+      ++count;
+    Source source{bitmap,
+                  (from_y & (plane.height - 1)) * plane.width + (from_x & (plane.width - 8)),
+                  0,
+                  plane.bitmap_palette,
+                  plane.bitmap_calculates,
+                  plane.bitmap_priority,
+                  true};
+    if (!plane.bitmap) {
+      const unsigned cell = find_cell(plane, fetch, from_x, from_y, pages_[which], 1, size);
+      source = pattern_source<kFormat>(plane, fetch.current, from_y, cell);
+    }
+    draw_run<kFormat>(plane, fetch, source, from_x & 7, static_cast<unsigned>(count), layer, to);
+    return count;
+  };
   for (std::size_t to = 0; to < static_cast<std::size_t>(dots_); ++to, x += scrolled.step) {
     if (plane.mosaic) {
       const bool same = held != 0;
@@ -804,6 +895,12 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
     }
     if (outside[to]) {
       layer.priority[to] = 0;
+      continue;
+    }
+    if (by_cells) {
+      const std::size_t more = draw_cell(to) - 1;
+      to += more;
+      x += static_cast<std::uint32_t>(more) * kOwnSize;
       continue;
     }
     const Dot dot = fetch_dot();
