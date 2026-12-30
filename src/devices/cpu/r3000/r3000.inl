@@ -36,8 +36,9 @@ inline void R3000::branch(bool take, std::uint32_t target) {
 }
 
 inline bool R3000::breakpoint(std::uint32_t address, bool instruction, bool store) {
-  constexpr std::uint32_t kEnabled = 0x00800000; // DCIC.DE
-  return (control_[kDcic] & kEnabled) != 0 && match_breakpoint(address, instruction, store);
+  // DCIC.DE, and the bits for the program, for data and for reads or writes of it
+  const std::uint32_t enabled = instruction ? 0x01800000 : store ? 0x0a800000 : 0x06800000;
+  return (control_[kDcic] & enabled) == enabled && match_breakpoint(address, instruction, store);
 }
 
 template <class Bus> std::uint32_t R3000::fetch(Bus& bus) {

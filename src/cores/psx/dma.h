@@ -21,6 +21,8 @@ public:
   enum Port : unsigned { kAddress = 0, kBlock = 4, kControl = 8, kPriority = 0x70, kInterrupt = 0x74 };
   Dma();
   bool active() const;
+  bool draws_only() const;                      // nothing is on but the GPU and the ordering table
+  std::uint64_t next(std::uint64_t now) const; // when a channel that is on may go on after its pause, or never
   bool cd_burst(bool request) const {
     const auto& cd = channels_[kCdrom];
     return (priority_ & (8u << (4 * kCdrom))) != 0 && cd.mode() == kBurst &&

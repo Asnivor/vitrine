@@ -86,7 +86,6 @@ void Board::video(unsigned cycles) {
     const unsigned span = horizontal_ < boundary ? std::min(left, boundary - horizontal_) : 0;
     const unsigned elapsed = span == left ? cycles : cpu_clocks(span);
     phase_ += static_cast<std::uint64_t>(elapsed) * oscillator_ - static_cast<std::uint64_t>(span) * kClock;
-    gpu_.advance(span);
     dots_ += span;
     timers_.advance(elapsed, dots_ / divisor, irq_);
     dots_ %= divisor;
@@ -124,6 +123,13 @@ void Board::video(unsigned cycles) {
     }
   }
   phase_ += static_cast<std::uint64_t>(cycles) * oscillator_;
+}
+
+void Board::draw() {
+  const auto product = gpu_phase_ + (clock_ - drawn_) * oscillator_;
+  gpu_.advance(static_cast<unsigned>(product / kClock));
+  gpu_phase_ = product % kClock;
+  drawn_ = clock_;
   irq_.line(Interrupts::kGpu, gpu_.irq());
 }
 
@@ -164,7 +170,7 @@ void Board::sound(unsigned clocks) {
 }
 
 void Board::advance(std::uint64_t clock) {
-  if (!active_dma_ && queued_ == 0 && clock_ >= available_ && clock > clock_) {
+  if ((!active_dma_ || clock < dma_ready_) && queued_ == 0 && clock_ >= available_ && clock > clock_) {
     clock_ = available_ = clock;
     if (clock_ >= wake_) {
       settle();
@@ -174,11 +180,8 @@ void Board::advance(std::uint64_t clock) {
   while (clock_ < clock) {
     if (clock_ >= available_) {
       unsigned cost = 0;
-      if (active_dma_) {
-        settle();
-        cost = dma_.step(*this, clock_, irq_);
-        wake_ = clock_; // it may have changed any of them
-        active_dma_ = dma_.active();
+      if (active_dma_ && clock_ >= dma_ready_) {
+        cost = transfer();
       }
       if (cost == 0 && queued_ != 0) {
         // Estimate seven clocks for DRAM and one for bus turnaround.
@@ -202,11 +205,33 @@ void Board::advance(std::uint64_t clock) {
   }
 }
 
+unsigned Board::transfer() {
+  // A drawing list leaves the other devices alone, so only the GPU has to be where the clock is.
+  const bool drawing = dma_.draws_only();
+  if (drawing) {
+    draw();
+  } else {
+    settle();
+  }
+  const unsigned cost = dma_.step(*this, clock_, irq_);
+  active_dma_ = dma_.active();
+  if (!drawing) {
+    touched(); // it may have changed any of them
+  } else {
+    wake_ = std::min(wake_, clock_ + drawing_clocks(gpu_.next_command()));
+    // Nothing to do until the GPU has drawn what it has, or the time between two nodes is over.
+    const auto drawn = std::min(wake_, clock_ + drawing_clocks(gpu_.busy()));
+    dma_ready_ = cost == 0 ? std::min(drawn, dma_.next(clock_)) : clock_;
+  }
+  return cost;
+}
+
 void Board::settle() {
   if (const auto clocks = static_cast<unsigned>(clock_ - settled_); clocks != 0) {
     mdec_.advance(clocks);
     pads_.advance(clocks, irq_);
     sound(clocks);
+    draw();
     video(clocks);
     settled_ = clock_;
   }
@@ -222,14 +247,20 @@ unsigned Board::quiet() const {
     }
   }
   unsigned clocks = std::min(kSampleClocks - sound_clock_, cpu_clocks(edge > horizontal_ ? edge - horizontal_ : 1));
-  if (const auto drawing = gpu_.next_command()) {
-    clocks = std::min(clocks, cpu_clocks(drawing));
-  }
-  clocks = std::min({clocks, drive_.quiet(), spu_.quiet(), pads_.quiet(), timers_.quiet()});
+  clocks = std::min(clocks, drawing_clocks(gpu_.next_command()));
+  clocks = std::min(clocks, drive_.quiet());
+  clocks = std::min(clocks, spu_.quiet());
+  clocks = std::min(clocks, pads_.quiet());
+  clocks = std::min(clocks, timers_.quiet());
   if (ports_ && (ports_->pads[0].light || ports_->pads[1].light)) {
     clocks = std::min(clocks, 1u); // the gun waits for the beam
   }
   return clocks;
+}
+
+unsigned Board::drawing_clocks(std::uint64_t drawing) const {
+  return drawing == 0 ? ~0u
+                      : static_cast<unsigned>((drawing * kClock - gpu_phase_ + oscillator_ - 1) / oscillator_);
 }
 
 void Board::drain(std::uint64_t& clock) {
@@ -245,10 +276,7 @@ void Board::drain(std::uint64_t& clock) {
     if (!active_dma_) {
       return;
     }
-    settle();
-    const unsigned cost = dma_.step(*this, clock, irq_);
-    wake_ = clock_;
-    active_dma_ = dma_.active();
+    const unsigned cost = clock_ >= dma_ready_ ? transfer() : 0;
     if (cost == 0) {
       return;
     }
@@ -283,7 +311,7 @@ bool Board::needs_bus() const {
 }
 
 void Board::step() {
-  if (cpu_.clock() >= wake_ || queued_ != 0 || active_dma_) {
+  if (cpu_.clock() >= wake_ || queued_ != 0 || (active_dma_ && cpu_.clock() >= dma_ready_)) {
     advance(cpu_.clock());
   }
   // A 65536-word CD burst spans several fields. Wait at instruction
@@ -420,7 +448,7 @@ std::uint32_t Board::read(unsigned address, unsigned width, std::uint64_t& clock
       // Timer values are sampled when the read begins, before turnaround.
       advance(port >= kTimers && port < kTimers + 0x30 ? clock - delay : clock);
       settle();
-      wake_ = clock_; // reading a register may change its device
+      touched(); // reading a register may change its device
       if (port == kCd) {
         const unsigned byte = drive_.read(physical & 3);
         return byte * (width == 4 ? 0x01010101u : width == 2 ? 0x101u : 1u);
@@ -501,7 +529,7 @@ void Board::commit(const Store& store) {
     dma_store(physical, (dma_load(physical) & ~mask) | (value & mask));
     return;
   }
-  wake_ = clock_; // the write may bring a device's next event forward
+  touched(); // the write may bring a device's next event forward
   if (physical == (kPost & ~3u) && (mask & 0xff00) != 0) {
     post_ = (value >> 8) & 255;
   }
@@ -623,7 +651,7 @@ unsigned Board::dma_receive(unsigned index) {
 }
 
 void Board::sync_state(emu::StateArchive& archive) {
-  archive.section("Board", 3, [&] {
+  archive.section("Board", 4, [&] {
     archive.sync_array("previous", std::span(previous_));
     archive.sync_array("current", std::span(current_));
     archive.sync("sound_clock", sound_clock_);
@@ -639,6 +667,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync("clock", clock_);
     archive.sync("available", available_);
     archive.sync("phase", phase_);
+    archive.sync("gpu_phase", gpu_phase_);
     archive.sync("line", line_);
     archive.sync("horizontal", horizontal_);
     archive.sync("dots", dots_);
@@ -664,7 +693,8 @@ void Board::sync_state(emu::StateArchive& archive) {
     link_.sync_state(archive);
   });
   if (archive.is_reading()) {
-    settled_ = wake_ = clock_;
+    settled_ = drawn_ = clock_;
+    touched();
   }
 }
 

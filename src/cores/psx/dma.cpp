@@ -13,6 +13,25 @@ Dma::Dma() {
   channels_[kOtc].control = 2; // The ordering table always runs backwards.
 }
 
+bool Dma::draws_only() const {
+  for (unsigned i = 0; i < channels_.size(); ++i) {
+    if ((channels_[i].control & kBusy) != 0 && i != kGpu && i != kOtc) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::uint64_t Dma::next(std::uint64_t now) const {
+  auto first = ~std::uint64_t{0};
+  for (const auto& channel : channels_) {
+    if ((channel.control & kBusy) != 0 && channel.resume > now) {
+      first = std::min(first, channel.resume);
+    }
+  }
+  return first;
+}
+
 bool Dma::active() const {
   for (const auto& channel : channels_) {
     if ((channel.control & kBusy) != 0) {
