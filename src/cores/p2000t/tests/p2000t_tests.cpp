@@ -800,7 +800,8 @@ std::filesystem::path local_disk(const char* name) { return local_root() / "p200
 
 } // namespace
 
-TEST_CASE("P2000M with its drives: Disk BASIC starts, and lists another disk (local)", "[p2000t][p2000disk]") {
+TEST_CASE("P2000M with its drives: Disk BASIC starts, lists another disk and saves on it (local)",
+          "[p2000t][p2000disk]") {
   const auto disk = local_disk("diskbasic.hfe");
   if (!have_roms() || !std::filesystem::exists(disk) || !std::filesystem::exists(firmware_dir() / "Basic-24.bin")) {
     SKIP("Disk BASIC's disk or cartridge isn't here");
@@ -817,11 +818,20 @@ TEST_CASE("P2000M with its drives: Disk BASIC starts, and lists another disk (lo
     SKIP("The disk of BASIC programs isn't here");
   }
   std::ifstream in(files, std::ios::binary);
-  const std::vector<std::uint8_t> image{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  std::vector<std::uint8_t> image{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   machine.session->remove_media(kDrive, 0);
   machine.session->insert_media(kDrive, image, "volorg.dsk");
   machine.type("FILES\n", 500);
   CHECK(machine.shows("VOLINFO"));
+
+  // Its first byte is &F3, by which Disk BASIC knows a disk that nothing may be saved on.
+  image[0] = 0;
+  machine.session->remove_media(kDrive, 0);
+  machine.session->insert_media(kDrive, image, "volorg.dsk");
+  machine.type("RESET\n~200NEW\n10 PRINT 6*7000\nSAVE \"ANSWER\"\n", 1000);
+  CHECK_FALSE(machine.shows("error"));
+  machine.type("NEW\nLOAD \"ANSWER\"\n~300RUN\n", 500);
+  CHECK(machine.shows("42000"));
 }
 
 TEST_CASE("P2000M with the CP/M board: Philips' CP/M starts from its disk (local)", "[p2000t][p2000disk]") {

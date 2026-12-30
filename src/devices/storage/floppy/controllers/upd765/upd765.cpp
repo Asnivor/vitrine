@@ -475,6 +475,8 @@ void Upd765::begin_search(std::int64_t cycles, std::int64_t hlt, bool then_resul
   phase_ = Phase::Execution;
 }
 
+// The CRC of a transfer's last sector still goes by, so the interrupt comes a while after the last byte: the P2000M's
+// Disk BASIC gives TC after one and has to be back from its transfer routine by then.
 void Upd765::begin_post() {
   exec_byte_ready_ = false;
   post_ = true;
@@ -1480,9 +1482,7 @@ void Upd765::finalize_write_exec() {
 
 void Upd765::finalize_write() {
   commit_written_sectors(static_cast<int>(exec_.size()), 0);
-  if (!continue_on_second_side()) {
-    enter_result();
-  }
+  begin_post(); // the CRC, then the result phase
 }
 
 void Upd765::commit_written_sectors(int bytes, std::uint8_t fill) {
@@ -1802,8 +1802,8 @@ void Upd765::terminal_count() {
   if (!transfer) {
     return;
   }
-  if (phase_ == Phase::Result && res_ptr_ == 0) {
-    const bool write = opcode_ == CmdWriteData || opcode_ == CmdWriteDeleted;
+  const bool write = opcode_ == CmdWriteData || opcode_ == CmdWriteDeleted;
+  if ((phase_ == Phase::Result && res_ptr_ == 0) || (write && phase_ == Phase::Execution && post_)) {
     if (write && !write_targets_.empty() && exec_ptr_ == static_cast<int>(exec_.size()) && (result_[1] & ST1_ND) != 0) {
       // As for a read below: the last byte was the last wanted, so the chip never looks for the sector that isn't there.
       if (const auto* list = write_list()) {
@@ -1812,7 +1812,11 @@ void Upd765::terminal_count() {
         result_[5] = (*list)[static_cast<std::size_t>(write_targets_.back())].r;
       }
     }
-    apply_terminal_count();
+    if (post_) {
+      tc_ = true; // (applied as the result phase begins)
+    } else {
+      apply_terminal_count();
+    }
     return;
   }
   if (phase_ != Phase::Execution) {
@@ -1892,7 +1896,7 @@ void Upd765::terminal_count() {
     }
     result_ = {u8((side_ << 2) | (unit_ & 3) | ST0_IC_ABTERM), ST1_EN, 0, write_cyl_, write_head_, last_r, write_n_};
     res_len_ = 7;
-    enter_result();
+    begin_post(); // the CRC
   }
 }
 

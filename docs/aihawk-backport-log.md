@@ -1058,3 +1058,14 @@ before. `wd1793_tests.cpp` has the case.
 
 **Evidence:** real dumps (`docs/flux-formats.md`): Jane for the X68000 (SCP) went from 43 bad sectors to none, and Frontier for the PC
 (raw) from 720 sectors to 1,440. `[flux]` has the synthetic cases.
+
+## 2026-12-30 07:42 +0000: uPD765: a write's interrupt comes after its CRC
+
+**What:** the result phase and the interrupt of WRITE DATA came with its last byte, or at once with TC when TC stopped it before
+EOT. The chip still writes the CRC then, so they come about 154 us later, as they did for a read already. TC given in that time
+ends the command normally.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp`: `finalize_write`, `terminal_count`, `begin_post`.
+
+**Evidence:** the P2000M's Disk BASIC gives TC and then returns from its transfer routine; its interrupt handler drops the wait
+loop's return address, so an interrupt before the return left it waiting, and `SAVE` failed with "Disk I/O error".

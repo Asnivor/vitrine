@@ -482,6 +482,7 @@ TEST_CASE("uPD765 Write Data stopped by TC ends normally with the next sector", 
   rig.send({0x45, 0x00, 0, 0, 1, 2, 2, 0x2A, 0xFF});
   rig.write_exec(fill(512, 0x55));
   rig.fdc.terminal_count();
+  CHECK_FALSE(rig.fdc.int_pending()); // the sector's CRC is still to be written
   const auto r = rig.result();
   CHECK((r[0] & 0xC0) == 0);
   CHECK((r[1] & kSt1En) == 0);
