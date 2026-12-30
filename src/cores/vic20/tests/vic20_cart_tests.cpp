@@ -354,3 +354,19 @@ TEST_CASE("VIC-20 cartridges: VICE's UltiMem banktest (local)", "[vic20][cart]")
   CHECK(text.find("OK") != std::string::npos);
   CHECK(text.find("MISMATCH") == std::string::npos);
 }
+
+TEST_CASE("VIC-20 cartridges: the UltiMem's own menu comes up (local)", "[vic20][cart]") {
+  for (const char* image : {"ultimem512k-s.img", "ultimem8m-s.img"}) {
+    const auto path = local() / "vic20" / "ultimem" / image;
+    if (!have_roms() || !std::filesystem::exists(path)) {
+      SKIP("The VIC-20 ROMs or the UltiMem's sample images are not in tests/data/local");
+    }
+    DYNAMIC_SECTION(image) {
+      auto s = boot();
+      s->insert_media(slot(*s, "cartridge"), read(path), "ultimem.bin");
+      run(*s, 400);
+      INFO(screen(*s));
+      CHECK(screen(*s).find("READY.") == std::string::npos);
+    }
+  }
+}
