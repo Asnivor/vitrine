@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The documentation site
 
-**Status:** built 2026-12-27 (backlog 56), not published. For users, not developers: what each machine is, what it takes, which
+**Status:** built 2026-12-27. For users, not developers: what each machine is, what it takes, which
 keys and firmware, and how to use Vitrine.
 
 ## What makes it

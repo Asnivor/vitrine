@@ -17,6 +17,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Asnivor/vitrine/actions/workflows/tests.yml"><img src="https://github.com/Asnivor/vitrine/actions/workflows/tests.yml/badge.svg?branch=develop" alt="Tests"></a>
+  <a href="https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml"><img src="https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml/badge.svg?branch=develop" alt="Nightly build"></a>
+  <a href="https://github.com/Asnivor/vitrine/releases/latest"><img src="https://img.shields.io/github/v/release/Asnivor/vitrine?label=release" alt="Newest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue" alt="Licence: GPL-3.0-or-later"></a>
+</p>
+
+<p align="center">
   <img src="docs/images/screenshot-zx-spectrum.png" alt="Vitrine running the ZX Spectrum +3, its boot menu on the portable TV bezel" width="800">
 </p>
 
@@ -85,7 +92,8 @@ vitrine-cli media copy tape.tzx --to disk.dsk         # from a tape to a disk
 
 ## Getting started
 
-Vitrine doesn't need installing. Unpack the archive into a folder of its own and run `vitrine`. Settings, saved states
+Download the archive for your system from the [releases](https://github.com/Asnivor/vitrine/releases). Vitrine doesn't need
+installing. Unpack the archive into a folder of its own and run `vitrine`. Settings, saved states
 and firmware go into a `userdata` folder next to the program.
 
 Pick a machine from the start screen and insert something from the **Media** menu, or drop a file onto the window. `Esc`

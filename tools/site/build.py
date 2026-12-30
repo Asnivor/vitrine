@@ -540,7 +540,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         else:
             found = '<p class="note">There is no public release yet.</p>'
         self.page("download.html", "Download", f'<section class="head"><h1>Download</h1></section><div class="prose wide">{found}{text}</div>',
-                  "Packages of Vitrine for Windows and Linux, and how to build it on a Mac.", "Download")
+                  "Packages of Vitrine for Windows, Linux and macOS, and how to build it yourself.", "Download")
 
     def credits(self):
         names = {s["id"]: s["system"] for s in self.systems}

@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Branches, versions and releases
 
-**Status:** written 2026-12-27 (backlog 57), in use since 2026-12-29. No release has been made yet.
+**Status:** written 2026-12-27, in use since 2026-12-29. No release has been made yet.
 
 ## Branches
 
-- **`develop`**: where work goes. The local builds and the tests on the VMs are of this.
+- **`develop`**: where work goes. The nightly builds are made from it.
 - **`main`**: what was last released. It changes only by a pull request from `develop`, and each one is a release.
 
 ## Versions
@@ -43,18 +43,16 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
    `CMakeLists.txt` stays that of the release.
 
 **A trial** (`release.yml` with **trial** ticked) does all this from any branch and doesn't mind a changelog without a date. It ends as a
-draft named `trial-0.1.0-<run>`, never `v0.1.0`; delete the draft afterwards. While the repository is private a run costs minutes
-from the monthly allowance: a Windows minute counts twice, a macOS minute ten times.
+draft named `trial-0.1.0-<run>`, never `v0.1.0`; delete the draft afterwards.
 
 **The first run is the slow one** ([ci.md](ci.md)). Each run keeps vcpkg's built packages and every compiled file (ccache) in the repository's Actions
 cache, and the next compiles only what has changed since (`.github/actions/build-machine`). GitHub lets a run see the caches of
 its own branch and of `main` only, drops those not used for a week, and keeps 10 GB in all.
 
-The dev builds (`dev-build.yml`) are made from any commit of `develop` and are published under their number, `v0.1.0-dev.2611`.
+The dev builds (`dev-build.yml`) are made from `develop`, each night if it has changed (`nightly.yml`) or by hand, and are published under their number, `v0.1.0-dev.2611`.
 
 ## When the repository becomes public
 
 - Protect `main`: pull requests only, with the tests green.
 - Workflows of people from outside need an approval before they run (the repository's Actions settings).
-- **Status badges** in the README, under its title, and on the site's download page: the tests on `develop`, the newest release,
-  the nightly build and the licence (#1355). They come after the first runs of the tests there.
+- The status badges in the README show nothing until the tests and a nightly build have run once (#1355).
