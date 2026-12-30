@@ -59,6 +59,11 @@ bool have_firmware(const std::string& model) {
   return true;
 }
 
+std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
+  std::ifstream in(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
 std::unique_ptr<host::Session> boot(const std::string& model = "tvc64",
                                     std::initializer_list<std::pair<const char*, const char*>> settings = {}) {
   const auto* f = cores::find_core("tvc");
@@ -509,6 +514,42 @@ TEST_CASE("TVC: SAVE records a tape image that can be written back (local)", "[t
   }
   INFO(all);
   CHECK(all.find("PRINT 123") != std::string::npos);
+}
+
+TEST_CASE("TVC: a tape loads faster with accelerated loaders, and the same (local)", "[tvc][local]") {
+  const auto tape = kLocal / "tvc/tosec/Videoton/TV-Computer/Applications/Fordits (198x)(-)(hu)/Fordits (198x)(-)(hu).cas";
+  for (const char* model : {"tvc64", "tvc64p", "tvc64pru"}) {
+    INFO(model);
+    if (!have_firmware(model) || !std::filesystem::exists(tape)) {
+      SKIP("The local TVC firmware or tape is absent");
+    }
+    std::vector<std::uint8_t> loaded[2];
+    int frames[2] = {};
+    for (const bool accelerate : {false, true}) {
+      auto s = boot(model, {{"accelerate_loaders", accelerate ? "true" : "false"}});
+      auto* deck = s->core().service<emu::TapeDeckStatus>();
+      s->core().service<emu::MediaBay>()->insert(0, read_file(tape), "f.cas");
+      run(*s, 320);
+      press(*s, {"Key Space"});
+      run(*s, 80);
+      type(*s, "load\n");
+      press(*s, {"Play Tape"});
+      while (deck->playing() && frames[accelerate] < 9000) {
+        run(*s, 1);
+        ++frames[accelerate];
+      }
+      run(*s, 50);
+      auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+      for (std::uint64_t a = 0x19EF; a < 0x4000; ++a) { // a BASIC program's place
+        loaded[accelerate].push_back(bus->peek(a));
+      }
+    }
+    INFO(frames[0] << " frames in real time, " << frames[1] << " accelerated");
+    const bool same = loaded[0] == loaded[1];
+    CHECK(same);
+    CHECK(frames[0] < 9000);
+    CHECK(frames[1] * 3 < frames[0] * 2);
+  }
 }
 
 TEST_CASE("TVC: the stick moves the cursor, up, down, left and right (local)", "[tvc][local]") {

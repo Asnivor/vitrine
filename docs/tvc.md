@@ -32,7 +32,9 @@ pages, the interrupts, the joysticks, the keyboard and the disk card.
   tables. Which of the Russian clone's DC and IC keys is which is an assumption.
 * **Printer:** port 01 holds the character and bit 7 of port 06, going low, is the strobe (the ROM's own routine). It is
   always ready. What is printed (`LPRINT`, `LLIST`) goes to the host.
-* **Cassette:** a write to port 50 turns the output over. `.cas` files become the machine's own tones as MAME makes them.
+* **Cassette:** a write to port 50 turns the output over. With `accelerate_loaders` (on by default) the ROM's waits for an
+  edge, and its sleep between edges until the tone generator's interrupt, are cut short and the tape moved on by as much.
+  `.cas` files become the machine's own tones as MAME makes them.
 * **Cartridges:** 8K (twice) or 16K.
 * **HBF disk interface:** the card in slot 0: 16K of ROM in 4K banks, 4K of RAM, a WD1793 and two 5.25 inch drives, 360K or 720K.
 

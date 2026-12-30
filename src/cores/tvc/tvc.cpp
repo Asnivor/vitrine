@@ -20,6 +20,7 @@
 #include "cores/tvc/hbf.h"
 #include "cores/tvc/keyboard.h"
 #include "cores/shared/parallel_printer.h"
+#include "cores/shared/z80_tape_skip.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -70,6 +71,7 @@ struct Setup {
   bool hbf_fitted = false;
   std::string hbf_rom;
   bool plus = false; // a TVC 64+: 64K of picture memory
+  bool accelerate = true;
 };
 
 const SettingsSchema& sync_schema_instance() {
@@ -87,6 +89,10 @@ const SettingsSchema& sync_schema_instance() {
                "Fit the HBF expansion card: a WD1793 with its own ROM and two 5.25 inch drives. When off, "
                "the cassette's LOAD and SAVE have the machine's own loader to themselves.",
                false);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "While a tape loads, the loader's waits for the signal are cut short and the tape is moved on by as much. "
+               "Every bit is still read from the signal. Off, a tape loads in real time.",
+               true);
     s.add_enum("hbf_rom", "HBF ROM",
                "The 16K ROM on the disk interface: VT-DOS, which LOAD and SAVE use and EXT 2 opens, or UPM, "
                "a system like CP/M that starts from its own disk.",
@@ -147,6 +153,7 @@ Setup make_setup(const CoreCreateParams& params) {
   s.plus = s.model != Model::Tvc64;
   s.hbf_fitted = sync.get_bool("hbf");
   s.hbf_rom = sync.get_string("hbf_rom");
+  s.accelerate = sync.get_bool("accelerate_loaders");
   return s;
 }
 
@@ -178,6 +185,21 @@ struct Link {
   void IRQACKCallback();
 };
 using Cpu = devices::Z80<Link>;
+
+// The ROMs' waits for an edge of the tape: INC E; CALL Z,<too long>; IN A,(59h); XOR C; AND 20h; JR back, for the edge
+// one way and the other. The address called is the one difference between BASIC 1.2 and the later ones.
+constexpr std::array<std::uint8_t, 11> wait_edge(std::uint16_t too_long, std::uint8_t jump) {
+  return {0x1C, 0xCC, static_cast<std::uint8_t>(too_long & 0xFF), static_cast<std::uint8_t>(too_long >> 8),
+          0xDB, 0x59, 0xA9, 0xE6, 0x20, jump, 0xF5};
+}
+constexpr std::array<std::array<std::uint8_t, 11>, 4> kWaitEdges = {
+    {wait_edge(0xF969, 0x28), wait_edge(0xF969, 0x20), wait_edge(0xE9B5, 0x28), wait_edge(0xE9B5, 0x20)}};
+constexpr Z80TapeSkip::PollLoop poll_loop(const std::array<std::uint8_t, 11>& code) {
+  return {.code = code, .cycles = 4 + 10 + 11 + 4 + 7 + 12, .fetches = 6, .counter = Cpu::E, .look = 4, .ends_at_zero = true};
+}
+constexpr std::array<Z80TapeSkip::PollLoop, 4> kPollLoops = {
+    {poll_loop(kWaitEdges[0]), poll_loop(kWaitEdges[1]), poll_loop(kWaitEdges[2]), poll_loop(kWaitEdges[3])}};
+constexpr std::int64_t kLoaderWindow = 3'125'000 / 50;
 
 struct TapeLink final : devices::TapeHost {
   Tvc* m = nullptr;
@@ -433,6 +455,7 @@ public:
           load_tape();
         }
         deck_.sync_state(ar);
+        tape_skip_.sync_state(ar);
       });
       if (hbf_) {
         ar.section("disks", 1, [&] {
@@ -560,7 +583,9 @@ public:
       // Bits 0-3 the slots' interrupts (none), 4 the flip-flop, 5 the tape, 6 the strap for colour, 7 the printer is
       // ready.
       std::uint8_t value = no_interrupt_ ? 0xDF : 0xCF;
-      if (deck_.playing() && deck_.ear_bit(now())) {
+      const bool ear = deck_.playing() && deck_.ear_bit(now());
+      tape_skip_.seen(ear);
+      if (ear) {
         value = static_cast<std::uint8_t>(value | 0x20);
       }
       return value;
@@ -1257,7 +1282,39 @@ public:
     return [this](std::uint16_t a) { return peek_bus(a); };
   }
   [[nodiscard]] std::uint8_t peek_bus(std::uint16_t a) const { return read(a); }
-  void exec_fetch(std::uint16_t) {}
+  void exec_fetch(std::uint16_t pc) {
+    if (!setup_.accelerate || !deck_.playing() || deck_.recording()) {
+      return;
+    }
+    tape_skip_.at_instruction(cpu_, deck_, {now()}, pc, [this](std::uint16_t a) { return peek_bus(a); });
+    constexpr std::uint8_t kHalt = 0x76;
+    if (tape_skip_.loading(now()) && peek_bus(pc) == kHalt) {
+      shorten_sleep();
+    }
+  }
+
+  // Between two edges the loader sleeps until the tone generator's interrupt: the interrupt is brought forward, and the
+  // tape moved on by as much.
+  void shorten_sleep() {
+    constexpr int kLeft = 16;
+    if (!sound_irq_enabled_ || sound_irq_timer_ <= kLeft) {
+      return;
+    }
+    std::int64_t skipped = sound_irq_timer_ - kLeft;
+    sound_irq_timer_ = kLeft;
+    while (skipped > 0) {
+      const std::int64_t edge = deck_.cycles_to_next_edge(now());
+      if (edge < 0) {
+        return;
+      }
+      if (skipped < edge) {
+        deck_.advance(now(), skipped);
+        return;
+      }
+      deck_.skip_edge(now(), 0);
+      skipped -= edge;
+    }
+  }
 
   // ---- MemoryDomains ----
 
@@ -1406,6 +1463,7 @@ public:
   // the tape
   TapeLink tape_link_;
   devices::TapeDeck deck_;
+  Z80TapeSkip tape_skip_{kPollLoops, kLoaderWindow};
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
   std::vector<std::size_t> tape_buttons_;
