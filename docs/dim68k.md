@@ -4,8 +4,8 @@
 to `A>` with its status line; `DIR`, `REN` and `STAT` work and a renamed file is in the written disk image; UniBasic
 runs from the disk and its colour demonstration draws sixteen bars. The keyboard runs its own 8048 and types,
 with the function keys (F1 gives `DIR A:`) and repeating keys. About 12 times real time. Our own test ROM passes with
-its digests pinned. Not there: the three processor cards and with them the Apple, Z80 and IBM programs; the high
-resolution graphics. No card: no free photograph was looked for with success.
+its digests pinned. Its bitmap graphics work in
+colour and in black and white. Not there: the three processor cards and with them the Apple, Z80 and IBM programs. No card: no free photograph was looked for with success.
 
 ## The machine
 
@@ -45,7 +45,11 @@ PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
 | `FFDC00` | takes the ROM out of the first 64K |
 
 - **The picture** is drawn a frame at once from the main memory at the 6845's address: text from the character ROM (a
-  character with bit 7 set reversed), or blocks of two of sixteen colours a byte when the video control's bit 7 is 0.
+  character with bit 7 set reversed), or, when the video control's bit 7 is 0, a bitmap of 640 or 320 x 240 dots.
+  A byte is eight dots, and the lines of a row (four at the most) are 16K apart. With bit 0 set the dots make a
+  television's colours: four dots at 14 MHz are one wave of the colour carrier, so a byte can hold two blocks of sixteen
+  colours, the left one first, as the ROM's plotting routine writes them. The colour stops at the address in the 6845's
+  cursor registers, for lines of white text below a picture. The registers draw no cursor: the ROM reverses a character.
   279 lines of 448 processor cycles: 57.3 pictures a second, as the ROM sets the 6845.
 - **The keyboard** (`keyboard.h`) is the machine's own 84 keys in their rows, with its 8048 running its own program
   at 4.752 MHz and the EPROM of codes beside it: eleven rows of eight keys, the row latched by the PROG strobe, the
@@ -69,12 +73,14 @@ Decisions and assumptions:
   read the disk's cylinder 4 (seen at the ROM's seek, `FF0CC8`). `DiskMechanism::two_steps_for_40_tracks`.
 - The drives' register: bit 0 is taken as the motors (the ROM sets it to read and clears it when done, `FF0EAE`);
   MAME reads the bits otherwise.
-- The cards, the emulator trap, the high resolution graphics and the game port are not there.
+- The cards, the emulator trap, the interlaced modes and the game port are not there.
 
 ## References
 
 - MAME `src/mame/microcraft/dim68k.cpp` (BSD-3-Clause, R. Belmont), `licenses/MAME-dim68k-BSD-3-Clause.txt`.
 - The boot ROM, read as a program.
+- Micro Craft, *Dimension 68000 System Reference Manual*, version 0.00, 1983 (Bitsavers): the video registers on page
+  E-4 to E-6, the ROM's functions and its table for the 6845 in appendix F.
 
 ## Firmware
 
@@ -98,7 +104,7 @@ CP/M-68K system disk in the first drive starts by itself.
 ## Tests
 
 `src/cores/dim68k/tests/dim68k_tests.cpp` (`[dim68k]`, local firmware and disks): the ROM's welcome; CP/M-68K's banner,
-a typed `DIR *.SUB`, a rename and the written image; UniBasic and the colour demonstration (by the number of colours
+a typed `DIR *.SUB`, a rename and the written image; UniBasic and the colour demonstration, and ROSE's 640 dots in white (by the colours
 in the picture); a replay from a state. Our own test ROM, `tests/roms/dim68k/` (512K with four keys, 256K, 2M), with
 a keyboard program of our own for the 8048; the DUART's tests (`[mc68681]`).
 
@@ -108,7 +114,7 @@ Looked at: the test ROM's pictures; CP/M's banner and status line; a directory o
 ## Using it
 
 A CP/M-68K system disk in the first drive starts by itself. `BASIC` starts UniBasic; `RUN COLORDEM.BAS` there (in
-capitals: Caps Lock) is Micro Craft's demonstration. The function keys are Alt and a digit.
+capitals: Caps Lock) is Micro Craft's demonstration. `COLPAL.BAS`, `LOGO.BAS` and `ROSE.BAS` draw in dots. The function keys are Alt and a digit.
 
 ## Open items
 

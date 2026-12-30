@@ -87,12 +87,11 @@ constexpr std::uint32_t kSwitchBlock = 0xFFDC00;
 constexpr std::uint32_t kBlockMask = 0xFFFC00;
 
 // The video control register.
-constexpr std::uint8_t kText = 0x80;        // else blocks of colour
+constexpr std::uint8_t kText = 0x80;        // else dots, a bit each
 constexpr std::uint8_t kSevenDots = 0x40;   // to a character, else eight
 constexpr std::uint8_t kDotClock = 0x18;    // 14, 3.58, 7 or 1.79 MHz
 constexpr std::uint8_t kScreenOff = 0x04;
-constexpr std::uint8_t kMixed = 0x01;      // with blocks of colour: the last rows are text
-constexpr int kMixedTextRows = 4;          // as on the Apple II, whose programs the mode is for
+constexpr std::uint8_t kColour = 0x01; // the dots make a television's colours, and text can follow them
 
 // The drives' register.
 constexpr std::uint8_t kMotors = 0x01;
@@ -109,7 +108,8 @@ constexpr int kHeight = kPictureHeight + 2 * kBorderY;
 constexpr int kCharacterLines = 16; // of the character ROM
 
 constexpr std::uint32_t kBlack = 0xFF000000;
-// The sixteen colours of the blocks, as MAME's driver has them from the machine's COLORDEM.BAS.
+// The sixteen colours of four dots in a row, which take one wave of the television's colour carrier, as MAME's driver
+// has them from the machine's COLORDEM.BAS.
 constexpr std::array<std::uint32_t, 16> kColours = {
     0xFF000000, 0xFF401CF7, 0xFFA70B40, 0xFFE628FF, 0xFF406300, 0xFF808080, 0xFFE66F00, 0xFFFF8BBF,
     0xFF007440, 0xFF1990FF, 0xFF808080, 0xFFBF9CFF, 0xFF19D700, 0xFF58F4BF, 0xFFBFE308, 0xFFFFFFFF,
@@ -570,40 +570,64 @@ private:
     const int width = std::min(clock_width, kPictureWidth / (columns * dots));
     const int left = kBorderX + (kPictureWidth - columns * dots * width) / 2;
     const int top = kBorderY + (kPictureHeight - rows * lines) / 2;
-    const int cursor = crtc_.cursor();
-    const bool all_text = (video_control_ & kText) != 0;
-    const bool mixed = (video_control_ & kMixed) != 0;
+    // The colours stop where the 6845 finds its cursor's address, so that the lines of text below a picture are white.
+    // The cursor itself isn't shown: the ROM reverses a character.
+    bool colour = (video_control_ & kColour) != 0;
+    const bool text = (video_control_ & kText) != 0;
+    const int white_from = crtc_.cursor();
     for (int row = 0; row < rows; ++row) {
-      const bool text = all_text || (mixed && row >= rows - kMixedTextRows);
-      for (int column = 0; column < columns; ++column) {
-        const int place = (crtc_.start() + row * crtc_.columns() + column) & 0x3FFF;
-        const std::size_t address = (static_cast<std::size_t>(video_high_) << 16) + static_cast<std::size_t>(place);
-        const std::uint8_t character = address < ram_.size() ? ram_[address] : std::uint8_t{0x20};
-        for (int line = 0; line < lines; ++line) {
-          std::uint32_t* pixel =
-              &framebuffer_[static_cast<std::size_t>(top + row * lines + line) * kWidth +
-                            static_cast<std::size_t>(left + column * dots * width)];
-          int bits = characters_[static_cast<std::size_t>(character) * kCharacterLines +
-                                 static_cast<std::size_t>(line)];
-          if ((character & 0x80) != 0) {
-            bits ^= 0xFF;
+      for (int line = 0; line < lines; ++line) {
+        std::array<bool, kPictureWidth> lit{};
+        std::size_t colour_until = 0;
+        std::size_t at = 0;
+        for (int column = 0; column < columns; ++column) {
+          const int place = (crtc_.start() + row * crtc_.columns() + column) & 0x3FFF;
+          colour = colour && !(place == white_from && crtc_.cursor_on_line(line));
+          const int bits = text ? character_dots(place, line) : graphics_dots(place, line);
+          for (int dot = 0; dot < dots * width; ++dot, ++at) {
+            lit[at] = (bits & (0x80 >> (dot / width))) != 0;
           }
-          if (place == cursor) {
-            bits ^= 0xFF;
-          }
-          for (int dot = 0; dot < dots; ++dot) {
-            std::uint32_t colour = kBlack;
-            if (text) {
-              colour = (bits & (0x80 >> dot)) != 0 ? kWhite : kBlack;
-            } else {
-              colour = kColours[static_cast<std::size_t>(dot < 4 ? character >> 4 : character & 15)];
-            }
-            for (int repeat = 0; repeat < width; ++repeat) {
-              *pixel++ = colour;
-            }
-          }
+          colour_until = colour ? at : colour_until;
+        }
+        draw_line(std::span(lit).first(at), colour_until,
+                  &framebuffer_[static_cast<std::size_t>(top + row * lines + line) * kWidth +
+                                static_cast<std::size_t>(left)]);
+      }
+    }
+  }
+
+  [[nodiscard]] std::uint8_t shown_byte(std::size_t address) const {
+    address += static_cast<std::size_t>(video_high_) << 16;
+    return address < ram_.size() ? ram_[address] : std::uint8_t{0};
+  }
+
+  [[nodiscard]] int character_dots(int place, int line) const {
+    const std::uint8_t character = shown_byte(static_cast<std::size_t>(place));
+    const int bits =
+        characters_[static_cast<std::size_t>(character) * kCharacterLines + static_cast<std::size_t>(line)];
+    return (character & 0x80) != 0 ? bits ^ 0xFF : bits;
+  }
+
+  // The lines of a row are 16K apart, four at the most, as the boot ROM plots them.
+  [[nodiscard]] int graphics_dots(int place, int line) const {
+    return shown_byte(static_cast<std::size_t>((line & 3) << 14 | place));
+  }
+
+  // A dot's colour comes from the four at 14 MHz around it, by their places in the carrier's wave.
+  static void draw_line(std::span<const bool> lit, std::size_t colour_until, std::uint32_t* out) {
+    for (std::size_t x = 0; x < lit.size(); ++x) {
+      if (x >= colour_until) {
+        out[x] = lit[x] ? kWhite : kBlack;
+        continue;
+      }
+      std::size_t wave = 0;
+      const std::size_t first = x == 0 ? 0 : x - 1;
+      for (std::size_t near = first; near < first + 4; ++near) {
+        if (near < lit.size() && lit[near]) {
+          wave |= std::size_t{8} >> (near % 4);
         }
       }
+      out[x] = kColours[wave];
     }
   }
 
@@ -696,7 +720,7 @@ public:
 
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"dim68k", "Motorola 68000, 7.16 MHz", "Motorola 6845: text of 40 or 80 columns, blocks of 16 colours",
+        {"dim68k", "Motorola 68000, 7.16 MHz", "Motorola 6845: text of 40 or 80 columns, 640 x 240 dots, 16 colours",
          "a speaker moved by the program", "256K to 2M", "two 5.25\" floppy disks of 400K (uPD765)"},
     };
     return kParts;

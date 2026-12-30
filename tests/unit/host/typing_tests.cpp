@@ -993,6 +993,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   program.resize(256);
   CHECK(loading("kc87", "a.kcc", program) == "~120GO\n~20{Play}\n");
   CHECK(loading("kc87", "a.rom", program).empty());
+  CHECK(loading("z1013", "a.rom", program) == "~150J C000\n");
   // a Sorcerer's monitor: load and go, in capitals
   CHECK(loading("sorcerer", "a.tape", {}) == "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}");
   // these have their BASIC cartridge put in as well

@@ -2678,6 +2678,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     constexpr std::size_t kMicropolisDisk = 332'640;
     return data.size() == kMicropolisDisk ? "~150{Shift+G}{Shift+O} {Shift+B}{Shift+C}00\n" : ""; // to its boot ROM
   }
+  if (core == "z1013" && one_of(ext, "rom bin")) {
+    return "~150J C000\n"; // a module starts at its first byte; KC-BASIC asks for the end of the memory next
+  }
   // these three have their BASIC cartridge put in as well
   if (core == "m5" && tape) {
     return "~200CHAIN\n{Play}"; // loads and runs
