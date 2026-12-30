@@ -31,7 +31,10 @@ adds an 8086; it isn't modelled.
 - **The clock:** the ROM and the BIOS try which of two clock chips is fitted, whose read and write are on opposite lines.
   Ours is the MSM5832 of the schematics.
 - **The disks:** a uPD765A with a DMA controller, whose interrupt is the CTC's fourth channel.
-- **The keyboard:** its data line says that a key waits, and nine pulses of a clock read its number.
+- **The keyboard:** its data line says that a key waits, and nine pulses of a clock read its number. A key that is
+  held is told of again after half a second and then about eight times a second. The keyboard's counter (a 4040) sets these
+  two times in a ratio of 4 to 1; a knob at the back sets both, and ours stands where the manuals' half second comes out.
+  While a key is down the scan stands still, so a second one waits until the first is let go.
 - **The picture's brightness** (five bits of the latch) isn't modelled, nor the attributes' two spare bits.
 
 ## 4. Controls

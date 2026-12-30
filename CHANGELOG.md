@@ -13,6 +13,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
+- Keys that you hold on the Otrona Attaché repeat, as on the real one.
 - The North Star Advantage, an American desktop computer of 1981, with its CP/M, its graphics BASIC and its demonstrations.
 - The RC759 Piccoline, the computer of Danish schools in the 1980s. It runs Concurrent CP/M-86 and Concurrent DOS, with colour programs, turtle graphics and the GEM desktop.
 - The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
