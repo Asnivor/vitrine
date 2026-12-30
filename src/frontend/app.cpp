@@ -94,6 +94,7 @@ const emu::SettingsSchema& host_schema() {
                "first: the machine gets it and the hotkey is ignored. Both: both get it. Scroll Lock cycles "
                "this.",
                "hotkeys", {{"hotkeys", "Hotkeys first"}, {"machine", "Machine first"}, {"both", "Both"}});
+    s.add_bool("vibration", "Vibration", "Let games run the motors in your gamepad.", true);
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
               "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
               20, 500);
@@ -999,6 +1000,7 @@ int App::run() {
       set_state(State::Halted);
       notify(*hit);
     }
+    update_vibration();
     update_movie();
     update_artwork();
     update_needed_media();
@@ -4116,6 +4118,26 @@ void App::get_ffmpeg() {
   ffmpeg_download_ = std::async(std::launch::async, [this, folder = config_path_.parent_path() / "ffmpeg"] {
     host::download_ffmpeg(folder, &ffmpeg_progress_);
   });
+}
+
+// The machine's motors, on the gamepads that play its players. They stand still while it doesn't run.
+void App::update_vibration() {
+  const auto* machine = session_ ? session_->core().service<emu::Vibration>() : nullptr;
+  std::map<int, emu::Vibration::Motors> pads;
+  if (machine != nullptr) {
+    const bool on = state_ == State::Running && !rewinding_ && host_settings_.get_bool("vibration");
+    const auto motors = machine->motors();
+    for (std::size_t player = 0; player < motors.size(); ++player) {
+      for (const int pad : input_chain_.pads_of(player)) {
+        auto& sum = pads[pad]; // one gamepad can play several
+        sum.strong = std::max(sum.strong, on ? motors[player].strong : 0.0f);
+        sum.weak = std::max(sum.weak, on ? motors[player].weak : 0.0f);
+      }
+    }
+  }
+  for (const auto& [pad, motors] : pads) {
+    host_input_->vibrate(pad, motors.strong, motors.weak);
+  }
 }
 
 void App::update_ffmpeg_download() {

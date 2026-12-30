@@ -260,3 +260,18 @@ TEST_CASE("InputChain's keyboard joystick takes its keys from the machine", "[ho
   CHECK_FALSE(chain.keyboard_joystick());
   CHECK(chain.latch(keys).pressed(cursor));
 }
+
+TEST_CASE("Which gamepads play a player, for vibration", "[host][input]") {
+  emu::ControllerDefinition def("Test");
+  def.add_button("P1 A", "Pad");
+  def.add_button("P2 A", "Pad");
+  def.add_axis("P2 Stick", {0, 255, 128}, "Pad");
+  def.add_button("Reset", "Console");
+  host::InputChain chain(def);
+  chain.set_bindings({{"P1 A", "Z, Pad1 A"}, {"P2 A", "Pad2 A"}, {"P2 Stick", "Pad3 LStickX"}, {"Reset", "Pad4 Back"}});
+  CHECK(chain.pads_of(0) == std::set<int>{1, 4});
+  CHECK(chain.pads_of(1) == std::set<int>{2, 3});
+  CHECK(chain.pads_of(2).empty());
+  chain.set_ports_swapped(true);
+  CHECK(chain.pads_of(1) == std::set<int>{1, 4});
+}

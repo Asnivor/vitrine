@@ -12,6 +12,7 @@
 #include "cores/shared/slot_bay.h"
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -257,13 +258,13 @@ private:
   bool writable_;
 };
 
-class Machine final : public MachineBase {
+class Machine final : public MachineBase, public Vibration {
 public:
   explicit Machine(const CoreCreateParams& params)
       : MachineBase("PlayStation", Board::kClock, 566140), model_(selected_model(params)),
         rom_(firmware_bytes(params, model_)), message_(params.message), chip_(selected_chip(params)),
         board_(std::make_unique<Board>(rom_, model_, chip_)) {
-    controls_.connect(ports_, controller_, params.sync_settings, model_.dualshock);
+    controls_.connect(ports_, controller_, params.sync_settings);
     board_->attach(ports_);
     add_power_buttons();
     bay_.attach(disc_slot_);
@@ -277,6 +278,7 @@ public:
     connect_cards();
     offer<SaveRam>(battery_);
     offer<MediaBay>(bay_);
+    offer<Vibration>(*this);
     add_domain(ram_);
     add_domain(bus_);
     add_domain(scratch_);
@@ -289,11 +291,17 @@ public:
     board_->attach(debug_);
   }
 
+  std::span<const Motors> motors() const override { return motors_; }
+
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     controls_.sample(ports_, input, (board_->gpu().mode() & 8) != 0);
     const auto cycles = static_cast<int>(board_->run_field());
     polled_ = ports_.polled;
+    for (std::size_t i = 0; i < motors_.size(); ++i) {
+      const Pad& pad = ports_.pads[i];
+      motors_[i] = {static_cast<float>(pad.large) / 255.0f, pad.small != 0 ? 1.0f : 0.0f};
+    }
     render_audio_ = flags.render_audio;
     if (message_ && board_->drive().protection_missing()) {
       message_("This game is copy-protected (LibCrypt) and will go wrong later on: the disc image lacks the "
@@ -382,6 +390,7 @@ private:
   std::vector<std::byte> rom_;
   MessageSink message_;
   Modchip chip_;
+  std::array<Motors, 8> motors_{};
   bool render_audio_ = false;
   std::unique_ptr<Board> board_;
   Debug debug_{*board_};

@@ -15,7 +15,7 @@ class Controls {
 public:
   static void settings(emu::SettingsSchema& schema);
   static std::map<std::string, std::string> bindings();
-  void connect(Ports& ports, emu::ControllerDefinition& definition, const emu::SettingsValues& settings, bool dualshock);
+  void connect(Ports& ports, emu::ControllerDefinition& definition, const emu::SettingsValues& settings);
   void sample(Ports& ports, const emu::InputFrame& input, bool pal) const;
 
 private:

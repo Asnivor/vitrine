@@ -148,7 +148,22 @@ private:
   Poke poke_;
 };
 
-class Console final : public MachineBase {
+// The motor of Drill Dozer and WarioWare: Twisted!, on the cartridge port's fourth pin. Not in the states: a game sets
+// the pin again soon enough.
+class Motor final : public nba::GPIODevice {
+public:
+  void Reset() override { on_ = false; }
+  int Read() override { return 0; }
+  void Write(int value) override { on_ = GetPortDirection(kPin) == PortDirection::Out && (value >> kPin & 1) != 0; }
+  void Sync(nba::Archive&) override { on_ = false; }
+  [[nodiscard]] bool on() const { return on_; }
+
+private:
+  static constexpr int kPin = 3;
+  bool on_ = false;
+};
+
+class Console final : public MachineBase, public Vibration {
 public:
   Console(const Model& model, const CoreCreateParams& params)
       : MachineBase(model.name, kClockHz, kFrameCycles), model_(model), machine_(std::make_unique<Machine>()),
@@ -204,6 +219,7 @@ public:
     add_domain(rom_domain_);
     add_domain(save_domain_);
     offer<MediaBay>(bay_);
+    offer<Vibration>(*this);
     offer<SaveRam>(batteries_);
     offer_debugger(debug_);
     put_settings(params.settings);
@@ -212,6 +228,8 @@ public:
   }
 
   // ---- emu::Core ----
+  std::span<const Motors> motors() const override { return motors_; }
+
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     auto& scheduler = machine_->scheduler;
@@ -221,6 +239,7 @@ public:
     machine_->keypad.SetKeys(keys(input));
     move_sensors(input);
     std::uint64_t before = scheduler.GetTimestampNow();
+    int motor_cycles = 0; // games switch it on and off within a frame for less than its full strength
     while (before < end) {
       if (!machine_->Halted()) {
         debug_.instruction(debug_.pc(), machine_->cpu.IRQLine() && machine_->cpu.state.cpsr.f.mask_irq == 0);
@@ -228,8 +247,10 @@ public:
       machine_->Step(end);
       const std::uint64_t now = scheduler.GetTimestampNow();
       advance_clock(static_cast<int>(now - before));
+      motor_cycles += motor_ && motor_->on() ? static_cast<int>(now - before) : 0;
       before = now;
     }
+    motors_[0].strong = std::min(1.0f, static_cast<float>(motor_cycles) / static_cast<float>(kFrameCycles));
     run_clock();
     polled_ = machine_->keypad.input.polled;
     draw();
@@ -303,12 +324,13 @@ private:
     clock_chip_ = board.clock ? std::make_shared<nba::RTC>(machine_->irq) : nullptr;
     sun_sensor_ = board.sun ? std::make_shared<nba::SolarSensor>() : nullptr;
     gyro_sensor_ = board.gyro ? std::make_shared<nba::GyroSensor>() : nullptr;
+    motor_ = board.gyro ? std::make_shared<Motor>() : nullptr;
     std::unique_ptr<nba::GPIO> pins;
     if (clock_chip_ || sun_sensor_ || gyro_sensor_) {
       pins = std::make_unique<nba::GPIO>();
       for (const std::shared_ptr<nba::GPIODevice>& device :
            {std::shared_ptr<nba::GPIODevice>(clock_chip_), std::shared_ptr<nba::GPIODevice>(sun_sensor_),
-            std::shared_ptr<nba::GPIODevice>(gyro_sensor_)}) {
+            std::shared_ptr<nba::GPIODevice>(gyro_sensor_), std::shared_ptr<nba::GPIODevice>(motor_)}) {
         if (device) {
           pins->Attach(device);
         }
@@ -449,6 +471,8 @@ private:
   std::shared_ptr<nba::RTC> clock_chip_;
   std::shared_ptr<nba::SolarSensor> sun_sensor_;
   std::shared_ptr<nba::GyroSensor> gyro_sensor_;
+  std::shared_ptr<Motor> motor_;
+  std::array<Motors, 1> motors_{};
   nba::TiltSensor* tilt_sensor_ = nullptr; // the cartridge's
   CartridgeBatteries batteries_{"GameBoyAdvance-cartridges"};
   Calendar clock_start_;

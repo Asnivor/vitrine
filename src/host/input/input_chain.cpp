@@ -3,6 +3,9 @@
 
 #include "host/input/input_chain.h"
 
+#include <charconv>
+#include <system_error>
+
 namespace vitrine::host {
 
 InputChain::InputChain(const emu::ControllerDefinition& def)
@@ -68,6 +71,34 @@ std::unordered_set<std::string> InputChain::bound_names() const {
     for (auto& n : b.names()) {
       out.insert(std::move(n));
     }
+  }
+  return out;
+}
+
+std::set<int> InputChain::pads_of(std::size_t player) const {
+  if (ports_swapped_ && player < 2) {
+    player = 1 - player;
+  }
+  std::set<int> out;
+  const auto add = [&](const std::string& control, const auto& binding) {
+    const bool numbered =
+        control.size() > 3 && control[0] == 'P' && control[1] >= '1' && control[1] <= '9' && control[2] == ' ';
+    if ((numbered ? static_cast<std::size_t>(control[1] - '1') : 0) != player) {
+      return;
+    }
+    for (const std::string& name : binding.names()) {
+      int pad = 0;
+      if (name.starts_with("Pad") &&
+          std::from_chars(name.data() + 3, name.data() + name.size(), pad).ec == std::errc{}) {
+        out.insert(pad);
+      }
+    }
+  };
+  for (std::size_t i = 0; i < button_bindings_.size(); ++i) {
+    add(def_->buttons()[i].name, button_bindings_[i]);
+  }
+  for (std::size_t i = 0; i < axis_bindings_.size(); ++i) {
+    add(def_->axes()[i].name, axis_bindings_[i]);
   }
   return out;
 }

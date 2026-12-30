@@ -362,6 +362,7 @@ private:
   [[nodiscard]] std::string ffmpeg_path() const;
   void get_ffmpeg();
   void update_ffmpeg_download();
+  void update_vibration();
   void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
   // The start screen: the machine (and model) selected in its list, and the picture on its screen.

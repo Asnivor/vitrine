@@ -27,8 +27,10 @@ In the machine's settings you can fit a modchip. It lets the console start homeb
 
 ## Controls
 
-The first pad is on the keyboard and on the first gamepad. In the machine's settings you can plug in something else: the DualShock, a mouse, a light gun,
-a NeGcon, a dance mat, or a multitap for more pads.
+The first pad is a DualShock, on the keyboard and on the first gamepad. If your gamepad has motors, it vibrates when the game asks for it. Some games of 1997
+and 1998 use the sticks only after you press the pad's `Analog` button.
+
+In the machine's settings you can plug in something else: the plain digital pad, a mouse, a light gun, a neGcon, a dance mat, or a multitap for more pads.
 
 ## Saved games
 

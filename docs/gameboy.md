@@ -28,7 +28,7 @@ pictures start elsewhere in the frame, and the last whole one is shown.
 | MBC1 | up to 2M; also wired for collections of games |
 | MBC2 | with 512 half bytes of RAM |
 | MBC3, MBC30 | with a clock |
-| MBC5 | up to 8M, some with a motor (not felt) |
+| MBC5 | up to 8M, some with a motor, which your gamepad runs |
 | MBC7 | a sensor of tilt and a serial memory |
 | MMM01 | collections |
 | HuC1, HuC3 | Hudson's, the second with a clock; no infrared |

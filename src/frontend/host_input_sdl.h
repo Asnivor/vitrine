@@ -32,11 +32,20 @@ public:
 
   [[nodiscard]] host::HostInput poll() const;
 
+  // Runs the motors of gamepad `pad` (1 is Pad1), each from 0 to 1, until the next call; a gamepad left alone stops by
+  // itself after half a second. Nothing for a pad that isn't there or has none.
+  void vibrate(int pad, float strong, float weak);
+
 private:
   void open(SDL_JoystickID id);
   // Gives a joystick that isn't known as a gamepad a gamepad's layout, so that it plays as one.
   void learn(SDL_JoystickID id);
 
+  struct Rumble {
+    Uint16 strong = 0, weak = 0;
+    Uint64 sent_ns = 0;
+  };
+  std::vector<Rumble> rumble_;     // as last sent, by gamepad
   std::vector<SDL_Gamepad*> pads_; // null: one that was unplugged, whose number the next gets
 };
 

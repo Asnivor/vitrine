@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -32,6 +33,9 @@ public:
   [[nodiscard]] std::map<std::string, std::string> bindings() const;
   // Every host input name bound to some control (for hotkey/machine priority).
   [[nodiscard]] std::unordered_set<std::string> bound_names() const;
+  // The host's gamepads (1 is Pad1) that play this player's controls ("P2 ..." for player 1, who is counted from 0).
+  // Controls that name no player are the first one's. The swapped ports count.
+  [[nodiscard]] std::set<int> pads_of(std::size_t player) const;
   // Rebinds one control (empty text unbinds it). Returns false for an unknown control.
   bool set_binding(const std::string& control, const std::string& text);
 

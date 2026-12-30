@@ -157,6 +157,24 @@ TEST_CASE("Game Boy: a cartridge of each board starts", "[gameboy]") {
   }
 }
 
+TEST_CASE("Game Boy: a cartridge's motor is passed on", "[gameboy]") {
+  // Needs no firmware: the console starts as the boot ROM leaves it.
+  TestMachine machine("gameboy", "dmg", {{"boot_rom", false}});
+  std::vector<std::uint8_t> rom(0x8000);
+  constexpr std::array<std::uint8_t, 7> kProgram = {0x3E, 0x08,       // LD A,8
+                                                    0xEA, 0x00, 0x40, // LD (4000),A
+                                                    0x18, 0xFE};      // JR here
+  std::ranges::copy(kProgram, rom.begin() + 0x100);
+  rom[0x147] = 0x1C; // MBC5 with a motor
+  const auto* vibration = machine.session().core().service<emu::Vibration>();
+  REQUIRE(vibration != nullptr);
+  machine.run(5);
+  CHECK(vibration->motors()[0].strong == 0.0f);
+  machine.insert("cartridge", rom, "motor.gb");
+  machine.run(5);
+  CHECK(vibration->motors()[0].strong == 1.0f);
+}
+
 TEST_CASE("Game Boy: the same after going back to a state", "[gameboy][determinism]") {
   const auto play = [](int frame) {
     return frame % 60 < 8 ? std::vector<std::string>{"P1 Start"} : std::vector<std::string>{"P1 Left", "P1 A"};

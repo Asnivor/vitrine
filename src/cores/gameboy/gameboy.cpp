@@ -161,7 +161,7 @@ std::vector<std::uint32_t> panel_colors(bool as_on_panel) {
   return colors;
 }
 
-class Console final : public MachineBase {
+class Console final : public MachineBase, public Vibration {
 public:
   Console(const Model& model, const CoreCreateParams& params)
       : MachineBase(model.name, kClockHz, kFrameCycles), model_(model), chip_(model.chip, cartridge_, synth_),
@@ -204,6 +204,7 @@ public:
     add_domain(cartridge_domain_);
     add_domain(cartridge_ram_domain_);
     offer<MediaBay>(bay_);
+    offer<Vibration>(*this);
     offer<SaveRam>(batteries_);
     offer_debugger(debug_);
     put_settings(params.settings);
@@ -211,22 +212,27 @@ public:
   }
 
   // ---- emu::Core ----
+  std::span<const Motors> motors() const override { return motors_; }
+
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     chip_.begin_sound_frame(frame_cycle_ * kTicksPerCycle);
     begin_frame(input);
     chip_.set_keys(keys(input));
     tilt(input);
+    int motor_cycles = 0; // games switch it on and off within a frame for less than its full strength
     while (frame_cycle_ < kFrameCycles) {
       if (!chip_.waits()) {
         debug_.instruction(chip_.reg(Chip::kPC), chip_.interrupted());
       }
       half_cycles_ += chip_.step();
+      motor_cycles += cartridge_.motor_runs() ? half_cycles_ / kTicksPerCycle : 0;
       advance_clock(half_cycles_ / kTicksPerCycle);
       half_cycles_ %= kTicksPerCycle;
       for (const Chip::Access& access : chip_.accesses()) {
         tell_debugger(access);
       }
     }
+    motors_[0].strong = std::min(1.0f, static_cast<float>(motor_cycles) / static_cast<float>(kFrameCycles));
     chip_.finish_sound();
     polled_ = chip_.take_polled();
     draw();
@@ -376,6 +382,7 @@ private:
   std::array<int, 2> tilted_{};
   int half_cycles_ = 0;
   bool slow_ = true;
+  std::array<Motors, 1> motors_{};
 
   ImageSlot cartridge_slot_;
   SlotBay bay_;

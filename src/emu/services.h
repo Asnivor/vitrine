@@ -38,6 +38,7 @@ enum class ServiceId : std::uint32_t {
   CartridgeInfo = 16,
   Printer = 17,
   MidiOut = 18,
+  Vibration = 19,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -712,6 +713,25 @@ public:
   // The cartridge in (nullopt: the port is empty).
   [[nodiscard]] virtual std::optional<Report> cartridge_report() const = 0;
   [[nodiscard]] virtual Live cartridge_live() const = 0;
+};
+
+// ---- Vibration ------------------------------------------------------------------------------
+
+// The motors in the pads, or in a cartridge that the player holds, for the host to pass on to its gamepads. Output
+// like the sound: nothing comes back from it, and no movie or state depends on it.
+class Vibration {
+public:
+  static constexpr ServiceId kId = ServiceId::Vibration;
+  virtual ~Vibration() = default;
+
+  // From 0 (still) to 1, over the last frame.
+  struct Motors {
+    float strong = 0; // the heavy, slow one, or a machine's only one
+    float weak = 0;   // the light, fast one
+    bool operator==(const Motors&) const = default;
+  };
+  // The first is player 1's.
+  [[nodiscard]] virtual std::span<const Motors> motors() const = 0;
 };
 
 } // namespace vitrine::emu

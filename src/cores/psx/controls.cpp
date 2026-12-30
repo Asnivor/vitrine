@@ -33,14 +33,17 @@ constexpr Device kDevices[] = {
 } // namespace
 
 void Controls::settings(emu::SettingsSchema& schema) {
-  std::vector<emu::SettingOption> devices{{"auto", "Supplied controller"}};
+  std::vector<emu::SettingOption> devices;
   for (const auto& device : kDevices) {
     devices.push_back({device.key, device.label});
   }
   devices.push_back({"multitap", "Multitap with four DualShock pads"});
   for (const auto* number : {"1", "2"}) {
-    schema.add_enum(std::string("port") + number, std::string("Port ") + number, "Controller plugged into this port",
-                    "auto", devices);
+    schema.add_enum(
+        std::string("port") + number, std::string("Port ") + number,
+        "Controller plugged into this port. The DualShock starts as a digital pad: press Analog where a game "
+        "doesn't switch its sticks on by itself",
+        "dualshock", devices);
     schema.add_bool(std::string("card") + number, std::string("Memory card ") + number,
                     "Connect a 128K memory card", true);
   }
@@ -63,13 +66,13 @@ std::map<std::string, std::string> Controls::bindings() {
   return result;
 }
 
-void Controls::connect(Ports& ports, emu::ControllerDefinition& definition, const emu::SettingsValues& settings,
-                       bool dualshock) {
+void Controls::connect(Ports& ports, emu::ControllerDefinition& definition, const emu::SettingsValues& settings) {
   for (unsigned port = 0; port < 2; ++port) {
     const auto& selection = settings.get_string(port == 0 ? "port1" : "port2");
     ports.present[port] = settings.get_bool(port == 0 ? "card1" : "card2");
     ports.multitap[port] = selection == "multitap";
-    Kind kind = dualshock || ports.multitap[port] ? Kind::DualShock : Kind::Digital;
+    // Every pad behind a multitap is a DualShock.
+    Kind kind = Kind::DualShock;
     for (const auto& device : kDevices) {
       if (selection == device.key) {
         kind = device.kind;

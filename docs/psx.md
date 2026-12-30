@@ -106,11 +106,12 @@ Yaroze BIOS mappings are family estimates. No American 4.4 dump was available.
 
 ### Controllers and cards
 
-`port1` and `port2` select the device in each socket. The automatic
-setting picks a digital pad on the SCPH-5501. To use both sticks with
-Ape Escape, select `--sync model=scph7501` or `--sync port1=dualshock`.
-The DualShock starts in digital mode. Games can switch modes and lock
-the Analog button. The core tracks motor commands internally.
+`port1` and `port2` select the device in each socket: a DualShock on
+every model, also on those that came with the digital pad, as it
+starts in digital mode and older games can't tell the difference.
+Games can switch modes and lock the Analog button. The motors are
+offered as `emu::Vibration`, which the front end passes on to the
+gamepad bound to that player.
 
 Other choices include Dual Analog, Analog Joystick, mouse, neGcon,
 GunCon, Justifier, dance mat and multitap. A multitap on port 1 uses

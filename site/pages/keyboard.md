@@ -38,4 +38,6 @@ Many machines, the Amiga and the Amstrad CPC among them, use both the keypad and
 
 Some machines had analogue joysticks or paddles: the Apple II, the Dragon and the IBM PC, for example. There the controller's left stick moves them by as much as you push it, and the cross pushes them all the way. If the machine's settings let you plug in paddles, the left stick turns the first paddle and the right stick the second. On the Commodore 64, VIC-20 and Atari 8-bit machines the mouse turns the paddles too.
 
+If your gamepad has motors, it vibrates in games that used them: on the PlayStation, and in the Game Boy and Game Boy Advance cartridges that had a motor of their own. To switch this off, use **Vibration** in the **Vitrine** settings.
+
 You can choose other keys, sticks and buttons in the machine's own settings, under **Controls**. Every control has two columns, one for the keyboard and mouse and one for a gamepad, and both work at the same time. For an analogue joystick, either push a stick or press two keys: the one for left or up, then the one for right or down.

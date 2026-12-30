@@ -143,9 +143,31 @@ void SdlHostInput::handle_event(const SDL_Event& event) {
     });
     if (it != pads_.end()) {
       SDL_CloseGamepad(*it);
+      if (const auto index = static_cast<std::size_t>(it - pads_.begin()); index < rumble_.size()) {
+        rumble_[index] = {};
+      }
       *it = nullptr; // the others keep their numbers
     }
   }
+}
+
+void SdlHostInput::vibrate(int pad, float strong, float weak) {
+  const auto index = static_cast<std::size_t>(pad - 1);
+  if (pad < 1 || index >= pads_.size() || pads_[index] == nullptr) {
+    return;
+  }
+  rumble_.resize(pads_.size());
+  constexpr Uint32 kLastsMs = 500;
+  constexpr Uint64 kRepeatNs = 250'000'000;
+  const auto level = [](float v) { return static_cast<Uint16>(std::clamp(v, 0.0f, 1.0f) * 65535.0f); };
+  Rumble& last = rumble_[index];
+  const Rumble now{level(strong), level(weak), SDL_GetTicksNS()};
+  const bool still = now.strong == 0 && now.weak == 0;
+  if (now.strong == last.strong && now.weak == last.weak && (still || now.sent_ns - last.sent_ns < kRepeatNs)) {
+    return;
+  }
+  SDL_RumbleGamepad(pads_[index], now.strong, now.weak, kLastsMs);
+  last = now;
 }
 
 host::HostInput SdlHostInput::poll() const {
