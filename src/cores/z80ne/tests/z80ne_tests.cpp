@@ -144,6 +144,25 @@ TEST_CASE("Z80NE: SONE starts from EP683 and lists its disk (local)", "[z80ne][l
   }
   machine.run(200);
   CHECK(screen().find("MBASIC") != std::string::npos);
+
+  // Control and P sends what is shown to the printer too.
+  auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  std::string printed;
+  const auto run = [&](int frames) {
+    for (int frame = 0; frame < frames; ++frame) {
+      machine.run(1);
+      printed.append(printer->printed().begin(), printer->printed().end());
+    }
+  };
+  machine.press_shifted("Ctrl", "Key P");
+  for (const char* key : {"Key D", "Key I", "Key R", "Key Return"}) {
+    machine.press({key}, 4, 0);
+    run(4);
+  }
+  run(300);
+  INFO(printed);
+  CHECK(printed.find("MBASIC") != std::string::npos);
   cores::testing::check_controls(machine);
 }
 

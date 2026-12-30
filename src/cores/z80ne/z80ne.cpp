@@ -273,6 +273,7 @@ public:
     if (has_lx529_) {
       graphics_domain_ = std::make_unique<ByteSpanDomain>("Video RAM", graphics_->screen_ram());
       add_domain(*graphics_domain_);
+      offer<Printer>(graphics_->printer);
     }
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
@@ -291,6 +292,9 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
+    if (has_lx529_) {
+      graphics_->printer.begin_frame();
+    }
     panel_.sample(input, reset_button_);
     if (has_lx387_) {
       keyboard_->sample(input);

@@ -109,6 +109,7 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     poll_input(input);
+    machine_->printer.begin_frame();
     machine_->execute_frame(flags.render_video);
     audio_ = machine_->end_audio_frame();
     if (!flags.render_audio) {
@@ -171,6 +172,8 @@ protected:
       return static_cast<DriveLight*>(this);
     case ServiceId::OnScreenKeyboard:
       return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::Printer:
+      return static_cast<Printer*>(&machine_->printer);
     case ServiceId::Debuggable:
       return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler:

@@ -308,9 +308,10 @@ void Machine::out(std::uint16_t port, std::uint8_t v) {
   const std::uint16_t p = static_cast<std::uint16_t>(port & 0xFF);
   switch (p) {
   case 0x10: {
-    // The printer's strobe: a character is emitted on a rising edge of bit 0. No printer is attached yet (an
-    // open item in docs/vg5000.md); the latch and signal are kept.
+    // The printer's strobe: it takes the character on a rising edge of bit 0.
     printer_signal_ = v;
+    printer.data(printer_latch_);
+    printer.strobe((v & 0x01) != 0);
     break;
   }
   case 0x11:
@@ -473,6 +474,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("ef9345_offset", ef9345_offset_);
     ar.sync("printer_latch", printer_latch_);
     ar.sync("printer_signal", printer_signal_);
+    printer.sync_state(ar);
     ar.sync("motor", motor_);
     ar.sync("irq_next_assert", irq_next_assert_);
     ar.sync("irq_clear_at", irq_clear_at_);

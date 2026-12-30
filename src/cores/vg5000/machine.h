@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/shared/parallel_printer.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -54,6 +55,7 @@ using Cpu = devices::Z80<CpuLink>;
 // joysticks on &07 and &08, the printer on &10 and &11 and the cassette and 1-bit sound on &AF.
 class Machine final : public devices::TapeHost {
 public:
+  cores::ParallelPrinter printer; // what is sent to it goes to the host
   friend struct CpuLink;
 
   static constexpr int kCpuHz = 4'000'000;

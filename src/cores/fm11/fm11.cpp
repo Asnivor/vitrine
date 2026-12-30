@@ -212,8 +212,9 @@ devices::FluxDisk read_disk(std::span<const std::uint8_t> image, bool large) {
   return disk;
 }
 
-FluxStationSetup disk_setup(bool large) {
+FluxStationSetup disk_setup(bool large, int drives) {
   FluxStationSetup setup;
+  setup.drives = drives;
   setup.clock_hz = kClockHz;
   setup.extensions = {"d88", "d77", "img"};
   setup.written_as = "d88";
@@ -252,7 +253,7 @@ public:
         large_disks_(params.sync_settings.get_string("disks") == k2Hd),
         starts_8088_(params.sync_settings.get_string("cpu") == k8088),
         display_(kClockHz, params.sync_settings.get_string("monitor") == "400"), keyboard_(controller_),
-        disks_(disk_setup(large_disks_)),
+        disks_(disk_setup(large_disks_, std::stoi(params.sync_settings.get_string("drives")))),
         ram_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("memory"))) * 1024),
         debug_(main_, clock_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
@@ -841,7 +842,7 @@ private:
       return disk_drive_;
     case kLargeSense: {
       int ready = kLargeSenseIdle;
-      for (int drive = 0; drive < FluxStation::kDrives; ++drive) {
+      for (int drive = 0; drive < disks_.disk_drives(); ++drive) {
         if (disks_.disk(drive) != nullptr) {
           ready |= 1 << drive;
         }
@@ -890,10 +891,10 @@ private:
 
   void select_disk() {
     const int drive = disk_drive_ & kDriveNumber;
-    const bool chosen = (disk_drive_ & kNoDrive) == 0 && drive < FluxStation::kDrives;
+    const bool chosen = (disk_drive_ & kNoDrive) == 0 && drive < disks_.disk_drives();
     disks_.controller().select(chosen ? drive : -1, disk_side_ & kSide,
                                !large_disks_ || (disk_side_ & kDoubleDensity) != 0);
-    for (int number = 0; number < FluxStation::kDrives; ++number) {
+    for (int number = 0; number < disks_.disk_drives(); ++number) {
       disks_.drive(number).motor_on = large_disks_ || (disk_drive_ & kMotor) != 0; // the large ones always turn
     }
   }
@@ -1077,9 +1078,11 @@ public:
                       {{k8088, "8088"}, {k6809, "6809"}});
       schema.add_enum(
           "disks", "Disk drives",
-          "Two drives of a megabyte (2HD) or of 320K (2D). The machine starts from the first, and each kind "
+          "Drives of a megabyte (2HD) or of 320K (2D). The machine starts from the first, and each kind "
           "takes only its own disks.",
           k2Hd, {{k2Hd, "2HD, 1 MB"}, {"2d", "2D, 320K"}});
+      schema.add_enum("drives", "Number of drives", "Drives 2 and 3 are in a box of their own.", "2",
+                      {{"2", "Two"}, {"4", "Four"}});
       schema.add_enum("memory", "Memory", "Of the main processor. OS-9 Level II wants 256K or more.", "512",
                       {{"128", "128K"}, {"256", "256K"}, {"512", "512K"}, {"1024", "1 MB"}});
       schema.add_enum("monitor", "Monitor",

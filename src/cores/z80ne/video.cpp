@@ -236,6 +236,11 @@ void Lx529::write(std::uint8_t port, std::uint8_t value) {
     to_ram_[static_cast<std::size_t>(low) >> 2] = value;
   }
   pio_[low >> 2].write(low & 3, value);
+  if (low == 1) { // the PIO tells the printer of each byte itself
+    printer.data(printer_);
+    printer.strobe(true);
+    printer.strobe(false);
+  }
 }
 
 // The one-shot isn't started again while it runs.
@@ -283,6 +288,7 @@ void Lx529::sync_state(emu::StateArchive& archive) {
     archive.sync("vsyncs", vsyncs_);
     archive.sync("columns40", columns40_);
     archive.sync("printer", printer_);
+    printer.sync_state(archive);
     archive.sync_array("to_ram", std::span(to_ram_));
     archive.sync_array("from_ram", std::span(from_ram_));
     archive.sync("writing", writing_);

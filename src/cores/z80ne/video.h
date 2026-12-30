@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/shared/parallel_printer.h"
 #include "cores/shared/vdg_screen.h"
 #include "devices/io/z80pio/z80pio.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -70,6 +71,7 @@ private:
 // busy line and bit 1 selects 40 columns. Any access to port 8F rings the beeper.
 class Lx529 {
 public:
+  ParallelPrinter printer; // what is sent to it goes to the host; it is never busy
   using Crtc = devices::Crtc6845<Lx529>;
 
   Lx529() : crtc_(Crtc::Type::Sy6545, *this) {
