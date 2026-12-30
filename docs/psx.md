@@ -3,16 +3,30 @@
 
 ## Status
 
-The `psx` core boots an American SCPH-5501 BIOS, displays the Sony logo and
-runs programs under the BIOS kernel. The first Japanese PlayStation went on
-sale on 3 December 1994. The model picker includes the PS one, Net Yaroze
-and debugging stations. The BIOS produces stereo sound. Ridge Racer
-reaches gameplay. Both controller ports and memory cards are available.
-No release speed result is available yet.
+The `psx` core has 45 models, from the first PlayStation (Japan, 3 December
+1994) to the PS one, with the Net Yaroze and the debugging stations. Games
+play, with picture, sound, both controller ports and memory cards. What is
+open is in the issue tracker under `core: psx`.
 
-On the shared MSVC Debug machine, 3600 Ridge Racer fields with 36 Lua
-screenshots took about 313 seconds. Optimising the PSX targets alone
-reduced this to 84 seconds (about 0.71 times real time).
+## Speed
+
+Pictures a second on a Ryzen 7 5800X, release build, whole core with sound.
+Each is an average over 600 pictures, with the pad pressed by a script.
+A real console makes 50 or 60.
+
+| Game | Interpreter | Recompiler |
+| --- | --- | --- |
+| Tekken 3 | 135 to 171 | 190 to 241 |
+| Gran Turismo 2 | 134 to 227 | 190 to 297 |
+| Spyro: Year of the Dragon | 119 to 205 | 162 to 242 |
+| MediEvil | 112 to 127 | 151 to 166 |
+
+The recompiler (`devices/cpu/r3000/r3000_recompiler.*`) is a setting, on from
+the start, and changes nothing that the console does. The machine tells it the
+clock at which something is next due (`Board::limit`), and blocks run until
+then. Reads of main memory are done in the block when nothing holds the bus;
+everything else goes to `Board::read` and `Board::write`. While a debugger
+watches, the interpreter runs alone.
 
 ## Firmware and programs
 

@@ -12,11 +12,14 @@
 #include "cores/shared/cpu_debug.h"
 #include "devices/cpu/psx_gte/psx_gte.h"
 #include "devices/cpu/r3000/r3000.h"
+#include "devices/cpu/r3000/r3000_recompiler.h"
 #include "devices/sound/psx_spu/psx_spu.h"
 #include "devices/video/psx_gpu/psx_gpu.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <span>
 
 namespace vitrine::cores::psx {
@@ -37,6 +40,26 @@ public:
   void step();
   unsigned run_field();
   void program(const Program* program, bool restored);
+  // Programs are translated into the host's instructions. The machine does the same with it and without.
+  void use_recompiler(bool on);
+
+  // For the recompiler: the clock from which on an instruction needs step() first, 0 if that is due.
+  std::uint64_t limit() const {
+    const bool pending = (cpu_.control(devices::R3000::kCause) & 0x400) != 0;
+    if (queued_ports_ != 0 || fields_ != field_ || irq_.pending() != pending) {
+      return 0;
+    }
+    if (!active_dma_) {
+      return wake_;
+    }
+    return dma_.cd_burst(drive_.request()) ? 0 : std::min(wake_, dma_ready_);
+  }
+  std::uint64_t memory_free() const { return queued_ == 0 && !active_dma_ ? available_ : ~std::uint64_t{0}; }
+  devices::R3000Memory memory() { return {.ram = ram_.data(), .mask = 0x1fffff, .scratchpad = scratch_.data()}; }
+  static bool has_code(unsigned address) {
+    const unsigned physical = address & 0x1fffffff;
+    return physical < 0x800000 || physical - 0x1fc00000 < kRomBytes;
+  }
   std::uint32_t fetch(unsigned address, bool burst, std::uint64_t& clock);
   static bool fetch_error(unsigned address) {
     // The instruction port cannot reach scratchpad, IRQ or MDEC. The DMA
@@ -136,6 +159,16 @@ private:
   unsigned oscillator_ = 0, line_ = 0, horizontal_ = 0, dots_ = 0, fields_ = 0;
   unsigned post_ = 0;
   bool active_dma_ = false;
+  unsigned queued_ports_ = 0; // of the queue, what isn't for main memory
+  unsigned field_ = ~0u;      // that run_field waits for the end of
+  // It belongs to one board: a copy begins without.
+  struct Recompiler : std::unique_ptr<devices::R3000Recompiler<Board, devices::PsxGte>> {
+    Recompiler() = default;
+    Recompiler(const Recompiler&) : unique_ptr() {}
+    Recompiler& operator=(const Recompiler&) = delete;
+    using unique_ptr::operator=;
+  };
+  Recompiler recompiler_;
 };
 
 } // namespace vitrine::cores::psx

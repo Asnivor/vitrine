@@ -10,6 +10,9 @@
 
 namespace vitrine::devices {
 
+template <class Bus, class Cop2>
+class R3000Recompiler;
+
 // Sony's R3000A derivative, from psx-spx CPU Specifications and Memory Control.
 // step issues one instruction. The concrete bus adds wait states to the CPU clock
 // through the last argument of fetch/read/write. COP2 runs alongside the integer unit.
@@ -46,6 +49,9 @@ public:
   static std::string disassemble(std::uint32_t address, std::uint32_t word);
 
 private:
+  template <class Bus, class Cop2>
+  friend class R3000Recompiler;
+
   enum Exception : unsigned {
     kInterrupt, kLoadAddress = 4, kStoreAddress, kInstructionBus, kDataBus, kSyscall, kBreak, kReserved, kUnavailable,
     kOverflow
@@ -81,6 +87,11 @@ private:
   std::uint32_t cache_control_ = 0;
   std::array<std::uint32_t, 256> tags_{};
   std::array<std::uint32_t, 1024> cache_{};
+
+  // The recompiler's: what it knows of each line of the cache, 0 for nothing, and what the bus last told it.
+  std::array<std::uint32_t, 256> lines_{};
+  std::uint64_t limit_ = 0, memory_free_ = 0;
+  std::uint32_t jump_to_ = 0;
 };
 
 } // namespace vitrine::devices

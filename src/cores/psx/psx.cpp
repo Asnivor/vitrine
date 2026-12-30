@@ -266,6 +266,7 @@ public:
         board_(std::make_unique<Board>(rom_, model_, chip_)) {
     controls_.connect(ports_, controller_, params.sync_settings);
     board_->attach(ports_);
+    put_settings(params.settings);
     add_power_buttons();
     bay_.attach(disc_slot_);
     bay_.attach(program_slot_);
@@ -289,6 +290,7 @@ public:
     add_domain(card2_domain_);
     offer_debugger(debug_);
     board_->attach(debug_);
+    board_->use_recompiler(recompiler_);
   }
 
   std::span<const Motors> motors() const override { return motors_; }
@@ -328,7 +330,10 @@ public:
     return render_audio_ ? AudioView{board_->audio()} : AudioView{};
   }
 
-  void put_settings(const SettingsValues&) override {}
+  void put_settings(const SettingsValues& settings) override {
+    recompiler_ = settings.get_bool("recompiler");
+    board_->use_recompiler(recompiler_);
+  }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
@@ -382,6 +387,7 @@ private:
     board_->attach(ports_);
     board_->drive().insert(disc_, false, true);
     board_->attach(debug_);
+    board_->use_recompiler(recompiler_);
     board_->program(program_ ? &*program_ : nullptr, false);
   }
   void reset_line() override { power_on(); }
@@ -392,6 +398,7 @@ private:
   Modchip chip_;
   std::array<Motors, 8> motors_{};
   bool render_audio_ = false;
+  bool recompiler_ = false;
   std::unique_ptr<Board> board_;
   Debug debug_{*board_};
   Ports ports_;
@@ -482,7 +489,14 @@ public:
   }
 
   const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSchema;
+    static const SettingsSchema kSchema = [] {
+      SettingsSchema schema;
+      schema.add_bool("recompiler", "Recompiler",
+                      "Translates the console's programs into this computer's own instructions, which is faster. What "
+                      "the console does stays the same.",
+                      true);
+      return schema;
+    }();
     return kSchema;
   }
 

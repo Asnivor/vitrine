@@ -68,6 +68,7 @@ void R3000::refill(Bus& bus) {
   const bool partial = (tags_[line] & 0x1ffff000) == tag && (tags_[line] & 15) != 0;
   const unsigned first = partial ? 0 : offset;
   const unsigned end = !partial && first == 0 && (cache_control_ & 0x300) == 0 ? 2 : 4;
+  lines_[line] = 0;
   tags_[line] = tag;
   for (unsigned i = first; i < end; ++i) {
     cache_[line * 4 + i] = bus.fetch((current_ & ~15u) + i * 4, i != first, clock_);
@@ -107,6 +108,7 @@ void R3000::memory(Bus& bus, Cop2& cop2, unsigned op, unsigned rt, std::uint32_t
     }
     if ((control_[kStatus] & 0x10000) != 0 && address < 0xa0000000) {
       // The BIOS flushes tags and clears instruction SRAM in separate passes.
+      lines_[(address >> 4) & 255] = 0;
       if ((cache_control_ & 4) != 0) {
         tags_[(address >> 4) & 255] = (address & 0x1ffff000) | (value & 15);
       } else if ((cache_control_ & 0x800) != 0) {

@@ -35,3 +35,8 @@ In the machine's settings you can plug in something else: the plain digital pad,
 ## Saved games
 
 Games save to the memory cards. Each console has two, and Vitrine keeps them for you. You can also insert a card as an `.mcr` or `.mcd` file.
+
+## Speed
+
+The Recompiler setting is on from the start. It runs the console's programs faster and plays exactly the same. Turn it off only to find out whether a
+fault comes from it.

@@ -44,6 +44,10 @@ The VR4300 on a busy Ryzen 7 5800X, in millions of the guest's clocks a second (
 | Mostly single-precision arithmetic | 88 | 190 |
 | n64-systemtest, mostly exceptions | 165 | 216 |
 
+- **A machine that is only looked after when something is due makes a recompiler simple.** The PlayStation's board used to follow the processor's clock at every instruction. Now it says at which clock the next thing happens, and a block may run as long as each of its instructions begins before that. The states at the end of every field are the same bytes as the interpreter's.
+- **A load's delay slot is mostly invisible.** On the R3000 the instruction after a load still finds the register's old value. When that instruction is known not to look, the new value goes into the register at once; otherwise it waits in the state as the interpreter's does.
+- **Look for the lines of delay slots too.** A block whose branch ends a line needs the next line's unit. No block ever begins there, so nothing ever filled it in, and the interpreter did 20 million branches of *Gran Turismo 2*.
+- **Random programs need anything-at-all words as well.** Two function codes that the R3000 doesn't have were taken for ordinary ones. Only a word that wasn't made by the test's own rules showed it.
 - `CodePages` (pages with an entry for each instruction) took the place of the `BlockTable` below, and blocks go to one another through its entries.
 
 ## What makes the host's code: sljit

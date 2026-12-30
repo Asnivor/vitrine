@@ -53,6 +53,29 @@ TEST_CASE("PlayStation CHD licence regions (local)", "[psx][psxregions][local]")
   }
 }
 
+// The state of a game, field by field, with the recompiler and without.
+TEST_CASE("PlayStation: the recompiler does what the interpreter does", "[psx][recompiler][local]") {
+  const auto disc = kLocalData / "consoles/psx/Tekken 3 (USA).chd";
+  if (!std::filesystem::exists(disc)) {
+    SKIP("Missing local PlayStation discs");
+  }
+  TestMachine quick("psx", "");
+  TestMachine right("psx", "");
+  vitrine::emu::SettingsValues settings(right.session().factory().settings_schema());
+  settings.set("recompiler", false);
+  right.session().core().put_settings(settings);
+  for (TestMachine* machine : {&quick, &right}) {
+    machine->insert_file("cdrom", disc);
+  }
+  constexpr int kFrames = 900, kStep = 30;
+  for (int frame = 0; frame < kFrames; frame += kStep) {
+    INFO("frame " << frame);
+    quick.run(kStep);
+    right.run(kStep);
+    REQUIRE((quick.session().save_state() == right.session().save_state()));
+  }
+}
+
 TEST_CASE("PlayStation CPE entry, byte chunks and register widths", "[psx]") {
   const std::vector<std::uint8_t> file{
       'C', 'P', 'E', 1, 8, 0, 3, 0x90, 0, 0, 0, 1, 0x80, // Unit 0, PC=80010000

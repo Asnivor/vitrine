@@ -220,6 +220,13 @@ void R3000::special(std::uint32_t left, std::uint32_t right, unsigned dest, unsi
 }
 
 void R3000::sync_state(emu::StateArchive& archive) {
+  if (archive.is_reading()) {
+    lines_.fill(0);
+  } else {
+    // What nothing looks at any more, so that equal states are the same bytes.
+    pending_value_ = pending_ == 0 ? 0 : pending_value_;
+    branch_pc_ = delay_ ? branch_pc_ : 0;
+  }
   archive.section("R3000", 1, [&] {
     archive.sync_array("regs", std::span(regs_));
     archive.sync_array("control", std::span(control_));

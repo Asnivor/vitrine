@@ -1523,6 +1523,8 @@ target_sources(vitrine_devices PRIVATE
   cpu/r3000/r3000.h
   cpu/r3000/r3000.inl
   cpu/r3000/r3000.cpp
+  cpu/r3000/r3000_recompiler.h
+  cpu/r3000/r3000_recompiler.inl
   cpu/r3000/disassemble.cpp
   cpu/psx_gte/psx_gte.h
   cpu/psx_gte/psx_gte.cpp
@@ -2029,6 +2031,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/psx_spu/tests/psx_spu_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/psx_gpu/tests/psx_gpu_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/psx_gte/tests/psx_gte_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/r3000/tests/r3000_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/r3000/tests/r3000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp

@@ -192,6 +192,7 @@ void Board::advance(std::uint64_t clock) {
         }
         if (queue_[head_].address != kIo + kGp0 || !gpu_.write_blocked()) {
           commit(queue_[head_]);
+          queued_ports_ -= queue_[head_].address < dma_limit() ? 0 : 1;
           head_ = (head_ + 1) & 3;
           --queued_;
         }
@@ -329,14 +330,29 @@ void Board::step() {
   if (debug_ != nullptr && debug_->watching()) {
     debug_->instruction(cpu_.pc(), cpu_.pc() == 0x80000080 && (cpu_.control(cpu_.kCause) & 124) == 0);
   }
-  cpu_.step(*this, gte_);
+  if (recompiler_ != nullptr && !pending_program_ && (debug_ == nullptr || !debug_->watching())) {
+    recompiler_->run();
+  } else {
+    cpu_.step(*this, gte_);
+  }
+}
+
+void Board::use_recompiler(bool on) {
+  if (!on) {
+    recompiler_.reset();
+  } else if (recompiler_ == nullptr) {
+    auto made = std::make_unique<devices::R3000Recompiler<Board, devices::PsxGte>>(cpu_, *this, gte_);
+    if (made->available()) {
+      recompiler_ = std::move(made);
+    }
+  }
 }
 
 unsigned Board::run_field() {
   samples_ = 0;
   const auto start = cpu_.clock();
-  const auto field = fields_;
-  while (field == fields_) {
+  field_ = fields_;
+  while (field_ == fields_) {
     step();
   }
   settle();
@@ -492,6 +508,7 @@ void Board::write(unsigned address, unsigned value, unsigned mask, std::uint64_t
     advance(clock);
   }
   queue_[(head_ + queued_) & 3] = {physical, value, mask};
+  queued_ports_ += physical < dma_limit() ? 0 : 1;
   ++queued_;
 }
 
@@ -694,6 +711,10 @@ void Board::sync_state(emu::StateArchive& archive) {
   });
   if (archive.is_reading()) {
     settled_ = drawn_ = clock_;
+    queued_ports_ = 0;
+    for (unsigned index = 0; index < queued_; ++index) {
+      queued_ports_ += queue_[(head_ + index) & 3].address < dma_limit() ? 0 : 1;
+    }
     touched();
   }
 }
