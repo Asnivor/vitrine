@@ -40,6 +40,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <map>
 #include <memory>
 #include <optional>
@@ -237,6 +238,9 @@ public:
                    [this](const devices::optical::CdImage* disc, bool restored) {
                      if (cd_) {
                        cd_->insert(disc, restored);
+                       if (disc != nullptr && !restored) {
+                         tell_of_region(*disc);
+                       }
                      }
                    }),
         laser_slot_("cdrom", "LaserDisc or CD",
@@ -667,6 +671,31 @@ private:
       message_((header.regions & Header::kEurope) != 0    ? "This cartridge is for the European console."
                : (header.regions & Header::kAmerica) != 0 ? "This cartridge is for the American console."
                                                           : "This cartridge is for the Japanese console.");
+    }
+  }
+
+  // A Mega-CD's ROM compares the start of a game's code with its own region's, and takes a disc of another for one of
+  // music. That code jumps over itself, further in America's than in Europe's; for the rest the header has to do.
+  void tell_of_region(const devices::optical::CdImage& disc) {
+    using megadrive::Header;
+    constexpr std::size_t kJump = 0x20A;
+    constexpr unsigned kAmericasJump = 0x057A;
+    constexpr unsigned kEuropesJump = 0x0564;
+    std::array<std::uint8_t, devices::optical::kDataSectorBytes> sector{};
+    if (!message_ || !disc.read_data(0, sector) ||
+        !std::string_view(reinterpret_cast<const char*>(sector.data()), 4).starts_with("SEGA")) {
+      return; // music, or no game of Sega's
+    }
+    const unsigned jump = sector[kJump] << 8 | sector[kJump + 1];
+    const unsigned regions = jump == kAmericasJump  ? unsigned{Header::kAmerica}
+                             : jump == kEuropesJump ? unsigned{Header::kEurope}
+                                                    : megadrive::read_header(sector).regions;
+    const unsigned own = model_.pal ? Header::kEurope : model_.abroad ? Header::kAmerica : Header::kJapan;
+    if (regions != 0 && (regions & own) == 0) {
+      const std::string_view of = (regions & Header::kEurope) != 0    ? "European"
+                                  : (regions & Header::kAmerica) != 0 ? "American"
+                                                                      : "Japanese";
+      message_(std::format("This disc is for the {} Mega-CD, and this one doesn't start it. Choose the {} model.", of, of));
     }
   }
 

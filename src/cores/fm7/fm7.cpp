@@ -20,6 +20,7 @@
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/t77/t77.h"
@@ -962,6 +963,7 @@ private:
     if (const int drive = disk_of(slot); drive >= 0) {
       auto disk = std::make_shared<devices::FluxDisk>(devices::is_flux_image(image) ? devices::load_disk_image(image)
                                                       : devices::is_td0(image)      ? devices::flux_from_td0(image)
+                                                      : devices::is_imd(image)      ? devices::flux_from_imd(image)
                                                                                     : devices::flux_from_d88(image));
       auto& queue = disks_[static_cast<std::size_t>(drive)];
       const auto index = queue.add(std::move(name), hash, std::move(disk));
@@ -1299,8 +1301,8 @@ private:
   devices::TapeDeck deck_;
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::vector<MediaSlot> slots_{{"tape", "Cassette", {"t77", "wav", "csw"}},
-                                {"drive_0", "Drive 0", devices::with_flux_extensions({"d77", "d88", "td0"})},
-                                {"drive_1", "Drive 1", devices::with_flux_extensions({"d77", "d88", "td0"})}};
+                                {"drive_0", "Drive 0", devices::with_flux_extensions({"d77", "d88", "td0", "imd"})},
+                                {"drive_1", "Drive 1", devices::with_flux_extensions({"d77", "d88", "td0", "imd"})}};
   // The controller and its drives run on when a program looks at them, and at the end of each line.
   void flush_fdc() {
     if (fdc_pending_ > 0) {
