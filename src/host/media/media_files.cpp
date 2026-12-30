@@ -240,6 +240,13 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
       }
     }
   }
+  if (ext == ".lvr" && set.size() == 1) { // a PK-01 Lviv's BASIC program that wants one of two extensions loaded first
+    for (const char* extension : {"rashir.lvt", "rashir2.lvt"}) {
+      if (auto path = dir / extension; std::filesystem::is_regular_file(path, ec)) {
+        set.push_back(std::move(path));
+      }
+    }
+  }
   if (set.size() < 2) {
     return std::nullopt;
   }

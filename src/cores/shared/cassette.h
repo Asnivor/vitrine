@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -44,6 +45,14 @@ public:
   // Something to do to each tape as it is read, whatever its format.
   using Amend = std::function<void(std::vector<devices::TapeBlock>&)>;
   void amend_with(Amend amend) { amend_ = std::move(amend); }
+
+  // Several files that are one tape: see emu::MediaBay::merge_files.
+  using Merge = std::function<std::optional<std::vector<std::uint8_t>>(std::span<const emu::NamedFile> files)>;
+  void merge_with(Merge merge) { merge_ = std::move(merge); }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> files) const override {
+    return merge_ ? merge_(files) : std::nullopt;
+  }
 
   [[nodiscard]] bool ear() { return deck_.ear_bit(clock_); }
   void output(bool level) { deck_.record_level(level, clock_); }
@@ -88,6 +97,7 @@ private:
 
   Reader reader_;
   Amend amend_;
+  Merge merge_;
   int number_;
   const std::int64_t& clock_;
   std::int64_t run_down_;     // how long the motor takes to stop

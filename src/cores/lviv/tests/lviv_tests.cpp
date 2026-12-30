@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <numeric>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -64,7 +65,9 @@ bool tape_playing(TestMachine& machine) { return machine.session().core().servic
 
 TEST_CASE("PK-01 Lviv recordings become BASIC's tape signal", "[lviv]") {
   const auto file = recording(cores::lviv::Recording::kMachineCode, "T     ", std::vector<std::uint8_t>(100, 0));
-  const auto read = cores::lviv::read_lvt(file);
+  const auto all = cores::lviv::read_lvt(file);
+  REQUIRE(all.size() == 1);
+  const auto& read = all.front();
   CHECK(read.name == "T     ");
   CHECK(read.data.size() == 100);
   const auto blocks = cores::lviv::tape_blocks(read);
@@ -74,6 +77,37 @@ TEST_CASE("PK-01 Lviv recordings become BASIC's tape signal", "[lviv]") {
   CHECK(static_cast<double>(length) / 3.5e6 ==
         Catch::Approx(1280 * 0.001224 + 100 * (9 * 0.001258 + 2 * 0.001224)).epsilon(0.01));
   CHECK_THROWS_AS(cores::lviv::read_lvt(std::vector<std::uint8_t>(100)), devices::TapeFormatError);
+}
+
+TEST_CASE("PK-01 Lviv: a program's parts make one tape, BASIC's extension first", "[lviv]") {
+  using cores::lviv::Recording;
+  const std::vector<std::uint8_t> bytes(20, 0);
+  const auto first = recording(Recording::kBasic, "GAME  ", bytes);
+  const auto second = recording(Recording::kMachineCode, "PART2 ", bytes);
+  const auto extension = recording(Recording::kMachineCode, "ras{ir", bytes);
+  using Files = std::vector<emu::NamedFile>;
+  const auto names = [](const std::optional<std::vector<std::uint8_t>>& tape) {
+    std::string list;
+    if (tape) {
+      for (const auto& part : cores::lviv::read_lvt(*tape)) {
+        list += part.name;
+      }
+    }
+    return list;
+  };
+  CHECK(names(cores::lviv::join_parts(Files{{"game.lv0", second}, {"game.lvt", first}})) == "GAME  PART2 ");
+  // the extension that a program wants: the second one if it reads the keyboard with FRE(8)
+  const auto other = recording(Recording::kMachineCode, "RAS{IR", bytes);
+  const auto reader = recording(Recording::kBasic, "KEYS  ", {'A', 0xCB, 0xD4, '(', '8', ')'});
+  const auto with = [&](const std::vector<std::uint8_t>& program) {
+    return names(
+        cores::lviv::join_parts(Files{{"game.lvr", program}, {"RASHIR.LVT", extension}, {"rashir2.lvt", other}}));
+  };
+  CHECK(with(first) == "ras{irGAME  ");
+  CHECK(with(reader) == "RAS{IRKEYS  ");
+  CHECK(names(cores::lviv::join_parts(Files{{"game.lvr", reader}, {"rashir.lvt", extension}})) == "ras{irKEYS  ");
+  CHECK_FALSE(cores::lviv::join_parts(Files{{"game.lvt", first}, {"other.lvt", second}}));
+  CHECK_FALSE(cores::lviv::join_parts(Files{{"game.lvt", first}}));
 }
 
 TEST_CASE("PK-01 Lviv BASIC boots and calculates (local)", "[lviv][local]") {

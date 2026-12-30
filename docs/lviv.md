@@ -72,8 +72,18 @@ and `Power`.
 |---|---|
 | Tape | `.lvt`, `.lvr`, further parts `.lv0` to `.lv5`, `.wav`, `.csw` |
 
-Machine code: `BLOAD"",R`, Enter and Play. BASIC: `CLOAD""`, Enter, Play, then `RUN`. A game in parts asks for the next
-one: put it in and press Play.
+Machine code: `BLOAD"",R`, Enter and Play. BASIC: `CLOAD""`, Enter, Play, then `RUN`.
+
+**A game in parts** (`game.lvt`, `game.lv0`, `game.lv1`...) goes in as one tape when any of its files is inserted, the
+parts one after another. Vitrine stops the tape after the first part, waits for its picture, presses Enter and plays on,
+since most first parts aren't listening yet when the second would come. With a part put in by itself, press Play when the
+game asks for it.
+
+**The `.lvr` files** are BASIC programs that use commands (`CLS` with an area, `DRAW` with colours) which BASIC gets from an
+extension, and stop with an error without it. There are two of them: `rashir.lvt`, at &A000, and `rashir2.lvt`, at &0300,
+which reads the keyboard with `FRE(8)` too. Keep both in the game's folder. Vitrine then puts the right one before the
+program and loads it first: the second for a program that has `FRE(8)` in it, the first for the others (*Tomat* stops with
+an error under the second). *Fruct* brings its own extension as one of its parts.
 
 ## 8. Checked with
 
@@ -85,12 +95,12 @@ From the software list's files, each loaded from tape by BASIC's own command.
 | Storm | Plays from the joystick in all four directions, with fire and sound |
 | Bear, Cave, Ali Baba, Bulbul, Jump 2, Snake, Popcorn, Castle, Chess | Start and show their game |
 | All 253 `.lvt` and `.lvr` files | All but Digger 2 and 3 load; looked at as pictures, not played |
-| Arktic, Barmen, Breach, Korona, S Labir 2, Safari, Starfigh, Totami | Their first part loads; the second was still running after four minutes, not looked into |
-| Klad, Almazy, Piton, Tomat, Mars 3 | Load, then stop with a BASIC error after the keys the check pressed; not explained |
+| The 58 games in parts | All load their parts from one tape and reach their game, menu or instructions |
+| Klad, Almazy, Piton, Tomat, Mars 3 | Start with the extension; Almazy, Klad and Mars 3 show their game |
 
 Digger 2 and Digger 3 in the list are files of another format, and are refused.
 
-Tests: `[lviv]` (`src/cores/lviv/tests/`), those marked "(local)" with the firmware: the recordings' signal, BASIC
+Tests: `[lviv]` (`src/cores/lviv/tests/`), those marked "(local)" with the firmware: the recordings' signal, parts joined, BASIC
 calculating on all three ROMs, the picture's timing, loads in both speeds, a program saved and loaded back, a game started
 from tape, states and replay for both models.
 

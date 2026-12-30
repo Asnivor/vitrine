@@ -2103,12 +2103,39 @@ std::string radio86rk_tape(Bytes data) {
 
 // A PK-01's tape file: its type says which command reads it.
 std::string lviv_tape(Bytes data) {
-  constexpr std::size_t kType = 9; // after "LVOV/2.0/"
+  constexpr std::string_view kSignature = "LVOV/2.0/";
+  constexpr std::string_view kExtension =
+      "ras{ir"; // new commands for BASIC, on the tape before a program that wants them
+  constexpr std::size_t kType = kSignature.size(), kHeader = kType + 1 + kExtension.size();
   constexpr std::uint8_t kCode = 0xD0, kBasic = 0xD3;
-  const auto type = data.size() > kType ? data[kType] : std::uint8_t{0};
-  return type == kCode    ? "~400BLOAD\"\",R\n{Play}"
-         : type == kBasic ? "~400CLOAD\"\"\n{Play}{Tape}RUN\n"
-                          : "";
+  if (data.size() <= kHeader) {
+    return "";
+  }
+  const auto type = data[kType];
+  // the parts of a program follow each other on one tape
+  const auto next = std::search(data.begin() + kHeader, data.end(), kSignature.begin(), kSignature.end());
+  if (next == data.end()) {
+    return type == kCode ? "~400BLOAD\"\",R\n{Play}" : type == kBasic ? "~400CLOAD\"\"\n{Play}{Tape}RUN\n" : "";
+  }
+  // The leaders and pauses of a recording, and its bytes: 11 bits of 1.24 ms each.
+  constexpr double kLeaders = 9.5, kByte = 0.01365;
+  const auto seconds = [&](std::ptrdiff_t bytes) {
+    return "{Tape@" + std::to_string(std::lround(std::ceil(kLeaders + kByte * static_cast<double>(bytes)))) + "}";
+  };
+  const auto first = next - data.begin() - static_cast<std::ptrdiff_t>(kHeader);
+  if (type == kBasic) {
+    return "~400CLOAD\"\"\n{Play}" + seconds(first) + "RUN\n";
+  }
+  const bool extended = std::ranges::equal(data.subspan(kType + 1, kExtension.size()), kExtension) &&
+                        data.end() - next > static_cast<std::ptrdiff_t>(kType) && next[kType] == kBasic;
+  // The first part draws its picture, and may want Enter, before it listens for the next: unless it says that the
+  // recorder must run on ("НЕ ВЫКЛЮЧАЙТЕ", in the machine's letters).
+  constexpr std::string_view kNextPart = "{Stop Tape}~2500{Key Enter}~60{Play}", kRunsOn = "HE ByKl`~AjTE";
+  const bool runs_on = std::search(data.begin(), next, kRunsOn.begin(), kRunsOn.end()) != next;
+  return type != kCode ? ""
+         : extended    ? "~400BLOAD\"\",R\n{Play}" + seconds(first) + "CLOAD\"\"\n{Tape}RUN\n"
+         : runs_on     ? "~400BLOAD\"\",R\n{Play}"
+                       : "~400BLOAD\"\",R\n{Play}" + seconds(first) + std::string(kNextPart);
 }
 
 // A CP/M program put on a made card: the Small Computer Monitor's CPM command loads CP/M from the card, and CP/M runs

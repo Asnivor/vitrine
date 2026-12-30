@@ -1083,8 +1083,20 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // where the file says where or how it starts
   CHECK(loading("radio86rk", "a.rkr", {0x73, 0x00, 0x75, 0xA5}) == "~150I\n{Play}{Tape}G7300\n");
   CHECK(loading("radio86rk", "a.rkr", {0xE6, 0x01, 0x00, 0x02, 0x00}) == "~150I\n{Play}{Tape}G0100\n");
-  CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD0")) == "~400BLOAD\"\",R\n{Play}");
-  CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD3")) == "~400CLOAD\"\"\n{Play}{Tape}RUN\n");
+  const std::string lviv_code = "LVOV/2.0/\xD0"
+                                "PART  ...",
+                    lviv_basic = "LVOV/2.0/\xD3"
+                                 "GAME  ...";
+  CHECK(loading("lviv", "a.lvt", bytes(lviv_code)) == "~400BLOAD\"\",R\n{Play}");
+  CHECK(loading("lviv", "a.lvt", bytes(lviv_basic)) == "~400CLOAD\"\"\n{Play}{Tape}RUN\n");
+  CHECK(loading("lviv", "a.lvt", bytes(lviv_code + lviv_code)) ==
+        "~400BLOAD\"\",R\n{Play}{Tape@10}{Stop Tape}~2500{Key Enter}~60{Play}");
+  CHECK(loading("lviv", "a.lvt", bytes(lviv_code + "HE ByKl`~AjTE" + lviv_code)) == "~400BLOAD\"\",R\n{Play}");
+  CHECK(loading("lviv", "a.lvt", bytes(lviv_basic + lviv_code)) == "~400CLOAD\"\"\n{Play}{Tape@10}RUN\n");
+  CHECK(loading("lviv", "a.lvr",
+                bytes("LVOV/2.0/\xD0"
+                      "ras{ir..." +
+                      lviv_basic)) == "~400BLOAD\"\",R\n{Play}{Tape@10}CLOAD\"\"\n{Tape}RUN\n");
   const auto cas = [](char type, const std::string& name) {
     return bytes("\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74" + std::string(10, type) + name);
   };
