@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 310 systems, 1347 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 311 systems, 1392 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -244,6 +244,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | SNK | Neo Geo CD | 1994 | Neo Geo CD (top loader), Neo Geo CD (front loader), Neo Geo CDZ |
 | SNK | Neo Geo Pocket | 1998 | Neo Geo Pocket, Neo Geo Pocket Color |
 | Sony | SMC-777 | 1983 | SMC-777, SMC-777C |
+| Sony | PlayStation | 1994 | SCPH-5501 (America, 3.0), SCPH-1000 (Japan, 1.0), SCPH-1000 (Japan, 1.0, Nov 1994), SCPH-3000 (Japan, 1.1), SCPH-3500 (Japan, 2.1), SCPH-5000 (Japan, 2.2), SCPH-5500 (Japan, 3.0), SCPH-7000 (Japan, 4.0), SCPH-7500 (Japan, 4.0), SCPH-9000 (Japan, 4.0), PS one SCPH-100 (Japan, 4.3), SCPH-1001 (America, 2.1), SCPH-1001 (America, 2.2), SCPH-7001 (America, 4.1), SCPH-7501 (America, 4.1), SCPH-9001 (America, 4.1), PS one SCPH-101 (America, 4.5), SCPH-1002 (Europe, 2.0), SCPH-1002 (Europe, 2.1), SCPH-1002 (Europe, 2.2), SCPH-5502 (Europe, 3.0), SCPH-7002 (Europe, 4.1), SCPH-7502 (Europe, 4.1), SCPH-9002 (Europe, 4.1), PS one SCPH-102 (Europe, 4.5), PS one SCPH-102 (Europe, 4.4), SCPH-5003 (Asia, 2.2), SCPH-7003 (Asia, 3.0), SCPH-7503 (Asia, 4.1), SCPH-9003 (Asia, 4.1), PS one SCPH-103 (Asia, 4.5), SCPH-7000W (World, 4.1), Net Yaroze DTL-H3000 (Japan, 2.2), Net Yaroze DTL-H3001 (America, 2.2), Net Yaroze DTL-H3002 (Europe, 2.2), Debugging Station DTL-H1000 (Japan, 1.0), Debugging Station DTL-H1000H (Japan, 1.1), Debugging Station DTL-H1001 (America, 2.0), Debugging Station DTL-H1002 (Europe, 2.0), Debugging Station DTL-H1100 (Japan, 2.2), Debugging Station DTL-H1101 (America, 2.1), Debugging Station DTL-H1102 (Europe, 2.1), Debugging Station DTL-H1200 (Japan, 2.2), Debugging Station DTL-H1201 (America, 2.2), Debugging Station DTL-H1202 (Europe, 2.2) |
 | Sony | PocketStation | 1999 |  |
 | Sord | Sord M5 | 1982 | Sord M5 (Japan, NTSC), Sord M5 (Europe, PAL) |
 | Southwest Technical Products | SWTPC 6800 | 1975 | SWTBUG, MIKBUG, 6809 |

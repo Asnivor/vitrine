@@ -20,7 +20,7 @@
   <img src="docs/images/screenshot-zx-spectrum.png" alt="Vitrine running the ZX Spectrum +3, its boot menu on the portable TV bezel" width="800">
 </p>
 
-Vitrine is a free emulator for Windows, Linux and macOS. It covers 310 systems in some 1,350 models, from the Magnavox
+Vitrine is a free emulator for Windows, Linux and macOS. It covers 311 systems in nearly 1,400 models, from the Magnavox
 Odyssey to the PlayStation, and you choose the machine first: a 48K Spectrum with an Interface 1, say, or an Amiga 1200
 with a hard disk. Then you put a tape, disk, cartridge or CD in it.
 

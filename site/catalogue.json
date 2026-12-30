@@ -121577,6 +121577,1064 @@
    ]
   },
   {
+   "id": "psx",
+   "system": "PlayStation",
+   "maker": "Sony",
+   "year": 1994,
+   "about": "Sony's 1994 CD console and its compact PS one revision.",
+   "models": [
+    {
+     "id": "scph5501",
+     "name": "SCPH-5501 (America, 3.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph1000",
+     "name": "SCPH-1000 (Japan, 1.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "CXD8514Q, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph1000b",
+     "name": "SCPH-1000 (Japan, 1.0, Nov 1994)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "CXD8514Q, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph3000",
+     "name": "SCPH-3000 (Japan, 1.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "CXD8514Q, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph3500",
+     "name": "SCPH-3500 (Japan, 2.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph5000",
+     "name": "SCPH-5000 (Japan, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph5500",
+     "name": "SCPH-5500 (Japan, 3.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7000",
+     "name": "SCPH-7000 (Japan, 4.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7500",
+     "name": "SCPH-7500 (Japan, 4.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph9000",
+     "name": "SCPH-9000 (Japan, 4.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph100",
+     "name": "PS one SCPH-100 (Japan, 4.3)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph1001",
+     "name": "SCPH-1001 (America, 2.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph1001b",
+     "name": "SCPH-1001 (America, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7001",
+     "name": "SCPH-7001 (America, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7501",
+     "name": "SCPH-7501 (America, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph9001",
+     "name": "SCPH-9001 (America, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph101",
+     "name": "PS one SCPH-101 (America, 4.5)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph1002",
+     "name": "SCPH-1002 (Europe, 2.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph1002b",
+     "name": "SCPH-1002 (Europe, 2.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph1002c",
+     "name": "SCPH-1002 (Europe, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph5502",
+     "name": "SCPH-5502 (Europe, 3.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7002",
+     "name": "SCPH-7002 (Europe, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7502",
+     "name": "SCPH-7502 (Europe, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph9002",
+     "name": "SCPH-9002 (Europe, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph102",
+     "name": "PS one SCPH-102 (Europe, 4.5)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph102a",
+     "name": "PS one SCPH-102 (Europe, 4.4)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph5003",
+     "name": "SCPH-5003 (Asia, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7003",
+     "name": "SCPH-7003 (Asia, 3.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7503",
+     "name": "SCPH-7503 (Asia, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph9003",
+     "name": "SCPH-9003 (Asia, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph103",
+     "name": "PS one SCPH-103 (Asia, 4.5)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "scph7000w",
+     "name": "SCPH-7000W (World, 4.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh3000",
+     "name": "Net Yaroze DTL-H3000 (Japan, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh3001",
+     "name": "Net Yaroze DTL-H3001 (America, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh3002",
+     "name": "Net Yaroze DTL-H3002 (Europe, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1000",
+     "name": "Debugging Station DTL-H1000 (Japan, 1.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "CXD8514Q, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1000h",
+     "name": "Debugging Station DTL-H1000H (Japan, 1.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "CXD8514Q, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1001",
+     "name": "Debugging Station DTL-H1001 (America, 2.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1002",
+     "name": "Debugging Station DTL-H1002 (Europe, 2.0)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1100",
+     "name": "Debugging Station DTL-H1100 (Japan, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1101",
+     "name": "Debugging Station DTL-H1101 (America, 2.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1102",
+     "name": "Debugging Station DTL-H1102 (Europe, 2.1)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1200",
+     "name": "Debugging Station DTL-H1200 (Japan, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1201",
+     "name": "Debugging Station DTL-H1201 (America, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, NTSC",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    },
+    {
+     "id": "dtlh1202",
+     "name": "Debugging Station DTL-H1202 (Europe, 2.2)",
+     "processor": "R3000A, 33.8688 MHz and GTE",
+     "video": "Sony GPU, PAL",
+     "sound": "SPU, 24 voices",
+     "memory": "2M RAM, 1M VRAM, 512K SPU",
+     "media": "Double-speed CD-ROM"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "modchip",
+     "name": "Modchip",
+     "about": "A chip that lets the console start discs from other regions and copies without a licence mark. Some later games refuse to run with a permanent one. It doesn't help with LibCrypt",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "permanent",
+       "name": "Permanent (early chips)"
+      },
+      {
+       "id": "stealth",
+       "name": "Stealth"
+      }
+     ]
+    },
+    {
+     "key": "port1",
+     "name": "Port 1",
+     "about": "Controller plugged into this port. The DualShock starts as a digital pad: press Analog where a game doesn't switch its sticks on by itself",
+     "default": "dualshock",
+     "options": [
+      {
+       "id": "none",
+       "name": "Disconnected"
+      },
+      {
+       "id": "digital",
+       "name": "Digital pad"
+      },
+      {
+       "id": "dualshock",
+       "name": "DualShock"
+      },
+      {
+       "id": "dualanalog",
+       "name": "Dual Analog"
+      },
+      {
+       "id": "joystick",
+       "name": "Analog Joystick"
+      },
+      {
+       "id": "mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "negcon",
+       "name": "neGcon"
+      },
+      {
+       "id": "guncon",
+       "name": "GunCon"
+      },
+      {
+       "id": "justifier",
+       "name": "Justifier"
+      },
+      {
+       "id": "dance",
+       "name": "Dance mat"
+      },
+      {
+       "id": "multitap",
+       "name": "Multitap with four DualShock pads"
+      }
+     ]
+    },
+    {
+     "key": "card1",
+     "name": "Memory card 1",
+     "about": "Connect a 128K memory card",
+     "default": true
+    },
+    {
+     "key": "port2",
+     "name": "Port 2",
+     "about": "Controller plugged into this port. The DualShock starts as a digital pad: press Analog where a game doesn't switch its sticks on by itself",
+     "default": "dualshock",
+     "options": [
+      {
+       "id": "none",
+       "name": "Disconnected"
+      },
+      {
+       "id": "digital",
+       "name": "Digital pad"
+      },
+      {
+       "id": "dualshock",
+       "name": "DualShock"
+      },
+      {
+       "id": "dualanalog",
+       "name": "Dual Analog"
+      },
+      {
+       "id": "joystick",
+       "name": "Analog Joystick"
+      },
+      {
+       "id": "mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "negcon",
+       "name": "neGcon"
+      },
+      {
+       "id": "guncon",
+       "name": "GunCon"
+      },
+      {
+       "id": "justifier",
+       "name": "Justifier"
+      },
+      {
+       "id": "dance",
+       "name": "Dance mat"
+      },
+      {
+       "id": "multitap",
+       "name": "Multitap with four DualShock pads"
+      }
+     ]
+    },
+    {
+     "key": "card2",
+     "name": "Memory card 2",
+     "about": "Connect a 128K memory card",
+     "default": true
+    }
+   ],
+   "settings": [
+    {
+     "key": "recompiler",
+     "name": "Recompiler",
+     "about": "Translates the console's programs into this computer's own instructions, which is faster. What the console does stays the same.",
+     "default": true
+    }
+   ],
+   "firmware": [
+    {
+     "id": "psx.30a",
+     "about": "PlayStation BIOS 3.0A",
+     "required": true,
+     "files": [
+      {
+       "name": "ps-30a.bin",
+       "size": 524288,
+       "sha1": "0555c6fae8906f3f09baf5988f00e55f88e9f30b"
+      },
+      {
+       "name": "psu.zip",
+       "size": 1563534,
+       "sha1": "8aed56950e57bbe4c2dbbe22934a3b2cc72d078b",
+       "crc32": "8112949c"
+      },
+      {
+       "name": "psa.zip",
+       "size": 527832,
+       "sha1": "b1670810e052f55221e24142eec86059c890407f",
+       "crc32": "15ee5b17"
+      }
+     ]
+    },
+    {
+     "id": "psx.10j",
+     "about": "PlayStation BIOS 1.0J",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-10j.bin",
+       "size": 524288,
+       "sha1": "343883a7b555646da8cee54aadd2795b6e7dd070"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.11j",
+     "about": "PlayStation BIOS 1.1J",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-11j.bin",
+       "size": 524288,
+       "sha1": "b06f4a861f74270be819aa2a07db8d0563a7cc4e"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.20a",
+     "about": "PlayStation BIOS 2.0A",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-20a.bin",
+       "size": 524288,
+       "sha1": "649895efd79d14790eabb362e94eb0622093dfb9"
+      },
+      {
+       "name": "psu.zip",
+       "size": 1563534,
+       "sha1": "8aed56950e57bbe4c2dbbe22934a3b2cc72d078b",
+       "crc32": "8112949c"
+      }
+     ]
+    },
+    {
+     "id": "psx.20e",
+     "about": "PlayStation BIOS 2.0E",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-20e.bin",
+       "size": 524288,
+       "sha1": "20b98f3d80f11cbf5a7bfd0779b0e63760ecc62c"
+      },
+      {
+       "name": "pse.zip",
+       "size": 1845124,
+       "sha1": "b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a",
+       "crc32": "89b154fb"
+      }
+     ]
+    },
+    {
+     "id": "psx.21a",
+     "about": "PlayStation BIOS 2.1A",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-21a.bin",
+       "size": 524288,
+       "sha1": "ca7af30b50d9756cbd764640126c454cff658479"
+      },
+      {
+       "name": "psu.zip",
+       "size": 1563534,
+       "sha1": "8aed56950e57bbe4c2dbbe22934a3b2cc72d078b",
+       "crc32": "8112949c"
+      }
+     ]
+    },
+    {
+     "id": "psx.21e",
+     "about": "PlayStation BIOS 2.1E",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-21e.bin",
+       "size": 524288,
+       "sha1": "76cf6b1b2a7c571a6ad07f2bac0db6cd8f71e2cc"
+      },
+      {
+       "name": "pse.zip",
+       "size": 1845124,
+       "sha1": "b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a",
+       "crc32": "89b154fb"
+      }
+     ]
+    },
+    {
+     "id": "psx.21j",
+     "about": "PlayStation BIOS 2.1J",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-21j.bin",
+       "size": 524288,
+       "sha1": "e38466a4ba8005fba7e9e3c7b9efeba7205bee3f"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.22a",
+     "about": "PlayStation BIOS 2.2A",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-22a.bin",
+       "size": 524288,
+       "sha1": "10155d8d6e6e832d6ea66db9bc098321fb5e8ebf"
+      },
+      {
+       "name": "psu.zip",
+       "size": 1563534,
+       "sha1": "8aed56950e57bbe4c2dbbe22934a3b2cc72d078b",
+       "crc32": "8112949c"
+      }
+     ]
+    },
+    {
+     "id": "psx.22d",
+     "about": "PlayStation BIOS 2.2D",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-22d.bin",
+       "size": 524288,
+       "sha1": "73107d468fc7cb1d2c5b18b269715dd889ecef06"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.22e",
+     "about": "PlayStation BIOS 2.2E",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-22e.bin",
+       "size": 524288,
+       "sha1": "b6a11579caef3875504fcf3831b8e3922746df2c"
+      },
+      {
+       "name": "pse.zip",
+       "size": 1845124,
+       "sha1": "b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a",
+       "crc32": "89b154fb"
+      }
+     ]
+    },
+    {
+     "id": "psx.22j",
+     "about": "PlayStation BIOS 2.2J",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-22j.bin",
+       "size": 524288,
+       "sha1": "ffa7f9a7fb19d773a0c3985a541c8e5623d2c30d"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.30e",
+     "about": "PlayStation BIOS 3.0E",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-30e.bin",
+       "size": 524288,
+       "sha1": "f6bc2d1f5eb6593de7d089c425ac681d6fffd3f0"
+      },
+      {
+       "name": "pse.zip",
+       "size": 1845124,
+       "sha1": "b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a",
+       "crc32": "89b154fb"
+      }
+     ]
+    },
+    {
+     "id": "psx.30j",
+     "about": "PlayStation BIOS 3.0J",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-30j.bin",
+       "size": 524288,
+       "sha1": "b05def971d8ec59f346f2d9ac21fb742e3eb6917"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.40j",
+     "about": "PlayStation BIOS 4.0J",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-40j.bin",
+       "size": 524288,
+       "sha1": "77b10118d21ac7ffa9b35f9c4fd814da240eb3e9"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.41a",
+     "about": "PlayStation BIOS 4.1A",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-41a.bin",
+       "size": 524288,
+       "sha1": "14df4f6c1e367ce097c11deae21566b4fe5647a9"
+      },
+      {
+       "name": "psu.zip",
+       "size": 1563534,
+       "sha1": "8aed56950e57bbe4c2dbbe22934a3b2cc72d078b",
+       "crc32": "8112949c"
+      },
+      {
+       "name": "psa.zip",
+       "size": 527832,
+       "sha1": "b1670810e052f55221e24142eec86059c890407f",
+       "crc32": "15ee5b17"
+      }
+     ]
+    },
+    {
+     "id": "psx.41e",
+     "about": "PlayStation BIOS 4.1E",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-41e.bin",
+       "size": 524288,
+       "sha1": "8d5de56a79954f29e9006929ba3fed9b6a418c1d"
+      },
+      {
+       "name": "pse.zip",
+       "size": 1845124,
+       "sha1": "b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a",
+       "crc32": "89b154fb"
+      }
+     ]
+    },
+    {
+     "id": "psx.41w",
+     "about": "PlayStation BIOS 4.1W",
+     "required": false,
+     "files": [
+      {
+       "name": "ps-41a,w.bin",
+       "size": 524288,
+       "sha1": "1b0dbdb23da9dc0776aac58d0755dc80fea20975"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.43j",
+     "about": "PlayStation BIOS 4.3J",
+     "required": false,
+     "files": [
+      {
+       "name": "psone-43j.bin",
+       "size": 524288,
+       "sha1": "339a48f4fcf63e10b5b867b8c93cfd40945faf6c"
+      },
+      {
+       "name": "psj.zip",
+       "size": 2348152,
+       "sha1": "d89d41f429d53e0d9ae36302c256abd9a609002f",
+       "crc32": "8eb668fa"
+      }
+     ]
+    },
+    {
+     "id": "psx.44e",
+     "about": "PlayStation BIOS 4.4E",
+     "required": false,
+     "files": [
+      {
+       "name": "psone-44e.bin",
+       "size": 524288,
+       "sha1": "beb0ac693c0dc26daf5665b3314db81480fa5c7c"
+      },
+      {
+       "name": "pse.zip",
+       "size": 1845124,
+       "sha1": "b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a",
+       "crc32": "89b154fb"
+      }
+     ]
+    },
+    {
+     "id": "psx.45a",
+     "about": "PlayStation BIOS 4.5A",
+     "required": false,
+     "files": [
+      {
+       "name": "psone-45a.bin",
+       "size": 524288,
+       "sha1": "dcffe16bd90a723499ad46c641424981338d8378"
+      },
+      {
+       "name": "psu.zip",
+       "size": 1563534,
+       "sha1": "8aed56950e57bbe4c2dbbe22934a3b2cc72d078b",
+       "crc32": "8112949c"
+      }
+     ]
+    },
+    {
+     "id": "psx.45e",
+     "about": "PlayStation BIOS 4.5E",
+     "required": false,
+     "files": [
+      {
+       "name": "psone-45e.bin",
+       "size": 524288,
+       "sha1": "dbc7339e5d85827c095764fc077b41f78fd2ecae"
+      },
+      {
+       "name": "pse.zip",
+       "size": 1845124,
+       "sha1": "b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a",
+       "crc32": "89b154fb"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 Analog": "Tab, Pad1 Guide",
+    "P1 Circle": "X, Pad1 B",
+    "P1 Cross": "Z, Pad1 A",
+    "P1 Down": "Down, Pad1 Down",
+    "P1 L1": "A, Pad1 LB",
+    "P1 L2": "Q, Pad1 LT",
+    "P1 L3": "T, Pad1 LStick",
+    "P1 Left": "Left, Pad1 Left",
+    "P1 Left Stick X": "F to H, Pad1 LStickX",
+    "P1 Left Stick Y": "R to G, Pad1 LStickY",
+    "P1 Mouse Left": "Mouse Left",
+    "P1 Mouse Right": "Mouse Right",
+    "P1 Offscreen": "Mouse Right, Pad1 LT",
+    "P1 R1": "S, Pad1 RB",
+    "P1 R2": "W, Pad1 RT",
+    "P1 R3": "Y, Pad1 RStick",
+    "P1 Right": "Right, Pad1 Right",
+    "P1 Right Stick X": "J to L, Pad1 RStickX",
+    "P1 Right Stick Y": "I to K, Pad1 RStickY",
+    "P1 Select": "Backspace, Pad1 Back",
+    "P1 Square": "C, Pad1 X",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Triangle": "D, Pad1 Y",
+    "P1 Trigger": "Mouse Left, Pad1 RT",
+    "P1 Up": "Up, Pad1 Up",
+    "P2 Analog": "P, Pad2 Guide",
+    "P2 Circle": "Keypad 3, Pad2 B",
+    "P2 Cross": "Keypad 1, Pad2 A",
+    "P2 Down": "Keypad 2, Pad2 Down",
+    "P2 L1": "3, Pad2 LB",
+    "P2 L2": "1, Pad2 LT",
+    "P2 L3": "7, Pad2 LStick",
+    "P2 Left": "Keypad 4, Pad2 Left",
+    "P2 Left Stick X": "V to N, Pad2 LStickX",
+    "P2 Left Stick Y": "B to M, Pad2 LStickY",
+    "P2 Mouse Left": "Mouse Left",
+    "P2 Mouse Right": "Mouse Right",
+    "P2 Offscreen": "Mouse Right, Pad2 LT",
+    "P2 R1": "4, Pad2 RB",
+    "P2 R2": "2, Pad2 RT",
+    "P2 R3": "8, Pad2 RStick",
+    "P2 Right": "Keypad 6, Pad2 Right",
+    "P2 Right Stick X": "O to U, Pad2 RStickX",
+    "P2 Right Stick Y": "9 to 0, Pad2 RStickY",
+    "P2 Select": "Keypad 0, Pad2 Back",
+    "P2 Square": "Keypad 7, Pad2 X",
+    "P2 Start": "Keypad Enter, Pad2 Start",
+    "P2 Triangle": "Keypad 9, Pad2 Y",
+    "P2 Trigger": "Mouse Left, Pad2 RT",
+    "P2 Up": "Keypad 8, Pad2 Up"
+   },
+   "slots": [
+    {
+     "id": "cdrom",
+     "name": "CD-ROM",
+     "extensions": [
+      "iso",
+      "cue",
+      "chd"
+     ]
+    },
+    {
+     "id": "program",
+     "name": "Program",
+     "extensions": [
+      "exe",
+      "psexe",
+      "cpe"
+     ]
+    },
+    {
+     "id": "card1",
+     "name": "Memory card 1",
+     "extensions": [
+      "mcr",
+      "mcd"
+     ]
+    },
+    {
+     "id": "card2",
+     "name": "Memory card 2",
+     "extensions": [
+      "mcr",
+      "mcd"
+     ]
+    }
+   ]
+  },
+  {
    "id": "rc2014",
    "system": "RC2014",
    "maker": "RFC2795",
@@ -127152,6 +128210,29 @@
    ],
    "machines": [
     "amstradcpc"
+   ]
+  },
+  {
+   "id": "psxcard",
+   "name": "PlayStation memory card",
+   "extensions": [
+    "mcr",
+    "mcd"
+   ],
+   "machines": [
+    "psx"
+   ]
+  },
+  {
+   "id": "psxexe",
+   "name": "PlayStation program",
+   "extensions": [
+    "exe",
+    "psexe",
+    "cpe"
+   ],
+   "machines": [
+    "psx"
    ]
   },
   {
