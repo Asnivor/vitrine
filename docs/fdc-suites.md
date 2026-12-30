@@ -3,8 +3,8 @@
 
 Kevin Thacker's Arnold test distribution carries self-checking test suites for the uPD765. Each was
 run on a real 6128 with a real 3" drive (NEC D765AC-2), and each comes as a CPC and a +3 disk:
-`fdc_gen`, `fdc_read`, `fdc_seek`, `fdc_write`, `fdc_wp`, `fdc_time`, `fdctest3`. AIHawk ran the CPC
-builds against its `Upd765Fdc.cs` (2026-10-09/11, `aihawk-docs/cores/fdc-hardware-tests.md`), the
+`fdc_gen`, `fdc_read`, `fdc_seek`, `fdc_write`, `fdc_wp`, `fdc_time`, `fdctest3`. CPCHawk ran the CPC
+builds against its `Upd765Fdc.cs` (2026-10-09/11), the
 controller Vitrine's uPD765 is ported from. Its notes say the +3 builds were not run. This is the
 first run of them, on Vitrine's +3 (2026-10-15).
 
@@ -76,7 +76,7 @@ it instead.
   Sense Interrupt to report the drive's READY line changing: `&C0` when the motor comes up, `&C8`
   when it stops, each with the PCN. Without it, `get_ready_change` loops for ever and the suite hangs
   there. The uPD765 now polls its drives while idle, as the chip does (MAME models it; Fuse and the
-  C# original don't). Details are in [aihawk-backport-log.md](aihawk-backport-log.md).
+  C# original don't).
 - **Knock-on.** Vitrine's own tape-to-disk multi-load routine took the first Sense Interrupt result
   that wasn't `&80` as the end of its seek. A ready change can come first, so it now waits for SE.
 - **DTL.** READ DATA with N = 0 now transfers DTL bytes of each sector (the chip reads the rest for
@@ -87,7 +87,7 @@ it instead.
 
 Run on 2026-10-15, release build, with the polling change:
 
-| Suite | Pass | Fail | Skipped | Runs to the end | AIHawk, CPC build (newer) |
+| Suite | Pass | Fail | Skipped | Runs to the end | CPCHawk, CPC build (newer) |
 |---|---|---|---|---|---|
 | `fdc_gen` | 24 | 1 | 8 | yes | 9 / 3 |
 | `fdc_read` | 29 | 27 | 4 | yes | 18 / 39 |
@@ -98,7 +98,7 @@ Run on 2026-10-15, release build, with the polling change:
 | `fdc_wp` | 10 | 0 | 0 | yes | 10 / 0 |
 
 The two columns don't compare test for test. The +3 disks carry older builds, with different test
-tables (fewer write tests, more seek tests). AIHawk counted the suites' on-screen verdicts, while
+tables (fewer write tests, more seek tests). CPCHawk counted the suites' on-screen verdicts, while
 this counts `simple_results` calls.
 
 ## The failures, by kind
@@ -135,7 +135,7 @@ fail; `fdc_read` 30, 26 (the DMA test now passes); `fdc_seek` 36, 4; `fdc_write`
 page one screen at a time, so the harness gives it 250,000 frames. `fdc_time` (a copy of `fdc_write`'s disk,
 above) gives 8, 4 and does not finish.
 - **READ ID with the drive not ready** (`fdc_gen`'s one failure). Hardware reports MA with drifting
-  CHRN (`&40`, `&01`), not NR (`&48`). This is AIHawk's open item too. The READ ID and READ DATA
+  CHRN (`&40`, `&01`), not NR (`&48`). This is CPCHawk's open item too. The READ ID and READ DATA
   tests on FM and unformatted tracks, which failed before, are among the retired tests.
   Looked at again 2026-11-04: the test picks its table by chip, and the +3 disk uses the D765A's. Each
   of its three rounds turns the motor on, seeks to track 16, 17 or 18 and does a READ ID (the test
@@ -166,7 +166,7 @@ above) gives 8, 4 and does not finish.
   read's or write's own 7 bytes are swallowed by the loop on any chip, and every round records `1, &80`.
   The tables (7 bytes a round, `res_d_rc` and the like) are for the current `fdctest.asm`, which reads
   the result phase itself (`fdc_result_phase`, `get_results`). Not evidence of a fault.
-- **`fdc_read` EOT, skip and R = EOT = &FF groups.** AIHawk found these compare against the previous
+- **`fdc_read` EOT, skip and R = EOT = &FF groups.** CPCHawk found these compare against the previous
   test's table (`cm_eot` overwrites HL before `LD (results),HL`): the suite's fault. "Read data (R=EOT=ff)"
   is also a stale table (2026-11-04): the +3 disk expects ST1 &10 (Overrun), the current `fdctest.asm`'s
   `res_d_ff` has ST1 &80 (End of Cylinder), and Vitrine gives &80.
@@ -221,13 +221,13 @@ above) gives 8, 4 and does not finish.
   `03 00 01 02`; the current `fdctest.asm`'s `res_seek_rc_after` has a normal READ ID, ST0 &00 and
   CHRN `03 00 41 02`, which is what Vitrine gives. The Sense Interrupt before it (&20, track 3)
   already passes. Not a fault.
-- **`fdc_write` "wrong cylinder", "not ready".** The wrong-cylinder table is known stale (AIHawk).
+- **`fdc_write` "wrong cylinder", "not ready".** The wrong-cylinder table is known stale (CPCHawk).
   "Not ready" is the +3 disk's stale table (2026-11-04): its expected count is &0200 (512 bytes taken,
   then ST0 &48), but the current `fdctest.asm` has `res_d_nr: defw &0`, the rest byte for byte the same,
   so the author corrected it to no bytes taken after the +3 builds were made. Vitrine takes none, as
   the corrected table says. Not a fault. ("Change data mark" is fixed above.)
 - **`fdctest3` FORMAT results.** Most of its format failures expect the result CHRN `14 04 01 02`
-  where Vitrine gives zeros. AIHawk's open item: on hardware a FORMAT returns the same CHRN each time,
+  where Vitrine gives zeros. CPCHawk's open item: on hardware a FORMAT returns the same CHRN each time,
   and where it comes from isn't understood well enough to model. Looked at again 2026-11-04, with the
   tables decoded (below). Only two tests carry real tables for it: "format (ss)" (two FORMATs, SC 1,
   N 2 then 3, IDs 20,0,&41,2 then 21,1,&42,3 on heads 0 and 1: both `14 04 01 02`, with a READ ID

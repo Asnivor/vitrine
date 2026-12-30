@@ -1,10 +1,8 @@
 # Wanted: firmware, media and documents we could not find
 
-**Status:** a running list, kept by the main session. Add a line when a core's work stops for want of a file; take the
-line out when the file is in `g:\downloads` (or `tests/data/local`) and the core uses it. Nothing here is ever
+**Status:** a running list. Add a line when a core's work stops for want of a file; take the
+line out when the file has turned up and the core uses it. Nothing here is ever
 committed: all of it is local test material.
-
-Everything goes into `g:\downloads`; say so in chat and it is picked up from there.
 
 MAME's lists mark a program `supported="no"` when MAME can't run it. That doesn't mean that it wasn't dumped: look for the
 SHA-1.

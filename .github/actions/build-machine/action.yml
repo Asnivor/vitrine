@@ -7,6 +7,11 @@ description: >-
   baseline and ccache, with what earlier runs left of vcpkg's packages and of compiled files. The workflow saves both again
   (steps "Save ..." in release.yml), because only it knows when.
 
+inputs:
+  kind:
+    description: Whose compiled files to keep apart from others of the same system (tests-gcc, say)
+    default: package
+
 outputs:
   packages-key:
     description: The key to save vcpkg's packages under
@@ -53,6 +58,7 @@ runs:
       id: keys
       shell: bash
       env:
+        KIND: ${{ inputs.kind }}
         PACKAGES: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
       run: |
         set -euo pipefail
@@ -77,7 +83,7 @@ runs:
           echo "CCACHE_COMPILERCHECK=content"  # a newer compiler on the machine must not meet the older one's files
         } >> "$GITHUB_ENV"
         echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
-        echo "objects=ccache-$RUNNER_OS-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+        echo "objects=ccache-$RUNNER_OS-$KIND-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
     - name: Earlier vcpkg packages
       id: packages
@@ -93,4 +99,6 @@ runs:
       with:
         path: ${{ runner.temp }}/objects
         key: ${{ steps.keys.outputs.objects }}
-        restore-keys: ccache-${{ runner.os }}-
+        restore-keys: |
+          ccache-${{ runner.os }}-${{ inputs.kind }}-
+          ccache-${{ runner.os }}-

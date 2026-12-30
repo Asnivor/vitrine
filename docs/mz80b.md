@@ -103,5 +103,4 @@ In the issue tracker, under [`core: mz80b`](https://github.com/Asnivor/vitrine/i
 
 MAME src/mame/sharp/mz2000.cpp, BSD-3-Clause, Angelo Salese with thanks
 to Tomasz Slanina, and src/lib/formats/mz_cas.cpp, BSD-3-Clause,
-Nathan Woods. See [notices](../THIRD-PARTY-NOTICES.md) and the
-[work log](sharp-progress.md).
+Nathan Woods. See [notices](../THIRD-PARTY-NOTICES.md).

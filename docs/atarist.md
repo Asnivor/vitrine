@@ -6,7 +6,6 @@
 The 520 STFM is the default. Both STFM memory sizes, the Mega ST, both STEs and the Mega STE
 have local TOS boot and replay tests. A controller-driven mouse double-click opens
 drive A. Compatibility with protected discs and overscan demos is incomplete.
-See the [progress log](atarist-progress.md) for the individual checks.
 
 | Model | RAM | System ROM | Hardware |
 |---|---|---|---|

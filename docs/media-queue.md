@@ -105,7 +105,7 @@ the list shown but kept, for a drive that is unplugged for now.
 
 A disk the machine writes to (a game saving, a disk formatted) can be saved to its own file. The option is
 **Write changed disks back to their files** (Settings › Vitrine, `host.write_back`) and is **off by default**:
-AIHawk never wrote media back, and changes otherwise stay in the machine and its savestates.
+BizHawk never wrote media back, and changes otherwise stay in the machine and its savestates.
 
 - **The core** says what changed: `emu::MediaBay::written(slot, index)` gives a queue entry the machine has written
   to, as a file in a format the core can write (bytes and extension), or nothing.

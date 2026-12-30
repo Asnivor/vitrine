@@ -30,7 +30,7 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
    // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
    ```
 
-   For MIT sources (BizHawk/AIHawk) the licence's one condition, keeping the notice with
+   For MIT sources (BizHawk) the licence's one condition, keeping the notice with
    "substantial portions", is met by the full text in `licenses/` plus the entry in
    THIRD-PARTY-NOTICES. The per-file SPDX/`Derived from` lines are a convenience for tooling and
    for tracing provenance; keep them short. Code the user wrote themselves (ZXHawk, CPCHawk) is
@@ -75,9 +75,9 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 
 | Source | Licence | Status |
 |---|---|---|
-| AIHawk / BizHawk `src/**` (C# — includes ZXHawk, CPCHawk, managed `Z80A`, Floppy, Tapes, Sound) | MIT | **Usable.** This is the primary porting source. Keep the MIT notice on ported files. Asnivor's own ZXHawk/CPCHawk work may also be relicensed directly. |
-| AIHawk / BizHawk **outside `src/`** (`libHawk/`, `waterbox/`, submodules) | Mixed / unclear. BizHawk's README says it is "not ours" | **Not assumed usable.** Check file by file. |
-| `libHawk/MSXHawk/Z80A.cpp` | Unclear | **Not used.** Vitrine writes its own Z80, ported from AIHawk's managed `Z80A` with its accuracy fixes. |
+| BizHawk `src/**` (C# — includes ZXHawk, CPCHawk, managed `Z80A`, Floppy, Tapes, Sound) | MIT | **Usable.** This is the primary porting source. Keep the MIT notice on ported files. Asnivor's own ZXHawk/CPCHawk work may also be relicensed directly. |
+| BizHawk **outside `src/`** (`libHawk/`, `waterbox/`, submodules) | Mixed / unclear. BizHawk's README says it is "not ours" | **Not assumed usable.** Check file by file. |
+| `libHawk/MSXHawk/Z80A.cpp` | Unclear | **Not used.** Vitrine writes its own Z80, ported from BizHawk's managed `Z80A` with its accuracy fixes. |
 | `blip_buf` (Shay Green) | LGPL-2.1-or-later | Usable. |
 | FUSE | GPL-2.0-or-later | Usable as a reference/test source. |
 | MAME | GPL-2.0-or-later (project); many files BSD-3 | Usable; check the file header. |

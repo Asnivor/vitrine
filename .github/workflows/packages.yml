@@ -35,7 +35,7 @@ jobs:
           - { name: Linux, machine: ubuntu-24.04, preset: linux-gcc-release, package: linux-x64 }
           - { name: macOS, machine: macos-15, preset: macos-release, package: macos-arm64 }
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - name: Checkout
         uses: actions/checkout@v6

@@ -3,8 +3,7 @@
 Tandy's TRS-80 Model I (Level I and Level II, with or without the Expansion Interface), Model III,
 Model 4 and Model 4P, and EACA's compatibles: the Video Genie (System 80, PMC-80), the Genie I and II and the
 HT-1080Z, the LNW80, the Aster CT-80, the Lobo MAX-80 and the Genie III. The machine, its firmware, controls, settings, media and tests
-are in [`docs/trs80.md`](../../../docs/trs80.md) and
-the work log in [`docs/trs80-progress.md`](../../../docs/trs80-progress.md).
+are in [`docs/trs80.md`](../../../docs/trs80.md).
 
 - `trs80.cpp` — the machine: clocks, memory maps, ports, interrupts, cassette port, speaker, /CMD quickload,
   media and services.

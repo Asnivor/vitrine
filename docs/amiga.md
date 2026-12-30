@@ -449,7 +449,7 @@ A500+ and A600 (ECS); AGA later, from MAME's BSD-3 `amigaaga.cpp` and the AGA do
 
 ## 4. What is to hand (local)
 
-- **References:** `G:\Repos\vitrine-wt\tools\newcores\ref\amiga\`: `vAmiga/` (whole repository), `Moira/` (with its
+- **References:** `vAmiga/` (whole repository), `Moira/` (with its
   tests and the SingleStepTests data), `vAmigaTS/` (the test ADFs and reference pictures), `WinUAE/` (reference only,
   see above), `mame/` (MAME's driver files and software lists).
 - **Firmware:** `tests/data/local/firmware/amiga/`, MAME's split sets: `a1000_*` (the boot ROM), `a500_*` (Kickstart

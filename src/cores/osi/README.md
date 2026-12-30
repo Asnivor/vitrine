@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Ohio Scientific Superboard II / Challenger 1P / Compukit UK101 core
 
-Core id `osi` (see [`docs/osi.md`](../../../docs/osi.md) and the worker's [progress log](../../../docs/osi-progress.md)).
+Core id `osi` (see [`docs/osi.md`](../../../docs/osi.md)).
 
 | File | What it holds |
 |---|---|

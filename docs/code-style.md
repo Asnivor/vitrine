@@ -51,7 +51,7 @@ Write at the density of the TMS9918 and V9938 code:
   "The Panasonic disk ROM pulses CR1 bit 0 after each 512-byte block (seen at ROM &79CA)" lets the next reader check
   it.
 - Comments say *why* and *what the hardware does*, not what the next line of C++ does.
-- UK English. The docs and comments say BizHawk, never AIHawk.
+- UK English.
 
 ## Licence headers
 

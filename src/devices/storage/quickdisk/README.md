@@ -35,7 +35,7 @@ sent low byte first: checked against every block of TOSEC's MZ-800 images.
 
 ## The interface
 
-A Z80 SIO ([`devices/io/z80sio`](../../../io/z80sio)) whose channel A carries the data and whose modem lines carry the
+A Z80 SIO ([`devices/io/z80sio`](../../io/z80sio)) whose channel A carries the data and whose modem lines carry the
 drive's, as Bernd Krueger-Knauber's disassembly of the MZ-1E14 documents and AQ-DOS's code confirms:
 
 | SIO | Drive |

@@ -3,232 +3,92 @@
 
 name: Tests
 
-# Builds and runs the test suite on the self-hosted VMs: Windows (MSVC) and Linux (GCC and Clang).
-# Manual only (the user, 2026-11-04): nothing runs on push or pull request while the repository is
-# private. See docs/ci.md, "The VMs".
+# Builds Vitrine and runs its test suite on GitHub's machines: Windows (MSVC), Linux (GCC and Clang) and macOS (AppleClang).
+# On each push to develop and main, and on each pull request. While the repository is private, where minutes are billed, only
+# a run started by hand does anything. See docs/ci.md.
 #
-# The runners are the user's VMs, each with a copy of tests/data/local (the local-only firmware, disks,
-# tapes and suites, never committed) outside the checkout, read-only to the runner's account. A job
-# links it in as tests/data/local, so the local tests run instead of skipping. The checkout is never
-# cleaned with the link in place (`clean: false`, then a git clean that excludes it): a clean that
-# followed the link would reach the data.
+# These machines have no original firmware or software, so the tests that need some skip. Our own test ROMs (tests/roms)
+# run every machine all the same.
 #
-# Builds are incremental: build/ survives between runs, and vcpkg's packages come from the VM's binary
-# cache. The VMs are shared with another project's runners, so builds and tests are held to 4 jobs.
-#
-# LTO is off here (the release presets turn it on): it makes every link of the test program slow and
-# changes nothing the tests check. The dev build (dev-build.yml) and local release builds keep it.
+# LTO is off here: it makes linking the test program slow and changes nothing that the tests check.
 
 on:
+  push:
+    branches: [develop, main]
+    paths-ignore: ["docs/**", "site/**", "**/*.md", "branding/**"]
+  pull_request:
+    paths-ignore: ["site/pages/**", "branding/**"]
   workflow_dispatch:
-    inputs:
-      config:
-        description: "Build type"
-        type: choice
-        options: [release, debug]
-        default: release
-      windows:
-        description: "Windows (MSVC)"
-        type: boolean
-        default: true
-      linux_gcc:
-        description: "Linux (GCC)"
-        type: boolean
-        default: true
-      linux_clang:
-        description: "Linux (Clang)"
-        type: boolean
-        default: true
-      macos:
-        description: "macOS (the borrowed Mac: release only, without the local test data)"
-        type: boolean
-        default: false
 
-# No concurrency group: each VM's runner takes one job at a time anyway, and a group would hold a
-# Windows run behind a Linux one on the other machine.
+# a newer push to the same branch or pull request takes the older one's place
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
-env:
-  VCPKG_DISABLE_METRICS: 1
-  CMAKE_BUILD_PARALLEL_LEVEL: 4
-  CTEST_PARALLEL_LEVEL: 4
-
 jobs:
-  windows:
-    name: Windows MSVC (${{ inputs.config }})
-    if: ${{ inputs.windows }}
-    runs-on: [self-hosted, X64, vm]
-    timeout-minutes: 300
-    env:
-      PRESET: win-msvc-${{ inputs.config }}
-    steps:
-      # A junction left by a cancelled run goes first: rmdir removes the link, never its target.
-      - name: Unlink test data
-        shell: pwsh
-        run: |
-          $l = Join-Path $env:GITHUB_WORKSPACE "tests\data\local"
-          if ((Test-Path $l) -and (Get-Item $l -Force).LinkType) { cmd /c rmdir "$l" }
-
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          clean: false
-
-      - name: Clean (keeping build/)
-        shell: pwsh
-        run: git clean -ffdx -e /build/ -e /tests/data/local
-
-      - name: Link test data
-        shell: pwsh
-        run: |
-          if (-not $env:VITRINE_TEST_DATA -or -not (Test-Path $env:VITRINE_TEST_DATA)) {
-            throw "VITRINE_TEST_DATA isn't set to the test data on this runner (its .env)"
-          }
-          $l = "tests\data\local"
-          if (Test-Path $l) { throw "$l exists in the checkout and isn't a link" }
-          New-Item -ItemType Directory -Force tests\data | Out-Null  # nothing in it is tracked
-          cmd /c mklink /J "$l" "$env:VITRINE_TEST_DATA"
-          if ($LASTEXITCODE -ne 0) { throw "mklink failed" }
-
-      # The VM's vcpkg belongs to its administrator, not the runner's account, so git (this check and
-      # vcpkg's own) refuses it as "dubious ownership": it is marked safe for this job's git processes
-      # only, through the environment, leaving the VM's git config alone.
-      - name: vcpkg
-        shell: pwsh
-        run: |
-          if (-not $env:VCPKG_ROOT -or -not (Test-Path "$env:VCPKG_ROOT/vcpkg.exe")) { throw "VCPKG_ROOT isn't a vcpkg" }
-          $safe = $env:VCPKG_ROOT.Replace('\', '/')
-          $env:GIT_CONFIG_COUNT = "1"; $env:GIT_CONFIG_KEY_0 = "safe.directory"; $env:GIT_CONFIG_VALUE_0 = $safe
-          "GIT_CONFIG_COUNT=1`nGIT_CONFIG_KEY_0=safe.directory`nGIT_CONFIG_VALUE_0=$safe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          $b = python -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])"
-          git -C "$env:VCPKG_ROOT" cat-file -e "$b^{commit}"
-          if ($LASTEXITCODE -ne 0) { throw "this vcpkg doesn't have the manifest's baseline: git pull it" }
-
-      # Also puts the Build Tools' own Ninja on the PATH.
-      - name: MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      - name: Configure
-        shell: pwsh
-        run: cmake --preset $env:PRESET -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
-
-      - name: Build
-        shell: pwsh
-        run: cmake --build --preset $env:PRESET
-
-      - name: Test
-        shell: pwsh
-        run: ctest --preset $env:PRESET --output-on-failure
-
-      - name: Unlink test data
-        if: ${{ always() }}
-        shell: pwsh
-        run: |
-          $l = Join-Path $env:GITHUB_WORKSPACE "tests\data\local"
-          if ((Test-Path $l) -and (Get-Item $l -Force).LinkType) { cmd /c rmdir "$l" }
-
-  linux:
-    name: Linux ${{ matrix.compiler }} (${{ inputs.config }})
-    if: ${{ inputs.linux_gcc || inputs.linux_clang }}
-    runs-on: [self-hosted, Linux, X64, vm-linux]
-    timeout-minutes: 300
+  test:
+    name: ${{ matrix.name }}
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
     strategy:
       fail-fast: false
-      max-parallel: 1  # one runner; one heavy job at a time
       matrix:
-        compiler: [gcc, clang]
-    env:
-      PRESET: linux-${{ matrix.compiler }}-${{ inputs.config }}
-      WANTED: ${{ (matrix.compiler == 'gcc' && inputs.linux_gcc) || (matrix.compiler == 'clang' && inputs.linux_clang) }}
+        include:
+          - { name: Windows, machine: windows-2025, preset: win-msvc-release, kind: tests-msvc }
+          - { name: Linux GCC, machine: ubuntu-24.04, preset: linux-gcc-release, kind: tests-gcc }
+          - { name: Linux Clang, machine: ubuntu-24.04, preset: linux-clang-release, kind: tests-clang }
+          - { name: macOS, machine: macos-15, preset: macos-release, kind: tests-apple }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 350
     steps:
-      - name: Unlink test data
-        run: |
-          l="$GITHUB_WORKSPACE/tests/data/local"
-          if [ -L "$l" ]; then rm "$l"; fi
-
       - name: Checkout
-        if: ${{ env.WANTED == 'true' }}
         uses: actions/checkout@v6
+
+      - name: Build machine
+        id: machine
+        uses: ./.github/actions/build-machine
         with:
-          clean: false
+          kind: ${{ matrix.kind }}
 
-      - name: Clean (keeping build/)
-        if: ${{ env.WANTED == 'true' }}
-        run: git clean -ffdx -e /build/ -e /tests/data/local
-
-      - name: Link test data
-        if: ${{ env.WANTED == 'true' }}
-        run: |
-          [ -n "$VITRINE_TEST_DATA" ] && [ -d "$VITRINE_TEST_DATA" ] || { echo "VITRINE_TEST_DATA isn't set (the runner's .env)"; exit 1; }
-          if [ -e tests/data/local ]; then echo "tests/data/local exists in the checkout and isn't a link"; exit 1; fi
-          mkdir -p tests/data  # nothing in it is tracked
-          ln -s "$VITRINE_TEST_DATA" tests/data/local
-
-      - name: vcpkg
-        if: ${{ env.WANTED == 'true' }}
-        run: |
-          [ -x "$VCPKG_ROOT/vcpkg" ] || { echo "VCPKG_ROOT isn't a vcpkg"; exit 1; }
-          b=$(python3 -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])")
-          git -C "$VCPKG_ROOT" cat-file -e "$b^{commit}" || { echo "this vcpkg doesn't have the manifest's baseline: git pull it"; exit 1; }
-
+      # three tries: vcpkg downloads its sources here, and what it had built is kept between them
       - name: Configure
-        if: ${{ env.WANTED == 'true' }}
-        run: cmake --preset "$PRESET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+        shell: pwsh
+        run: |
+          foreach ($try in 1..3) {
+            cmake --fresh --preset ${{ matrix.preset }} -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep (30 * $try)
+          }
+          exit 1
+
+      - name: Save vcpkg packages
+        if: ${{ steps.machine.outputs.packages-hit != 'true' && github.event_name != 'pull_request' }}
+        continue-on-error: true  # another job of this run may have saved the same ones
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/packages
+          key: ${{ steps.machine.outputs.packages-key }}
 
       - name: Build
-        if: ${{ env.WANTED == 'true' }}
-        run: cmake --build --preset "$PRESET" -- -k 0  # every error in one run
+        id: build
+        shell: pwsh
+        run: cmake --build --preset ${{ matrix.preset }} -- -k 0  # every error in one run
 
-      - name: Test
-        if: ${{ env.WANTED == 'true' }}
-        run: ctest --preset "$PRESET" --output-on-failure
-
-      - name: Unlink test data
+      - name: How much was compiled before
         if: ${{ always() }}
-        run: |
-          l="$GITHUB_WORKSPACE/tests/data/local"
-          if [ -L "$l" ]; then rm "$l"; fi
+        shell: pwsh
+        run: ccache --show-stats
 
-  # The Mac is on loan and shared with another project's runner: by hand only, four jobs at most, and no local-only
-  # firmware or media on it, so the local tests skip there.
-  macos:
-    name: macOS AppleClang (release)
-    if: ${{ inputs.macos }}
-    runs-on: [self-hosted, macOS, ARM64, vitrine-mac]
-    timeout-minutes: 300
-    concurrency:
-      group: vitrine-mac
-      cancel-in-progress: true
-    env:
-      PRESET: macos-release
-      VCPKG_MAX_CONCURRENCY: "4"
-      CMAKE_BUILD_PARALLEL_LEVEL: "4"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      # also after a failed or cancelled build, which would otherwise start from the beginning the next time
+      - name: Save compiled files
+        if: ${{ always() && github.event_name != 'pull_request' && contains(fromJSON('["success", "failure", "cancelled"]'), steps.build.outcome) }}
+        uses: actions/cache/save@v4
         with:
-          clean: false
-
-      - name: Clean (keeping build/)
-        run: git clean -ffdx -e /build/
-
-      - name: vcpkg
-        run: |
-          [ -x "$VCPKG_ROOT/vcpkg" ] || { echo "VCPKG_ROOT isn't a vcpkg (the runner's .env)"; exit 1; }
-          b=$(python3 -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])")
-          git -C "$VCPKG_ROOT" cat-file -e "$b^{commit}" || { echo "this vcpkg doesn't have the manifest's baseline: git pull it"; exit 1; }
-
-      - name: Configure
-        run: >-
-          cmake --preset "$PRESET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
-          -DVITRINE_BUILD_GUI=ON -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=OFF -DVCPKG_MANIFEST_FEATURES=
-
-      - name: Build
-        run: cmake --build --preset "$PRESET" --parallel 4 -- -k 0
+          path: ${{ runner.temp }}/objects
+          key: ${{ steps.machine.outputs.objects-key }}
 
       - name: Test
-        run: ctest --preset "$PRESET" --output-on-failure
+        shell: pwsh
+        run: ctest --preset ${{ matrix.preset }} --output-on-failure --parallel 4

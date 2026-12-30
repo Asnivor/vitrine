@@ -12,8 +12,7 @@ the MZ-1E05 ROM boots FSMZ disks, reads, writes and formats through the shared W
 disks and the MZ-800's CP/M and MRS disks catalogue in `vitrine-cli disk-info`; the MZ-80FD
 boots a 128-byte FM sector disk through its ROM. No MZ-700 or MZ-80K disk software survives
 locally: the MZ-800 Disk BASIC loads through the MZ-1E05 ROM but needs MZ-800 hardware. The two
-joystick connections are provisional. See [work log](mz-progress.md) for the monitor/cassette
-build history and [disk work log](disk-mz-progress.md) for the floppy work.
+joystick connections are provisional.
 
 ## Starting a tape
 
@@ -258,7 +257,7 @@ The 600-frame stereo WAVs contained 576000 samples per channel on the
 transparency, the character ROM window, the RAM file, a typed line in
 BASIC 5Z001 and Flappy across two Quick Disks.
 `[mz]` includes monitor replay, Quick Disk writes and state restore,
-GDG operations and cassette recording. See the [work log](sharp-progress.md).
+GDG operations and cassette recording.
 
 MAME marks both machines as incomplete. The GDG scroll window, exact
 palette intensities, read combinations and video bus waits

@@ -3,7 +3,7 @@
 The SAM Coupé's system ROM. As with the Spectrum's, this file is **not** part of Vitrine's
 GPL-licensed code:
 - it is a separate data file shipped alongside the program;
-- the firmware manager resolves it like any user-supplied ROM (`docs/implementation-plan.md` §14.1);
+- the firmware manager resolves it like any user-supplied ROM;
 - it is never compiled into the program.
 
 A packager who cannot ship it can leave this folder out.

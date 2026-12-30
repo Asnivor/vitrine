@@ -2,7 +2,7 @@
 
 System ROMs for the Sinclair/Amstrad ZX Spectrum models. These files are **not** part of Vitrine's
 GPL-licensed code: they are separate data files shipped alongside it, resolved by the firmware
-manager like any user-supplied ROM (see `docs/implementation-plan.md` §14.1), and never compiled
+manager like any user-supplied ROM, and never compiled
 into the program. A packager who cannot ship them can leave this folder out.
 
 | File | Machine | Size | SHA-1 |

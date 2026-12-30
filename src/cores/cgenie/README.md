@@ -1,8 +1,7 @@
 # The Colour Genie core
 
 EACA's Colour Genie EG2000 (the European and New Zealand models). The machine, firmware, controls,
-settings, media and tests are in [`docs/cgenie.md`](../../../docs/cgenie.md) and the work log in
-[`docs/cgenie-progress.md`](../../../docs/cgenie-progress.md).
+settings, media and tests are in [`docs/cgenie.md`](../../../docs/cgenie.md).
 
 - `cgenie.cpp` — the machine: the clocks, the memory map, the control port, the AY and its joystick
   ports, the cassette, the EG2013's memory map, the monitor feed, media and services.

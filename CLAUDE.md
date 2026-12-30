@@ -1,13 +1,8 @@
 # Vitrine
 
-A cross-platform, multi-system emulator written in **C++20**. Its reference design is **AIHawk**
-(`D:\Repos\AIHawk`), a private BizHawk fork. Vitrine re-implements a focused subset of
-BizHawk/AIHawk natively:
-- the shared emulation components;
-- movies, savestates and rewind;
-- remote control and automation.
-
-It will host native ports of ZXHawk (ZX Spectrum) and CPCHawk (Amstrad CPC), then new systems.
+A cross-platform, multi-system emulator written in **C++20**. It re-implements a focused subset of
+[BizHawk](https://github.com/TASEmulators/BizHawk) natively: the shared emulation components; movies, savestates and rewind; remote
+control and automation.
 
 Unlike BizHawk, the user **chooses a core first** and inserts media afterwards.
 
@@ -20,31 +15,14 @@ asked. Audio and video fidelity are the product.
 
 ## Hard rules
 
-1. **AIHawk is read-only.** Never modify, build in, commit to, or run git write commands in
-   `D:\Repos\AIHawk`. Read it as reference only.
-2. **Nothing goes to the `TASEmulators` org or BizHawk upstream.** That covers any remote, PR,
-   patch or issue. The same embargo applies here as in AIHawk.
-3. **Licence: GPL-3.0-or-later.** Read [`docs/licensing.md`](docs/licensing.md) before porting or
+1. **Licence: GPL-3.0-or-later.** Read [`docs/licensing.md`](docs/licensing.md) before porting or
    vendoring anything. Specifically:
    - Every source file carries an SPDX header.
    - Ported code keeps its original notice plus a `Derived from:` line.
    - Every third-party origin goes into `THIRD-PARTY-NOTICES.md` in the same commit.
    - **Never** bring in GPL-2.0-only, non-commercial or unlicensed code.
-4. **Code and notices say BizHawk, never AIHawk.** Comments, `Derived from:` headers,
-   THIRD-PARTY-NOTICES and licence files name BizHawk and BizHawk's paths
-   (`Derived from: BizHawk src/...`). AIHawk is a private fork, and it is named only in working
-   documents like this one.
-5. **The only remote is the private `origin`, https://github.com/Asnivor/vitrine.** Push there only
-   when asked, and check that nothing licence-incompatible goes with it. Git's global config pins
-   GitHub to another account, so the remote URL names `Asnivor@` to use the right credentials.
-   **Every commit and push is as Asnivor** (`Asnivor <coding@asnitech.co.uk>`), never RMG-E24-ADMIN:
-   the repository's local config sets `user.name`, `user.email` and the GitHub credential username;
-   don't override them.
-6. **No subagents without direct authorisation.** Their token cost is too high for routine use.
-   Do not spawn subagents, agents, workflows or parallel agent fan-outs unless the user has directly
-   authorised it for the task at hand. Do the work yourself in the main session.
-   **Background shells are fine, and preferred** for long-running commands such as builds, test
-   runs and installs, so that other work can continue meanwhile.
+2. **No ROMs, disks, tapes or other copyrighted media** in the repository, in issues, or as links to them. Name a file by its
+   SHA-1.
 
 ---
 
@@ -54,16 +32,13 @@ asked. Audio and video fidelity are the product.
 research. Don't leave them only in chat or scatter them elsewhere in the tree.
 - [`docs/README.md`](docs/README.md) is the index. **Add every new document to it.**
 - Record settled decisions in its decisions log.
-- [`docs/implementation-plan.md`](docs/implementation-plan.md) is the master plan.
 
 **What is open lives in the GitHub issue tracker** ([`docs/issues.md`](docs/issues.md)), not in documents. Check an item against the code before
 opening it, label it (`core: <id>`, `area: …`, its kind), name it in the commit that settles it ("Fixes #12"), and comment on it as work goes on.
 
-Docs that cite AIHawk `file:line` anchors will drift. Treat them as starting points.
-
 ---
 
-## Architecture (summary; the full version is in the plan)
+## Architecture
 
 | Layer | Contents |
 |---|---|
@@ -104,12 +79,12 @@ Movies depend on this.
 
 **Porting from ZXHawk and CPCHawk**
 - Keep control names **verbatim** ("Key Caps Shift", "P1 Up", "Play Tape"…), along with their
-  ordering. Movie input logs must stay exchangeable with AIHawk for differential testing.
+  ordering. A movie's input log names them.
 - Every core gets a determinism test: save at N/2, run to N, reload, replay, compare frame hashes.
 
 **Shared components layout**
 - `src/devices/` is organised by **function, then component, one folder per component**, e.g.
-  `devices/sound/ay3891x/` and `devices/storage/floppy/controllers/upd765/` (see plan §16, phase 7).
+  `devices/sound/ay3891x/` and `devices/storage/floppy/controllers/upd765/`.
 - **Never** put every component of a type in one flat folder, MAME-style.
 - Each component folder holds its sources, tests and a README recording where it was ported from.
 
@@ -157,7 +132,7 @@ Movies depend on this.
   with its permission recorded.
 
 **The Z80**
-- Vitrine's Z80 is **our own rewrite of AIHawk's managed `Z80AOpt`** (`src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/`).
+- Vitrine's Z80 is **our own rewrite of BizHawk's managed Z80A**.
   It keeps every accuracy fix: Q, MEMPTR, block-repeat flags, BUSRQ/MEMRQ contention and CPC I/O timing.
 - **Do not use MSXHawk's `Z80A.cpp`.**
 
@@ -177,16 +152,6 @@ Movies depend on this.
 - **Line endings:** LF everywhere (`.gitattributes`); `*.ps1`/`*.bat` keep CRLF.
 - **Every file** starts with its SPDX header (see `docs/licensing.md`).
 
-## Environment
-
-- Windows 11; PowerShell is the primary shell, and Git Bash is available.
-- **VS 2026 Professional** (MSVC 14.51), plus VS 2022.
-- **CMake 4.4** at `C:\Program Files\CMake` and **Ninja** via winget, both standalone.
-- **vcpkg** at `D:\Repos\vcpkg`, with the user environment variable `VCPKG_ROOT` set.
-- **WSL2 Ubuntu 24.04** is the Linux build and test target (GCC 13, Clang 18). It has its own
-  vcpkg at `~/vcpkg`. Build from `/mnt/d/Repos/vitrine`; the Linux presets use separate build
-  directories.
-
 ## Build and test
 
 Dependencies come from `vcpkg.json` (manifest mode, pinned by `builtin-baseline`). The first
@@ -201,13 +166,10 @@ shell.
 ./scripts/build.ps1 -NoTest
 ```
 
-**Linux / WSL.** The GUI builds too: SDL's X11, Wayland and audio development packages are
-installed in WSL. Driven from Windows, a non-interactive `bash -lc` does not read `~/.bashrc`, so set
-`VCPKG_ROOT` explicitly:
+**Linux and macOS:**
 
-```powershell
-wsl -d Ubuntu-24.04 -e bash -lc 'export VCPKG_ROOT=$HOME/vcpkg; cd /mnt/d/Repos/vitrine && cmake --preset linux-gcc-debug && cmake --build --preset linux-gcc-debug && ctest --preset linux-gcc-debug'
-# likewise linux-clang-debug, linux-*-release
+```bash
+cmake --preset linux-gcc-debug && cmake --build --preset linux-gcc-debug && ctest --preset linux-gcc-debug
 ```
 
 **Presets:**
@@ -220,19 +182,7 @@ Builds go to `build/<preset>/`. Tests are Catch2 and are registered with CTest.
 `./scripts/build.ps1 -Target vitrine` builds one target (useful while a long test run holds the test
 executable open).
 
-**Keep `win-msvc-release`, `dist/` and `build/output/` current.** The user tests straight away, and runs
-Vitrine from `build/output/`. After every change set, before reporting or committing, run
-`./scripts/package.ps1 -NoTest -Output`, alongside the debug suite. It:
-- rebuilds `win-msvc-release` in full;
-- refreshes the portable `dist/` folder and its zip;
-- refreshes `dist/vitrine-firmware.zip`;
-- reinstalls `build/output/`, keeping its `userdata/`, with every firmware file in `userdata/firmware/`, and
-  warns if a core's required firmware doesn't resolve there.
-
-If the user's `vitrine.exe` from `build/win-msvc-release` or `build/output` is running, the build or the
-install can't replace it: say so, and don't close their window.
-
-**Packages** (phase 9). A build folder is **not portable**: it reads `ui/`, `sounds/` and
+**Packages.** A build folder is **not portable**: it reads `ui/`, `sounds/` and
 `firmware/` from the source tree, so a copy of it fails on another machine. For a copy that runs
 anywhere:
 - `./scripts/package.ps1 [-NoTest] [-NoZip]` makes `dist/vitrine-<version>-windows-amd64/`, a
@@ -244,29 +194,15 @@ anywhere:
 - **System media go in the firmware zip too**: a card or disk that a machine can't start as itself without (the
   Spectrum Next's system card) is a line in `tests/media/system-media.txt`, and the pack puts it under
   `system-media/<core>/`. Add the line in the same change that adds such a machine.
-- **Keep `dist/vitrine-firmware.zip` current** (a standing rule): `./scripts/pack-firmware.ps1` packs every
-  firmware file the cores declare, as `vitrine-cli firmware` resolves them (bundled and local-only), laid
-  out for `userdata/firmware`, with a `MANIFEST.txt`. Rerun it whenever a core's firmware or the local ROMs
-  change. It is for testing on other machines and is never committed. `package.ps1 -Output` runs it too.
-- **`build/output/`** is the user's own run-from folder on this machine: the same programs as `dist/`, plus
-  every firmware file (local-only ones included) in `userdata/firmware/`. `package.ps1 -Output` makes it.
-  Keep local-only ROMs out of `dist/`, which is the folder to copy to other machines.
 
 The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `ui/`, `sounds/` and
 `firmware/` beside themselves, then in `../share/vitrine`.
 
 **Branches and releases** ([`docs/releases.md`](docs/releases.md)): work goes into `develop`. `main` is what was last released, and
-changes only by a pull request from `develop`, when the user asks for a release. What users will notice goes into
+changes only by a pull request from `develop`, when the maintainer asks for a release. What users will notice goes into
 `CHANGELOG.md` in the same change.
 
-**CI** ([`docs/ci.md`](docs/ci.md)): while the repository is private, every workflow is run by hand:
-- `.github/workflows/release.yml` and `dev-build.yml` make the Windows, Linux and macOS packages on GitHub's machines, whose minutes
-  are billed (macOS ten times over): start them only when the user asks.
-- `.github/workflows/tests.yml` builds and runs the suite on the user's two build VMs (Windows MSVC,
-  Linux GCC and Clang), each with a copy of `tests/data/local`. Use it for the Linux builds instead of
-  WSL, which the laptop's memory can't always take.
-
-Don't add workflows that run on push or pull request until the repository is public.
+**CI** ([`docs/ci.md`](docs/ci.md)): GitHub's machines build and test every push and pull request, and make the packages.
 
 **Headless runner** (`build/<preset>/src/cli/vitrine-cli`):
 
@@ -289,7 +225,7 @@ vitrine-cli jukebox list|render|rip ...                 # .ay music (docs/jukebo
 
 Exit codes: 0 ok, 1 check failed, 2 usage, 3 runtime error, 4 watchdog.
 
-**Automation (plan §12).** There is one API, `automation::Api`, exposed two ways:
+**Automation.** There is one API, `automation::Api`, exposed two ways:
 - **Lua 5.4**, with BizHawk-style names (`emu`, `memory`, `joypad`, `savestate`, `client`, `media`,
   `tape`, `rzx`, `event`, `userdata`):
   - `vitrine-cli run --core X --script s.lua [--userdata k=v]` runs it in lockstep; `client.exit(n)`
@@ -310,7 +246,7 @@ Use `--watchdog <s>` on unattended runs.
 |---|---|
 | Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab index>]` (View, Speed, Vitrine, Recording, Hotkeys), `machine[:<page>]` (the machine's own sheet: `sync`, `core`, `devices`, `controls`, `hotkeys`), `view`, `media` (`media:recent:<slot>` with that slot's Recent dropdown open), `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `core`: the running system's own menu). `--drag-window <id>:<dx>,<dy>` (`tape`, `disk`, `cartridge`, `keyboard`, `art`) pauses at the `--pause-at` frame and drags that floating window by its bar, through RmlUi's own input (not the system's), to test dragging and the saved place. `--click-keys <frame>:<control>|<control>...` clicks those on-screen keys from that frame, one every 12 frames, through RmlUi's own input; the log says what each click landed on (a document over the keyboard shows up as its `body#...`). `--show-bar 1` keeps the menu bar showing while running (as after a mouse move). `--search <text>` types that into the launcher's search box. `--bezel <id>` draws that bezel (`frontend/bezel.h`) round any machine. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
-| Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`, otherwise the test tone plays on the user's headset. |
+| Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |
 | Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu Esc/F12, rewind F4 (hold), toggle rewind Shift+F4, save state F5, next/previous slot F6/Shift+F6, load state F7, fast-forward F8 (hold), turbo Shift+F8 (hold), speed down/up F1/F2, toggle throttle F3, pause Pause/F9, frame advance F10, fullscreen F11/Alt+Enter, swap the joystick ports Shift+F1, the cursor keys as the joystick Shift+F2 (both remembered per game). A more specific chord wins over the hotkeys it contains. |
 | UI | RmlUi documents in `ui/` (`.rml`/`.rcss`, read from the source tree in dev builds). RmlUi follows CSS stacking rules: positioned elements paint above in-flow ones. It does not clip to `border-radius`. |

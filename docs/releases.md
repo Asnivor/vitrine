@@ -52,21 +52,9 @@ its own branch and of `main` only, drops those not used for a week, and keeps 10
 
 The dev builds (`dev-build.yml`) are made from any commit of `develop` and are published under their number, `v0.1.0-dev.2611`.
 
-## Before the repository is public
+## When the repository becomes public
 
-To be decided by the owner, and none of it done:
-
-- **The test machines.** A self-hosted runner must not serve a public repository: a stranger's pull request can run its own
-  commands there. `tests.yml` changes to GitHub's runners, as the release and the dev builds have, and the VMs' runners are
-  removed from this repository. What needs local firmware is then tested here, by hand.
-- **The history.** Everything ever committed becomes readable, messages and working papers included. Either the history is
-  looked through first, or the public repository starts from one commit and this one stays private.
-- **The working papers.** `docs/` and `CLAUDE.md` are notes to ourselves. Decide which of them the public should have.
-- **Triggers.** Only then may workflows run on a push or a pull request: tests on each pull request, and release and site on a
-  merge to `main`, which makes step 3 and step 5 automatic.
-- **A nightly build** (decided 2026-12-30): each night `dev-build.yml` builds `develop` for Windows, Linux and macOS, if anything
-  has changed, and publishes it with the commits since the last night's. Not before: the minutes are free only then.
-- **Status badges** (the user, 2026-12-30) in the README, under its title, and on the site's download page: the tests on
-  `develop`, the newest release, the nightly build and the licence. They come after the triggers: a badge shows a workflow's
-  last run, so the tests must run by themselves on GitHub's machines first. GitHub draws the workflows' badges itself.
-- **Protect `main`**: pull requests only, with the tests green.
+- Protect `main`: pull requests only, with the tests green.
+- Workflows of people from outside need an approval before they run (the repository's Actions settings).
+- **Status badges** in the README, under its title, and on the site's download page: the tests on `develop`, the newest release,
+  the nightly build and the licence (#1355). They come after the first runs of the tests there.

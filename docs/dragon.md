@@ -51,7 +51,7 @@ the 6809, the SAM, the VDG, the PIA, the GIME); 37 of 42 surveyed TOSEC tapes re
 - **XRoar** by Ciaran Anscomb, www.6809.org.uk/xroar, **GPL-3.0-or-later**: the most accurate Dragon/CoCo
   emulator, and the source of the 6809, SAM, VDG and PIA ports and of the machine's wiring, the PAL circuit, the
   sound levels, the palette, DragonDOS's and RS-DOS's cartridges, the CAS timings and the disk image layouts.
-  Cloned from www.6809.org.uk/git/xroar.git (0b5fe36a, 2026-12-07) into `G:\Repos\vitrine-wt\tools\dragon\xroar`
+  Cloned from www.6809.org.uk/git/xroar.git (0b5fe36a, 2026-12-07)
   (reference only). Every ported file carries XRoar's notice and a `Derived from:` line (THIRD-PARTY-NOTICES).
 - **mc6809-core** by Martin Åkesson (Apache-2.0): its integration test suite, vendored as test data.
 - MAME's dragon/coco drivers (BSD-3-Clause, Nathan Woods and others): the facts of the relatives in section 11 (the

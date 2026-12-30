@@ -5,7 +5,7 @@ MS-DOS (and CP/M-86) but aren't IBM's machine: a PC's programs that use its hard
 
 ## 1. Status
 
-Written (2026-12-23); see [dos8088-progress.md](dos8088-progress.md) for what has been checked.
+Written (2026-12-23).
 
 ## 2. The machines
 

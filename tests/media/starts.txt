@@ -416,7 +416,7 @@ lviv tape csw lv0 lv1 lv2 lv3 lv4 lv5 lvr lvt wav : by its contents
 nascom snapshot nas : by its contents
 radio86rk tape csw g16 gam pki rk rk8 rka rkm rko rkp rkr rks rku wav : by its contents
 
-# Nobody has written or tried these yet (docs/backlog.md, 52).
+# Nobody has written or tried these yet.
 adam ddp1 ddp : itself
 agat disk1 aim im : itself
 agat tape csw wav : never, the Agat-7's monitor wants the program's addresses typed

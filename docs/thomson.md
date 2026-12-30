@@ -1,8 +1,7 @@
 # Thomson TO and MO computers
 
 The `thomson` core covers the TO7, TO7/70, MO5 and MO5E, the TO8, TO8D, TO9, TO9+, MO6 and MO5 NR,
-and the Olivetti Prodest PC 128. The default is TO7. See the [first generation log](thomson-progress.md)
-and [second generation log](thomson2-progress.md) for checks and open questions.
+and the Olivetti Prodest PC 128. The default is TO7.
 
 ## Status
 

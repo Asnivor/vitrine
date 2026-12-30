@@ -10,7 +10,7 @@ what was ported from where are in [`src/cores/zxspectrum/README.md`](../src/core
 A port of ZXHawk, BizHawk's Spectrum core, onto Vitrine's shared devices: the Z80 (Vitrine's rewrite of BizHawk's
 `Z80AOpt`), the AY, the beeper, the tape and the disk controllers. ZXHawk's control names, SyncSettings values and
 class structure are kept, so movies' input logs and fixes carry across. Where ZXHawk and the hardware (or Fuse)
-disagree, Vitrine follows the hardware; movies need not sync with AIHawk's.
+disagree, Vitrine follows the hardware; movies need not sync with BizHawk's.
 
 **Models** (`machine`): the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256 (decision 13),
 Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), the TK90X, TK95, Inves Spectrum+ and Didaktik

@@ -1,7 +1,7 @@
 # Acorn Archimedes: research and plan
 
 Status (2026-12-19): **working core, first version** (core id `archimedes`). A Codex worker built the CPU, the chips,
-the A300/A400/A3000 family and the disc formats ([progress log](archimedes-progress.md)); the main session reviewed
+the A300/A400/A3000 family and the disc formats; the main session reviewed
 it, made the A5000's floppy work and added the A540 and the ARM250 machines. Sections 1 to 6 below are the research
 and plan the work started from.
 
@@ -123,7 +123,7 @@ nearly all the games; then the A5000 (ARM3, 82C710); then the ARM250 machines. T
 
 ## 4. What is to hand (local)
 
-- **References:** `G:\Repos\vitrine-wt\tools\newcores\ref\archimedes\`:
+- **References:**
   - `mame/`: `aa310.cpp`, the MEMC, IOC, VIDC and keyboard sources, the arm7 core files, the MCS-51 files, PCF8573/
     PCF8583/I2C, `wd_fdc.*`, the podule slot, the disc formats and MAME's three software lists;
   - `arcem/`: ArcEm's whole source (only its ARMulator files may be used);

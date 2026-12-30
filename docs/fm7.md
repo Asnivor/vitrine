@@ -6,8 +6,7 @@
 All four models reach BASIC, answer `PRINT 6*7`, draw a line and a
 point, run *Space Warp* from cassette and reload a recorded program.
 Disk tests cover *Xevious*, two-drive BASIC and an exported disk loaded
-on a fresh FM-7, and the AV DOS boot path. The [work log](fm7-progress.md)
-records the individual checks. Compatibility depends on the model and
+on a fresh FM-7, and the AV DOS boot path. Compatibility depends on the model and
 boot switch.
 
 | Sync setting `model` | System | Main CPU | Sound alongside the 1200 Hz speaker |
@@ -184,7 +183,6 @@ Rodewald are BSD-3-Clause. See [notices](../THIRD-PARTY-NOTICES.md).
 The local software lists and ROM and media observations informed the
 boot checks. Run `vitrine_tests "[fm7]"` for bus, drawing, T77, keyboard,
 audio, saved-state and media tests. Local cases skip without their files.
-The [progress log](fm7-progress.md) records build and regression results.
 
 ## Open items
 

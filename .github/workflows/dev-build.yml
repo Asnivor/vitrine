@@ -6,8 +6,7 @@ name: Dev build
 # Builds the branch it is started from (develop) for Windows, Linux and macOS, and publishes that under its number,
 # v0.1.0-dev.2611, with the commits since the dev build before. See docs/releases.md.
 #
-# By hand while the repository is private, because minutes on GitHub's machines are billed then. Once it is public they
-# are free, and this runs each night.
+# nightly.yml starts it each night once the repository is public. It can also be started by hand.
 
 on:
   workflow_dispatch:

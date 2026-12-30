@@ -374,8 +374,7 @@ The MSX1 DSK formats and write-back apply. For DOS 2 insert the kernel cartridge
   V9958 features. `[rp5c01]` covers leap day and replay.
 
 Final Windows debug verification passed 19 MSX tests, 9 V9938 tests, 11 TMS9918 tests and the all-cores
-contract test. Full CTest had 1173 passes and one unrelated FFmpeg skip. See [the progress log](msx2-progress.md)
-for commands, diagnosis and individual results.
+contract test. Full CTest had 1173 passes and one unrelated FFmpeg skip.
 
 ### MSX2 firmware
 

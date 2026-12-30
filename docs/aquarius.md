@@ -252,7 +252,7 @@ AY-3-8910 and the hand controllers). The core agrees with them:
   ported): an 8-byte header ("QD" at offset 3), a track table at 512 (offset, length, and the read/write window's
   start and end), and the spiral's raw MFM bits at a 4.917 us cell. Its `src/image/qd.c`, the drive's 10- and
   12-pin Mitsumi signals (/Write Data, Write Gate, /Motor On, Read Data, /Ready, /Media Sw, /Reset, /Write Protect)
-  and its `Blank.qd` (200K) are in `G:\Repos\vitrine-wt\tools\newcores\ref\quickdisk\`, with the blank also in
+  and its `Blank.qd` (200K) are kept locally, with the blank also in
   `tests/data/local/quickdisk/`. FlashFloppy's Quick Disk firmware is tested with the MZ-800, so the same drive
   model and format serve both. Left: no real Aquarius Quick Disk has been tried (none survive publicly), DISKCOPY and
   KILL are untested, and the drive's mechanical timings beyond the recording window are a model, not measured.

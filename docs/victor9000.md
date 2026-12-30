@@ -6,7 +6,7 @@ compatible with it.
 
 ## 1. Status
 
-Written (2026-12-23); see [dos8088-progress.md](dos8088-progress.md) for what has been checked.
+Written (2026-12-23).
 
 ## 2. The hardware as emulated
 

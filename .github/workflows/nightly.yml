@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+name: Nightly
+
+# Each night: a dev build of develop (dev-build.yml), if anything has changed there since the last one. GitHub runs a schedule
+# from the default branch only, which is main, so this one starts the other. See docs/releases.md.
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write  # to start dev-build.yml
+
+jobs:
+  start:
+    name: Start a dev build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Start it, if develop has changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] && [ "$BY_HAND" = false ]; then
+            echo "The repository is private, where these builds are billed."; exit 0
+          fi
+          version="$(python3 tools/release/release.py --version)-dev.$(git rev-list --count HEAD)"
+          if gh release view "v$version" > /dev/null 2>&1; then echo "$version is there already."; exit 0; fi
+          gh workflow run dev-build.yml --ref develop
+          echo "Started $version."

@@ -25,7 +25,7 @@ permissions:
 jobs:
   build:
     name: Build the site
-    runs-on: [self-hosted, Linux, X64, vm-linux]  # the user's own; GitHub's (ubuntu-latest) once the repository is public
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -47,7 +47,7 @@ jobs:
     name: Publish
     if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
     needs: build
-    runs-on: [self-hosted, Linux, X64, vm-linux]  # the user's own; GitHub's (ubuntu-latest) once the repository is public
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write

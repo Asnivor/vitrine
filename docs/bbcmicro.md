@@ -293,34 +293,16 @@ confirm with the user and their reference photos.
 4. **Order:**
    - build the 6502 once, with the 6510 and 65C12 variants, before the C64 or the BBC;
    - **port the CPC core before work on the BBC begins**;
-   - the 6845 comes from AIHawk's CPC CRTC (§10).
+   - the 6845 comes from CPCHawk's CRTC (§10).
 
-## 10. The CRTC and the Cub's screen (from AIHawk; a snapshot of 2026-10-17)
+## 10. The CRTC and the Cub's screen
 
-**The user is still finishing AIHawk's CPC CRTC and its screen/monitor model** (read 2026-10-17,
-read-only; the newest commits are CRTC 2 and the monitor's sync handling):
-- the CRTC as types: `CRTC.Type0`, `Type1`, `Type1B`, `Type2`, `Type3`, `Type4`, sharing
-  `CRTC.Engine`;
-- a separate `Screen.cs`, the monitor: how it follows the syncs.
-
-**Its state on 2026-10-17** (from AIHawk's agent, via the user):
-- **CRTC 0 itself:** one open item, Shaker A7 (block A/B after R13 = 4: the photograph shows the grid
-  on every eighth line). AIHawk follows ACCC 13.8.3 and agrees with CPC Syntax Error; no mechanism
-  for the photograph is known.
-- **Everything else open on CRTC 0-2 is the monitor model:**
-  - D4 settles 9 pixels short;
-  - D8's unsynced rows don't drift;
-  - crtc_r6's 344-line frame rolls.
-- **Still to come:** modules C and D on CRTC 0 not yet compared with CPC Syntax Error.
-- **The user:** porting the CPC to Vitrine can start now, with AIHawk's later fixes brought across.
-
-**Pull it in with the CPC port** (fixes from AIHawk forwarded after), as the shared `devices/video/mc6845/` (types as
-template parameters or a type field), with the screen model beside it. The CPC uses both.
+The 6845 is the one that the CPC core uses, from CPCHawk.
 
 **The BBC's CRTC is Hitachi's HD6845S** (MAME's `HD6845S(16_MHz_XTAL / 8)`): type 0 in the CPC's
 numbering.
 
-**The Cub needs its own screen model, like the CPC's monitor in AIHawk:** how it locks to
+**The Cub needs its own screen model, like the CPC's monitor:** how it locks to
 non-standard syncs, its flyback and timebases. Its behaviour differs from the CTM644's.
 
 **Microvitec Cub, from its service manual** (8bs.com mirror at acorn.huininga.nl):
@@ -392,8 +374,7 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
 - **The CRT monitor** gained the Cub's profile, from its service manual: a TDA1180P line timebase
   with its 7 µs coincidence gate, the TDA1170S field, interlaced rows, the line detector inhibited
   in field sync.
-  - The monitor's picture is now in the savestate (it also fixed the CPC's determinism, logged for
-    AIHawk).
+  - The monitor's picture is now in the savestate (it also fixed the CPC's determinism).
 
 **The core (`src/cores/bbcmicro`):**
 - b2's 2 MHz cycle, and the 1 MHz bus's stretched cycles (b2's SHEILA regions per model).
