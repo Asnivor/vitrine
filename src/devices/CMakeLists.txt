@@ -1100,9 +1100,7 @@ add_library(vitrine_sid STATIC
   sound/sid/residfp/FilterModelConfig8580.cpp
   sound/sid/residfp/FilterModelConfig8580.h
   sound/sid/residfp/Integrator.h
-  sound/sid/residfp/Integrator6581.cpp
   sound/sid/residfp/Integrator6581.h
-  sound/sid/residfp/Integrator8580.cpp
   sound/sid/residfp/Integrator8580.h
   sound/sid/residfp/Limiter.h
   sound/sid/residfp/Noise.h

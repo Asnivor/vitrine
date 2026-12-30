@@ -29,6 +29,8 @@
 
 #include "devices/sound/sid/residfp/resample/Resampler.h"
 
+#include "devices/sound/sid/residfp/siddefs-fp.h"
+
 #include "devices/sound/sid/residfp/array.h"
 
 namespace vitrine::devices::reSIDfp
@@ -123,6 +125,26 @@ public:
 
     void reset() override;
 };
+
+// (Vitrine: here, so that it is inlined)
+inline bool SincResampler::input(int32_t input)
+{
+    bool ready = false;
+
+    sample[sampleIndex] = sample[sampleIndex + RINGSIZE] = input;
+    sampleIndex = (sampleIndex + 1) & (RINGSIZE - 1);
+
+    if (unlikely(sampleOffset < (1 << FRACTION_BITS)))
+    {
+        outputValue = fir(sampleOffset >> (FRACTION_BITS - 10));
+        ready = true;
+        sampleOffset += cyclesPerSample;
+    }
+
+    sampleOffset -= 1 << FRACTION_BITS;
+
+    return ready;
+}
 
 } // namespace vitrine::devices::reSIDfp
 

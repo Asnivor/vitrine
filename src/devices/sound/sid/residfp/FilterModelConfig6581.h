@@ -114,6 +114,12 @@ protected:
 public:
     static FilterModelConfig6581* getInstance();
 
+    /// Vitrine: getNormalizedVoice(), without a virtual call
+    inline int32_t getOwnNormalizedVoice(float value, uint8_t env) const
+    {
+        return static_cast<int32_t>(getNormalizedValue(value * voice_voltage_range + FilterModelConfig6581::getVoiceDC(env)));
+    }
+
     void setFilterRange(double adjustment);
 
     void setCaps(CapsType type);

@@ -26,6 +26,9 @@ Each ported file keeps its notice and gains a `Derived from:` line. Vitrine's ch
   `saveState`'s `memcpy` of a struct would put its padding bytes in the state.
 - **The resampler's step** is in 2^-24ths of a cycle. Upstream's 1024ths, rounded down in each of its two passes, made up to
   0.035% too much sound, over a second an hour: a long recording's sound would run late.
+- **Speed:** the inner loop knows which filter it has, so that nothing in it is a virtual call (the integrators' `.cpp` files went
+  into their headers for it), and works in blocks of cycles. The envelopes go first in each block: between two steps only the
+  rate counter moves, and a table of its sequence says where it will be. The output is upstream's to the bit.
 - **Not ported:** the public `residfp/residfp.{h,cpp}` façade, `version.cc`, and the resampler's test
   program. Vitrine calls `SID` directly.
 

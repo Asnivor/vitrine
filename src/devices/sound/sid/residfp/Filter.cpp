@@ -116,16 +116,12 @@ void Filter::writeMODE_VOL(uint8_t mode_vol)
     updateMixing();
 }
 
-Filter::Filter(const FilterModelConfig& fmc,
-               const Integrator& hpIntegrator,
-               const Integrator& bpIntegrator) :
+Filter::Filter(const FilterModelConfig& fmc) :
     mixer(fmc.getMixer()),
     summer(fmc.getSummer()),
     resonance(fmc.getResonance()),
     volume(fmc.getVolume()),
-    m_fmc(fmc),
-    m_hpIntegrator(hpIntegrator),
-    m_bpIntegrator(bpIntegrator)
+    m_fmc(fmc)
 {
     input(0);
 }
