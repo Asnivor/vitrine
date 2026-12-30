@@ -25,6 +25,7 @@ enum BusLine : std::uint8_t {
 constexpr std::uint8_t kControlReset = 0x80, kControlAck = 0x10, kControlSelect = 0x04, kControlAttention = 0x02,
                        kControlData = 0x01;
 constexpr std::uint8_t kMovesBytes = 0x02; // the bus's mode
+constexpr std::uint16_t kRegister = 0x7F; // the number of the chosen register
 
 constexpr std::uint32_t kHalfBank = 0x20000; // an address counts round within it
 constexpr std::uint32_t kInHalf = kHalfBank - 1;
@@ -113,7 +114,7 @@ std::uint16_t HuC6272::read(int address, std::int64_t clock) {
     // SCSI's bit is held back while the transfer's is set, though the manual has the two apart: with both at once
     // "Anime Freak FX Vol. 4" loses its way (MAME).
     const bool transferred = transfer_done_ && (transfer_control_ & 2) != 0;
-    const unsigned status = (selected_ & 0x7FU) | (sample_interrupt_ ? 0x0400U : 0U) |
+    const unsigned status = selected_ | (sample_interrupt_ ? 0x0400U : 0U) |
                             (raster_interrupt_ ? 0x0800U : 0U) | (subcode_interrupt_ ? 0x1000U : 0U) |
                             (transferred      ? 0x2000U
                              : bus_interrupt_ ? 0x4000U
@@ -134,7 +135,8 @@ std::uint16_t HuC6272::read(int address, std::int64_t clock) {
 void HuC6272::write(int address, std::uint16_t value, std::uint16_t mask, std::int64_t clock) {
   switch (address & 6) {
   case 0:
-    merge(selected_, value, mask);
+    // An interrupt's program saves what it reads here, status bits too, and writes all of it back.
+    merge(selected_, value & kRegister, mask);
     break;
   case 2:
     break;

@@ -265,3 +265,13 @@ TEST_CASE("HuC6272: a line's interrupt goes when it is read", "[huc6272][pcfx]")
   CHECK((bench.chip->read(0, 0) & 0x800) != 0);
   CHECK_FALSE(bench.chip->interrupt());
 }
+
+TEST_CASE("HuC6272: a register chosen with the status bits above it is the same one", "[pcfx]") {
+  Bench bench;
+  bench.set(0x0D, 1U << 18); // the writer from 0, a word at a time
+  bench.chip->write(0, 0x040E, 0xFFFF, bench.clock);
+  bench.chip->write(4, 0x1234, 0xFFFF, bench.clock);
+  CHECK(bench.chip->read(0, bench.clock) == 0x000E);
+  bench.set(0x0C, 1U << 18);
+  CHECK((bench.get(0x0E) & 0xFFFF) == 0x1234);
+}
