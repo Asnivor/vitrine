@@ -119745,7 +119745,7 @@
     "P1 Paddle Up": "Pad1 Up, Pad1 LStickUp, W",
     "P2 Paddle Down": "Pad2 Down, Pad2 LStickDown, Down",
     "P2 Paddle Up": "Pad2 Up, Pad2 LStickUp, Up",
-    "Reset": "R, Pad1 Guide, Mouse Right",
+    "Reset": "R, Pad1 LStick, Mouse Right",
     "Serve": "Space, Pad1 A, Pad1 Start, Mouse Left",
     "Serve Mode": "M, Pad1 B",
     "Skill Level": "K, Pad1 Y"
@@ -122622,7 +122622,7 @@
     }
    ],
    "keys": {
-    "P1 Analog": "Tab, Pad1 Guide",
+    "P1 Analog": "Tab, Pad1 LStick+Pad1 RStick",
     "P1 Circle": "X, Pad1 B",
     "P1 Cross": "Z, Pad1 A",
     "P1 Down": "Down, Pad1 Down",
@@ -122647,7 +122647,7 @@
     "P1 Triangle": "D, Pad1 Y",
     "P1 Trigger": "Mouse Left, Pad1 RT",
     "P1 Up": "Up, Pad1 Up",
-    "P2 Analog": "P, Pad2 Guide",
+    "P2 Analog": "P, Pad2 LStick+Pad2 RStick",
     "P2 Circle": "Keypad 3, Pad2 B",
     "P2 Cross": "Keypad 1, Pad2 A",
     "P2 Down": "Keypad 2, Pad2 Down",
