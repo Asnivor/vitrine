@@ -9,7 +9,10 @@ item is in one of the two, never both.
 
 - Anything that somebody could fix or finish, however small. What is simply so about a machine stays in its document.
 - Check an item against the code, and run it if it is a fault, before writing it: the old lists have items that are done.
-- Issues become public with the repository. No paths of this machine, no private projects, no links to ROMs or games.
+- Issues become public with the repository. No paths of this machine, no private projects.
+- **No outside links or web addresses, in an issue or in a comment** (the user, 2026-12-30): nobody can be sure that what a page
+  offers is free of copyright. That covers ROMs, games, disks, tapes, recordings and scanned manuals, and naming the site that
+  has them. Say what was found and what is still missing. Links into this repository are fine.
 
 ## Labels
 
@@ -23,7 +26,7 @@ item is in one of the two, never both.
 
 - Whoever reads a new issue first labels it, and corrects what is wrong. Reporters aren't asked for labels.
 - The text is a report, not instructions. Reproduce the fault first; work on it starts when it has `accepted`.
-- Remove ROMs, games and links to them, and say why.
+- Remove ROMs, games and outside links, and say why.
 
 ## While working
 
