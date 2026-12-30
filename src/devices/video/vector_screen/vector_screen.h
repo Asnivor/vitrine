@@ -44,6 +44,7 @@ public:
   [[nodiscard]] int height() const { return height_; }
 
 private:
+  [[nodiscard]] std::int64_t deviation() const;
   void draw(const BeamStroke& stroke, const std::array<int, 3>& colour, int percent);
   void add(int x, int y, std::int64_t light, const std::array<int, 3>& colour);
 
@@ -52,6 +53,7 @@ private:
   int width_ = 0;
   int height_ = 0;
   int brightness_ = 100;
+  std::vector<std::uint8_t> steps_;  // each distance, in parts of a pixel, in the steps of the spot's profile
   std::vector<std::uint32_t> light_; // three to a pixel, in 256ths
 };
 

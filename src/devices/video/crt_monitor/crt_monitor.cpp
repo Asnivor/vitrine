@@ -508,6 +508,18 @@ void CrtMonitor::video_run(const std::uint32_t* colours, int count, bool render)
   }
 }
 
+void CrtMonitor::video_line(const std::uint32_t* colours, int count, int sync, int sync_end, bool c_vsync, bool render) {
+  if (!c_vsync) {
+    video_run(colours, sync, render);
+  }
+  for (int x = c_vsync ? 0 : sync; x < (c_vsync ? count : sync_end); ++x) {
+    video_clock(colours[x], x >= sync && x < sync_end, c_vsync, render);
+  }
+  if (!c_vsync) {
+    video_run(colours + sync_end, count - sync_end, render);
+  }
+}
+
 int CrtMonitor::quiet_run() const {
   if (prev_hsync_ || vsync_held_ != 0 || raw_vsync_held_ != 0 || h_pulse_length_ != 0 || tube_ == Tube::Green ||
       light_gun_v_ >= 0 || field_start_) {

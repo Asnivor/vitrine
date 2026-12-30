@@ -4,6 +4,7 @@
 #include "devices/video/vector_screen/vector_screen.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <limits>
 
@@ -31,16 +32,42 @@ constexpr std::array<std::int32_t, 2 * kReach + 1> kBefore = {
 constexpr std::int64_t kSub = 256;      // parts of a pixel
 constexpr std::int64_t kSpotTenths = 9; // a deviation, in tenths of a dot at the base width
 
+// The whole part of a square root. (The square is far below 2^52, so the square root of floating point is at most rounded up
+// to a whole number that it isn't.)
 [[nodiscard]] std::int64_t root(std::int64_t square) {
-  std::int64_t result = 0;
-  for (std::int64_t bit = std::int64_t{1} << 31; bit != 0; bit >>= 1) {
-    const std::int64_t tried = result | bit;
-    if (tried * tried <= square) {
-      result = tried;
-    }
+  auto result = static_cast<std::int64_t>(std::sqrt(static_cast<double>(square)));
+  if (result * result > square) {
+    --result;
   }
   return result;
 }
+
+// A number that grows by the same amount from pixel to pixel, divided by a line's length each time: only the first is a
+// division.
+class Quotient {
+public:
+  Quotient(std::int64_t first, std::int64_t step, std::int64_t length)
+      : length_(length), whole_(floor(first)), rest_(first - whole_ * length), step_whole_(floor(step)),
+        step_rest_(step - step_whole_ * length) {}
+  // Without what comes after the point.
+  [[nodiscard]] std::int64_t get() const { return whole_ < 0 && rest_ != 0 ? whole_ + 1 : whole_; }
+  void next() {
+    whole_ += step_whole_;
+    rest_ += step_rest_;
+    if (rest_ >= length_) {
+      rest_ -= length_;
+      ++whole_;
+    }
+  }
+
+private:
+  [[nodiscard]] std::int64_t floor(std::int64_t value) const {
+    return value >= 0 ? value / length_ : -((-value + length_ - 1) / length_);
+  }
+
+  std::int64_t length_;
+  std::int64_t whole_, rest_, step_whole_, step_rest_;
+};
 
 [[nodiscard]] std::int32_t before(std::int64_t steps) {
   if (steps <= -kReach) {
@@ -57,7 +84,16 @@ void VectorScreen::set_size(int width, int height) {
   }
   width_ = width;
   height_ = height;
+  steps_.clear();
+  for (std::int64_t distance = 0; distance * kSteps / deviation() <= kReach; ++distance) {
+    steps_.push_back(static_cast<std::uint8_t>(distance * kSteps / deviation()));
+  }
   light_.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3, 0);
+}
+
+// The standard deviation of the spot, in parts of a pixel.
+std::int64_t VectorScreen::deviation() const {
+  return std::max<std::int64_t>(kSpotTenths * kSub * width_ / (10 * kBaseWidth), 1);
 }
 
 void VectorScreen::clear() { std::ranges::fill(light_, 0u); }
@@ -71,10 +107,13 @@ void VectorScreen::draw(std::span<const BeamStroke> strokes, const std::array<in
 void VectorScreen::add(int x, int y, std::int64_t light, const std::array<int, 3>& colour) {
   std::uint32_t* at =
       &light_[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width_) + static_cast<std::size_t>(x)) * 3];
-  for (std::size_t part = 0; part < colour.size(); ++part) {
-    constexpr std::int64_t kMost = std::numeric_limits<std::uint32_t>::max() / 2;
-    at[part] = static_cast<std::uint32_t>(std::min(at[part] + light * colour[part] / 256, kMost));
-  }
+  constexpr std::uint32_t kMost = std::numeric_limits<std::uint32_t>::max() / 2;
+  const auto part_of = [light](int share) {
+    return static_cast<std::uint32_t>(std::min<std::int64_t>(share == 256 ? light : light * share / 256, kMost));
+  };
+  at[0] = std::min(at[0] + part_of(colour[0]), kMost);
+  at[1] = std::min(at[1] + part_of(colour[1]), kMost);
+  at[2] = std::min(at[2] + part_of(colour[2]), kMost);
 }
 
 void VectorScreen::draw(const BeamStroke& stroke, const std::array<int, 3>& colour, int percent) {
@@ -89,7 +128,7 @@ void VectorScreen::draw(const BeamStroke& stroke, const std::array<int, 3>& colo
   const std::int64_t dy = y1 - y0;
   const std::int64_t length = root(dx * dx + dy * dy);
 
-  const std::int64_t deviation = std::max<std::int64_t>(kSpotTenths * kSub * width_ / (10 * kBaseWidth), 1);
+  const std::int64_t deviation = this->deviation();
   const std::int64_t reach = deviation * kReach / kSteps;
   const std::int64_t light = std::int64_t{stroke.light} * percent * brightness_ * kSub / 10'000;
   const bool spot = length < deviation / 4;
@@ -112,6 +151,12 @@ void VectorScreen::draw(const BeamStroke& stroke, const std::array<int, 3>& colo
   // Across a slanting line its light reaches further along the other axis, at most by half as much again
   const std::int64_t minor_reach = spot ? reach : reach * length / std::max<std::int64_t>(std::abs(major_step), 1);
 
+  // A distance in the profile's steps, from the table.
+  const auto steps = [this](std::int64_t distance) {
+    const auto at = static_cast<std::size_t>(std::abs(distance));
+    const int found = at < steps_.size() ? steps_[at] : kReach + 1;
+    return distance < 0 ? -found : found;
+  };
   const int first = std::max(pixel(std::min(major0, major1) - reach), 0);
   const int last = std::min(pixel(std::max(major0, major1) + reach), majors - 1);
   for (int major = first; major <= last; ++major) {
@@ -119,21 +164,28 @@ void VectorScreen::draw(const BeamStroke& stroke, const std::array<int, 3>& colo
     const std::int64_t middle = minor0 + (spot || major_step == 0 ? 0 : along * minor_step / major_step);
     const int from = std::max(pixel(middle - minor_reach), 0);
     const int to = std::min(pixel(middle + minor_reach), minors - 1);
-    for (int minor = from; minor <= to; ++minor) {
-      const std::int64_t aside = minor * kSub + kSub / 2 - minor0;
-      std::int64_t weight = 0;
-      if (spot) {
-        const std::int64_t far = root(along * along + aside * aside) * kSteps / deviation;
-        weight = far <= kReach ? kProfile[static_cast<std::size_t>(far)] : 0;
-      } else {
-        const std::int64_t far = std::abs(aside * major_step - along * minor_step) / length * kSteps / deviation;
-        if (far > kReach) {
-          continue;
+    const std::int64_t first_aside = from * kSub + kSub / 2 - minor0;
+    if (spot) {
+      for (int minor = from; minor <= to; ++minor) {
+        const std::int64_t aside = first_aside + (minor - from) * kSub;
+        const int far = steps(root(along * along + aside * aside));
+        const std::int64_t weight = far <= kReach ? kProfile[static_cast<std::size_t>(far)] : 0;
+        if (weight != 0) {
+          add(steep ? minor : major, steep ? major : minor, dense * weight / kOne, colour);
         }
-        const std::int64_t passed = (along * major_step + aside * minor_step) / length;
-        const std::int32_t part = before(passed * kSteps / deviation) - before((passed - length) * kSteps / deviation);
-        weight = std::int64_t{kProfile[static_cast<std::size_t>(far)]} * part / kOne;
       }
+      continue;
+    }
+    Quotient across_line(first_aside * major_step - along * minor_step, kSub * major_step, length);
+    Quotient along_line(along * major_step + first_aside * minor_step, kSub * minor_step, length);
+    for (int minor = from; minor <= to; ++minor, across_line.next(), along_line.next()) {
+      const int far = std::abs(steps(across_line.get()));
+      if (far > kReach) {
+        continue;
+      }
+      const std::int64_t passed = along_line.get();
+      const std::int32_t part = before(steps(passed)) - before(steps(passed - length));
+      const std::int64_t weight = std::int64_t{kProfile[static_cast<std::size_t>(far)]} * part / kOne;
       if (weight != 0) {
         add(steep ? minor : major, steep ? major : minor, dense * weight / kOne, colour);
       }

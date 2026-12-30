@@ -809,6 +809,7 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/wavpack/wavpack_format.h
   storage/tape/tape_block.cpp
   storage/tape/tape_block.h
+  video/dots/dots.h
   video/crt_monitor/crt_monitor.cpp
   video/crt_monitor/crt_monitor.h
   video/multisync_monitor/multisync_monitor.cpp
@@ -1811,6 +1812,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/dots/tests/dots_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/multisync_monitor/tests/multisync_monitor_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic2/tests/vic2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ted7360/tests/ted7360_tests.cpp
