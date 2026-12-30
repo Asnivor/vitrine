@@ -6,6 +6,7 @@
 #include "cores/shared/tests/test_machine.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -58,7 +59,10 @@ TEST_CASE("Games on the COP400 light up and are heard", "[cop400]") {
                                    {"mdallas", 8, {"Key 2", "Enter", "Start Game", "Key 7"}},
                                    {"copspa", 8, {"Reset Key", "Modify", "Key 1", "Key 2"}, false},
                                    {"dimension", 8, {"Key 1", "Key 2", "Plus", "Key 7", "Enter"}, false},
-                                   {"solution", 8, {"Key 1", "Key 2", "Plus", "Key 7", "Enter"}, false}};
+                                   {"solution", 8, {"Key 1", "Key 2", "Plus", "Key 7", "Enter"}, false},
+                                   {"einvaderc", 10, {"P1 Fire", "P1 Left", "P1 Fire", "P1 Right"}},
+                                   {"qkracera", 9, {"Amateur", "Key 1", "Key 2", "Pro"}, false},
+                                   {"comparca", 3, {"Lighted Button 1", "Start", "Lighted Button 2"}}};
   for (const Play& play : plays) {
     DYNAMIC_SECTION(play.model) {
       TestMachine machine("cop400", play.model);
@@ -91,6 +95,35 @@ TEST_CASE("The Dimension adds", "[cop400]") {
     eight = eight || (machine.peek(static_cast<std::uint16_t>(digit * 2), "Display") & 0x7F) == 0x7F;
   }
   CHECK(eight);
+}
+
+TEST_CASE("The QuizKid Racer with the later chip knows a right answer", "[cop400]") {
+  TestMachine machine("cop400", "qkracera");
+  // two digits of the display, or -1
+  const auto number = [&machine](int grid) {
+    constexpr std::array<std::uint8_t, 10> kFigures = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+    int value = -1;
+    for (const int at : {grid, grid + 1}) {
+      const auto* figure = std::ranges::find(kFigures.data(), kFigures.data() + kFigures.size(),
+                                             machine.peek(static_cast<std::uint16_t>(at * 2), "Display"));
+      if (figure != kFigures.data() + kFigures.size()) {
+        value = std::max(value, 0) * 10 + static_cast<int>(figure - kFigures.data());
+      }
+    }
+    return value;
+  };
+  const auto green = [&machine] { return machine.peek(17, "Display") != 0; };
+  machine.run(60);
+  machine.press({"Plus"}, 15, 55);
+  const int first = number(0);
+  const int second = number(3);
+  REQUIRE(first >= 0);
+  REQUIRE(second >= 0);
+  CHECK_FALSE(green());
+  for (const char figure : std::to_string(first + second)) {
+    machine.press({std::string("Key ") + figure}, 10, 20);
+  }
+  CHECK(machine.run_until(green, 60));
 }
 
 TEST_CASE("Basketball 2, with its two processors, is the same after going back to a state", "[cop400][determinism]") {

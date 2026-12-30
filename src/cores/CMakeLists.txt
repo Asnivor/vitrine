@@ -1160,12 +1160,16 @@ vitrine_target_defaults(vitrine_mm57100)
 
 # Games with lights and one processor: what they share, those on Texas Instruments' chips and Mattel's on Rockwell's.
 add_library(vitrine_handhelds STATIC
+  handhelds/computerized_arcade.cpp
+  handhelds/computerized_arcade.h
   handhelds/faces.cpp
   handhelds/faces.h
   handhelds/handheld.cpp
   handhelds/handheld.h
   handhelds/panel.cpp
   handhelds/panel.h
+  handhelds/quizkid_racer.cpp
+  handhelds/quizkid_racer.h
   handhelds/running_order.h
   handhelds/shapes.h)
 target_link_libraries(vitrine_handhelds PUBLIC vitrine::emu PRIVATE vitrine_boards vitrine_cores_shared vitrine::devices)
@@ -1206,6 +1210,7 @@ add_library(vitrine_cop400 STATIC
   cop400/games.h
   cop400/games/desk_games.cpp
   cop400/games/games.cpp
+  cop400/games/later_games.cpp
   cop400/games/sport_games.cpp
   cop400/games/toy_games.cpp)
 target_link_libraries(vitrine_cop400 PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared

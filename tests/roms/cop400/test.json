@@ -110,6 +110,21 @@
       "file": "cop400.bin",
       "offset": 0,
       "size": 2048
+    },
+    "cop400.einvaderc": {
+      "file": "cop400.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "cop400.qkracera": {
+      "file": "cop400.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "cop400.comparca": {
+      "file": "cop400.bin",
+      "offset": 0,
+      "size": 1024
     }
   },
   "cases": [
@@ -2377,6 +2392,338 @@
         "video": "e10693145519f626",
         "audio": "8c33929cc3b0a2a5",
         "memory": "7d60635e49c172fa",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "einvaderc: every light, button and switch",
+      "sync": {
+        "model": "einvaderc"
+      },
+      "frames": 118,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "2b000f33d701a9e2",
+        "audio": "7a89d3860e856a86",
+        "memory": "4533efb341a7ef1d",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "qkracera: every light, button and switch",
+      "sync": {
+        "model": "qkracera"
+      },
+      "frames": 342,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Amateur"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Pro"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Complex"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Tables"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Divide"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Times"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Minus"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Slow"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "Fast"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 304,
+          "press": [
+            "Plus"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "ccf7dd9d41f41e42",
+        "audio": "7fad34ba4ecddae5",
+        "memory": "6ba8de5883e702ee",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "comparca: every light, button and switch",
+      "sync": {
+        "model": "comparca"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Lighted Button 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Lighted Button 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Lighted Button 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Lighted Button 4"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Lighted Button 5"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Lighted Button 6"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Lighted Button 7"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Lighted Button 8"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Lighted Button 9"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Lighted Button 10"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Lighted Button 11"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Lighted Button 12"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Repeat 2"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Space 2"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Start"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Game Selector"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Play 2 or Hit 7"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "d0527bd1a34ec00b",
+        "audio": "320121f0b1545311",
+        "memory": "f022589df13f5eb3",
         "lag_frames": 0
       }
     }

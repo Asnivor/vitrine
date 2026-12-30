@@ -11,5 +11,6 @@ The cores (`tms1000`, `b6000`, `ucom4`, `cop400`, `pic165x`, `mm5799`, `mn1400`,
   and dim ones stay apart from bright ones, which the football games need. Buttons and switches can be clicked where they are.
 - `shapes.h`: short ways to write the tables.
 - `faces.*`: cases and lights that are tables themselves.
+- `quizkid_racer.*`, `computerized_arcade.*`: two games that came with two makers' chips, so two cores have them.
 
 A frame is 1/60 s, which is ours: these machines have none. The case is a drawing of ours, not a photograph.

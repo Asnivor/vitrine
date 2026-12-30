@@ -8,7 +8,7 @@ namespace vitrine::cores::cop400 {
 std::span<const CopGame* const> games() {
   static const std::vector<const CopGame*> kGames = [] {
     std::vector<const CopGame*> all = sport_games();
-    for (const auto& more : {toy_games(), desk_games()}) {
+    for (const auto& more : {toy_games(), desk_games(), later_games()}) {
       all.insert(all.end(), more.begin(), more.end());
     }
     return all;

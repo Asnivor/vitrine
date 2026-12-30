@@ -635,7 +635,7 @@ derivative work: Hic et nunc | [CC BY 2.0](https://creativecommons.org/licenses/
 ## Not pictured
 
 Brought up to date on 2026-12-29 from the catalogue. For these models Wikimedia Commons had no photograph that is free, whole and
-of the machine itself, nor one of a sibling with the same case. 218 of the electronic games (`tms1000`, `b6000`, `ucom4`,
+of the machine itself, nor one of a sibling with the same case. 221 of the electronic games (`tms1000`, `b6000`, `ucom4`,
 `cop400`, `pic165x`, `mm5799`, `mn1400`, `amis2000`, `mb8841`, `vfdgames`, `gamewatch`, `lcdgames`) have none either. The Coleco
 Adam and the TI-99/8 have one model and start without the picker.
 

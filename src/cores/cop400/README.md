@@ -2,7 +2,7 @@
 # Electronic games on National's COP400
 
 Mattel's Basketball 2, Soccer 2, Look Alive! Football and Funtronics, Coleco's later Head to Head games, Lightfight, Electronic
-Battleship and others. What it does, how it was checked and what is open is in [`docs/cop400.md`](../../../docs/cop400.md).
+Battleship, the later Space Invader and others. What it does, how it was checked and what is open is in [`docs/cop400.md`](../../../docs/cop400.md).
 
 | File | Contents |
 |---|---|

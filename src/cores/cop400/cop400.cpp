@@ -346,6 +346,9 @@ public:
         {"copspa", kCop444, kDigits, "1-bit", kLarge, "built in"},
         {"dimension", "National COP404L", kDigits, "None", kLarge, "built in"},
         {"solution", "National COP404L", kDigits, "None", kLarge, "built in"},
+        {"einvaderc", kCop444, "3 LED digits and 44 LEDs behind a mask", "1-bit", kLarge, "built in"},
+        {"qkracera", kCop420, "8 LED digits and an LED", "None", kMiddling, "built in"},
+        {"comparca", kCop421, "12 lamps", "1-bit", kMiddling, "built in"},
     };
     return kModels;
   }

@@ -22,6 +22,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
 - The Pravetz 8M shows its Cyrillic letters.
 - The Dimension 68000 has its bitmap graphics, 640 x 240 dots, in colour and in black and white.
+- Three electronic games in their later versions: Entex's Space Invader in the grey case, QuizKid Racer and Tandy's Computerized Arcade.
 - The Z 1013 starts a ROM module by itself, KC-BASIC's among them.
 - The Sanyo MBC-55x runs *Time Bandit* and *Mudpies* from dumps of their original protected disks.
 - The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.

@@ -84,5 +84,6 @@ struct CopGame {
 [[nodiscard]] std::vector<const CopGame*> toy_games();
 [[nodiscard]] std::vector<const CopGame*> sport_games();
 [[nodiscard]] std::vector<const CopGame*> desk_games();
+[[nodiscard]] std::vector<const CopGame*> later_games();
 
 } // namespace vitrine::cores::cop400
