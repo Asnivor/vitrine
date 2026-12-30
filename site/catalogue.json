@@ -31567,7 +31567,7 @@
     {
      "key": "disks",
      "name": "Disk drives",
-     "about": "Two drives of a megabyte (2HD) or of 320K (2D). The machine starts from the first, and each kind takes only its own disks.",
+     "about": "Drives of a megabyte (2HD) or of 320K (2D). The machine starts from the first, and each kind takes only its own disks.",
      "default": "2hd",
      "options": [
       {
@@ -31577,6 +31577,22 @@
       {
        "id": "2d",
        "name": "2D, 320K"
+      }
+     ]
+    },
+    {
+     "key": "drives",
+     "name": "Number of drives",
+     "about": "Drives 2 and 3 are in a box of their own.",
+     "default": "2",
+     "options": [
+      {
+       "id": "2",
+       "name": "Two"
+      },
+      {
+       "id": "4",
+       "name": "Four"
       }
      ]
     },
@@ -86877,6 +86893,12 @@
      "key": "printer",
      "name": "Printer board (PRT-MPF-IP)",
      "about": "A thermal printer for 20 characters, and the disassembler, in its ROM. Control+P turns the printing on and off.",
+     "default": false
+    },
+    {
+     "key": "battery",
+     "name": "Battery",
+     "about": "The 3.6 V battery beside the display's chips keeps the 4K of memory while the power is off.",
      "default": false
     },
     {
