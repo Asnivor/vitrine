@@ -57,6 +57,22 @@ TEST_CASE("PocketStation: both ROMs greet, and show the time", "[pockstat]") {
   }
 }
 
+// The ROM steps each part of the date and the time to what was chosen, the seconds to nothing.
+TEST_CASE("PocketStation: the clock can be set in any second, and to an odd year", "[pockstat]") {
+  constexpr std::uint32_t kLooksAtClock = 0x040005B2, kClockIsSet = 0x04000660;
+  for (const int wait : {0, 20, 40, 60, 80, 100}) {
+    DYNAMIC_SECTION(wait) {
+      TestMachine machine("pockstat", "");
+      machine.run(wait);
+      set_date(machine);
+      const auto registers = machine.session().core().service<emu::Debuggable>()->registers();
+      const auto at = std::ranges::find(registers, "PC", &emu::RegisterValue::name);
+      REQUIRE(at != registers.end());
+      CHECK_FALSE((at->value >= kLooksAtClock && at->value < kClockIsSet));
+    }
+  }
+}
+
 TEST_CASE("PocketStation: programs of games start", "[pockstat]") {
   std::error_code none;
   int programs = 0;

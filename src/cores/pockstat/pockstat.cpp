@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Sony's PocketStation, sold in Japan from 1999: a memory card for the PlayStation with a display of 32 by 32 dots, five
-// buttons and a small loudspeaker. By itself it is a clock and runs the programs that games put on it. The facts are
-// from Martin Korth's PSX specifications. See docs/pockstat.md.
+// Sony's PocketStation, sold in Japan from 1999: a memory card for the PlayStation with a display of 32 by 32 dots,
+// five buttons and a small loudspeaker. By itself it is a clock and runs the programs that games put on it. The facts
+// are from Martin Korth's PSX specifications. See docs/pockstat.md.
 //
 //   00000000  2K of RAM, and after a reset the ROM until the program sends it away
 //   02000000  the flash memory as its registers map it, the blocks of a file one after another
@@ -85,9 +85,11 @@ public:
       }
     }
   }
-  // What the program chose goes up by one, and nothing else.
+  // What the program chose goes up by one, and nothing else, at the next pulse however often it asks before: the ROM
+  // waits for a pulse, looks, and asks twice.
+  void ask_to_adjust() { asked_ = paused(); }
   void adjust() {
-    if (!paused()) {
+    if (!std::exchange(asked_, false) || !paused()) {
       return;
     }
     switch (mode_ >> 1) {
@@ -120,6 +122,9 @@ public:
     archive.sync("mode", mode_);
     archive.sync("time", time_);
     archive.sync("date", date_);
+    if (archive.section_version() >= 2) {
+      archive.sync("asked", asked_);
+    }
   }
 
 private:
@@ -146,6 +151,7 @@ private:
   std::uint32_t mode_ = 0;
   std::uint32_t time_ = 0x06000000; // a Friday
   std::uint32_t date_ = 0x00990101;
+  bool asked_ = false;
 };
 
 class Console final : public MachineBase {
@@ -208,7 +214,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("pockstat", 1, [&] {
+    archive.section("pockstat", 2, [&] {
       slot_.sync_state(archive);
       batteries_.sync_state(archive);
       cpu_.sync_state(archive);
@@ -329,8 +335,12 @@ private:
       const bool high = (inputs_ & kClockInterrupt) != 0;
       clock_edge_ += kTicksPerSecond / (calendar_.paused() ? 4096 : 1) / 2;
       set_inputs(inputs_ ^ kClockInterrupt);
-      if (!high && !calendar_.paused()) {
-        calendar_.second();
+      if (!high) {
+        if (calendar_.paused()) {
+          calendar_.adjust();
+        } else {
+          calendar_.second();
+        }
       }
     }
   }
@@ -457,7 +467,9 @@ private:
         return undriven(address);
       }
       const std::size_t at = (address & 0xFF) / 2;
-      const auto half = [&](std::size_t index) { return std::uint32_t{index < kExtra.size() ? kExtra[index] : 0xFFFFU}; };
+      const auto half = [&](std::size_t index) {
+        return std::uint32_t{index < kExtra.size() ? kExtra[index] : 0xFFFFU};
+      };
       return bytes == 2 ? half(at) : half(at) | half(at + 1) << 16;
     }
     return read_register(address & ~3U) >> (address & 3) * 8;
@@ -465,8 +477,8 @@ private:
   // The flash memory and the ROM don't answer for a byte alone: what comes is left over from other accesses. In Thumb
   // code its lower half is from the last ARM instruction's fetch. After an interrupt that would be the end of the ROM's
   // handler, whose word can't be right: Rockman 2 to 5 take such a byte for an address, write there, and would destroy
-  // the ROM's jumps in RAM. What a real one has then isn't known; this is what the end of a ROM call leaves, which does no
-  // harm.
+  // the ROM's jumps in RAM. What a real one has then isn't known; this is what the end of a ROM call leaves, which does
+  // no harm.
   [[nodiscard]] std::uint32_t undriven(std::uint32_t address) const {
     std::uint32_t fetched = cpu_.prefetched();
     if (cpu_.thumb()) {
@@ -635,7 +647,7 @@ private:
       clock_edge_ = std::min(clock_edge_, kTicksPerSecond / (calendar_.paused() ? 4096 : 1) / 2);
       return;
     case 0x0B800004:
-      calendar_.adjust();
+      calendar_.ask_to_adjust();
       return;
     case 0x0D000000:
       lcd_mode_ = value;
@@ -706,7 +718,8 @@ private:
       for (int x = 0; x < kDots; ++x) {
         const std::uint32_t wanted = shown && (row >> x & 1) != 0 ? ink_ : paper_;
         const int at = y * kDots + x;
-        std::uint32_t& pixel = pixels_[static_cast<std::size_t>((lcd_mode_ & kTurned) != 0 ? kDots * kDots - 1 - at : at)];
+        std::uint32_t& pixel =
+            pixels_[static_cast<std::size_t>((lcd_mode_ & kTurned) != 0 ? kDots * kDots - 1 - at : at)];
         pixel = slow_ ? slow_dot(pixel, wanted, kSpeed) : wanted;
       }
     }
@@ -714,7 +727,8 @@ private:
 
   static constexpr std::uint8_t kNoBlock = 0xFF;
   // The flash memory's words apart: a serial number and the display's calibration, as one unit has them.
-  static constexpr std::array<std::uint16_t, 8> kExtra = {0x6BE7, 0x426C, 0x05CA, 0xFFFF, 0x001A, 0xFFFF, 0x0010, 0xFFFF};
+  static constexpr std::array<std::uint16_t, 8> kExtra = {0x6BE7, 0x426C, 0x05CA, 0xFFFF,
+                                                          0x001A, 0xFFFF, 0x0010, 0xFFFF};
 
   std::vector<std::uint8_t> rom_;
   std::array<std::uint8_t, kRamSize> ram_{};
@@ -768,15 +782,16 @@ private:
 class PockstatFactory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"pockstat",
-                                "",
-                                "PocketStation",
-                                "Sony PocketStation (SCPH-4000)",
-                                "Vitrine contributors",
-                                "The PlayStation's memory card with a display, sold in Japan from 1999: a clock, and the "
-                                "small programs that came with games such as Final Fantasy VIII.",
-                                "Sony",
-                                1999};
+    static const CoreInfo kInfo{
+        "pockstat",
+        "",
+        "PocketStation",
+        "Sony PocketStation (SCPH-4000)",
+        "Vitrine contributors",
+        "The PlayStation's memory card with a display, sold in Japan from 1999: a clock, and the "
+        "small programs that came with games such as Final Fantasy VIII.",
+        "Sony",
+        1999};
     return kInfo;
   }
 
@@ -802,7 +817,8 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
-      schema.add_bool("lcd_colours", "Panel's colours", "The grey of a panel without a light. Without it, white.", true);
+      schema.add_bool("lcd_colours", "Panel's colours", "The grey of a panel without a light. Without it, white.",
+                      true);
       schema.add_bool("slow_lcd", "Slow LCD", "The panel is slow: what moves leaves a trail.", true);
       return schema;
     }();

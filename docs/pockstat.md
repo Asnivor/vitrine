@@ -24,6 +24,12 @@ bit, so no program would start otherwise.
 **A program's start.** ROM 061 says hello and wants the date whenever its battery was out, so at every power-on here; ROM 110 goes to the clock at
 once. The script in `host/typing/loading.cpp` does both, then goes to the first file and starts it.
 
+**Setting the clock.** A paused clock takes a step at its next pulse, one however often the program asks before that. The ROM waits for a pulse, looks at
+the value and asks twice; if each asking were a step, it would step over every other value and never end.
+
+**Poketro** (an amateur program, version 1.1) stops at its title, and would on a real unit: it puts its stack at 010007C0, where there is no memory. With
+000007C0 in its place it runs.
+
 ## What Rockman 2 to 5 read
 
 These four read a byte from the flash memory, which answers only halfwords and words, and take what comes for an address in RAM that they write to. What comes
