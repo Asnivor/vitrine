@@ -2,12 +2,15 @@
 
 ## Status
 
-**Runs CP/M-80 and CP/M-86; MS-DOS starts** (2026-12-26, build of 5f8d3af, run with `vitrine-cli`).
+**Runs CP/M-80, CP/M-86 and MS-DOS** (2026-12-30, run with `vitrine-cli`).
 
 - **CP/M-80 2.2** starts from MAME's system disks on both boards with their own ROMs (M.06.00 and C.07.00), and DIR lists the
   disk: looked at, and the same as the photograph of the real machine's screen. 8 times real time.
 - **With the K230**, CP/M-86 1.1 starts ("512K Byte Memory") and answers DIR, and MS-DOS 2.11 tests its 512K, greets its owner
-  and asks its first questions (NCR's master disk leads through a backup copy and gives no prompt of its own accord).
+  and asks its first questions (NCR's master disk leads through a backup copy and gives no prompt of its own accord). The
+  GW-BASIC disk goes to MS-DOS's date, time and prompt; GW-BASIC 1.06's `DEMO` draws a map of the United States in colours.
+- **Graphics and games:** DR Graph (CP/M-80, GSX) comes to its menu, `DEMO5` draws, and *CatChum* plays under CP/M-80 and
+  CP/M-86, *Ladder* under CP/M-86.
 - **Our test ROM** passes on all four of its cases: memory, banks, the picture's time (2710h of the 500 kHz), DMA, the motors'
   timer, the disk controller, the seven bands, the 8088 and all hundred keys.
 - Sound: 100 frames give 2.000 s.
@@ -61,11 +64,11 @@ In the issue tracker, under [`core: dmv`](https://github.com/Asnivor/vitrine/iss
 | `dmv.rom-c07` | `dmv_mb_rom_33610.bin` | `0c7dd37704db4799e340cc836f887cd543e5c964` | required: the colour board's, C.07.00 |
 | `dmv.font` | `76161.bin` | `20ff4fc48e55eaf5131f6573fff93e7f97d2f45d` | required |
 | `dmv.controller` | `dmv_mb_8741_32678.bin` | `2c8251d6c8df9f507e11bf920869657f4d074db1` | required: the main board's 8741 |
-| `dmv.keyboard` | `dmv_kbmcu.bin` | `ed09048ef03c602dba17ad6fcfe125c082c9bb17` | required: the keyboard's 8741. **Not here yet** |
+| `dmv.keyboard` | `dmv_kbmcu.bin` | `ed09048ef03c602dba17ad6fcfe125c082c9bb17` | required: the keyboard's 8741. |
 | `dmv.rom-c06` | `dmv_mb_rom_32838.bin` | `e3a05e43aa1b09f0a857b8d54b00bcd321215bf6` | C.06.00 |
 | `dmv.rom-m07` | `dmv_mb_rom_33609.bin` | `57bef9cc6379dea5730bc1477e8896508e00a349` | the monochrome board's, M.07.00 |
 | `dmv.rom-m06` | `dmv_mb_rom_32676.bin` | `8d5dd9c1e66c96fcca271b6f673d6a0e784acb33` | M.06.00 |
-| `dmv.k230` | `dmv_int_8088_32167.bin` | `4f50ef25008851ae6f0c670f19d63f4e61249581` | the 8088 module. **Not here yet** |
+| `dmv.k230` | `dmv_int_8088_32167.bin` | `4f50ef25008851ae6f0c670f19d63f4e61249581` | the 8088 module. |
 
 M.05.00 (`dmv_mb_rom_32664.bin`, with the 8741 `dmv_mb_8741_32121.bin`) is not offered.
 
