@@ -2727,6 +2727,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     // The programs of the TOSEC's lists start on the BK-0010; the disks are the BK-0011M's.
     return ext == "bkd" || ext == "img" || ext == "dsk" ? "bk-0011m" : "bk-0010-01";
   }
+  if (core == "dragon" && (ext == "cas" || ext == "wav" || ext == "csw") &&
+      folder_core(path).preset.empty()) {
+    return "dragon32-tape"; // a disk system takes memory that many tapes need
+  }
   if (core == "dragon" && ext == "ccc") {
     return "coco";
   }

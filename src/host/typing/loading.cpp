@@ -152,6 +152,27 @@ Program coco_program(Bytes d) {
   return Program::Unknown;
 }
 
+// Whether that tape's BASIC program is too long for the memory left beside the four pages of graphics that BASIC keeps
+// at the start (24,871 bytes on a machine with no disk system). The program is the blocks 55 3C 01 up to the first of
+// another type.
+bool coco_needs_pages(Bytes d) {
+  constexpr std::size_t kRoom = 23'500; // some is for the variables
+  const auto next = [&](std::size_t from) {
+    while (from + 3 < d.size() && !(d[from] == 0x55 && d[from + 1] == 0x3C)) {
+      ++from;
+    }
+    return from;
+  };
+  std::size_t length = 0;
+  std::size_t at = next(0);
+  at = next(at + 5); // past the name
+  while (at + 3 < d.size() && d[at + 2] == 0x01) {
+    length += d[at + 3];
+    at = next(at + 5 + d[at + 3]);
+  }
+  return length > kRoom;
+}
+
 // An MSX's CAS: a mark of eight bytes, then ten of the file's type.
 Program msx_program(Bytes d) {
   constexpr std::array<std::uint8_t, 8> kMark{0x1F, 0xA6, 0xDE, 0xBA, 0xCC, 0x13, 0x7D, 0x74};
@@ -2608,7 +2629,11 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return dragon_disk(data, name, !one_of(model, "Dragon32 Dragon64 Dragon200 Dragon200E TanoDragon"));
   }
   if ((core == "dragon" || core == "mc10") && tape) {
-    return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
+    if (coco_program(data) == Program::Code) {
+      return "~150CLOADM:EXEC\n{Play}";
+    }
+    const std::string room = core == "dragon" && coco_needs_pages(data) ? "PCLEAR1\n~30" : "";
+    return "~150" + room + "CLOAD\n{Play}{Tape}RUN\n";
   }
   if (one_of(core, "bbcmicro electron") && ext == "uef") {
     return acorn_tape(data, name, core);

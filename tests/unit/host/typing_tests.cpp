@@ -768,6 +768,13 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   basic[12] = 0;
   CHECK(loading("dragon", "a.cas", code).starts_with("~150CLOADM:EXEC\n"));
   CHECK(loading("dragon", "a.cas", basic).ends_with("{Tape}RUN\n"));
+  CHECK(loading("dragon", "a.cas", basic).starts_with("~150CLOAD\n"));
+  auto large = basic; // a program that needs the graphics' pages as well
+  for (int block = 0; block < 98; ++block) {
+    large.insert(large.end(), {0x55, 0x3C, 0x01, 0xFF});
+    large.insert(large.end(), 0x100, 0x20);
+  }
+  CHECK(loading("dragon", "a.cas", large).starts_with("~150PCLEAR1\n"));
   // an MSX's: binary, BASIC, text
   auto msx = bytes("\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74");
   for (const auto& [type, command] :

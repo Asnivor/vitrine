@@ -747,6 +747,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(coco.machines.front().core == "dragon");
   CHECK(coco.machines.front().preset == "coco");
   CHECK(coco.sure);
+  CHECK(recognise("Dragon Data Dragon/x.cas", "x.cas", {}, 0).machines.front().preset == "dragon32-tape");
   for (const auto& [folder, preset] : std::vector<std::pair<std::string, std::string>>{
            {"Dragon Data Dragon Alpha - Demos (TOSEC-v2018-03-08)", "dragonpro"},
            {"Eurohard Dragon 200-E", "dragon200e"},
