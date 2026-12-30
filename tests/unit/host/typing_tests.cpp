@@ -741,6 +741,13 @@ TEST_CASE("A Jupiter Ace's tape starts at the word that nothing else in it uses"
   bytes_file[2] = 32;
   CHECK(loading("jupace", "a.tap", bytes_file) == "~120{}0 0 BLOAD {Shift+G}ame\n{Play}{Tape}~30{}15441 CALL\n");
   CHECK(loading("jupace", "a.tap", {1, 2, 3}).empty());
+  CHECK(loading("galaksija", "a.gtp", {0, 1, 0, 0, 0, 0xA5}) == "~100OLD\n{Play}{Tape}RUN\n");
+  std::vector<std::uint8_t> fast{0, 6, 0, 0, 0, 0xA5, 0xFF, 0x00, 0x30, 0x01, 0x30, // from 3000h to 3001h
+                                 1, 5, 0, 0, 0, 0xA5, 0, 1, 2, 3};
+  CHECK(loading("galaksija", "a.gtp", fast) == "~100QLOAD\n{Play}{Tape}");
+  fast[12] = 4;
+  fast.pop_back();
+  CHECK(loading("galaksija", "a.gtp", fast) == "~100QLOAD\n{Play}{Tape}RUN\n");
   // the characters, then the game: the tape is stopped between them
   const auto joined = [](std::vector<std::uint8_t> a, const std::vector<std::uint8_t>& b) {
     a.insert(a.end(), b.begin(), b.end());

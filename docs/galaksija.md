@@ -27,7 +27,8 @@ Built (2026-12-14):
 - **Keyboard.** The 56-contact scanner at &2000–&2037 (mirrored through &27FF), named for the key
   legends, with an on-screen keyboard in the machine's rows (`.osk.galaksija`), a default PC
   binding, and `Reset` and `Power` controls.
-- **Tape.** `.gtp` (MAME's `gtp_cas.cpp` waveform) plus WAV and CSW on the shared `TapeDeck`, with
+- **Tape.** `.gtp` (MAME's `gtp_cas.cpp` waveform; its turbo blocks as ROM C's `QSAVE` writes them, for the Plus's
+  `QLOAD`) plus WAV and CSW on the shared `TapeDeck`, with
   Play/Stop/Rewind/Next/Previous/Record buttons. `OLD` loads TOSEC programs and `SAVE` writes to a
   blank CSW recording. Loader acceleration is a sync
   setting on by default: the ROM's byte reader at &0EDD takes the GTP payload bytes (the 100-byte

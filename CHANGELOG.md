@@ -22,6 +22,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
 - The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
 - Oric disk images whose checksums were never filled in can be read (*Magnetix*).
+- The Galaksija Plus reads and records tapes at the speed of its `QSAVE` and `QLOAD` (*Tetris*).
 - Jupiter Ace games that come in several parts start by themselves (*Black Island Adventure*, *Meteor Racer*), and so do
   recorded tapes (*Gobbledegook*).
 - The media tool saves a Macintosh or Apple IIGS file's resource fork with the file, also when you pick one file.

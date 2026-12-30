@@ -2322,6 +2322,26 @@ std::string elwro_disk(Bytes data, std::string_view name) {
   return "~250{Control}~10{Symbol Shift+Dos}~10\n";
 }
 
+// The commands for a Galaksija tape file with a block at the speed of the Plus's QSAVE, or nothing.
+std::string galaksija_fast_script(std::span<const std::uint8_t> d) {
+  int size = 0; // of the program, from the header's addresses: the last byte is the program's too
+  for (std::size_t at = 0; at + 5 <= d.size();) {
+    const int length = d[at + 1] | d[at + 2] << 8;
+    const auto block = d.subspan(at + 5, std::min<std::size_t>(static_cast<std::size_t>(length), d.size() - at - 5));
+    if (d[at] == 0x01) {
+      // QLOAD runs the program itself, but not from a file whose block lacks its last byte (*Tetris*): the checksum is
+      // then wrong, although the program is there
+      constexpr int kMarkAndChecksum = 3;
+      return std::string("~100QLOAD\n{Play}{Tape}") + (length < size + kMarkAndChecksum ? "RUN\n" : "");
+    }
+    if (block.size() > 5 && block[0] == 0xA5 && block[1] == 0xFF) {
+      size = (block[4] | block[5] << 8) - (block[2] | block[3] << 8) + 1;
+    }
+    at += 5 + static_cast<std::size_t>(length);
+  }
+  return {};
+}
+
 } // namespace
 
 std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsValues& sync, std::string_view name,
@@ -2917,6 +2937,11 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return one_of(ext, row.extensions) ||
            (dump && std::ranges::any_of(kSectorImages, [&](auto image) { return one_of(image, row.extensions); }));
   };
+  if (core == "galaksija" && ext == "gtp") {
+    if (auto script = galaksija_fast_script(data); !script.empty()) {
+      return script;
+    }
+  }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && takes(row)) {
       std::string script(row.script);

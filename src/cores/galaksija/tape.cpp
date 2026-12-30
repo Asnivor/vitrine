@@ -29,12 +29,28 @@ constexpr int kPeriod0 = 150;
 constexpr int kInterbytePause = 225;
 constexpr int kInterblockPause = 100000;
 
+// The Plus's fast blocks, as ROM C's QSAVE writes them (E9ED, EBE5), in cycles of its 3.072 MHz processor: a short low
+// pulse is a 1 and a long one a 0, and a rest ends the byte.
+constexpr int kPlusHz = 3072000;
+constexpr int kFastPulse1 = 414;
+constexpr int kFastPulse0 = 1326;
+constexpr int kFastBitRest = 30;
+constexpr int kFastByteRest = 3560;
+constexpr int kFastLeader = 256;
+
 class Wave {
 public:
-  void append(int samples, bool level) {
-    remainder_ += static_cast<std::int64_t>(samples) * kTapeHz;
-    const auto period = static_cast<int>(remainder_ / kSampleHz);
-    remainder_ %= kSampleHz;
+  void append(int samples, bool level) { append(samples, level, kSampleHz); }
+
+  // A level for so many ticks of a clock; a wave keeps to one clock but for its pauses.
+  void append(int ticks, bool level, int clock) {
+    if (clock != clock_) {
+      clock_ = clock;
+      remainder_ = 0;
+    }
+    remainder_ += static_cast<std::int64_t>(ticks) * kTapeHz;
+    const auto period = static_cast<int>(remainder_ / clock);
+    remainder_ %= clock;
     if (period <= 0) {
       return;
     }
@@ -61,6 +77,15 @@ public:
     }
   }
 
+  void fast_byte(std::uint8_t value) {
+    for (int index = 0; index < 8; ++index) {
+      const int pulse = ((value >> index) & 1) != 0 ? kFastPulse1 : kFastPulse0;
+      append(pulse, false, kPlusHz);
+      append(pulse + kFastBitRest, true, kPlusHz);
+    }
+    append(kFastByteRest, true, kPlusHz);
+  }
+
   void sync() {
     for (int index = 0; index < 100; ++index) {
       if (index != 0) {
@@ -79,6 +104,7 @@ private:
   std::vector<int> periods_;
   std::vector<std::uint8_t> levels_;
   std::int64_t remainder_ = 0;
+  int clock_ = kSampleHz;
 };
 
 } // namespace
@@ -126,13 +152,23 @@ std::vector<TapeBlock> read_gtp(std::span<const std::uint8_t> image) {
     TapeBlock block;
     block.type = TapeBlockType::PureData;
     block.data.assign(payload.begin(), payload.end());
-    block.add_info(TapeInfo::Title, "GTP data");
+    const bool fast = type == 0x01;
+    block.add_info(TapeInfo::Title, std::string(fast ? kGtpFastData : kGtpData));
     Wave wave;
     wave.append(kInterblockPause, true);
-    wave.sync();
-    for (std::uint8_t value : payload) {
-      wave.append(kInterbytePause, true);
-      wave.byte(value);
+    if (fast) {
+      for (int i = 0; i < kFastLeader; ++i) {
+        wave.fast_byte(0);
+      }
+      for (std::uint8_t value : payload) {
+        wave.fast_byte(value);
+      }
+    } else {
+      wave.sync();
+      for (std::uint8_t value : payload) {
+        wave.append(kInterbytePause, true);
+        wave.byte(value);
+      }
     }
     wave.finish(block);
     blocks.push_back(std::move(block));

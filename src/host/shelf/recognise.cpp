@@ -705,6 +705,7 @@ constexpr FolderWord kFolders[] = {
     {"super-80", "super80"},
     {"super 80", "super80"},
     {"microbee", "microbee"},
+    {"galaksija plus", "galaksija", "galaksija-plus"},
     {"galaksija", "galaksija"},
     {"tomy tutor", "tutor"},
     {"tomy pyuuta jr", "tutor", "pyuutajr"},
@@ -2730,6 +2731,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "dragon" && (ext == "cas" || ext == "wav" || ext == "csw") &&
       folder_core(path).preset.empty()) {
     return "dragon32-tape"; // a disk system takes memory that many tapes need
+  }
+  if (core == "galaksija" && ext == "gtp" && start.size() > 6 && start[5] == 0xA5 && start[6] == 0xFF) {
+    return "galaksija-plus"; // the header of its QSAVE
   }
   if (core == "dragon" && ext == "ccc") {
     return "coco";

@@ -1097,6 +1097,15 @@ TEST_CASE("The shelf knows a Color Computer's disk by its directory, or OS-9's f
   disk[1001] = 0xFF;
   disk[1002] = 0x99;
   CHECK(machine("game.dsk") == "dragon:coco3");
+  const std::string fast("\0\x10\0\0\0\xA5\xFF\x36\x2C\xAB\x36\x01\0TETRIS\xFF\x3D\x01\0\0\0\0", 26);
+  for (const auto& [bytes, preset] : {std::pair{fast, "galaksija:galaksija-plus"},
+                                      std::pair{std::string("\0\x05\0\0\0\xA5\x36\x2C\xAE\x36", 10), "galaksija:"}}) {
+    const auto tape = folder / "tape.gtp";
+    write(tape, std::as_bytes(std::span(bytes)));
+    const auto found = recognise_file(tape);
+    REQUIRE((found && found->known()));
+    CHECK(found->machines.front().core + ":" + found->machines.front().preset == preset);
+  }
   disk[directory + 2] = 0x01; // no name has this
   CHECK(!machine("game.dsk").starts_with("dragon"));
   std::ranges::copy(std::string_view("\0\x02\x76\x12", 4), disk.begin()); // 630 sectors
