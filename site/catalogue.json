@@ -10279,7 +10279,11 @@
       },
       {
        "id": "ASCII8SRAM",
-       "name": "ASCII 8K with SRAM"
+       "name": "ASCII 8K with 8K SRAM"
+      },
+      {
+       "id": "ASCII8SRAM32",
+       "name": "ASCII 8K with 32K SRAM (Koei)"
       },
       {
        "id": "ASCII16SRAM",
@@ -10343,7 +10347,11 @@
       },
       {
        "id": "ASCII8SRAM",
-       "name": "ASCII 8K with SRAM"
+       "name": "ASCII 8K with 8K SRAM"
+      },
+      {
+       "id": "ASCII8SRAM32",
+       "name": "ASCII 8K with 32K SRAM (Koei)"
       },
       {
        "id": "ASCII16SRAM",
@@ -10455,6 +10463,27 @@
        "id": "2",
        "name": "Two"
       }
+     ]
+    },
+    {
+     "key": "disk_interface",
+     "name": "Disk interface",
+     "about": "Where the disk drives' interface is. Built in: inside the machine, beside its memory, as Philips's have it. Cartridge slot 2: a drive bought separately, on a machine whose memory is in a slot of its own; a few loaders (Hype) need that. Slot 2 then takes no cartridge.",
+     "default": "BuiltIn",
+     "options": [
+      {
+       "id": "BuiltIn",
+       "name": "Built in"
+      },
+      {
+       "id": "Slot2",
+       "name": "Cartridge slot 2"
+      }
+     ],
+     "models": [
+      "Europe",
+      "USA",
+      "Japan"
      ]
     },
     {
@@ -17352,6 +17381,26 @@
        "name": "Two"
       }
      ]
+    },
+    {
+     "key": "text_card",
+     "name": "80-column card",
+     "about": "The SV-806 in the expander bus, which shows 80 columns of text on a second monitor. CP/M 2.24, ZCPR3 and Disk BASIC can use it.",
+     "default": "None",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "English",
+       "name": "SV-806"
+      },
+      {
+       "id": "Swedish",
+       "name": "SV-806 with Swedish letters"
+      }
+     ]
     }
    ],
    "settings": [
@@ -17404,6 +17453,46 @@
       {
        "id": "Monitor",
        "name": "Monitor"
+      }
+     ]
+    },
+    {
+     "key": "screen",
+     "name": "Screen",
+     "about": "Which picture to show when the 80-column card is fitted: its monitor once a program has set it up, the TV, or the monitor.",
+     "default": "Auto",
+     "options": [
+      {
+       "id": "Auto",
+       "name": "Automatic"
+      },
+      {
+       "id": "TV",
+       "name": "TV"
+      },
+      {
+       "id": "Monitor",
+       "name": "80-column monitor"
+      }
+     ]
+    },
+    {
+     "key": "phosphor",
+     "name": "80-column monitor's colour",
+     "about": "The colour of the text on the 80-column card's monitor.",
+     "default": "Green",
+     "options": [
+      {
+       "id": "Green",
+       "name": "Green"
+      },
+      {
+       "id": "Amber",
+       "name": "Amber"
+      },
+      {
+       "id": "White",
+       "name": "White"
       }
      ]
     },
