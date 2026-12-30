@@ -82,14 +82,17 @@ Port &C063's bit 7 is set while the keyboard is in ЛАТ; the Agat-9's monitor 
   collections. From one of them Swashbuckler plays in the Apple II mode, with its title picture.
 - **Agat-7, 140K.** All eleven system disks run (Школьница, AGAWT, ALV's DOS and graphics, an assembler, ИКП, SCHM, SYS7,
   a toolkit, a memory test, a word processor). A game collection by Biss answers "access closed": the copy lacks its protection.
+- **840K disks and the models.** Of 209 different ones tried on both models, well over a hundred run properly only on the Agat-9
+  and a handful only on the Agat-7. The game shelf starts an 840K disk on the Agat-9 unless its name or folder says Agat-7.
 - **Protected disks.** Two makers of collections marked their disks in the address fields: Serge's have the sector's number in
-  place of the volume's, the Volzhsky ones another end byte. `.nib` and `.aim` files keep that. A `.dsk` can't, so
+  place of the volume's, the Volzhsky ones another end byte, two bytes of their own after each data field's end, and on the
+  first track a single field of 5,052 bytes (header `FE 5A AA AA`) that runs through where sectors 2 to 19 would be. `.nib` and
+  `.aim` files keep that. A `.dsk` can't, so
   `aplgams1.dsk` and its like stop at the start, on blue stripes.
 - **The 32K card in slot 4.** Karateka (`KAR_KN.DSK`), `BLACKBLT.DSK`, ИКП's 140K editions (M033V2, M040V2) and a word
   processor look for it there. With the card in slot 6, ИКП shows stripes and Karateka crashes.
-- **Don't run.** `BABA_YGA.DSK` and `eim.dsk` stop in the monitor, and four of the Volzhsky collections' `.nib` files
-  (`A038`, `A041`, `A042`, `A048`) after the machine's name, though those tried as `.aim` start: why isn't known. Groom starts
-  with its own operating system and can't read its dialogue file.
+- **Don't run.** `BABA_YGA.DSK` and `eim.dsk` stop in the monitor. Groom starts with its own operating system and can't read
+  its dialogue file.
 
 ## 9. Sources
 

@@ -269,6 +269,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(agat.machines.front().core == "agat");
   CHECK(agat.machines.front().preset == "agat9");
   CHECK(first("USSR/Agat-7/x.dsk", bytes("")) == "agat");
+  const auto preset = [&](const char* path, const char* name, std::uint64_t size) {
+    return recognise(path, name, bytes(""), size).machines.front().preset;
+  };
+  CHECK(preset("g/x.aim", "x.aim", 2'068'480) == "agat9");
+  CHECK(preset("g/x.nib", "x.nib", 947'520) == "agat9");
+  CHECK(preset("g/x[a7].dsk", "x[a7].dsk", 860'160) == "agat7");
+  CHECK(preset("USSR/Agat-7/x.dsk", "x.dsk", 860'160) == "agat7");
+  CHECK(preset("USSR/Agat-9/x.dsk", "x.dsk", 143'360) == "agat9");
   CHECK(first("USSR/UKNC/x.dsk", bytes("")) == "uknc");
   auto rt11 = bytes("\xA0", 819200); // NOP and a branch, at the start of a boot block
   rt11[2] = 0x0D;

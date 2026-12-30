@@ -74,18 +74,23 @@ void put_sync(Track& track, const std::array<Byte, 2>& mark) {
   put(track, mark[0]);
   put(track, mark[1]);
 }
-// `address_end` is the usual kFieldEnd, but for disks that are protected by another.
-void put_sector(Track& track, Byte volume, Byte number, Byte sector, Byte address_end, std::span<const Byte> data) {
+// An address field of four bytes, and the data after it.
+void put_field(Track& track, std::span<const Byte> address, std::span<const Byte> data) {
   put_sync(track, kAddressMark);
-  put(track, volume);
-  put(track, number);
-  put(track, sector);
-  put(track, address_end);
+  for (const Byte value : address) {
+    put(track, value);
+  }
   put_gap(track, kDataGap);
   put_sync(track, kDataMark);
-  Checksum sum;
   for (const Byte value : data) {
     put(track, value);
+  }
+}
+// `address_end` is the usual kFieldEnd, but for disks that are protected by another.
+void put_sector(Track& track, Byte volume, Byte number, Byte sector, Byte address_end, std::span<const Byte> data) {
+  put_field(track, std::array{volume, number, sector, address_end}, data);
+  Checksum sum;
+  for (const Byte value : data) {
     sum.add(value);
   }
   put(track, sum.value());
@@ -204,18 +209,43 @@ void Image::load_aim(std::span<const std::uint8_t> data) {
 }
 
 void Image::load_nib(std::span<const std::uint8_t> data) {
-  // Each sector as the bytes after a gap of thirteen: A4 95 6A, volume, track, sector and an end; a gap of three; 6A
-  // 95, the data and its checksum.
+  // Each sector as the bytes after a gap of thirteen: 95 6A, volume, track, sector and an end; a gap of three; 6A 95,
+  // the data, its checksum and an end. A protected disk may have more bytes after that end, in place of the next gap's
+  // first ones, and a field that runs on through the sectors after it, which then have no 95 6A.
+  constexpr std::size_t kMark = 13;
   constexpr std::size_t kVolume = 15;
   constexpr std::size_t kAddressEnd = 18;
   constexpr std::size_t kData = 24;
+  constexpr std::size_t kMostTail = 10;
   for (std::size_t index = 0; index < kTracks; ++index) {
     Track track;
     put_gap(track, kFirstGap);
+    const auto turn = data.subspan(index * kNibTrack, kNibTrack);
+    const auto marked = [&](std::size_t sector) {
+      return turn[sector * kNibSector + kMark] == kAddressMark[0] &&
+             turn[sector * kNibSector + kMark + 1] == kAddressMark[1];
+    };
     for (std::size_t sector = 0; sector < kSectors; ++sector) {
-      const auto bytes = data.subspan(index * kNibTrack + sector * kNibSector, kNibSector);
+      const auto bytes = turn.subspan(sector * kNibSector);
+      std::size_t next = sector + 1;
+      while (marked(sector) && next < kSectors && !marked(next)) {
+        ++next;
+      }
+      if (next > sector + 1) {
+        put_field(track, bytes.subspan(kVolume, 4), bytes.subspan(kData, (next - sector) * kNibSector - kData));
+        put_gap(track, kSectorGap);
+        sector = next - 1;
+        continue;
+      }
       put_sector(track, bytes[kVolume], bytes[kVolume + 1], bytes[kVolume + 2], bytes[kAddressEnd],
                  bytes.subspan(kData, kSectorSize));
+      if (marked(sector)) {
+        auto tail = turn.subspan(next % kSectors * kNibSector, kMostTail);
+        while (!tail.empty() && tail.back() == kGap) {
+          tail = tail.first(tail.size() - 1);
+        }
+        std::ranges::copy(tail, track.bytes.end() - kSectorGap);
+      }
     }
     tracks_.push_back(std::move(track));
   }

@@ -97,6 +97,33 @@ TEST_CASE("An Agat disk's nibbles are laid out again", "[agat_disk]") {
   CHECK(sectors[3]->data[0] == static_cast<std::uint8_t>(100 * agat_disk::kSectors + 3));
 }
 
+TEST_CASE("An Agat disk's nibbles keep a protected disk's long field and the bytes after a sector", "[agat_disk]") {
+  constexpr std::size_t kSectorBytes = 282;
+  std::vector<std::uint8_t> nib(947520, 0xAA);
+  const auto mark = [&](std::size_t sector, std::uint8_t third) {
+    auto* bytes = nib.data() + sector * kSectorBytes;
+    bytes[13] = 0x95;
+    bytes[14] = 0x6A;
+    bytes[15] = 0xFE;
+    bytes[17] = third;
+  };
+  mark(0, 0);
+  mark(1, 0xAA); // runs on through sectors 2 to 19
+  mark(20, 20);
+  for (std::size_t at = kSectorBytes + 24; at < 20 * kSectorBytes; ++at) {
+    nib[at] = static_cast<std::uint8_t>(at * 7);
+  }
+  nib[0] = 0x1E; // after sector 20, a turn on
+  nib[1] = 0xB3;
+  const std::vector<std::uint8_t> field(nib.begin() + kSectorBytes + 24, nib.begin() + 20 * kSectorBytes);
+  const auto image = agat_disk::Image::load(nib, "nib");
+  const auto& track = image.track(0).bytes;
+  CHECK_FALSE(std::ranges::search(track, field).empty());
+  CHECK_FALSE(std::ranges::search(track, std::array<std::uint8_t, 4>{0x5A, 0x1E, 0xB3, 0xAA}).empty());
+  CHECK(track.size() <= 6250);
+  CHECK(image.sectors(0)[20].has_value());
+}
+
 TEST_CASE("Other sizes are no Agat 840K disk", "[agat_disk]") {
   for (const std::size_t size :
        {std::size_t{0}, std::size_t{143360}, agat_disk::kRawSize - 1, agat_disk::kRawSize + 257}) {

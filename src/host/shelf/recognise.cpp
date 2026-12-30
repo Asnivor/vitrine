@@ -2833,7 +2833,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     return ext == "l3b" || ext == "l3c" ? "mbs1" : ext == "l3" ? "mb6892" : "";
   }
   if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
-    return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";
+    if (has("[a7]")) {
+      return "agat7";
+    }
+    // Hardly a disk of 840K needs the Agat-7, and most need the Agat-9.
+    constexpr std::uint64_t kLargeDisk = 160 * 21 * 256;
+    const std::string_view folder = folder_core(path).preset;
+    return has("[a9]") || (size >= kLargeDisk && folder != "agat7") ? "agat9" : "";
   }
   if (core == "ibmpc") {
     // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.
