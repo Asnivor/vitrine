@@ -121398,7 +121398,14 @@
      "default": "1997-01-01 12:00:00"
     }
    ],
-   "settings": [],
+   "settings": [
+    {
+     "key": "recompiler",
+     "name": "Recompiler",
+     "about": "Translates the programs of the console's two main processors into this computer's own instructions, which is faster. What the console does stays the same.",
+     "default": true
+    }
+   ],
    "firmware": [
     {
      "id": "saturn.bios",

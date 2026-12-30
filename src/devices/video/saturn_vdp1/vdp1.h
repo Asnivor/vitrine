@@ -46,6 +46,8 @@ public:
   // Draws for as many clocks of the console.
   void run(int clocks);
   [[nodiscard]] bool drawing() const { return drawing_; }
+  // Someone else has the memory for that long, and the drawing waits.
+  void hold(int clocks) { spent_ += drawing_ ? clocks : 0; }
   // Whether it has come to the end of its list since the last call.
   [[nodiscard]] bool take_end();
 

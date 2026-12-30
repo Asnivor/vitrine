@@ -62,7 +62,9 @@ work memory, and a word for a video or sound chip is handed over in 2 and taken 
 to the VDP1 or VDP2 in every clock.
 
 The VDP1 takes 16 clocks for a command, 12 for each line of a shape, one for a dot, six where the dot under it is read first, and about a fifth
-on top, again as Mednafen has it. What isn't there: a processor that writes to the VDP1's memory doesn't slow the drawing down.
+on top, again as Mednafen has it. A processor that reads or writes the VDP1's memory while it draws
+holds it up by 22 to 44 clocks for a word, Mednafen's figures, but never by more than the time since its last access. Mednafen does so for some
+games only, because its processors run too fast without a cache; here it is so for all.
 
 Until 29 December 2026 writes took as long as reads and a transfer three times as long. *Panzer Dragoon*'s films were then cut to a strip of
 four lines in every second picture: the game shuts half of the VDP2's memory to the picture while it copies a film into it, and the copy must be

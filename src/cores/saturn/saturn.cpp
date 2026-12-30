@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/sys/saturn.cpp, include/ymir/sys/*
-// The clocks of the processors' writes: Mednafen, beetle-saturn-libretro @ 863e8760cc mednafen/ss/{scu.inc,sh7095.inc}
+// The clocks of the processors' writes: Mednafen, beetle-saturn-libretro @ 863e8760cc mednafen/ss/{scu.inc,sh7095.inc},
+// and how long they hold up the VDP1: vdp1.c
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 // Sega's Saturn of 1994: two SH-2 at 27 or 29 MHz on one bus, the VDP1 for sprites and polygons, the VDP2 for the
@@ -272,7 +273,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("saturn", 2, [&] {
+    archive.section("saturn", 3, [&] {
       disc_slot_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
       batteries_.sync_state(archive);
@@ -283,6 +284,11 @@ public:
       archive.sync("slave_on", slave_on_);
       archive.sync("vector", vector_);
       archive.sync("sprites_time", sprites_time_);
+      if (archive.section_version() >= 3) {
+        archive.sync("sprites_held", sprites_held_);
+      } else {
+        sprites_held_ = 0;
+      }
       archive.sync("sounded", sounded_);
       archive.sync("sound_calls", sound_calls_);
       archive.sync("second", second_);
@@ -317,7 +323,11 @@ public:
       }
       return load(high_, address & (kWorkSize - 1), bytes);
     }
-    return read_bus(address, bytes, time);
+    const std::uint32_t value = read_bus(address, bytes, time);
+    if (address >= 0x5C00000 && address < 0x5D00000) {
+      hold_sprites(time, bytes, address < 0x5C80000 ? 41 : 44);
+    }
+    return value;
   }
   void sh2_read_line(Cpu& cpu, std::uint32_t address, std::span<std::uint32_t, 4> line, std::int64_t& time) {
     if ((address & kReach) >= kHighRam) { // the chips always give four long words
@@ -344,6 +354,9 @@ public:
       return;
     }
     write_bus(address, value, bytes, time);
+    if (address >= 0x5C00000 && address < 0x5E00000) {
+      hold_sprites(time, bytes, address < 0x5D00000 ? 25 : 22);
+    }
   }
   std::uint8_t sh2_vector(Cpu& cpu, int level) {
     if (&cpu != &master_) { // nobody tells it one
@@ -409,7 +422,7 @@ private:
   void power_on() override {
     fast_ = false;
     set_rates();
-    now_ = bus_free_ = chips_free_ = sprites_time_ = sounded_ = 0;
+    now_ = bus_free_ = chips_free_ = sprites_time_ = sprites_held_ = sounded_ = 0;
     sound_time_.restart();
     disc_time_.restart();
     std::ranges::fill(high_, std::uint8_t{0});
@@ -562,6 +575,13 @@ private:
     manager_.run_to(now_);
     run_drive(now_);
     run_sound(now_);
+  }
+  // A processor at the VDP1's memory holds up the drawing: so many clocks for a word, but not longer than it took.
+  void hold_sprites(std::int64_t time, int bytes, int clocks) {
+    if (time > sprites_held_) {
+      vdp1_.hold(static_cast<int>(std::min<std::int64_t>(clocks * (bytes == 4 ? 2 : 1), time - sprites_held_)));
+      sprites_held_ = time;
+    }
   }
   void run_sprites(std::int64_t time) {
     if (time <= sprites_time_) {
@@ -1063,6 +1083,7 @@ private:
   std::int64_t bus_free_ = 0;
   std::int64_t chips_free_ = 0;   // when the video and sound chips have taken in what was last written to them
   std::int64_t sprites_time_ = 0; // how far the VDP1 has come
+  std::int64_t sprites_held_ = 0; // when a processor last had its memory
   Follower sound_time_, disc_time_;
   std::int64_t sounded_ = 0; // how much of it the sound has done
   std::int32_t second_ = 0;
