@@ -31,11 +31,14 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
 1. On `develop`: `python tools/release/release.py --set 0.2.0` gives it the new number (not for 0.1.0, which it has).
    The tests are green on all platforms (`tests.yml`), and `CHANGELOG.md`'s section says what is new. Put the date in its
    heading: `## 0.1.0 (2027-01-15)`.
+   Then go through the commits and the milestone's issues since the last release (`release.py --notes` has both), and add to that
+   section whatever users will notice and it doesn't say yet.
 2. Open a pull request from `develop` to `main`, and merge it with a merge commit.
 3. Run the **Release** workflow (`release.yml`) from `main`. It stops if the version was released before or its section has no date.
    On GitHub's own machines it builds the Windows, Linux and macOS (ARM) packages, starts each on a fresh machine (it must show the bare
    version), and makes a draft release with them, their checksums, the changelog's section, the machines and
-   models that are new (all of them for the first release, from `site/catalogue.json`) and the commits since the last release.
+   models that are new (all of them for the first release, from `site/catalogue.json`), the issues settled (those of its
+   milestone; not for the first release) and the commits since the last release.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
 5. Run the **Site** workflow with **publish** ticked. It also closes the release's milestone, and the machines' pages show its
    issues as fixed ([issues.md](issues.md)).

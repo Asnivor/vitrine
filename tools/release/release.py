@@ -4,7 +4,7 @@
 """What a release needs to know (docs/releases.md).
 
     release.py --version     the version in CMakeLists.txt
-    release.py --notes       a release's notes: that version's section of CHANGELOG.md, the machines that are new, then the commits since the last release
+    release.py --notes       a release's notes: that version's section of CHANGELOG.md, the machines that are new, the issues settled, then the commits since the last release
     release.py --dev-commits  the commits since the dev build before
     release.py --check       whether it can be released: a dated section with something in it, and no tag of that name yet
     release.py --published   the releases on GitHub as the site's download page takes them (through gh)
@@ -108,9 +108,20 @@ def machines():
             + "\n".join(rows) + "\n\n</details>")
 
 
+def fixed():
+    """The issues of this release's milestone that were settled (docs/issues.md). Not for the first release: nobody had it before."""
+    if not last_release():
+        return ""
+    listed = subprocess.run(["gh", "issue", "list", "--state", "closed", "--milestone", version(), "--limit", "2000", "--json",
+                             "number,title,stateReason"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    issues = [issue for issue in json.loads(listed) if issue["stateReason"] == "COMPLETED"]
+    lines = [f"- {issue['title']} (#{issue['number']})" for issue in sorted(issues, key=lambda issue: issue["title"].casefold())]
+    return "## Issues settled\n\n" + "\n".join(lines) if lines else ""
+
+
 def notes():
     """A release's notes. GitHub takes 125,000 characters at most: the commits get what the rest leaves."""
-    text = "\n\n".join(part for part in (section(version())[1], machines()) if part)
+    text = "\n\n".join(part for part in (section(version())[1], machines(), fixed()) if part)
     return (text + "\n\n" + commits(limit=min(100000, 120000 - len(text)))).strip()
 
 
