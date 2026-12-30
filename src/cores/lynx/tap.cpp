@@ -7,7 +7,7 @@
 // 555 zero bytes then &A5 before every file, and again before its data when the file has a name; each bit is
 // a high half and a low half, four samples of each for a 1 and two for a 0. The periods here are in 3.5 MHz
 // T-states, the tape deck's reference, so the same file plays at both tape speeds with only the half-periods
-// changing (a 48K tape at TAPE 3 on a 128K is the 128K's own speed).
+// changing (a 48K tape at its own speed loads on a 128K after TAPE 0).
 
 #include "cores/lynx/tap.h"
 
