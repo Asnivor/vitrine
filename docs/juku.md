@@ -76,7 +76,8 @@ the mouse. Then `Reset` and `Power`.
 
 - **BASIC** calculates on both models.
 - **EKDOS 2.29 and 2.30** start on the E5104 and list their files. Arkanoid, Robbo, Boulder and Indiana Jones run, the last
-  with sound; Tetris and Xonix reach their menus. Digger stops for want of a RAM disk.
+  with sound; Tetris and Xonix reach their menus. Digger (1991) is a joke: it says
+  "RAM Disk not present", stays in memory, and some seconds later the letters on the screen begin to fall.
 - **The other monitors:** no. 31 starts EKDOS; no. 24 is for another keyboard; 3.3 runs its own BASIC with the cartridge
   out, and with it in prints `?14` without end; no. 43 is for a PC's keyboard, which isn't emulated.
 - The layout of the disks was checked with a script on the nine images here: with the sides one after the other, programs
