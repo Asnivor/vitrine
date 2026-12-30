@@ -255,3 +255,42 @@ TEST_CASE("SH-2: a program that waits is passed over, to the same clock", "[sh2]
   CHECK(plain.cpu.reg(8) > 100);
   CHECK(plain.cpu.reg(5) > 100);
 }
+
+TEST_CASE("SH-2: a program that waits for the timer's flag sees it at the same clock", "[sh2]") {
+  const std::initializer_list<std::uint16_t> program = {
+      0xE001, 0xE1FE, 0x4118, 0x717F, 0x7113, 0x2100, // the cache on
+      0xE200, 0xE311,                                 // R4: the flags
+      0xE4FE, 0x4418, 0x343C,                         //
+      0x6040, 0xC882, 0x89FC,                         // until the counter was captured, or began again
+      0x7501, 0x2420, 0xAFF9, 0x0009,                 // counts it, and clears them
+  };
+  Board plain(program), quick(program);
+  plain.access = quick.access = 3;
+  quick.cpu.look_for_waiting(true);
+  std::int64_t now = 100;
+  std::uint32_t chance = 1;
+  int passed = 0;
+  for (int turn = 0; turn < 60000; ++turn) {
+    chance = chance * 1103515245 + 12345;
+    now += chance >> 16 & 63;
+    while (plain.cpu.time() < now) {
+      plain.cpu.step();
+    }
+    while (quick.cpu.time() < now && !(quick.cpu.waits() && quick.cpu.wait_until(now))) {
+      quick.cpu.step();
+    }
+    passed += quick.cpu.waits() ? 1 : 0;
+    REQUIRE(quick.cpu.time() == plain.cpu.time());
+    if ((chance >> 24) == 0) {
+      plain.cpu.capture();
+      quick.cpu.capture();
+    }
+    if (turn % 7 == 0) {
+      quick.cpu.wake();
+      REQUIRE(quick.cpu.pc() == plain.cpu.pc());
+      REQUIRE(quick.cpu.reg(5) == plain.cpu.reg(5));
+    }
+  }
+  CHECK(passed > 30000);
+  CHECK(plain.cpu.reg(5) > 200); // the captures, and the counter's three rounds
+}

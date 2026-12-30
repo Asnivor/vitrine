@@ -140,6 +140,11 @@ void Sh7604<Link>::write(std::uint32_t address, std::uint32_t value) {
 template <class Link>
 template <int kBytes>
 std::uint32_t Sh7604<Link>::read_inside(std::uint32_t address) {
+  constexpr std::uint32_t kTimerFlags = 0xFFFFFE11;
+  if (kBytes == 1 && address == kTimerFlags) {
+    polls_ = true;
+    return free_timer_.read(1, time_);
+  }
   ++deeds_;
   const std::uint32_t offset = address & 0x1FF;
   if (address < 0xFFFFFE00U) {
@@ -568,10 +573,15 @@ void Sh7604<Link>::look_at_loop() {
       }
       return;
     }
-    inner_ = pc_; // it counts, or waits for a sum: what is round it may be the loop
-    anchor_ = kNowhere;
+    constexpr int kTries = 3; // the first rounds may still differ
+    if (++differed_ >= kTries) {
+      inner_ = pc_; // it counts, or waits for a sum: what is round it may be the loop
+      anchor_ = kNowhere;
+    }
+    anchor_round_ = now;
     return;
   }
+  differed_ = 0;
   anchor_ = pc_;
   anchor_deeds_ = deeds_;
   anchor_time_ = time_;
@@ -590,6 +600,9 @@ void Sh7604<Link>::set_aside() {
     return;
   }
   const std::int64_t began = time_, ready = multiplier_ready_;
+  const Sh2FreeTimer timer = free_timer_;
+  const std::int64_t flag = timer.next_flag() - period; // a round less: the read is somewhere in it
+  polls_ = false;
   const std::uint8_t mask = mask_;
   std::size_t clock = 0;
   bool same = true;
@@ -609,13 +622,17 @@ void Sh7604<Link>::set_aside() {
   if (counter_ != kNoCounter) {
     ++after.r[counter_];
   }
-  if (!same || time_ < multiplier_ready_ || deeds_ != anchor_deeds_ || pc_ != anchor_ || after != anchor_round_) {
+  if (!same || time_ < multiplier_ready_ || (polls_ && time_ > flag) || deeds_ != anchor_deeds_ || pc_ != anchor_ || after != anchor_round_) {
     anchor_ = kNowhere; // executed all the same: the time stays
     return;
   }
   r_ = after.r;
   last_ = counter_ == kNoCounter ? std::numeric_limits<std::int64_t>::max()
                                  : began + period * static_cast<std::int64_t>(r_[counter_] - 1);
+  if (polls_) {
+    free_timer_ = timer;
+    last_ = std::min(last_, flag);
+  }
   ends_[0] = 0;
   time_ = began;
   multiplier_ready_ = ready;

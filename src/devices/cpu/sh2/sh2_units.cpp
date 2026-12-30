@@ -143,10 +143,11 @@ void Sh2FreeTimer::run_to(std::int64_t time) {
 }
 
 std::int64_t Sh2FreeTimer::due() const {
-  if ((enabled_ & 0x0E) == 0 || period() == 0) {
-    return kSh2Never;
-  }
-  return reached_ + static_cast<std::int64_t>(steps_to_next()) * period();
+  return (enabled_ & 0x0E) == 0 ? kSh2Never : next_flag();
+}
+
+std::int64_t Sh2FreeTimer::next_flag() const {
+  return period() == 0 ? kSh2Never : reached_ + static_cast<std::int64_t>(steps_to_next()) * period();
 }
 
 void Sh2FreeTimer::capture(std::int64_t time) {
