@@ -92,6 +92,10 @@ found. `apple1.basic` is what BASIC's cassette leaves at `E000`; without it the 
 codes, the monitor, 60 characters a second, the buttons, BASIC, programs in memory, tapes in real time against accelerated,
 BASIC from its cassette against the file, eight programs from cassettes, a recording read back, and states.
 
+Brutal Deluxe's recordings of Apple's own cassettes (AIFF) have no addresses in their names. Ten start by themselves:
+BASIC, Blackjack, Football, Life, Lunar Lander, Mastermind, the Extended Monitor, TREK-II, Word Cross and Wumpus.
+*Brian's Quiz* can't: its program runs to `1FFF`, and only `0400` to `0FFF` was saved on the tape.
+
 Without anyone's firmware: `tests/roms/apple1`, our own ROM for the monitor's, the cassette interface's and the letters'
 places. It tests the RAM, the terminal, the processor's speed against a frame, the interface's input at rest and every key.
 

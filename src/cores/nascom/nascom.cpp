@@ -154,12 +154,12 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum(
         "monitor", "Monitor ROM",
         "The monitor ROM: Nas-Sys 1/3/3A/3N for the Nascom 2, NasBug T1/T2/T4 or B-Bug for the Nascom 1, and the "
-        "boot ROM for CP/M.",
+        "boot ROM for CP/M. Nas-Sys 3 (NET) does not start: it looks for a network card that Vitrine does not have.",
         "Nas-Sys 3",
         {{"Nas-Sys 3", "Nas-Sys 3"},
          {"Nas-Sys 1", "Nas-Sys 1"},
          {"Nas-Sys 3 (AVC)", "Nas-Sys 3 (AVC)"},
-         {"Nas-Sys 3 (NET)", "Nas-Sys 3 (NET)"},
+         {"Nas-Sys 3 (NET)", "Nas-Sys 3 (NET), only with its network card"},
          {"CP/M 3.2", "CP/M boot 3.2"},
          {"CP/M 2.1", "CP/M boot 2.1"},
          {"NasBug T4", "NasBug T4"},
