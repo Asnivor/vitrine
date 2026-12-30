@@ -154,15 +154,23 @@ moved:  ldi r0,vectors
         ldi r4,DATE
         mov r0,#3                       ; stopped, and the minutes chosen
         str r0,[r4]
+        ldi r5,SECONDS
+        mov r2,#2
+.minute: mov r0,#0
+        str r0,[r5]
+        str r0,[r4,#4]                  ; asked twice before a pulse, it takes one step
         str r0,[r4,#4]
-        str r0,[r4,#4]
+.pulse: ldr r0,[r5]
+        cmp r0,#0
+        beq .pulse
+        subs r2,r2,#1
+        bne .minute
         ldr r0,[r4,#8]
         ldi r1,$06000200
         cmp r0,r1
         addne r11,r11,#1
         mov r0,#0
         str r0,[r4]
-        ldi r5,SECONDS
         str r0,[r5]
 .second: ldr r0,[r5]
         cmp r0,#0

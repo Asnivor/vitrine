@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: ISC AND GPL-3.0-or-later
 // Copyright (c) 2004-2025 ares team, Near et al
-// Derived from: ares 620acad1fa87ad7e04abc1994621e21932693064 ares/ps1/mdec/{decoder,tables,io}.cpp
+// Derived from: ares @ 620acad1fa ares/ps1/mdec/{decoder,tables,io}.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 // Integer transform and colour arithmetic adapted to fixed FIFOs and the board clock.
 // See licenses/ares-ISC.txt.

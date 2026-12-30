@@ -66,10 +66,10 @@
         ]
       },
       "digests": {
-        "video": "f88f9ff0952b523b",
-        "audio": "4801d502f1345bc0",
-        "memory": "9b6c76b130263d5a",
-        "lag_frames": 65
+        "video": "50f8cc8b56276057",
+        "audio": "1896e2cfe8d8a175",
+        "memory": "54c0f0c40eb9cf3d",
+        "lag_frames": 94
       }
     }
   ]
