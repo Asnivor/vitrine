@@ -127,6 +127,8 @@ std::string board_command(std::string_view core, std::string_view model, std::st
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
       {"instructor50", "pgm hex txt bin", "~60{RUN}"},
+      {"vc4000", "tvc", "~100{P1 7}~15{P1 0}"},
+      {"vc4000", "wav csw", "~100{P1 1}~15{P1 0}{Play}{Tape}~60{P1 0}"},
       {"tvgc", "tvc pgm", "~60{Start}~30{PC}~15{Plus}"},
   };
   for (const Board& board : kBoards) {

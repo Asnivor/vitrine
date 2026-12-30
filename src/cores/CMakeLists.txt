@@ -1377,6 +1377,7 @@ vitrine_target_defaults(vitrine_atari2600)
 
 add_library(vitrine_vc4000 STATIC
   vc4000/effects.h
+  vc4000/program.h
   vc4000/sticks.h
   vc4000/vc4000.cpp
   vc4000/vc4000.h)

@@ -25,6 +25,7 @@
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/s2650_debug.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/vc4000/program.h"
 #include "cores/vc4000/sticks.h"
 #include "devices/cpu/s2650/s2650.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -146,25 +147,16 @@ std::vector<MatrixRow> key_rows() {
 }
 
 // ---- programs ----
-struct Program {
-  std::uint16_t address = 0;
-  std::uint16_t start = 0;
-  std::span<const std::uint8_t> bytes;
-};
+using vc4000::Program;
 
-// A .tvc has a 2, where it goes, where it starts, and its bytes. A .pgm is all of the memory from 0 up, of which the
-// first byte is a 0 and the next two say where it starts.
+// A .tvc, or a .pgm: all of the memory from 0 up, of which the first byte is a 0 and the next two say where it starts.
 Program read_program(std::span<const std::uint8_t> image) {
-  constexpr std::uint8_t kTvc = 2;
-  constexpr std::size_t kTvcHeader = 5;
-  const auto word = [&](std::size_t at) { return static_cast<std::uint16_t>(image[at] << 8 | image[at + 1]); };
-  if (image.size() > kTvcHeader && image[0] == kTvc) {
-    const Program program{word(1), word(3), image.subspan(kTvcHeader)};
-    if (program.address >= kRam && program.address + program.bytes.size() <= kAddress + 1u) {
-      return program;
+  if (const auto program = vc4000::read_tvc(image)) {
+    if (program->address >= kRam && program->address + program->bytes.size() <= kAddress + 1u) {
+      return *program;
     }
   } else if (image.size() > kUsersRam && image.size() <= kAddress + 1u && image[0] == 0) {
-    return {kUsersRam, word(1), image.subspan(kUsersRam)};
+    return {kUsersRam, static_cast<std::uint16_t>(image[1] << 8 | image[2]), image.subspan(kUsersRam)};
   }
   throw std::runtime_error("This isn't a program for the TV Games Computer (.tvc, or .pgm of its memory).");
 }

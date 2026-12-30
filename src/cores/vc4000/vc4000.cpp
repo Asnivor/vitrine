@@ -13,18 +13,24 @@
 //
 // 1680h and 1700h are the same as 1E80h and 1F00h. The FLAG output chooses which way of the sticks the PVI measures.
 //
+// Radofin's Hobby Module takes the cartridge's place with a monitor at 0000h, 2K of RAM at 0800h, and a tape recorder:
+// written at 1DFFh, read as bit 7 of 19BFh.
+//
 // See docs/vc4000.md.
 
 #include "cores/vc4000/vc4000.h"
 
 #include "cores/shared/bus_domain.h"
+#include "cores/shared/cassette.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/s2650_debug.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/vc4000/effects.h"
+#include "cores/vc4000/program.h"
 #include "cores/vc4000/sticks.h"
 #include "devices/cpu/s2650/s2650.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/s2636/s2636.h"
 
 #include <algorithm>
@@ -61,6 +67,15 @@ constexpr std::size_t kRomEnd = 0x1600; // the rest of 6K can't be reached
 constexpr std::size_t kPlainRom = 0x1000;
 constexpr std::size_t kRamSize = 0x400;
 
+// ---- the Hobby Module ----
+constexpr const char* kModuleRom = "vc4000.hobby";
+constexpr const char* kModuleSha1 = "43956f8e2a8e59238ed7a50e98aef0c7646730d9";
+constexpr std::size_t kModuleHalf = 0x800; // its ROM, and the RAM after it
+constexpr std::uint16_t kTapeIn = 0x19BF;
+constexpr std::uint16_t kTapeOut = 0x1DFF;
+constexpr std::uint16_t kStart = 0x08BE;       // where the monitor keeps the address that its PC key shows
+constexpr std::uint16_t kResetsStart = 0x003B; // the instruction with which it has set that to 0900h
+
 // The set shows 52 us of a line, and the PVI fills 51.9 of them. Two rows for each line.
 constexpr int kVirtualWidth = 766;
 
@@ -77,49 +92,50 @@ constexpr std::uint8_t kNoKeys = 0x0F; // the lines that no key is on
 struct Cap {
   const char* control;
   const char* label;
+  const char* overlay; // what the Hobby Module's card says over it
   int column;
   int bit;
   const char* host;
 };
 
-std::vector<MatrixRow> key_rows() {
+std::vector<MatrixRow> key_rows(bool module) {
   constexpr int kWide = 7; // the first player's three, a gap, and the second's
   static constexpr std::array<std::array<Cap, kWide>, 5> kCaps = {{
-      {{{"Select", "SELECT", kConsoleColumn, 7, "Tab, Pad1 Back, Pad2 Back"},
-        {"Start", "START", kConsoleColumn, 6, "Return, Pad1 Start, Pad2 Start"},
-        {"", "", -1, 0, ""},
-        {"", "", -1, 0, ""},
-        {"", "", -1, 0, ""},
-        {"", "", -1, 0, ""},
-        {"", "", -1, 0, ""}}},
-      {{{"P1 1", "1", 0, 7, "Keypad 1, 1, Pad1 X"},
-        {"P1 2", "2", 1, 7, "Keypad 2, 2, Space, Pad1 A"},
-        {"P1 3", "3", 2, 7, "Keypad 3, 3, Pad1 B"},
-        {"", "", -1, 0, ""},
-        {"P2 1", "1", 4, 7, "Z, Pad2 X"},
-        {"P2 2", "2", 5, 7, "X, Pad2 A"},
-        {"P2 3", "3", 6, 7, "C, Pad2 B"}}},
-      {{{"P1 4", "4", 0, 6, "Keypad 4, 4"},
-        {"P1 5", "5", 1, 6, "Keypad 5, 5, Pad1 Y"},
-        {"P1 6", "6", 2, 6, "Keypad 6, 6"},
-        {"", "", -1, 0, ""},
-        {"P2 4", "4", 4, 6, "A"},
-        {"P2 5", "5", 5, 6, "S, Pad2 Y"},
-        {"P2 6", "6", 6, 6, "D"}}},
-      {{{"P1 7", "7", 0, 5, "Keypad 7, 7"},
-        {"P1 8", "8", 1, 5, "Keypad 8, 8"},
-        {"P1 9", "9", 2, 5, "Keypad 9, 9"},
-        {"", "", -1, 0, ""},
-        {"P2 7", "7", 4, 5, "Q"},
-        {"P2 8", "8", 5, 5, "W"},
-        {"P2 9", "9", 6, 5, "E"}}},
-      {{{"P1 Enter", "ENTER", 0, 4, "Keypad Enter, Keypad +, Pad1 RB"},
-        {"P1 0", "0", 1, 4, "Keypad 0, 0"},
-        {"P1 Clear", "CLEAR", 2, 4, "Keypad -, Backspace, Pad1 LB"},
-        {"", "", -1, 0, ""},
-        {"P2 Enter", "ENTER", 4, 4, "V, Pad2 RB"},
-        {"P2 0", "0", 5, 4, "F"},
-        {"P2 Clear", "CLEAR", 6, 4, "R, Pad2 LB"}}},
+      {{{"Select", "SELECT", "SELECT", kConsoleColumn, 7, "Tab, Pad1 Back, Pad2 Back"},
+        {"Start", "START", "START", kConsoleColumn, 6, "Return, Pad1 Start, Pad2 Start"},
+        {"", "", "", -1, 0, ""},
+        {"", "", "", -1, 0, ""},
+        {"", "", "", -1, 0, ""},
+        {"", "", "", -1, 0, ""},
+        {"", "", "", -1, 0, ""}}},
+      {{{"P1 1", "1", "RCAS", 0, 7, "Keypad 1, 1, Pad1 X"},
+        {"P1 2", "2", "WCAS", 1, 7, "Keypad 2, 2, Space, Pad1 A"},
+        {"P1 3", "3", "C", 2, 7, "Keypad 3, 3, Pad1 B"},
+        {"", "", "", -1, 0, ""},
+        {"P2 1", "1", "D", 4, 7, "Z, Pad2 X"},
+        {"P2 2", "2", "E", 5, 7, "X, Pad2 A"},
+        {"P2 3", "3", "F", 6, 7, "C, Pad2 B"}}},
+      {{{"P1 4", "4", "BP", 0, 6, "Keypad 4, 4"},
+        {"P1 5", "5", "REG", 1, 6, "Keypad 5, 5, Pad1 Y"},
+        {"P1 6", "6", "8", 2, 6, "Keypad 6, 6"},
+        {"", "", "", -1, 0, ""},
+        {"P2 4", "4", "9", 4, 6, "A"},
+        {"P2 5", "5", "A", 5, 6, "S, Pad2 Y"},
+        {"P2 6", "6", "B", 6, 6, "D"}}},
+      {{{"P1 7", "7", "PC", 0, 5, "Keypad 7, 7"},
+        {"P1 8", "8", "MEM", 1, 5, "Keypad 8, 8"},
+        {"P1 9", "9", "4", 2, 5, "Keypad 9, 9"},
+        {"", "", "", -1, 0, ""},
+        {"P2 7", "7", "5", 4, 5, "Q"},
+        {"P2 8", "8", "6", 5, 5, "W"},
+        {"P2 9", "9", "7", 6, 5, "E"}}},
+      {{{"P1 Enter", "ENTER", "-", 0, 4, "Keypad Enter, Keypad +, Pad1 RB"},
+        {"P1 0", "0", "+", 1, 4, "Keypad 0, 0"},
+        {"P1 Clear", "CLEAR", "0", 2, 4, "Keypad -, Backspace, Pad1 LB"},
+        {"", "", "", -1, 0, ""},
+        {"P2 Enter", "ENTER", "1", 4, 4, "V, Pad2 RB"},
+        {"P2 0", "0", "2", 5, 4, "F"},
+        {"P2 Clear", "CLEAR", "3", 6, 4, "R, Pad2 LB"}}},
   }};
   std::vector<MatrixRow> rows;
   for (const auto& caps : kCaps) {
@@ -127,7 +143,7 @@ std::vector<MatrixRow> key_rows() {
     for (const Cap& cap : caps) {
       MatrixKey key;
       key.control = cap.control;
-      key.label = cap.label;
+      key.label = module ? cap.overlay : cap.label;
       key.line = cap.column;
       key.bit = cap.bit;
       key.host = cap.host;
@@ -139,7 +155,7 @@ std::vector<MatrixRow> key_rows() {
 }
 
 std::map<std::string, std::string> all_bindings() {
-  auto bindings = MatrixKeyboard::bindings(key_rows());
+  auto bindings = MatrixKeyboard::bindings(key_rows(false));
   bindings.merge(stick_bindings());
   return bindings;
 }
@@ -148,6 +164,17 @@ void check_cartridge(std::span<const std::uint8_t> image) {
   if (image.empty() || image.size() > kLargestCartridge) {
     throw std::runtime_error("This isn't a cartridge for the VC 4000 and its relatives: they hold 6K at most.");
   }
+}
+
+vc4000::Program read_program(std::span<const std::uint8_t> image) {
+  const auto program = vc4000::read_tvc(image);
+  if (!program || program->address < kModuleHalf || program->address + program->bytes.size() > 2 * kModuleHalf) {
+    throw std::runtime_error("This isn't a program for the Hobby Module: a .tvc with its bytes between 0800 and 0FFF.");
+  }
+  return *program;
+}
+std::vector<devices::TapeBlock> read_cassette(std::span<const std::uint8_t> /*image*/, std::string_view /*name*/) {
+  throw devices::TapeFormatError("The Hobby Module's tapes are WAV or CSW recordings.");
 }
 
 class Vc4000;
@@ -177,20 +204,43 @@ class Vc4000 final : public MachineBase, private OnScreenKeyboard {
 public:
   Vc4000(const CoreCreateParams& params, const std::string& name)
       : MachineBase(name, kClockHz, S2636::kFrameClocks), stays_(params.sync_settings.get_string("sticks") == "stay"),
-        keys_(controller_, key_rows()), sticks_{Stick(controller_, "P1"), Stick(controller_, "P2")}, link_{this},
-        cpu_(link_), cartridge_slot_(
-                         {"cartridge", "Cartridge", {"bin", "rom"}, false},
-                         [](std::span<const std::uint8_t> image, const std::string&) { check_cartridge(image); },
-                         [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-                           insert(image, restored);
-                         }),
+        keys_(controller_, key_rows(params.sync_settings.get_bool("hobby"))),
+        sticks_{Stick(controller_, "P1"), Stick(controller_, "P2")}, link_{this}, cpu_(link_),
+        cartridge_slot_(
+            {"cartridge", "Cartridge", {"bin", "rom"}, false},
+            [](std::span<const std::uint8_t> image, const std::string&) { check_cartridge(image); },
+            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+              insert(image, restored);
+            }),
+        cassette_({}, read_cassette, clock_, kClockHz),
+        program_slot_(
+            {"program", "Program (straight into memory)", {"tvc"}, false},
+            [](std::span<const std::uint8_t> image, const std::string&) { static_cast<void>(read_program(image)); },
+            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+              program_.assign(image.begin(), image.end());
+              if (!restored) {
+                put_program();
+              }
+            }),
         debug_(cpu_, clock_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     rom_.fill(0xFF);
     picture_.assign(static_cast<std::size_t>(S2636::kWidth) * S2636::kHeight, kColours[0]);
+    fit_module(params);
+    if (module_) {
+      cassette_.add_buttons(controller_);
+    }
     add_power_buttons();
-    bay_.attach(cartridge_slot_);
+    if (module_) {
+      cassette_.set_slot_number(bay_.attach(cassette_));
+      bay_.attach(program_slot_);
+      offer<TapeDeckStatus>(cassette_);
+      offer<DriveLight>(cassette_);
+      add_domain(module_domain_);
+    } else {
+      bay_.attach(cartridge_slot_);
+    }
     add_domain(pvi_domain_);
     add_domain(bus_);
     add_domain(ram_domain_);
@@ -206,6 +256,9 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     keys_.sample(input);
+    if (module_) {
+      cassette_.sample(input);
+    }
     for (Stick& stick : sticks_) {
       stick.sample(input, stays_);
     }
@@ -231,7 +284,13 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    cartridge_slot_.sync_state(archive);
+    if (module_) {
+      cassette_.sync_state(archive);
+      program_slot_.sync_state(archive);
+      archive.section("vc4000_module", 1, [&] { archive.sync_array("ram", std::span(module_ram_)); });
+    } else {
+      cartridge_slot_.sync_state(archive);
+    }
     archive.section("vc4000", 1, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("owed", owed_);
@@ -257,8 +316,34 @@ private:
       power_on();
     }
   }
+  void fit_module(const CoreCreateParams& params) {
+    if (!params.sync_settings.get_bool("hobby")) {
+      return;
+    }
+    const auto rom = params.firmware ? params.firmware(kModuleRom) : std::nullopt;
+    if (!rom || rom->size() != kModuleHalf) {
+      throw std::runtime_error("The Hobby Module needs its ROM (vc4000.hobby): see the firmware manager.");
+    }
+    std::copy(rom->begin(), rom->end(), rom_.begin());
+    module_ = true;
+  }
+  void put_program() {
+    if (!program_.empty()) {
+      const auto program = read_program(program_);
+      std::copy(program.bytes.begin(), program.bytes.end(), module_ram_.begin() + (program.address - kModuleHalf));
+      put_start();
+    }
+  }
+  // PC shows where the program starts, and + starts it.
+  void put_start() {
+    const std::uint16_t start = read_program(program_).start;
+    module_ram_[kStart - kModuleHalf] = static_cast<std::uint8_t>(start >> 8);
+    module_ram_[kStart + 1 - kModuleHalf] = static_cast<std::uint8_t>(start & 0xFF);
+  }
   void power_on() override {
     ram_.fill(0);
+    module_ram_.fill(0);
+    put_program();
     pvi_.reset();
     effects_.reset();
     pvi_.set_plain(false);
@@ -302,18 +387,30 @@ private:
     if (is_board(address)) {
       return keys_at(address);
     }
+    if (module_) {
+      return address < kModuleHalf       ? rom_[address]
+             : address < 2 * kModuleHalf ? module_ram_[address - kModuleHalf]
+                                         : std::uint8_t{0xFF};
+    }
     return address < rom_end_ ? rom_[address] : is_ram(address) ? ram_[address % kRamSize] : std::uint8_t{0xFF};
   }
   void poke(std::uint16_t address, std::uint8_t value) {
     address &= kAddress;
     if (is_pvi(address)) {
       pvi_.write(static_cast<std::uint8_t>(address & 0xFF), value);
+    } else if (module_) {
+      if (address >= kModuleHalf && address < 2 * kModuleHalf) {
+        module_ram_[address - kModuleHalf] = value;
+      }
     } else if (is_ram(address)) {
       ram_[address % kRamSize] = value;
     }
   }
   // 1800h, and 1000h too where no ROM is.
   [[nodiscard]] bool is_ram(std::uint16_t address) const {
+    if (module_) {
+      return address >= kModuleHalf && address < 2 * kModuleHalf;
+    }
     constexpr std::uint16_t kRam = 0x1800;
     constexpr std::uint16_t kLowRam = 0x1000;
     return (address >= kRam && address < kRam + kRamSize) ||
@@ -333,6 +430,10 @@ private:
       debug_.ram_access(address, false);
       return pvi_.read(static_cast<std::uint8_t>(address & 0xFF));
     }
+    if (module_ && address == kTapeIn) {
+      constexpr std::uint8_t kLow = 0x7F;
+      return cassette_.ear() ? 0xFF : kLow;
+    }
     polled_ = polled_ || is_board(address);
     if (is_ram(address)) {
       debug_.ram_access(address, false);
@@ -350,7 +451,13 @@ private:
     if (is_pvi(address) || is_ram(address)) {
       debug_.ram_access(address, true);
     }
+    if (module_ && address == kTapeOut) {
+      cassette_.output((value & 0x80) != 0);
+    }
     poke(address, value);
+    if (module_ && instruction_ == kResetsStart && !program_.empty()) {
+      put_start();
+    }
   }
 
   void show_sticks() {
@@ -372,9 +479,15 @@ private:
   Effects effects_;
   SlotBay bay_;
   ImageSlot cartridge_slot_;
+  Cassette cassette_;
+  ImageSlot program_slot_;
 
   std::array<std::uint8_t, kLargestCartridge> rom_{};
   std::array<std::uint8_t, kRamSize> ram_{};
+  bool module_ = false; // the Hobby Module is in the cartridge's place
+  std::array<std::uint8_t, kModuleHalf> module_ram_{};
+  std::vector<std::uint8_t> program_;
+  std::uint16_t instruction_ = 0; // the address of the one that runs
   std::size_t rom_end_ = kPlainRom;
   std::vector<std::uint32_t> picture_;
   std::int32_t owed_ = 0; // dots that the CPU is ahead
@@ -386,10 +499,12 @@ private:
   BusDomain bus_;
   ByteSpanDomain pvi_domain_{"PVI", pvi_.registers()};
   ByteSpanDomain ram_domain_{"Cartridge RAM", std::span<std::uint8_t>(ram_)};
+  ByteSpanDomain module_domain_{"Module RAM", std::span<std::uint8_t>(module_ram_)};
   ByteSpanDomain rom_domain_{"Cartridge", std::span<std::uint8_t>(rom_), false};
 };
 
 void Link::instruction_start(std::uint16_t address, bool interrupt) {
+  machine_->instruction_ = address;
   machine_->debug_.instruction(address, interrupt);
 }
 std::uint8_t Link::fetch(std::uint16_t address) {
@@ -435,7 +550,8 @@ public:
 
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "Signetics 2650A, 0.89 MHz", "Signetics 2636 PVI",
-                                             "2636's tone, noise and explosions", "37 bytes in the 2636", "cartridge"}};
+                                             "2636's tone, noise and explosions", "37 bytes in the 2636",
+                                             "cartridge; cassette with the Hobby Module"}};
     return kParts;
   }
 
@@ -454,6 +570,11 @@ public:
                       "Some makers' sticks spring back and others' stay where they are left. Games with bats, such as "
                       "Tennis or Bowling, are easier with those that stay.",
                       "centre", {{"centre", "Spring back"}, {"stay", "Stay"}});
+      schema.add_bool("hobby", "Hobby Module",
+                      "Radofin's module to write programs with, in the cartridge's place: a monitor, 2K of memory and "
+                      "a cassette recorder. It needs its ROM.",
+                      false);
+      schema.for_models({"apvs"});
       return schema;
     }();
     return kSync;
@@ -466,6 +587,15 @@ public:
       return schema;
     }();
     return kSettings;
+  }
+
+  std::span<const FirmwareRequirement> firmware() const override {
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {kModuleRom,
+         "Hobby Module's monitor",
+         false,
+         {{kModuleSha1, kModuleHalf, "HobbyModule.bin", KnownDump::Status::Ideal}}}};
+    return kFirmware;
   }
 
   std::map<std::string, std::string> default_bindings() const override { return all_bindings(); }
