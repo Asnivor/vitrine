@@ -3,7 +3,7 @@
 
 Changes that users will notice. For the technical details see the commit history.
 
-## 0.1.0 (in work)
+## 0.1.0 (2026-12-30)
 
 The first release. It has more than three hundred systems, the oldest from 1972.
 
