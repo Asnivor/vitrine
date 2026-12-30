@@ -31,6 +31,19 @@ memory. Beyond that:
 
 An access outside takes as long as the Link says.
 
+## Programs that wait
+
+A game's processors spend most of their time in loops of a few instructions that wait for something. A machine can call
+`look_for_waiting(true)`. Then a loop is set aside, and nothing of it is executed, if a round
+
+- reads only registers, the cache and the free timer's flags, and writes nothing;
+- ends with the registers as it began, but for one that it only adds to, or that `dt` counts down in a delay.
+
+`waits()` says so. The machine then calls `wait_until()` in place of `step()`: the time goes to where an instruction would
+have ended. An interrupt, a unit inside that is due, a capture and the delay's end bring the program back by themselves.
+Before anyone looks at the registers the machine calls `wake()`. The tests run such programs both ways and compare the
+clock at each stop. A debugger that wants each instruction has to switch it off.
+
 ## The cache's control register
 
 It has eight bits, and reads the same in both bytes of a word. A word that is written sets it with its lower byte:

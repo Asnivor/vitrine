@@ -22,6 +22,9 @@ HiSaturn and Victor's V-Saturn. The last two differ from the Japanese one by the
 Time is in the SH-2s' clocks. Their rate changes with the picture's width: the slower one for 320 dots, the faster for 352. The map is at the
 head of `saturn.cpp`.
 
+**Speed.** The two processors mostly wait, for the picture or for each other. `Sh7604` passes over such loops to the same clock
+(`devices/cpu/sh2/README.md`), unless a debugger watches. The VDP2 draws planes at their own size eight dots at a time.
+
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
 comes from Mednafen, so its settings for single games are missing here. Saturn_MiSTer has no licence and wasn't read.

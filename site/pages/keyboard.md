@@ -26,6 +26,8 @@ If you can't find a key, show the on-screen keyboard and click it there. It is l
 | `Shift+F1` | Swap the joystick ports |
 | `Shift+F2` | Play the joystick with the cursor keys, or stop |
 
+On a gamepad the button in the middle (Xbox, PS or Home) opens the menu. If the machine has no use for the two triggers, hold the left one to rewind and the right one to fast forward.
+
 You can change these in **Settings > Hotkeys**, which helps if the machine itself needs one of the function keys.
 
 ## Joysticks

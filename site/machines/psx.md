@@ -28,7 +28,8 @@ In the machine's settings you can fit a modchip. It lets the console start homeb
 ## Controls
 
 The first pad is a DualShock, on the keyboard and on the first gamepad. If your gamepad has motors, it vibrates when the game asks for it. Some games of 1997
-and 1998 use the sticks only after you press the pad's `Analog` button.
+and 1998 use the sticks only after you press the pad's `Analog` button: push both sticks of your gamepad in, or press Tab. While Analog is off, the left stick does the
+same as the four direction buttons. The console's own menu, which you see without a disc, only works with Analog off.
 
 In the machine's settings you can plug in something else: the plain digital pad, a mouse, a light gun, a neGcon, a dance mat, or a multitap for more pads.
 
