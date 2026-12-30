@@ -171,7 +171,9 @@ the remainder across frames. A 600-frame *Xevious* WAV contained
   `Sub ` refer to the display CPU. Disassembly at 10000–1FFFF selects
   its bus. Tracing, stepping and watchpoints follow the main CPU.
 * Checked TOSEC pictures include *Space Warp*, *1942*, *Xevious* and AV
-  *Dragon Buster*. *Tetris* was blank at frame 600 on FM-7 DOS.
+  *Dragon Buster*. *Tetris* (BPS, 1988) is an FM77AV program,
+  though its disk is filed under the FM-7: it clears memory banks 10h and up through FD85h, and on an FM-7, which has
+  no banks, that wipes the code it has just loaded. On the FM77AV model it plays.
   Full playthroughs, TD0 boot and the FM-8 disk path remain unverified.
   IMD is outside this implementation.
 
