@@ -31,7 +31,8 @@ Built (2026-12-12):
 - **Cartridges** (two slots), their mapper guessed from the ROM or chosen as a setting:
   - plain ROMs up to 64K, placed where their header says;
   - Konami, Konami with SCC (the SCC heard), Konami Sound Cartridge (Snatcher or SD Snatcher), ASCII 8K and 16K;
-  - ASCII 8K/16K with battery RAM (kept per game, in one file by the ROM's hash);
+  - ASCII 8K/16K with battery RAM (kept per game, in one file by the ROM's hash). Forty-two known ROMs get it by
+    themselves (`sram_roms.inc`): *Hydlide II*, *Xanadu*, *Wizardry*, the Koei games with their 32K and others;
   - R-Type, Cross Blaim, Harry Fox;
   - Panasoft's FM-PAC (section 12);
   - a SHA-1 table for the ROMs the guess gets wrong.
@@ -232,7 +233,7 @@ are left to the host's hotkeys, and are on the on-screen keyboard.
 - The mapper guess.
 - A Konami SCC cartridge's banks and SCC.
 - Konami Sound Cartridges bank 64K of RAM, switch between SCC and SCC+, and round-trip their state.
-- ASCII16 with SRAM.
+- ASCII16 with SRAM, and Koei's four banks of it.
 - A CAS tape loads in real time, accelerated and flash-loaded, to the same bytes (local).
 - A disk boots its game (local).
 - BASIC saves to disk (local).

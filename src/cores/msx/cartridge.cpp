@@ -32,6 +32,7 @@ constexpr MapperInfo kMappers[] = {
     {Mapper::Ascii8, "ASCII8", "ASCII 8K"},
     {Mapper::Ascii16, "ASCII16", "ASCII 16K"},
     {Mapper::Ascii8Sram, "ASCII8SRAM", "ASCII 8K with 8K SRAM"},
+    {Mapper::Ascii8Sram32, "ASCII8SRAM32", "ASCII 8K with 32K SRAM"},
     {Mapper::Ascii16Sram, "ASCII16SRAM", "ASCII 16K with 2K SRAM"},
     {Mapper::RType, "RType", "R-Type (Irem)"},
     {Mapper::CrossBlaim, "CrossBlaim", "Cross Blaim (dB-Soft)"},
@@ -47,6 +48,7 @@ struct KnownRom {
 };
 constexpr KnownRom kKnownRoms[] = {
 #include "cores/msx/known_roms.inc"
+#include "cores/msx/sram_roms.inc"
     {"", Mapper::Plain}, // (the end)
 };
 
@@ -229,18 +231,18 @@ void Cartridge::load(std::vector<std::uint8_t> rom, Mapper mapper, std::string n
   mapper_ = mapper;
   sram_.clear();
   sram_size_ = 0;
-  sram_bit_ = 0;
+  first_sram_bank_ = 0;
   sound_control_ = 0;
   if (mapper_ == Mapper::Plain) {
     plain_start_ = plain_start(rom_);
-  } else if (mapper_ == Mapper::Ascii8Sram) {
-    sram_.assign(0x2000, 0xFF);
-    sram_size_ = 0x2000;
-    sram_bit_ = pow2_at_least(static_cast<int>(rom_.size() / k8K));
+  } else if (mapper_ == Mapper::Ascii8Sram || mapper_ == Mapper::Ascii8Sram32) {
+    sram_size_ = mapper_ == Mapper::Ascii8Sram32 ? 0x8000 : 0x2000;
+    sram_.assign(sram_size_, 0xFF);
+    first_sram_bank_ = pow2_at_least(static_cast<int>(rom_.size() / k8K));
   } else if (mapper_ == Mapper::Ascii16Sram) {
     sram_.assign(0x2000, 0xFF);
     sram_size_ = 0x800;
-    sram_bit_ = pow2_at_least(static_cast<int>(rom_.size() / k16K));
+    first_sram_bank_ = pow2_at_least(static_cast<int>(rom_.size() / k16K));
   } else if (mapper_ == Mapper::FmPac) {
     sram_.assign(0x2000, 0xFF);
     sram_size_ = 0x2000;
@@ -385,11 +387,13 @@ void Cartridge::remap() {
     break;
   case Mapper::Ascii8:
   case Mapper::Ascii8Sram:
+  case Mapper::Ascii8Sram32:
     for (std::size_t i = 0; i < 4; ++i) {
-      if (sram_bit_ != 0 && (bank_[i] & sram_bit_) != 0) {
-        page_[2 + i] = sram_.data();
-        if (i >= 2) {
-          sram_page_[2 + i] = sram_.data();
+      if (first_sram_bank_ != 0 && bank_[i] >= first_sram_bank_) {
+        auto* ram = sram_.data() + bank_[i] % (sram_.size() / k8K) * k8K;
+        page_[2 + i] = ram;
+        if (i >= 2 || (i == 0 && mapper_ == Mapper::Ascii8Sram32)) {
+          sram_page_[2 + i] = ram;
         }
       } else {
         page_[2 + i] = bank8(bank_[i]);
@@ -401,7 +405,7 @@ void Cartridge::remap() {
     for (std::size_t w = 0; w < 2; ++w) {
       for (int half = 0; half < 2; ++half) {
         const auto p = 2 + w * 2 + static_cast<std::size_t>(half);
-        if (sram_bit_ != 0 && (bank_[w] & sram_bit_) != 0) {
+        if (first_sram_bank_ != 0 && bank_[w] >= first_sram_bank_) {
           // 2K, seen four times in each 8K
           page_[p] = sram_.data();
           if (w == 1) {
@@ -507,9 +511,10 @@ void Cartridge::write(std::uint16_t a, std::uint8_t v, devices::StereoSynth& syn
     remap();
     return;
   }
-  if (auto* ram = sram_page_[a >> 13]; ram != nullptr) {
-    for (std::size_t at = a & (sram_size_ - 1); at < sram_.size(); at += sram_size_) {
-      ram[at] = v;
+  if (const auto* ram = sram_page_[a >> 13]; ram != nullptr) {
+    const auto page = static_cast<std::size_t>(ram - sram_.data());
+    for (std::size_t at = (page + (a & 0x1FFF)) & (sram_size_ - 1); at < sram_.size(); at += sram_size_) {
+      sram_[at] = v;
     }
     return;
   }
@@ -543,6 +548,7 @@ void Cartridge::write(std::uint16_t a, std::uint8_t v, devices::StereoSynth& syn
     return;
   case Mapper::Ascii8:
   case Mapper::Ascii8Sram:
+  case Mapper::Ascii8Sram32:
     if (a >= 0x6000 && a < 0x8000) {
       bank_[(a >> 11) & 3] = v;
       remap();

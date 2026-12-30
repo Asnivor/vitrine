@@ -21,6 +21,8 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Elektronika BK takes a second joystick, a stereo Covox and the SMK-512 disk controller, whose 512K of memory the newest games need.
 - On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
 - The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
+- MSX cartridges with a battery keep your saved games without a setting: *Hydlide II*, *Xanadu*, *Wizardry*, *Royal Blood*
+  and some forty more. *Harry Fox MSX Special* starts.
 - Oric disk images whose checksums were never filled in can be read (*Magnetix*).
 - The Galaksija Plus's graphics no longer have a stray strip at the right edge, and *Pac Man Plus* starts in the mode it needs.
 - The Galaksija Plus reads and records tapes at the speed of its `QSAVE` and `QLOAD` (*Tetris*).

@@ -10,7 +10,8 @@ The MSX1 (core id `msx`): Europe's, America's and Japan's, or C-BIOS. The design
   - the keyboard, the key click, the tape (flash loading and loader acceleration), the printer port, the services.
 - `cartridge.*`: the game cartridges' mappers (Konami, Konami with SCC, ASCII 8K/16K with and without SRAM, R-Type,
   Cross Blaim, Harry Fox), the guess, and the battery RAM.
-- `known_roms.inc`: the few ROMs whose mapper the guess gets wrong, by SHA-1.
+- `known_roms.inc`: the few ROMs whose mapper the guess gets wrong, by SHA-1. `sram_roms.inc`: those whose board has
+  battery RAM.
 - `disk.*`: the Philips/Sony disk interface (a WD2793 at &7FF8 in its disk ROM's slot) and the .dsk images.
 - `keyboard.*`: the keyboard matrix and the on-screen keyboard's layouts (international, Japanese).
 - `tests/msx_tests.cpp`:

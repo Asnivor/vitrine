@@ -490,17 +490,37 @@ TEST_CASE("MSX: Konami Sound Cartridge savestate round trip", "[msx]") {
 
 TEST_CASE("MSX: ASCII16 with SRAM maps its RAM past the ROM's banks", "[msx]") {
   cores::msx::Cartridge c;
-  std::vector<std::uint8_t> rom(0x20000, 0xAA); // 8 banks of 16K: bank 8 (bit 3)... the RAM's bit is &08
+  std::vector<std::uint8_t> rom(0x20000, 0xAA); // 8 banks of 16K: the RAM answers to number 8 and those above
   c.load(rom, cores::msx::Mapper::Ascii16Sram, "test");
   devices::StereoSynth synth;
   synth.set_rates(3'579'545.0, 48000.0);
-  c.write(0x7000, 0x08, synth, 0); // the RAM at &8000
+  c.write(0x7000, 0x10, synth, 0); // the RAM at &8000
   c.write(0x8001, 0x42, synth, 0);
   CHECK(c.read(0x8001) == 0x42);
   CHECK(c.read(0x8801) == 0x42); // (2K, mirrored)
   CHECK(c.sram()[1] == 0x42);
   c.write(0x7000, 0x01, synth, 0);
   CHECK(c.read(0x8001) == 0xAA);
+}
+
+TEST_CASE("MSX: Koei's cartridges have four banks of SRAM", "[msx]") {
+  cores::msx::Cartridge c;
+  c.load(std::vector<std::uint8_t>(0x80000, 0xAA), cores::msx::Mapper::Ascii8Sram32, "test"); // 64 banks of 8K
+  devices::StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  for (const std::uint8_t bank : {0, 1, 2, 3}) {
+    c.write(0x7000, static_cast<std::uint8_t>(0x40 + bank), synth, 0);
+    c.write(0x8001, static_cast<std::uint8_t>(0x50 + bank), synth, 0);
+  }
+  c.write(0x6000, 0x42, synth, 0);
+  CHECK(c.read(0x4001) == 0x52);
+  c.write(0x4001, 0x99, synth, 0);
+  c.write(0x7800, 0x42, synth, 0);
+  CHECK(c.read(0xA001) == 0x99);
+  c.write(0x7800, 0x3F, synth, 0);
+  CHECK(c.read(0xA001) == 0xAA);
+  CHECK(c.sram().size() == 0x8000);
+  CHECK(c.sram()[0x6001] == 0x53);
 }
 
 namespace {
