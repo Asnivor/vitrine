@@ -231,6 +231,8 @@ class Site:
         links = "".join(f'<a href="{root}{to}"{" aria-current=page" if name == here else ""}>{name}</a>' for name, to in (
             ("Machines", "machines/index.html"), ("Guide", "guide/index.html"), ("Formats", "formats.html"),
             ("Download", "download.html")))
+        mark = read(SITE / "static" / "github.svg").strip().replace("<svg ", '<svg aria-hidden="true" ', 1)
+        github = f'<a class="out" href="{REPOSITORY}">{mark}<span>GitHub</span></a>'
         full = "Vitrine" if title == "Vitrine" else f"{title} · Vitrine"
         text = f"""<!DOCTYPE html>
 <html lang="en-GB">
@@ -243,13 +245,13 @@ class Site:
 <link rel="stylesheet" href="{root}static/site.css">
 </head>
 <body>
-<header class="top"><a class="mark" href="{root}index.html"><img src="{root}static/icon.png" alt="">VITRINE</a><nav>{links}</nav></header>
+<header class="top"><a class="mark" href="{root}index.html"><img src="{root}static/icon.png" alt="">VITRINE</a><nav>{links}{github}</nav></header>
 <main>
 {body}
 </main>
 <footer><div class="stripes" aria-hidden="true"></div>
 <p>Vitrine {self.version}, licensed under the <a href="{REPOSITORY}/blob/{self.branch}/LICENSE">GPL, version 3 or later</a>.
-<a href="{root}credits.html">Photographs and credits</a>. <a href="{REPOSITORY}">Source</a>.</p>
+<a href="{root}credits.html">Photographs and credits</a>. {github}</p>
 <p>Product names are trademarks of their owners, who are not involved in this project.</p></footer>
 <script src="{root}static/site.js"></script>
 </body>
