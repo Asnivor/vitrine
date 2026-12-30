@@ -5,6 +5,7 @@
 
     release.py --version     the version in CMakeLists.txt
     release.py --notes       a release's notes: that version's section of CHANGELOG.md, then the commits since the last release
+    release.py --dev-commits  the commits since the dev build before
     release.py --check       whether it can be released: a dated section with something in it, and no tag of that name yet
     release.py --published   the releases on GitHub as the site's download page takes them (through gh)
     release.py --start 0.2.0  start the coming version's section of CHANGELOG.md
@@ -20,6 +21,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VERSION = re.compile(r"(project\(Vitrine\s+VERSION )(\d+\.\d+\.\d+)", re.S)
 HEADING = re.compile(r"^## (\d+\.\d+\.\d+) \((.+)\)$", re.M)
+
+
+sys.stdout.reconfigure(encoding="utf-8")
 
 
 def read(name):
@@ -70,12 +74,16 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
-def commits(limit=100000):
-    """The commits since the last release, as a list (GitHub takes notes of 125,000 characters at most)."""
-    earlier = [tag for tag in git("tag", "--merged", "HEAD", "--sort=-v:refname").split()
-               if re.fullmatch(r"v\d+\.\d+\.\d+", tag) and tag != f"v{version()}"]
+def commits(dev=False, limit=100000):
+    """The commits since the last release (or the last dev build), as a list. GitHub takes notes of 125,000 characters at most."""
+    if dev:
+        tags = git("tag", "--merged", "HEAD~1", "--sort=-creatordate").split()
+        earlier = [tag for tag in tags if re.search(r"^dev-|-dev\.\d+$", tag)]
+    else:
+        tags = git("tag", "--merged", "HEAD", "--sort=-v:refname").split()
+        earlier = [tag for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag) and tag != f"v{version()}"]
     if not earlier:
-        return "This is the first release."
+        return "This is the first dev build." if dev else "This is the first release."
     lines = git("log", "--no-merges", "--format=- %s (%h)", f"{earlier[0]}..HEAD").splitlines()
     kept, size = [], 0
     for line in lines:
@@ -84,7 +92,7 @@ def commits(limit=100000):
             kept.append(f"- and {len(lines) - len(kept)} earlier ones")
             break
         kept.append(line)
-    return f"## Commits since {earlier[0][1:]}\n\n" + "\n".join(kept)
+    return f"## Commits since {earlier[0].removeprefix('v')}\n\n" + "\n".join(kept)
 
 
 def published():
@@ -119,7 +127,7 @@ def start(wanted):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     what = parser.add_mutually_exclusive_group(required=True)
-    for name in ("version", "notes", "check", "published"):
+    for name in ("version", "notes", "dev-commits", "check", "published"):
         what.add_argument("--" + name, action="store_true")
     what.add_argument("--set", metavar="VERSION")
     what.add_argument("--start", metavar="VERSION")
@@ -128,6 +136,8 @@ def main():
         print(version())
     elif args.notes:
         print(section(version())[1] + "\n\n" + commits())
+    elif args.dev_commits:
+        print(commits(dev=True))
     elif args.check:
         return check()
     elif args.published:

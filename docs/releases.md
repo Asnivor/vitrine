@@ -44,7 +44,7 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
 draft named `trial-0.1.0-<run>`, never `v0.1.0`; delete the draft afterwards. While the repository is private a run costs minutes
 from the monthly allowance: a Windows minute counts twice, a macOS minute ten times.
 
-**The first run is the slow one.** Each run keeps vcpkg's built packages and every compiled file (ccache) in the repository's Actions
+**The first run is the slow one** ([ci.md](ci.md)). Each run keeps vcpkg's built packages and every compiled file (ccache) in the repository's Actions
 cache, and the next compiles only what has changed since (`.github/actions/build-machine`). GitHub lets a run see the caches of
 its own branch and of `main` only, drops those not used for a week, and keeps 10 GB in all.
 
@@ -54,8 +54,8 @@ The dev builds (`dev-build.yml`) are made from any commit of `develop` and are p
 
 To be decided by the owner, and none of it done:
 
-- **The build machines.** A self-hosted runner must not serve a public repository: a stranger's pull request can run its own
-  commands there. The workflows change to GitHub's runners, which are free for public repositories, and the VMs' runners are
+- **The test machines.** A self-hosted runner must not serve a public repository: a stranger's pull request can run its own
+  commands there. `tests.yml` changes to GitHub's runners, as the release and the dev builds have, and the VMs' runners are
   removed from this repository. What needs local firmware is then tested here, by hand.
 - **The history.** Everything ever committed becomes readable, messages and working papers included. Either the history is
   looked through first, or the public repository starts from one commit and this one stays private.

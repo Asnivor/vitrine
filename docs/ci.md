@@ -1,30 +1,28 @@
 # CI and dev builds
 
-**Status:** 2026-10-13. The repository is private for now and will be made public later.
+**Status:** 2026-12-30. The repository is private for now and will be made public later. Until then every workflow is started by hand.
 
-**On hold until public (the user, 2026-10-14):** no runs on GitHub's own runners while the
-repository is private. Windows minutes cost too much. Build and test locally, and refresh `dist/`
-with `scripts/package.ps1`.
+| Workflow | Where | What |
+|---|---|---|
+| `tests.yml` | the owner's own machines (two VMs, a Mac) | builds and runs the whole test suite |
+| `release.yml` | GitHub's | makes a release from `main`, or a trial of one ([releases.md](releases.md)) |
+| `dev-build.yml` | GitHub's | publishes `develop` as `v0.1.0-dev.<number>` with the commits since the dev build before |
+| `packages.yml` | GitHub's | what the two above share: the packages for Windows, Linux and macOS, each started on a fresh machine |
+| `site.yml` | GitHub's | the website ([site.md](site.md)) |
 
-**The laptop as the runner (2026-10-14):** the dev build can run on the user's laptop instead, a
-self-hosted runner, at no Actions-minutes cost. When dispatching, choose **runner: laptop** (the
-default); **github** keeps GitHub's `windows-latest`.
+## GitHub's machines
 
-The runner:
-- lives in `D:\actions-runner`, named `RMG-PF506NQ1`;
-- has the default labels (`self-hosted`, `Windows`, `X64`) and work folder (`_work`);
-- **isn't a service**: the user starts `run.cmd` by hand, from a PowerShell with their environment.
-  So it runs as them, with their `VCPKG_ROOT` (`D:\Repos\vcpkg`) and its binary cache, and nothing
-  is rebuilt from source. A job dispatched while it isn't running waits in the queue, for up to a
-  day.
+On a private repository their minutes come out of a monthly allowance: a Windows minute counts twice, a macOS minute ten times. Once
+the repository is public they are free.
 
-On the laptop the workflow skips the vcpkg clone and the GitHub cache steps. It checks that
-`VCPKG_ROOT` points at a vcpkg that has the manifest's baseline. It checks out into
-`D:\actions-runner\_work`, not the user's own tree.
+`.github/actions/build-machine` prepares one: compiler, Ninja, vcpkg at the manifest's `builtin-baseline`, ccache. **The first run is
+slow, the later ones are not**, because two things are kept in the repository's Actions cache:
 
-**Before the repository goes public**, remove the runner or restrict it: a self-hosted runner runs
-whatever a workflow says, and on a public repository a pull request from a fork must never reach
-it. Once public, GitHub's own runners are free anyway.
+- vcpkg's built packages, until `vcpkg.json` changes. They are saved straight after configuring, which builds them.
+- every compiled file (ccache, up to 1.5 GB for each system). They are saved after the build, a failed one too.
+
+Both are saved as soon as they exist: a first run cancelled at 20 minutes (2026-10-14) had kept nothing. GitHub lets a run see the
+caches of its own branch and of `main`, drops those unused for a week, and keeps 10 GB in all.
 
 ## The VMs: the manual test workflow (2026-11-04)
 
@@ -80,10 +78,9 @@ files name them per process (`tests/support/temp_path.h`), as CTest runs several
 `/opt/actions-runner` and their services. Coordinate changes there through the owner.
 
 **When the repository goes public** (the owner's plan: move to GitHub's runners), in the same change:
-- switch `tests.yml`'s `runs-on` to `windows-latest` and `ubuntu-latest` (and give it the vcpkg clone and
-  cache steps `dev-build.yml` has for GitHub's runners; the local test data won't be there, so those tests
-  skip);
-- remove `vm-vitrine` and `vm-vitrine-linux` from the repository's runner settings (and the laptop runner).
+- switch `tests.yml` to GitHub's machines with `.github/actions/build-machine`, as `packages.yml` has it (the local test data won't be
+  there, so those tests skip);
+- remove `vm-vitrine`, `vm-vitrine-linux` and the Mac from the repository's runner settings.
 
 On a public repository a pull request from a fork could otherwise run its code on a self-hosted runner
 inside the owner's network.
@@ -149,43 +146,8 @@ The shaders: shadercross needs Microsoft's DXC, which vcpkg has for Windows and 
 `shaders/msl/`. After changing a shader, build the target `vitrine_msl` on Windows or Linux and commit it; the configure step says when
 one is out of date.
 
-## While private: one manual workflow
-
-GitHub Actions minutes on a private repository come out of a monthly allowance, and Windows
-minutes count double. So until the repository is public there is **no automatic CI** (nothing
-runs on push or pull request) and exactly one workflow:
-
-**`.github/workflows/dev-build.yml` - Windows dev build.** Run it by hand from the Actions tab
-("Run workflow"), optionally with a one-line note and with the tests ticked. It:
-
-1. clones vcpkg at the manifest's `builtin-baseline` and restores the cached vcpkg packages. Only
-   the first run, or one after `vcpkg.json` changes, builds SDL, RmlUi, curl and the shader
-   compiler: the best part of an hour on a GitHub Windows runner, against about ten minutes once
-   cached. The cache is saved straight after configuring, where vcpkg builds them, not at the job's
-   end, because `actions/cache` saves only when the whole job succeeds: a first run cancelled at
-   20 minutes (2026-10-14) had kept nothing. **Let the first run finish.**
-2. configures `win-msvc-release`; the launcher footer and `vitrine-cli --version` show the build
-   (`0.1.0-dev.2611+563e707dc`, see `docs/releases.md`), so a bug report can name it;
-3. builds, runs `ctest` if asked, and installs the portable folder (as `scripts/package.ps1` does:
-   the programs with `ui/`, `sounds/`, `firmware/`, the MSVC runtime and the licences);
-4. zips it and publishes a GitHub Release `v0.1.0-dev.2611`, its notes listing the
-   commits since the previous dev build; the newest 30 are kept.
-
-Run the test suite locally (`scripts/build.ps1`, and the Linux build) before dispatching, as the
-workflow skips tests by default to save minutes.
-
 ## Once public
 
-Standard GitHub-hosted runners (Windows, Linux and macOS alike) are free for public repositories,
-so once the repository is public:
-
-- **Dev builds for all three systems** (the user's request, 2026-10-13): the dev-build workflow
-  gains a Linux job (`ubuntu-latest`, `linux-gcc-release`, packaged by `scripts/package.sh` as a
-  `.tar.gz` with `bin/` and `share/vitrine/`) and a macOS job (`macos-latest`, `macos-release`,
-  packaged as a `.zip`, later an app bundle). All three attach to the same dated release.
 - **Push and pull-request CI:** Windows (MSVC), Linux (GCC and Clang) and macOS, each building and
   running the suite, with the golden-digest test catching any platform drift.
-- The dev build can then also run on a schedule or on tags.
-
-The macOS job is the first macOS build since the preset was written; expect a round of fixes there
-(the shaders already compile to MSL).
+- **A nightly dev build** of `develop`, if it has changed, with the commits since the last night's.

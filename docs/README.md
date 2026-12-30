@@ -75,7 +75,7 @@ into that repo and will drift.
 | [media-library.md](media-library.md) | The media library and `vitrine-cli media` (backlog 45): what an image is, the files on it, changing them, converting and making images. |
 | [pfs3.md](pfs3.md) | PFS3, the Amiga's hard disk filing system: the format's layout, from which Vitrine's own reader is written. |
 | [instant-response.md](instant-response.md) | Instant response (backlog 43): the picture a frame or two early, and how nothing else sees those frames. |
-| [ci.md](ci.md) | CI and dev builds: the manual Windows dev-build workflow; the manual test workflow on the user's two build VMs (Windows, Linux), with the local test data; what follows once public |
+| [ci.md](ci.md) | CI and dev builds: the workflows on GitHub's machines and what they keep between runs; the manual test workflow on the user's two build VMs (Windows, Linux), with the local test data; what follows once public |
 | [research/amiga-expansion.md](research/amiga-expansion.md) | Amiga peripherals worth emulating, drive-sound recordings and their licences, AGA (already in vAmiga), CD32 and CDTV, and which references are licence-clean |
 | [research/atarist-peripherals.md](research/atarist-peripherals.md) | Atari ST peripherals worth emulating (2026-12-22): hard disks and a host-folder drive, MIDI and the MT-32, MIDI Maze, the four-player adapter, printers, cartridges, memory and the TV modulator; references and licences, and a suggested order |
 | [research/bezels-and-overlays.md](research/bezels-and-overlays.md) | TV and monitor bezels: which open-source bezels and overlays are licence-clean (Mega Bezel's GPL-3+ generated bezel is), and the plan |

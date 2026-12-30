@@ -259,8 +259,9 @@ The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `
 changes only by a pull request from `develop`, when the user asks for a release. What users will notice goes into
 `CHANGELOG.md` in the same change.
 
-**CI** ([`docs/ci.md`](docs/ci.md)): while the repository is private, both workflows are run by hand:
-- `.github/workflows/dev-build.yml` publishes a Windows dev build as a dated release.
+**CI** ([`docs/ci.md`](docs/ci.md)): while the repository is private, every workflow is run by hand:
+- `.github/workflows/release.yml` and `dev-build.yml` make the Windows, Linux and macOS packages on GitHub's machines, whose minutes
+  are billed (macOS ten times over): start them only when the user asks.
 - `.github/workflows/tests.yml` builds and runs the suite on the user's two build VMs (Windows MSVC,
   Linux GCC and Clang), each with a copy of `tests/data/local`. Use it for the Linux builds instead of
   WSL, which the laptop's memory can't always take.

@@ -1,220 +1,105 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vitrine contributors
 
-name: Windows dev build
+name: Dev build
 
-# Builds a portable Windows folder (scripts/package.ps1's dist/, zipped) and publishes it as a numbered
-# GitHub Release, so testers can get a binary without building Vitrine themselves.
+# Builds the branch it is started from (develop) for Windows, Linux and macOS, and publishes that under its number,
+# v0.1.0-dev.2611, with the commits since the dev build before. See docs/releases.md.
 #
-# Deliberately manual, and the only workflow, while the repository is private: Actions minutes are
-# billed against a monthly allowance there, and Windows minutes at twice the rate. A per-commit
-# build would spend that for little benefit; publishing a dev build is a decision ("this is worth
-# someone testing"), not a side effect of pushing. Once the repository is public, Actions are free
-# and push / pull-request CI (Windows, Linux, macOS) can follow - see docs/ci.md.
-#
-# The vcpkg packages (SDL, RmlUi, curl, the shader compiler...) are cached as soon as they are built,
-# so only the first run, or one after vcpkg.json changes, builds them: that first run takes the best
-# part of an hour; later ones, about ten minutes. Tests are optional (off by default, to save minutes):
-# run the suite locally before dispatching, as scripts/build.ps1 does.
-#
-# Releases, not workflow artifacts: they don't expire or count against the storage quota. They are
-# ordinary (not pre-) releases, so /releases/latest is always the newest dev build; the last 30 are
-# kept.
+# By hand while the repository is private, because minutes on GitHub's machines are billed then. Once it is public they
+# are free, and this runs each night.
 
 on:
   workflow_dispatch:
     inputs:
-      runner:
-        description: "Where to build: the user's laptop (a self-hosted runner, run.cmd started) or GitHub's"
-        type: choice
-        options:
-          - laptop
-          - github
-        default: laptop
       note:
-        description: "Optional one-line note shown at the top of the release"
+        description: "Optional: what this build is for"
+        type: string
         required: false
         default: ""
-      run_tests:
-        description: "Run the test suite too (costs minutes)"
-        type: boolean
-        required: false
-        default: false
 
 concurrency:
   group: dev-build
   cancel-in-progress: false
 
 permissions:
-  contents: write  # creates tags and releases
-
-# On GitHub's runner the vcpkg checkout and its package cache are set up below (VCPKG_ROOT and
-# VCPKG_BINARY_SOURCES then); on the laptop the user's own vcpkg (their VCPKG_ROOT) and its binary
-# cache are used as they are, so nothing is rebuilt.
-env:
-  VCPKG_DISABLE_METRICS: 1
+  contents: read
 
 jobs:
-  build:
-    name: Build, package and publish
-    # The laptop: a self-hosted runner (D:\actions-runner, started by hand with run.cmd, not a service,
-    # so it runs as the user, with their VCPKG_ROOT and vcpkg cache). See docs/ci.md.
-    runs-on: ${{ inputs.runner == 'github' && 'windows-latest' || fromJSON('["self-hosted", "Windows", "X64"]') }}
+  version:
+    name: Its number
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.id.outputs.version }}
+      commit: ${{ steps.id.outputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0  # the previous dev build's tag, for the change list
+          fetch-depth: 0
 
-      # "bash" is Git Bash: on a Windows machine with WSL, the first bash.exe on the PATH is WSL's
-      # launcher (WindowsApps), which runs the step in Linux, without the Windows tools or paths.
-      # GitHub's Windows runners have Git in the same place.
-      - name: Git Bash first on the PATH
-        shell: pwsh
-        run: |
-          $git = Join-Path $env:ProgramFiles "Git/bin"
-          if (-not (Test-Path (Join-Path $git "bash.exe"))) { throw "Git Bash is not in $git" }
-          $git | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Identify build
-        id: id
-        shell: bash
-        run: |
-          {
-            echo "sha=$(git rev-parse --short=9 HEAD)"
-            # as cmake/VitrineBuildVersion.cmake makes it; a tag and a file name go without the commit after the "+"
-            echo "version=$(python tools/release/release.py --version)-dev.$(git rev-list --count HEAD)"
-            echo "baseline=$(python -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])")"
-          } >> "$GITHUB_OUTPUT"
-
-      # vcpkg at a known commit: the manifest's builtin-baseline must be in its history.
-      - name: vcpkg (GitHub's runner)
-        if: ${{ inputs.runner == 'github' }}
-        shell: bash
-        run: |
-          VCPKG_ROOT="${{ github.workspace }}/vcpkg"
-          git clone --filter=tree:0 https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
-          git -C "$VCPKG_ROOT" checkout ${{ steps.id.outputs.baseline }}
-          "$VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
-          mkdir -p "${{ github.workspace }}/vcpkg-cache"
-          {
-            echo "VCPKG_ROOT=$VCPKG_ROOT"
-            echo "VCPKG_BINARY_SOURCES=clear;files,${{ github.workspace }}/vcpkg-cache,readwrite"
-          } >> "$GITHUB_ENV"
-
-      - name: vcpkg (the laptop's own)
-        if: ${{ inputs.runner != 'github' }}
-        shell: pwsh
-        run: |
-          if (-not $env:VCPKG_ROOT -or -not (Test-Path "$env:VCPKG_ROOT/vcpkg.exe")) {
-            throw "VCPKG_ROOT isn't set to a vcpkg here: start run.cmd from a shell that has it (not as a service)"
-          }
-          # the manifest's baseline must be in this vcpkg's history
-          git -C "$env:VCPKG_ROOT" cat-file -e "${{ steps.id.outputs.baseline }}^{commit}"
-          if ($LASTEXITCODE -ne 0) { throw "this vcpkg doesn't have the manifest's baseline: git pull it" }
-          "vcpkg: $env:VCPKG_ROOT"
-
-      # Restored here, saved straight after Configure (where vcpkg builds the packages), not at the
-      # job's end: actions/cache saves only when the whole job succeeds, so a run cancelled or failing
-      # later would otherwise keep nothing, and every run would build the packages again (the first
-      # build of them takes the best part of an hour).
-      - name: Restore vcpkg packages
-        if: ${{ inputs.runner == 'github' }}
-        id: vcpkg-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ github.workspace }}/vcpkg-cache
-          key: vcpkg-win-msvc-release-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
-          restore-keys: vcpkg-win-msvc-release-
-
-      - name: MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      - name: Ninja
-        uses: seanmiddleditch/gha-setup-ninja@v6
-
-      - name: Configure
-        shell: pwsh
-        run: cmake --fresh --preset win-msvc-release
-
-      - name: Save vcpkg packages
-        if: ${{ inputs.runner == 'github' && steps.vcpkg-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ github.workspace }}/vcpkg-cache
-          key: vcpkg-win-msvc-release-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
-
-      - name: Build
-        shell: pwsh
-        run: cmake --build --preset win-msvc-release
-
-      - name: Test
-        if: ${{ inputs.run_tests }}
-        shell: pwsh
-        run: ctest --preset win-msvc-release
-
-      - name: Package
-        id: zip
-        shell: pwsh
-        run: |
-          $dist = "vitrine-${{ steps.id.outputs.version }}-windows-x64"
-          cmake --install build/win-msvc-release --prefix "dist/$dist"
-          Compress-Archive -Path "dist/$dist" -DestinationPath "$dist.zip"
-          "name=$dist.zip" >> $env:GITHUB_OUTPUT
-
-      - name: Publish release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # An environment variable, not interpolated into the script: quotes or $( in the note would
-          # otherwise break the shell, and with contents: write that is an injection hole.
-          NOTE: ${{ inputs.note }}
+      # as cmake/VitrineBuildVersion.cmake makes it; a tag and a file name go without the commit after the "+"
+      - id: id
         run: |
           set -euo pipefail
-          TAG="v${{ steps.id.outputs.version }}"
+          echo "version=$(python3 tools/release/release.py --version)-dev.$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short=9 HEAD)" >> "$GITHUB_OUTPUT"
 
-          PREV=$(gh release list --limit 200 --json tagName \
-                   --jq '[.[] | select(.tagName | test("^dev-|-dev[.]"))] | .[0].tagName' 2>/dev/null || true)
-          if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
-            CHANGES=$(git log --no-merges --format='- %s (%h)' "$PREV..HEAD")
-            RANGE="Changes since \`$PREV\`:"
-          else
-            CHANGES=$(git log --no-merges --format='- %s (%h)' -20 HEAD)
-            RANGE="Most recent commits:"
-          fi
-          [ -n "$CHANGES" ] || CHANGES="- no new commits since the previous dev build"
+  packages:
+    name: Packages
+    needs: version
+    uses: ./.github/workflows/packages.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
 
+  publish:
+    name: Publish
+    needs: [version, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write  # the tag and the release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # the dev build before, for the list of commits
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          COMMIT: ${{ needs.version.outputs.commit }}
+          PACKAGES: ${{ runner.temp }}/packages
+          NOTE: ${{ inputs.note }}  # not put into the script itself, where a quote or $( in it would be run
+        run: |
+          set -euo pipefail
           {
-            [ -n "$NOTE" ] && printf '%s\n\n' "$NOTE"
-            printf '**Development build - not a release.** Built from `%s` at `%s`.\n\n' \
-              "${{ github.ref_name }}" "${{ steps.id.outputs.sha }}"
-            printf 'Unzip anywhere and run `vitrine.exe`; settings, states and movies stay in `userdata\\` beside it. '
-            printf 'The launcher shows the build (`%s`): quote it when reporting a bug.\n\n' "${{ steps.id.outputs.version }}+${{ steps.id.outputs.sha }}"
-            printf 'Tests: %s.\n\n' "${{ inputs.run_tests && 'run on this build' || 'not run on this build' }}"
-            printf '%s\n\n%s\n' "$RANGE" "$CHANGES"
-          } > release-notes.md
-
-          # The same commit published twice replaces the earlier entry.
-          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" \
-            --target "$GITHUB_SHA" \
-            --title "Dev build ${{ steps.id.outputs.version }} (${{ steps.id.outputs.sha }})" \
-            --notes-file release-notes.md \
-            "${{ steps.zip.outputs.name }}"
+            if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE"; fi
+            printf 'A development build of `%s`, not a release. The launcher shows its number, `%s+%s`: ' "$GITHUB_REF_NAME" "$VERSION" "$COMMIT"
+            printf 'give it when you report a bug. Settings, states and movies stay in `userdata` beside the programs.\n\n'
+            python3 tools/release/release.py --dev-commits
+          } > "$PACKAGES/notes.md"
+          (cd "$PACKAGES" && sha256sum vitrine-"$VERSION"-* > SHA256SUMS)
+          # the same commit published twice replaces the earlier one
+          gh release delete "v$VERSION" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v$VERSION" --prerelease --target "$GITHUB_SHA" --title "Dev build $VERSION ($COMMIT)" \
+            --notes-file "$PACKAGES/notes.md" "$PACKAGES"/vitrine-"$VERSION"-* "$PACKAGES/SHA256SUMS"
 
       - name: Prune old dev builds
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh release list --limit 200 --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | test("^dev-|-dev[.]"))]
-                  | sort_by(.createdAt) | reverse | .[30:] | .[].tagName' \
-          | while read -r old; do
-              [ -n "$old" ] || continue
-              echo "pruning $old"
-              gh release delete "$old" --yes --cleanup-tag || true
-            done
+            --jq '[.[] | select(.tagName | test("^dev-|-dev[.]"))] | sort_by(.createdAt) | reverse | .[30:] | .[].tagName' |
+          while read -r old; do
+            echo "pruning $old"
+            gh release delete "$old" --yes --cleanup-tag || true
+          done
