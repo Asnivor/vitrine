@@ -58,7 +58,11 @@ runs:
         set -euo pipefail
         temp="${RUNNER_TEMP//\\//}"
         root="$temp/vcpkg"
-        git clone -q --filter=tree:0 https://github.com/microsoft/vcpkg.git "$root"
+        # Without its older files, which git gets when vcpkg asks for them. Not on Windows: vcpkg gives git an environment
+        # there in which it can't reach the network ("Could not resolve host").
+        filter=(--filter=tree:0)
+        if [ "$RUNNER_OS" = Windows ]; then filter=(); fi
+        git clone -q "${filter[@]}" https://github.com/microsoft/vcpkg.git "$root"
         git -C "$root" checkout -q "$(jq -r '."builtin-baseline"' vcpkg.json)"
         if [ "$RUNNER_OS" = Windows ]; then "$root/bootstrap-vcpkg.bat" -disableMetrics; else "$root/bootstrap-vcpkg.sh" -disableMetrics; fi
         mkdir -p "$temp/packages" "$temp/objects"
