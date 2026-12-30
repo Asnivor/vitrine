@@ -63,6 +63,8 @@ private:
   void divide(std::uint32_t left, std::uint32_t right, bool sign);
   void special(std::uint32_t left, std::uint32_t right, unsigned dest, unsigned shift);
   template <class Bus> std::uint32_t fetch(Bus& bus);
+  template <class Bus>
+  void refill(Bus& bus);
   template <class Bus, class Cop2> void memory(Bus& bus, Cop2& cop2, unsigned op, unsigned rt,
                                               std::uint32_t address, std::uint32_t value);
 

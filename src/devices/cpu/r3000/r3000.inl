@@ -38,30 +38,41 @@ inline void R3000::branch(bool take, std::uint32_t target) {
 inline bool R3000::breakpoint(std::uint32_t address, bool instruction, bool store) {
   // DCIC.DE, and the bits for the program, for data and for reads or writes of it
   const std::uint32_t enabled = instruction ? 0x01800000 : store ? 0x0a800000 : 0x06800000;
-  return (control_[kDcic] & enabled) == enabled && match_breakpoint(address, instruction, store);
+  // Spyro keeps the unit on for its protection, so that the address is compared here as well.
+  return (control_[kDcic] & enabled) == enabled &&
+         ((address ^ control_[instruction ? kBpc : kBda]) & control_[instruction ? kBpcm : kBdam]) == 0 &&
+         match_breakpoint(address, instruction, store);
 }
 
-template <class Bus> std::uint32_t R3000::fetch(Bus& bus) {
+template <class Bus>
+inline std::uint32_t R3000::fetch(Bus& bus) {
   if (current_ >= 0xa0000000 || (cache_control_ & 0x800) == 0) {
     return bus.fetch(current_, false, clock_);
   }
 
-  // KUSEG and KSEG0 share physical tags (psx-spx Memory Map, i-Cache).
+  // KUSEG and KSEG0 share physical tags (psx-spx Memory Map, i-Cache). A tag's low bits say which words are in.
+  const unsigned line = (current_ >> 4) & 255;
+  const unsigned offset = (current_ >> 2) & 3;
+  const auto wanted = (current_ & 0x1ffff000) | 1u << offset;
+  if ((tags_[line] & (0x1ffff000 | 1u << offset)) != wanted) {
+    refill(bus);
+  }
+  return cache_[line * 4 + offset];
+}
+
+template <class Bus>
+void R3000::refill(Bus& bus) {
   const unsigned line = (current_ >> 4) & 255;
   const unsigned offset = (current_ >> 2) & 3;
   const auto tag = current_ & 0x1ffff000;
-  const bool match = (tags_[line] & 0x1ffff000) == tag;
-  if (!match || (tags_[line] & (1u << offset)) == 0) {
-    const bool partial = match && (tags_[line] & 15) != 0;
-    const unsigned first = partial ? 0 : offset;
-    const unsigned end = !partial && first == 0 && (cache_control_ & 0x300) == 0 ? 2 : 4;
-    tags_[line] = tag;
-    for (unsigned i = first; i < end; ++i) {
-      cache_[line * 4 + i] = bus.fetch((current_ & ~15u) + i * 4, i != first, clock_);
-      tags_[line] |= 1u << i;
-    }
+  const bool partial = (tags_[line] & 0x1ffff000) == tag && (tags_[line] & 15) != 0;
+  const unsigned first = partial ? 0 : offset;
+  const unsigned end = !partial && first == 0 && (cache_control_ & 0x300) == 0 ? 2 : 4;
+  tags_[line] = tag;
+  for (unsigned i = first; i < end; ++i) {
+    cache_[line * 4 + i] = bus.fetch((current_ & ~15u) + i * 4, i != first, clock_);
+    tags_[line] |= 1u << i;
   }
-  return cache_[line * 4 + offset];
 }
 
 template <class Bus, class Cop2>
