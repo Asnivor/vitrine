@@ -10,6 +10,7 @@
 #include "cores/atarist/ikbd.h"
 #include "cores/atarist/mega_ste.h"
 #include "cores/atarist/ports.h"
+#include "cores/shared/atari_tos_names.h"
 #include "devices/io/mc6850/mc6850.h"
 #include "devices/io/mc68901/mc68901.h"
 #include "devices/io/rp5c15/rp5c15.h"
@@ -1517,7 +1518,8 @@ public:
                        {{"1102f20d38f333234041c13687d82528b7cde2e1", 4096, "keyboard.u1"}}});
       for (const auto& dump : kDumps) {
         files.push_back(
-            {std::string("atarist.") + dump.file, dump.file, false, {{dump.hash, rom_size(dump), dump.file}}});
+            {std::string("atarist.") + dump.file, tos_name(dump.version, dump.language, rom_size(dump)), false,
+             {{dump.hash, rom_size(dump), dump.file}}});
       }
       return emu::with_midi_module_firmware(std::move(files));
     }();
