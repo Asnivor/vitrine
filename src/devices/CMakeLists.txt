@@ -50,6 +50,8 @@ add_library(vitrine_devices STATIC
   cpu/sh2/sh2_units.h
   cpu/sh2/sh7604.h
   cpu/sh2/sh7604.inl
+  cpu/sh2/sh7604_recompiler.h
+  cpu/sh2/sh7604_recompiler.inl
   cpu/sh2/sh_disassembler.cpp
   cpu/sh2/sh_disassembler.h
   cpu/sh2/sh_program.h
@@ -1966,6 +1968,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cr560b/tests/cr560b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dspp/tests/dspp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh1/tests/sh7021_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/rh7500/tests/rh7500_tests.cpp

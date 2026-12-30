@@ -6,6 +6,7 @@ Changes that users will notice. For the technical details see the commit history
 ## 0.2.0 (in work)
 
 - The Saturn and the PlayStation run a good deal faster, which helps older computers most. PlayStation films gain the most.
+- The Saturn has a recompiler, like the PlayStation (a setting, on from the start). It runs games faster and plays exactly the same.
 - The buttons of a gamepad that a machine uses no longer rewind, fast forward or open the menu as well. The Xbox button always opens the menu.
 - On the PlayStation, the left stick moves you while the pad's Analog mode is off. Push both sticks in to switch Analog on or off.
 - What a program prints goes to a printer on the Videoton TVC, the Philips P2000T, the VG 5000 and the Z80NE too.

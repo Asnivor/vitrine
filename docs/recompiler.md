@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The recompiler: design
 
-Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026, and the Nintendo 64's VR4300 has its translation since 30 December, ahead of that core; see "What has been learned". the PlayStation's R3000A has it too. The Saturn has none so far: its processors' waiting is passed over instead (below).
+Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026, and the Nintendo 64's VR4300 has its translation since 30 December, ahead of that core; see "What has been learned". The PlayStation's R3000A and the Saturn's two SH-2s have it too.
 
 ## What it is for
 
@@ -16,7 +16,7 @@ Pippin too. All others stay with interpreters, which are simpler and fast enough
 | Allegrex | PlayStation Portable | MIPS II, FPU, matrix unit |
 | R3000A | PlayStation | MIPS I; done |
 | PowerPC 603 | Pippin | done |
-| SH-2 | Saturn | what is left after its waiting loops is little (see the order of work) |
+| SH-2 | Saturn | two of them, on one bus; done |
 
 ## The rules
 
@@ -124,6 +124,7 @@ nearest, may be done by the host in place, with a test that sends everything els
 2. The PowerPC 603, because the Pippin is there to try it on. Done, and measured further.
 3. The SH-2 of the Saturn: measured on 29 December 2026 and left. Virtua Fighter 2 runs at 85 to 105 frames a second on a Ryzen 7 5800X, where the console shows 60. The two processors take 58% of that time, the VDP2 21%, the sound 19%. They take turns about every 17 instructions, because they share a bus and each sees what the other writes, so that a translated stretch would hardly begin before it had to stop. One function for each instruction with its registers' fields known (instead of nested switches) gained nothing either.
    Looked at again on 30 December: nine tenths of what the two processors execute are loops of a few instructions that wait, for an interrupt, for the free timer's capture flag (how Sega's library calls the second processor) or for a delay to run out. A translation would run these faster; `Sh7604` doesn't run them at all (`look_for_waiting()`, `devices/cpu/sh2`), to the same clock. Virtua Fighter 2 went from 97 to 160 frames a second. A recompiler would work on the rest, which still takes turns.
+   And once more the same evening, as the SH-2s still took 30 to 50% of the time: done (`devices/cpu/sh2/sh7604_recompiler.*`). With the waiting gone, one processor often has a long turn. The turns that are short are no obstacle after all, thanks to the *careful* blocks: each block exists in two forms, one that is entered only if all of it fits before the limit, and one that looks at the limit before each instruction.
 4. The VR4300 and the R3000A: done. Then the RSP, once the Nintendo 64's core is in.
 5. The SH-4 and the Allegrex with their cores.
 

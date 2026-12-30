@@ -14,6 +14,9 @@
 
 namespace vitrine::devices {
 
+template <class Link>
+class Sh7604Recompiler;
+
 // The SH7604's cache: 4K in four ways of 64 lines, 16 bytes each, for code and data alike. What is written goes to the
 // memory at once, and here too if the line is in. With two ways, the first 2K are memory for the program.
 class Sh2Cache {
@@ -37,6 +40,7 @@ public:
     if ((value & kClear) != 0) {
       clear();
     }
+    units_.fill(0);
   }
 
   // The line's place among the 256, or kMiss.
@@ -55,12 +59,21 @@ public:
     }
     return kMiss;
   }
+  // As find(), but nobody uses the line.
+  [[nodiscard]] int peek(std::uint32_t address) {
+    const std::uint32_t entry = entry_of(address);
+    const std::uint8_t age = ages_[entry];
+    const int place = find(address);
+    ages_[entry] = age;
+    return place;
+  }
   // Takes the place of the line that wasn't used for the longest time.
   int replace(std::uint32_t address, std::span<const std::uint32_t, 4> line) {
     const std::uint32_t entry = entry_of(address);
     const std::uint32_t way = oldest(ages_[entry]);
     const std::size_t place = way * kEntries + entry;
     tags_[place] = tag_of(address);
+    units_[place] = 0;
     first_[entry] = static_cast<std::uint8_t>(way);
     touch(way, entry);
     for (std::size_t index = 0; index < line.size(); ++index) {
@@ -75,6 +88,7 @@ public:
   }
   template <int kBytes>
   void put(int place, std::uint32_t address, std::uint32_t value) {
+    units_[static_cast<std::size_t>(place)] = 0;
     put_part<kBytes>(data_[static_cast<std::size_t>(place) * 4 + (address >> 2 & 3)], address, value);
   }
 
@@ -84,6 +98,7 @@ public:
       std::uint32_t& tag = tags_[way * kEntries + entry_of(address)];
       if (tag == tag_of(address)) {
         tag |= kInvalid;
+        units_[way * kEntries + entry_of(address)] = 0;
       }
     }
   }
@@ -95,6 +110,7 @@ public:
   }
   template <int kBytes>
   void write_data(std::uint32_t address, std::uint32_t value) {
+    units_[address >> 4 & (kWays * kEntries - 1)] = 0;
     put_part<kBytes>(data_[address >> 2 & (kWords - 1)], address, value);
   }
   // The addresses that the lines are for, at 60000000h; the control register chooses the way.
@@ -104,6 +120,7 @@ public:
            ((tag & kInvalid) == 0 ? kValid : 0U);
   }
   void write_tag(std::uint32_t address, std::uint32_t value) {
+    units_[chosen_way() * kEntries + entry_of(address)] = 0;
     tags_[chosen_way() * kEntries + entry_of(address)] =
         tag_of(address) | ((address & kValid) != 0 ? 0U : std::uint32_t{kInvalid});
     first_[entry_of(address)] = kWays - 1; // a program can give two ways the same address: the last one counts
@@ -118,11 +135,15 @@ public:
       archive.sync("control", control_);
       if (archive.is_reading()) {
         first_.fill(kWays - 1);
+        units_.fill(0);
       }
     });
   }
 
 private:
+  template <class Link>
+  friend class Sh7604Recompiler;
+
   static constexpr std::uint32_t kWays = 4;
   static constexpr std::uint32_t kEntries = 64;
   static constexpr std::size_t kWords = 1024;
@@ -138,14 +159,16 @@ private:
     tags_.fill(kInvalid);
     first_.fill(kWays - 1);
     ages_.fill(0);
+    units_.fill(0);
   }
 
-  // Six bits say for each pair of ways which was used last.
-  void touch(std::uint32_t way, std::uint32_t entry) {
-    static constexpr std::array<std::uint8_t, kWays> kKept = {0x07, 0x39, 0x3E, 0x3F};
-    static constexpr std::array<std::uint8_t, kWays> kSet = {0x00, 0x20, 0x14, 0x0B};
-    ages_[entry] = static_cast<std::uint8_t>((ages_[entry] & kKept[way]) | kSet[way]);
+  static constexpr std::array<std::uint8_t, kWays> kKept = {0x07, 0x39, 0x3E, 0x3F};
+  static constexpr std::array<std::uint8_t, kWays> kSet = {0x00, 0x20, 0x14, 0x0B};
+  static constexpr std::uint8_t touched(std::uint32_t way, std::uint8_t age) {
+    return static_cast<std::uint8_t>((age & kKept[way]) | kSet[way]);
   }
+  // Six bits say for each pair of ways which was used last.
+  void touch(std::uint32_t way, std::uint32_t entry) { ages_[entry] = touched(way, ages_[entry]); }
   [[nodiscard]] std::uint32_t oldest(unsigned age) const {
     if ((control_ & 0x08) != 0) { // two ways
       return (age & 0x01) != 0 ? 2 : 3;
@@ -179,6 +202,8 @@ private:
   std::array<std::uint8_t, kEntries> ages_{};
   std::array<std::uint8_t, kEntries> first_{}; // the way to look at first; the answer is the same without it
   std::uint8_t control_ = 0;
+  // What the recompiler knows of each line, 0 since it was changed
+  std::array<std::uint32_t, std::size_t{kWays} * kEntries> units_{};
 };
 
 } // namespace vitrine::devices

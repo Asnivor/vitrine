@@ -33,6 +33,7 @@ template <class Link>
 class Sh7604 : public ShProgram<Sh7604<Link>, ShGeneration::Two> {
   using Program = ShProgram<Sh7604<Link>, ShGeneration::Two>;
   friend Program;
+  friend class Sh7604Recompiler<Link>;
 
 public:
   Sh7604(Link& link, bool slave) : link_(link), slave_(slave) {}
@@ -116,6 +117,7 @@ private:
   static constexpr std::uint8_t kLevels = 64; // the vectors of the interrupts from outside
   using Program::asleep_;
   using Program::bad_slot_;
+  using Program::gbr_;
   using Program::here_;
   using Program::kAddressError;
   using Program::kDmaAddressError;
@@ -123,11 +125,19 @@ private:
   using Program::kNone;
   using Program::kStack;
   using Program::late_;
+  using Program::m_;
+  using Program::mach_;
+  using Program::macl_;
   using Program::mask_;
+  using Program::need_index;
+  using Program::need_of;
   using Program::pc_;
+  using Program::pr_;
+  using Program::q_;
   using Program::r_;
   using Program::shielded_;
   using Program::slot_;
+  using Program::t_;
   using Program::vbr_;
   using typename Program::Need;
 
@@ -258,6 +268,10 @@ private:
   bool fault_ = false; // an address that isn't even
   std::uint32_t fetched_ = 0;
   std::uint32_t fetched_from_ = kNowhere;
+
+  // The recompiler's: when an instruction may not begin any more, and where a jump goes
+  std::int64_t stop_ = 0;
+  std::uint32_t jump_to_ = 0;
 
   // The loop that the program may be in
   struct Round {

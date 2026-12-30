@@ -664,7 +664,8 @@ void Sh7604<Link>::set_aside() {
   if (counts) {
     after.r[counter_] -= each_round_;
   }
-  if (!same || time_ < multiplier_ready_ || (polls_ && time_ > flag) || deeds_ != anchor_deeds_ || pc_ != anchor_ || after != anchor_round_) {
+  if (!same || time_ < multiplier_ready_ || (polls_ && time_ > flag) || deeds_ != anchor_deeds_ || pc_ != anchor_ ||
+      after != anchor_round_) {
     anchor_ = kNowhere; // executed all the same: the time stays
     return;
   }

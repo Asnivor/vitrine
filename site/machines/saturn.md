@@ -25,6 +25,11 @@ as well as the disc.
 The first pad is on the keyboard and on the first gamepad. In the machine's settings you can plug something else into either port: the 3D pad, a wheel,
 mission sticks, a mouse, a light gun, or the adaptor for six pads.
 
+## Speed
+
+The Recompiler setting is on from the start. It runs the console's programs faster and plays exactly the same. Turn it off only to find out whether a
+problem comes from it.
+
 ## Saved games
 
 Games save to the console's own memory or to the memory cartridge, and all games share both. The console's menu copies and deletes saves; open it by

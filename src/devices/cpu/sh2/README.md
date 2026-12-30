@@ -44,6 +44,26 @@ have ended. An interrupt, a unit inside that is due, a capture and the delay's e
 Before anyone looks at the registers the machine calls `wake()`. The tests run such programs both ways and compare the
 clock at each stop. A debugger that wants each instruction has to switch it off.
 
+## The recompiler
+
+`Sh7604Recompiler` (`sh7604_recompiler.*`) shares the interpreter's state and leaves the same after each instruction, to the
+clock. The rules are those of `docs/recompiler.md`; this is what the SH-2 adds.
+
+- Code is made from lines of the emulated cache, for the address, the words and the way. `Sh2Cache::units_` says which are
+  known; whatever changes a line sets its entry to 0. A program outside the cache is the interpreter's.
+- The interpreter fetches a long word at a time, and that marks the line as the last one used, which decides what the cache
+  throws out later. The blocks do so where it makes a difference: at a line's beginning, and after an access to data.
+- Late loads, the fetch that an access to memory meets, and the multiplier's time are known when the code is made, or are
+  added by it.
+- Reads that are in the cache are done in the code. All others, and all writes, are the interpreter's `read()` and `write()`.
+  For a write the state is complete, because it may stop the processor or raise its NMI.
+- A block goes on after an access only if nothing has happened. If only the limit is close, a careful block takes over: it
+  looks at the time before each instruction.
+- MAC, TAS, the byte operations by GBR and what changes SR are the interpreter's, one at a time.
+- A jump back that no write came before goes to `look_at_loop()`, as in the interpreter, so that waiting is still noticed.
+
+The tests run made-up programs both ways and compare the whole state and the clock of each access on the bus.
+
 ## The cache's control register
 
 It has eight bits, and reads the same in both bytes of a word. A word that is written sets it with its lower byte:

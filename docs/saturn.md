@@ -23,7 +23,8 @@ Time is in the SH-2s' clocks. Their rate changes with the picture's width: the s
 head of `saturn.cpp`.
 
 **Speed.** The two processors mostly wait, for the picture or for each other. `Sh7604` passes over such loops to the same clock
-(`devices/cpu/sh2/README.md`), unless a debugger watches. The VDP2 draws planes at their own size eight dots at a time.
+(`devices/cpu/sh2/README.md`), unless a debugger watches. The rest of their programs is translated into the host's instructions
+(`Sh7604Recompiler`, the setting "Recompiler", on from the start), which changes nothing that the console does. The VDP2 draws planes at their own size eight dots at a time.
 
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it

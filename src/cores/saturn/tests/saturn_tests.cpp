@@ -68,6 +68,28 @@ TEST_CASE("Saturn: the same after going back to a state (local)", "[saturn][dete
   }
 }
 
+// The whole state of a game, with the recompiler and without
+TEST_CASE("Saturn: the recompiler does what the interpreter does (local)", "[saturn][recompiler]") {
+  const auto disc = kDiscs / "Virtua Fighter 2 (USA) (RE).chd";
+  if (!std::filesystem::exists(disc)) {
+    SKIP("Missing local Saturn discs");
+  }
+  TestMachine quick("saturn", "us"), right("saturn", "us");
+  emu::SettingsValues settings(right.session().factory().settings_schema());
+  settings.set("recompiler", false);
+  right.session().core().put_settings(settings);
+  for (TestMachine* machine : {&quick, &right}) {
+    machine->insert_file("cdrom", disc);
+  }
+  constexpr int kFrames = 1200, kStep = 60;
+  for (int frame = 0; frame < kFrames; frame += kStep) {
+    INFO("frame " << frame);
+    quick.run(kStep);
+    right.run(kStep);
+    REQUIRE((quick.session().save_state() == right.session().save_state()));
+  }
+}
+
 TEST_CASE("Saturn: the discs start (local)", "[saturn]") {
   for (const std::string name : {"Virtua Fighter (USA)", "Guardian Heroes (USA)"}) {
     DYNAMIC_SECTION(name) {

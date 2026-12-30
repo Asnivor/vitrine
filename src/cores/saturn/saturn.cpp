@@ -30,6 +30,7 @@
 #include "cores/shared/sh_debug.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/sh2/sh7604.h"
+#include "devices/cpu/sh2/sh7604_recompiler.h"
 #include "devices/rtc/start_time.h"
 #include "devices/soc/saturn_scu/scu.h"
 #include "devices/storage/optical/saturn_cd/saturn_cd.h"
@@ -264,7 +265,10 @@ public:
     return {vdp2_.pixels().data(), vdp2_.dots(), vdp2_.lines(), vdp2_.dots(), across, field_lines()};
   }
 
-  void put_settings(const SettingsValues& /*settings*/) override {}
+  void put_settings(const SettingsValues& settings) override {
+    use_recompiler(master_code_, master_, settings.get_bool("recompiler"));
+    use_recompiler(slave_code_, slave_, settings.get_bool("recompiler"));
+  }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
@@ -349,6 +353,7 @@ public:
     scu_.acknowledge();
     return vector;
   }
+  [[nodiscard]] std::int64_t sh2_limit(Cpu& /*cpu*/) const { return std::min(limit_, turn_end_); }
   void sh2_transferred(Cpu& /*cpu*/, int /*channel*/) {}
   void sh2_sent(Cpu& /*cpu*/, std::uint8_t /*value*/) {}
 
@@ -493,13 +498,31 @@ private:
   // A chip has been told to do its work, which may be done before the others look up again.
   void plan() { limit_ = std::min(limit_, next_event()); }
 
+  using Recompiler = devices::Sh7604Recompiler<Machine>;
+  void use_recompiler(std::unique_ptr<Recompiler>& code, Cpu& cpu, bool on) {
+    if (!on) {
+      code.reset();
+    } else if (code == nullptr) {
+      if (auto made = std::make_unique<Recompiler>(cpu, *this); made->available()) {
+        code = std::move(made);
+      }
+    }
+  }
+
   // One processor, until `end` or until the devices are due.
   template <bool kMaster>
   void run_processor(std::int64_t end) {
     auto& cpu = kMaster ? master_ : slave_;
+    // A debugger wants to see each instruction.
+    Recompiler* const code = debug_.watching() ? nullptr : (kMaster ? master_code_ : slave_code_).get();
+    turn_end_ = end;
     while (cpu.time() < std::min(limit_, end)) {
       if (cpu.waits() && cpu.wait_until(std::min(limit_, end))) {
         return;
+      }
+      if (code != nullptr) {
+        code->run();
+        continue;
       }
       if constexpr (kMaster) {
         debug_.instruction(cpu.next(), false);
@@ -508,7 +531,7 @@ private:
     }
   }
   void run_processors() {
-    constexpr int kLead = 16; // less than any way from one to the other takes
+    constexpr int kLead = 16;                  // less than any way from one to the other takes
     if (debug_.watching() == skips_waiting_) { // a debugger wants to see each instruction
       skips_waiting_ = !skips_waiting_;
       master_.look_for_waiting(skips_waiting_);
@@ -1036,6 +1059,7 @@ private:
 
   bool fast_ = false; // the clock
   std::int64_t now_ = 0, limit_ = 0;
+  std::int64_t turn_end_ = 0; // of the processor that runs
   std::int64_t bus_free_ = 0;
   std::int64_t chips_free_ = 0;   // when the video and sound chips have taken in what was last written to them
   std::int64_t sprites_time_ = 0; // how far the VDP1 has come
@@ -1043,6 +1067,7 @@ private:
   std::int64_t sounded_ = 0; // how much of it the sound has done
   std::int32_t second_ = 0;
   bool slave_on_ = false;
+  std::unique_ptr<Recompiler> master_code_, slave_code_;
   bool skips_waiting_ = false; // of the two processors, in loops that wait for an interrupt
   bool sound_calls_ = false;
   std::uint8_t vector_ = 0;
@@ -1168,7 +1193,14 @@ public:
     return kSync;
   }
   [[nodiscard]] const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings;
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_bool("recompiler", "Recompiler",
+                      "Translates the programs of the console's two main processors into this computer's own "
+                      "instructions, which is faster. What the console does stays the same.",
+                      true);
+      return schema;
+    }();
     return kSettings;
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
