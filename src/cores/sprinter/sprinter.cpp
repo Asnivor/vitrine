@@ -166,7 +166,8 @@ public:
         second_disk_("hdd2", "Second hard disk", cables_[1], 0),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
-             [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
+             [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),
+        clock_ram_(params.sync_settings.get_string("bios") == kVersions[0].value) {
     load_rom(params);
     cassette_.add_buttons(controller_);
     add_power_buttons();

@@ -111,6 +111,12 @@ TEST_CASE("Sprinter starts Estex DSS from a floppy and from a hard disk (local)"
     machine.run(2300);
     CHECK(machine.lit_pixels() > kMenu);
   }
+  SECTION("the same with BIOS 2.13, which sums its settings another way") {
+    TestMachine machine("sprinter", "sp2000", {{"bios", std::string("2.13")}});
+    machine.insert("disk1", software_or_skip("floppy/dss_1_60.img"), "dss_1_60.img");
+    machine.run(2300);
+    CHECK(machine.lit_pixels() > kMenu);
+  }
   SECTION("a hard disk") {
     TestMachine machine("sprinter", "sp2000", {{"bios", std::string("3.06")}});
     machine.insert("hdd1", software_or_skip("hdd/dss.vhd"), "dss.vhd");
