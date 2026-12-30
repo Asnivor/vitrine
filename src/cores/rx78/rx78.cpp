@@ -77,10 +77,6 @@ constexpr std::array<int, 4> kFramesPerInterrupt = {0, 1, 8, 64};
 constexpr std::uint8_t kTapeBit = 0x01;
 constexpr std::uint8_t kPrinterStrobe = 0x80;
 
-// The ROM's wait for the tape's next rise. The other wait, for its fall, counts down in DE to give up on a silent tape;
-// it is short and stays as it is.
-constexpr std::array<std::uint8_t, 5> kWaitRise = {0xDB, 0xF0, 0x0F, 0x30, 0xFB};
-constexpr std::array<Z80TapeSkip::PollLoop, 1> kPollLoops = {{{kWaitRise, 11 + 4 + 12, 3}}};
 constexpr std::int64_t kLoaderWindow = kClockHz / 50;
 
 class Rx78;
@@ -99,6 +95,18 @@ struct Link {
   void IRQACKCallback() {} // the program clears it, at port &F3
 };
 using Cpu = devices::Z80<Link>;
+
+// The ROM's wait for the tape's next rise, and its two for a fall, which count down in DE: at zero one gives up and the
+// other looks at the keyboard and starts again.
+constexpr std::array<std::uint8_t, 5> kWaitRise = {0xDB, 0xF0, 0x0F, 0x30, 0xFB};
+constexpr std::array<std::uint8_t, 10> kWaitFall = {0xDB, 0xF0, 0x0F, 0x30, 0x07, 0x1B, 0x7A, 0xB3, 0x20, 0xF6};
+constexpr std::array<std::uint8_t, 10> kWaitFallOrKey = {0xDB, 0xF0, 0x0F, 0x30, 0x0C, 0x1B, 0x7A, 0xB3, 0x20, 0xF6};
+constexpr int kFallCycles = 11 + 4 + 7 + 6 + 4 + 4 + 12;
+constexpr std::array<Z80TapeSkip::PollLoop, 3> kPollLoops = {
+    {{.code = kWaitRise, .cycles = 11 + 4 + 12, .fetches = 3},
+     // E's passes only: the CPU runs the one that takes the borrow from D
+     {.code = kWaitFall, .cycles = kFallCycles, .fetches = 7, .counter = Cpu::E, .step = -1, .ends_at_zero = true},
+     {.code = kWaitFallOrKey, .cycles = kFallCycles, .fetches = 7, .counter = Cpu::E, .step = -1, .ends_at_zero = true}}};
 
 // A cartridge as the CPU sees it.
 struct Placed {
