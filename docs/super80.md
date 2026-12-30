@@ -190,7 +190,7 @@ In the issue tracker, under [`core: super80`](https://github.com/Asnivor/vitrine
 ## 11. Decisions
 
 - **Frame timing.** Originals: 40,000 CPU cycles at 2 MHz = 50 Hz, with the second half halted while the screen is
-  on (effective 1 MHz), matching MAME's 2 MHz pulsed at 48.8 Hz description and the brief's 50 Hz. R/V: the CRTC's
+  on (effective 1 MHz), matching MAME's 2 MHz pulsed at 48.8 Hz description and the plan's 50 Hz. R/V: the CRTC's
   110 x 312 characters at 12 MHz / 7 = 40,040 cycles (49.95 Hz).
 - **Picture.** Active text centred in the full raster (384 x 240 originals; 770 x 312 6845 models) so the blank
   border of the monitor is visible on all sides; virtual size 4:3.

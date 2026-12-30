@@ -257,7 +257,7 @@ AY-3-8910 and the hand controllers). The core agrees with them:
   model and format serve both. Left: no real Aquarius Quick Disk has been tried (none survive publicly), DISKCOPY and
   KILL are untested, and the drive's mechanical timings beyond the recording window are a model, not measured.
 - The thermal printer's output is a stub: &FE reads ready and writes are discarded. The printer's own serial
-  protocol is not modelled; this is out of the brief's scope.
+  protocol is not modelled; this is out of this work's scope.
 - CP/M's swapped map is implemented but no CP/M boot disk or program is in the local set, so the swap is only
   tested by the map's wiring, not by running CP/M.
 - Only one of the TOSEC two-side games (Cute Cubes) is exercised end to end; the others' side 2 alone does not
@@ -276,7 +276,7 @@ In the issue tracker, under [`core: aquarius`](https://github.com/Asnivor/vitrin
    and its derivation are machine-independent (the encoder was used by other British machines of the period) and
    the component has its own README and test. The 16 RGB values are written out rather than computed with
    floating point, so the picture is identical on every platform (the frame digest includes video).
-2. **The S1 ROM is the Aquarius's and the S2 + extension ROMs are the Aquarius II's**, following the brief's
+2. **The S1 ROM is the Aquarius's and the S2 + extension ROMs are the Aquarius II's**, following the first plan's
    firmware table rather than MAME's default of S2 on every model.
 3. **The RAM cartridge defaults to 16K**, MAME's `cfg_ram16` default for the Mini Expander's second slot; the
    hardware's own default was no cartridge. The setting is per model (`ram_cart`, `mini_expander`).

@@ -137,7 +137,7 @@ magazine's graphics after `LOAD`/`RUN`.
 
 ## Notes
 
-- **The fix found at review (2026-12-14).** The worker's `CLOAD` lost the data after the name because the encoder
+- **The fix found at review (2026-12-14).** The first `CLOAD` lost the data after the name because the encoder
   lacked MAME's pause after the zero that ends the name, and its eight-times "accelerated" tape was too fast for
   the ROM. The `.cvz` files are ordinary VZ tape byte streams (leader, sync, type, name, addresses, program), not
   snapshots.
@@ -151,7 +151,7 @@ In the issue tracker, under [`core: vtech`](https://github.com/Asnivor/vitrine/i
 ## Decisions
 
 1. **Five models**, including the VZ-200 as its own model with MAME's Enhanced BASIC V1.01 layout, because the
-   brief lists a different VZ-200 ROM.
+   first plan lists a different VZ-200 ROM.
 2. **The VDG tick is four CPU T-states** and the frame is the 312-line PAL field, so `refresh_rate()` is exact and
    the CPU and video are one clock. The Dragon's PAL insertion is reused.
 3. **The 12-colour palette is the MC6847 data sheet's** Y/B-Y/R-Y values (the same numbers as the Dragon's "data

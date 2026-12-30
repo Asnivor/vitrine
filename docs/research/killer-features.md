@@ -1,6 +1,6 @@
 # Killer features Vitrine does not have yet
 
-**Status (2026-12-22):** ideas, not decisions. A subagent researched and ranked them at the user's request; its links
+**Status (2026-12-22):** ideas, not decisions. The links
 weren't all checked again. Nothing here is approved for building.
 
 **How to read this**

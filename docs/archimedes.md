@@ -1,8 +1,7 @@
 # Acorn Archimedes: research and plan
 
-Status (2026-12-19): **working core, first version** (core id `archimedes`). A Codex worker built the CPU, the chips,
-the A300/A400/A3000 family and the disc formats; the main session reviewed
-it, made the A5000's floppy work and added the A540 and the ARM250 machines. Sections 1 to 6 below are the research
+Status (2026-12-19): **working core, first version** (core id `archimedes`). It has the CPU, the chips,
+the A300/A400/A3000 family and the disc formats, the A5000 with its floppy controller, the A540 and the ARM250 machines. Sections 1 to 5 below are the research
 and plan the work started from.
 
 What works:
@@ -147,12 +146,6 @@ nearly all the games; then the A5000 (ARM3, 82C710); then the ARM250 machines. T
 4. **Sound**: VIDC's 8 log channels with stereo positions through `StereoSynth`.
 5. **The A3000 and A5000** (ARM3 with its cache; the 82C710), then the ARM250 machines.
 6. Accuracy: MEMC's cycle timing against the data manual, the timing-sensitive demos and games.
-
-## 6. Delegation
-
-Phases 1 to 4 fit one Codex (Astra) worker under the auto-resume wrapper, with the brief pointing at section 4's
-folders. The CPU is the largest part and the most checkable: it could go first as its own run, merged and reviewed
-before the machine starts.
 
 ## Open items
 

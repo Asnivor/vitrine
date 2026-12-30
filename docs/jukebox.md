@@ -264,7 +264,7 @@ RmlUi shell, with these parts:
   aylet's loader rules. Tracks that only Method C can hold (§5.3) can't become `.ay`; the export says
   which, and why (beeper engine, paged 128K music).
 
-Everything is reachable headlessly first (CLAUDE.md: every GUI feature through the host):
+Everything is reachable headlessly first (docs/development.md: every GUI feature through the host):
 - `vitrine-cli jukebox list <file.ay>`
 - `vitrine-cli jukebox render <file.ay> --track N --seconds S out.wav`
 - `vitrine-cli jukebox rip <tape|disk|snapshot> [--out dir]`

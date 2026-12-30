@@ -181,7 +181,7 @@ From MAME, all BSD-3-Clause, each with its notice, a `Derived from:` line and a 
 `licenses/` file: `thomson.cpp` and `thomson_m.cpp` (the machines, memory maps, PIAs, keyboard matrices; Antoine
 Miné), `to_video.cpp` (the video), `mc6846.cpp` (the new shared device `src/devices/io/mc6846/`), `thom_cas.cpp`
 (`.k7`), `thom_dsk.cpp` and `sap_dsk.cpp` (the disk formats), `cd90_640.cpp` (the controller). Behaviour was checked
-against the TO7/TO7-70 and MO5 technical manuals (Thomson, in French; local in the worker references).
+against the TO7/TO7-70 and MO5 technical manuals (Thomson, in French).
 
 ## Tests
 

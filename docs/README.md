@@ -1,12 +1,13 @@
 # Vitrine documentation
 
-All working documents for the project live here. **When you add a document, add it to this index.**
+The project's working documents. **When you add a document, add it to this index.**
 
 | Document | Contents |
 |---|---|
+| [development.md](development.md) | The rules for working on Vitrine: the architecture, writing a core, building, testing, the command line. **Start here.** |
 | [machine-configuration.md](machine-configuration.md) | Picking peripherals and configurations per model, deterministically: hardware as SyncSettings, groups, per-model fields and options, port devices, presets, no silent changes |
 | [multisync.md](multisync.md) | Multisync and dual-scan monitors: their ranges, the frame-level timebase (the Archimedes), next steps (X1, PC-88, the Amiga) |
-| [code-style.md](code-style.md) | How the C++ reads beyond clang-format: names, comments, files, licence headers; linked from every worker brief |
+| [code-style.md](code-style.md) | How the C++ reads beyond clang-format: names, comments, files, licence headers |
 | [licensing.md](licensing.md) | GPL-3.0-or-later policy, the compatibility table, and how to record borrowed code |
 | [ui-spike.md](ui-spike.md) | Phase 2 spike: RmlUi on SDL_GPU, findings and recommendation |
 | [site.md](site.md) | The documentation site: what makes each page, how to bring it up to date, publishing it |

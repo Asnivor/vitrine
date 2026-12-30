@@ -29,7 +29,7 @@ if (-not $env:VCPKG_ROOT) {
   $env:VCPKG_ROOT = [Environment]::GetEnvironmentVariable('VCPKG_ROOT', 'User')
 }
 if (-not $env:VCPKG_ROOT -or -not (Test-Path $env:VCPKG_ROOT)) {
-  throw 'VCPKG_ROOT is not set or does not exist. See CLAUDE.md "Build and test".'
+  throw 'VCPKG_ROOT is not set or does not exist. See docs/development.md "Build and test".'
 }
 
 $vsInstaller = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"

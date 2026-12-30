@@ -217,7 +217,7 @@ In the issue tracker, under [`core: nascom`](https://github.com/Asnivor/vitrine/
   whole (256 on the Nascom 2, 128 on the Nascom 1). MAME's driver uses a
   tight 384-pixel screen with no border.
 - The Nascom 2's wait state is modelled as one extra T-state on every memory
-  access (opcode fetch, data read and write), the reading of the brief's
+  access (opcode fetch, data read and write), the reading of the plan's
   "2 or 4 MHz with the Nascom 2's wait state" used here.
 - Recording writes CSW through the shared tape framework, as the other cores
   do; a recorded tape is played back through the same UART/tone decoder as

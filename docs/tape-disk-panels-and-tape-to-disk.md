@@ -6,7 +6,7 @@
 2. a read-only disk information panel: the disk's structure, its catalogue, detected protections;
 3. a utility that takes a Spectrum tape and walks the user through making a bootable +3 `.dsk`.
 
-All three must be reachable headlessly (CLAUDE.md: every GUI feature goes through `host::Session`),
+All three must be reachable headlessly (docs/development.md: every GUI feature goes through `host::Session`),
 and anything that changes the machine must be deterministic and logged in movies.
 
 ---

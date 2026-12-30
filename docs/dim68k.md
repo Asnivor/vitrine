@@ -19,7 +19,7 @@ PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
 - ROMs (MAME's `dim68k` set): the boot ROM's two halves (`mc104`, `mc103e`), the character ROM (`mc105e`), and the
   small PROMs of the board and of the three cards (`mc101`, `mc102`, `mc106` to `mc113`). The cards' own processors'
   programs are not in the set: the cards are run from the 68000's side by programs on the "emulator" disks. The
-  keyboard's 8048 program and its EPROM are in a set of their own (`dim68k_kbd`), which the main session fetched.
+  keyboard's 8048 program and its EPROM are in a set of their own (`dim68k_kbd`).
 - Disks (MAME's list, nine titles, all IMD of 40 tracks, two sides, ten sectors of 512 bytes numbered from 0):
   CP/M-68K 1.02, 1.03, 1.04, 1.21 and 1.24 (system, utilities, assembler, C, emulator disks), the burn-in test, Fortran
   68K, the IBM program copier and the IBM emulator.

@@ -4,8 +4,7 @@
 
 **Status first (2026-12-14).** Both machines boot EXOS: the RAM test ("EXOS 2.1  TESTING", a second a 16 KB
 page), the ENTERPRISE logo with "(c) 1985 Intelligent Software Ltd", and a key opens the built-in Enterprise Word
-Processor, which takes typed text (tested on the 64 and the 128). The worker built the core, its media slots and
-debug services; the main session took it over and replaced Nick with a scanline renderer ported from MAME and Dave's
+Processor, which takes typed text (tested on the 64 and the 128). Nick is a scanline renderer ported from MAME and Dave's
 interrupt controller and ports with MAME's (the keyboard row was read from the wrong bits and the interrupt register
 was invented, so EXOS never reached its keyboard loop; Nick drew characters from a built-in font). A frame is now
 the display list's (312 lines, 50.08 Hz) and the picture is the 800 x 280 a TV shows. Dave's sound is complete:
@@ -181,7 +180,7 @@ In the issue tracker, under [`core: enterprise`](https://github.com/Asnivor/vitr
   the cross-coupled filters and ring modulators are evaluated once per 250 kHz tick on the previous
   tick's levels, so the feedback paths settle deterministically (see `src/devices/sound/dave/README.md`).
 - **EXDOS stays off by default** (rechecked 2026-12-14): the card was an optional expansion the machine did not
-  ship with, and its ROM is optional local firmware; the common brief's rule is off unless shipped, and a missing
+  ship with, and its ROM is optional local firmware; it is off, as for every machine that didn't ship with one, and a missing
   ROM would otherwise warn at every start. Tests and the media slot specs turn it on with `exdos=true`.
 - **EXDOS 1.3 is preferred over the 16 KB EX-DOS 1.0 EPROM**: both boot IS-DOS and pass the tests, but 1.3 is the
   32 KB ROM MAME's EXDOS card uses (`exdos13.rom`, pages &20-&21) and TOSEC 2025 has it; the 16 KB EPROM stays

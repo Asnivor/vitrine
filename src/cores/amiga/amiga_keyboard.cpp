@@ -199,7 +199,7 @@ std::vector<emu::KeyboardRow> keyboard_layout() {
 
 std::map<std::string, std::string> default_bindings() {
   // The PC key in the Amiga key's place. The Amiga's F1-F10 are left unbound: the PC's function keys are Vitrine's
-  // hotkeys (CLAUDE.md), as for the BBC Micro's and the MSX's function keys.
+  // hotkeys (docs/development.md), as for the BBC Micro's and the MSX's function keys.
   std::map<std::string, std::string> bindings{
       {"Key Esc", "Escape"},
       {"Key Backquote", "`"},

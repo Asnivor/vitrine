@@ -267,4 +267,4 @@ In the issue tracker, under [`core: svi`](https://github.com/Asnivor/vitrine/iss
   (track header, sector map, normal and compressed sectors) become a 172032/346112-byte `.dsk` in memory, written
   back as `.dsk`. The disk slot accepts `dsk` and `imd`.
 - **The SV-801 still needs `disk_drives` turned on** (None by default): it is an optional expansion card, like the
-  other SVI cards, and the brief's rule is off unless the machine shipped with it.
+  other SVI cards, and the plan's rule is off unless the machine shipped with it.

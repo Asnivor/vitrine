@@ -3,7 +3,7 @@
 
 `testcore` is the permanent synthetic host fixture, not a real machine. It exercises the core contract, frame
 loop, settings, input, memory domains, savestates, rewind, audio/video and deterministic execution. See
-`CLAUDE.md` for the fixture and host requirements.
+`docs/development.md` for the fixture and host requirements.
 
 ## Where it comes from
 

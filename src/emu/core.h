@@ -71,7 +71,7 @@ struct CoreCreateParams {
 
 // One emulated machine. Created by its CoreFactory with fixed SyncSettings, booted with no media.
 //
-// Rules for implementers (see CLAUDE.md): run_frame() must not allocate, throw or do I/O, and
+// Rules for implementers (see docs/development.md): run_frame() must not allocate, throw or do I/O, and
 // must be deterministic. Virtual dispatch stops here - nothing inside a core is virtual per cycle.
 class Core {
 public:

@@ -94,7 +94,7 @@ the cursor keys on the PC's arrows). The on-screen keyboard is the `.osk.atom` s
   each LDA and LDY as the CPU would, winds the tape on by those cycles, and leaves memory (&EC, &C3, &C0, &C4, &C5,
   the checksum at &DC, the stack byte), the registers and the flags as the routine leaves them, then takes its RTS;
   the machine's clock doesn't move. Only where the kernel's bytes are the routine's; a tape that ends hands the
-  routine back to the CPU. (Added by the main session, 2026-12-13.)
+  routine back to the CPU.
 - Cosmetic: `volume`.
 
 ## Media
@@ -155,7 +155,7 @@ In the issue tracker, under [`core: atom`](https://github.com/Asnivor/vitrine/is
 - RAM sizes map to the real decoding: 2K = 1K lower + 1K video; 5K = 1K lower + 3K text + 1K video;
   12K = 1K lower + 5K text + 6K video, matching MAME's "text 5K / video 6K" default and the ROM's
   `&2901` test.
-- `model` carries the floating-point ROM choice (explicit no-FP variants) as the brief asks; firmware is
+- `model` carries the floating-point ROM choice (explicit no-FP variants) ; firmware is
   requested only for the model chosen.
 - The `.dsk` extension is the Atom's raw FM 40-track dump, loaded with the Acorn SSD geometry
   (10 x 256, FM) and written back in the same layout.

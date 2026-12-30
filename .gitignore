@@ -46,6 +46,3 @@ docs/ferranti/*
 
 # Local secrets (archive.org login for fetching test media and firmware): never committed
 .env
-
-# A maintainer's own instructions and notes
-CLAUDE.local.md

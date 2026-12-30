@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Every core's determinism (CLAUDE.md: save at N/2, run to N, reload, replay, compare the frames), with its default
+// Every core's determinism (docs/development.md: save at N/2, run to N, reload, replay, compare the frames), with its default
 // machine and seeded random input: the replay, a second power-on and the state's round trip must all match. Cores
 // whose firmware is not in tests/data/local/firmware (or firmware/) are passed over.
 

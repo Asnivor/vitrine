@@ -277,9 +277,9 @@ In the issue tracker, under [`core: jupace`](https://github.com/Asnivor/vitrine/
 
 1. **Video RAM is readable, character RAM is not.** Chapter 24 of the manual says the character RAM can only be
    written, and says nothing of the kind about the video RAM; the FORTH input buffer ("the pad") lives in the
-   video RAM and the ROM reads it, so a write-only video RAM would not run FORTH at all. The brief's "which the
+   video RAM and the ROM reads it, so a write-only video RAM would not run FORTH at all. The plan's "which the
    CPU can only write" is taken to mean the character RAM. Tested.
-2. **No CPU wait on the video RAM.** MAME's driver has none (the ULA fetches between cycles), and the brief
+2. **No CPU wait on the video RAM.** MAME's driver has none (the ULA fetches between cycles), and the plan
    asks for MAME's behaviour; the two doors differ in which port the ULA's timing favours, which does not stall
    the CPU in this model.
 3. **The picture is drawn a scanline at a time.** The ULA's fetches happen as each line is displayed, so a write
@@ -296,7 +296,7 @@ In the issue tracker, under [`core: jupace`](https://github.com/Asnivor/vitrine/
 8. **The loader acceleration keeps the ROM's counts.** The tape is moved on and B is given the polls it would
    have done, so the ROM's own threshold decides every bit; nothing is decoded by the emulator. Off, the tape
    plays in real time.
-9. **The `.tap` reader is MAME's waveform.** The brief names `ace_tap.cpp`; its blocks and periods are ported
+9. **The `.tap` reader is MAME's waveform.** The plan named `ace_tap.cpp`; its blocks and periods are ported
    with MAME's notice, and the (undocumented) checksum byte of a data block is kept in the block's payload.
 
 10. **The Deep Thought disk is its own device, not a shared floppy controller.** The board has no FDC: it is an

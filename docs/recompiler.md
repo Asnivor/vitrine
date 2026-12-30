@@ -133,7 +133,7 @@ nearest, may be done by the host in place, with a test that sends everything els
 - One place through which every write to RAM that could hold code goes, whoever writes.
 - One count of cycles to the next event, which everything that schedules one keeps right.
 
-The Nintendo 64's brief asks for this. The PlayStation's R3000A will be looked at for it when it comes in.
+The Nintendo 64 will need this. The PlayStation's R3000A has it.
 
 ## Open
 

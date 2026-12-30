@@ -162,13 +162,13 @@ In the issue tracker, under [`core: osi`](https://github.com/Asnivor/vitrine/iss
 
 ## Decisions
 
-- **RAM sizes**: MAME offers 4K/8K for the Superboard II and UK101 and 8K/20K for the 1P. The brief asks for
+- **RAM sizes**: MAME offers 4K/8K for the Superboard II and UK101 and 8K/20K for the 1P. The plan asks for
   4 KB to 32 KB, so 16K, 20K and 32K are also offered, filling the same contiguous map from `0000`.
 - **Challenger 1P video mode**: MAME's `m_32` bit (630 control bit 0) selects 64 columns x 16 rows (8-dot
   glyphs with doubled scanlines), and bit 1 enables the colour RAM. This is implemented exactly as
-  `osi_v.cpp` does; the brief's "64x32" is MAME's 64 x 16 doubled-scanline mode.
+  `osi_v.cpp` does; the plan's "64x32" is MAME's 64 x 16 doubled-scanline mode.
 - **Video raster**: MAME has a tight 512 x 256 screen; a 576 x 288-signal raster (576 x 432, 4:3) is used
-  with a 5.5% blank border so the machine sits inside the TV-style picture the brief and the frontend want.
+  with a 5.5% blank border so the machine sits inside the TV-style picture the plan and the frontend want.
 - **Tone generator frequency**: writing `data` to `F7C0` makes `49152 / data` Hz, as MAME's
   `set_clock(49152 / data)` with the beep device's clock as the square-wave frequency.
 - **DAC**: the four 180-ohm resistors into the 1 k resistor give five levels proportional to the number of

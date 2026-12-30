@@ -1,4 +1,5 @@
-# Vitrine
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Developing Vitrine
 
 A cross-platform, multi-system emulator written in **C++20**. It re-implements a focused subset of
 [BizHawk](https://github.com/TASEmulators/BizHawk) natively: the shared emulation components; movies, savestates and rewind; remote
@@ -8,14 +9,14 @@ Unlike BizHawk, the user **chooses a core first** and inserts media afterwards.
 
 **Vitrine is not a TAS tool.** Savestates, rewind and movie recording are important, because they
 let a play session be recorded and reproduced exactly for longplay A/V dumps. **Do not build TAS
-tooling** (TAStudio, greenzone, branches, multitrack, input display, subtitles) unless explicitly
-asked. Audio and video fidelity are the product.
+tooling** (TAStudio, greenzone, branches, multitrack, input display, subtitles) unless that is agreed
+first. Audio and video fidelity are the product.
 
 ---
 
 ## Hard rules
 
-1. **Licence: GPL-3.0-or-later.** Read [`docs/licensing.md`](docs/licensing.md) before porting or
+1. **Licence: GPL-3.0-or-later.** Read [`licensing.md`](licensing.md) before porting or
    vendoring anything. Specifically:
    - Every source file carries an SPDX header.
    - Ported code keeps its original notice plus a `Derived from:` line.
@@ -28,12 +29,12 @@ asked. Audio and video fidelity are the product.
 
 ## Documentation
 
-**All working documents go in [`docs/`](docs/).** That includes design notes, plans, analysis and
-research. Don't leave them only in chat or scatter them elsewhere in the tree.
-- [`docs/README.md`](docs/README.md) is the index. **Add every new document to it.**
+**All working documents go in `docs/`.** That includes design notes, plans, analysis and
+research. Don't scatter them elsewhere in the tree.
+- [`docs/README.md`](README.md) is the index. **Add every new document to it.**
 - Record settled decisions in its decisions log.
 
-**What is open lives in the GitHub issue tracker** ([`docs/issues.md`](docs/issues.md)), not in documents. Check an item against the code before
+**What is open lives in the GitHub issue tracker** ([`docs/issues.md`](issues.md)), not in documents. Check an item against the code before
 opening it, label it (`core: <id>`, `area: …`, its kind), name it in the commit that settles it ("Fixes #12"), and comment on it as work goes on.
 
 ---
@@ -114,7 +115,7 @@ Movies depend on this.
   `[catalogue]` test fails otherwise.
 - A new core brings its screens (`tools/site/shots.py --core <id>`), and `site/machines/<core id>.md` where its user needs to
   know something: which model, how to load by hand. It is written for users, in plain words, and says nothing about the code.
-- Text for users (the site, `CHANGELOG.md`, the README) goes through the `humanizer` skill before it is committed.
+- Text for users (the site, `CHANGELOG.md`, the README) is in plain UK English.
 
 **Test ROMs**
 - Every core has test ROMs of our own, which stand in for the machine's firmware, so its tests run anywhere without anyone's
@@ -150,7 +151,7 @@ Movies depend on this.
   components get a sub-namespace (`vitrine::host`, `vitrine::emu`, …).
 - **Formatting:** `.clang-format` (LLVM base, 2-space indent, 120 columns).
 - **Line endings:** LF everywhere (`.gitattributes`); `*.ps1`/`*.bat` keep CRLF.
-- **Every file** starts with its SPDX header (see `docs/licensing.md`).
+- **Every file** starts with its SPDX header (see `licensing.md`).
 
 ## Build and test
 
@@ -198,11 +199,11 @@ anywhere:
 The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `ui/`, `sounds/` and
 `firmware/` beside themselves, then in `../share/vitrine`.
 
-**Branches and releases** ([`docs/releases.md`](docs/releases.md)): work goes into `develop`. `main` is what was last released, and
+**Branches and releases** ([`docs/releases.md`](releases.md)): work goes into `develop`. `main` is what was last released, and
 changes only by a pull request from `develop`, when the maintainer asks for a release. What users will notice goes into
 `CHANGELOG.md` in the same change.
 
-**CI** ([`docs/ci.md`](docs/ci.md)): GitHub's machines build and test every push and pull request, and make the packages.
+**CI** ([`docs/ci.md`](ci.md)): GitHub's machines build and test every push and pull request, and make the packages.
 
 **Headless runner** (`build/<preset>/src/cli/vitrine-cli`):
 

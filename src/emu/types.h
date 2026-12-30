@@ -24,7 +24,7 @@ struct FrameResult {
   std::uint64_t cycles = 0;     // machine cycles executed this frame
 };
 
-// Part of every core's state (see CLAUDE.md determinism rules).
+// Part of every core's state (see docs/development.md determinism rules).
 struct FrameCounters {
   std::uint64_t frame = 0;
   std::uint64_t lag_count = 0;

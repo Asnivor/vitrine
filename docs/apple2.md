@@ -329,7 +329,7 @@ AppleWin source was incorporated. The Pravetz keyboards are from photographs on 
 
 In the issue tracker, under [`core: apple2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple2%22).
 
-## Review notes (main session, 2026-12-12)
+## Review notes (2026-12-12)
 
 - **The II/II+'s text was mirrored.** The II/II+'s character generator (`a2.chr`) holds each row with its leftmost
   dot in bit 6. The IIe's video ROMs hold it in bit 0, which the video draws first. The II/II+ font's seven dots

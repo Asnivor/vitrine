@@ -151,10 +151,11 @@ build/macos-release/src/frontend/vitrine
 
 The tests run without anyone's ROMs, because every machine has test ROMs of our own.
 
-## Reporting a problem
+## Reporting a problem, and helping
 
-Open an [issue](https://github.com/Asnivor/vitrine/issues) and say which machine and model you used and what you loaded.
-Please don't attach ROMs or games, or link to them.
+Open an [issue](https://github.com/Asnivor/vitrine/issues/new/choose) and say which machine and model you used and what you
+loaded. Please don't attach ROMs or games, or link to them. [CONTRIBUTING.md](CONTRIBUTING.md) says how else you can help, and
+what a change to the code needs.
 
 ## Licence
 
