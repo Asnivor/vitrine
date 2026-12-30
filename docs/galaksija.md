@@ -92,11 +92,10 @@ The video circuit reads the byte at refresh address `(I << 8) | R | (~latch & 0x
   decomposing the linear framebuffer address `(top-0x1A00)+0x20 + y*32 + x/8` into the Z80's R
   low 7 bits, the latch's bit 7 (address bit 7) and I (the page, carrying when the row crosses 256).
 
-A cell counter samples the counters and latch every 4 T-states (with the byte read from the
-video RAM), places the 48 cells of a line across the 384 pixels and the 208 visible lines, with the
-32-character field centred (8-cell borders left and right) and the 192 text lines from the top
-(16 blank lines at the bottom; the Plus bitmap uses all 208 lines). The first duplicate cell at a
-text row's start is suppressed, as MAME's `gal_video` does.
+Each refresh cycle loads eight dots into the shift register, which sends two a cycle, so a byte appears where its
+refresh falls in the line and nothing does where an instruction is longer than its fetch: the ROMs' routines have
+exactly 32 refreshes a line between their two writes to the latch. The picture is 384 dots by 208 lines, with the 32
+columns in the middle, the 192 text lines from the top and 16 empty lines below them; the Plus's bitmap uses all 208.
 
 The MAME driver's TODO questions its graphics hack (`m_start_addr` and a linear read of the bitmap
 without using I/R). It is not needed and is not used: modelling the refresh address and latch

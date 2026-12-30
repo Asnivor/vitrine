@@ -50,12 +50,10 @@ constexpr int kCpuHz = 3'072'000;
 constexpr int kAyHz = kCpuHz / 2;
 constexpr int kTapeHz = 3'500'000;
 constexpr int kFrameCycles = 61'440;
-constexpr int kCellsPerLine = 48;
 constexpr int kVisibleWidth = 384;
 constexpr int kVisibleHeight = 208;
-constexpr int kCellCycles = 4;
-constexpr int kCellOffset = 3; // the 32-column field sits in the middle: 8-cell borders either side
-constexpr int kTextTopLines = 2;
+// Dots from the interrupt's to the picture's first: two lines, and what puts the 32 columns in the middle.
+constexpr int kFirstDot = 2 * kVisibleWidth + 36;
 
 constexpr std::uint16_t kRomABase = 0x0000;
 constexpr std::uint16_t kRomBBase = 0x1000;
@@ -249,7 +247,7 @@ public:
   void put_settings(const SettingsValues&) override {}
 
   void sync_state(StateArchive& archive) override {
-    archive.section("galaksija", 2, [&] {
+    archive.section("galaksija", 3, [&] {
       archive.sync_array("ram", std::span(ram_.data(), ram_size_));
       archive.sync_array("rom_b", std::span(rom_b_));
       // (five transport buttons before version 2, which added Record Tape)
@@ -260,10 +258,16 @@ public:
       archive.sync("is_lag", counters_.is_lag);
       archive.sync("latch", latch_);
       archive.sync("tape_out", tape_out_);
-      archive.sync("video_cell", video_cell_);
-      archive.sync("video_phase", video_phase_);
+      if (archive.section_version() >= 3) {
+        archive.sync("video_clock", video_clock_);
+      } else { // cells of four cycles
+        int phase = 0;
+        archive.sync("video_cell", video_clock_);
+        archive.sync("video_phase", phase);
+        video_clock_ = 4 * video_clock_ + phase;
+      }
       archive.sync("video_active", video_active_);
-      archive.sync("video_first", video_first_);
+      archive.sync("video_refresh", video_refresh_);
       archive.sync("irq_line", irq_line_);
       archive.sync("reset_held", reset_held_);
       archive.sync("power_held", power_held_);
@@ -385,7 +389,7 @@ private:
       ram_.fill(0);
       latch_ = 0;
       tape_out_ = 1;
-      video_first_ = 0;
+      video_refresh_ = 0;
       stream_active_ = false;
       stream_.clear();
       stream_pos_ = 0;
@@ -395,8 +399,7 @@ private:
     cpu_.FlagI = false;
     irq_line_ = false;
     video_active_ = false;
-    video_cell_ = 0;
-    video_phase_ = 0;
+    video_clock_ = 0;
     if (plus_) {
       ay_.reset();
     }
@@ -404,52 +407,35 @@ private:
 
   void start_video() {
     video_active_ = true;
-    video_cell_ = 0;
-    video_phase_ = 0;
+    video_clock_ = 0;
+    framebuffer_.fill(0xFF000000u);
   }
 
+  // The shift register is loaded by the processor's refresh cycles, wherever they fall in the line, and sends two dots
+  // a cycle. Where an instruction is longer than its fetch no refresh follows, and the picture stays empty.
   void tick_video() {
-    if (!video_active_) {
+    const int before = video_refresh_;
+    video_refresh_ = cpu_.Regs[Cpu::R];
+    ++video_clock_;
+    if (!video_active_ || video_refresh_ == before || (video_refresh_ & 0x7F) != ((before + 1) & 0x7F)) {
       return;
     }
-    if (++video_phase_ < kCellCycles) {
+    const int first = 2 * video_clock_ - kFirstDot;
+    if (first < 0 || first + 8 > kVisibleWidth * kVisibleHeight) {
       return;
     }
-    video_phase_ = 0;
-    const int cell = video_cell_++ - kCellOffset;
-    if (cell < 0) {
-      return;
-    }
-    const int line = cell / kCellsPerLine;
-    const int column = cell % kCellsPerLine;
-    const int y = line - kTextTopLines;
-    if (y < 0 || y >= kVisibleHeight) {
-      return;
-    }
-    const std::uint8_t r = static_cast<std::uint8_t>(cpu_.Regs[Cpu::R]);
-    const std::uint8_t i = static_cast<std::uint8_t>(cpu_.Regs[Cpu::I]);
-    const std::uint16_t address =
-        static_cast<std::uint16_t>((static_cast<std::uint16_t>(i) << 8) | r | ((~latch_) & 0x80));
+    const auto address = static_cast<std::uint16_t>((cpu_.Regs[Cpu::I] << 8) | before | ((~latch_) & 0x80));
     std::uint8_t code = 0;
     if ((latch_ & kLatchGraphics) == 0) {
-      if (video_first_ == 0 && (r & 0x1F) == 0) {
-        code = 0x00;
-        video_first_ = 1;
-      } else {
-        std::uint8_t character = static_cast<std::uint8_t>(peek_memory(address) & 0xBF);
-        character = static_cast<std::uint8_t>(character + ((character & 0x80) >> 1));
-        const int row = (latch_ >> 2) & 0x0F;
-        code = static_cast<std::uint8_t>(chargen_[((character & 0x7F) + (row << 7)) & 0x7FF] ^ 0xFF);
-        video_first_ = 0;
-      }
+      std::uint8_t character = static_cast<std::uint8_t>(peek_memory(address) & 0xBF);
+      character = static_cast<std::uint8_t>(character + ((character & 0x80) >> 1));
+      const int row = (latch_ >> 2) & 0x0F;
+      code = static_cast<std::uint8_t>(chargen_[((character & 0x7F) + (row << 7)) & 0x7FF] ^ 0xFF);
     } else {
-      // Graphics: the refresh byte is eight pixels of the bitmap. The Plus's ISR sets R for
-      // each 32-byte row, so there is no duplicate character cell to skip here.
-      code = static_cast<std::uint8_t>(peek_memory(address) ^ 0xFF);
+      code = static_cast<std::uint8_t>(peek_memory(address) ^ 0xFF); // eight pixels of the Plus's bitmap
     }
-    std::uint32_t* row = framebuffer_.data() + static_cast<std::ptrdiff_t>(y) * kVisibleWidth + column * 8;
     for (int bit = 0; bit < 8; ++bit) {
-      row[bit] = ((code >> bit) & 1) != 0 ? 0xFFFFFFFFu : 0xFF000000u;
+      framebuffer_[static_cast<std::size_t>(first + bit)] = ((code >> bit) & 1) != 0 ? 0xFFFFFFFFu : 0xFF000000u;
     }
   }
 
@@ -754,7 +740,7 @@ private:
     std::copy_n(s.memory.begin(), count, ram_.begin());
     irq_line_ = false;
     cpu_.FlagI = false;
-    video_first_ = 0;
+    video_refresh_ = 0;
     video_active_ = false;
     stream_active_ = false;
   }
@@ -972,9 +958,8 @@ private:
   std::uint8_t latch_ = 0;
   int tape_out_ = 1;
   bool video_active_ = false;
-  int video_cell_ = 0;
-  int video_phase_ = 0;
-  int video_first_ = 0;
+  int video_clock_ = 0;   // cycles since the interrupt that starts the picture
+  int video_refresh_ = 0; // R at the last cycle
   bool irq_line_ = false;
   bool reset_held_ = false;
   bool power_held_ = false;

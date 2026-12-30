@@ -2941,6 +2941,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     if (auto script = galaksija_fast_script(data); !script.empty()) {
       return script;
     }
+    constexpr std::array<std::uint8_t, 3> kReadsBitmap{0x2A, 0x6A, 0x2A}; // LD HL,(2A6Ah), which GRAPH sets
+    if (model == "Galaksija Plus" && !std::ranges::search(data, kReadsBitmap).empty()) {
+      return "~100GRAPH\n~30OLD\n{Play}{Tape}RUN\n"; // *Pac Man Plus* draws without asking for the mode
+    }
   }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && takes(row)) {

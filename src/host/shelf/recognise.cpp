@@ -2732,8 +2732,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       folder_core(path).preset.empty()) {
     return "dragon32-tape"; // a disk system takes memory that many tapes need
   }
-  if (core == "galaksija" && ext == "gtp" && start.size() > 6 && start[5] == 0xA5 && start[6] == 0xFF) {
-    return "galaksija-plus"; // the header of its QSAVE
+  if (core == "galaksija" && ext == "gtp" &&
+      (has("plus") || (start.size() > 6 && start[5] == 0xA5 && start[6] == 0xFF))) { // the header of its QSAVE
+    return "galaksija-plus";
   }
   if (core == "dragon" && ext == "ccc") {
     return "coco";

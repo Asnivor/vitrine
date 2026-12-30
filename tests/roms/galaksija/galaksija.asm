@@ -63,11 +63,10 @@ KEYLINES equ 7
         or a
         ld a,e
         db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0                 ; NOPs
-        db 0
-        ld (de),a
+        db 0,0
+        ld (de),a               ; the 32nd: its fetch shows the last character
         ld a,b
         ld i,a
-        nop
         nop
         jp nz,.line
         ld a,SCREEN>>8
