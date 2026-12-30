@@ -57,6 +57,7 @@ made with them; older cores have their own copies of the same code.
 | `cdp1802_tape_skip.h` | Loader acceleration on the CDP1802: a loop that waits for the tape's flag, and the delays between |
 | `cosmac_programs.h` | A program file kept in memory over a power cycle, with the CHIP-8 interpreter it needs |
 | `pixie_screen.h` | What a television shows of a CDP1861's or CDP1864's raster |
+| `atari_tos_names.h` | What an Atari TOS or EmuTOS image is, in words, for the firmware list |
 | `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `terminal_keyboard.h` | A terminal's keyboard: ASCII with small letters, arrows and repeat |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |

@@ -1680,7 +1680,7 @@ public:
          {{"aa136e91ecf3c5ac64f696b3dbcbfc5ba0871c98", 8192, "KERNAL 251104-04 (SX-64)", S::Ideal}}},
         {"c64.basic", "BASIC V2", false,
          {{"79015323128650c742a3694c9429aa91f355905e", 8192, "BASIC 901226-01", S::Ideal}}},
-        {"c64.chargen", "Character ROM", true,
+        {"c64.chargen", "Character ROM", false, // a free one is shipped
          {{"adc7c31e18c7c7413d54802ef2f4193da14711aa", 4096, "Character ROM 901225-01", S::Ideal},
           {kOpenChargen, 4096, "MEGA65 Open ROMs character set", S::Acceptable}}},
         {"c64.openroms_kernal", "MEGA65 Open ROMs KERNAL", true,

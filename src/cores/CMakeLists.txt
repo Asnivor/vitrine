@@ -533,6 +533,7 @@ vitrine_target_defaults(vitrine_kc85)
 # Parts the newer cores are put together from (src/cores/shared/README.md).
 add_library(vitrine_cores_shared STATIC
   shared/amigo_disk_slot.h
+  shared/atari_tos_names.h
   shared/ascii_keyboard.cpp
   shared/ascii_keyboard.h
   shared/bus_domain.h

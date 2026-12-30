@@ -24,6 +24,27 @@ SITE = ROOT / "site"
 REPOSITORY = "https://github.com/Asnivor/vitrine"
 ISSUES = "https://api.github.com/repos/Asnivor/vitrine/issues"  # what site.js asks for a machine's issues
 BRANCH = "develop"  # whose documents the pages link to; the published site takes main's (--branch)
+# Whose the files in firmware/ are, by folder: the maker's own, or a free one that stands in for it. The sources and the
+# licences are in each folder's README.
+ORIGINALS = {
+    "agon": "the Agon's own, which is free software",
+    "amstradcpc": "Amstrad's own, with their permission",
+    "aquariusplus": "the Aquarius+'s own, which is free software",
+    "cerberus": "the CERBERUS's own, which is free software",
+    "neo6502": "the Neo6502's own, which is free software",
+    "samcoupe": "the SAM Coupé's own, with its author's permission",
+    "zxspectrum": "the Spectrum's own, with Amstrad's permission",
+}
+REPLACEMENTS = {
+    "atari800": ("AltirraOS and Altirra BASIC, by Avery Lee", "Atari's"),
+    "atarist": ("EmuTOS, by the EmuTOS team", "Atari's"),
+    "c64": ("the MEGA65 project's Open ROMs", "Commodore's"),
+    "gba": ("Cult of GBA's BIOS, by DenSinH and fleroviux", "Nintendo's"),
+    "loopy": ("Gloopy's ROMs, by seriamaugenlicher", "Casio's"),
+    "mega65": ("the MEGA65 project's Open ROMs", "the MEGA65's own ROM"),
+    "msx": ("C-BIOS, by the C-BIOS team", "from an MSX maker"),
+}
+
 PAGES = {  # the guide, in its order: a file of site/pages, and what the index says of it
     "getting-started": "Unpacking Vitrine, starting a machine and loading a first game.",
     "media": "Loading software, changing disks, faster tape loading and saving to disk.",
@@ -376,9 +397,18 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
             rows = []
             for f in s["firmware"]:
                 files = "<br>".join(f'{esc(x["name"])} <small>{x["size"]:,} bytes</small> <code class="sum">{x["sha1"]}{" / " + x["crc32"] if "crc32" in x else ""}</code>' for x in f["files"])
-                rows.append((esc(f["about"]), "Required" if f["required"] else "Optional",
-                             "Comes with Vitrine" if self.ships(f) else f"<details><summary>{len(f['files'])} accepted</summary>{files}</details>" if files else ""))
-            parts.append('<h2 id="firmware">Firmware</h2><p>You need your own copies of the files that don\'t come with Vitrine. '
+                accepted = f"<details><summary>{len(f['files'])} accepted</summary>{files}</details>" if files else ""
+                need = "Required" if f["required"] else "Optional"
+                if folder := self.ships(f):
+                    if folder in ORIGINALS:
+                        need, accepted = "Included", f"Original: {esc(ORIGINALS[folder])}."
+                    else:
+                        name, whose = REPLACEMENTS[folder]
+                        accepted = f"Free replacement: {esc(name)}. It isn't {esc(whose)}." + (
+                            " The original is optional: you can add your own copy." + accepted if not self.ships({"files": f["files"][:1]}) else "")
+                        need = "Included"
+                rows.append((esc(f["about"]), need, accepted))
+            parts.append('<h2 id="firmware">Firmware</h2><p>The files marked "Included" come with Vitrine. You need your own copies of any others. '
                          f'<a href="{root}guide/firmware.html">How to add them</a>. The checksums are SHA-1 and CRC32.</p>'
                          + table(("What", "", "Files"), rows, markup=str, kind="firmware"))
         else:
@@ -436,10 +466,13 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 <p><a href="{REPOSITORY}/issues?q={search}">See them on GitHub</a>, or <a href="{REPOSITORY}/issues/new?{esc(report)}">report a problem with this machine</a>.</p>"""
 
     def ships(self, firmware):
+        """The folder of firmware/ that one of the accepted files is in, or None."""
         if not hasattr(self, "sums"):
             import hashlib
-            self.sums = {hashlib.sha1(p.read_bytes()).hexdigest() for p in (ROOT / "firmware").rglob("*") if p.is_file()}
-        return any(x["sha1"] in self.sums for x in firmware["files"])
+            top = ROOT / "firmware"
+            self.sums = {hashlib.sha1(p.read_bytes()).hexdigest(): p.relative_to(top).parts[0]
+                         for p in top.rglob("*") if p.is_file()}
+        return next((self.sums[x["sha1"]] for x in firmware["files"] if x["sha1"] in self.sums), None)
 
     @staticmethod
     def same_slots(rows):
