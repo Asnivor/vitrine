@@ -20,11 +20,15 @@ Tried and working:
 - **MS-DOS** 1.25 and 2.11: DIR, CHKDSK, COPY, FORMAT, and printing with Ctrl+P.
 - **Sanyo BASIC** 1.1, 1.31 and 1.33.
 - **Programs:** WordStar 3.30 (its menu), CalcStar 1.47a, Easy-Draw and Picasso (their first screens), Slideshow 002.
-- **Games:** Zork I, Galactic Empire, Cash Man, Demon Seed, Time Bandit 1.1.
+- **Games:** Zork I, Galactic Empire, Cash Man, Demon Seed, Time Bandit and Mudpies. The last two work from flux dumps of
+  their protected disks. They look through all of track 1 for the CRC bytes of its three odd sectors.
+- **Rick Companje's demonstrations** of 2026: about forty disks that start by themselves, some of them only sound.
 
 ## 2. Use
 
 - A disk starts by itself. DOS asks for the date and the time: press Enter twice.
+- Time Bandit's and Mudpies' disks have no DOS on them. Start DOS, change the disk in drive A and type `BANDIT` or
+  `MUDPIES`.
 - In BASIC, a program's name on the command line wants a quote before it: `BASIC "DEMO`.
 - DOS reads its disks with interrupts off and keeps seven keys, so keys typed while it loads are lost. So they were.
 - PF1 to PF5 are F1 to F5, and GRAPH is the left Alt.
@@ -68,6 +72,7 @@ socket, and the motor's delay of 1.68 seconds.
 - [SAMS' drawings of the MBC-55x](https://archive.org/details/sams-computerfacts-sanyo-mbc-55x-schematics-only)
 - [Sanyo's user's guide, November 1983](https://archive.org/details/SanyoMBC550SeriesUsersGuideNovember1983)
 - [MAME's `mbc55x.cpp`](https://github.com/mamedev/mame/blob/master/src/mame/sanyo/mbc55x.cpp)
+- [Rick Companje's page on the machine](https://companje.nl/sanyo), with flux dumps and his demonstrations
 - [Disks](https://archive.org/details/mbc-550-software-disks), and
   [Time Bandit 1.1](https://archive.org/details/time-bandit-1.1-for-sanyo-mbc-55x)
 

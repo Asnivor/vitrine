@@ -21,6 +21,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
 - The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
 - The Pravetz 8M shows its Cyrillic letters.
+- The Sanyo MBC-55x runs *Time Bandit* and *Mudpies* from dumps of their original protected disks.
 - The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.
 - The Amstrad CPC can have the AMX mouse, for *AMX Art*, *Stop Press* and other programs that know it.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.

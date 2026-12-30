@@ -50,7 +50,7 @@ SHA-1.
 | Husky (the first, 1981) | programs | none found; the Hunters have some. Three disks of the FS/3, a later MS-DOS machine, are here with its BIOS |
 | Robotron A 7100 | a disk of SCP 1700, their CP/M-86 | TOSEC has names for some, but the copies on the Internet Archive lack them. The A 7150 has MUTOS 1700 and DCP 3.20 |
 | Sharp MZ-5500 | MAME's list `mz5500_flop`: CP/M-86 and four MS-DOS disks (`msdos211_5500.zip` and `msdos211_5500o.zip` fit the machine) | the list is of July 2025, and the collections on the Internet Archive (up to MAME 0.228, and `mame-sl`) are older. The technical reference is here |
-| Sanyo MBC-555 | flux dumps of Mudpies and Major Motion (MichTron), or clean unprotected copies | the TeleDisk dumps marked `[cp]` hold only pieces of the protected track 1, and some of their other sectors are damaged or missing |
+| Sanyo MBC-555 | a flux dump of Major Motion (MichTron), or a clean unprotected copy | the TeleDisk dumps marked `[cp]` hold only pieces of the protected track 1, and some of their other sectors are damaged or missing |
 | Pioneer LaserActive | whole captures (`.mmi`) of more discs: Mega LD and LD-ROM², Japanese and American | here since 29 December 2026: *Vajra* (Japan, LD-ROM²) and *Ghost Rush!* (America, Mega LD), about 30 GB each, in `tests/data/local/consoles/laseractive`. *Ghost Rush!* plays |
 | Dick Smith Super-80 | MAME's list `super80_quik` (283 programs) | the tapes and disks are here; this list is newer than the collections on the Internet Archive |
 | Bandai Pippin: *L-Zone* | the Pippin disc | the one that circulates is the Windows version of 1993, which the console refuses |
