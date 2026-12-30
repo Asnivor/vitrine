@@ -2097,6 +2097,7 @@
       "fdi",
       "ipf",
       "scp",
+      "mfi",
       "hfe",
       "raw",
       "hxcstream",
@@ -2121,6 +2122,7 @@
       "hxcstream": "~160\n",
       "ima": "~250{Control}~10{Symbol Shift+Dos}~10\n",
       "ipf": "~160\n",
+      "mfi": "~160\n",
       "pro": "~1300\n",
       "raw": "~160\n",
       "scp": "~160\n",
@@ -2156,6 +2158,7 @@
       "udi",
       "fdi",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr",
@@ -2816,6 +2819,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -2828,6 +2832,7 @@
       "hxcstream": "~150{F9}",
       "img": "~150{F9}",
       "ipf": "~150{F9}",
+      "mfi": "~150{F9}",
       "mfm": "~150{F9}",
       "mgt": "~150{F9}",
       "raw": "~150{F9}",
@@ -2852,6 +2857,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -2864,6 +2870,7 @@
       "hxcstream": "~150{F9}",
       "img": "~150{F9}",
       "ipf": "~150{F9}",
+      "mfi": "~150{F9}",
       "mfm": "~150{F9}",
       "mgt": "~150{F9}",
       "raw": "~150{F9}",
@@ -3665,6 +3672,7 @@
       "ipf",
       "hfe",
       "scp",
+      "mfi",
       "udi",
       "fdi",
       "raw",
@@ -3682,6 +3690,7 @@
       "hfe": "~150|CPM\n",
       "hxcstream": "~150|CPM\n",
       "ipf": "~150|CPM\n",
+      "mfi": "~150|CPM\n",
       "raw": "~150|CPM\n",
       "scp": "~150|CPM\n",
       "td0": "~150|CPM\n",
@@ -4485,6 +4494,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -4501,6 +4511,7 @@
       "hfe": "~60{Shift+Break+}",
       "hxcstream": "~60{Shift+Break+}",
       "ipf": "~60{Shift+Break+}",
+      "mfi": "~60{Shift+Break+}",
       "mfm": "~60{Shift+Break+}",
       "raw": "~60{Shift+Break+}",
       "scp": "~60{Shift+Break+}",
@@ -4523,6 +4534,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -4539,6 +4551,7 @@
       "hfe": "~60{Shift+Break+}",
       "hxcstream": "~60{Shift+Break+}",
       "ipf": "~60{Shift+Break+}",
+      "mfi": "~60{Shift+Break+}",
       "mfm": "~60{Shift+Break+}",
       "raw": "~60{Shift+Break+}",
       "scp": "~60{Shift+Break+}",
@@ -6785,6 +6798,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -6797,6 +6811,7 @@
       "hxcstream": "~150USER DIR\n",
       "img": "~150USER DIR\n",
       "ipf": "~150USER DIR\n",
+      "mfi": "~150USER DIR\n",
       "mfl": "~150USER DIR\n",
       "mfloppy": "~150USER DIR\n",
       "mfm": "~150USER DIR\n",
@@ -6815,6 +6830,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -6827,6 +6843,7 @@
       "hxcstream": "~150USER DIR\n",
       "img": "~150USER DIR\n",
       "ipf": "~150USER DIR\n",
+      "mfi": "~150USER DIR\n",
       "mfl": "~150USER DIR\n",
       "mfloppy": "~150USER DIR\n",
       "mfm": "~150USER DIR\n",
@@ -7134,6 +7151,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -7526,6 +7544,7 @@
       "dsk",
       "hfe",
       "scp",
+      "mfi",
       "ipf",
       "td0",
       "hxcstream",
@@ -7539,6 +7558,7 @@
       "dsk",
       "hfe",
       "scp",
+      "mfi",
       "ipf",
       "td0",
       "hxcstream",
@@ -8283,6 +8303,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -8295,6 +8316,7 @@
       "hxcstream": "~150BOOT\n",
       "ipf": "~150BOOT\n",
       "jvc": "~150BOOT\n",
+      "mfi": "~150BOOT\n",
       "mfm": "~150BOOT\n",
       "raw": "~150BOOT\n",
       "scp": "~150BOOT\n",
@@ -8313,6 +8335,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -8325,6 +8348,7 @@
       "hxcstream": "~150BOOT\n",
       "ipf": "~150BOOT\n",
       "jvc": "~150BOOT\n",
+      "mfi": "~150BOOT\n",
       "mfm": "~150BOOT\n",
       "raw": "~150BOOT\n",
       "scp": "~150BOOT\n",
@@ -8500,6 +8524,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -8513,6 +8538,7 @@
       "hxcstream": "~900{8}4/12/01 10:00:00\n",
       "imd": "~900{8}4/12/01 10:00:00\n",
       "ipf": "~900{8}4/12/01 10:00:00\n",
+      "mfi": "~900{8}4/12/01 10:00:00\n",
       "mfm": "~900{8}4/12/01 10:00:00\n",
       "raw": "~900{8}4/12/01 10:00:00\n",
       "scp": "~900{8}4/12/01 10:00:00\n",
@@ -8532,6 +8558,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -8545,6 +8572,7 @@
       "hxcstream": "~900{8}4/12/01 10:00:00\n",
       "imd": "~900{8}4/12/01 10:00:00\n",
       "ipf": "~900{8}4/12/01 10:00:00\n",
+      "mfi": "~900{8}4/12/01 10:00:00\n",
       "mfm": "~900{8}4/12/01 10:00:00\n",
       "raw": "~900{8}4/12/01 10:00:00\n",
       "scp": "~900{8}4/12/01 10:00:00\n",
@@ -11348,6 +11376,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -11359,6 +11388,7 @@
       "hfe": "{Ctrl*400}~200\n",
       "hxcstream": "{Ctrl*400}~200\n",
       "ipf": "{Ctrl*400}~200\n",
+      "mfi": "{Ctrl*400}~200\n",
       "mfm": "{Ctrl*400}~200\n",
       "raw": "{Ctrl*400}~200\n",
       "scp": "{Ctrl*400}~200\n"
@@ -11554,7 +11584,8 @@
       {
        "name": "BASIC-F (198x)(Sord)(JP)",
        "size": 20480,
-       "sha1": "9942b8f05a441b5dee7ab31ec5b8a643f7e268b8"
+       "sha1": "9942b8f05a441b5dee7ab31ec5b8a643f7e268b8",
+       "crc32": "47be051f"
       }
      ]
     },
@@ -11566,7 +11597,8 @@
       {
        "name": "krx_rom2.rom (MAME's 64krx)",
        "size": 8192,
-       "sha1": "cd67d65fb51cdb3a47cc8350a878a77360a353c8"
+       "sha1": "cd67d65fb51cdb3a47cc8350a878a77360a353c8",
+       "crc32": "5af18fbd"
       }
      ]
     },
@@ -11578,7 +11610,8 @@
       {
        "name": "krx_rom4.rom (MAME's 64krx)",
        "size": 16384,
-       "sha1": "be930946e7cd5f0f3e803792906e087cce122703"
+       "sha1": "be930946e7cd5f0f3e803792906e087cce122703",
+       "crc32": "27ffb883"
       }
      ]
     },
@@ -11590,7 +11623,8 @@
       {
        "name": "BASIC-G (198x)(Sord)(JP)",
        "size": 16384,
-       "sha1": "071fa84c7b10d9d7841c504564825609ebf66140"
+       "sha1": "071fa84c7b10d9d7841c504564825609ebf66140",
+       "crc32": "107b5ddc"
       }
      ]
     },
@@ -11602,7 +11636,8 @@
       {
        "name": "krx_rom6.rom (MAME's 64krx)",
        "size": 16384,
-       "sha1": "d8bf96fc4016e245fd84d713fd988dd503a38d0b"
+       "sha1": "d8bf96fc4016e245fd84d713fd988dd503a38d0b",
+       "crc32": "4d6e9c1a"
       }
      ]
     },
@@ -11614,7 +11649,8 @@
       {
        "name": "krx_rom7.rom (MAME's 64krx)",
        "size": 16384,
-       "sha1": "9527236af9dd0db25498f4029793703ba8672af5"
+       "sha1": "9527236af9dd0db25498f4029793703ba8672af5",
+       "crc32": "4ef7830a"
       }
      ]
     },
@@ -11626,7 +11662,8 @@
       {
        "name": "brno_rom12.rom (MAME's m5p_brno)",
        "size": 16384,
-       "sha1": "91f6ba97e85a2b3a317689635d425ee97413bbe3"
+       "sha1": "91f6ba97e85a2b3a317689635d425ee97413bbe3",
+       "crc32": "cac52406"
       }
      ]
     }
@@ -16509,6 +16546,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -16520,6 +16558,7 @@
       "hfe": "~150*DOS\n",
       "hxcstream": "~150*DOS\n",
       "ipf": "~150*DOS\n",
+      "mfi": "~150*DOS\n",
       "mfm": "~150*DOS\n",
       "raw": "~150*DOS\n",
       "scp": "~150*DOS\n",
@@ -16538,6 +16577,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -16549,6 +16589,7 @@
       "hfe": "~150*DOS\n",
       "hxcstream": "~150*DOS\n",
       "ipf": "~150*DOS\n",
+      "mfi": "~150*DOS\n",
       "mfm": "~150*DOS\n",
       "raw": "~150*DOS\n",
       "scp": "~150*DOS\n",
@@ -17143,6 +17184,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -17162,6 +17204,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -19039,6 +19082,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -19065,6 +19109,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -19117,6 +19162,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -19654,7 +19700,8 @@
       {
        "name": "994_rom_hb.u610",
        "size": 4096,
-       "sha1": "d085213c64701d429ae535f9a4ac8a50427a8343"
+       "sha1": "d085213c64701d429ae535f9a4ac8a50427a8343",
+       "crc32": "6fcf4b15"
       }
      ]
     },
@@ -19666,7 +19713,8 @@
       {
        "name": "994_rom_lb.u611",
        "size": 4096,
-       "sha1": "7741ae9294c51a44a78033d1b77c01568a6bbfb9"
+       "sha1": "7741ae9294c51a44a78033d1b77c01568a6bbfb9",
+       "crc32": "491c21d1"
       }
      ]
     },
@@ -19678,7 +19726,8 @@
       {
        "name": "994_grom0.u500",
        "size": 6144,
-       "sha1": "4658d3d01c0131c283a30cebd12e76754d41a84a"
+       "sha1": "4658d3d01c0131c283a30cebd12e76754d41a84a",
+       "crc32": "aa757e13"
       }
      ]
     },
@@ -19690,7 +19739,8 @@
       {
        "name": "994_grom1.u501",
        "size": 6144,
-       "sha1": "6d849a76011273a069a98ed0c3feaf13831c942f"
+       "sha1": "6d849a76011273a069a98ed0c3feaf13831c942f",
+       "crc32": "c863e460"
       }
      ]
     },
@@ -19702,7 +19752,8 @@
       {
        "name": "994_grom2.u502",
        "size": 6144,
-       "sha1": "725e3f26f8c819f356e4bb405b4102b5ae1e0e70"
+       "sha1": "725e3f26f8c819f356e4bb405b4102b5ae1e0e70",
+       "crc32": "b0eda548"
       }
      ]
     },
@@ -21511,6 +21562,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -21522,6 +21574,7 @@
       "hxcstream": "~200XROM\n~100EXT DIR\n",
       "ipf": "~200XROM\n~100EXT DIR\n",
       "ldf": "~200XROM\n~100EXT DIR\n",
+      "mfi": "~200XROM\n~100EXT DIR\n",
       "mfm": "~200XROM\n~100EXT DIR\n",
       "raw": "~200XROM\n~100EXT DIR\n",
       "scp": "~200XROM\n~100EXT DIR\n"
@@ -21539,6 +21592,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -21550,6 +21604,7 @@
       "hxcstream": "~200XROM\n~100EXT DIR\n",
       "ipf": "~200XROM\n~100EXT DIR\n",
       "ldf": "~200XROM\n~100EXT DIR\n",
+      "mfi": "~200XROM\n~100EXT DIR\n",
       "mfm": "~200XROM\n~100EXT DIR\n",
       "raw": "~200XROM\n~100EXT DIR\n",
       "scp": "~200XROM\n~100EXT DIR\n"
@@ -22799,6 +22854,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -22810,6 +22866,7 @@
       "hfe": "~300B",
       "hxcstream": "~300B",
       "ipf": "~300B",
+      "mfi": "~300B",
       "mfm": "~300B",
       "raw": "~300B",
       "sap": "~300B",
@@ -22831,6 +22888,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -22842,6 +22900,7 @@
       "hfe": "~300B",
       "hxcstream": "~300B",
       "ipf": "~300B",
+      "mfi": "~300B",
       "mfm": "~300B",
       "raw": "~300B",
       "sap": "~300B",
@@ -24308,6 +24367,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -24320,6 +24380,7 @@
       "hxcstream": "~150{Start Disk}",
       "imd": "~150{Start Disk}",
       "ipf": "~150{Start Disk}",
+      "mfi": "~150{Start Disk}",
       "mfm": "~150{Start Disk}",
       "raw": "~150{Start Disk}",
       "scp": "~150{Start Disk}",
@@ -24340,6 +24401,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -24352,6 +24414,7 @@
       "hxcstream": "~150{Start Disk}",
       "imd": "~150{Start Disk}",
       "ipf": "~150{Start Disk}",
+      "mfi": "~150{Start Disk}",
       "mfm": "~150{Start Disk}",
       "raw": "~150{Start Disk}",
       "scp": "~150{Start Disk}",
@@ -24890,6 +24953,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -24913,6 +24977,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -25619,6 +25684,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -25630,6 +25696,7 @@
       "hfe": "~120E2\n",
       "hxcstream": "~120E2\n",
       "ipf": "~120E2\n",
+      "mfi": "~120E2\n",
       "mfm": "~120E2\n",
       "raw": "~120E2\n",
       "scp": "~120E2\n"
@@ -25646,6 +25713,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -25657,6 +25725,7 @@
       "hfe": "~120E2\n",
       "hxcstream": "~120E2\n",
       "ipf": "~120E2\n",
+      "mfi": "~120E2\n",
       "mfm": "~120E2\n",
       "raw": "~120E2\n",
       "scp": "~120E2\n"
@@ -25918,7 +25987,7 @@
     {
      "key": "monitor",
      "name": "Monitor ROM",
-     "about": "The monitor ROM: Nas-Sys 1/3/3A/3N for the Nascom 2, NasBug T1/T2/T4 or B-Bug for the Nascom 1, and the boot ROM for CP/M.",
+     "about": "The monitor ROM: Nas-Sys 1/3/3A/3N for the Nascom 2, NasBug T1/T2/T4 or B-Bug for the Nascom 1, and the boot ROM for CP/M. Nas-Sys 3 (NET) does not start: it looks for a network card that Vitrine does not have.",
      "default": "Nas-Sys 3",
      "options": [
       {
@@ -25935,7 +26004,7 @@
       },
       {
        "id": "Nas-Sys 3 (NET)",
-       "name": "Nas-Sys 3 (NET)"
+       "name": "Nas-Sys 3 (NET), only with its network card"
       },
       {
        "id": "CP/M 3.2",
@@ -26437,6 +26506,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -26457,6 +26527,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -26477,6 +26548,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -26497,6 +26569,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -27817,6 +27890,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -27832,6 +27906,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -28864,6 +28939,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -28890,6 +28966,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -29355,6 +29432,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -29369,6 +29447,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -29776,6 +29855,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -29792,6 +29872,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -30421,6 +30502,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -30436,6 +30518,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -31617,6 +31700,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -31633,6 +31717,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -33013,6 +33098,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -33043,6 +33129,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -33671,6 +33758,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -33687,6 +33775,7 @@
       "hxcstream": "~200{6}",
       "img": "~400{5}",
       "ipf": "~200{6}",
+      "mfi": "~200{6}",
       "mfm": "~200{6}",
       "raw": "~200{6}",
       "scp": "~200{6}"
@@ -33706,6 +33795,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -33722,6 +33812,7 @@
       "hxcstream": "~200{6}",
       "img": "~400{5}",
       "ipf": "~200{6}",
+      "mfi": "~200{6}",
       "mfm": "~200{6}",
       "raw": "~200{6}",
       "scp": "~200{6}"
@@ -35142,6 +35233,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -35158,6 +35250,7 @@
       "hxcstream": "~160{4}",
       "img": "~160{4}",
       "ipf": "~160{4}",
+      "mfi": "~160{4}",
       "mfm": "~160{4}",
       "raw": "~160{4}",
       "scp": "~160{4}"
@@ -35180,6 +35273,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -35194,6 +35288,7 @@
       "hxcstream": "~160{4}",
       "img": "~160{4}",
       "ipf": "~160{4}",
+      "mfi": "~160{4}",
       "mfm": "~160{4}",
       "raw": "~160{4}",
       "scp": "~160{4}"
@@ -36074,6 +36169,7 @@
       "hfe",
       "hxcstream",
       "mfm",
+      "mfi",
       "raw",
       "ctr"
      ],
@@ -36085,6 +36181,7 @@
       "hxcstream": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "ipf": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "jfd": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "mfi": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "mfm": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "raw": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "scp": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n"
@@ -37433,6 +37530,7 @@
       "prg",
       "tos",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -37450,6 +37548,7 @@
       "scp",
       "hfe",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -37976,6 +38075,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -37995,6 +38095,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -38631,7 +38732,8 @@
       {
        "name": "MGF_rom",
        "size": 49152,
-       "sha1": "a87123c84377af1dd7361ad97dd4fba127892e98"
+       "sha1": "a87123c84377af1dd7361ad97dd4fba127892e98",
+       "crc32": "30480c1e"
       }
      ]
     },
@@ -38643,7 +38745,8 @@
       {
        "name": "MGS200_ROM",
        "size": 49152,
-       "sha1": "4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc"
+       "sha1": "4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc",
+       "crc32": "4786dcbc"
       }
      ]
     },
@@ -38655,7 +38758,8 @@
       {
        "name": "MGS115_ROM",
        "size": 49152,
-       "sha1": "3e32a6b53c4b5459914749658cd9e10fb717ccfa"
+       "sha1": "3e32a6b53c4b5459914749658cd9e10fb717ccfa",
+       "crc32": "deda045d"
       }
      ]
     },
@@ -38667,7 +38771,8 @@
       {
        "name": "MGS113_ROM",
        "size": 49152,
-       "sha1": "633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4"
+       "sha1": "633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4",
+       "crc32": "8eec7c6b"
       }
      ]
     },
@@ -38679,7 +38784,8 @@
       {
        "name": "MGY.ROM",
        "size": 49152,
-       "sha1": "78720ccd365a258698f287075d7038e66c1f6c53"
+       "sha1": "78720ccd365a258698f287075d7038e66c1f6c53",
+       "crc32": "925e7bf9"
       }
      ]
     },
@@ -38983,6 +39089,7 @@
       "scp",
       "hfe",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -38995,6 +39102,7 @@
       "hxcstream": "~1250{F1}",
       "img": "~1250{F1}",
       "ipf": "~1250{F1}",
+      "mfi": "~1250{F1}",
       "mfm": "~1250{F1}",
       "raw": "~1250{F1}",
       "scp": "~1250{F1}"
@@ -39012,6 +39120,7 @@
       "scp",
       "hfe",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -39024,6 +39133,7 @@
       "hxcstream": "~1250{F1}",
       "img": "~1250{F1}",
       "ipf": "~1250{F1}",
+      "mfi": "~1250{F1}",
       "mfm": "~1250{F1}",
       "raw": "~1250{F1}",
       "scp": "~1250{F1}"
@@ -41045,7 +41155,11 @@
      "extensions": [
       "rom",
       "bin"
-     ]
+     ],
+     "typed": {
+      "bin": "~150J C000\n",
+      "rom": "~150J C000\n"
+     }
     }
    ]
   },
@@ -41604,6 +41718,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -41621,6 +41736,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -42881,6 +42997,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -42895,6 +43012,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -43862,6 +43980,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -43890,6 +44009,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -44326,6 +44446,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -44354,6 +44475,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -44811,6 +44933,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -44833,6 +44956,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -48127,6 +48251,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -48149,6 +48274,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -48695,6 +48821,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -48714,6 +48841,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -49550,6 +49678,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -49567,6 +49696,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -50131,6 +50261,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -50143,6 +50274,7 @@
       "hxcstream": "~250{1}\n",
       "img": "~250{1}\n",
       "ipf": "~250{1}\n",
+      "mfi": "~250{1}\n",
       "mfm": "~250{1}\n",
       "raw": "~250{1}\n",
       "scp": "~250{1}\n"
@@ -50157,6 +50289,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -50169,6 +50302,7 @@
       "hxcstream": "~250{1}\n",
       "img": "~250{1}\n",
       "ipf": "~250{1}\n",
+      "mfi": "~250{1}\n",
       "mfm": "~250{1}\n",
       "raw": "~250{1}\n",
       "scp": "~250{1}\n"
@@ -50183,6 +50317,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -50195,6 +50330,7 @@
       "hxcstream": "~250{1}\n",
       "img": "~250{1}\n",
       "ipf": "~250{1}\n",
+      "mfi": "~250{1}\n",
       "mfm": "~250{1}\n",
       "raw": "~250{1}\n",
       "scp": "~250{1}\n"
@@ -50209,6 +50345,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -50221,6 +50358,7 @@
       "hxcstream": "~250{1}\n",
       "img": "~250{1}\n",
       "ipf": "~250{1}\n",
+      "mfi": "~250{1}\n",
       "mfm": "~250{1}\n",
       "raw": "~250{1}\n",
       "scp": "~250{1}\n"
@@ -50579,6 +50717,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -50590,6 +50729,7 @@
       "hfe": "~100{Lock+Load}~200{Lock+Reset}",
       "hxcstream": "~100{Lock+Load}~200{Lock+Reset}",
       "ipf": "~100{Lock+Load}~200{Lock+Reset}",
+      "mfi": "~100{Lock+Load}~200{Lock+Reset}",
       "mfm": "~100{Lock+Load}~200{Lock+Reset}",
       "raw": "~100{Lock+Load}~200{Lock+Reset}",
       "scp": "~100{Lock+Load}~200{Lock+Reset}"
@@ -50603,6 +50743,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -50614,6 +50755,7 @@
       "hfe": "~100{Lock+Load}~200{Lock+Reset}",
       "hxcstream": "~100{Lock+Load}~200{Lock+Reset}",
       "ipf": "~100{Lock+Load}~200{Lock+Reset}",
+      "mfi": "~100{Lock+Load}~200{Lock+Reset}",
       "mfm": "~100{Lock+Load}~200{Lock+Reset}",
       "raw": "~100{Lock+Load}~200{Lock+Reset}",
       "scp": "~100{Lock+Load}~200{Lock+Reset}"
@@ -52803,6 +52945,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -53865,6 +54008,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -53884,6 +54028,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -54751,6 +54896,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -54767,6 +54913,7 @@
       "imd": "~200\n",
       "img": "~200\n",
       "ipf": "~200\n",
+      "mfi": "~200\n",
       "mfm": "~200\n",
       "raw": "~200\n",
       "scp": "~200\n",
@@ -54784,6 +54931,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -54800,6 +54948,7 @@
       "imd": "~200\n",
       "img": "~200\n",
       "ipf": "~200\n",
+      "mfi": "~200\n",
       "mfm": "~200\n",
       "raw": "~200\n",
       "scp": "~200\n",
@@ -55076,6 +55225,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -55095,6 +55245,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -55474,6 +55625,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "raw",
       "com",
       "mfm",
@@ -55494,6 +55646,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "raw",
       "com",
       "mfm",
@@ -56868,6 +57021,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "hxcstream",
       "ipf",
       "ctr"
@@ -56882,6 +57036,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "hxcstream",
       "ipf",
       "ctr"
@@ -57729,6 +57884,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -57740,6 +57896,7 @@
       "hfe": "~150BOOT\n",
       "hxcstream": "~150BOOT\n",
       "ipf": "~150BOOT\n",
+      "mfi": "~150BOOT\n",
       "mfm": "~150BOOT\n",
       "raw": "~150BOOT\n",
       "scp": "~150BOOT\n"
@@ -57753,6 +57910,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -57764,6 +57922,7 @@
       "hfe": "~150BOOT\n",
       "hxcstream": "~150BOOT\n",
       "ipf": "~150BOOT\n",
+      "mfi": "~150BOOT\n",
       "mfm": "~150BOOT\n",
       "raw": "~150BOOT\n",
       "scp": "~150BOOT\n"
@@ -58222,6 +58381,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -58233,6 +58393,7 @@
       "hfe": "~600A\n~200\n",
       "hxcstream": "~600A\n~200\n",
       "ipf": "~600A\n~200\n",
+      "mfi": "~600A\n~200\n",
       "mfm": "~600A\n~200\n",
       "raw": "~600A\n~200\n",
       "scp": "~600A\n~200\n"
@@ -58246,6 +58407,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -58257,6 +58419,7 @@
       "hfe": "~600A\n~200\n",
       "hxcstream": "~600A\n~200\n",
       "ipf": "~600A\n~200\n",
+      "mfi": "~600A\n~200\n",
       "mfm": "~600A\n~200\n",
       "raw": "~600A\n~200\n",
       "scp": "~600A\n~200\n"
@@ -58462,6 +58625,7 @@
       "imd",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -58480,6 +58644,7 @@
       "imd",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -58815,6 +58980,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -58828,6 +58994,7 @@
       "imd": "~450\n",
       "img": "~450\n",
       "ipf": "~450\n",
+      "mfi": "~450\n",
       "mfm": "~450\n",
       "raw": "~450\n",
       "scp": "~450\n",
@@ -58845,6 +59012,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -58858,6 +59026,7 @@
       "imd": "~450\n",
       "img": "~450\n",
       "ipf": "~450\n",
+      "mfi": "~450\n",
       "mfm": "~450\n",
       "raw": "~450\n",
       "scp": "~450\n",
@@ -59134,6 +59303,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -59147,6 +59317,7 @@
       "imd": "~300{2}~100{Go}",
       "img": "~300{2}~100{Go}",
       "ipf": "~300{2}~100{Go}",
+      "mfi": "~300{2}~100{Go}",
       "mfm": "~300{2}~100{Go}",
       "raw": "~300{2}~100{Go}",
       "scp": "~300{2}~100{Go}",
@@ -59164,6 +59335,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -59177,6 +59349,7 @@
       "imd": "~300{2}~100{Go}",
       "img": "~300{2}~100{Go}",
       "ipf": "~300{2}~100{Go}",
+      "mfi": "~300{2}~100{Go}",
       "mfm": "~300{2}~100{Go}",
       "raw": "~300{2}~100{Go}",
       "scp": "~300{2}~100{Go}",
@@ -59408,6 +59581,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -59423,6 +59597,7 @@
       "imd": "~100B",
       "img": "~100B",
       "ipf": "~100B",
+      "mfi": "~100B",
       "mfm": "~100B",
       "raw": "~100B",
       "scp": "~100B",
@@ -59439,6 +59614,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -59454,6 +59630,7 @@
       "imd": "~100B",
       "img": "~100B",
       "ipf": "~100B",
+      "mfi": "~100B",
       "mfm": "~100B",
       "raw": "~100B",
       "scp": "~100B",
@@ -59990,6 +60167,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -60008,6 +60186,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -61821,6 +62000,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -61840,6 +62020,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -62086,6 +62267,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -62105,6 +62287,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -62535,6 +62718,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -62550,6 +62734,7 @@
       "imd": "~950a",
       "img": "~950a",
       "ipf": "~950a",
+      "mfi": "~950a",
       "mfm": "~950a",
       "raw": "~950a",
       "scp": "~950a",
@@ -62569,6 +62754,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -62584,6 +62770,7 @@
       "imd": "~950a",
       "img": "~950a",
       "ipf": "~950a",
+      "mfi": "~950a",
       "mfm": "~950a",
       "raw": "~950a",
       "scp": "~950a",
@@ -63086,6 +63273,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -63097,6 +63285,7 @@
       "hfe": "~120D",
       "hxcstream": "~120D",
       "ipf": "~120D",
+      "mfi": "~120D",
       "mfm": "~120D",
       "raw": "~120D",
       "scp": "~120D"
@@ -63110,6 +63299,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -63121,6 +63311,7 @@
       "hfe": "~120D",
       "hxcstream": "~120D",
       "ipf": "~120D",
+      "mfi": "~120D",
       "mfm": "~120D",
       "raw": "~120D",
       "scp": "~120D"
@@ -63824,6 +64015,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -63839,6 +64031,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -64037,7 +64230,8 @@
       {
        "name": "the TF-20 disk unit's ROM (tfx.15e)",
        "size": 2048,
-       "sha1": "c9bdf393f757ba5d8f838108ceb2b079be1d616e"
+       "sha1": "c9bdf393f757ba5d8f838108ceb2b079be1d616e",
+       "crc32": "af34f084"
       }
      ]
     },
@@ -64825,6 +65019,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -64844,6 +65039,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -65071,6 +65267,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -65086,6 +65283,7 @@
       "imd": "~350{Alt+Reset}",
       "img": "~350{Alt+Reset}",
       "ipf": "~350{Alt+Reset}",
+      "mfi": "~350{Alt+Reset}",
       "mfm": "~350{Alt+Reset}",
       "raw": "~350{Alt+Reset}",
       "scp": "~350{Alt+Reset}",
@@ -65105,6 +65303,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -65120,6 +65319,7 @@
       "imd": "~350{Alt+Reset}",
       "img": "~350{Alt+Reset}",
       "ipf": "~350{Alt+Reset}",
+      "mfi": "~350{Alt+Reset}",
       "mfm": "~350{Alt+Reset}",
       "raw": "~350{Alt+Reset}",
       "scp": "~350{Alt+Reset}",
@@ -65475,6 +65675,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -65494,6 +65695,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -65742,6 +65944,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -65761,6 +65964,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -66668,6 +66872,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -66687,6 +66892,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -67111,7 +67317,8 @@
       {
        "name": "Netronics Full BASIC",
        "size": 6144,
-       "sha1": "ae25417dafc32cc5720e35e5e8a6c26b9fd09e76"
+       "sha1": "ae25417dafc32cc5720e35e5e8a6c26b9fd09e76",
+       "crc32": "26436ccb"
       }
      ]
     }
@@ -68649,6 +68856,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -68667,6 +68875,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -68956,6 +69165,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -68973,6 +69183,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -69605,6 +69816,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -69618,6 +69830,7 @@
       "imd": "~150GFFF8\n~50{0}",
       "ipf": "~150GFFF8\n~50{0}",
       "iqd": "~150GFFF8\n~50{0}",
+      "mfi": "~150GFFF8\n~50{0}",
       "mfm": "~150GFFF8\n~50{0}",
       "raw": "~150GFFF8\n~50{0}",
       "scp": "~150GFFF8\n~50{0}",
@@ -69636,6 +69849,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -69649,6 +69863,7 @@
       "imd": "~150GFFF8\n~50{0}",
       "ipf": "~150GFFF8\n~50{0}",
       "iqd": "~150GFFF8\n~50{0}",
+      "mfi": "~150GFFF8\n~50{0}",
       "mfm": "~150GFFF8\n~50{0}",
       "raw": "~150GFFF8\n~50{0}",
       "scp": "~150GFFF8\n~50{0}",
@@ -70227,6 +70442,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -70240,6 +70456,7 @@
       "imd": "~100T~20D~20D",
       "ipf": "~100T~20D~20D",
       "juk": "~100T~20D~20D",
+      "mfi": "~100T~20D~20D",
       "mfm": "~100T~20D~20D",
       "raw": "~100T~20D~20D",
       "scp": "~100T~20D~20D",
@@ -70255,6 +70472,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -70268,6 +70486,7 @@
       "imd": "~100T~20D~20D",
       "ipf": "~100T~20D~20D",
       "juk": "~100T~20D~20D",
+      "mfi": "~100T~20D~20D",
       "mfm": "~100T~20D~20D",
       "raw": "~100T~20D~20D",
       "scp": "~100T~20D~20D",
@@ -70486,6 +70705,7 @@
       "imd",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -70504,6 +70724,7 @@
       "imd",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -71694,6 +71915,7 @@
       "dsk",
       "scp",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -71711,6 +71933,7 @@
       "dsk",
       "scp",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -72049,6 +72272,7 @@
       "imd",
       "hfe",
       "scp",
+      "mfi",
       "exe",
       "mfm",
       "raw",
@@ -72071,6 +72295,7 @@
       "imd",
       "hfe",
       "scp",
+      "mfi",
       "exe",
       "mfm",
       "raw",
@@ -72389,6 +72614,7 @@
       "dsk",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -72406,6 +72632,7 @@
       "dsk",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -72958,6 +73185,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -72973,6 +73201,7 @@
       "imd": "~120A\n",
       "img": "~120A\n",
       "ipf": "~120A\n",
+      "mfi": "~120A\n",
       "mfm": "~120A\n",
       "raw": "~120A\n",
       "scp": "~120A\n",
@@ -72989,6 +73218,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -73004,6 +73234,7 @@
       "imd": "~120A\n",
       "img": "~120A\n",
       "ipf": "~120A\n",
+      "mfi": "~120A\n",
       "mfm": "~120A\n",
       "raw": "~120A\n",
       "scp": "~120A\n",
@@ -73563,6 +73794,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -73578,6 +73810,7 @@
       "imd": "~60\n",
       "img": "~60\n",
       "ipf": "~60\n",
+      "mfi": "~60\n",
       "mfm": "~60\n",
       "raw": "~60\n",
       "scp": "~60\n",
@@ -73594,6 +73827,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -73609,6 +73843,7 @@
       "imd": "~60\n",
       "img": "~60\n",
       "ipf": "~60\n",
+      "mfi": "~60\n",
       "mfm": "~60\n",
       "raw": "~60\n",
       "scp": "~60\n",
@@ -73896,6 +74131,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -73912,6 +74148,7 @@
       "imd": "~200 ",
       "img": "~200 ",
       "ipf": "~200 ",
+      "mfi": "~200 ",
       "mfm": "~200 ",
       "raw": "~200 ",
       "scp": "~200 ",
@@ -73929,6 +74166,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -73945,6 +74183,7 @@
       "imd": "~200 ",
       "img": "~200 ",
       "ipf": "~200 ",
+      "mfi": "~200 ",
       "mfm": "~200 ",
       "raw": "~200 ",
       "scp": "~200 ",
@@ -74187,6 +74426,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -74205,6 +74445,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -74402,6 +74643,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -74420,6 +74662,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -74699,6 +74942,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -74718,6 +74962,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -74945,6 +75190,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -74975,6 +75221,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -75239,6 +75486,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -75257,6 +75505,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -75512,6 +75761,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -75796,6 +76046,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -75815,6 +76066,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -76089,6 +76341,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -76101,6 +76354,7 @@
       "hfe": "{Left Shift*60}",
       "hxcstream": "{Left Shift*60}",
       "ipf": "{Left Shift*60}",
+      "mfi": "{Left Shift*60}",
       "mfm": "{Left Shift*60}",
       "raw": "{Left Shift*60}",
       "scp": "{Left Shift*60}",
@@ -76119,6 +76373,7 @@
       "td0",
       "hfe",
       "scp",
+      "mfi",
       "mfm",
       "raw",
       "hxcstream",
@@ -76131,6 +76386,7 @@
       "hfe": "{Left Shift*60}",
       "hxcstream": "{Left Shift*60}",
       "ipf": "{Left Shift*60}",
+      "mfi": "{Left Shift*60}",
       "mfm": "{Left Shift*60}",
       "raw": "{Left Shift*60}",
       "scp": "{Left Shift*60}",
@@ -78847,6 +79103,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -78866,6 +79123,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -79492,6 +79750,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -79511,6 +79770,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -79930,6 +80190,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -80238,6 +80499,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -80252,6 +80514,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -80920,6 +81183,7 @@
       "prg",
       "tos",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -80937,6 +81201,7 @@
       "scp",
       "hfe",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -81638,6 +81903,7 @@
       "prg",
       "tos",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -81655,6 +81921,7 @@
       "scp",
       "hfe",
       "mfm",
+      "mfi",
       "raw",
       "hxcstream",
       "ctr"
@@ -83439,6 +83706,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -83456,6 +83724,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -85130,7 +85399,8 @@
       {
        "name": "HP-85B 0000 to 5FFF",
        "size": 24576,
-       "sha1": "211403ddc0749d5f527483d867dd3151f0ff64f7"
+       "sha1": "211403ddc0749d5f527483d867dd3151f0ff64f7",
+       "crc32": "2ca77661"
       }
      ]
     },
@@ -85142,7 +85412,8 @@
       {
        "name": "HP-85B ROM 0",
        "size": 8192,
-       "sha1": "12ff0f7b5c29e24387ccd65ebcc4d22ef69a5b9e"
+       "sha1": "12ff0f7b5c29e24387ccd65ebcc4d22ef69a5b9e",
+       "crc32": "b32998a8"
       }
      ]
     },
@@ -85154,7 +85425,8 @@
       {
        "name": "HP-85B ROM 320",
        "size": 8192,
-       "sha1": "5df1c8db98a8dcfab7dbe25b598f6f6ae0b4e01e"
+       "sha1": "5df1c8db98a8dcfab7dbe25b598f6f6ae0b4e01e",
+       "crc32": "efc8c67b"
       }
      ]
     },
@@ -85166,7 +85438,8 @@
       {
        "name": "HP-85B ROM 321",
        "size": 8192,
-       "sha1": "06aadb93846c08534aecdfc6889d896ad445ff56"
+       "sha1": "06aadb93846c08534aecdfc6889d896ad445ff56",
+       "crc32": "24873ca5"
       }
      ]
     },
@@ -85412,7 +85685,8 @@
       "imd",
       "td0",
       "hfe",
-      "scp"
+      "scp",
+      "mfi"
      ],
      "models": [
       "hp86b",
@@ -85430,7 +85704,8 @@
       "imd",
       "td0",
       "hfe",
-      "scp"
+      "scp",
+      "mfi"
      ],
      "models": [
       "hp86b",
@@ -85760,6 +86035,7 @@
       "ima",
       "hfe",
       "scp",
+      "mfi",
       "d88",
       "mfm",
       "raw",
@@ -85781,6 +86057,7 @@
       "ima",
       "hfe",
       "scp",
+      "mfi",
       "d88",
       "mfm",
       "raw",
@@ -85976,6 +86253,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -85995,6 +86273,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -87241,6 +87520,7 @@
       "hfe",
       "hxcstream",
       "mfm",
+      "mfi",
       "raw",
       "ctr"
      ],
@@ -87252,6 +87532,7 @@
       "hxcstream": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "ipf": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "jfd": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "mfi": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "mfm": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "raw": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
       "scp": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n"
@@ -87579,6 +87860,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -87599,6 +87881,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -90360,6 +90643,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -90374,6 +90658,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -90388,6 +90673,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -90402,6 +90688,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -90935,6 +91222,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -90946,6 +91234,7 @@
       "hfe": "~250 ~100{A}",
       "hxcstream": "~250 ~100{A}",
       "ipf": "~250 ~100{A}",
+      "mfi": "~250 ~100{A}",
       "mfm": "~250 ~100{A}",
       "raw": "~250 ~100{A}",
       "scp": "~250 ~100{A}"
@@ -90959,6 +91248,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -90970,6 +91260,7 @@
       "hfe": "~250 ~100{A}",
       "hxcstream": "~250 ~100{A}",
       "ipf": "~250 ~100{A}",
+      "mfi": "~250 ~100{A}",
       "mfm": "~250 ~100{A}",
       "raw": "~250 ~100{A}",
       "scp": "~250 ~100{A}"
@@ -91228,6 +91519,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -91242,6 +91534,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -91743,6 +92036,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -91760,6 +92054,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -92535,6 +92830,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -92552,6 +92848,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -93035,6 +93332,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -93052,6 +93350,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -93643,6 +93942,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -93660,6 +93960,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -93985,6 +94286,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -94001,6 +94303,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -94020,7 +94323,7 @@
      "id": "dim68k",
      "name": "Dimension 68000",
      "processor": "Motorola 68000, 7.16 MHz",
-     "video": "Motorola 6845: text of 40 or 80 columns, blocks of 16 colours",
+     "video": "Motorola 6845: text of 40 or 80 columns, 640 x 240 dots, 16 colours",
      "sound": "a speaker moved by the program",
      "memory": "256K to 2M",
      "media": "two 5.25\" floppy disks of 400K (uPD765)"
@@ -94225,6 +94528,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -94242,6 +94546,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -97847,6 +98152,33 @@
      "sound": "None",
      "memory": "128 nibbles",
      "media": "built in"
+    },
+    {
+     "id": "einvaderc",
+     "name": "Space Invader (grey case) (Entex)",
+     "processor": "National COP444L",
+     "video": "3 LED digits and 44 LEDs behind a mask",
+     "sound": "1-bit",
+     "memory": "128 nibbles",
+     "media": "built in"
+    },
+    {
+     "id": "qkracera",
+     "name": "QuizKid Racer (later chip) (National Semiconductor)",
+     "processor": "National COP420",
+     "video": "8 LED digits and an LED",
+     "sound": "None",
+     "memory": "64 nibbles",
+     "media": "built in"
+    },
+    {
+     "id": "comparca",
+     "name": "Computerized Arcade (later chip) (Tandy)",
+     "processor": "National COP421",
+     "video": "12 lamps",
+     "sound": "1-bit",
+     "memory": "64 nibbles",
+     "media": "built in"
     }
    ],
    "machine_settings": [],
@@ -98144,9 +98476,49 @@
        "crc32": "cf990f88"
       }
      ]
+    },
+    {
+     "id": "cop400.einvaderc",
+     "about": "Space Invader (grey case): program",
+     "required": false,
+     "files": [
+      {
+       "name": "copl444-hrz_n_inv_ii",
+       "size": 2048,
+       "sha1": "0e92ab0517f7b7687293b189d30d57110df20fe0",
+       "crc32": "76400f38"
+      }
+     ]
+    },
+    {
+     "id": "cop400.qkracera",
+     "about": "QuizKid Racer (later chip): program",
+     "required": false,
+     "files": [
+      {
+       "name": "cop420-npg_n",
+       "size": 1024,
+       "sha1": "23d1a1819e6ba552d8da83da2948af1cf5b13d5b",
+       "crc32": "17f8e538"
+      }
+     ]
+    },
+    {
+     "id": "cop400.comparca",
+     "about": "Computerized Arcade (later chip): program",
+     "required": false,
+     "files": [
+      {
+       "name": "cop421-upg_n.ic1",
+       "size": 1024,
+       "sha1": "68bc84a108476c41f91b882d24cb516ba72a8d99",
+       "crc32": "dcaf8655"
+      }
+     ]
     }
    ],
    "keys": {
+    "Amateur": "A, Pad1 Start",
     "Assets": "A",
     "Best Score": "Tab, Pad1 Back",
     "Blue Button": "2, Left, Pad1 X, Pad1 Left",
@@ -98163,6 +98535,7 @@
     "Code 3": "3, Keypad 3, Pad1 B",
     "Code 4": "4, Keypad 4, Pad1 LB",
     "Code 5": "5, Keypad 5, Pad1 RB",
+    "Complex": "C, Pad1 X",
     "Defense Man": "M, Pad1 LB, Pad2 X",
     "Defense Press": "P, Pad1 Y, Pad2 B",
     "Defense Zone": "Z, Pad1 RB, Pad2 A",
@@ -98174,7 +98547,9 @@
     "Enter": "Return, Keypad Enter, Pad1 Start",
     "Exec": "X, Pad1 Start",
     "FDM": "F",
+    "Fast": "F, Pad1 RStick",
     "Fire": "Space, Pad1 A",
+    "Game Selector": "S, Pad1 Back",
     "Go": "Return, Pad1 Start, Space, Pad1 A",
     "Gram": "G, Pad1 LStick",
     "Green Button": "3, Down, Pad1 A, Pad1 Down",
@@ -98199,12 +98574,24 @@
     "Known Volume": "V",
     "Known Weight": "W",
     "Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "Lighted Button 1": "1, Keypad 1, Pad1 Left",
+    "Lighted Button 10": "0, Keypad 0, Pad1 RB",
+    "Lighted Button 11": "-, Keypad Minus, Pad1 LT",
+    "Lighted Button 12": "=, Keypad Plus, Pad1 RT",
+    "Lighted Button 2": "2, Keypad 2, Pad1 Down",
+    "Lighted Button 3": "3, Keypad 3, Pad1 Right",
+    "Lighted Button 4": "4, Keypad 4, Pad1 Up",
+    "Lighted Button 5": "5, Keypad 5, Pad1 X",
+    "Lighted Button 6": "6, Keypad 6, Pad1 A",
+    "Lighted Button 7": "7, Keypad 7, Pad1 B",
+    "Lighted Button 8": "8, Keypad 8, Pad1 Y",
+    "Lighted Button 9": "9, Keypad 9, Pad1 LB",
     "Liter": "L",
     "Load/Go Switch": "F1, Pad1 Back",
     "Low/High Kick": "K, Pad1 B, Pad2 A",
     "Micro": "U",
     "Milli": "P",
-    "Minus": "-, Keypad -, Pad1 Back",
+    "Minus": "-, Keypad -, Pad1 RStickDown",
     "Modify": "M, Pad1 X",
     "Move": "M",
     "Next": "X, Pad1 RStick",
@@ -98293,13 +98680,16 @@
     "P2 J": "T",
     "Pass": "B, Pad1 X",
     "Pi": "P",
+    "Play 2 or Hit 7": "P, Pad1 LStick",
     "Players Switch": "3, Pad1 Back",
-    "Plus": "=, Keypad Plus, Pad1 RStick",
+    "Plus": "=, Keypad Plus, Pad1 RStickUp",
     "Point": "., Keypad .",
+    "Pro": "P, Pad1 Back",
     "Prog": "P, Pad1 LStick",
     "Recall": "R",
     "Red Button": "1, Up, Pad1 B, Pad1 Up",
     "Red Side": "1, Up, Pad1 B, Pad1 Up",
+    "Repeat 2": "R",
     "Reset": "Backspace",
     "Reset Key": "T, Pad1 Back",
     "Right": "Right, Pad1 Right, Pad1 LStickRight",
@@ -98309,7 +98699,9 @@
     "Sign": "N",
     "Single Step": "S",
     "Skill Switch": "G, Pad1 LT",
+    "Slow": "S, Pad1 LStick",
     "South": "Down",
+    "Space 2": "T",
     "Square": "S",
     "Square Root": "Q, Pad1 LStick",
     "Start": "Return, Pad1 Start",
@@ -98317,8 +98709,9 @@
     "Start/Display": "Return, Pad1 Start",
     "Status": "T, Pad1 LStick",
     "Store": "M",
+    "Tables": "T, Pad1 B",
     "Teammate": "T, Pad1 Y, Pad2 B",
-    "Times": "X, Keypad *, Pad1 B",
+    "Times": "X, Keypad *, Pad1 RStickRight",
     "Up": "Up, Pad1 Up, Pad1 LStickUp",
     "West": "Left",
     "Yellow Button": "4, Right, Pad1 Y, Pad1 Right",
@@ -99091,7 +99484,7 @@
    "system": "Electronic games on Matsushita's MN1400",
    "maker": "Various",
    "year": 1979,
-   "about": "Electronic games of 1979 and 1980 on Matsushita's MN1400: Lakeside's Computer Perfection and Tomy's Basketball.",
+   "about": "Electronic games of 1979 and 1980 on Matsushita's MN1400 and MN1405: Lakeside's Computer Perfection, Tomy's Basketball and one of the two versions of Selchow & Righter's Scrabble Lexor.",
    "models": [
     {
      "id": "compperf",
@@ -99109,6 +99502,15 @@
      "video": "2 LED digits and 29 LEDs",
      "sound": "1-bit",
      "memory": "32 bytes",
+     "media": "built in"
+    },
+    {
+     "id": "scrablexa",
+     "name": "Scrabble Lexor (MN1405) (Selchow & Righter)",
+     "processor": "Matsushita MN1405",
+     "video": "8 LED letters",
+     "sound": "1-bit, 2 pins",
+     "memory": "64 bytes",
      "media": "built in"
     }
    ],
@@ -99173,9 +99575,43 @@
        "crc32": "07489d8b"
       }
      ]
+    },
+    {
+     "id": "mn1400.scrablexa",
+     "about": "Scrabble Lexor (MN1405): program",
+     "required": false,
+     "files": [
+      {
+       "name": "mn1405ms",
+       "size": 2048,
+       "sha1": "b319cb0f0539e7516bb28f1182665b05b7dd16b1",
+       "crc32": "d6d61d03"
+      }
+     ]
+    },
+    {
+     "id": "mn1400.scrablexa.outputs",
+     "about": "Scrabble Lexor (MN1405): what the D outputs show for a digit",
+     "required": false,
+     "files": [
+      {
+       "name": "mn1400_scrablexa_output.pla",
+       "size": 428,
+       "sha1": "cf19be34391dae0a8aacc7be53f2a3415fed3108",
+       "crc32": "555fe168"
+      }
+     ]
     }
    ],
    "keys": {
+    "1": "1, Pad1 Left",
+    "2": "2, Pad1 Up",
+    "3": "3, Pad1 Right",
+    "4": "4, Pad1 Down",
+    "A": "A",
+    "B": "B",
+    "Blank": "Space",
+    "Bonus": "=",
     "Button 0": "0, Pad1 B",
     "Button 1": "1, Pad1 Down",
     "Button 2": "2, Pad1 A",
@@ -99186,8 +99622,27 @@
     "Button 7": "7, Pad1 Up",
     "Button 8": "8, Pad1 Y",
     "Button 9": "9, Pad1 Right",
+    "C": "C",
+    "Clear": "Delete, Pad1 B",
+    "D": "D",
+    "Double": ",",
+    "E": "E",
+    "Enter": "Return, Pad1 A",
+    "F": "F",
+    "Flash": "5, Pad1 X",
+    "G": "G",
     "Game Select": "S, Pad1 RT",
+    "H": "H",
+    "I": "I",
+    "J": "J",
+    "K": "K",
+    "L": "L",
+    "M": "M",
+    "Minus": "-",
     "Mode Switch": "M, Pad1 LStick",
+    "N": "N",
+    "O": "O",
+    "P": "P",
     "P1 Defense": "A, Pad1 X",
     "P1 Pass": "D, Pad1 B",
     "P1 Shoot": "S, Space, Pad1 A",
@@ -99195,11 +99650,26 @@
     "P2 Pass": "J, Pad2 B",
     "P2 Shoot": "K, Pad2 A",
     "Players Switch": "3, Pad1 Back",
+    "Q": "Q",
+    "R": "R",
     "Reset": "Backspace",
+    "Review": "9, Pad1 Start",
+    "S": "S",
     "Score": "Tab, Pad1 Back",
     "Score Button": "Return, Pad1 Start",
     "Set": "Return, Pad1 Start",
-    "Skill Switch": "G, Pad1 LT"
+    "Skill Switch": "G, Pad1 LT",
+    "Solo": "6, Pad1 Y",
+    "T": "T",
+    "Timer": "8, Pad1 LB",
+    "Triple": ".",
+    "U": "U",
+    "V": "V",
+    "W": "W",
+    "Word": "/",
+    "X": "X",
+    "Y": "Y",
+    "Z": "Z"
    }
   },
   {
@@ -100452,7 +100922,7 @@
      "name": "TV Games Computer with the extension board",
      "processor": "Signetics 2650A, 0.89 MHz",
      "video": "Signetics 2636 PVI",
-     "sound": "2636's tone, two AY-3-8910",
+     "sound": "2636's tone, noise, explosions, two AY-3-8910",
      "memory": "5 KB",
      "media": "cassette"
     },
@@ -100461,7 +100931,7 @@
      "name": "TV Games Computer",
      "processor": "Signetics 2650A, 0.89 MHz",
      "video": "Signetics 2636 PVI",
-     "sound": "2636's tone",
+     "sound": "2636's tone, noise, explosions",
      "memory": "2 KB",
      "media": "cassette"
     }
@@ -100482,6 +100952,12 @@
        "name": "Stay"
       }
      ]
+    },
+    {
+     "key": "effects",
+     "name": "Noise and explosions",
+     "about": "The small sound board of the VC 4000, which Elektor's later programs use for shots and explosions. Without it there is only the tone.",
+     "default": true
     }
    ],
    "settings": [
@@ -103274,6 +103750,12 @@
        "name": "dr-106.melody",
        "size": 256,
        "sha1": "62c05338f42e283030c2d847384037817398890b"
+      },
+      {
+       "name": "dr-106.melody, older dump",
+       "size": 256,
+       "sha1": "fad00d650b4864135c7d50f6fae735b7fffe720f",
+       "crc32": "7c49a3a3"
       }
      ]
     },
@@ -115937,7 +116419,8 @@
       {
        "name": "boot.rom",
        "size": 8192,
-       "sha1": "8270c4a72624692842a3cb9f195058f2ffba48c5"
+       "sha1": "8270c4a72624692842a3cb9f195058f2ffba48c5",
+       "crc32": "0b382c81"
       }
      ]
     }
@@ -117539,6 +118022,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -117551,6 +118035,7 @@
       "imd": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "img": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "ipf": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
+      "mfi": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "mfm": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "raw": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "scp": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
@@ -117567,6 +118052,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -117579,6 +118065,7 @@
       "imd": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "img": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "ipf": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
+      "mfi": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "mfm": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "raw": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
       "scp": "~400mf(2,0)\n~2600mf(2,0)\n~900abcenix\n",
@@ -117778,6 +118265,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -117795,6 +118283,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -118379,7 +118868,8 @@
       "imd",
       "td0",
       "hfe",
-      "scp"
+      "scp",
+      "mfi"
      ]
     },
     {
@@ -118393,7 +118883,8 @@
       "imd",
       "td0",
       "hfe",
-      "scp"
+      "scp",
+      "mfi"
      ]
     }
    ]
@@ -118748,6 +119239,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -118767,6 +119259,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -118973,6 +119466,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -118992,6 +119486,7 @@
       "img",
       "hfe",
       "scp",
+      "mfi",
       "com",
       "mfm",
       "raw",
@@ -122355,6 +122850,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -122368,6 +122864,7 @@
       "hxcstream": "~250\n",
       "imd": "~250\n",
       "ipf": "~250\n",
+      "mfi": "~250\n",
       "mfm": "~250\n",
       "raw": "~250\n",
       "scp": "~250\n"
@@ -122387,6 +122884,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -122400,6 +122898,7 @@
       "hxcstream": "~250\n",
       "imd": "~250\n",
       "ipf": "~250\n",
+      "mfi": "~250\n",
       "mfm": "~250\n",
       "raw": "~250\n",
       "scp": "~250\n"
@@ -122419,6 +122918,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -122432,6 +122932,7 @@
       "hxcstream": "~250\n",
       "imd": "~250\n",
       "ipf": "~250\n",
+      "mfi": "~250\n",
       "mfm": "~250\n",
       "raw": "~250\n",
       "scp": "~250\n"
@@ -122451,6 +122952,7 @@
       "hfe",
       "mfm",
       "scp",
+      "mfi",
       "raw",
       "hxcstream",
       "ipf",
@@ -122464,6 +122966,7 @@
       "hxcstream": "~250\n",
       "imd": "~250\n",
       "ipf": "~250\n",
+      "mfi": "~250\n",
       "mfm": "~250\n",
       "raw": "~250\n",
       "scp": "~250\n"
@@ -122909,6 +123412,14 @@
    "name": "SuperCard Pro flux",
    "extensions": [
     "scp"
+   ],
+   "machines": []
+  },
+  {
+   "id": "mfi",
+   "name": "MAME's floppy image",
+   "extensions": [
+    "mfi"
    ],
    "machines": []
   },
@@ -126984,6 +127495,16 @@
    "name": "RAR archive",
    "extensions": [
     "rar"
+   ],
+   "machines": []
+  },
+  {
+   "id": "aiff",
+   "name": "AIFF sound, which a tape machine gets as a WAV",
+   "extensions": [
+    "aif",
+    "aiff",
+    "aifc"
    ],
    "machines": []
   },

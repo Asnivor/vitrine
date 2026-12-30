@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 310 systems, 1343 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 310 systems, 1347 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -301,8 +301,8 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | USSR | Orion-128 | 1990 | Orion-128, Orion-128 Z80 Card II, Orion-Pro |
 | Various | Electronic games on National's MM5799 | 1977 | Basketball (Mattel Electronics), Soccer (Mattel Electronics), Hockey (Mattel Electronics), Hockey (Canada and Europe) (Mattel Electronics), QuizKid Racer (National Semiconductor), QuizKid Speller (National Semiconductor), Cambridge Programmable (Sinclair Radionics) |
 | Various | Electronic games on General Instrument's PIC | 1979 | Touch Me (Atari), Maniac (Ideal), Flash (Ideal), Match Me (Kingsford), Melody Madness (GAF), Le Boom (Lakeside), Sound FX Phasor (Electroplay), Rocket Pinball (Tiger Electronics), Half Court Computer Basketball (Tiger Electronics), Dr. Dunk (Kmart), Football (1655A-033) (Toytronic), Football (1655-024) (Toytronic), Electronic 2-Player Football (U.S. Games) |
-| Various | Electronic games on Matsushita's MN1400 | 1979 | Computer Perfection (Lakeside), Basketball (Tomy) |
-| Various | Electronic games on National's COP400 | 1979 | Head to Head Basketball (slower) (Coleco), Head to Head Hockey (slower) (Coleco), Head to Head Soccer (Coleco), Basketball 2 (Mattel Electronics), Soccer 2 (Mattel Electronics), Look Alive! Football (Mattel Electronics), Einstein (Castle Toy), I Took a Lickin' From a Chicken (LJN Toys), Funtronics: Jacks (Mattel Electronics), Funtronics: Red Light Green Light (Mattel Electronics), Funtronics: Tag (Mattel Electronics), Invasion From Space (Mego), Plus One (Milton Bradley), Lightfight (Milton Bradley), Electronic Battleship (Milton Bradley), My Little Computer (Texas Instruments), Dalla$ (Mattel Electronics), COPS Pocket Assistant (National Semiconductor), The Dimension (SCAT), The Solution (SCAT) |
+| Various | Electronic games on Matsushita's MN1400 | 1979 | Computer Perfection (Lakeside), Basketball (Tomy), Scrabble Lexor (MN1405) (Selchow & Righter) |
+| Various | Electronic games on National's COP400 | 1979 | Head to Head Basketball (slower) (Coleco), Head to Head Hockey (slower) (Coleco), Head to Head Soccer (Coleco), Basketball 2 (Mattel Electronics), Soccer 2 (Mattel Electronics), Look Alive! Football (Mattel Electronics), Einstein (Castle Toy), I Took a Lickin' From a Chicken (LJN Toys), Funtronics: Jacks (Mattel Electronics), Funtronics: Red Light Green Light (Mattel Electronics), Funtronics: Tag (Mattel Electronics), Invasion From Space (Mego), Plus One (Milton Bradley), Lightfight (Milton Bradley), Electronic Battleship (Milton Bradley), My Little Computer (Texas Instruments), Dalla$ (Mattel Electronics), COPS Pocket Assistant (National Semiconductor), The Dimension (SCAT), The Solution (SCAT), Space Invader (grey case) (Entex), QuizKid Racer (later chip) (National Semiconductor), Computerized Arcade (later chip) (Tandy) |
 | Various | Electronic games on NEC's uCOM-4 | 1979 | Game Robot 9 (Takatoku Toys), Tactix (Castle Toy), Name That Tune (Castle Toy), Mini-Vid: Break Free (Mego), Electronic Football (Epoch) |
 | VEB Mikroelektronik Erfurt | LC 80 | 1984 | LC 80, LC 80 (one ROM), LC 80.2, LC 80 with chess |
 | Victor | Victor 9000 (Sirius 1) | 1982 |  |

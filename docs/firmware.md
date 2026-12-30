@@ -364,13 +364,13 @@ file can also be chosen by hand for any id.
 | `m5.monitor_eu` | Sord M5 monitor ROM, European (8K: sordint.ic21) | optional | no | `sordint.ic21 (MAME's m5p)`, 8192, `ac042c4ae8272ad6abe09ae83492ef9a0026d0b2`, `78848d39`, ideal |
 | `m5.fd5` | FD-5 disk unit ROM (16K: its own Z80, uPD765 and 3-inch drive) | optional | no | `sordfd5.rom (MAME's m5)`, 16384, `b729500d3d2b2e807d384d44b76ea5ad23996f4a`, `7263bbc5`, ideal |
 | `m5.basic_i` | BASIC-I cartridge (8K), put in for a tape that is started | optional | no | `BASIC-I (198x)(Sord)(JP)`, 8192, `d11f7623919ee593e275e9f00f8a4acf7aed3cf5`, `9a98e6ce`, ideal |
-| `m5.basic_f` | BASIC-F cartridge (20K), put in for a tape or disk in BASIC-F, and part of the 64KBF module | optional | no | `BASIC-F (198x)(Sord)(JP)`, 20480, `9942b8f05a441b5dee7ab31ec5b8a643f7e268b8`, ideal |
-| `m5.krx_2` | 64KRX module: windows and BASIC-F's third part (8K) | optional | no | `krx_rom2.rom (MAME's 64krx)`, 8192, `cd67d65fb51cdb3a47cc8350a878a77360a353c8`, ideal |
-| `m5.krx_4` | 64KRX module: BASIC-F (16K) | optional | no | `krx_rom4.rom (MAME's 64krx)`, 16384, `be930946e7cd5f0f3e803792906e087cce122703`, ideal |
-| `m5.basic_g` | BASIC-G cartridge (16K), put in for a tape in BASIC-G, and part of the 64KRX module | optional | no | `BASIC-G (198x)(Sord)(JP)`, 16384, `071fa84c7b10d9d7841c504564825609ebf66140`, ideal |
-| `m5.krx_6` | 64KRX module: MSX BASIC, first part (16K) | optional | no | `krx_rom6.rom (MAME's 64krx)`, 16384, `d8bf96fc4016e245fd84d713fd988dd503a38d0b`, ideal |
-| `m5.krx_7` | 64KRX module: MSX BASIC, second part (16K) | optional | no | `krx_rom7.rom (MAME's 64krx)`, 16384, `9527236af9dd0db25498f4029793703ba8672af5`, ideal |
-| `m5.brno` | Brno board: its own ROM and BASIC-I (16K) | optional | no | `brno_rom12.rom (MAME's m5p_brno)`, 16384, `91f6ba97e85a2b3a317689635d425ee97413bbe3`, ideal |
+| `m5.basic_f` | BASIC-F cartridge (20K), put in for a tape or disk in BASIC-F, and part of the 64KBF module | optional | no | `BASIC-F (198x)(Sord)(JP)`, 20480, `9942b8f05a441b5dee7ab31ec5b8a643f7e268b8`, `47be051f`, ideal |
+| `m5.krx_2` | 64KRX module: windows and BASIC-F's third part (8K) | optional | no | `krx_rom2.rom (MAME's 64krx)`, 8192, `cd67d65fb51cdb3a47cc8350a878a77360a353c8`, `5af18fbd`, ideal |
+| `m5.krx_4` | 64KRX module: BASIC-F (16K) | optional | no | `krx_rom4.rom (MAME's 64krx)`, 16384, `be930946e7cd5f0f3e803792906e087cce122703`, `27ffb883`, ideal |
+| `m5.basic_g` | BASIC-G cartridge (16K), put in for a tape in BASIC-G, and part of the 64KRX module | optional | no | `BASIC-G (198x)(Sord)(JP)`, 16384, `071fa84c7b10d9d7841c504564825609ebf66140`, `107b5ddc`, ideal |
+| `m5.krx_6` | 64KRX module: MSX BASIC, first part (16K) | optional | no | `krx_rom6.rom (MAME's 64krx)`, 16384, `d8bf96fc4016e245fd84d713fd988dd503a38d0b`, `4d6e9c1a`, ideal |
+| `m5.krx_7` | 64KRX module: MSX BASIC, second part (16K) | optional | no | `krx_rom7.rom (MAME's 64krx)`, 16384, `9527236af9dd0db25498f4029793703ba8672af5`, `4ef7830a`, ideal |
+| `m5.brno` | Brno board: its own ROM and BASIC-I (16K) | optional | no | `brno_rom12.rom (MAME's m5p_brno)`, 16384, `91f6ba97e85a2b3a317689635d425ee97413bbe3`, `cac52406`, ideal |
 
 ## Sinclair ZX80 (`zx80`)
 
@@ -696,11 +696,11 @@ file can also be chosen by hand for any id.
 | `ti99.grom2` | TI-99/4A TI BASIC second GROM | **required** | no | `TI BASIC second GROM`, 6144, `e255f0d65d69b927cecb8fcfac7a4c17d585ea96`, `e0bb5341`, ideal |
 | `ti99.eu` | TI-99/4A European TI BASIC first GROM | optional | no | `European TI BASIC first GROM`, 6144, `1a98de5ee886dce705de5cce11034a7be31aceac`, `6885326d`, ideal |
 | `ti99.qi` | TI-99/4A QI GPL monitor | optional | no | `QI GPL monitor`, 6144, `95dcf5b7350ade65297eadd2d680c27561cc975c`, `8b07772d`, ideal |
-| `ti99.4high` | TI-99/4 Console ROM high byte | optional | no | `994_rom_hb.u610`, 4096, `d085213c64701d429ae535f9a4ac8a50427a8343`, ideal |
-| `ti99.4low` | TI-99/4 Console ROM low byte | optional | no | `994_rom_lb.u611`, 4096, `7741ae9294c51a44a78033d1b77c01568a6bbfb9`, ideal |
-| `ti99.4grom0` | TI-99/4 GPL monitor | optional | no | `994_grom0.u500`, 6144, `4658d3d01c0131c283a30cebd12e76754d41a84a`, ideal |
-| `ti99.4grom1` | TI-99/4 TI BASIC first GROM | optional | no | `994_grom1.u501`, 6144, `6d849a76011273a069a98ed0c3feaf13831c942f`, ideal |
-| `ti99.4grom2` | TI-99/4 TI BASIC second GROM | optional | no | `994_grom2.u502`, 6144, `725e3f26f8c819f356e4bb405b4102b5ae1e0e70`, ideal |
+| `ti99.4high` | TI-99/4 Console ROM high byte | optional | no | `994_rom_hb.u610`, 4096, `d085213c64701d429ae535f9a4ac8a50427a8343`, `6fcf4b15`, ideal |
+| `ti99.4low` | TI-99/4 Console ROM low byte | optional | no | `994_rom_lb.u611`, 4096, `7741ae9294c51a44a78033d1b77c01568a6bbfb9`, `491c21d1`, ideal |
+| `ti99.4grom0` | TI-99/4 GPL monitor | optional | no | `994_grom0.u500`, 6144, `4658d3d01c0131c283a30cebd12e76754d41a84a`, `aa757e13`, ideal |
+| `ti99.4grom1` | TI-99/4 TI BASIC first GROM | optional | no | `994_grom1.u501`, 6144, `6d849a76011273a069a98ed0c3feaf13831c942f`, `c863e460`, ideal |
+| `ti99.4grom2` | TI-99/4 TI BASIC second GROM | optional | no | `994_grom2.u502`, 6144, `725e3f26f8c819f356e4bb405b4102b5ae1e0e70`, `b0eda548`, ideal |
 | `ti99.speech1` | TI-99/4A Speech Synthesizer first vocabulary ROM | optional | no | `Speech Synthesizer first vocabulary ROM`, 16384, `0ef4f178716b575a1c0c970c56af8a8d97561ffe`, `1f58b571`, ideal |
 | `ti99.speech2` | TI-99/4A Speech Synthesizer second vocabulary ROM | optional | no | `Speech Synthesizer second vocabulary ROM`, 16384, `a367242c2c96cebf0e2bf21862f3f6734b2b3020`, `65d00401`, ideal |
 | `ti99.disk1` | TI-99/4A Disk controller first DSR ROM | optional | no | `Disk controller first DSR ROM`, 4096, `0c24fb4944843ad3f08b0b139244a6bb05e1c6c2`, `693c6b6e`, ideal |
@@ -1528,11 +1528,11 @@ file can also be chosen by hand for any id.
 | `ql.mgi.ic34` | Sinclair QL Italian (MGI) ROM, mgi.ic34 | optional | no | `mgi.ic34`, 16384, `162b1052737500f3c13497cdf0f813ba006bdae9`, `a2fdfb83`, ideal |
 | `ql.efp.ic33` | Sinclair QL Greek (EFP) ROM, efp.ic33 | optional | no | `efp.ic33`, 32768, `43c1e0215cf540cbbda240b1048910ff55681059`, `eb181641`, ideal |
 | `ql.efp.ic34` | Sinclair QL Greek (EFP) ROM, efp.ic34 | optional | no | `efp.ic34`, 16384, `f9dc571d2d4f68520b306ecc7516acaeea69ec0d`, `4c3b34b7`, ideal |
-| `ql.MGF_rom` | Sinclair QL French (MGF) ROM, MGF_rom | optional | no | `MGF_rom`, 49152, `a87123c84377af1dd7361ad97dd4fba127892e98`, ideal |
-| `ql.MGS200_ROM` | Sinclair QL Swedish (MGS 2.00) ROM, MGS200_ROM | optional | no | `MGS200_ROM`, 49152, `4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc`, ideal |
-| `ql.MGS115_ROM` | Sinclair QL Swedish (MGS 1.15) ROM, MGS115_ROM | optional | no | `MGS115_ROM`, 49152, `3e32a6b53c4b5459914749658cd9e10fb717ccfa`, ideal |
-| `ql.MGS113_ROM` | Sinclair QL Swedish (MGS 1.13) ROM, MGS113_ROM | optional | no | `MGS113_ROM`, 49152, `633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4`, ideal |
-| `ql.MGY.ROM` | Sinclair QL Finnish (MGY) ROM, MGY.ROM | optional | no | `MGY.ROM`, 49152, `78720ccd365a258698f287075d7038e66c1f6c53`, ideal |
+| `ql.MGF_rom` | Sinclair QL French (MGF) ROM, MGF_rom | optional | no | `MGF_rom`, 49152, `a87123c84377af1dd7361ad97dd4fba127892e98`, `30480c1e`, ideal |
+| `ql.MGS200_ROM` | Sinclair QL Swedish (MGS 2.00) ROM, MGS200_ROM | optional | no | `MGS200_ROM`, 49152, `4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc`, `4786dcbc`, ideal |
+| `ql.MGS115_ROM` | Sinclair QL Swedish (MGS 1.15) ROM, MGS115_ROM | optional | no | `MGS115_ROM`, 49152, `3e32a6b53c4b5459914749658cd9e10fb717ccfa`, `deda045d`, ideal |
+| `ql.MGS113_ROM` | Sinclair QL Swedish (MGS 1.13) ROM, MGS113_ROM | optional | no | `MGS113_ROM`, 49152, `633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4`, `8eec7c6b`, ideal |
+| `ql.MGY.ROM` | Sinclair QL Finnish (MGY) ROM, MGY.ROM | optional | no | `MGY.ROM`, 49152, `78720ccd365a258698f287075d7038e66c1f6c53`, `925e7bf9`, ideal |
 | `ql.trumpcard131.rom` | Trump Card ROM, trumpcard131.rom | optional | no | `trumpcard131.rom`, 32768, `de0f67408021a3b33b3916514a5f81d9c8edad93`, `584c7835`, ideal |
 | `ql.trumpcard128.rom` | Trump Card ROM, trumpcard128.rom | optional | no | `trumpcard128.rom`, 32768, `3ad584ee74b6a7e46685e6b7bece1abe4d6f6937`, `4591a924`, ideal |
 | `ql.trumpcard127.rom` | Trump Card ROM, trumpcard127.rom | optional | no | `trumpcard127.rom`, 32768, `69fa132cb73b9391a70e8fd3e5656890dbc0203f`, `3e053381`, ideal |
@@ -2480,7 +2480,7 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `hx20.slave` | HX-20: the slave processor's ROM | optional | no | `the slave processor's ROM`, 4096, `c6b54163bb268e4f4f5c79aa2e83ec51f775b16a`, `b36f5b99`, ideal |
-| `hx20.tf20` | HX-20: the TF-20 disk unit's ROM (tfx.15e) | optional | no | `the TF-20 disk unit's ROM (tfx.15e)`, 2048, `c9bdf393f757ba5d8f838108ceb2b079be1d616e`, ideal |
+| `hx20.tf20` | HX-20: the TF-20 disk unit's ROM (tfx.15e) | optional | no | `the TF-20 disk unit's ROM (tfx.15e)`, 2048, `c9bdf393f757ba5d8f838108ceb2b079be1d616e`, `af34f084`, ideal |
 | `hx20.v11.8000` | HX-20: ROM 1.1, &8000 (12E) | optional | no | `ROM 1.1, &8000 (12E)`, 8192, `f15c537824b7effde9d9b9a21e92a081fb089371`, `4de0b4b6`, ideal |
 | `hx20.v11.a000` | HX-20: ROM 1.1, &A000 (13E) | optional | no | `ROM 1.1, &A000 (13E)`, 8192, `3163954ed9981f70f590ee98bcc8e19e4be6527a`, `10d6ae76`, ideal |
 | `hx20.v11.c000` | HX-20: ROM 1.1, &C000 (14E) | optional | no | `ROM 1.1, &C000 (14E)`, 8192, `b282d7233b2689820fcf718dbe1e93d623b67e4f`, `26c203a1`, ideal |
@@ -2608,7 +2608,7 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `giantboard` | Giant Board monitor, as Intel HEX | **required** | no | `Giant Board monitor`, 733, `6f6e2bb58a84493a34b3f2e8a9d10859c0c10123`, `37119fca`, ideal |
 | `elf_chip8` | CHIP-8 interpreter for the ELF II, for .ch8 programs | optional | no | `ELF II CHIP-8 interpreter`, 1728, `4e1f5b6068e8fe2dba4270b756dba5e3627ad84f`, `f15532f7`, ideal |
-| `elf_full_basic` | Full BASIC, for the Full BASIC and Math board | optional | no | `Netronics Full BASIC`, 6144, `ae25417dafc32cc5720e35e5e8a6c26b9fd09e76`, ideal |
+| `elf_full_basic` | Full BASIC, for the Full BASIC and Math board | optional | no | `Netronics Full BASIC`, 6144, `ae25417dafc32cc5720e35e5e8a6c26b9fd09e76`, `26436ccb`, ideal |
 
 ## Telmac (`telmac`)
 
@@ -3558,7 +3558,7 @@ file can also be chosen by hand for any id.
 | `gamewatch.climber.melody` | Climber (Crystal Screen): melody | optional | no | `dr-802.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal<br>`dr-802.melody, older dump`, 256, `fad00d650b4864135c7d50f6fae735b7fffe720f`, `7c49a3a3`, acceptable |
 | `gamewatch.climber.lcd` | Climber (Crystal Screen): drawing of the display | optional | no | `gnw_climber.svg`, 564868, `51047db960c8f110c1b681347cf8efd1d6263b85`, `a50ebd1c`, ideal |
 | `gamewatch.climbern` | Climber (New Wide Screen): program | optional | no | `dr-106.program`, 4096, `110dc08c65120ab2c76ee647e89aa2726e24ac1a`, `2adcbd6d`, ideal |
-| `gamewatch.climbern.melody` | Climber (New Wide Screen): melody | optional | no | `dr-106.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal |
+| `gamewatch.climbern.melody` | Climber (New Wide Screen): melody | optional | no | `dr-106.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal<br>`dr-106.melody, older dump`, 256, `fad00d650b4864135c7d50f6fae735b7fffe720f`, `7c49a3a3`, acceptable |
 | `gamewatch.climbern.lcd` | Climber (New Wide Screen): drawing of the display | optional | no | `gnw_climbern.svg`, 542453, `7e9c99d372b6e547b9b3e789dca9dee60455a427`, `2ded966e`, ideal |
 | `gamewatch.bfight` | Balloon Fight (Crystal Screen): program | optional | no | `bf-803.program`, 4096, `a8974dff85d5f3bacaadb71b86e9b30994b6d129`, `4c8d07ed`, ideal |
 | `gamewatch.bfight.melody` | Balloon Fight (Crystal Screen): melody | optional | no | `bf-803.melody`, 256, `e9cb3a340924363eeef5ab453c452b9cc69207b9`, `ffddf9ed`, ideal |
@@ -4011,6 +4011,9 @@ file can also be chosen by hand for any id.
 | `cop400.copspa` | COPS Pocket Assistant: program | optional | no | `cop444l-jxy_n`, 2048, `d557a5ede206fa0dff7b549acef9e0ef48e48c8a`, `8e5da5d2`, ideal |
 | `cop400.dimension` | The Dimension: program | optional | no | `nmc27c16q`, 2048, `f593b7bcd1b0217d3b7bce23a58271e651aa7b2e`, `9123e684`, ideal |
 | `cop400.solution` | The Solution: program | optional | no | `etc2716q`, 2048, `6d505fdc94028cbdf6445df9e9451156a9d5f372`, `cf990f88`, ideal |
+| `cop400.einvaderc` | Space Invader (grey case): program | optional | no | `copl444-hrz_n_inv_ii`, 2048, `0e92ab0517f7b7687293b189d30d57110df20fe0`, `76400f38`, ideal |
+| `cop400.qkracera` | QuizKid Racer (later chip): program | optional | no | `cop420-npg_n`, 1024, `23d1a1819e6ba552d8da83da2948af1cf5b13d5b`, `17f8e538`, ideal |
+| `cop400.comparca` | Computerized Arcade (later chip): program | optional | no | `cop421-upg_n.ic1`, 1024, `68bc84a108476c41f91b882d24cb516ba72a8d99`, `dcaf8655`, ideal |
 
 ## Electronic games on General Instrument's PIC (`pic165x`)
 
@@ -4094,6 +4097,8 @@ file can also be chosen by hand for any id.
 | `mn1400.compperf.outputs` | Computer Perfection: what the D outputs show for a digit | **required** | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, `07489d8b`, ideal |
 | `mn1400.tmbaskb` | Basketball: program | optional | no | `tomy_basket_mn9008`, 1024, `17855397cf05963c1381191cd4731860b8e180a8`, `25be3560`, ideal |
 | `mn1400.tmbaskb.outputs` | Basketball: what the D outputs show for a digit | optional | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, `07489d8b`, ideal |
+| `mn1400.scrablexa` | Scrabble Lexor (MN1405): program | optional | no | `mn1405ms`, 2048, `b319cb0f0539e7516bb28f1182665b05b7dd16b1`, `d6d61d03`, ideal |
+| `mn1400.scrablexa.outputs` | Scrabble Lexor (MN1405): what the D outputs show for a digit | optional | no | `mn1400_scrablexa_output.pla`, 428, `cf19be34391dae0a8aacc7be53f2a3415fed3108`, `555fe168`, ideal |
 
 ## ET-3400 (`et3400`)
 
@@ -4193,10 +4198,10 @@ file can also be chosen by hand for any id.
 | `hp85.chargen` | Characters | **required** | no | `HP-85 characters`, 1024, `32634fc73c1544aeeefda62ebb10349c5b40729f`, `9c402544`, ideal |
 | `hp85.printer_chargen` | Printer's characters | **required** | no | `HP-85 printer's characters`, 1024, `fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85`, `abeaba27`, ideal |
 | `hp85.hpib` | HP-IB interface's 8049 (82937A, HP-86B, HP-87XM) | optional | no | `1820-2437`, 2048, `44dfc8c3f431cd37a270b094f1db751214009214`, `687d1559`, ideal |
-| `hp85b.sys` | System ROMs (HP-85B) | optional | no | `HP-85B 0000 to 5FFF`, 24576, `211403ddc0749d5f527483d867dd3151f0ff64f7`, ideal |
-| `hp85b.rom000` | System ROM 0 (HP-85B) | optional | no | `HP-85B ROM 0`, 8192, `12ff0f7b5c29e24387ccd65ebcc4d22ef69a5b9e`, ideal |
-| `hp85b.rom320` | Mass storage ROM (HP-85B) | optional | no | `HP-85B ROM 320`, 8192, `5df1c8db98a8dcfab7dbe25b598f6f6ae0b4e01e`, ideal |
-| `hp85b.rom321` | Electronic disk ROM (HP-85B) | optional | no | `HP-85B ROM 321`, 8192, `06aadb93846c08534aecdfc6889d896ad445ff56`, ideal |
+| `hp85b.sys` | System ROMs (HP-85B) | optional | no | `HP-85B 0000 to 5FFF`, 24576, `211403ddc0749d5f527483d867dd3151f0ff64f7`, `2ca77661`, ideal |
+| `hp85b.rom000` | System ROM 0 (HP-85B) | optional | no | `HP-85B ROM 0`, 8192, `12ff0f7b5c29e24387ccd65ebcc4d22ef69a5b9e`, `b32998a8`, ideal |
+| `hp85b.rom320` | Mass storage ROM (HP-85B) | optional | no | `HP-85B ROM 320`, 8192, `5df1c8db98a8dcfab7dbe25b598f6f6ae0b4e01e`, `efc8c67b`, ideal |
+| `hp85b.rom321` | Electronic disk ROM (HP-85B) | optional | no | `HP-85B ROM 321`, 8192, `06aadb93846c08534aecdfc6889d896ad445ff56`, `24873ca5`, ideal |
 | `hp86b.sys1` | System ROM 1 (HP-86B, HP-87XM) | optional | no | `HP-86B 0000`, 8192, `cc420742a5f03c466484a5063e0abcbc084bf298`, `bfa473b8`, ideal |
 | `hp86b.sys2` | System ROM 2 (HP-86B, HP-87XM) | optional | no | `HP-86B 2000`, 8192, `760bef9c482f562677f80b18d6163a19ee7aea1c`, `2bc3ba4b`, ideal |
 | `hp86b.sys3` | System ROM 3 (HP-86B, HP-87XM) | optional | no | `HP-86B 4000`, 8192, `209c91b9b972ab514c600752e2e4af68f984612e`, `86bf3b8b`, ideal |
@@ -4869,7 +4874,7 @@ that program would leave it.
 |---|---|---|---|---|
 | `wonderswan.boot` | WonderSwan boot ROM | optional | no | `boot.rom`, 4096, `4015bcacea76bb0b5bbdb13c5358f7e1abb986a1`, `7f35f890`, ideal |
 | `wonderswan.color_boot` | WonderSwan Color boot ROM | optional | no | `boot.rom`, 8192, `c5ad0b8af45d762662a69f50b64161b9c8919efb`, `cb06d9c3`, ideal |
-| `wonderswan.crystal_boot` | SwanCrystal boot ROM | optional | no | `boot.rom`, 8192, `8270c4a72624692842a3cb9f195058f2ffba48c5`, ideal |
+| `wonderswan.crystal_boot` | SwanCrystal boot ROM | optional | no | `boot.rom`, 8192, `8270c4a72624692842a3cb9f195058f2ffba48c5`, `0b382c81`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/wonderswan/`, under any names.
 
