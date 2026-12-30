@@ -4,7 +4,7 @@
 """What a release needs to know (docs/releases.md).
 
     release.py --version     the version in CMakeLists.txt
-    release.py --notes       a release's notes: that version's section of CHANGELOG.md, then the commits since the last release
+    release.py --notes       a release's notes: that version's section of CHANGELOG.md, the machines that are new, then the commits since the last release
     release.py --dev-commits  the commits since the dev build before
     release.py --check       whether it can be released: a dated section with something in it, and no tag of that name yet
     release.py --published   the releases on GitHub as the site's download page takes them (through gh)
@@ -74,16 +74,55 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
+def last_release():
+    """The tag of the release before this one, or None."""
+    tags = git("tag", "--merged", "HEAD", "--sort=-v:refname").split()
+    return next((tag for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag) and tag != f"v{version()}"), None)
+
+
+def machines():
+    """Every machine in the first release; after that, those that the release before didn't have. From site/catalogue.json."""
+    def listed(text):
+        return {core["id"]: core for core in json.loads(text)["systems"]}
+
+    now = listed(read("site/catalogue.json"))
+    before = last_release()
+    old = listed(git("show", f"{before}:site/catalogue.json")) if before else {}
+    rows, systems, models = [], 0, 0
+    for core in sorted(now.values(), key=lambda core: (core["system"].casefold(), core["year"])):
+        had = {model["name"] for model in old.get(core["id"], {}).get("models", [])}
+        new = [model["name"] for model in core["models"] if model["name"] not in had]
+        if core["id"] in old and not new:
+            continue
+        systems += core["id"] not in old
+        models += max(1, len(new))
+        rows.append("| " + " | ".join(str(cell).replace("|", "\\|") for cell in
+                                     (core["system"], core["maker"], core["year"], ", ".join(new))) + " |")
+    if not rows:
+        return ""
+    if before:
+        head = f"## New machines\n\n{systems:,} new systems, {models:,} new models."
+    else:
+        head = f"## The machines\n\nAll {systems:,} systems, in {models:,} models."
+    return (f"{head}\n\n<details><summary>The list</summary>\n\n| System | Maker | Year | Models |\n|---|---|---|---|\n"
+            + "\n".join(rows) + "\n\n</details>")
+
+
+def notes():
+    """A release's notes. GitHub takes 125,000 characters at most: the commits get what the rest leaves."""
+    text = "\n\n".join(part for part in (section(version())[1], machines()) if part)
+    return (text + "\n\n" + commits(limit=min(100000, 120000 - len(text)))).strip()
+
+
 def commits(dev=False, limit=100000):
-    """The commits since the last release (or the last dev build), as a list. GitHub takes notes of 125,000 characters at most."""
+    """The commits since the last release (or the last dev build), as a list."""
     if dev:
         tags = git("tag", "--merged", "HEAD~1", "--sort=-creatordate").split()
         earlier = [tag for tag in tags if re.search(r"^dev-|-dev\.\d+$", tag)]
     else:
-        tags = git("tag", "--merged", "HEAD", "--sort=-v:refname").split()
-        earlier = [tag for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag) and tag != f"v{version()}"]
+        earlier = [tag for tag in (last_release(),) if tag]
     if not earlier:
-        return "This is the first dev build." if dev else "This is the first release."
+        return "This is the first dev build." if dev else ""  # (CHANGELOG.md says that)
     lines = git("log", "--no-merges", "--format=- %s (%h)", f"{earlier[0]}..HEAD").splitlines()
     kept, size = [], 0
     for line in lines:
@@ -135,7 +174,7 @@ def main():
     if args.version:
         print(version())
     elif args.notes:
-        print(section(version())[1] + "\n\n" + commits())
+        print(notes())
     elif args.dev_commits:
         print(commits(dev=True))
     elif args.check:
