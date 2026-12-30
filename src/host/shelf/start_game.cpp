@@ -191,19 +191,21 @@ bool p2000_disk_starts(Session& session, const std::filesystem::path& file,
   });
 }
 
-// What the first program on a Sord M5's tape says it is (20 BASIC-I, 60 BASIC-G, 80 and more BASIC-F, the first few
-// machine code), or 0 when the tape is a recording.
+// What the first BASIC program on a Sord M5's tape says it is (20 BASIC-I, 60 BASIC-G, 80 and more BASIC-F), or 0 when it
+// has none or is a recording. Machine code says less than 20. A zipped tape side has a file for each program.
 int m5_tape_type(Session& session, const std::filesystem::path& file) {
   constexpr std::string_view kMark = "SORDM5";
   constexpr std::size_t kType = 0x12;
   const auto* bay = session.core().service<emu::MediaBay>();
   const auto slot = media_slot_for(file, *bay);
   const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
-  if (read.empty() || read.front().data.size() <= kType ||
-      !std::equal(kMark.begin(), kMark.end(), read.front().data.begin())) {
-    return 0;
+  for (const auto& program : read) {
+    if (program.data.size() > kType && std::equal(kMark.begin(), kMark.end(), program.data.begin()) &&
+        program.data[kType] >= 0x20) {
+      return program.data[kType];
+    }
   }
-  return read.front().data[kType];
+  return 0;
 }
 
 // Whether an ExelDOS disk has programs in BASIC, which want the cartridge.
