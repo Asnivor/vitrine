@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "devices/terminal/h19/h19.h"
 #include "emu/state_archive.h"
 
 #include <cstdint>
@@ -40,15 +39,18 @@ public:
     return bit > data_bits_ || (sent_ >> (bit - 1) & 1) != 0;
   }
 
-  // The machine's output pin from now on.
-  void set_output(bool level, bool echo, std::int64_t clock, devices::H19Terminal* terminal) {
+  // The machine's output pin from now on. `terminal` has take_sent(std::uint8_t&) and receive(std::uint8_t), as
+  // devices::H19Terminal does.
+  template <class Terminal>
+  void set_output(bool level, bool echo, std::int64_t clock, Terminal* terminal) {
     run_to(clock, terminal);
     out_ = level;
     echo_ = echo;
     look_for_start(clock);
   }
 
-  void run_to(std::int64_t clock, devices::H19Terminal* terminal) {
+  template <class Terminal>
+  void run_to(std::int64_t clock, Terminal* terminal) {
     if (sending_ && (clock - send_start_) * baud_ / clock_hz_ >= 1 + data_bits_ + stop_bits_) {
       sending_ = false;
     }

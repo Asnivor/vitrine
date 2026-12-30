@@ -30,7 +30,7 @@ public:
 
   // Once a frame: the character that the keys send in it, if any.
   std::optional<std::uint8_t> sample(const emu::InputFrame& input);
-  void reset();
+  void reset(bool caps_lock = false);
 
   [[nodiscard]] std::vector<emu::KeyboardRow> layout() const { return keys_.layout(); }
 

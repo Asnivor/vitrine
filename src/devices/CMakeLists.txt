@@ -845,8 +845,13 @@ target_sources(vitrine_devices PRIVATE
   cpu/pic165x/pic165x_disassembler.cpp
   cpu/pic165x/pic165x_disassembler.h)
 
-# National's MM5799 (Mattel's Basketball, Soccer and Hockey), and its disassembler.
+# National's MM57109, a calculator chip for computers (the ELF II's Math board), and its MM5799 (Mattel's Basketball,
+# Soccer and Hockey) with a disassembler.
 target_sources(vitrine_devices PRIVATE
+  cpu/mm57109/decimal.cpp
+  cpu/mm57109/decimal.h
+  cpu/mm57109/mm57109.cpp
+  cpu/mm57109/mm57109.h
   cpu/mm5799/mm5799.h
   cpu/mm5799/mm5799_disassembler.cpp
   cpu/mm5799/mm5799_disassembler.h)
@@ -1792,6 +1797,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop400_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/pic165x/tests/pic165x_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mm57109/tests/mm57109_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mm5799/tests/mm5799_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mn1400/tests/mn1400_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/amis2000/tests/amis2000_tests.cpp

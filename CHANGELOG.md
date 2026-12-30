@@ -30,6 +30,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The TI-99/4 of 1979, the first model, with its small calculator keys and its Equation Calculator.
 - The SYM-1's key pad has RST and the DEBUG keys in their real places.
 - The CDTV has its remote control's Stop, Play, Rewind and Forward keys, on the keyboard's media keys.
+- The ELF II can have Netronics' Full BASIC board, with its calculator chip and a terminal. It needs its ROM.
 - The HP-85B and the HP-87XM are models of the HP Series 80 core.
 - The Kyotronic 85, the Japanese original of the TRS-80 Model 100, is a model of its core.
 - The Radofin 1292 can have the Hobby Module, with which its owners wrote programs of their own and kept them on tape. It needs its ROM.

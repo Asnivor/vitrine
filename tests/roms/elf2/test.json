@@ -5,6 +5,11 @@
       "file": "giant.bin",
       "offset": 0,
       "size": 716
+    },
+    "elf_full_basic": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 6144
     }
   },
   "cases": [
@@ -185,6 +190,51 @@
         "audio": "31587c65cb202b0e",
         "memory": "5ff231ee49203a57",
         "lag_frames": 68
+      }
+    },
+    {
+      "name": "the ELF II with the Full BASIC and Math board",
+      "sync": {
+        "full_basic": "true"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "Key Shift",
+            "Key 8"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal",
+        "wanted": [
+          "0;31428571E END",
+          "V1*"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "b9e4b9481da8465d",
+        "audio": "871aaf762437e1c9",
+        "memory": "d0ac017074702ec5",
+        "lag_frames": 54
       }
     }
   ]

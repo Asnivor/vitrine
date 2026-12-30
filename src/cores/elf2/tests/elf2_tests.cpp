@@ -5,9 +5,11 @@
 // BASIC and states.
 
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -41,6 +43,37 @@ std::uint64_t register_of(TestMachine& machine, std::string_view name) {
 }
 
 bool tape_playing(TestMachine& machine) { return machine.session().core().service<emu::TapeDeckStatus>()->playing(); }
+
+// What Full BASIC's terminal shows, without the blanks at the end.
+std::string terminal_text(TestMachine& machine) {
+  const auto* domain = machine.session().core().service<emu::MemoryDomains>()->find("Terminal");
+  std::string text;
+  for (std::uint64_t at = 0; at < domain->size(); ++at) {
+    text += static_cast<char>(domain->peek(at));
+  }
+  return text.substr(0, text.find_last_not_of(' ') + 1);
+}
+bool shown(TestMachine& machine, std::string_view wanted) {
+  return terminal_text(machine).find(wanted) != std::string::npos;
+}
+
+// Types a line there and waits for BASIC's prompt, or for a time: SAVE ends without one.
+void type_line(TestMachine& machine, const std::string& text, int frames = 0) {
+  host::Typist typist(machine.session().core(), "elf2");
+  typist.type(text + "\n");
+  while (typist.busy()) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+  }
+  machine.run(30 + frames);
+  if (frames != 0) {
+    return;
+  }
+  INFO(text);
+  REQUIRE(machine.run_until([&] { return terminal_text(machine).ends_with(':'); }, 4000));
+  machine.run(10);
+}
 
 } // namespace
 
@@ -179,4 +212,44 @@ TEST_CASE("ELF II states round-trip and replay (local)", "[elf2][local]") {
     machine.insert_file("program", kSoftware / "Games/Space Invaders.bin");
     cores::testing::check_replay(machine, 501, play);
   }
+  SECTION("Full BASIC") {
+    TestMachine machine("elf2", "elf2", {{"full_basic", true}});
+    const std::vector<std::string> keys = {"6", "4", "Return", "", "", "", "", "", "", "", "", "", "P", "I"};
+    cores::testing::check_replay(machine, 601, [&](int frame) -> std::vector<std::string> {
+      const auto at = static_cast<std::size_t>(std::max(frame - 200, 0) / 20);
+      const bool down = frame >= 200 && frame % 20 < 4 && at < keys.size() && !keys[at].empty();
+      return down ? std::vector<std::string>{"Key " + keys[at]} : std::vector<std::string>{};
+    });
+  }
+}
+
+TEST_CASE("ELF II Full BASIC does its sums on the calculator chip (local)", "[elf2][local]") {
+  TestMachine machine("elf2", "elf2", {{"full_basic", true}});
+  REQUIRE(machine.run_until([&] { return shown(machine, "WIDTH<32-64>?"); }, 400));
+  type_line(machine, "64");
+  CHECK(shown(machine, "NETRONICS BASIC LEV III"));
+  type_line(machine, "PRINT #2SQRT;#30SIN");
+  CHECK(shown(machine, "1.41421360.5"));
+  type_line(machine, "PRINT #1#0/");
+  CHECK(shown(machine, "CONDITION #")); // the chip's error flag
+
+  // a program, to a tape and back
+  type_line(machine, "10 A=#22#7/");
+  type_line(machine, "20 PRINT A");
+  type_line(machine, "30 END");
+  machine.press({"Record Tape"}, 3, 3);
+  type_line(machine, "SAVE", 1000);
+  machine.press({"Stop Tape"}, 3, 3);
+  type_line(machine, "NEW");
+  machine.press({"Rewind Tape"}, 3, 60);
+  machine.press({"Play Tape"}, 3, 3);
+  type_line(machine, "LOAD");
+  type_line(machine, "CLS");
+  CHECK_FALSE(shown(machine, "PRINT A"));
+  type_line(machine, "LIST");
+  CHECK(shown(machine, "PRINT A"));
+  type_line(machine, "RUN");
+  CHECK(shown(machine, "3.1428571"));
+
+  CHECK_THROWS(machine.insert("program", {0x7B}, "q.bin")); // its place is the ROM's
 }

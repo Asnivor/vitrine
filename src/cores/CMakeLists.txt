@@ -693,7 +693,9 @@ vitrine_target_defaults(vitrine_vip)
 
 add_library(vitrine_elf2 STATIC
   elf2/elf2.cpp
-  elf2/elf2.h)
+  elf2/elf2.h
+  elf2/full_basic.cpp
+  elf2/full_basic.h)
 target_link_libraries(vitrine_elf2 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_elf2)
 

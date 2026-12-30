@@ -961,6 +961,7 @@ Typist::Typist(emu::Core& core, std::string_view system)
       system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "hp85" ||
       system == "cromemco" || system == "abc1600" || system == "p2000c" || system == "hp150" || system == "pyldin" ||
       system == "fp1100" ||                              // the FP-1000 is Spanish
+      (system == "elf2" && find("Key Caps Lock") != kNone) || // Full BASIC's terminal
       (system == "ti99" && find("Key =") == kNone) ||    // the first TI-99/4
       (system == "ql" && find("Left Shift") != kNone) || // the Thor's keyboard
       (system == "ibmpc" && find(":") != kNone)) {       // the ES-1840's
