@@ -240,6 +240,7 @@ private:
   }
   void jump(std::uint32_t target) {
     back_ = target < pc_;
+    branch_ = pc_ - 2;
     pc_ = target;
     fetched_from_ = kNowhere;
   }
@@ -270,11 +271,7 @@ private:
   }
   static constexpr std::size_t kLongestRound = 512; // clocks
   static constexpr std::size_t kNoCounter = 16;
-  // The register that a loop of two instructions counts down, where the program is; else kNoCounter.
-  [[nodiscard]] std::size_t counter_here() {
-    const std::uint32_t op = read<2, true>(pc_);
-    return (op & 0xF0FF) == 0x4010 && read<2, true>(pc_ + 2) == 0x8BFD ? op >> 8 & 15 : kNoCounter;
-  }
+  [[nodiscard]] bool counts(const Round& before, const Round& now);
   bool looks_ = false;
   bool back_ = false; // the last instruction went to one before it
   bool waits_ = false;
@@ -286,9 +283,13 @@ private:
   std::uint32_t anchor_deeds_ = 0;
   std::int64_t anchor_time_ = 0;
   Round anchor_round_{};
-  std::int64_t began_ = 0; // a round, while it waits
-  std::int64_t last_ = 0;  // when it has to be executed again at the latest
-  std::size_t counter_ = kNoCounter;
+  std::int64_t began_ = 0;           // a round, while it waits
+  std::int64_t last_ = 0;            // when it has to be executed again at the latest
+  std::size_t counter_ = kNoCounter; // a register that each round adds the same to
+  std::uint32_t each_round_ = 0;
+  bool delay_ = false;       // it is counted down, and the loop ends with it
+  std::uint32_t branch_ = 0; // back, and
+  std::uint32_t end_ = 0;    // the last instruction of a loop that counts
   std::size_t period_ = 0;
   std::array<std::uint16_t, kLongestRound + 1> ends_{}; // the first end of an instruction from each clock of a round on
 

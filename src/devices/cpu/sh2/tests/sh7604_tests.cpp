@@ -261,8 +261,8 @@ TEST_CASE("SH-2: a program that waits for the timer's flag sees it at the same c
       0xE001, 0xE1FE, 0x4118, 0x717F, 0x7113, 0x2100, // the cache on
       0xE200, 0xE311,                                 // R4: the flags
       0xE4FE, 0x4418, 0x343C,                         //
-      0x6040, 0xC882, 0x89FC,                         // until the counter was captured, or began again
-      0x7501, 0x2420, 0xAFF9, 0x0009,                 // counts it, and clears them
+      0x6040, 0xC882, 0x8DFC, 0x7601, // until the counter was captured or began again; R6 counts the rounds
+      0x7501, 0x2420, 0xAFF8, 0x0009, // counts it, and clears them
   };
   Board plain(program), quick(program);
   plain.access = quick.access = 3;
@@ -289,6 +289,7 @@ TEST_CASE("SH-2: a program that waits for the timer's flag sees it at the same c
       quick.cpu.wake();
       REQUIRE(quick.cpu.pc() == plain.cpu.pc());
       REQUIRE(quick.cpu.reg(5) == plain.cpu.reg(5));
+      REQUIRE(quick.cpu.reg(6) == plain.cpu.reg(6));
     }
   }
   CHECK(passed > 30000);

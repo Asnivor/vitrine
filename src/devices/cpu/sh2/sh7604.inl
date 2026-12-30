@@ -564,8 +564,8 @@ void Sh7604<Link>::look_at_loop() {
     const auto period = static_cast<std::size_t>(time_ - std::exchange(anchor_time_, time_));
     const Round now = round();
     const bool same = now == anchor_round_;
-    counter_ = same ? kNoCounter : counter_here();
-    if (same || counter_ != kNoCounter) {
+    counter_ = kNoCounter;
+    if (same || counts(anchor_round_, now)) {
       anchor_round_ = now;
       if (period <= kLongestRound) {
         period_ = period;
@@ -588,12 +588,54 @@ void Sh7604<Link>::look_at_loop() {
   anchor_round_ = round();
 }
 
+// Whether two rounds differ by a register alone that the loop adds to and doesn't use, or that is the count of a delay.
+template <class Link>
+bool Sh7604<Link>::counts(const Round& before, const Round& now) {
+  std::size_t which = kNoCounter;
+  for (std::size_t index = 0; index < now.r.size(); ++index) {
+    if (now.r[index] != before.r[index]) {
+      if (which != kNoCounter) {
+        return false;
+      }
+      which = index;
+    }
+  }
+  Round same = now;
+  if (which == kNoCounter) {
+    return false;
+  }
+  same.r[which] = before.r[which];
+  constexpr std::uint32_t kLongest = 16;
+  if (same != before || branch_ < pc_ || branch_ - pc_ > kLongest * 2) {
+    return false;
+  }
+  constexpr std::uint32_t kCountDown = 0x4010, kBranchNoSlot = 0x8900, kAdd = 0x7000;
+  const auto op_at = [this](std::uint32_t address) { return read<2, true>(address); }; // it is in the cache
+  const auto n = static_cast<std::uint32_t>(which);
+  const std::uint32_t back = op_at(branch_);
+  delay_ = branch_ == pc_ + 2 && op_at(pc_) == (kCountDown | n << 8) && (back & 0xFF00) == 0x8B00;
+  end_ = (back & 0xFD00) == kBranchNoSlot ? branch_ : branch_ + 2;
+  if (which == 0 && !delay_) { // some instructions use R0 without naming it
+    return false;
+  }
+  for (std::uint32_t at = pc_; at <= end_ && !delay_; at += 2) {
+    const std::uint32_t op = op_at(at);
+    if ((op & 0xFF00) != (kAdd | n << 8) && ((op >> 8 & 15) == n || (op >> 4 & 15) == n)) {
+      return false;
+    }
+  }
+  counter_ = which;
+  each_round_ = now.r[which] - before.r[which];
+  return true;
+}
+
 // One round more, to see where its instructions end; then the time goes back to where it began.
 template <class Link>
 void Sh7604<Link>::set_aside() {
   const auto period = static_cast<std::int64_t>(period_);
   constexpr std::uint32_t kFew = 6; // rounds that aren't worth it
-  if (counter_ != kNoCounter && r_[counter_] < kFew) {
+  const bool counts = counter_ != kNoCounter;
+  if (counts && delay_ && r_[counter_] < kFew) {
     return;
   }
   if (dma_on_ || shielded_ || level_ > mask_ || time_ + period >= attention_ || time_ < multiplier_ready_) {
@@ -610,7 +652,7 @@ void Sh7604<Link>::set_aside() {
     execute_next();
     back_ = false;
     const auto end = static_cast<std::size_t>(time_ - began);
-    if (end > period_ || shielded_ || mask_ != mask || asleep_) {
+    if (end > period_ || (counts && (pc_ < anchor_ || pc_ > end_)) || shielded_ || mask_ != mask || asleep_) {
       same = false;
       break;
     }
@@ -619,16 +661,16 @@ void Sh7604<Link>::set_aside() {
     }
   }
   Round after = round();
-  if (counter_ != kNoCounter) {
-    ++after.r[counter_];
+  if (counts) {
+    after.r[counter_] -= each_round_;
   }
   if (!same || time_ < multiplier_ready_ || (polls_ && time_ > flag) || deeds_ != anchor_deeds_ || pc_ != anchor_ || after != anchor_round_) {
     anchor_ = kNowhere; // executed all the same: the time stays
     return;
   }
   r_ = after.r;
-  last_ = counter_ == kNoCounter ? std::numeric_limits<std::int64_t>::max()
-                                 : began + period * static_cast<std::int64_t>(r_[counter_] - 1);
+  last_ = counts && delay_ ? began + period * static_cast<std::int64_t>(r_[counter_] - 1)
+                           : std::numeric_limits<std::int64_t>::max();
   if (polls_) {
     free_timer_ = timer;
     last_ = std::min(last_, flag);
@@ -655,7 +697,7 @@ bool Sh7604<Link>::wait_until(std::int64_t end) {
     began_ += whole;
     clocks -= whole;
     if (counter_ != kNoCounter) {
-      r_[counter_] -= static_cast<std::uint32_t>(whole / period);
+      r_[counter_] += static_cast<std::uint32_t>(whole / period) * each_round_;
     }
   }
   time_ = began_ + ends_[static_cast<std::size_t>(clocks)];
