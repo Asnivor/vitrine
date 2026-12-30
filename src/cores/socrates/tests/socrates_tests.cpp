@@ -85,7 +85,8 @@ TEST_CASE("Socrates: the speech module talks as the title comes up", "[socrates]
   };
   for (const char* model : {"socrates", "weiss"}) {
     DYNAMIC_SECTION(model) {
-      CHECK(loud_frames(model, false) == 0);
+      const int quiet = loud_frames(model, false); // outside the CHECK: it skips without firmware
+      CHECK(quiet == 0);
       const int loud = loud_frames(model, true);
       CHECK(loud > 60);
       CHECK(loud < 1200); // it speaks, and stops

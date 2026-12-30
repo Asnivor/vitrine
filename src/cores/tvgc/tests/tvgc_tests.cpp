@@ -125,6 +125,8 @@ TEST_CASE("TV Games Computer: an explosion is heard with the small sound board o
     }
     return count;
   };
-  CHECK(rustle(false) == 0);
-  CHECK(rustle(true) > 1'000);
+  const int without = rustle(false); // outside the CHECKs: it skips without firmware
+  const int with = rustle(true);
+  CHECK(without == 0);
+  CHECK(with > 1'000);
 }
