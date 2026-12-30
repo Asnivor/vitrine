@@ -51,5 +51,9 @@ A Pages site is **public even when its repository is private**, so switching it 
 repository is private, its releases can't be downloaded by anyone else either, and the download page's links would lead
 nowhere.
 
+**The address** is `vitrine-emulator.net`; `www.vitrine-emulator.net` redirects to it (the user, 2026-12-30). It is set as the custom
+domain in the repository's Pages settings, so no `CNAME` file is needed. The domain is verified in the owner's GitHub account
+before any DNS record points at GitHub, or somebody else could claim it for a site of theirs.
+
 One repository is enough: the site's source is in `site/`, beside the cores that it describes, and the test can then compare
 them.
