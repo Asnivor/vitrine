@@ -21390,6 +21390,26 @@
      "default": true
     },
     {
+     "key": "tap_speed",
+     "name": "Speed of .tap files",
+     "about": "A .tap has no speed of its own. The 128K's tapes are twice as fast as the other models'. For a 48K tape on the 128K, loaded after TAPE 0, choose the 48K's.",
+     "default": "Model",
+     "options": [
+      {
+       "id": "Model",
+       "name": "The model's own"
+      },
+      {
+       "id": "48K",
+       "name": "The 48K's and 96K's"
+      },
+      {
+       "id": "128K",
+       "name": "The 128K's"
+      }
+     ]
+    },
+    {
      "key": "auto_tape",
      "name": "Auto-play tape",
      "about": "The tape runs and stops as the ROM switches the cassette motor on and off.",
@@ -30048,6 +30068,12 @@
      "name": "HBF floppy interface",
      "about": "Fit the HBF expansion card: a WD1793 with its own ROM and two 5.25 inch drives. When off, the cassette's LOAD and SAVE have the machine's own loader to themselves.",
      "default": false
+    },
+    {
+     "key": "accelerate_loaders",
+     "name": "Accelerate loaders",
+     "about": "While a tape loads, the loader's waits for the signal are cut short and the tape is moved on by as much. Every bit is still read from the signal. Off, a tape loads in real time.",
+     "default": true
     },
     {
      "key": "hbf_rom",
