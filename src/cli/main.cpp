@@ -2215,12 +2215,11 @@ void choose_game_machine(Args& args) {
   if (args.core.empty()) {
     machine = found->machines.front();
     args.core = machine.core;
-  } else if (found) {
+  } else {
     // (a file nobody recognises is for the core the user names)
-    const auto it = std::ranges::find(found->machines, args.core, &host::Recognised::Machine::core);
-    if (it != found->machines.end()) {
-      machine = *it;
-    }
+    const auto machines = found ? found->machines : std::vector<host::Recognised::Machine>{};
+    const auto it = std::ranges::find(machines, args.core, &host::Recognised::Machine::core);
+    machine.preset = it != machines.end() ? it->preset : host::preset_of_file(args.game.front(), args.core);
   }
   for (const auto& preset : require_core(args).presets()) {
     if (preset.id != machine.preset) {

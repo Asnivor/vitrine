@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "common/archive_reader.h"
 #include "devices/cpu/upd777/upd777.h"
 #include "devices/storage/cartridge/game_boy_advance/gba_cartridge.h"
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
@@ -36,6 +37,7 @@
 #include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x07_tape/x07_tape.h"
+#include "host/media/media_files.h"
 #include "host/shelf/vic20_memory.h"
 #include "host/typing/apple2_tapes.h"
 #include "media/registry/formats.h"
@@ -2301,6 +2303,20 @@ std::vector<std::uint8_t> whole_file(const std::filesystem::path& path) {
   return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
+// The same for a file that may be in an archive, by its name there.
+std::vector<std::uint8_t> whole_file(const std::filesystem::path& path, std::string_view name) {
+  auto data = whole_file(path);
+  if (!is_archive(path)) {
+    return data;
+  }
+  const auto entry = ArchiveReader(std::as_bytes(std::span(data))).read(name);
+  if (!entry) {
+    return {};
+  }
+  const auto* bytes = reinterpret_cast<const std::uint8_t*>(entry->data());
+  return {bytes, bytes + entry->size()};
+}
+
 // By the file's header if it says, or else by the names that collectors give their files.
 std::string nes_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
   if (ext == "fds" || starts(start, "FDS\x1A") || starts(start, "*NINTENDO-HVC*", 1)) {
@@ -2465,7 +2481,7 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "apple2" && (ext == "wav" || ext == "csw")) {
     // The first Apple II's ROM has Integer BASIC, and starts in the monitor
-    return wants_first_apple2(apple2_records(whole_file(path), ext == "csw")) ? "ii" : "";
+    return wants_first_apple2(apple2_records(whole_file(path, name), ext == "csw")) ? "ii" : "";
   }
   if (core == "apple2" && size > 1'000'000 && (ext == "hdv" || ext == "2mg" || ext == "po")) {
     return "enhanced iie"; // a hard disk, whose software is mostly later than the other models
@@ -2943,6 +2959,11 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
                      std::uint64_t size) {
   auto result = by_tables(path, name, start, size);
   return result.known() ? result : by_registry(path, name, start, size);
+}
+
+std::string preset_of(std::string_view core, const std::filesystem::path& path, std::string_view name,
+                      std::span<const std::uint8_t> start, std::uint64_t size) {
+  return preset_for(core, name, extension_of(name), path, start, size);
 }
 
 Recognised recognise_set(std::span<const std::string> names) {

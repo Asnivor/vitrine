@@ -90,6 +90,33 @@ std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool
   return std::nullopt;
 }
 
+std::string preset_of_file(const std::filesystem::path& path, std::string_view core) {
+  const auto size = std::filesystem::file_size(path);
+  const auto name = utf8(path.filename());
+  if (!is_archive(path)) {
+    return preset_of(core, path, name, first_bytes(path, size), size);
+  }
+  if (size > kLargestZip) {
+    return {};
+  }
+  const ArchiveReader zip(read_file(path), name);
+  for (const auto& entry : zip.names()) {
+    if (!may_be_game(entry) || is_macintosh_extra(entry)) {
+      continue;
+    }
+    const auto data = zip.read(entry);
+    if (!data) {
+      continue;
+    }
+    const auto* bytes = reinterpret_cast<const std::uint8_t*>(data->data());
+    auto preset = preset_of(core, path, entry, {bytes, std::min(data->size(), kRecogniseBytes)}, data->size());
+    if (!preset.empty()) {
+      return preset;
+    }
+  }
+  return {};
+}
+
 std::string ShelfGame::key() const { return files.empty() ? std::string{} : utf8(files.front()); }
 
 GameShelf::GameShelf(std::filesystem::path file) : file_(std::move(file)) {

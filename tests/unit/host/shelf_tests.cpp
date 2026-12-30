@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <numeric>
 #include <string>
 #include <vector>
 
@@ -1072,6 +1074,55 @@ TEST_CASE("The shelf knows an EXL 100's disk by ExelDOS's marks, and a Thomson's
   const auto r = recognise("g/x.fd", "x.fd", disk, disk.size());
   REQUIRE(r.known());
   CHECK((r.machines.front().core == "exl100" && r.machines.front().preset == "exl100-disk"));
+}
+
+TEST_CASE("A tape that names no machine still tells which model of the user's it wants", "[shelf][apple2]") {
+  // Integer BASIC, which only the first Apple II has: a record of two bytes, its length, and then the program
+  constexpr double kRate = 44100;
+  std::vector<std::uint8_t> sound;
+  bool high = false;
+  double end = 0;
+  const auto half = [&](double microseconds) {
+    end += microseconds * kRate / 1e6;
+    sound.resize(static_cast<std::size_t>(end), high ? 0xE0 : 0x20);
+    high = !high;
+  };
+  const auto record = [&](std::vector<std::uint8_t> data) {
+    for (int i = 0; i < 4000; ++i) {
+      half(650);
+    }
+    half(200);
+    half(250);
+    data.push_back(std::accumulate(data.begin(), data.end(), std::uint8_t{0xFF}, std::bit_xor<std::uint8_t>{}));
+    for (const auto byte : data) {
+      for (int bit = 7; bit >= 0; --bit) {
+        const double length = (byte >> bit & 1) != 0 ? 500 : 250;
+        half(length);
+        half(length);
+      }
+    }
+    half(650);
+  };
+  record({0x40, 0x00});
+  record(std::vector<std::uint8_t>(0x40, 0x11));
+  std::vector<std::uint8_t> wav(44);
+  std::ranges::copy(
+      std::string_view("RIFF\0\0\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x44\xAC\0\0\x44\xAC\0\0\1\0\x08\0data\0\0\0\0", 44),
+      wav.begin());
+  for (int i = 0; i < 4; ++i) {
+    wav[4 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((sound.size() + 36) >> (8 * i));
+    wav[40 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(sound.size() >> (8 * i));
+  }
+  wav.insert(wav.end(), sound.begin(), sound.end());
+
+  const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-named";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  write(dir / "tape.wav", std::as_bytes(std::span(wav)));
+  CHECK_FALSE(recognise_file(dir / "tape.wav", true));
+  CHECK(preset_of_file(dir / "tape.wav", "apple2") == "ii");
+  CHECK(preset_of_file(dir / "tape.wav", "jupace").empty());
+  std::filesystem::remove_all(dir);
 }
 
 } // namespace vitrine::host
