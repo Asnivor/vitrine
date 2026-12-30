@@ -40,6 +40,7 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
    models that are new (all of them for the first release, from `site/catalogue.json`), the issues settled (those of its
    milestone; not for the first release) and the commits since the last release.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
+   Changing a draft through the API needs `tag_name` in the same request, or GitHub gives the release a tag of its own making.
 5. Run the **Site** workflow with **publish** ticked. It also closes the release's milestone, and the machines' pages show its
    issues as fixed ([issues.md](issues.md)).
 6. Back on `develop`: `python tools/release/release.py --start 0.3.0` starts the changelog's next section; make a GitHub

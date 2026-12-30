@@ -3,9 +3,19 @@
 
 Changes that users will notice. For the technical details see the commit history.
 
+## 0.2.0 (in work)
+
+- What a program prints goes to a printer on the Videoton TVC, the Philips P2000T, the VG 5000 and the Z80NE too.
+- Tapes load faster on the Videoton TVC, the RX-78, the MC-10 and the Alice.
+- The Camputers Lynx 128K can load the 48K's `.tap` files: choose their speed in the settings and type `TAPE 0` first.
+- The FM-11 has all four of its disk drives.
+- The MPF-IP's battery keeps its memory, and the Sprinter keeps the settings of its BIOS 2.13.
+- Neo Geo games in zip files of more than 64 MB are found in a games folder.
+- The firmware page says which of the included files are the makers' own and which are free replacements. Where a free one is included, the original is optional.
+
 ## 0.1.0 (2026-12-30)
 
-The first release. It has more than three hundred systems, the oldest from 1972.
+The first release. It has over 1,300 computers, consoles and handhelds, the oldest from 1972.
 
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
