@@ -53,6 +53,9 @@ struct FirmwareRequirement {
 
 // Returns the firmware's bytes, or nullopt if it could not be resolved.
 using FirmwareProvider = std::function<std::optional<std::vector<std::uint8_t>>(std::string_view firmware_id)>;
+// An id that begins so asks for a copy-protected disc's subchannel file (.sbi, .lsd) by the disc's names, the surest
+// first: "subcode:SCES-02835 20001012|My Game (Europe)|SCES-02835". A core may ask for one whenever a disc is put in.
+inline constexpr std::string_view kSubcodeFirmware = "subcode:";
 using MessageSink = std::function<void(std::string_view message)>;
 
 // Only valid during CoreFactory::create(): a core copies what it needs and keeps no references.
@@ -63,12 +66,12 @@ struct CoreCreateParams {
   // speed. (All Vitrine cores should be deterministic regardless; this mirrors BizHawk's flag.)
   bool deterministic = true;
   FirmwareProvider firmware;
-  MessageSink message;
+  MessageSink message = {};
 };
 
 // One emulated machine. Created by its CoreFactory with fixed SyncSettings, booted with no media.
 //
-// Rules for implementers (see CLAUDE.md): run_frame() must not allocate, throw or do I/O, and
+// Rules for implementers (see docs/development.md): run_frame() must not allocate, throw or do I/O, and
 // must be deterministic. Virtual dispatch stops here - nothing inside a core is virtual per cycle.
 class Core {
 public:
@@ -181,6 +184,19 @@ public:
   }
 
   [[nodiscard]] virtual StartupHint startup_hint(const SettingsValues& /*sync*/) const { return {}; }
+
+  // Whether a model shows its picture on liquid crystals, LEDs or lamps of its own rather than on a tube, which has a
+  // beam's lines, a phosphor mask and a curved glass.
+  [[nodiscard]] virtual bool flat_screen(std::string_view model) const {
+    static_cast<void>(model);
+    return false;
+  }
+
+  // Whether each pixel of a model's picture is one dot of a liquid crystal panel, and what shows between the dots.
+  [[nodiscard]] virtual LcdDots lcd_dots(std::string_view model) const {
+    static_cast<void>(model);
+    return LcdDots::None;
+  }
 
   // Every core of a real machine has these.
   [[nodiscard]] virtual std::span<const ModelParts> parts() const { return {}; }

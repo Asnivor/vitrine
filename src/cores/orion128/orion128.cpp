@@ -1175,7 +1175,13 @@ private:
 class Orion128Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
-    return model_presets(sync_schema(), "model", "");
+    auto presets = model_presets(sync_schema(), "model", "");
+    const auto value = [](const char* text) { return SettingValue(std::string(text)); };
+    presets.push_back({"z80-card-2-disk",
+                       "Orion-128 with a Z80 card, starting from disk",
+                       "Its monitor 3.5 starts the system on the disk in drive A, without a ROM disk.",
+                       {{"model", value(kCardModel)}, {"monitor", value("z3.5")}}});
+    return presets;
   }
 
   const CoreInfo& info() const override {

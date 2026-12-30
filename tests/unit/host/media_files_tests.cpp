@@ -6,13 +6,17 @@
 #include "host/movie/movie.h"
 #include "host/session.h"
 #include "host/state/codec.h"
+#include "host/state/savestate_file.h"
 #include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <string>
+#include <string_view>
 
 using namespace vitrine;
 using Catch::Matchers::ContainsSubstring;
@@ -77,6 +81,127 @@ TEST_CASE("A zip's media for a slot come out in name order with archive paths", 
   write(none, other.finish());
   CHECK_FALSE(host::media_slot_for(none, *bay).has_value());
   CHECK_THROWS_WITH(host::read_media_files(none, *bay, 0), ContainsSubstring("nothing the Tape slot takes"));
+}
+
+TEST_CASE("Media in other archives than zips", "[host][media]") {
+  const auto archives = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/archives";
+  auto s = make_session();
+  const auto* bay = s.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto starts = [](const std::vector<std::uint8_t>& data, std::string_view text) {
+    return data.size() == text.size() * 20 && std::equal(text.begin(), text.end(), data.begin());
+  };
+  for (const std::string name : {"two.7z", "two.rar", "two.lzh", "nested.zip"}) {
+    CAPTURE(name);
+    const auto archive = archives / name;
+    CHECK(host::media_slot_for(archive, *bay) == 0u);
+    const auto files = host::read_media_files(archive, *bay, 0);
+    REQUIRE(files.size() == 2);
+    CHECK((files[0].name == "side a.tap" && starts(files[0].data, "first side")));
+    CHECK((files[1].name == "side b.tap" && starts(files[1].data, "second side")));
+    CHECK(host::read_media_path(files[0].path) == files[0].data); // as a movie finds it again
+    CHECK(host::read_media_path(files[1].path) == files[1].data);
+  }
+  for (const std::string name : {"side a.tap.gz", "side a.tap.bz2", "side a.tap.xz"}) {
+    CAPTURE(name);
+    const auto archive = archives / name;
+    CHECK(host::media_slot_for(archive, *bay) == 0u);
+    const auto files = host::read_media_files(archive, *bay, 0);
+    REQUIRE(files.size() == 1);
+    CHECK((files[0].name == "side a.tap" && starts(files[0].data, "first side")));
+    CHECK(host::read_media_path(files[0].path) == files[0].data);
+  }
+
+  const auto broken = temp_dir() / "broken.7z";
+  auto data = host::read_file(archives / "two.7z");
+  data.resize(data.size() / 2);
+  write(broken, data);
+  CHECK_FALSE(host::media_slot_for(broken, *bay).has_value());
+  CHECK_THROWS(host::read_media_files(broken, *bay, 0));
+}
+
+TEST_CASE("An AIFF recording is a WAV for the slot, alone or from a Macintosh's zip", "[host][media][recording]") {
+  const auto big = [](std::vector<std::byte>& out, std::uint32_t value, int count) {
+    for (int i = count - 1; i >= 0; --i) {
+      out.push_back(static_cast<std::byte>(value >> (8 * i) & 0xFF));
+    }
+  };
+  const auto text = [](std::vector<std::byte>& out, std::string_view letters) {
+    for (const char letter : letters) {
+      out.push_back(static_cast<std::byte>(letter));
+    }
+  };
+  // two samples at 22050 Hz, of 8, 16 and 24 bits, and of 16 with the low byte first
+  const auto aiff = [&](int bits, bool swapped, std::initializer_list<int> sound) {
+    std::vector<std::byte> out;
+    text(out, "FORM");
+    big(out, 0, 4);
+    text(out, swapped ? "AIFC" : "AIFF");
+    text(out, "COMM");
+    big(out, swapped ? 24 : 18, 4);
+    big(out, 1, 2);
+    big(out, 2, 4);
+    big(out, static_cast<std::uint32_t>(bits), 2);
+    big(out, 0x400D, 2); // 2^14, and 1.3458 of it
+    big(out, 0xAC440000, 4);
+    big(out, 0, 4);
+    if (swapped) {
+      text(out, "sowt");
+      big(out, 0, 2);
+    }
+    text(out, "SSND");
+    big(out, static_cast<std::uint32_t>(8 + sound.size()), 4);
+    big(out, 0, 4);
+    big(out, 0, 4);
+    const auto samples = bytes(sound);
+    out.insert(out.end(), samples.begin(), samples.end());
+    return out;
+  };
+  const auto dir = temp_dir();
+  struct TapeBay final : emu::MediaBay {
+    std::vector<emu::MediaSlot> slots_{{"tape", "Tape", {"wav"}}};
+    std::span<const emu::MediaSlot> slots() const override { return slots_; }
+    std::size_t add(std::size_t, std::vector<std::uint8_t>, std::string) override { return 0; }
+    void select(std::size_t, std::optional<std::size_t>) override {}
+    void remove(std::size_t, std::size_t) override {}
+    std::vector<std::string> queue(std::size_t) const override { return {}; }
+    std::optional<std::size_t> current(std::size_t) const override { return std::nullopt; }
+  } bay;
+  const std::vector<std::vector<std::byte>> recordings = {
+      aiff(8, false, {0x12, 0xFE}), aiff(16, false, {0x12, 0x00, 0xFE, 0x00}), aiff(16, true, {0x00, 0x12, 0x00, 0xFE}),
+      aiff(24, false, {0x12, 0x00, 0x55, 0xFE, 0x00, 0x55})};
+  for (const auto& recording : recordings) {
+    const auto path = dir / "tape.aiff";
+    write(path, recording);
+    CHECK(host::media_slot_for(path, bay) == 0);
+    const auto files = host::read_media_files(path, bay, 0);
+    REQUIRE(files.size() == 1);
+    CHECK(files[0].name == "tape.wav");
+    CHECK(files[0].path.ends_with("tape.aiff|tape.wav"));
+    const auto& wav = files[0].data;
+    REQUIRE(wav.size() == 48);
+    CHECK((wav[24] | wav[25] << 8) == 22050);
+    CHECK((wav[44] | wav[45] << 8) == 0x1200);
+    CHECK((wav[46] | wav[47] << 8) == 0xFE00);
+    CHECK(host::read_media_path(files[0].path) == wav);
+  }
+  // cut short in its second sample
+  auto cut = recordings[1];
+  cut.pop_back();
+  write(dir / "cut.aiff", cut);
+  CHECK(host::read_media_files(dir / "cut.aiff", bay, 0).at(0).data.size() == 46);
+  write(dir / "none.aiff", std::vector<std::byte>(recordings[1].begin(), recordings[1].begin() + 30));
+  CHECK_THROWS(host::read_media_files(dir / "none.aiff", bay, 0));
+
+  host::ZipWriter zip;
+  zip.add("Game.aiff", recordings[1], true);
+  zip.add("__MACOSX/", {}, false);
+  zip.add("__MACOSX/._Game.aiff", bytes({0, 5, 22, 7}), true);
+  write(dir / "mac.zip", zip.finish());
+  const auto files = host::read_media_files(dir / "mac.zip", bay, 0);
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "Game.wav");
+  CHECK(host::read_media_path(files[0].path) == files[0].data);
 }
 
 TEST_CASE("A movie finds media inside a zip beside it", "[host][media]") {

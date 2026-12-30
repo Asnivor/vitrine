@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/mame/philips/vg5k.cpp (the memory map, I/O ports, keyboard and joystick wiring, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/philips/vg5k.cpp (the memory map, I/O ports, keyboard and joystick wiring, the
 //               EF9345, tape and sound wiring and the M1 wait state)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -464,7 +465,7 @@ std::uint8_t Machine::cassette_read() {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("VG5000Machine", 1, [&] {
+  ar.section("VG5000Machine", 2, [&] {
     ar.sync("frame_base", frame_base_);
     ar.sync("last_frame_cycles", last_frame_cycles_);
     ar.sync("frame_count", frame_count_);
@@ -486,6 +487,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     synth.sync_state(ar);
     beeper_.sync_state(ar);
     monitor_.sync_state(ar);
+    if (ar.section_version() >= 2) {
+      ar.sync("exec_pc", exec_pc_);
+    }
     if (ar.is_reading()) {
       cpu.FlagI = irq_active_;
       const auto& src = monitor_.picture();

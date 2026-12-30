@@ -46,6 +46,16 @@ inline std::string digits_shown(TestMachine& machine) {
   return text;
 }
 
+// Whether a program that counts in a byte is running: the byte changes from frame to frame.
+inline bool counting(TestMachine& machine, std::uint16_t address) {
+  std::set<std::uint8_t> seen;
+  for (int frame = 0; frame < 4; ++frame) {
+    seen.insert(machine.peek(address));
+    machine.run(1);
+  }
+  return seen.size() > 1;
+}
+
 // The controls every board has: each key drawn on it can be pressed there, and is one of the on-screen keyboard's.
 inline void check_board(TestMachine& machine) {
   check_controls(machine);

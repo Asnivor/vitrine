@@ -5,11 +5,11 @@
 // lines the video modes make.
 
 #include "devices/video/gime/gime.h"
-
 #include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -125,6 +125,34 @@ TEST_CASE("GIME: a native text mode draws its characters", "[gime]") {
   rig.write(0xFF9A, 0x12);
   rig.run_frame();
   CHECK(rig.colour(0, 0) == 0x12);
+}
+
+TEST_CASE("GIME: only characters with the attribute are underlined", "[gime]") {
+  Rig rig;
+  rig.write(0xFF90, 0x40);
+  rig.write(0xFF9D, 0x00);
+  rig.write(0xFF9E, 0x00);
+  rig.write(0xFF98, 0x03); // text, eight lines a row
+  rig.write(0xFFB0, 0x00);
+  rig.write(0xFFB1, 0x3F);
+  rig.write(0xFFB8, 0x3F); // the first ink of the attributes
+  constexpr std::uint8_t kUnderline = 0x40;
+  for (std::size_t i = 0; i < 160; i += 2) {
+    rig.ram()[i] = 0x20;
+    rig.ram()[i + 1] = 0x00;
+  }
+  rig.ram()[1] = kUnderline;
+  constexpr int kLastLine = 24 + 7;
+  rig.write(0xFF99, 0x15); // 80 columns with attributes
+  rig.run_frame();
+  CHECK(rig.colour(Gime::kWideBorder, kLastLine) == 0x3F);
+  CHECK(rig.colour(Gime::kWideBorder, kLastLine - 1) == 0x00);
+  CHECK(rig.colour(Gime::kWideBorder + 8, kLastLine) == 0x00);
+  // Without attributes nothing is.
+  std::fill_n(rig.ram().begin(), 160, std::uint8_t{0x20});
+  rig.write(0xFF99, 0x14);
+  rig.run_frame();
+  CHECK(rig.colour(Gime::kWideBorder, kLastLine) == 0x00);
 }
 
 TEST_CASE("GIME: a native graphics mode draws its palette's colours", "[gime]") {
@@ -250,6 +278,87 @@ TEST_CASE("GIME: the state round-trips", "[gime]") {
   }
   CHECK(rig.read(0x10) == 5);
   CHECK(rig.read(0x20) == 0x2A);
+}
+
+TEST_CASE("GIME: the fast timer reload has a four-tick count period", "[gime]") {
+  Rig rig;
+  rig.write(0xFF90, 0x20); // IEN enables IRQ delivery
+  rig.write(0xFF91, 0x20); // TINS selects the 279 ns rate
+  rig.write(0xFF94, 0x00);
+  rig.write(0xFF95, 0x01); // reload 1, plus 2 revision allowance
+  rig.write(0xFF94, 0x00); // writing the high nibble starts 3 counts
+  rig.write(0xFF92, 0x20);
+
+  rig.run(11);
+  CHECK_FALSE(rig.gime().irq());
+  rig.run(1);
+  CHECK(rig.gime().irq());
+  CHECK((rig.read(0x02) & 0x20) != 0);
+  CHECK_FALSE(rig.gime().irq());
+}
+
+TEST_CASE("GIME: the horizontal border pulse reaches IRQ and FIRQ", "[gime]") {
+  Rig rig;
+  rig.write(0xFF90, 0x30); // IEN and FEN
+  rig.write(0xFF92, 0x10);
+  rig.write(0xFF93, 0x10);
+
+  rig.run(Gime::kHsRiseOffset);
+
+  CHECK(rig.gime().irq());
+  CHECK(rig.gime().firq());
+  CHECK((rig.read(0x02) & 0x10) != 0);
+  CHECK((rig.read(0x03) & 0x10) != 0);
+  CHECK_FALSE(rig.gime().irq());
+  CHECK_FALSE(rig.gime().firq());
+}
+
+TEST_CASE("GIME: the vertical border edge latches after the rising edge", "[gime]") {
+  Rig rig;
+  rig.write(0xFF90, 0x20);
+  rig.write(0xFF92, 0x08);
+
+  rig.run(912 * Gime::kFieldSyncLine);
+
+  CHECK(rig.gime().irq());
+  CHECK((rig.read(0x02) & 0x08) != 0);
+  CHECK_FALSE(rig.gime().irq());
+}
+
+TEST_CASE("GIME: a timer savestate resumes at the same count", "[gime]") {
+  Rig first;
+  first.write(0xFF90, 0x20);
+  first.write(0xFF91, 0x20);
+  first.write(0xFF94, 0x00);
+  first.write(0xFF95, 0x01);
+  first.write(0xFF94, 0x00);
+  first.write(0xFF92, 0x20);
+  first.run(6);
+
+  std::vector<std::byte> saved;
+  {
+    auto ar = emu::StateArchive::writer(saved);
+    first.gime().sync_state(ar);
+  }
+
+  Rig second;
+  second.write(0xFF90, 0x20);
+  second.write(0xFF91, 0x20);
+  second.write(0xFF94, 0x00);
+  second.write(0xFF95, 0x01);
+  second.write(0xFF94, 0x00);
+  second.write(0xFF92, 0x20);
+  second.run(6);
+  {
+    auto ar = emu::StateArchive::reader(saved);
+    second.gime().sync_state(ar);
+  }
+
+  first.run(6);
+  second.run(6);
+  CHECK(first.gime().irq());
+  CHECK(second.gime().irq());
+  CHECK(first.gime().scanline() == second.gime().scanline());
 }
 
 } // namespace

@@ -12,6 +12,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -37,6 +38,7 @@ struct FluxStationSetup {
   Profile profile;         // the drive for a disk, or for none: a machine may take disks of two sizes
   Check check = {};        // throws devices::DiskFormatError for a flux image of a disk that the drives can't take
   Save save = {};          // how a written disk is saved, where `written_as` isn't enough: a machine with several formats
+  int drives = 2;          // up to four
 };
 
 // One floppy drive's slot in a FluxStation.
@@ -62,13 +64,13 @@ private:
   devices::FloppyDrive& drive_;
 };
 
-// A WD177x or WD179x that follows the disk's cells, FM and MFM, with two drives and their slots. DiskStation is the
+// A WD177x or WD179x that follows the disk's cells, FM and MFM, with its drives, two unless the machine has more, and their slots. DiskStation is the
 // same round a WD1793 for MFM disks of one format; this one is for machines whose disks mix densities or sizes. The
 // machine sets the chip's kind, decodes its registers and its own latches, turns the motors, and calls catch_up()
 // before it touches any of them.
 class FluxStation final : public emu::DriveActivity, public emu::DiskInfo, public emu::DriveLight {
 public:
-  static constexpr int kDrives = 2;
+  static constexpr int kDrives = 2; // of most machines
 
   explicit FluxStation(FluxStationSetup setup);
 
@@ -87,7 +89,7 @@ public:
 
   // ---- emu::DriveActivity, emu::DiskInfo and emu::DriveLight ----
   [[nodiscard]] std::vector<Drive> drives() const override;
-  [[nodiscard]] int disk_drives() const override { return kDrives; }
+  [[nodiscard]] int disk_drives() const override { return static_cast<int>(drives_.size()); }
   [[nodiscard]] Live disk_live(int drive) const override;
   [[nodiscard]] std::optional<Report> disk_report(int drive) const override;
   [[nodiscard]] std::string drive_slot_id(int drive) const override { return slot_id(drive); }
@@ -105,10 +107,10 @@ private:
 
   const FluxStationSetup setup_;
   devices::Wd1772 controller_;
-  std::array<devices::FloppyDrive, kDrives> drives_;
-  std::array<FluxSlot, kDrives> slots_;
+  std::deque<devices::FloppyDrive> drives_; // (deques: they stay where they are made)
+  std::deque<FluxSlot> slots_;
   std::int64_t caught_up_ = 0;
-  mutable std::array<CachedReport, kDrives> reports_;
+  mutable std::vector<CachedReport> reports_;
 };
 
 } // namespace vitrine::cores

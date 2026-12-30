@@ -10,14 +10,17 @@ monitors, types on their keyboards, runs BASIC on the Nascom 2
 snapshots, plays WAV/CSW tapes with loader acceleration, records monitor `W`
 and BASIC `CSAVE` output as CSW and round-trips both back through the ROM,
 and provides the `.osk.nascom` keyboard, the CRT picture with border,
-savestates, deterministic runs and the debug services. Disks, the Nascom
-2 network monitor variant, and TOSEC `.tap`/MAME `.chr` files are open items.
+savestates, deterministic runs and the debug services. Since 29 December 2026 it has
+**disk drives** (Lucas Logic's floppy card) with NAS-DOS in ROM, the **Nascom 2 with CP/M**, the
+**Advanced Video Card** with its colours and 80 columns, and the ROMs that went into the board's
+spare sockets. The network card and TOSEC `.tap`/MAME `.chr` files are open items.
 
 ## The machines
 
 | `model` | CPU | Monitor ROMs (`monitor` setting) | Display | RAM |
 |---|---|---|---|---|
 | `Nascom 2` (default) | Z80 at 4 MHz with one wait state per memory access | Nas-Sys 3 (default), Nas-Sys 1, Nas-Sys 3 (AVC), Nas-Sys 3 (NET) | 48 x 16, 8 x 14 character cell, NASGRA graphics ROM | 1K video + 1K work + expansion RAM (`ram` 8K/16K/32K/48K, default 48K) |
+| `Nascom 2 CP/M` | as the Nascom 2 | CP/M 3.2 (default), CP/M 2.1 | as the Nascom 2 | 60K from &0000, the ROM at &F000, 1K video at &F800 and 1K work at &FC00 |
 | `Nascom 1` | Z80 at 2 MHz | NasBug T4 (default), NasBug T1, NasBug T2, B-Bug | 48 x 16, 8 x 16 character cell | 1K video + 1K work + expansion RAM (`ram` 8K/16K/32K/48K, default 48K) |
 
 The Nascom 2 maps its 8K BASIC ROM at `&E000-&FFFF` (NASCOM ROM BASIC
@@ -88,6 +91,21 @@ jumping to `&D000` on the network card and is not usable without that card
   `Stop Tape` to finish the recording (as the other cores' decks do).
   `MediaBay::written()` returns the recorded tape as a `.csw`; the
   monitor's `R`, BASIC's `CLOAD` and the WAV/CSW readers play it back.
+- **Disk drives** (`disks`, and always on `Nascom 2 CP/M`; `src/cores/nascom/disks.cpp`): Lucas Logic's floppy card, an
+  FD1793 at ports &E0 to &E3, a latch at &E4 (drives in bits 0 to 3, side in bit 4, motor in bit 5, density in bit 6) and
+  the controller's signals at &E5. Up to four 5.25-inch drives of 77 or 80 tracks. The motors stop ten seconds after
+  the last selection. Reading &E4 tells CP/M whether the drives have one head or two, which a user set with links;
+  here the answer suits the disks that are in, as CP/M reads a one-sided disk only when it is told so.
+- **NAS-DOS** (`rom_d000`): a disk system in ROM at &D000, started with `ED000`. `]D` lists the disk, `]E:NAME` runs a
+  file and `]U` starts whatever the disk's first sector holds. Each side is a disk of its own
+  (`src/devices/storage/floppy/formats/nas_dos`).
+- **Advanced Video Card** (`video_card`; `src/cores/nascom/video_card.cpp`): Lucas Logic's model B, from its hardware
+  manual 2.1 and MAME. A 6845 at &B0 and &B1 and a latch at &B2; three planes of 16K, for red, green and blue, that lie
+  over &8000 to &BFFF while the latch selects them (several are written at once). 392 dots across in eight colours, or
+  784 in four, over 256 lines; the CP/M disks' `AVCTXT` makes 80 columns of it. The latch also passes the Nascom's own
+  picture through, and that is what is shown after a reset. The frame rate follows the picture that is shown.
+- **Sockets on the board:** `rom_d000` (NAS-DOS or the ZEAP 2.1 assembler), `rom_c000` (Debug and Nas-Dis) and `rom_b000`
+  (Naspen, NAS-Print 80 or Sys-Ex).
 - **Debug services:** `MemoryDomains` (`RAM`, `System Bus`, `Video RAM`,
   `Monitor ROM`, `Character ROM`, `BASIC ROM`), `Debuggable`, `Disassembler`,
   `Tracer`, `ExecHooks` (exec, step, port-write, and RAM-access hooks for data
@@ -104,8 +122,10 @@ jumping to `&D000` on the network card and is not usable without that card
   keyboard matrix, UART/status wiring, cassette modulation, character
   layouts, BIOS ROM identities and reset address. Ported in
   `src/cores/nascom/*`; see `THIRD-PARTY-NOTICES.md` and
-  `licenses/MAME-nascom-GPL-2.0-or-later.txt`. `nascom_dsk.cpp/.h` was read
-  for the disk formats but disks are not implemented (open item).
+  `licenses/MAME-nascom-GPL-2.0-or-later.txt`. `src/devices/bus/nasbus/floppy.cpp`, `avc.cpp` and
+  `src/lib/formats/nascom_dsk.cpp` (Dirk Best, the same licence) are where the disk controller and the video card come from.
+- The Advanced Video Card's hardware, software and quick reference manuals, from the 80-BUS archive (local copies in
+  `tests/data/local/nascom/docs`).
 - The TOSEC `.cas`/`.nas` formats were determined from the local TOSEC sets
   and MAME's `nascom_snap` software lists.
 - The machine's own keys, monitor commands and displays were checked by
@@ -129,6 +149,14 @@ firmware directory. All files are local-only (not committed).
 | `nascom.nasbugt1` | `nascom1_nasbugt1.ic38` (NasBug T1) | 1024 | `3f9a8632826003d6ea59d2418674d0fb09b83a4c` | MAME nascom1 |
 | `nascom.nasbugt2` | `nascom1_nasbugt2.ic38` (NasBug T2) | 1024 | `485b20a560b587cf9bb4208ba203b12b3841689b` | MAME nascom1 |
 | `nascom.bbug` | `nascom1_bbug.rom` (B-Bug) | 2048 | `99ce4d771871b3d797cc465d6245c40e41acef3e` | MAME nascom1 |
+| `nascom.cpm32` | `cpmbt32` (CP/M boot ROM 3.2) | 2048 | `d0958c231e5b121b6c4c97d03c76c207acf90f5a` | MAME |
+| `nascom.cpm21` | `cpmbt21` (CP/M boot ROM 2.1) | 2048 | `60c8335f24798f8de7ad48a4cd03e56a60d87b63` | MAME |
+| `nascom.nasdos` | `nasdos.rom` (NAS-DOS) | 4096 | `1d063d04be5024f128bd589e6edc066e9a63fc1b` | MAME |
+| `nascom.zeap` | `zeap21.rom` (ZEAP 2.1) | 4096 | `e6dff4c30eecc9a5557395088d1d83776b9b4514` | MAME |
+| `nascom.nasdis` | `odebdis.rom` (Debug and Nas-Dis) | 4096 | `545466ab12bcf2ab613d6aff90946efa319bd943` | MAME |
+| `nascom.naspen` | `naspen.rom` (Naspen) | 2048 | `6e69b3eb679f1b6c7363aa1b751f3b17aac284b1` | MAME |
+| `nascom.nasprint` | `nasprint.rom` (NAS-Print 80) | 2048 | `9d4a912d7b4fda49690cb44ea317983cf12d6974` | MAME |
+| `nascom.sysex` | `sysex.rom` (Sys-Ex) | 2048 | `3e8b9dcd1f42db00a11f68cde2fbc43aa3498646` | MAME |
 
 ## Controls and settings
 
@@ -139,15 +167,19 @@ Tape`, `RTZ Tape`, `Next Tape Block`, `Prev Tape Block`, `Record Tape`).
 
 | Sync setting | Values / default | Meaning |
 |---|---|---|
-| `model` | `Nascom 2` (default), `Nascom 1` | machine and CPU clock |
-| `monitor` | Nas-Sys 3 (default), Nas-Sys 1, Nas-Sys 3 (AVC), Nas-Sys 3 (NET), NasBug T4, NasBug T1, NasBug T2, B-Bug | monitor ROM version |
+| `model` | `Nascom 2` (default), `Nascom 2 CP/M`, `Nascom 1` | machine and CPU clock |
+| `monitor` | Nas-Sys 3 (default), Nas-Sys 1, Nas-Sys 3 (AVC), Nas-Sys 3 (NET), NasBug T4, NasBug T1, NasBug T2, B-Bug; CP/M 3.2 or 2.1 on the CP/M model | monitor ROM version |
 | `ram` | 8, 16, 32, 48 (default 48) KiB | expansion RAM above the 1K video and 1K work RAM |
+| `disks` | `false` (default) | the floppy card and its drives, on the Nascom 2 |
+| `video_card` | `false` (default) | the Advanced Video Card |
+| `rom_d000`, `rom_c000`, `rom_b000` | empty (default) | the ROMs in the sockets |
 | `baud` | `300` (default), `1200` | Nascom 2 cassette baud switch |
 | `accelerate` | `true` (default) | loader acceleration |
 | `auto_tape` | `true` (default) | deck follows port 0 bit 4's motor line |
 
 There are no cosmetic settings (`put_settings()` is empty); the launcher uses
-the period black-and-white TV bezel.
+the period black-and-white TV bezel, or a colour monitor's with the Advanced Video Card. The preset
+`nascom2-nasdos` has the drives, NAS-DOS and the card.
 
 ## Media
 
@@ -155,6 +187,11 @@ the period black-and-white TV bezel.
   preserved in savestates; `written()` returns a recorded `.csw`, and
   `blank_tape()` is an empty CSW.
 - Slot `snapshot` (id `snapshot`, non-queued): `.nas`.
+- Slots `disk1` to `disk4`: `.dsk` and `.img` of sectors (NAS-DOS: 327,680 or 655,360 bytes; CP/M: 394,240 or 788,480),
+  `.td0`, `.imd`, and dumps of tracks (HFE, SCP and the like). What is written is kept in the image.
+- **Starting by itself:** a NAS-DOS disk is told `ED000` and then `]U` if its first sector is a program, `]E:RUN ME` if it
+  has that file, or `]D`. A CP/M system disk is started by the ROM; a CP/M disk without a system goes in the second drive,
+  with a system disk in the first.
 
 ## Tests and results
 
@@ -170,21 +207,7 @@ also pass. The CLI dump of 600 frames has a 11.98 s WAV (50.08 Hz) and a
 
 ## Open items
 
-- **Disks** (Gemini/Lucas controllers and the MAME `nascom_dsk` image
-  layout) are not implemented.
-- **Nas-Sys 3 (NET)** needs the NASBUS network card at `&D000`; the ROM is
-  selectable but does not boot without that hardware.
-- **TOSEC `.tap` files** are not read. Looked at (2026-12-15): Hangman's `.tap` is one ZX Spectrum-style TAP
-  block (a 16-bit length, 2721 = the file less two; flag `FF`; data; checksum) holding a Nascom BASIC program as it
-  sits in memory from BASIC's program start &10FA (a zero, then the first line's link &1118, line 10, `REM`), so it
-  needs loading into BASIC's program area with BASIC's pointers set, not the monitor's records. The two ROM BASIC
-  `.tap` files are real ZX Spectrum tapes (a "Loader" header block and a Spectrum BASIC loader), not Nascom media.
-  **`.chr` character-ROM snapshots**
-  (MAME's second snapshot interface) are not implemented.
-- The `nascom_dsk.cpp/.h` disk format description was not ported beyond
-  noting it in the reference list.
-- `Nascom 2 (CP/M)` (MAME's `nascom2c` model) is not offered because it
-  belongs to the disk/CPM work.
+In the issue tracker, under [`core: nascom`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+nascom%22).
 
 ## Decisions
 
@@ -194,7 +217,7 @@ also pass. The CLI dump of 600 frames has a 11.98 s WAV (50.08 Hz) and a
   whole (256 on the Nascom 2, 128 on the Nascom 1). MAME's driver uses a
   tight 384-pixel screen with no border.
 - The Nascom 2's wait state is modelled as one extra T-state on every memory
-  access (opcode fetch, data read and write), the reading of the brief's
+  access (opcode fetch, data read and write), the reading of the plan's
   "2 or 4 MHz with the Nascom 2's wait state" used here.
 - Recording writes CSW through the shared tape framework, as the other cores
   do; a recorded tape is played back through the same UART/tone decoder as

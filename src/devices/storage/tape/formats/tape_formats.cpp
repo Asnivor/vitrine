@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/MediaConverter.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/MediaConverter.cs,
 //               Media/Tape/CSW/CswConverter.cs (ProcessCSWV2), Media/Tape/TAP/TapConverter.cs (descriptions)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/tape/formats/tape_formats.h"
 
-#include "devices/storage/tape/formats/wavpack/wavpack_format.h"
-
 #include "common/compress.h"
-
+#include "devices/storage/tape/formats/ep128_tape/ep128_tape.h"
+#include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 
 #include <algorithm>
 #include <cmath>
@@ -116,6 +115,9 @@ std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data) {
   }
   if (is_uef(data)) {
     return read_uef(data);
+  }
+  if (is_ep128_tape(data)) {
+    return read_ep128_tape(data);
   }
   return read_tap(data);
 }

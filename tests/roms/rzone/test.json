@@ -1,0 +1,276 @@
+{
+  "core": "rzone",
+  "firmware": {
+    "rzone.rzbatfor": {
+      "file": "sm512.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "rzone.rzbatfor.melody": {
+      "file": "../gamewatch/melody.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "rzone.rzbatfor.lcd": {
+      "file": "figures.svg",
+      "offset": 0,
+      "size": 12941
+    },
+    "rzone.rztoshden": {
+      "file": "sm510.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "rzone.rztoshden.lcd": {
+      "file": "figures.svg",
+      "offset": 0,
+      "size": 12941
+    },
+    "rzone.rzindy500": {
+      "file": "sm510.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "rzone.rzindy500.lcd": {
+      "file": "figures.svg",
+      "offset": 0,
+      "size": 12941
+    }
+  },
+  "cases": [
+    {
+      "name": "rzbatfor: SM512",
+      "sync": {
+        "model": "rzbatfor"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 70,
+          "to": 77,
+          "press": [
+            "Power On"
+          ]
+        },
+        {
+          "from": 82,
+          "to": 89,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 94,
+          "to": 101,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 113,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 125,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 137,
+          "press": [
+            "P1 Button 1"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 149,
+          "press": [
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 161,
+          "press": [
+            "P1 Button 3"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 173,
+          "press": [
+            "P1 Button 4"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 185,
+          "press": [
+            "Sound"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 197,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 209,
+          "press": [
+            "Pause"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 221,
+          "press": [
+            "Start"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "8c753331c3927092",
+        "audio": "b14dc130194cdd18",
+        "memory": "48294ff22028803c",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "rztoshden: SM510",
+      "sync": {
+        "model": "rztoshden"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 70,
+          "to": 77,
+          "press": [
+            "Power On"
+          ]
+        },
+        {
+          "from": 82,
+          "to": 89,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 94,
+          "to": 101,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 113,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 125,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 137,
+          "press": [
+            "P1 Button 1"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 149,
+          "press": [
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 161,
+          "press": [
+            "P1 Button 3"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 173,
+          "press": [
+            "P1 Button 4"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 185,
+          "press": [
+            "Sound"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 197,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 209,
+          "press": [
+            "Pause"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 221,
+          "press": [
+            "Start"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "7a18e2f43554385e",
+        "audio": "a1b7d42f2f67efdd",
+        "memory": "48294ff22028803c",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "rzindy500: the lamp goes out",
+      "sync": {
+        "model": "rzindy500"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 70,
+          "to": 77,
+          "press": [
+            "Power Off"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "721c81c956693d00",
+        "audio": "2b1cc252ac2d67b5",
+        "memory": "c1945fd0c1f87c4b",
+        "lag_frames": 49
+      }
+    }
+  ]
+}

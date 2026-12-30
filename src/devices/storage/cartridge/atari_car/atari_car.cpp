@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: atari800 src/cartridge.c (the CAR type numbers), GPL-2.0-or-later,
+// Derived from: atari800 @ c85992c782 src/cartridge.c (the CAR type numbers), GPL-2.0-or-later,
 //   Copyright (C) 2001-2010 Piotr Fusik, Copyright (C) 2001-2023 Atari800 development team
 
 #include "devices/storage/cartridge/atari_car/atari_car.h"
@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <stdexcept>
 
 namespace vitrine::devices {
 
@@ -95,6 +96,9 @@ bool is_car(std::span<const std::uint8_t> image) {
 }
 
 CarFile read_car(std::span<const std::uint8_t> image) {
+  if (!is_car(image)) {
+    throw std::runtime_error("this is not an Atari cartridge");
+  }
   return {static_cast<int>(be32(image, 4)), be32(image, 8), image.subspan(kHeader)};
 }
 

@@ -1,0 +1,373 @@
+{
+  "core": "gamemachine",
+  "firmware": {
+    "gamemachine.gamemach": {
+      "file": "gamemachine.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "gamemachine.v4in1eg": {
+      "file": "gamemachine.bin",
+      "offset": 0,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "the table-top one, each key",
+      "sync": {
+        "model": "gamemach"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 60,
+          "to": 63,
+          "press": [
+            "Return"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 69,
+          "press": [
+            "MS"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "press": [
+            "MR"
+          ]
+        },
+        {
+          "from": 78,
+          "to": 81,
+          "press": [
+            "Sign"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "press": [
+            "Point"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 93,
+          "press": [
+            "Plus"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 99,
+          "press": [
+            "Minus"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 105,
+          "press": [
+            "Times"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 111,
+          "press": [
+            "Divide"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 117,
+          "press": [
+            "Clear"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "0"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 129,
+          "press": [
+            "1"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 135,
+          "press": [
+            "2"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 141,
+          "press": [
+            "3"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "4"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 153,
+          "press": [
+            "5"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 159,
+          "press": [
+            "6"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 165,
+          "press": [
+            "7"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 171,
+          "press": [
+            "8"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 177,
+          "press": [
+            "9"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3a30d113c5185b0d",
+        "audio": "bc5382e513acc444",
+        "memory": "a3a51be8affb0f52",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the hand-held one, each key",
+      "sync": {
+        "model": "v4in1eg"
+      },
+      "frames": 214,
+      "keys": [
+        {
+          "from": 60,
+          "to": 63,
+          "press": [
+            "Speedway"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 69,
+          "press": [
+            "Brain Drain"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "press": [
+            "Black Jack"
+          ]
+        },
+        {
+          "from": 78,
+          "to": 81,
+          "press": [
+            "Calculator"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "press": [
+            "Code"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 93,
+          "press": [
+            "Manual"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 99,
+          "press": [
+            "Exam"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 105,
+          "press": [
+            "Enter"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 111,
+          "press": [
+            "7 Gas"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 117,
+          "press": [
+            "8"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "9"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 129,
+          "press": [
+            "Up"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 135,
+          "press": [
+            "4 Brake"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 141,
+          "press": [
+            "5"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "6"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 153,
+          "press": [
+            "Down"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 159,
+          "press": [
+            "1 Hit"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 165,
+          "press": [
+            "2 Double"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 171,
+          "press": [
+            "3 Split"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 177,
+          "press": [
+            "Insurance"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "0 Stand"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 189,
+          "press": [
+            "Bet"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 195,
+          "press": [
+            "Total"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 201,
+          "press": [
+            "Plus"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c91dfc12a5c02852",
+        "audio": "4bf8ae5c9103446f",
+        "memory": "eb81792ef3ea569c",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

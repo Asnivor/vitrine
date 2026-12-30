@@ -82,6 +82,23 @@ TEST_CASE("FM-11: NitrOS-9 starts from both kinds of disk (local)", "[fm11][loca
   }
 }
 
+TEST_CASE("FM-11: F-BASIC V5.0 starts and calculates (local)", "[fm11][local]") {
+  TestMachine machine("fm11", kModel);
+  machine.insert_file("disk1", kDisks / "nanno/fb2hd00.img");
+  CHECK(machine.run_until([&] { return shows(machine, "How many 1MB disk drives"); }, 1000));
+  type(machine, "1\n");
+  machine.run(120);
+  type(machine, "0\n");
+  machine.run(120);
+  type(machine, "\n");
+  CHECK(machine.run_until([&] { return shows(machine, "Bytes Free"); }, 1000));
+  machine.run(60);
+  type(machine, "print 50-8\n");
+  machine.run(60);
+  INFO(text(machine));
+  CHECK(shows(machine, " 42"));
+}
+
 TEST_CASE("FM-11: CP/M-86 and MS-DOS start on the 8088 (local)", "[fm11][local]") {
   struct Disk {
     const char* disks;

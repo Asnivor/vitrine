@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, AJR
-// Derived from: MAME src/devices/machine/i8155.cpp and i8155.h (the registers, and the timer's halves)
+// Derived from: MAME @ db241df3f0 src/devices/machine/i8155.cpp and i8155.h (the registers, and the timer's halves)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

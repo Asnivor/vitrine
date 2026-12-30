@@ -6,7 +6,8 @@ The Partner 01.01 is in `partner.cpp`, on the shared machine parts; the rest is 
 
 The Radio-86RK (32K and 16K), Mikrosha and Apogey BK-01: Intel 8080 at 16 MHz / 9, 8255 PPI keyboard
 and cassette, 8275 CRT controller (16 MHz / 12 character clock, 78 x 30 characters in a 50 Hz frame)
-driven through the 8257 DMA controller's channel 2, character generator, 8253 speaker on the Apogey,
+driven through the 8257 DMA controller's channel 2, character generator, the speaker (8253 on the Apogey and the Mikrosha, INTE on the
+Radio-86RK),
 and the RK/.rkm/.rka/.gam/WAV/CSW cassette on a `TapeDeck` with monitor `I`/`O` loading/recording and
 loader acceleration. See [docs/radio86rk.md](../../../docs/radio86rk.md) for the machines, hardware,
 firmware, controls, tests and open items.

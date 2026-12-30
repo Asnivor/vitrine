@@ -3,7 +3,8 @@
 ; A boot ROM of our own for the Micro Craft Dimension 68000. It takes itself out of the first 64K, sets the 6845 for 25
 ; rows of 80 characters, counts the memory in steps of 128K and tests it, times a loop by the DUART's counter, sends a
 ; character and watches it leave, asks the disk controller about its first drive and sends the head to track 0, gives
-; the printer a letter, plays a note, and shows every byte that the keyboard sends. What it finds is text in the main
+; the printer a letter, plays a note, and shows every byte that the keyboard sends. F1 a second time gives a picture in dots: sixteen
+; bars of colour, two shades of them in some bytes, over lines of single dots without colour. What it finds is text in the main
 ; memory at &2000, which is also where the 6845 reads the picture from.
         cpu 68000
 
@@ -22,6 +23,7 @@ text_at equ vars
 line_at equ vars+4
 stack equ $1F00
 screen equ $2000
+dots equ $20000         ; the picture in dots: four pieces of 16K, one for each line of a row
 tested equ $4000        ; the memory test starts above the picture
 
         org $FF0000
@@ -178,11 +180,56 @@ start:  move.w #$2700,sr
 
         lea t_keys,a0
         bsr print
+        moveq #0,d7
 .keys:  btst #0,duart+2
         beq .keys
         move.b duart+6,d0
-        bsr hex2
+        cmp.b #$50,d0           ; F1 pressed
+        bne .show
+        addq.w #1,d7
+        cmp.w #2,d7
+        beq picture
+.show:  bsr hex2
         bra .keys
+
+; d3 the piece, a1 where in it, d2 the row, d1 the column
+picture: lea dots,a2
+        moveq #3,d3
+.piece: movea.l a2,a1
+        moveq #0,d2
+.row:   moveq #0,d1
+.column: move.l d1,d0
+        divu.w #5,d0
+        mulu.w #17,d0           ; a bar's colour in both halves
+        cmp.w #40,d2
+        bcs .colour
+        addq.b #1,d0            ; the right half another
+.colour: cmp.w #55,d2
+        bcs .put
+        move.b d1,d0
+        and.w #7,d0
+        moveq #1,d4
+        lsl.w d0,d4
+        move.b d4,d0            ; one dot, a step further on in each byte
+.put:   move.b d0,(a1)+
+        addq.w #1,d1
+        cmp.w #80,d1
+        bne .column
+        addq.w #1,d2
+        cmp.w #60,d2
+        bne .row
+        adda.l #$4000,a2
+        dbra d3,.piece
+        lea crtc_dots,a0
+        moveq #0,d0
+.crtc:  move.b d0,video
+        move.b (a0)+,video+2
+        addq.b #1,d0
+        cmp.b #16,d0
+        bne .crtc
+        move.b #2,video+4
+        move.b #$21,video+8     ; dots at 14 MHz, in colour
+.stay:  bra .stay
 
 newline: add.l #80,line_at
         move.l line_at,text_at
@@ -259,6 +306,8 @@ unexpected: move.w #$2700,sr
 ; the 6845's sixteen registers: 112 characters and 31 rows of 9 lines in all, 80 by 25 shown, the picture at &2000 and
 ; the cursor out of it
 crtc:   db $6F,$50,$5A,$06,$1E,$00,$19,$1B,$00,$08,$20,$00,$20,$00,$3F,$FF
+; 60 rows of 4 lines, and the white dots from row 55 on
+crtc_dots: db $6F,$50,$5A,$06,$44,$03,$3C,$40,$00,$03,$00,$00,$00,$00,$11,$30
 t_title: db "VITRINE DIMENSION 68000 TEST",0
 t_memory: db "MEMORY ",0
 t_good: db "KB HEX GOOD",0

@@ -61,10 +61,7 @@ two, or four when a program slows it to 8 MHz.
 
 ## Open items
 
-- The microphone and the external DSP port have nothing plugged in: they give silence.
-- The memory's waits are unmeasured.
-- The Z8530 has nothing plugged into it.
-- Changes to the Videl's registers in the middle of a line count from the next.
+In the issue tracker, under [`core: falcon030`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+falcon030%22).
 
 ## Sources and licences
 

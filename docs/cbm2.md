@@ -205,33 +205,22 @@ entry, run `DIRECTORY` on B128 and P500, and load and run `VIEW BAM` from `1001t
 - `src/devices/io/mos6525/tests/mos6525_tests.cpp` (`[tpi6525]`): ports/DDR, interrupt-mode edges, AIR
   priority/clearing, port C event clearing and CA/CB manual outputs.
 
-## Open items
+## Notes
 
 - **Tape/datasette: not needed** (checked 2026-12-16). The board has a cassette port (TPI1 PB5/PB6/PB7 and the
   CIA's FLAG), but the kernal in both local ROM sets answers `SAVE "T",1` and `LOAD "T",1` with `?DEVICE NOT
   PRESENT` at once, on the B128 and the P500 alike, without asking for PLAY: it has no tape routines to drive the
   port. A datasette wired to the shared deck was built and tried on a branch (`cp/fl-cbm2`) and left unmerged, as
   no software here would use it.
-- **Expansion port and cartridges:** the standard cartridge, 24K RAM, HRG and user-port cards are not
-  emulated; the expansion bus and cartridges from the brief remain optional.
-- **ACIA / RS-232:** only the register file and transmit queue are modelled; no IRQ, baud clock, receive
-  or RS-232 port is attached.
 - **6509:** the two banked opcodes follow MAME's cycle counts and bank-Y rule; the undocumented opcodes
-  inherit the NMOS 6502 model. The 6502/6509's RDY behaviour is not exercised on the B series.
-- **P500 VIC-II:** text mode boots, lists and loads; sprites, bitmaps, colour RAM fetching in the first
-  three cycles after BA falls, badline timing and side-border effects need verification against real
-  titles. The VIC's `VICBNKSEL` window is limited to the first 64 KiB as in MAME.
-- **Keyboard/OSK layout:** the matrix and legends match MAME's input ports; the on-screen keyboard's
-  physical row grouping of the function keys, cursor cluster and keypad should be checked against a
-  photograph of the B128 keyboard (MAME's ports do not encode key positions).
-- **Drive:** only device 8 and program files/directories/status are served; DOS commands (SCRATCH, RENAME,
-  VALIDATE, FORMAT, COPY, sequential/relative files), multiple drives and the 8250's double-sided details
-  are not implemented. D80/D82 write-back now has a local machine-command round-trip test: B128 saves
-  a one-line program to a blank D80 or D82 and a fresh machine loads and runs it.
-- **B-series video:** the output is a clean raster with a border; the analogue CRT/monitor profile, snow,
-  exact HP/LP horizontal/vertical centring and the real green/amber tube characteristics are simplified.
-- **ROM variants:** r1 BASIC/KERNAL revisions, the b500 set, German/Hungarian CBM 620 ROMs and the
-  BX256HP/CBM 730 coprocessor boards are catalogued but not offered as models.
+  inherit the NMOS 6502 model. The bank registers read with zeros above their four bits.
+- **Memory refresh** (the B series): RDY holds the CPU for one cycle at the first instruction to begin when 20 cycles
+  have gone by since the last one, as in MAME's `cbm2.cpp`. Commodore's Burn-in measures it against the 6526's timers
+  and passes every chip. The P500 has none: its VIC-II refreshes the memory.
+
+## Open items
+
+In the issue tracker, under [`core: cbm2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cbm2%22).
 
 ## Decisions
 

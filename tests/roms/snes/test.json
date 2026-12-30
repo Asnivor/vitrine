@@ -1,0 +1,589 @@
+{
+  "core": "snes",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "America",
+      "sync": {
+        "model": "snes"
+      },
+      "media": {
+        "cartridge": "snes.bin"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P1 B",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "P1 Y",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "P1 Select",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "P1 Start",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "P1 Up",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "P1 Down",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "P1 Left",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "P1 Right",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "P1 A",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "P1 X",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "P1 L",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P1 R",
+            "P2 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VIDEO   GOOD",
+          "COLOURS GOOD",
+          "OBJECTS GOOD",
+          "SUMS    8043 0101 5B FE8CD6",
+          "DMA     GOOD",
+          "IRQ     08 64",
+          "SOUND   G",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "7329a8d65feec8cf",
+        "audio": "b5f0ae1a697c6487",
+        "memory": "882431a8578df319",
+        "lag_frames": 172
+      }
+    },
+    {
+      "name": "Europe",
+      "sync": {
+        "model": "snes_pal"
+      },
+      "media": {
+        "cartridge": "snes.bin"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P1 B",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "P1 Y",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "P1 Select",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "P1 Start",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "P1 Up",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "P1 Down",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "P1 Left",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "P1 Right",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "P1 A",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "P1 X",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "P1 L",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P1 R",
+            "P2 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VIDEO   GOOD",
+          "COLOURS GOOD",
+          "OBJECTS GOOD",
+          "SUMS    8043 0101 5B FE8CD6",
+          "DMA     GOOD",
+          "IRQ     08 64",
+          "SOUND   G",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "dcd6ca89e9de6b11",
+        "audio": "18bbf49c0c3c698a",
+        "memory": "fc6b4f320acc32ec",
+        "lag_frames": 151
+      }
+    },
+    {
+      "name": "Japan",
+      "sync": {
+        "model": "sfc"
+      },
+      "media": {
+        "cartridge": "snes.bin"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P1 B",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "P1 Y",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "P1 Select",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "P1 Start",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "P1 Up",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "P1 Down",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "P1 Left",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "P1 Right",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "P1 A",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "P1 X",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "P1 L",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P1 R",
+            "P2 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VIDEO   GOOD",
+          "COLOURS GOOD",
+          "OBJECTS GOOD",
+          "SUMS    8043 0101 5B FE8CD6",
+          "DMA     GOOD",
+          "IRQ     08 64",
+          "SOUND   G",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "7329a8d65feec8cf",
+        "audio": "b5f0ae1a697c6487",
+        "memory": "882431a8578df319",
+        "lag_frames": 172
+      }
+    },
+    {
+      "name": "A Super Game Boy of our own, with its game",
+      "sync": {
+        "model": "snes"
+      },
+      "media": {
+        "cartridge": "sgb.bin",
+        "small": "sgbgame.gb"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 180,
+          "to": 192,
+          "press": [
+            "P1 Up",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 212,
+          "press": [
+            "P1 Down",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 232,
+          "press": [
+            "P1 Left",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 252,
+          "press": [
+            "P1 Right",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 272,
+          "press": [
+            "P1 A",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 292,
+          "press": [
+            "P1 B",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 312,
+          "press": [
+            "P1 Start",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 332,
+          "press": [
+            "P1 Select",
+            "P2 Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SUPER GAME BOY   GOOD",
+          "HEADER  VITRINE  GOOD",
+          "PLAYERS 03",
+          "BUTTONS FF FF"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "c785d111f4907bf1",
+        "audio": "61d546ff014dc476",
+        "memory": "01a0c244aa1293a3",
+        "lag_frames": 12
+      }
+    },
+    {
+      "name": "A Super Game Boy of our own, with its game, in Europe",
+      "sync": {
+        "model": "snes_pal"
+      },
+      "media": {
+        "cartridge": "sgb.bin",
+        "small": "sgbgame.gb"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 180,
+          "to": 192,
+          "press": [
+            "P1 Up",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 212,
+          "press": [
+            "P1 Down",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 232,
+          "press": [
+            "P1 Left",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 252,
+          "press": [
+            "P1 Right",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 272,
+          "press": [
+            "P1 A",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 292,
+          "press": [
+            "P1 B",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 312,
+          "press": [
+            "P1 Start",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 332,
+          "press": [
+            "P1 Select",
+            "P2 Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SUPER GAME BOY   GOOD",
+          "HEADER  VITRINE  GOOD",
+          "PLAYERS 03",
+          "BUTTONS FF FF"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "e4bb5dcafcb22be1",
+        "audio": "9789a769724f2107",
+        "memory": "5ce6aaecef022a80",
+        "lag_frames": 11
+      }
+    }
+  ]
+}

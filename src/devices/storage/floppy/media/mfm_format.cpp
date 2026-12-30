@@ -265,4 +265,30 @@ std::vector<TrackSector> to_track_sectors(const MfmTrack& track, WeakBitRng& rng
   return out;
 }
 
+TrackBytes track_bytes(const MfmTrack& track, WeakBitRng& rng, bool wd2797) {
+  TrackBytes out;
+  const int count = track.cell_count();
+  MfmTrackReader reader(track, rng);
+  const auto is_sync = [](std::uint16_t cells) {
+    return cells == MfmTrackWriter::kSyncA1 || cells == MfmTrackWriter::kSyncC2;
+  };
+  bool mark = false; // the last byte was a sync
+  for (int pos = 0; pos + 16 <= count;) {
+    // a sync that starts within this byte's cells moves the boundary to it
+    for (int k = 1; k < 16 && pos + k + 16 <= count; ++k) {
+      const auto cells = track.window16(pos + k);
+      const bool across_mark = wd2797 && mark && cells == MfmTrackWriter::kSyncC2;
+      if (is_sync(cells) && !across_mark) {
+        pos += k;
+        break;
+      }
+    }
+    mark = is_sync(track.window16(pos));
+    out.bytes.push_back(reader.read_byte_at(pos));
+    pos += 16;
+    out.ends.push_back(pos);
+  }
+  return out;
+}
+
 } // namespace vitrine::devices::mfm_format

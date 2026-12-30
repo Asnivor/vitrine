@@ -53,14 +53,14 @@ namespace vitrine::devices {
 // no motor line: the interface runs the drives' motors, and READY is tied high (status bit 7 reads 0). The h
 // bit loads the head (Type I's status bit 5; a Type I with neither h nor v unloads it, as do 15 idle
 // revolutions), Type II and III load it. Its SSO output picks the side from a Type II or III command's bit 1
-// (U), and a Type II compares the ID's side with it (as Fuse's wd_fdc). Type II's bit 3 is L: 0 reads the
+// (U); the ID's side is not compared (MDOS writes a 2 there on the second side). Type II's bit 3 is L: 0 reads the
 // ID's length code as 256, 512, 1024, 128, 1 as the IBM 128-1024.
 class Wd1772 {
 public:
   Wd1772() = default;
 
   // The drives on the cable; MO turns every one of them. The interface selects one (or none).
-  std::array<FloppyDrive*, 2> drives{};
+  std::array<FloppyDrive*, 4> drives{};
   FdcHost* host = nullptr;
   WeakBitRng weak_rng{0};
 
@@ -189,7 +189,7 @@ private:
   };
 
   [[nodiscard]] FloppyDrive* drive() const {
-    return drive_ >= 0 && drive_ < 2 ? drives[static_cast<std::size_t>(drive_)] : nullptr;
+    return drive_ >= 0 && drive_ < static_cast<int>(drives.size()) ? drives[static_cast<std::size_t>(drive_)] : nullptr;
   }
   // The drive's READY: a disk in it, and its motor up to speed.
   [[nodiscard]] bool drive_ready() const {
@@ -206,6 +206,7 @@ private:
   [[nodiscard]] std::int64_t cycles_to_cell(int cell) const;
   [[nodiscard]] std::int64_t read_data_delay(int size) const;
   [[nodiscard]] std::int64_t cycles_to_index() const;
+  bool drive_gone(std::int64_t& delay) const;
   [[nodiscard]] std::int64_t byte_cycles() const { return cpu_hz_ * (dden_ ? 32 : 64) / (fast() ? 2'000'000 : 1'000'000); }
   // cells a byte takes: 16 in MFM, 32 in FM
   [[nodiscard]] int cpb() const { return dden_ ? 16 : 32; }
@@ -222,6 +223,7 @@ private:
   void scan_marks();
   [[nodiscard]] int next_id_after(int cell) const;
   void wait_for_next_id();
+  void resume_search();
 
   void set_motor(bool on);
   void set_intrq(bool on);
@@ -251,8 +253,12 @@ private:
   void write_track_byte();
   void end_write_track();
 
-  // A sector's length from its ID's code: the IBM 128 << n, or the 2797's other order with L = 0.
+  // A sector's length from its ID's code: the IBM 128 << n, the 2797's other order with L = 0, or the FD1771's groups
+  // of 16 bytes with b = 0 (none is 256 of them).
   [[nodiscard]] int sector_size(std::uint8_t n) const {
+    if (is_1771_) {
+      return (command_ & 0x08) != 0 ? 128 << (n & 3) : 16 * (n == 0 ? 256 : n);
+    }
     return is_2797_ && !is_1793_ && (command_ & 0x08) == 0 ? 128 << ((n + 1) & 3) : 128 << (n & 3);
   }
 

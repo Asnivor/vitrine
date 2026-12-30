@@ -116,3 +116,18 @@ TEST_CASE("SWTPC 6800: TSC's BASIC runs a program and saves it to the disk", "[s
   const std::string_view image(reinterpret_cast<const char*>(written->image.data()), written->image.size());
   CHECK(image.find(kEntry) != std::string_view::npos);
 }
+
+TEST_CASE("SWTPC 6809: SBUG starts FLEX 9, which lists its disk and keeps a file", "[swtpc][local]") {
+  TestMachine machine("swtpc", "mp09");
+  machine.insert_file("disk1", kLocalData / "swtpc/deramp/FLEX/6809 FLEX/Disk Image Transfer/FLEX9-2.83-35.DSK");
+  REQUIRE(machine.run_until([&] { return shows(machine, "S-BUG 1.8"); }, 300));
+  CHECK(shows(machine, "56K"));
+  machine.run(20);
+  REQUIRE(answers(machine, "U", "Date (MM,DD,YY)?", 1500));
+  REQUIRE(answers(machine, "{Key 1}2,28,84\n", "+++", 1500));
+  machine.run(60);
+  CHECK(answers(machine, "CAT\n", "PCPUT", 3000)); // the last file
+  INFO(screen(machine));
+  check_controls(machine);
+  check_replay(machine, 60, keys);
+}

@@ -298,3 +298,27 @@ TEST_CASE("PDP-11 disassembler knows the 1801VM2's own codes", "[k1801vm2]") {
   CHECK(text(0000022, Pdp11Codes::Vm2) == "RCPC");
   CHECK(text(0072001, Pdp11Codes::Vm1) != "ASH R1,R0");
 }
+
+TEST_CASE("1801VM2 powers on with every register clear and all status set", "[k1801vm2]") {
+  Board board;
+  Cpu cpu(board);
+  cpu.power_on();
+  // HALT, priority and all three arithmetic flags plus carry and trace are set at start.
+  CHECK(cpu.psw() == 0x01FF);
+  CHECK(cpu.halt_mode());
+  CHECK(cpu.waiting() == false);
+  for (int register_number = 0; register_number < 8; ++register_number) {
+    CHECK(cpu.register_value(register_number) == 0);
+  }
+}
+
+TEST_CASE("1801VM2 MOVB sign extends to a register and preserves carry", "[k1801vm2]") {
+  Machine machine({0110203, 0000240}); // MOVB R2,R3; NOP
+  auto& cpu = machine.cpu;
+  cpu.set_register(2, 0x0080);
+  cpu.set_psw(Cpu::kCarry);
+  machine.step();
+  // A negative byte is sign extended in R3, and byte MOV preserves the carry bit.
+  CHECK(cpu.register_value(3) == 0xFF80);
+  CHECK(machine.flags() == (kN | kC));
+}

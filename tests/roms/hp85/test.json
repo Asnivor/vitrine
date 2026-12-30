@@ -31,6 +31,26 @@
       "offset": 33792,
       "size": 1024
     },
+    "hp85b.sys": {
+      "file": "hp85.bin",
+      "offset": 0,
+      "size": 24576
+    },
+    "hp85b.rom000": {
+      "file": "hp85.bin",
+      "offset": 24576,
+      "size": 8192
+    },
+    "hp85b.rom320": {
+      "file": "hp86b.bin",
+      "offset": 40960,
+      "size": 8192
+    },
+    "hp85b.rom321": {
+      "file": "hp86b.bin",
+      "offset": 49152,
+      "size": 8192
+    },
     "hp86b.sys1": {
       "file": "hp86b.bin",
       "offset": 0,
@@ -258,6 +278,96 @@
         "audio": "6fddec6041ef9f87",
         "memory": "29af39f0d91aff64",
         "lag_frames": 479
+      }
+    },
+    {
+      "name": "the HP-85B, and the graphics",
+      "sync": {
+        "model": "hp85b"
+      },
+      "frames": 360,
+      "keys": [
+        {
+          "from": 230,
+          "to": 234,
+          "press": [
+            "Key G"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Screen text",
+        "mask": 127,
+        "wanted": [
+          "VITRINE HP-85 TEST ROM",
+          "ROM 0 GOOD",
+          "DRAWER EMPTY",
+          "TAPE OUT",
+          "TIMER GOOD, LOOPS: 01",
+          "PRINTED: TEST",
+          "RAM GOOD, K: 32"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "d82b9d64f25ff2d6",
+        "audio": "98273cf0b3222019",
+        "memory": "5a1d44afc8aaeede",
+        "lag_frames": 359
+      }
+    },
+    {
+      "name": "the HP-87XM, and three keys",
+      "sync": {
+        "model": "hp87xm"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 340,
+          "to": 344,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 356,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 368,
+          "press": [
+            "Key Enter"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Screen text",
+        "mask": 127,
+        "wanted": [
+          "VITRINE HP-86B TEST ROM",
+          "RAM GOOD",
+          "MEMORY CONTROLLER GOOD, 128K",
+          "ROMS 0, 1, 320 AND 321 GOOD",
+          "TIMER GOOD, LOOPS: 01",
+          "KEYS: 41 37 9A",
+          "HP-IB INTERFACE GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ded148d033ef6309",
+        "audio": "24f04d369b9bd673",
+        "memory": "c5216b5aeb101ee2",
+        "lag_frames": 417
       }
     }
   ]

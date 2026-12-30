@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Tom Seddon (b2)
-// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2), src/beeb/src/teletext_font.inl, GPL-3.0
+// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2) @ 2cd8e53a8a, src/beeb/src/teletext_font.inl, GPL-3.0
 //
 // The SAA5050's alphanumeric character set (characters &20-&7F), drawn by hand from the datasheet's
 // character table: 6 x 10 cells, one ROW() a line, X lit. Not a dump of the chip's ROM.

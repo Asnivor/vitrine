@@ -135,29 +135,23 @@ Slots: `tape` (`.cas`, `.cvz`, `.wav`, `.csw`), `snapshot` (`.vz`, applied at on
 BASIC V1.01`, the Laser 310's `BASIC V2.0`, the `Cat` graphics picture in the VDG's green border, and the disk
 magazine's graphics after `LOAD`/`RUN`.
 
-## Open items
+## Notes
 
-- **The tape round trip works** (2026-12-21): a BASIC SAVE to a blank tape loads back and runs (the test, `[vtech]`, had
-  been hidden because it waited for the deck to stop, which never happens on a machine without a motor relay).
-- **Loader acceleration.** Tapes load at normal speed (about 5 s for a short BASIC program, a minute for a long
-  one). The ROM times every pulse against fixed counts, so a faster tape can't be read; acceleration needs the
-  ROM's bit reader hooked (fast-forwarding the deck to each edge while giving the CPU the time it would have
-  spent), as the ZX Spectrum and TRS-80 cores do. Then add the accelerated-against-real-time memory test.
-- **The fix found at review (2026-12-14).** The worker's `CLOAD` lost the data after the name because the encoder
+- **The fix found at review (2026-12-14).** The first `CLOAD` lost the data after the name because the encoder
   lacked MAME's pause after the zero that ends the name, and its eight-times "accelerated" tape was too fast for
   the ROM. The `.cvz` files are ordinary VZ tape byte streams (leader, sync, type, name, addresses, program), not
   snapshots.
-- The exact frame rate: MAME's raw screen is 456 x 312 at 8.867 MHz (about 62 Hz); the manuals say 50 Hz, so this
-  core follows the manuals' 312-line PAL circuit and the machine's crystals, giving about 50.3 Hz.
-- A composite/TV decode (the VZ's modulator) is not offered; the picture is clean VDG RGB. The palette is the data
-  sheet's; a measured VZ palette would be better.
 - The 64K expansion's overlap with a Laser 210's base RAM is resolved in favour of the expansion (MAME's memory taps
   AND the two); no real module was meant for that combination.
+
+## Open items
+
+In the issue tracker, under [`core: vtech`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vtech%22).
 
 ## Decisions
 
 1. **Five models**, including the VZ-200 as its own model with MAME's Enhanced BASIC V1.01 layout, because the
-   brief lists a different VZ-200 ROM.
+   first plan lists a different VZ-200 ROM.
 2. **The VDG tick is four CPU T-states** and the frame is the 312-line PAL field, so `refresh_rate()` is exact and
    the CPU and video are one clock. The Dragon's PAL insertion is reused.
 3. **The 12-colour palette is the MC6847 data sheet's** Y/B-Y/R-Y values (the same numbers as the Dragon's "data

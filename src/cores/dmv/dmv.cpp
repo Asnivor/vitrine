@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ncr/dmv.cpp, src/devices/bus/dmv/k230.cpp, ram.cpp (BSD-3-Clause, copyright-holders
+// Derived from: MAME @ db241df3f0
+//               src/mame/ncr/dmv.cpp, src/devices/bus/dmv/k230.cpp, ram.cpp (BSD-3-Clause, copyright-holders
 //               Sandro Ronco): the ports, the status port's bits and how the banks of memory are chosen
 
 // The NCR Decision Mate V of 1983: a desktop computer with a Z80A and 64K on the main board, a uPD7220 with its own
@@ -147,7 +148,7 @@ public:
     }
     pixels_.assign(static_cast<std::size_t>(kViewWidth) * kViewHeight, kOpaque);
     add_power_buttons();
-    add_floppy_slots(2, {"td0", "imd", "cqm", "cqi", "dsk", "img", "ima", "hfe", "scp", "d88"});
+    add_floppy_slots(2, {"td0", "imd", "cqm", "cqi", "dsk", "img", "ima", "hfe", "scp", "mfi", "d88"});
 
     fdc_.configure_timing(kCpuHz);
     fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
@@ -224,7 +225,8 @@ public:
   // Whether the Z80 stands still for this cycle. While the 8088 has the machine, its next instruction runs here.
   [[nodiscard]] bool bus_taken() {
     if (card_ && card_->running()) {
-      const auto end = std::max(card_->step(), now() + 1);
+      const auto least = now() + 1; // before the step, which moves now()
+      const auto end = std::max(card_->step(), least);
       cpu_.TotalExecutedCycles += end - now() - 1; // the caller counts one
       if (frame_done_) {
         next_sync_ = now();

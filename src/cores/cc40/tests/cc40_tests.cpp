@@ -10,6 +10,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -71,4 +72,36 @@ TEST_CASE("CC-40: a cartridge's programs are listed and the first is run", "[cc4
   type(machine, script, 900);
   // the games' first question
   CHECK(shows(machine, "Use Printer?"));
+}
+
+TEST_CASE("CC-40: debugger services, trace and disassembly", "[cc40][debugger][local]") {
+  TestMachine machine("cc40", "");
+  auto& core = machine.session().core();
+  REQUIRE(core.service<emu::Debuggable>() != nullptr);
+  REQUIRE(core.service<emu::Disassembler>() != nullptr);
+  REQUIRE(core.service<emu::Tracer>() != nullptr);
+  REQUIRE(core.service<emu::ExecHooks>() != nullptr);
+
+  int executed = 0;
+  int traced = 0;
+  core.service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t) { ++executed; });
+  core.service<emu::Tracer>()->set_trace_sink([&](const emu::TraceLine& line) {
+    if (!line.registers.empty()) {
+      ++traced;
+    }
+  });
+  machine.run(1);
+  core.service<emu::ExecHooks>()->set_exec_hook({});
+  core.service<emu::Tracer>()->set_trace_sink({});
+  CHECK(executed == traced);
+  CHECK(executed > 100);
+
+  auto* debug = core.service<emu::Debuggable>();
+  REQUIRE(debug->set_register("A", 0x55));
+  const auto registers = debug->registers();
+  CHECK(std::find_if(registers.begin(), registers.end(), [](const emu::RegisterValue& r) { return r.name == "A"; }) !=
+        registers.end());
+  const auto instruction = core.service<emu::Disassembler>()->disassemble(0xF800);
+  CHECK(instruction.length >= 1);
+  CHECK(!instruction.text.empty());
 }

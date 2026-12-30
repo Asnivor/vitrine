@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "media/filesystems/tape/tape_list.h"
-
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
-#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
-#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
-#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
-#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
-#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
+#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "media/filesystems/tape/tape_list.h"
 
 #include <algorithm>
 #include <array>
@@ -91,7 +91,7 @@ void t64(View d, TapeFiles& out) {
     FileEntry entry;
     entry.name = cbm_text(d.subspan(e.at + 16, 16));
     entry.kind = std::format("PRG ${:04X}", start);
-    out.add(std::move(entry), std::move(data));
+    out.append(std::move(entry), std::move(data));
   }
 }
 
@@ -100,7 +100,7 @@ void p00(View d, TapeFiles& out) {
   const auto name = d.subspan(8, 16);
   entry.name = cbm_text(name.first(static_cast<std::size_t>(std::ranges::find(name, 0) - name.begin())));
   entry.kind = d.size() >= 28 ? std::format("PRG ${:04X}", word(d, 26)) : "PRG";
-  out.add(std::move(entry), {copy(d.subspan(26)), {}, {}});
+  out.append(std::move(entry), {copy(d.subspan(26)), {}, {}});
 }
 
 // ---- Robotron's KC 85: records of 128 bytes ----
@@ -114,7 +114,7 @@ void kc_file(View records, TapeFiles& out) {
   if (basic) { // BASIC's own heading: its kind three times, a name, a length; the program follows at once
     entry.name = tape_text(records.subspan(3, 8));
     entry.kind = records[0] == 0xD3 ? "BASIC" : records[0] == 0xD4 ? "BASIC data" : "BASIC listing";
-    out.add(std::move(entry), take(records, 13, records[0] == 0xD3 ? word(records, 11) : records.size() - 13));
+    out.append(std::move(entry), take(records, 13, records[0] == 0xD3 ? word(records, 11) : records.size() - 13));
     return;
   }
   const auto kind = tape_text(records.subspan(8, 3));
@@ -123,7 +123,7 @@ void kc_file(View records, TapeFiles& out) {
   const bool runs = records[16] >= 3;
   entry.kind = runs ? at_address("code", start, word(records, 21)) : std::format("code &{:04X}", start);
   const auto length = end > start ? static_cast<std::size_t>(end - start) : records.size() - 128;
-  out.add(std::move(entry), take(records, 128, length));
+  out.append(std::move(entry), take(records, 128, length));
 }
 
 // `sums`: each record has a sum after it.
@@ -158,7 +158,7 @@ void thomson(View d, TapeFiles& out) {
   FileData data;
   const auto finish = [&] {
     if (entry) {
-      out.add(std::move(*entry), std::move(data));
+      out.append(std::move(*entry), std::move(data));
     }
     entry.reset();
     data = {};
@@ -229,7 +229,7 @@ void sharp(View d, TapeFiles& out) {
     default:
       entry.kind = std::format("type {:02X}h", h[0]);
     }
-    out.add(std::move(entry), take(d, at + 128, size));
+    out.append(std::move(entry), take(d, at + 128, size));
     at += 128 + std::size_t{size};
   }
 }
@@ -261,7 +261,7 @@ void primo_ptp(View d, TapeFiles& out) {
                           record.begin() + 5 + static_cast<std::ptrdiff_t>(count));
       }
     }
-    out.add(std::move(entry), std::move(data));
+    out.append(std::move(entry), std::move(data));
     at = end;
   }
 }
@@ -278,7 +278,7 @@ void primo_pri(View d, TapeFiles& out) {
     FileEntry entry;
     entry.name = std::format("part {}", ++parts);
     entry.kind = type == 0xD1 ? "BASIC" : type == 0xD5 ? "screen" : std::format("code &{:04X}", start);
-    out.add(std::move(entry), take(d, at + 5, size));
+    out.append(std::move(entry), take(d, at + 5, size));
     at += 5 + std::size_t{size};
   }
 }
@@ -298,7 +298,7 @@ void galaksija(View d, TapeFiles& out) {
       FileEntry entry;
       entry.name = std::exchange(name, {});
       entry.kind = start == 0x2C36 ? "BASIC" : std::format("memory &{:04X}", start);
-      out.add(std::move(entry), take(body, 5, end > start ? end - start : 0));
+      out.append(std::move(entry), take(body, 5, end > start ? end - start : 0));
     }
     at += 5 + std::size_t{body.size()};
   }
@@ -317,8 +317,8 @@ std::size_t basic_end(View d, std::size_t at) {
     }
     // Lines end with a 0, which a number within one may hold as well: the links say how far apart lines are, except
     // in programs that a tool wrote.
-    const auto next = std::ranges::find(d.subspan(at + 4), 0) - d.begin();
-    auto line = static_cast<std::size_t>(next) + 1;
+    const auto rest = d.subspan(at + 4);
+    auto line = at + 4 + static_cast<std::size_t>(std::ranges::find(rest, 0) - rest.begin()) + 1;
     for (std::size_t guess = line; guess + 2 <= d.size() && guess < at + 260; ++guess) {
       if (d[guess - 1] == 0 && word(d, at) != 0xFFFF && word(d, guess) > word(d, at) &&
           word(d, guess) - word(d, at) < 260) {
@@ -342,12 +342,12 @@ void nec(View d, TapeFiles& out, bool pc6001) {
       FileEntry entry;
       entry.name = "data";
       entry.kind = "without a heading";
-      out.add(std::move(entry), {copy(part), {}, {}});
+      out.append(std::move(entry), {copy(part), {}, {}});
     }
   };
   for (std::size_t at = 0; at + 16 < d.size();) {
-    const auto marks = std::ranges::find_if(d.subspan(at), [&](std::uint8_t b) { return b != d[at]; }) - d.begin() -
-                       static_cast<std::ptrdiff_t>(at);
+    const auto left = d.subspan(at);
+    const auto marks = std::ranges::find_if(left, [&](std::uint8_t b) { return b != d[at]; }) - left.begin();
     if ((d[at] == 0xD3 || d[at] == 0x9C) && marks >= 9 && marks <= 12) {
       unclaimed(at);
       const auto body = at + static_cast<std::size_t>(marks) + 6;
@@ -362,7 +362,7 @@ void nec(View d, TapeFiles& out, bool pc6001) {
           ++end;
         }
       }
-      out.add(std::move(entry), {copy(d.subspan(std::min(body, end), end - std::min(body, end))), {}, {}});
+      out.append(std::move(entry), {copy(d.subspan(std::min(body, end), end - std::min(body, end))), {}, {}});
       at = end;
       while (at < d.size() && (d[at] == 0 || (!program && d[at] == 0x1A))) {
         ++at;
@@ -399,7 +399,7 @@ void nec(View d, TapeFiles& out, bool pc6001) {
         at += 3 + count;
       }
       at = std::min(at + 3, d.size());
-      out.add(std::move(entry), std::move(data));
+      out.append(std::move(entry), std::move(data));
       rest = at;
       continue;
     }
@@ -453,12 +453,12 @@ void pc6001_code(View d, TapeFiles& out) {
     }
     data.bytes.insert(data.bytes.end(), line.begin() + 4, line.end() - 1);
   }
-  out.add(std::move(entry), std::move(data));
+  out.append(std::move(entry), std::move(data));
   if (at + 16 < d.size()) {
     FileEntry rest;
     rest.name = "data";
     rest.kind = "without a heading";
-    out.add(std::move(rest), {copy(d.subspan(at + 1)), {}, {}});
+    out.append(std::move(rest), {copy(d.subspan(at + 1)), {}, {}});
   }
 }
 
@@ -495,29 +495,29 @@ View after_rk_sync(View d) {
 
 void orion_tape(View d, TapeFiles& out) {
   // a name and zeros, then E6 and the program as the Radio-86RK has it, itself with a name and its addresses in front
-  const auto mark = std::ranges::find(d.first(std::min<std::size_t>(d.size(), 256)), 0xE6);
-  const auto at = static_cast<std::size_t>(mark - d.begin()) + 1;
+  const auto start = d.first(std::min<std::size_t>(d.size(), 256));
+  const auto at = static_cast<std::size_t>(std::ranges::find(start, 0xE6) - start.begin()) + 1;
   if (at + 4 > d.size()) {
     return;
   }
   FileEntry entry;
   entry.name = tape_text(d.first(8));
   entry.kind = "program";
-  out.add(std::move(entry), take(d, at + 4, std::size_t{big_word(d, at + 2)} - big_word(d, at) + 1));
+  out.append(std::move(entry), take(d, at + 4, std::size_t{big_word(d, at + 2)} - big_word(d, at) + 1));
 }
 
 void kc_basic(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = "program";
   entry.kind = "BASIC";
-  out.add(std::move(entry), take(d, 2, word(d, 0)));
+  out.append(std::move(entry), take(d, 2, word(d, 0)));
 }
 
 void zx80(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = "program";
   entry.kind = "BASIC";
-  out.add(std::move(entry), take(d, 0, static_cast<std::size_t>(word(d, 10)) - 0x4000));
+  out.append(std::move(entry), take(d, 0, static_cast<std::size_t>(word(d, 10)) - 0x4000));
 }
 
 void rk(View d, TapeFiles& out) {
@@ -529,7 +529,7 @@ void rk(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = "program";
   entry.kind = std::format("code &{:04X}", start);
-  out.add(std::move(entry), take(d, 4, static_cast<std::size_t>(end) - start + 1));
+  out.append(std::move(entry), take(d, 4, static_cast<std::size_t>(end) - start + 1));
 }
 
 void lviv(View d, TapeFiles& out) {
@@ -544,7 +544,7 @@ void lviv(View d, TapeFiles& out) {
     entry.kind = d[9] == 0xD3 ? "BASIC" : "text";
     data = take(d, 16, d.size() - 16);
   }
-  out.add(std::move(entry), std::move(data));
+  out.append(std::move(entry), std::move(data));
 }
 
 void phc25(View d, TapeFiles& out) {
@@ -553,7 +553,7 @@ void phc25(View d, TapeFiles& out) {
   entry.name = tape_text(d.subspan(10, 6));
   entry.kind = d[0] == 0xA5 ? "BASIC" : d[0] == 0xEA ? "screen or array" : "data";
   const auto contents = d.subspan(16);
-  out.add(std::move(entry), take(contents, 0, contents.size() - (contents.back() == 0xFF ? 1 : 0)));
+  out.append(std::move(entry), take(contents, 0, contents.size() - (contents.back() == 0xFF ? 1 : 0)));
 }
 
 // A PMD 85's: a heading with the number the program is loaded by, its type, its start, its length less one and its name,
@@ -570,7 +570,7 @@ void pmd85(View d, TapeFiles& out) {
     if (!blocks[i].header) {
       entry.name = std::format("part {}", i + 1);
       entry.kind = "read by the program itself";
-      out.add(std::move(entry), {blocks[i].data, {}, {}});
+      out.append(std::move(entry), {blocks[i].data, {}, {}});
       continue;
     }
     const View header = blocks[i].data;
@@ -581,7 +581,7 @@ void pmd85(View d, TapeFiles& out) {
                                : std::string("data");
     entry.kind += std::format(", number {:02X}", header[48]);
     const bool body = i + 1 < blocks.size() && !blocks[i + 1].header;
-    out.add(std::move(entry), take(body ? View(blocks[i + 1].data) : View{}, 0, std::size_t{word(header, 52)} + 1));
+    out.append(std::move(entry), take(body ? View(blocks[i + 1].data) : View{}, 0, std::size_t{word(header, 52)} + 1));
     i += body ? 1 : 0;
   }
 }
@@ -595,7 +595,7 @@ void ondra_program(View d, TapeFiles& out) {
     FileEntry entry;
     entry.name = std::format("{:04X}", piece.address);
     entry.kind = at_address("code", piece.address, program->entry.value_or(piece.address));
-    out.add(std::move(entry), {piece.bytes, {}, {}});
+    out.append(std::move(entry), {piece.bytes, {}, {}});
   }
 }
 
@@ -611,7 +611,7 @@ void ondra_tape(View d, TapeFiles& out) {
     entry.kind = program ? at_address("program", program->pieces.front().address,
                                       program->entry.value_or(program->pieces.front().address))
                          : "data";
-    out.add(std::move(entry), {file.bytes, {}, file.complete ? "" : "its last block isn't on the tape"});
+    out.append(std::move(entry), {file.bytes, {}, file.complete ? "" : "its last block isn't on the tape"});
   }
 }
 
@@ -623,7 +623,7 @@ void iq151(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = "program";
   entry.kind = at_address("code", code->start, code->entry);
-  out.add(std::move(entry), {code->bytes, {}, {}});
+  out.append(std::move(entry), {code->bytes, {}, {}});
 }
 
 void a5105(View d, TapeFiles& out) {
@@ -634,7 +634,7 @@ void a5105(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = "program";
   entry.kind = "RBASIC program";
-  out.add(std::move(entry), {copy(d.first(*length + 1)), {}, {}});
+  out.append(std::move(entry), {copy(d.first(*length + 1)), {}, {}});
 }
 
 void jr100(View d, TapeFiles& out) {
@@ -643,7 +643,7 @@ void jr100(View d, TapeFiles& out) {
     FileEntry entry;
     entry.name = program.name;
     entry.kind = program.machine_code ? at_address("code", program.address, program.address) : std::string("BASIC");
-    out.add(std::move(entry), {std::move(program.data), {}, {}});
+    out.append(std::move(entry), {std::move(program.data), {}, {}});
   } catch (const devices::TapeFormatError&) { // it stays without files
   }
 }
@@ -656,7 +656,7 @@ void homelab(View d, TapeFiles& out) {
       entry.name = file.name;
       entry.kind = file.address == kBasicStart ? std::string("BASIC") : at_address("code", file.address, file.address);
       const std::string problem = file.whole ? "" : "its bytes don't add up to its sum";
-      out.add(std::move(entry), {std::move(file.data), {}, problem});
+      out.append(std::move(entry), {std::move(file.data), {}, problem});
     }
   } catch (const devices::TapeFormatError&) { // it stays without files
   }
@@ -669,7 +669,7 @@ void ct2(View d, TapeFiles& out) {
     entry.name = file.name;
     entry.kind = file.start == kBasicStart ? std::string("BASIC") : at_address("code", file.start, file.start);
     const bool whole = file.data.size() == static_cast<std::size_t>(file.end - file.start + 1);
-    out.add(std::move(entry), {std::move(file.data), {}, whole ? "" : "part of it is missing"});
+    out.append(std::move(entry), {std::move(file.data), {}, whole ? "" : "part of it is missing"});
   }
 }
 
@@ -684,7 +684,7 @@ void orao(View d, TapeFiles& out) {
       const auto start = static_cast<unsigned>(files[index].address);
       entry.kind = files[index].basic ? std::string("BASIC")
                                       : at_address("code", start, start);
-      out.add(std::move(entry), {blocks[index].data, {}, {}});
+      out.append(std::move(entry), {blocks[index].data, {}, {}});
     }
   } catch (const devices::TapeFormatError&) { // it stays without files
   }
@@ -695,7 +695,7 @@ void basic_master(View d, TapeFiles& out) {
     FileEntry entry;
     entry.name = found.file.name;
     entry.kind = found.file.type == 'B' ? at_address("code", found.file.address, found.start) : std::string("BASIC");
-    out.add(std::move(entry), {std::move(found.data), {}, std::move(found.problem)});
+    out.append(std::move(entry), {std::move(found.data), {}, std::move(found.problem)});
   }
 }
 
@@ -705,7 +705,7 @@ void s_records(View d, TapeFiles& out) {
     FileEntry entry;
     entry.name = "program";
     entry.kind = at_address("code", program.address, program.start);
-    out.add(std::move(entry), {std::move(program.data), {}, {}});
+    out.append(std::move(entry), {std::move(program.data), {}, {}});
   } catch (const devices::TapeFormatError&) { // it stays without files
   }
 }
@@ -715,7 +715,7 @@ void jr200(View d, TapeFiles& out) {
     FileEntry entry;
     entry.name = found.name.empty() ? "part" : found.name;
     entry.kind = found.machine_code ? at_address("code", found.address, found.address) : std::string("BASIC");
-    out.add(std::move(entry), {std::move(found.data), {}, std::move(found.problem)});
+    out.append(std::move(entry), {std::move(found.data), {}, std::move(found.problem)});
   }
 }
 
@@ -733,7 +733,7 @@ void basic_master_level_3(View d, TapeFiles& out) {
       entry.kind = at_address("code", big_word(all, 3), big_word(all, all.size() - 2));
       data.bytes = copy(all.subspan(kBefore, all.size() - kBefore - kBehind));
     }
-    out.add(std::move(entry), std::move(data));
+    out.append(std::move(entry), std::move(data));
   }
 }
 
@@ -741,7 +741,7 @@ void memotech(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = tape_text(d.subspan(1, 15));
   entry.kind = std::format("memory &{:04X}", word(d, 16));
-  out.add(std::move(entry), {copy(d.subspan(18)), {}, {}});
+  out.append(std::move(entry), {copy(d.subspan(18)), {}, {}});
 }
 
 // Sinclair's ZX81 characters.
@@ -771,7 +771,7 @@ void zx81(View d, TapeFiles& out, bool named) {
   const auto body = d.subspan(at);
   // the system variables from 4009h on begin it: E_LINE says where it ends
   entry.kind = "BASIC";
-  out.add(std::move(entry), take(body, 0, static_cast<std::size_t>(word(body, 11)) - 0x4009));
+  out.append(std::move(entry), take(body, 0, static_cast<std::size_t>(word(body, 11)) - 0x4009));
 }
 
 } // namespace
@@ -890,8 +890,7 @@ bool is_machine_tape(std::string_view format, View d) {
             (format == "cmt" && d[0] == 0x3A && d[4] == 0x3A && static_cast<std::uint8_t>(d[1] + d[2] + d[3]) == 0));
   }
   if (format == "phc") {
-    return size > 16 && (d[0] == 0xA5 || d[0] == 0xEA) && // a third kind, D3, is how NEC's tapes start too
-           std::ranges::all_of(d.first(10), [&](auto b) { return b == d[0]; });
+    return devices::is_phc_tape(d) && d[0] != devices::kPhcOther; // the third kind, D3, is how NEC's tapes start too
   }
   if (format == "rk") {
     const View file = after_rk_sync(d);

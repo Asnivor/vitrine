@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/homebrew/tec1.cpp (BSD-3-Clause, Robbbert), for the ports' and the keys' wiring
+// Derived from: MAME @ db241df3f0
+//               src/mame/ausnz/tec1.cpp (BSD-3-Clause, Robbbert), for the ports' and the keys' wiring
 // Modifications: written anew as a machine of Vitrine's
 
 // The TEC-1 (1983), the Z80 trainer that Talking Electronics magazine of Melbourne sold as a kit, and the TEC-1A with
@@ -507,12 +508,13 @@ public:
         "TEC-1",
         "TEC-1",
         "Vitrine contributors",
-        "The Z80 kit that Talking Electronics magazine taught a generation of Australians with.",
+        "The Z80 kit designed by the Australian magazine Talking Electronics to teach machine code.",
         "Talking Electronics",
         1983};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"tec1", "Zilog Z80, 1 MHz", "six 7-segment digits", "one-bit loudspeaker", "2K to 14K", "typed in"},

@@ -1,0 +1,206 @@
+{
+  "core": "neogeo",
+  "firmware": {
+    "neogeo.export": {
+      "file": "console.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 32
+    },
+    "neogeo.japan": {
+      "file": "console.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 32
+    }
+  },
+  "cases": [
+    {
+      "name": "each button",
+      "sync": {
+        "model": "export"
+      },
+      "media": {
+        "cartridge": "cartridge.neo"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 170,
+          "to": 173,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 177,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 181,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 185,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 189,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 193,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 194,
+          "to": 197,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 201,
+          "press": [
+            "P1 D"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 205,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 209,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 217,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 221,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 225,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 229,
+          "press": [
+            "P2 A"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "P2 B"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 237,
+          "press": [
+            "P2 C"
+          ]
+        },
+        {
+          "from": 238,
+          "to": 241,
+          "press": [
+            "P2 D"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 245,
+          "press": [
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 246,
+          "to": 249,
+          "press": [
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "COLOURS GOOD",
+          "PICTURE GOOD",
+          "CARD    GOOD",
+          "TIMER   0008",
+          "SOUND   G 80",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "10aa6a84cb816bdb",
+        "audio": "b1dfb9db72278113",
+        "memory": "296d9ffa2ac41667",
+        "lag_frames": 154
+      }
+    },
+    {
+      "name": "without a cartridge",
+      "sync": {
+        "model": "japan"
+      },
+      "media": {},
+      "frames": 60,
+      "digests": {
+        "video": "b2ea0ab21ba61fd8",
+        "audio": "bc47a2c6b27fe4c5",
+        "memory": "bf1d773ebc959b25",
+        "lag_frames": 60
+      }
+    }
+  ]
+}

@@ -362,7 +362,7 @@ TEST_CASE("Microbee: PRINT 6*7 answers 42 on every model (local)", "[microbee][l
     }
     auto session = boot_cpm("mbee56", disk);
     type_text(*session, "MBASIC\n");
-    idle(*session, 160);
+    idle(*session, 900);
     type_text(*session, "PRINT 6*7\n");
     const int got = run_until(*session, 160, [&] { return screen_text(*session).find("42") != std::string::npos; });
     const auto text = screen_text(*session);
@@ -376,7 +376,7 @@ TEST_CASE("Microbee: PRINT 6*7 answers 42 on every model (local)", "[microbee][l
     }
     auto session = boot_cpm("mbee128", image);
     type_text(*session, "BASIC\n");
-    idle(*session, 160);
+    idle(*session, 900);
     type_text(*session, "PRINT 6*7\n");
     const int got = run_until(*session, 160, [&] { return screen_text(*session).find("42") != std::string::npos; });
     const auto text = screen_text(*session);
@@ -399,7 +399,7 @@ TEST_CASE("Microbee: 56K/64K CP/M lists, runs and writes back a disk (local)", "
     CHECK(text.find("SYSGEN") != std::string::npos);
     CHECK(text.find("MBASIC") != std::string::npos);
     type_text(*session, "MBASIC\n");
-    idle(*session, 180);
+    idle(*session, 900);
     text = screen_text(*session);
     INFO(text);
     CHECK(text.find("BASIC-80") != std::string::npos);

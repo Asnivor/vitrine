@@ -49,8 +49,8 @@ std::string at_address(std::string_view what, unsigned start, std::optional<unsi
 
 // A file as it is put together from its blocks.
 struct File {
-  std::string name, kind;
-  Bytes bytes;
+  std::string name = {}, kind = {};
+  Bytes bytes = {};
   std::size_t expected = 0; // 0: not known
   bool bad_sum = false;
   bool cut = false; // it ends too soon, by how much can't be told
@@ -73,7 +73,7 @@ void add(TapeFiles& out, File&& f) {
   if (f.expected != 0 && f.bytes.size() > f.expected) {
     f.bytes.resize(f.expected); // the last block's padding
   }
-  out.add(std::move(entry), {std::move(f.bytes), {}, std::move(problem)});
+  out.append(std::move(entry), {std::move(f.bytes), {}, std::move(problem)});
 }
 
 // Each reader puts the files it finds in `out`, and says whether the tape has the machine's marks.

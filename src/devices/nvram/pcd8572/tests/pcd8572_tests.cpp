@@ -6,9 +6,11 @@
 // address is ignored.
 
 #include "devices/nvram/pcd8572/pcd8572.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <vector>
 
 using vitrine::devices::Pcd8572;
@@ -111,4 +113,119 @@ TEST_CASE("Pcd8572: bytes written over I2C read back, each acknowledged", "[pcd8
   m.stop();
   CHECK(chip.contents()[127] == 0x7E);
   CHECK(chip.contents()[0] == 0x55);
+}
+
+TEST_CASE("Pcd8572: set contents fills the 128 byte array and ignores an oversized tail", "[pcd8572]") {
+  Pcd8572 chip;
+  const std::array<std::uint8_t, 130> input = {
+      0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80,
+  };
+
+  chip.set_contents(input);
+  CHECK(chip.contents()[0] == 0x10);
+  CHECK(chip.contents()[7] == 0x80);
+  CHECK(chip.contents()[8] == 0);
+  CHECK(chip.contents()[127] == 0);
+
+  const std::array<std::uint8_t, 2> short_input = {0xA5, 0x5A};
+  chip.set_contents(short_input);
+  CHECK(chip.contents()[0] == 0xA5);
+  CHECK(chip.contents()[1] == 0x5A);
+  CHECK(chip.contents()[2] == 0);
+  CHECK(chip.contents()[127] == 0);
+}
+
+TEST_CASE("Pcd8572: a foreign slave address is ignored and not acknowledged", "[pcd8572]") {
+  Pcd8572 chip;
+  Master master{chip};
+
+  master.start();
+  CHECK_FALSE(master.send(0xA2)); // &A0 and &A1 are the device; &A2 selects another address
+  master.start();
+  CHECK(master.send(0xA0)); // a real write can start after the rejected address
+  CHECK(master.send(12));
+  CHECK(master.send(0xC3));
+  master.stop();
+
+  CHECK(chip.contents()[12] == 0xC3);
+}
+
+TEST_CASE("Pcd8572: STOP discards a partial write", "[pcd8572]") {
+  Pcd8572 chip;
+  Master master{chip};
+
+  master.start();
+  CHECK(master.send(0xA0));
+  CHECK(master.send(9));
+  master.stop();
+
+  master.start();
+  CHECK(master.send(0xA1));
+  CHECK(master.receive(false) == 0);
+  master.stop();
+  CHECK(chip.contents()[9] == 0);
+}
+
+TEST_CASE("Pcd8572: a sequential read wraps and advances only after an acknowledge", "[pcd8572]") {
+  Pcd8572 chip;
+  Master master{chip};
+
+  master.start();
+  CHECK(master.send(0xA0));
+  CHECK(master.send(127));
+  CHECK(master.send(0x6A));
+  CHECK(master.send(0x9C));
+  master.stop();
+
+  master.start();
+  CHECK(master.send(0xA0));
+  CHECK(master.send(127));
+  master.start();
+  CHECK(master.send(0xA1));
+  CHECK(master.receive(true) == 0x6A);
+  CHECK(master.receive(true) == 0x9C);
+  CHECK(master.receive(false) == 0);
+  master.stop();
+}
+
+TEST_CASE("Pcd8572: write acknowledgements pull the data line low only for the acknowledge clock", "[pcd8572]") {
+  Pcd8572 chip;
+  Master master{chip};
+
+  master.start();
+  CHECK(master.send(0xA0));
+  CHECK(chip.data_output());
+  CHECK(master.send(42));
+  CHECK(chip.data_output());
+  master.stop();
+  CHECK(chip.data_output());
+}
+
+TEST_CASE("Pcd8572: state restores a transfer in the middle of a write", "[pcd8572]") {
+  Pcd8572 first;
+  Master first_master{first};
+  first_master.start();
+  CHECK(first_master.send(0xA0));
+  CHECK(first_master.send(23));
+
+  std::vector<std::byte> bytes;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(bytes);
+    first.sync_state(writer);
+  }
+
+  Pcd8572 second;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(bytes);
+    second.sync_state(reader);
+  }
+  Master second_master{second};
+  second_master.set(false, true); // restore the same clock and data line level as the saved master
+
+  CHECK(first_master.send(0x5D));
+  CHECK(second_master.send(0x5D));
+  first_master.stop();
+  second_master.stop();
+  CHECK(first.contents()[23] == 0x5D);
+  CHECK(second.contents()[23] == first.contents()[23]);
 }

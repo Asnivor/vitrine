@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/epson/qx10.cpp (BSD-3-Clause, copyright-holders Mariusz Wojcieszek, Angelo Salese,
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/qx10.cpp (BSD-3-Clause, copyright-holders Mariusz Wojcieszek, Angelo Salese,
 //               Brian Johnson)
 
 // The Epson QX-10: a desktop CP/M computer of 1983. A Z80 with 256K in four banks, a uPD7220 with its own memory for
@@ -251,7 +252,7 @@ public:
       }
     }
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "d88", "dsk", "cpm", "img", "hfe", "scp", "raw", "com"});
+    add_floppy_slots(2, {"imd", "td0", "d88", "dsk", "cpm", "img", "hfe", "scp", "mfi", "raw", "com"});
     if (qx16_) {
       add_hard_disk_slot({"hdd", "chd", "img"});
     }
@@ -419,7 +420,8 @@ public:
   // Whether the Z80 stands still for this cycle. While the 8088 runs, its next instruction runs here.
   [[nodiscard]] bool bus_taken() {
     if (card_ && card_->running()) {
-      const auto end = std::max(card_->step(), now() + 1);
+      const auto least = now() + 1; // before the step, which moves now()
+      const auto end = std::max(card_->step(), least);
       cpu_.TotalExecutedCycles += end - now() - 1; // the caller counts one
       if (frame_done_) {
         next_sync_ = now();

@@ -50,7 +50,7 @@ template <class Link>
 void Arm32<Link>::reset() {
   const std::uint32_t old_pc = next_;
   const std::uint32_t old_cpsr = cpsr_;
-  control_ = 0;
+  control_ = first_control();
   pipeline_count_ = 0;
   sequential_ = false;
   tlb_.fill({});
@@ -58,8 +58,10 @@ void Arm32<Link>::reset() {
   cache_.flush();
   pending_.fill({});
   bus_free_ = time_;
-  change_mode(3);
-  cpsr_ = 3 | kIrqDisable | kFiqDisable; // Supervisor26: the 32-bit modes are turned on by the program
+  // Supervisor26, unless there are pins for the 32-bit modes: otherwise the program turns them on.
+  const std::uint32_t mode = model_.core_only ? kSupervisorMode : 3;
+  change_mode(mode);
+  cpsr_ = mode | kIrqDisable | kFiqDisable;
   r_[kLink] = old_pc;
   spsr_[bank_of(cpsr_)] = old_cpsr;
   next_ = 0;
@@ -345,11 +347,15 @@ bool Arm32<Link>::read(std::uint32_t address, bool byte, bool as_user, bool lock
     wait_for_writes();
     use_bus(page->first);
     sequential_ = false;
+    refused_ = false;
     value = link_.read_device(page->physical | (address & 0xFFF), byte);
     if (byte) {
-      value = value >> ((address & 3) * 8) & 0xFF;
+      value = value >> ((lane(address) & 3) * 8) & 0xFF;
     }
-    return true;
+    if (refused_) {
+      data_fault(kExternalFault, address);
+    }
+    return !refused_;
   }
   if ((control_ & kCacheOn) != 0 && !locked && cache_.holds(address)) {
     time_ += clock_;
@@ -365,7 +371,7 @@ bool Arm32<Link>::read(std::uint32_t address, bool byte, bool as_user, bool lock
     wait_for_writes();
     use_bus(sequential_ ? page->next : page->first);
   }
-  value = byte ? page->memory[address & 0xFFF] : arm32_detail::load_word(page->memory + (address & 0xFFC));
+  value = byte ? page->memory[lane(address) & 0xFFF] : arm32_detail::load_word(page->memory + (address & 0xFFC));
   return true;
 }
 
@@ -433,10 +439,15 @@ bool Arm32<Link>::write(std::uint32_t address, std::uint32_t value, bool byte, b
   }
   if (page->memory == nullptr) {
     // A byte is on all four lanes.
+    refused_ = false;
     link_.write_device(page->physical | (address & 0xFFF), byte ? (value & 0xFF) * 0x01010101 : value, byte);
+    if (refused_) {
+      data_fault(kExternalFault, address);
+      return false;
+    }
   } else if (page->writable) {
     if (byte) {
-      page->memory[address & 0xFFF] = static_cast<std::uint8_t>(value);
+      page->memory[lane(address) & 0xFFF] = static_cast<std::uint8_t>(value);
     } else {
       arm32_detail::store_word(page->memory + (address & 0xFFC), value);
     }
@@ -464,8 +475,8 @@ template <class Link>
 void Arm32<Link>::write_psr26(std::uint32_t value) {
   std::uint32_t status = (cpsr_ & ~kFlags) | (value & kFlags);
   if (!user()) {
-    status = (status & ~(kIrqDisable | kFiqDisable | kMode)) | (value & 3) |
-             (value >> 20 & (kIrqDisable | kFiqDisable));
+    status =
+        (status & ~(kIrqDisable | kFiqDisable | kMode)) | (value & 3) | (value >> 20 & (kIrqDisable | kFiqDisable));
   }
   if (((status ^ cpsr_) & ~kFlags) != 0) {
     write_cpsr(status);
@@ -557,8 +568,7 @@ void Arm32<Link>::execute(std::uint32_t instruction) {
     multiple(instruction);
     return;
   case 5: {
-    const std::uint32_t target =
-        r_[kPc] + static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction << 8) >> 6);
+    const std::uint32_t target = r_[kPc] + static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction << 8) >> 6);
     if ((instruction & (1u << 24)) != 0) {
       r_[kLink] = ((r_[kPc] - 4) & program_mask()) | psr26();
     }
@@ -617,8 +627,7 @@ typename Arm32<Link>::Operand Arm32<Link>::shifted(std::uint32_t instruction) {
     return {0, amount == 32 && (value & kNegative) != 0};
   case 2:
     if (amount < 32) {
-      return {static_cast<std::uint32_t>(static_cast<std::int32_t>(value) >> amount),
-              (value >> (amount - 1) & 1) != 0};
+      return {static_cast<std::uint32_t>(static_cast<std::int32_t>(value) >> amount), (value >> (amount - 1) & 1) != 0};
     }
     return {(value & kNegative) != 0 ? 0xFFFFFFFFu : 0u, (value & kNegative) != 0};
   default:
@@ -741,9 +750,8 @@ void Arm32<Link>::status_transfer(std::uint32_t instruction) {
     undefined();
     return;
   }
-  const std::uint32_t value = immediate
-                                  ? std::rotr(instruction & 0xFF, static_cast<int>(instruction >> 7 & 30))
-                                  : source(instruction & 15);
+  const std::uint32_t value =
+      immediate ? std::rotr(instruction & 0xFF, static_cast<int>(instruction >> 7 & 30)) : source(instruction & 15);
   std::uint32_t mask = (instruction & (1u << 19)) != 0 ? 0xFF000000 : 0;
   if ((instruction & (1u << 16)) != 0 && !user()) {
     mask |= 0x000000FF;
@@ -935,7 +943,7 @@ template <class Link>
 void Arm32<Link>::coprocessor(std::uint32_t instruction) {
   const unsigned reg = instruction >> 16 & 15;
   // Only MRC and MCR with coprocessor 15's registers 0 to 7, and never for a user program.
-  if ((instruction & 0x10) == 0 || (instruction >> 8 & 15) != 15 || reg > 7 || user()) {
+  if (model_.core_only || (instruction & 0x10) == 0 || (instruction >> 8 & 15) != 15 || reg > 7 || user()) {
     undefined();
     return;
   }

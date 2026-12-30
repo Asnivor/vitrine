@@ -514,7 +514,7 @@ private:
     if (disk && !large_disks_ && (irq_mask_ & kMiniDiskEnabled) != 0) {
       causes |= kMiniDiskCause;
     }
-    if (dma_ended_) {
+    if (dma_ended_ && (starts_8088_ || dma_.interrupt())) {
       causes |= kDmaCause;
     }
     if ((irq_mask_ & kTimerEnabled) != 0 && timer_.interrupt()) {
@@ -964,7 +964,7 @@ private:
   std::uint8_t layers_ = 0; // FDA0: the ROM writes F3, and no program seen yet anything that shows
   int key_ = 0;
   bool key_waiting_ = false;
-  bool dma_ended_ = false; // its interrupt, until FD57 is written
+  bool dma_ended_ = false; // its interrupt, until FD57 is written or the program has read the chip's end mark
   bool dma_asks_ = false;
   std::array<std::uint8_t, devices::Mc6844::kChannels> dma_banks_{};
   std::uint8_t disk_side_ = 0;
@@ -1047,8 +1047,8 @@ public:
         "Fujitsu FM-11",
         "Fujitsu FM-11",
         "Vitrine contributors",
-        "Fujitsu's business machine beside the FM-7: OS-9 on a 6809 with up to a megabyte, or "
-        "CP/M-86 and MS-DOS on an 8088, and a 6809 of its own for the picture of 640 by 400 dots.",
+        "Fujitsu's business computer from the FM-7 family. It runs OS-9 on a 6809 with up to 1 MB of memory, or "
+        "CP/M-86 and MS-DOS on an 8088. A second 6809 handles the 640 x 400 display.",
         "Fujitsu",
         1982};
     return kInfo;

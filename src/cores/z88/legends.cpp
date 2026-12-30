@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Kevin Thacker, Sandro Ronco
 //
-// Derived from: MAME src/mame/sinclair/z88.cpp (GPL-2.0-or-later), its tables of the keys of each country's Z88.
+// Derived from: MAME @ db241df3f0
+//               src/mame/sinclair/z88.cpp (GPL-2.0-or-later), its tables of the keys of each country's Z88.
 
 #include "cores/z88/legends.h"
 

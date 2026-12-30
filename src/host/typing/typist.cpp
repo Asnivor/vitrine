@@ -98,6 +98,14 @@ constexpr Shifted kShifted[] = {
     {"jupace", '^', "Symbol Shift+H"},
     {"zx81", '"', "Shift+P"},
     {"zx80", '"', "Shift+Y"},
+    {"p2000t", '=', "Shift+0"},
+    {"p2000t", '#', "Hash"},
+    {"p2000t", '$', "Shift+4"},
+    {"p2000t", '%', "Shift+5"},
+    {"p2000t", '+', "Keypad Plus"},
+    {"p2000t", '<', "Less"},
+    {"p2000t", '>', "Shift+Less"},
+    {"p2000t", '?', "Shift+Slash"},
     {"samcoupe", '"', "Quote"},
     {"msx", '"', "Shift+Quote"},
     {"msx", ':', "Shift+Semicolon"},
@@ -326,6 +334,15 @@ constexpr Shifted kShifted[] = {
     {"mindset", '<', "Shift+,"},
     {"mindset", '|', "Shift+\\"},
     {"mindset", '"', "Shift+'"},
+    {"wren", '"', "Shift+2"},
+    {"wren", '&', "Shift+6"},
+    {"wren", '\'', "Shift+7"},
+    {"wren", '(', "Shift+8"},
+    {"wren", ')', "Shift+9"},
+    {"wren", '_', "Shift+0"},
+    {"wren", '=', "Shift+-"},
+    {"wren", '^', "Shift+@"},
+    {"wren", '+', "Shift+;"},
     {"excalibur64", '"', "Shift+'"},
     {"excalibur64", '*', "Shift+8"},
     {"excalibur64", '(', "Shift+9"},
@@ -460,7 +477,7 @@ constexpr Shifted kShifted[] = {
     {"qx10", '<', "Less Than"},
     {"qx10", ']', "Shift+Greater Than"},
     {"qx10", '[', "Shift+Less Than"},
-    {"qx10", '^', "Caret"},
+    {"qx10", '^', "Shift+Caret"},
     {"m20", '"', "Shift+2"},
     {"m20", '#', "Shift+3"},
     {"m20", '$', "Shift+4"},
@@ -901,11 +918,11 @@ const Word* word_at(std::string_view script, std::size_t at) {
   });
 }
 
-constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line", "Exe"};
+constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line", "Exe", "Go"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
-constexpr std::string_view kPcLayouts[] = {"ampro", "sage2", "concept", "dim68k", "applix", "aquariusplus", "geneve", "husky", "pegasus", "poisk", "smc777", "tandy2000", "trs80m2", "x16", "xerox820", "zorba", "v1050"};
+constexpr std::string_view kPcLayouts[] = {"ampro", "sage2", "concept", "dim68k", "applix", "aquariusplus", "geneve", "husky", "pegasus", "poisk", "smc777", "tandy2000", "trs80m2", "neo6502", "x16", "xerox820", "zorba", "v1050"};
 // Those with the Japanese one, whose marks have those names too.
 constexpr std::string_view kJapaneseLayouts[] = {"bondwell", "phc25", "rx78", "fp1100", "multi8", "x07"};
 
@@ -932,6 +949,9 @@ Typist::Typist(emu::Core& core, std::string_view system)
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
+  for (const auto& axis : core.controller().axes()) {
+    axes_.push_back({axis.name, axis.spec.neutral});
+  }
   // The Model 100's sisters are marked otherwise, the Olivetti M10 by its country too; the SPC-1500 unlike the SPC-1000.
   // The Pravetz, which are Apple IIs too, have the shifted marks that most machines share.
   const bool own_marks = find("Quote") != kNone || find("Pad Esc") != kNone || find("TTY Lock") != kNone;
@@ -939,9 +959,29 @@ Typist::Typist(emu::Core& core, std::string_view system)
   if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple ||
       system == "mbc55x" || system == "dmv" || system == "rainbow" || system == "swtpc" || system == "altair680" ||
       system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "hp85" ||
-      system == "cromemco" || system == "abc1600" ||
-      system == "pyldin" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
+      system == "cromemco" || system == "abc1600" || system == "p2000c" || system == "hp150" || system == "pyldin" ||
+      system == "fp1100" ||                              // the FP-1000 is Spanish
+      (system == "elf2" && find("Key Caps Lock") != kNone) || // Full BASIC's terminal
+      (system == "ti99" && find("Key =") == kNone) ||    // the first TI-99/4
+      (system == "ql" && find("Left Shift") != kNone) || // the Thor's keyboard
+      (system == "ibmpc" && find(":") != kNone)) {       // the ES-1840's
     learn_legends(core.service<emu::OnScreenKeyboard>());
+  }
+  learn_shifted(core.service<emu::OnScreenKeyboard>());
+}
+
+void Typist::learn_shifted(const emu::OnScreenKeyboard* keyboard) {
+  const std::size_t shift = find("Shift");
+  if (keyboard == nullptr || shift == kNone || find("Symbol Shift") != kNone) {
+    return;
+  }
+  for (const auto& row : keyboard->keyboard_layout()) {
+    for (const auto& key : row.keys) {
+      if (const std::size_t button = find(key.control);
+          button != kNone && key.label.size() == 1 && key.alt.size() == 1) {
+        printed_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
+      }
+    }
   }
 }
 
@@ -950,9 +990,18 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
     return;
   }
   const std::size_t shift = find("Shift");
-  for (const auto& row : keyboard->keyboard_layout()) {
+  const auto on_pad = [](std::string_view control) {
+    return control.starts_with("Pad ") || control.starts_with("Key Pad ");
+  };
+  const auto layout = keyboard->keyboard_layout();
+  const bool spanish = std::ranges::any_of(
+      layout, [](const auto& row) { return std::ranges::find(row.keys, "Ñ", &emu::KeyCap::label) != row.keys.end(); });
+  for (const auto& row : layout) {
     for (const auto& key : row.keys) {
       const std::size_t button = find(key.control);
+      if (on_pad(key.control)) {
+        continue; // they come last
+      }
       if (button == kNone || key.control.starts_with("Key Num ") || key.control.starts_with("Num ") ||
           key.control.starts_with("Keypad ")) {
         continue;
@@ -961,7 +1010,8 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
         const char c = key.label.front();
         legends_[c] = {button};
         legends_[static_cast<char>(std::tolower(static_cast<unsigned char>(c)))] = {button};
-        const bool two_cases = system_ == "abc1600" || system_ == "psion3"; // a Unix's names, a word processor's text
+        // a Unix's names, a word processor's text, and an FP-1000 that starts with small letters
+        const bool two_cases = system_ == "abc1600" || system_ == "psion3" || spanish;
         if (two_cases && std::isupper(static_cast<unsigned char>(c)) != 0 && shift != kNone) {
           legends_[c] = {shift, button};
         }
@@ -993,6 +1043,15 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
         if (key.alt == "¤") {
           legends_['$'] = {shift, button};
         }
+      }
+    }
+  }
+  // The pad's keys only for what the others lack: some pads are the cursor keys until Num Lock is pressed.
+  for (const auto& row : layout) {
+    for (const auto& key : row.keys) {
+      if (const std::size_t button = find(key.control);
+          button != kNone && on_pad(key.control) && key.label.size() == 1) {
+        legends_.try_emplace(key.label.front(), std::vector<std::size_t>{button});
       }
     }
   }
@@ -1071,7 +1130,8 @@ std::vector<std::size_t> Typist::keys_for(char c) const {
       }
     }
   }
-  return {};
+  const auto printed = printed_.find(c);
+  return printed != printed_.end() ? printed->second : std::vector<std::size_t>{};
 }
 
 void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
@@ -1123,12 +1183,34 @@ void Typist::type(std::string_view script) {
         steps_.push_back({1, {}, Kind::Play});
         continue;
       }
+      if (constexpr std::string_view kPlace = "Tape@"; names.starts_with(kPlace)) {
+        int place = 0;
+        std::from_chars(names.data() + kPlace.size(), names.data() + names.size(), place);
+        steps_.push_back({kTapeLongest, {}, Kind::TapePlace, 0, place});
+        continue;
+      }
       if (names == "Tape" || names.starts_with("Tape*")) {
         int still = kTapeStill;
         if (const auto star = names.find('*'); star != std::string_view::npos) {
           std::from_chars(names.data() + star + 1, names.data() + names.size(), still);
         }
         steps_.push_back({kTapeLongest, {}, Kind::Tape, still});
+        continue;
+      }
+      const auto equals = names.find('=', 1);
+      const auto axis =
+          std::ranges::find_if(axes_, [&](const Known& known) { return same(known.name, names.substr(0, equals)); });
+      if (equals != std::string_view::npos && axis != axes_.end()) {
+        int value = 0;
+        int frames = 1;
+        const auto* end = names.data() + names.size();
+        const auto r = std::from_chars(names.data() + equals + 1, end, value);
+        if (r.ptr != end && *r.ptr == '*') {
+          std::from_chars(r.ptr + 1, end, frames);
+        }
+        if (r.ec == std::errc{} && frames > 0) {
+          steps_.push_back({frames, {}, Kind::Keys, 0, 0, {{static_cast<std::size_t>(axis - axes_.begin()), value}}});
+        }
         continue;
       }
       if (const auto star = names.find('*', 1); star != std::string_view::npos) {
@@ -1177,6 +1259,7 @@ void Typist::type(std::string_view script) {
 }
 
 std::vector<std::size_t> Typist::next_frame() {
+  moved_.clear();
   if (steps_.empty()) {
     return {};
   }
@@ -1194,8 +1277,14 @@ std::vector<std::size_t> Typist::next_frame() {
     steps_.pop_front();
     return next_frame();
   }
+  if (steps_.front().kind == Kind::TapePlace &&
+      (deck_ == nullptr || !deck_->playing() || deck_->position_seconds() >= steps_.front().place)) {
+    steps_.pop_front();
+    return next_frame();
+  }
   auto& step = steps_.front();
   auto held = step.held;
+  moved_ = step.axes;
   if (--step.frames <= 0) {
     steps_.pop_front();
   }
@@ -1224,9 +1313,16 @@ void Typist::fill(emu::InputFrame& input) {
   for (const auto i : pressed_) {
     input.set_pressed(i, false);
   }
+  const auto was = moved_;
   pressed_ = next_frame();
   for (const auto i : pressed_) {
     input.set_pressed(i, true);
+  }
+  for (const auto& axis : was) {
+    input.set_axis(axis.index, axes_[axis.index].neutral);
+  }
+  for (const auto& axis : moved_) {
+    input.set_axis(axis.index, axis.value);
   }
 }
 

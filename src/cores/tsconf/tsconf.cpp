@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Andrei I. Holub
-// Derived from: MAME src/mame/sinclair/evo/tsconf.cpp, tsconf_m.cpp and tsconf_beta.cpp (the ports, the registers, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/sinclair/evo/tsconf.cpp, tsconf_m.cpp and tsconf_beta.cpp (the ports, the registers, the
 //               resets, the interrupts and the drives that a program plays the part of)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -131,7 +132,7 @@ constexpr RomVersion kVersions[] = {
 FluxStationSetup floppy_setup() {
   FluxStationSetup setup;
   setup.clock_hz = kClockHz;
-  setup.extensions = {"trd", "scl", "udi", "fdi", "td0", "hfe", "scp"};
+  setup.extensions = {"trd", "scl", "udi", "fdi", "td0", "hfe", "scp", "mfi"};
   setup.load = [](std::span<const std::uint8_t> image, std::string_view /*name*/) {
     return devices::load_disk_image(image);
   };

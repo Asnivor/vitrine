@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Tyson Smith
-// Derived from: MAME src/devices/machine/wd33c9x.cpp (the registers, the status codes, the order of a combination
+// Derived from: MAME @ db241df3f0
+//               src/devices/machine/wd33c9x.cpp (the registers, the status codes, the order of a combination
 // command's phases)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

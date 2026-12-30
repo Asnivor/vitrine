@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/multitech/mpf1/{prt,sgb,ssb}.cpp (BSD-3-Clause, Nigel Barnes), for the boards'
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/multitech/mpf1/{prt,sgb,ssb}.cpp (BSD-3-Clause, Nigel Barnes), for the boards'
 // addresses
 // Modifications: written anew as a part of Vitrine's machines
 

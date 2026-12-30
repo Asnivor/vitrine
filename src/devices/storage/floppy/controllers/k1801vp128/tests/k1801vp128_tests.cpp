@@ -4,6 +4,7 @@
 #include "devices/storage/floppy/controllers/k1801vp128/k1801vp128.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/mfm_format.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -181,4 +182,84 @@ TEST_CASE("1801VP1-128 decodes four drives on the UKNC's board", "[k1801vp128]")
   now += kHz / 50;
   chip.write_control(kStepIn | 3, now);
   CHECK(steps() == std::vector<int>{1, 2, 3, 5});
+}
+
+TEST_CASE("1801VP1-128 bus reset clears the control and transfer state", "[k1801vp128]") {
+  Machine machine;
+  machine.chip.write_control(kOn | K1801Vp128::kSide | K1801Vp128::kFindMark, machine.now);
+  CHECK(machine.chip.motor_on());
+
+  machine.chip.bus_reset(machine.now);
+
+  CHECK_FALSE(machine.chip.motor_on());
+  CHECK_FALSE(machine.chip.writing());
+  const std::uint16_t status = machine.chip.read_status(machine.now);
+  CHECK((status & K1801Vp128::kReady) == 0);
+  CHECK((status & K1801Vp128::kTransfer) == 0);
+  CHECK((status & K1801Vp128::kCrc) == 0);
+}
+
+TEST_CASE("1801VP1-128 ends a write when the data register is read", "[k1801vp128]") {
+  Machine machine;
+  machine.chip.write_data(0x1234, machine.now);
+  CHECK(machine.chip.writing());
+  CHECK((machine.chip.read_status(machine.now) & K1801Vp128::kTransfer) == 0);
+
+  static_cast<void>(machine.chip.read_data(machine.now));
+
+  CHECK_FALSE(machine.chip.writing());
+  CHECK((machine.chip.read_status(machine.now) & K1801Vp128::kTransfer) == 0);
+}
+
+TEST_CASE("1801VP1-128 reports no ready line when the motor is stopped", "[k1801vp128]") {
+  Machine machine;
+  machine.chip.write_control(0, machine.now);
+  CHECK((machine.chip.read_status(machine.now) & K1801Vp128::kReady) == 0);
+
+  machine.chip.write_control(kOn, machine.now);
+  machine.now += kHz;
+  CHECK((machine.chip.read_status(machine.now) & K1801Vp128::kReady) != 0);
+}
+
+TEST_CASE("1801VP1-128 write operation continues after a state restore", "[k1801vp128]") {
+  Machine first;
+  first.find_sector(5);
+  first.chip.write_data(0x4E4E, first.now);
+
+  std::vector<std::byte> state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(state);
+    first.chip.sync_state(writer);
+    first.first.sync_state(writer);
+    first.second.sync_state(writer);
+    writer.finish();
+  }
+
+  Machine second;
+  second.now = first.now;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(state);
+    second.chip.sync_state(reader);
+    second.first.sync_state(reader);
+    second.second.sync_state(reader);
+    reader.finish();
+  }
+
+  auto continue_write = [](Machine& machine) {
+    for (int count = 0; count < 10; ++count) {
+      machine.hand_over(0x4E4E);
+    }
+    for (int count = 0; count < 6; ++count) {
+      machine.hand_over(0);
+    }
+  };
+  continue_write(first);
+  continue_write(second);
+
+  CHECK(first.chip.writing() == second.chip.writing());
+  CHECK((first.chip.read_status(first.now) & K1801Vp128::kTransfer) ==
+        (second.chip.read_status(second.now) & K1801Vp128::kTransfer));
+  CHECK((first.chip.read_status(first.now) & K1801Vp128::kCrc) ==
+        (second.chip.read_status(second.now) & K1801Vp128::kCrc));
+  CHECK(first.chip.read_status(first.now) == second.chip.read_status(second.now));
 }

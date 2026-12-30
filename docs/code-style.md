@@ -5,8 +5,7 @@ what a formatter can't. The bar: **someone who knows the machine can follow the 
 When in doubt, match a mature neighbour. Good models are `src/devices/video/tms9918/`, `src/devices/video/v9938/`,
 `src/cores/msx/msx.cpp` and `src/cores/pcw/pcw.cpp`.
 
-Every worker brief (Codex, DeepSeek, a subagent) links this file and names the existing file to match. Code that
-needs restyling before it can merge is unfinished.
+Name the existing file that new code should match. Code that needs restyling before it can merge is unfinished.
 
 ## Names
 
@@ -35,7 +34,7 @@ needs restyling before it can merge is unfinished.
 - A device or core with real logic is a **`.h` with the class and its comments, plus a `.cpp`** with the code. Only
   trivial accessors go in the header.
 - **Tests are their own `.cpp`**, in the component's `tests/` folder and registered in `tests/CMakeLists.txt`. Never
-  `#include` one component's tests into another's. A brief that adds a component allows the CMake edits that it
+  `#include` one component's tests into another's. A change that adds a component makes the CMake edits that it
   needs.
 - **Every device folder has a `README.md`**: what the part is, where it comes from, the model, and what isn't done.
 
@@ -51,7 +50,7 @@ Write at the density of the TMS9918 and V9938 code:
   "The Panasonic disk ROM pulses CR1 bit 0 after each 512-byte block (seen at ROM &79CA)" lets the next reader check
   it.
 - Comments say *why* and *what the hardware does*, not what the next line of C++ does.
-- UK English. The docs and comments say BizHawk, never AIHawk.
+- UK English.
 
 ## Licence headers
 
@@ -77,7 +76,7 @@ Never put two `SPDX-License-Identifier` lines one after the other with Vitrine's
 
 ## Before and after
 
-From the MSX2 work (2026-12-13). The worker's V9938 was correct and well tested, but written like this:
+From the MSX2 work (2026-12-13). The first V9938 was correct and well tested, but written like this:
 
 ```cpp
   int op = 0, logic = 0, sx = 0, sy = 0, dx = 0, dy = 0, nx = 0, ny = 0, ix = 0, iy = 0, count = 0, error = 0,

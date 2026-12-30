@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders: Angelo Salese
-// Derived from: MAME src/mame/nec/pc8801.cpp (memory map and I/O)
-// Derived from: MAME src/mame/nec/pc88_alu.cpp (graphics operations)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc8801.cpp (memory map and I/O)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc88_alu.cpp (graphics operations)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc88/pc88.h"

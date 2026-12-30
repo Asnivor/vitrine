@@ -16,6 +16,7 @@
 #include <array>
 #include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -380,6 +381,24 @@ TEST_CASE("M6502: WAI waits for an interrupt and STP for a reset", "[m6502][x16]
   cpu.reset();
   run(50);
   CHECK(cpu.instruction_pc() == 0x0400);
+}
+
+TEST_CASE("M6502: Rockwell's part has the bit instructions and no WAI", "[m6502][atarilynx]") {
+  TestBus bus;
+  bus.mem[0x0010] = 0xFF;
+  bus.mem[0x0200] = 0x17; // RMB1 10h
+  bus.mem[0x0201] = 0x10;
+  bus.mem[0x0202] = 0xCB; // does nothing
+  bus.mem[0x0203] = 0xE8; // INX
+  bus.mem[0x0204] = 0x80; // BRA to itself
+  bus.mem[0x0205] = 0xFE;
+  M6502<TestBus> cpu(bus, M6502Variant::Rockwell65C02);
+  cpu.jump(0x0200, bus.mem[0x0200]);
+  for (int cycle = 0; cycle < 50; ++cycle) {
+    cpu.tick();
+  }
+  CHECK(bus.mem[0x0010] == 0xFD);
+  CHECK(cpu.X == 1);
 }
 
 TEST_CASE("M6502: every Harte case", "[.harte-full]") {

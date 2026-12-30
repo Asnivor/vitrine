@@ -23,6 +23,9 @@ struct MemoryStream {
 
 int stream_read(void* handle, void* buf, size_t len) {
   auto& s = *static_cast<MemoryStream*>(handle);
+  if (s.at >= s.data.size()) {
+    return 0;
+  }
   const std::size_t n = std::min(len, s.data.size() - s.at);
   std::memcpy(buf, s.data.data() + s.at, n);
   s.at += n;
@@ -31,7 +34,7 @@ int stream_read(void* handle, void* buf, size_t len) {
 
 int stream_skip(void* handle, size_t len) {
   auto& s = *static_cast<MemoryStream*>(handle);
-  if (len > s.data.size() - s.at) {
+  if (s.at >= s.data.size() || len > s.data.size() - s.at) {
     return 0;
   }
   s.at += len;

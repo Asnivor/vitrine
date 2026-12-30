@@ -1,0 +1,95 @@
+MAME files for the consoles with cartridges:
+  src/devices/bus/chanf/rom.cpp (Fabio Priuli)
+  src/mame/rca/studio2.cpp (Curt Coder)
+  src/mame/bandai/sv8000.cpp (Wilbert Pol, Robbbert)
+  src/mame/vtech/gm.cpp (hap)
+  src/devices/machine/s2636.cpp (Vas Crabb)
+  src/devices/cpu/cp1610/cp1610.cpp (Frank Palazzolo)
+  src/mame/mattel/intv.cpp, intv_m.cpp, stic.cpp, stic.h (Nathan Woods, Frank Palazzolo)
+  src/devices/bus/intv/{slot,rom,voice,ecs}.cpp (Fabio Priuli)
+  src/devices/bus/intv_ctrl/{handctrl,ecs_ctrl}.cpp (Fabio Priuli)
+  src/mame/unisonic/unichamp.cpp, gic.cpp (David Viens)
+  src/devices/video/i8244.cpp (Peter Trauner, Wilbert Pol, hap)
+  src/devices/video/ef9340_1.cpp (Wilbert Pol, hap)
+  src/mame/philips/odyssey2.cpp (Wilbert Pol, hap)
+  src/devices/bus/a800/cart/{rom,bbsb,a5200_supercart}.cpp (Fabio Priuli, Angelo Salese)
+  src/mame/nichibutsu/myvision.cpp (Wilbert Pol)
+  src/devices/cpu/upd777/upd777.cpp, upd777.h, upd777dasm.cpp, src/mame/epoch/cassvisn.cpp (Vas Crabb)
+  src/mame/casio/pv1000.cpp (Wilbert Pol)
+  src/mame/epoch/scv.cpp, src/devices/bus/scv/rom.cpp, src/devices/cpu/upd177x/upd177x.cpp, upd177xd.cpp (Wilbert Pol)
+  src/mame/misc/ctvboy.cpp (hap)
+  src/mame/capcom/cps1.cpp, cps1_v.cpp, cps1.h (Paul Leaman), src/mame/shared/kabuki.cpp (Nicola Salmoria)
+  src/devices/sound/qsoundhle.cpp (superctr, Valley Bell)
+  src/devices/cpu/v810/v810.cpp (Tomasz Slanina, Angelo Salese)
+  src/devices/cpu/tlcs900 (Wilbert Pol)
+  src/devices/cpu/sm8500 (Wilbert Pol)
+  src/mame/handheld/rzone.cpp (hap)
+  src/mame/nec/pcfx.cpp (Wilbert Pol), src/devices/machine/pcfx_intc.cpp (Wilbert Pol, Angelo Salese)
+  src/devices/video/huc6261.cpp (Wilbert Pol), huc6271.cpp (Angelo Salese), huc6272.cpp (Wilbert Pol, Angelo Salese)
+  src/devices/sound/huc6230.cpp (cam900), src/devices/bus/nscsi/pcfxcd.cpp (Damian Rogers)
+  src/mame/tiger/gamecom.cpp, gamecom.h, gamecom_m.cpp, gamecom_v.cpp (Wilbert Pol, Robbbert)
+  src/devices/sound/votrax.cpp, votrax.h (Olivier Galibert)
+  src/mame/epoch/gamepock.cpp (Wilbert Pol, hap)
+  src/devices/video/sed1520.cpp, sed1520.h (Sandro Ronco)
+  src/devices/cpu/lc8670/*, src/mame/sega/svmu.cpp (Sandro Ronco)
+  src/mame/misc/bbcbc.cpp (Incog, Robbbert)
+  src/mame/sega/sms.cpp, sms_m.cpp, src/devices/bus/sega8/rom.cpp, sega8_slot.cpp, src/devices/bus/sms_ctrl/
+    (Wilbert Pol, Charles MacDonald, Mathis Rosenhauer, Brad Oliver, Michael Luong, Fabio Priuli, Enik Land)
+  src/devices/video/315_5124.cpp (Wilbert Pol, Enik Land)
+  src/mame/atari/a7800.cpp, maria.cpp, src/devices/bus/a7800/a78_slot.cpp, rom.cpp, cpuwiz.cpp
+    (Dan Boris, Fabio Priuli, Mike Saarna, Robert Tuccitto)
+  src/mame/ljn/videoart.cpp (hap)
+  src/devices/cpu/m6805/m6805.cpp, m68705.cpp, m68705.h (Aaron Giles, Vas Crabb)
+  src/mame/vtech/socrates.cpp, socrates_a.cpp (Jonathan Gevaryahu)
+  src/devices/sound/tc8802.cpp, tc8802.h, of pull request 16403 (Jonathan Gevaryahu, Klaus Hotsummer)
+  src/devices/bus/nes/ (Fabio Priuli)
+  src/mame/nintendo/gb.cpp (Wilbert Pol, the Mega Duck), src/devices/bus/gameboy/rom.cpp (Vas Crabb)
+src/devices/sound/rp2c33_snd.cpp, rp2c33_snd.h (cam900, Brad Smith, Brezza)
+  src/mame/philips/cdi.cpp, mcd212.cpp, cdislavehle.cpp, src/devices/machine/scc68070.cpp (Ryan Holtz)
+  src/mame/philips/cdicdic.cpp (Ryan Holtz, Vincent Halver)
+  src/devices/cpu/m68000/m68k_in.lst, m68kmake.py, m68kcpu.cpp (Karl Stenerud, Olivier Galibert)
+  src/mame/snk/neogeo.cpp, neogeo_spr.cpp, neogeo_v.cpp (Bryan McPhail, Ernesto Corvi, Andrew Prime, Zsolt Vasvari)
+  src/devices/bus/neogeo/ (S. Smith, David Haywood, Fabio Priuli, iq_132, Razoola, Mr.K)
+  src/devices/bus/neogeo_ctrl/ (Fabio Priuli)
+  src/devices/machine/alpha_8921.cpp (cam900)
+  src/mame/atari/jagobj.ipp, src/devices/cpu/jaguar/jaguar.cpp, jaguar.h, jagdasm.cpp (Aaron Giles)
+  src/mame/atari/jaguar_butch.cpp, jaguar_butch.h (Angelo Salese)
+  src/mame/misc/3do.cpp, 3do.h, 3do_madam.cpp, 3do_madam.h, 3do_clio.cpp, 3do_clio.h (Angelo Salese, Wilbert Pol)
+  src/mame/misc/3do_amy.cpp, 3do_amy.h, src/devices/machine/cr560b.cpp, cr560b.h (Angelo Salese)
+  src/devices/cpu/dspp/dspp.cpp, dspp.h (Philip Bennett)
+  src/mame/trs/vis.cpp, src/devices/bus/isa/mcd.cpp, src/devices/machine/ds6417.cpp (Carl)
+  src/mame/sega/segapico.cpp, src/devices/sound/315-5641.cpp (Emmanuel Vadot)
+  src/devices/bus/megadrive/, src/devices/bus/sms_ctrl/ (Fabio Priuli, MetalliC, Vas Crabb)
+  src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp (Mathis Rosenhauer)
+  src/devices/bus/vectrex/rom.cpp (Fabio Priuli)
+  src/mame/coleco/coleco.cpp (Mike Balfour, Ben Bruscella, Sean Young, Frank Palazzolo)
+  src/devices/bus/coleco/cartridge/megacart.cpp (Mark/Space Inc.)
+  src/devices/bus/coleco/cartridge/xin1.cpp (Wilbert Pol)
+  src/devices/bus/coleco/cartridge/{activision,sgc}.cpp, expansion/sgm.cpp (Dirk Best)
+  src/devices/bus/coleco/controller/{hand,sac}.cpp (Curt Coder)
+  src/devices/bus/odyssey2/{rom,rally,4in1,ktaa,voice,chess,homecomp}.cpp (Wilbert Pol, hap)
+license:BSD-3-Clause
+copyright-holders: as above
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions
+   and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions
+   and the following disclaimer in the documentation and/or other materials provided with the
+   distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific prior written
+   permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

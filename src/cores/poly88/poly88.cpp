@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/poly88/poly88.cpp, poly88_m.cpp (BSD-3-Clause, Miodrag Milanovic) and
+// Derived from: MAME @ db241df3f0 src/mame/poly88/poly88.cpp, poly88_m.cpp (BSD-3-Clause, Miodrag Milanovic) and
 // src/devices/bus/s100/polyvti.cpp (BSD-3-Clause, Miodrag Milanovic, AJR), for the memory map, the ports, the
 // interrupts' vectors and how the video board draws its characters and blocks
 // Modifications: written anew as a machine of Vitrine's
@@ -21,22 +21,32 @@
 //   F800-FBFF  the video board's memory: 16 lines of 64
 //   ports F8, F9  the keyboard's code, and bit 0 low while one waits
 //
+// The Poly-8813 (1977) is the same boards in a larger case with up to three disk drives:
+//   0400-0BFF  the two ROMs of the disk system
+//   1800-1BFF, ports 18, 19  the video board and its keyboard
+//   ports 08-0F  read: the board's ROM and RAM in (08) or out (0C) of the map, for CP/M
+//   ports 20, 21, 28-2B  the disk controller (devices/storage/floppy/controllers/poly_mini), which gives RST 2
+//
 // A character's bit 7 chooses a letter of the MCM6571 (7 by 9 dots in a cell of 10 by 15); without it the low six bits
 // are six blocks, two across and three down, dark where the bit is set.
 //
-// The interrupts are restarts: the mains' 60 Hz gives RST 6, the keyboard RST 5 and the 8251 RST 4.
+// The interrupts are restarts: the mains' 60 Hz gives RST 6, the keyboard RST 5, the 8251 RST 4 and the disk RST 2;
+// a write to ports 0C-0F gives RST 7 after one instruction of the program that the monitor steps through.
 //
 // See docs/poly88.md.
 
 #include "cores/poly88/poly88.h"
 
 #include "cores/shared/ascii_keyboard.h"
+#include "cores/shared/automatic_tape.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/i8080_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
+#include "cores/shared/sector_disk_slot.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/i8080/i8080.h"
+#include "devices/storage/floppy/controllers/poly_mini/poly_mini.h"
 
 #include <algorithm>
 #include <array>
@@ -44,6 +54,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -67,12 +78,12 @@ constexpr std::uint16_t kBoardSpace = 0x1000;
 constexpr std::uint16_t kBoardRam = 0x0C00;
 constexpr std::size_t kBoardRamSize = 0x200;
 constexpr std::uint16_t kCards = 0x2000;
-constexpr std::uint16_t kVideo = 0xF800;
+constexpr std::uint16_t kVideo = 0xF800, kDiskMachineVideo = 0x1800; // the high byte is its first port too
 constexpr std::size_t kVideoSize = 0x400;
 constexpr std::size_t kFontSize = 0x800;
 
 constexpr std::uint8_t kBoardOff = 0x20; // of the baud rate's port
-constexpr std::uint8_t kRestart4 = 0xE7, kRestart5 = 0xEF, kRestart6 = 0xF7;
+constexpr std::uint8_t kRestart2 = 0xD7, kRestart4 = 0xE7, kRestart5 = 0xEF, kRestart6 = 0xF7, kRestart7 = 0xFF;
 constexpr std::uint8_t kSendReady = 0x01, kReceived = 0x02, kSendEmpty = 0x04, kSyncFound = 0x40;
 // The 8251's command, and its mode's bits.
 constexpr std::uint8_t kSendOn = 0x01, kReceiveOn = 0x04, kChipReset = 0x40, kHunt = 0x80;
@@ -91,7 +102,10 @@ constexpr int kHeight = kRows * kCellHeight;
 constexpr std::uint32_t kDark = 0xFF101410u;
 constexpr std::uint32_t kLit = 0xFFE8F0E8u;
 
+constexpr int kStepAfter = 2; // instructions from the single step's port to its interrupt
+
 constexpr int kAsciiLine = 0;
+constexpr const char* kDiskModel = "Poly-8813";
 
 // The MCM6571's letters whose tails hang: it draws these three lines lower.
 constexpr std::array<std::uint8_t, 128> kLowered = {
@@ -123,24 +137,36 @@ std::vector<std::uint8_t> rom_of(const CoreCreateParams& params, const char* id,
 
 } // namespace
 
-class Poly88 final : public MachineBase, private OnScreenKeyboard {
+class Poly88 final : public MachineBase, private OnScreenKeyboard, private DriveActivity, private DiskInfo {
   using Cpu = devices::I8080<Link>;
   friend Link;
 
 public:
   explicit Poly88(const CoreCreateParams& params)
-      : MachineBase("Poly-88", kClockHz, kFrameCycles), font_(rom_of(params, "poly88.characters", kFontSize, true)),
-        link_{this}, cpu_(link_), keyboard_(controller_, AsciiKeyboard::rows(kAsciiLine)),
-        ascii_(keyboard_, kAsciiLine), debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
+      : MachineBase("Poly-88", kClockHz, kFrameCycles),
+        disk_machine_(params.sync_settings.get_string("model") == kDiskModel),
+        video_at_(disk_machine_ ? kDiskMachineVideo : kVideo),
+        font_(rom_of(params, "poly88.characters", kFontSize, true)), link_{this}, cpu_(link_),
+        keyboard_(controller_, AsciiKeyboard::rows(kAsciiLine)), ascii_(keyboard_, kAsciiLine),
+        debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
-    constexpr std::array<const char*, kBoardRoms> kIds{"poly88.monitor", "poly88.rom2", "poly88.rom3"};
+    using Ids = std::array<const char*, kBoardRoms>;
+    const Ids ids = disk_machine_ ? Ids{"poly88.monitor", "poly88.disk1", "poly88.disk2"}
+                                  : Ids{"poly88.monitor", "poly88.rom2", "poly88.rom3"};
     for (std::size_t rom = 0; rom < kBoardRoms; ++rom) {
-      const auto data = rom_of(params, kIds[rom], kRomSize, rom == 0);
+      const auto data = rom_of(params, ids[rom], kRomSize, rom == 0 || disk_machine_);
       std::ranges::copy(data, roms_.begin() + static_cast<std::ptrdiff_t>(rom * kRomSize));
     }
     ram_.resize(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * 1024);
     add_power_buttons();
+    if (disk_machine_) {
+      for (SectorDiskSlot& slot : disk_slots_) {
+        bay_.attach(slot);
+      }
+      offer<DriveActivity>(*this);
+      offer<DiskInfo>(*this);
+    }
     bay_.attach(tape_slot_);
 
     ram_domain_.rebind(std::span<std::uint8_t>(ram_));
@@ -150,6 +176,7 @@ public:
     add_domain(board_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<TapeDeckStatus>(deck_);
     offer_debugger(debug_);
     power_on();
   }
@@ -171,6 +198,10 @@ public:
       if (clock_ >= next_character_) {
         turn_tape();
       }
+      if (disk_machine_ && clock_ >= disks_.next_hole()) {
+        disks_.pass_hole();
+        offer_disk_interrupt();
+      }
     }
     if (flags.render_video) {
       draw();
@@ -186,7 +217,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("poly88", 1, [&] {
+    archive.section("poly88", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("board_ram", std::span(board_ram_));
       archive.sync_array("video", std::span(video_));
@@ -211,10 +242,23 @@ public:
       archive.sync("have_received", have_received_);
       archive.sync("sync_found", sync_found_);
       archive.sync("send_full", send_full_);
+      if (archive.section_version() >= 2) {
+        archive.sync("step_in", step_in_);
+      }
     });
+    if (disk_machine_) {
+      for (SectorDiskSlot& slot : disk_slots_) {
+        slot.sync_state(archive);
+      }
+      disks_.sync_state(archive);
+    }
   }
 
 private:
+  [[nodiscard]] SectorDiskSlot disk_slot(std::size_t drive, const char* id, const char* name) {
+    return SectorDiskSlot({id, name, {"pm", "pms"}}, disks_.drive(drive).disk, devices::read_pm, devices::write_pm);
+  }
+
   // ---- power and reset ----
   void power_on() override {
     std::ranges::fill(ram_, std::uint8_t{0});
@@ -227,6 +271,7 @@ private:
     board_off_ = false;
     waiting_ = 0;
     key_waits_ = false;
+    step_in_ = 0;
     mode_wanted_ = true;
     syncs_wanted_ = 0;
     command_ = 0;
@@ -234,6 +279,7 @@ private:
     have_received_ = false;
     sync_found_ = false;
     send_full_ = false;
+    disks_.reset(clock_);
     cpu_.set_interrupt(false);
     cpu_.reset();
   }
@@ -258,14 +304,27 @@ private:
     offer_interrupt();
   }
 
+  // The disk controller's stays only as long as it asks.
+  void offer_disk_interrupt() {
+    if (disks_.interrupt()) {
+      interrupt(kRestart2);
+    } else {
+      waiting_ &= static_cast<std::uint8_t>(~(1u << (kRestart2 >> 3 & 7)));
+      offer_interrupt();
+    }
+  }
+
   // ---- memory ----
+  [[nodiscard]] bool on_video(std::uint16_t address) const {
+    return address >= video_at_ && address < video_at_ + kVideoSize;
+  }
   [[nodiscard]] bool on_board(std::uint16_t address) const { return !board_off_ && address < kBoardSpace; }
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
     if (on_board(address)) {
       return address >= kBoardRam ? board_ram_[address % kBoardRamSize] : roms_[address];
     }
-    if (address >= kVideo && address < kVideo + kVideoSize) {
-      return video_[address - kVideo];
+    if (on_video(address)) {
+      return video_[address - video_at_];
     }
     return address >= kCards && address - kCards < static_cast<int>(ram_.size()) ? ram_[address - kCards]
                                                                                  : std::uint8_t{0xFF};
@@ -275,8 +334,8 @@ private:
       if (address >= kBoardRam) {
         board_ram_[address % kBoardRamSize] = value;
       }
-    } else if (address >= kVideo && address < kVideo + kVideoSize) {
-      video_[address - kVideo] = value;
+    } else if (on_video(address)) {
+      video_[address - video_at_] = value;
     } else if (address >= kCards && address - kCards < static_cast<int>(ram_.size())) {
       ram_[address - kCards] = value;
     }
@@ -370,19 +429,32 @@ private:
     if (port < 0x04) {
       return read_usart((port & 1) != 0);
     }
-    switch (port) {
-    case 0xF8:
-    case 0xFA:
+    if ((port & 0xFC) == video_at_ >> 8) {
       polled_ = true;
+      if ((port & 1) != 0) {
+        return static_cast<std::uint8_t>(0x7E | (key_waits_ ? 0 : 1));
+      }
       key_waits_ = false;
       return key_;
-    case 0xF9:
-    case 0xFB:
-      polled_ = true;
-      return static_cast<std::uint8_t>(0x7E | (key_waits_ ? 0 : 1));
-    default:
-      return 0xFF;
     }
+    if (disk_machine_) {
+      switch (port & 0xFC) {
+      case 0x08:
+      case 0x0C: // reading it is enough
+        board_off_ = (port & 0xFC) == 0x0C;
+        break;
+      case 0x20:
+        return disks_.read_serial((port & 1) != 0, clock_);
+      case 0x28: {
+        const std::uint8_t value = disks_.read_port(port & 3);
+        offer_disk_interrupt();
+        return value;
+      }
+      default:
+        break;
+      }
+    }
+    return 0xFF;
   }
   void write_port(std::uint8_t port, std::uint8_t value) {
     debug_.port_write(port, value);
@@ -394,6 +466,20 @@ private:
       board_off_ = (value & kBoardOff) != 0;
       break;
     case 0x08: // the board's own way of putting the interrupt out; here it went when it was taken
+      break;
+    case 0x0C: // the single step: an interrupt after the return and one instruction of the program
+      step_in_ = kStepAfter;
+      break;
+    case 0x20:
+      if (disk_machine_) {
+        disks_.write_serial((port & 1) != 0, value, clock_);
+      }
+      break;
+    case 0x28:
+      if (disk_machine_) {
+        disks_.write_port(port & 3, value);
+        offer_disk_interrupt();
+      }
       break;
     default:
       break;
@@ -432,6 +518,36 @@ private:
   // the 380Z's look serves: black keys in a black case
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"rm380z"}; }
 
+  // ---- emu::DriveActivity and emu::DiskInfo ----
+  [[nodiscard]] std::vector<Drive> drives() const override {
+    constexpr int kStepMilliseconds = 40; // a Shugart SA-400's
+    std::vector<Drive> list;
+    for (std::size_t index = 0; index < disk_slots_.size(); ++index) {
+      Drive shown;
+      shown.kind = "5.25inch";
+      shown.disk = disk_slots_[index].disk() != nullptr;
+      shown.motor = shown.disk && disks_.motors_on();
+      shown.steps = disks_.drive(index).steps;
+      shown.step_ms = kStepMilliseconds;
+      list.push_back(shown);
+    }
+    return list;
+  }
+  [[nodiscard]] int disk_drives() const override { return static_cast<int>(disk_slots_.size()); }
+  [[nodiscard]] Live disk_live(int drive) const override {
+    const auto index = static_cast<std::size_t>(drive);
+    return {disks_.drive(index).cylinder, disk_slots_[index].disk() != nullptr && disks_.motors_on()};
+  }
+  [[nodiscard]] std::optional<Report> disk_report(int drive) const override {
+    return disk_slots_[static_cast<std::size_t>(drive)].report("10 hard sectors of 256 bytes", 0,
+                                                               devices::PolyMiniDisk::kDataBytes);
+  }
+  [[nodiscard]] std::string drive_slot_id(int drive) const override {
+    return disk_slots_[static_cast<std::size_t>(drive)].slot().id;
+  }
+
+  const bool disk_machine_; // the Poly-8813
+  const std::uint16_t video_at_;
   std::vector<std::uint8_t> font_;
   std::array<std::uint8_t, kBoardRoms * kRomSize> roms_{};
   std::array<std::uint8_t, kBoardRamSize> board_ram_{};
@@ -441,6 +557,10 @@ private:
   Cpu cpu_;
   MatrixKeyboard keyboard_;
   AsciiKeyboard ascii_;
+  devices::PolyMiniDisk disks_{kClockHz};
+  std::array<SectorDiskSlot, devices::PolyMiniDisk::kDrives> disk_slots_{disk_slot(0, "disk1", "Disk drive 1"),
+                                                                         disk_slot(1, "disk2", "Disk drive 2"),
+                                                                         disk_slot(2, "disk3", "Disk drive 3")};
   SlotBay bay_;
   std::vector<std::uint32_t> framebuffer_ =
       std::vector<std::uint32_t>(static_cast<std::size_t>(kWidth) * kHeight, kDark);
@@ -448,6 +568,7 @@ private:
   bool board_off_ = false;
   std::uint8_t waiting_ = 0; // a bit for each restart that is asked for
   std::uint8_t vector_ = kRestart6;
+  int step_in_ = 0; // instructions left before the single step's interrupt
   std::uint8_t key_ = 0;
   bool key_waits_ = false;
 
@@ -479,6 +600,16 @@ private:
                          }
                        }};
 
+  AutomaticTape deck_{0, [this] {
+                        const double character =
+                            static_cast<double>(synchronous() ? kPolyphaseClocks : kByteClocks) / kClockHz;
+                        const bool in = !tape_.empty();
+                        const bool turning = in && !mode_wanted_ && (command_ & kReceiveOn) != 0;
+                        return AutomaticTape::Now{in, turning && tape_at_ < tape_.size(), false,
+                                                  static_cast<double>(tape_at_) * character,
+                                                  static_cast<double>(tape_.size()) * character};
+                      }};
+
   I8080Debug<Cpu> debug_;
   BusDomain bus_;
   ByteSpanDomain ram_domain_{"RAM", std::span<std::uint8_t>{}};
@@ -502,6 +633,8 @@ void Link::output(std::uint8_t port, std::uint8_t value) { machine_->write_port(
 void Link::instruction_start(std::uint16_t address, bool interrupt) {
   if (interrupt) {
     machine_->end_interrupt();
+  } else if (machine_->step_in_ > 0 && --machine_->step_in_ == 0) {
+    machine_->interrupt(kRestart7); // it is taken when this one has ended
   }
   machine_->debug_.instruction(address, interrupt);
 }
@@ -514,8 +647,8 @@ public:
                                 "Poly-88",
                                 "Poly-88",
                                 "Miodrag Milanovic, AJR, Vitrine contributors",
-                                "PolyMorphic's small S-100 computer: an 8080, a video board with its keyboard, a "
-                                "monitor and Tiny BASIC in ROM.",
+                                "PolyMorphic's S-100 computers: the small Poly-88 with a monitor and Tiny BASIC in "
+                                "ROM, and the Poly-8813 with its own disk system.",
                                 "PolyMorphic Systems",
                                 1976};
     return kInfo;
@@ -525,6 +658,8 @@ public:
     static constexpr emu::ModelParts kParts[] = {
         {"", "Intel 8080A, 1.84 MHz", "Video Terminal Interface: 64x16 characters or 128x48 blocks", "none",
          "512 bytes on the board, 16K to 48K on cards", "cassette (byte and Polyphase), ROM"},
+        {kDiskModel, "", "", "", "512 bytes on the board, 16K to 56K on cards",
+         "three 5.25-inch disk drives (hard sectors), cassette"},
     };
     return kParts;
   }
@@ -532,8 +667,13 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("ram", "Memory", "RAM cards of 16K, from 2000.", "16",
-                      {{"16", "16K"}, {"32", "32K"}, {"48", "48K"}});
+      schema.add_enum("model", "Model",
+                      "The Poly-88, which works from its ROMs and tapes, or the Poly-8813 with three disk drives.",
+                      "Poly-88", {{"Poly-88", "Poly-88"}, {kDiskModel, "Poly-8813"}});
+      schema.add_enum("ram", "Memory",
+                      "RAM cards, from 2000 up. The Poly-8813's system and its BASIC want 32K or more; the Poly-88's "
+                      "video board covers a kilobyte of 56K.",
+                      "16", {{"16", "16K"}, {"32", "32K"}, {"48", "48K"}, {"56", "56K"}});
       return schema;
     }();
     return kSync;
@@ -558,12 +698,28 @@ public:
          "Tiny BASIC, second ROM",
          false,
          {{"eb6fb0356d2fb153111cfddf39eab10253cb4c53", kRomSize, "Tiny BASIC 2"}}},
+        {"poly88.disk1",
+         "Poly-8813 disk system, first ROM",
+         false,
+         {{"228eb54b9f62649b3b674e9f1bf21f2981e12c03", kRomSize, "Poly-8813 disk system, 0400"}}},
+        {"poly88.disk2",
+         "Poly-8813 disk system, second ROM",
+         false,
+         {{"767f2111b4eb856a077b1b4afe9209aca3866e52", kRomSize, "Poly-8813 disk system, 0800"}}},
         {"poly88.characters",
          "Characters (MCM6571)",
          true,
          {{"7b9fee0c8ef2605b85d12b6d9fe8feb82418c63a", kFontSize, "MCM6571"}}},
     };
     return kFirmware;
+  }
+
+  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram"}; }
+  [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
+    return {{"ram", std::string(model == kDiskModel ? "56" : "16")}};
+  }
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    return model_presets(sync_schema(), "model", "");
   }
 
   std::map<std::string, std::string> default_bindings() const override {

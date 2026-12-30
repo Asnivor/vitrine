@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "devices/storage/tape/recording/tape_recording.h"
-
+#include "common/recording_file.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/tape/recording/tape_recording.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -149,6 +149,21 @@ TEST_CASE("A FLAC tape is read from any place in it", "[tape][segaai]") {
   CHECK(tape.at(3 * kBlock).left == 0);
 }
 
+TEST_CASE("A FLAC as a WAV has the same sound", "[tape][recording]") {
+  const auto flac = small_flac();
+  const auto wav = vitrine::recording_to_wav(std::as_bytes(std::span(flac)));
+  CHECK(wav.size() == vitrine::recording_wav_size(std::as_bytes(std::span(flac))));
+  const auto* first = reinterpret_cast<const std::uint8_t*>(wav.data());
+  TapeRecording same({first, first + wav.size()});
+  TapeRecording tape(flac);
+  REQUIRE(same.length() == tape.length());
+  CHECK(same.rate() == tape.rate());
+  for (std::int64_t at = 0; at < tape.length(); ++at) {
+    CHECK(same.at(at).left == tape.at(at).left);
+    CHECK(same.at(at).right == tape.at(at).right);
+  }
+}
+
 TEST_CASE("A WAV tape has its two tracks, or one on both", "[tape][segaai]") {
   const auto wav = [](int channels) {
     BitWriter out;
@@ -188,6 +203,144 @@ TEST_CASE("A WAV tape has its two tracks, or one on both", "[tape][segaai]") {
   CHECK(one.at(1).left == -200);
   CHECK(one.at(1).right == -200);
   CHECK_THROWS_AS(TapeRecording(std::vector<std::uint8_t>(100, 0)), TapeFormatError);
+}
+
+TEST_CASE("A WAV tape scales 24-bit samples to 16 bits", "[tape][segaai]") {
+  BitWriter out;
+  const auto text = [&](std::string_view letters) {
+    for (const char letter : letters) {
+      out.put(letter, 8);
+    }
+  };
+  const auto little = [&](int value, int bytes) {
+    for (int byte = 0; byte < bytes; ++byte) {
+      out.put(value >> (8 * byte) & 0xFF, 8);
+    }
+  };
+  text("RIFF");
+  little(0, 4);
+  text("WAVEfmt ");
+  little(16, 4);
+  little(1, 2);
+  little(1, 2);
+  little(8000, 4);
+  little(24000, 4);
+  little(3, 2);
+  little(24, 2);
+  text("data");
+  little(6, 4);
+  // +0x010203 and -0x000100 have signed 24-bit values +66051 and -256.
+  little(0x010203, 3);
+  little(0xFFFF00, 3);
+  TapeRecording tape(out.bytes);
+
+  REQUIRE(tape.length() == 2);
+  // The top 16 bits are 0x0102 and 0xFFFF, producing 258 and -1.
+  CHECK(tape.at(0).left == 258);
+  CHECK(tape.at(1).left == -1);
+}
+
+TEST_CASE("A WAV tape rejects a 32-bit sample format", "[tape][segaai]") {
+  BitWriter out;
+  const auto text = [&](std::string_view letters) {
+    for (const char letter : letters) {
+      out.put(letter, 8);
+    }
+  };
+  const auto little = [&](int value, int bytes) {
+    for (int byte = 0; byte < bytes; ++byte) {
+      out.put(value >> (8 * byte) & 0xFF, 8);
+    }
+  };
+  text("RIFF");
+  little(36, 4);
+  text("WAVEfmt ");
+  little(16, 4);
+  little(1, 2);
+  little(1, 2);
+  little(8000, 4);
+  little(32000, 4);
+  little(4, 2);
+  little(32, 2);
+  text("data");
+  little(4, 4);
+  little(0, 4);
+
+  CHECK_THROWS_AS(TapeRecording(out.bytes), TapeFormatError);
+}
+
+TEST_CASE("A WAV tape loads a block once and keeps it for a nearby sample", "[tape][segaai]") {
+  constexpr int kWavBlock = 4096;
+  BitWriter out;
+  const auto text = [&](std::string_view letters) {
+    for (const char letter : letters) {
+      out.put(letter, 8);
+    }
+  };
+  const auto little = [&](int value, int bytes) {
+    for (int byte = 0; byte < bytes; ++byte) {
+      out.put(value >> (8 * byte) & 0xFF, 8);
+    }
+  };
+  text("RIFF");
+  little(0, 4);
+  text("WAVEfmt ");
+  little(16, 4);
+  little(1, 2);
+  little(1, 2);
+  little(8000, 4);
+  little(16000, 4);
+  little(2, 2);
+  little(16, 2);
+  text("data");
+  little(kWavBlock * 2, 4);
+  for (int index = 0; index < kWavBlock; ++index) {
+    little(index < 16 ? index * 100 : -1000, 2);
+  }
+  TapeRecording tape(out.bytes);
+
+  // The first access loads samples 0 through 4095; the next 4095 remains in that block.
+  REQUIRE(tape.length() == kWavBlock);
+  CHECK(tape.at(kWavBlock - 2).left == -1000);
+  CHECK(tape.at(kWavBlock - 1).left == -1000);
+  CHECK(tape.at(kWavBlock).left == 0);
+}
+
+TEST_CASE("A 16-bit WAV tape preserves both ends of the signed sample range", "[tape][segaai]") {
+  BitWriter out;
+  const auto text = [&](std::string_view letters) {
+    for (const char letter : letters) {
+      out.put(letter, 8);
+    }
+  };
+  const auto little = [&](int value, int bytes) {
+    for (int byte = 0; byte < bytes; ++byte) {
+      out.put(value >> (8 * byte) & 0xFF, 8);
+    }
+  };
+  text("RIFF");
+  little(0, 4);
+  text("WAVEfmt ");
+  little(16, 4);
+  little(1, 2);
+  little(2, 2);
+  little(44100, 4);
+  little(176400, 4);
+  little(4, 2);
+  little(16, 2);
+  text("data");
+  little(8, 4);
+  little(-32768, 2);
+  little(32767, 2);
+  little(32767, 2);
+  little(-32768, 2);
+  TapeRecording tape(out.bytes);
+
+  REQUIRE(tape.length() == 2);
+  CHECK(tape.at(0).left == -32768);
+  CHECK(tape.at(0).right == 32767);
+  CHECK(tape.at(1).left == 32767);
+  CHECK(tape.at(1).right == -32768);
 }
 
 } // namespace

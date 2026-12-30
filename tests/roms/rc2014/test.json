@@ -1,0 +1,305 @@
+{
+  "core": "rc2014",
+  "firmware": {
+    "rc2014.r0000009": [
+      {
+        "file": "rc2014.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 8
+      }
+    ],
+    "rc2014.mini_ii_v1.2": [
+      {
+        "file": "rc2014.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 16
+      }
+    ],
+    "rc2014.r0881099": [
+      {
+        "file": "rc2014.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 8
+      }
+    ],
+    "rc2014.24886009": [
+      {
+        "file": "rc2014.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 8
+      }
+    ],
+    "rc2014.rcz80_std_3_6_0": [
+      {
+        "file": "rc2014.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 64
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the Classic, ROM bank 1",
+      "sync": {
+        "model": "classic",
+        "rom_bank": "1"
+      },
+      "frames": 90,
+      "keys": [
+        {
+          "from": 40,
+          "to": 44,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - RC2014",
+          "RAM GOOD",
+          "PAGING NONE",
+          "DIO FF",
+          "CF NONE",
+          "VDP NONE",
+          "RTC 7F",
+          "KEY 61",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "bcfcf0761edb2f02",
+        "audio": "ab479e8bc475e9b4",
+        "memory": "51c8217d8cc567d2",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the Mini II",
+      "sync": {
+        "model": "mini"
+      },
+      "frames": 90,
+      "keys": [
+        {
+          "from": 40,
+          "to": 44,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - RC2014",
+          "RAM GOOD",
+          "PAGING NONE",
+          "DIO FF",
+          "CF NONE",
+          "VDP NONE",
+          "RTC 7F",
+          "KEY 61",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "bcfcf0761edb2f02",
+        "audio": "ab479e8bc475e9b4",
+        "memory": "51c8217d8cc567d2",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the Mini II with the CP/M upgrade",
+      "sync": {
+        "model": "mini",
+        "cpm_upgrade": "true"
+      },
+      "frames": 90,
+      "keys": [
+        {
+          "from": 40,
+          "to": 44,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - RC2014",
+          "RAM GOOD",
+          "PAGING OK",
+          "DIO FF",
+          "CF NONE",
+          "VDP NONE",
+          "RTC 7F",
+          "KEY 61",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "babd08c6e9c69f4a",
+        "audio": "8d4f4677ad44f0f0",
+        "memory": "3052f8eccdb41d17",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the Pro",
+      "sync": {
+        "model": "pro"
+      },
+      "frames": 90,
+      "keys": [
+        {
+          "from": 40,
+          "to": 44,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - RC2014",
+          "RAM GOOD",
+          "PAGING OK",
+          "DIO FF",
+          "CF NONE",
+          "VDP NONE",
+          "RTC 7F",
+          "KEY 61",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "bb77fc4cb5e9149e",
+        "audio": "03fd94ea1f6c4215",
+        "memory": "decb4a5459b403ee",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the Pro with a CompactFlash card",
+      "sync": {
+        "model": "pro"
+      },
+      "frames": 90,
+      "keys": [
+        {
+          "from": 40,
+          "to": 44,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "media": {
+        "cf": "cf.img"
+      },
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - RC2014",
+          "RAM GOOD",
+          "PAGING OK",
+          "DIO FF",
+          "CF ID 8A",
+          "CF RD 43",
+          "CF WR 5A",
+          "VDP NONE",
+          "RTC 7F",
+          "KEY 61",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "eafecaf41b97c557",
+        "audio": "03fd94ea1f6c4215",
+        "memory": "85ba25bf31ac132f",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the Zed with its cards and a CompactFlash card",
+      "sync": {
+        "model": "zed",
+        "tms9918": "msx",
+        "ay": "rc2014",
+        "digital_io": "true",
+        "rtc": "true"
+      },
+      "frames": 100,
+      "keys": [
+        {
+          "from": 0,
+          "to": 40,
+          "press": [
+            "Switch 1",
+            "Switch 3"
+          ]
+        },
+        {
+          "from": 40,
+          "to": 44,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "media": {
+        "cf": "cf.img"
+      },
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - RC2014",
+          "RAM GOOD",
+          "PAGING OK",
+          "DIO 05",
+          "CF ID 8A",
+          "CF RD 43",
+          "CF WR 5A",
+          "VDP OK",
+          "RTC 00",
+          "KEY 61",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "7d148ddd449840d3",
+        "audio": "e95fd4f83af5bc84",
+        "memory": "94f3f4df84057274",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

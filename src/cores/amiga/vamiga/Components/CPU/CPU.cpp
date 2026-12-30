@@ -74,18 +74,27 @@ Moira::sync(int cycles)
 u8
 Moira::read8(u32 addr) const
 {
+    if (mem.vitrineCartridge) { // Vitrine
+        u16 v;
+        if (mem.vitrineCartridge->read(mem.vitrineCartridge->context, addr, v)) return u8(addr & 1 ? v : v >> 8);
+    }
     return mem.peek8<Accessor::CPU>(addr);
 }
 
 u16
 Moira::read16(u32 addr) const
 {
+    if (mem.vitrineCartridge) { // Vitrine
+        u16 v;
+        if (mem.vitrineCartridge->read(mem.vitrineCartridge->context, addr, v)) return v;
+    }
     return mem.peek16<Accessor::CPU>(addr);
 }
 
 u32
 Moira::read32(u32 addr) const
 {
+    if (mem.vitrineCartridge) return u32(read16(addr)) << 16 | read16(addr + 2); // Vitrine
     return mem.peek32<Accessor::CPU>(addr);
 }
 
@@ -93,6 +102,7 @@ u16
 Moira::read16Dasm(u32 addr) const
 {
     auto result = mem.spypeek16<Accessor::CPU>(addr);
+    if (mem.vitrineCartridge) mem.vitrineCartridge->look(mem.vitrineCartridge->context, addr, result); // Vitrine
     
     // For LINE-A instructions, check if the opcode is a software trap
     if (Debugger::isLineAInstr(result)) result = debugger.swTraps.resolve(result);
@@ -112,6 +122,9 @@ Moira::write8(u32 addr, u8 val) const
     if CONSTEXPR (LOG_XFILES != LOG_OFF) {
         if (addr - reg.pc < 5) xfiles("write8 close to PC %x\n", reg.pc);
     }
+    // Vitrine: a cartridge may take it
+    if (mem.vitrineCartridge && mem.vitrineCartridge->write(mem.vitrineCartridge->context, addr, u16(val << 8 | val),
+                                                            !(addr & 1), addr & 1)) return;
     mem.poke8 <Accessor::CPU> (addr, val);
 }
 
@@ -121,6 +134,8 @@ Moira::write16(u32 addr, u16 val) const
     if CONSTEXPR (LOG_XFILES != LOG_OFF) {
         if (addr - reg.pc < 5) xfiles("write16 close to PC %x\n", reg.pc);
     }
+    // Vitrine: a cartridge may take it
+    if (mem.vitrineCartridge && mem.vitrineCartridge->write(mem.vitrineCartridge->context, addr, val, true, true)) return;
     mem.poke16 <Accessor::CPU> (addr, val);
 }
 
@@ -130,6 +145,7 @@ Moira::write32(u32 addr, u32 val) const
     if CONSTEXPR (LOG_XFILES != LOG_OFF) {
         if (addr - reg.pc < 5) xfiles("write32 close to PC %x\n", reg.pc);
     }
+    if (mem.vitrineCartridge) { write16(addr, u16(val >> 16)); write16(addr + 2, u16(val)); return; } // Vitrine
     mem.poke32 <Accessor::CPU> (addr, val);
 }
 
@@ -328,6 +344,7 @@ void
 Moira::willInterrupt(u8 level)
 {
     logmsg(LOG_INT, "Executing level %d IRQ\n", level);
+    if (level == 7 && mem.vitrineCartridge) mem.vitrineCartridge->interrupt(mem.vitrineCartridge->context); // Vitrine
 }
 
 void

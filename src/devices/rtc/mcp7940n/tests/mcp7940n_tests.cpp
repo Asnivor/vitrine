@@ -62,3 +62,50 @@ TEST_CASE("MCP7940N: registers follow one another, and the memory keeps what it 
   CHECK(other.peek(0x20) == 0x34);
   CHECK(other.peek(2) == 0x52);
 }
+
+TEST_CASE("MCP7940N: clearing the oscillator ST bit stops counting", "[x16]") {
+  Mcp7940n clock(kHz);
+  clock.set_time({24, 6, 15, 6, 12, 34, 56});
+
+  put(clock, {0x00, 0x56}); // ST clear: the clock is stopped
+  clock.advance(std::uint64_t{10} * kHz);
+  CHECK(clock.peek(0) == 0x56);
+  CHECK(clock.peek(1) == 0x34);
+
+  put(clock, {0x00, 0x80 | 0x57}); // ST set: starts from 57
+  clock.advance(kHz);
+  CHECK(clock.peek(0) == (0x80 | 0x58));
+  CHECK(clock.peek(1) == 0x34);
+}
+
+TEST_CASE("MCP7940N: a register pointer wraps from 31 back to the first register", "[x16]") {
+  Mcp7940n clock(kHz);
+  put(clock, {0x1F, 0x00});
+  put(clock, {0x00});
+  clock.start(true);
+  CHECK(clock.read() == 0x00); // writing register 31 advances to register 0
+}
+
+TEST_CASE("MCP7940N: restoring midway through a memory write continues identically", "[x16]") {
+  Mcp7940n first(kHz);
+  put(first, {0x20, 0x77}); // 0x20 has been selected and half the write has completed
+
+  std::vector<std::byte> state;
+  auto writer = StateArchive::writer(state);
+  first.sync_state(writer);
+
+  Mcp7940n restored(kHz);
+  auto reader = StateArchive::reader(state);
+  restored.sync_state(reader);
+
+  first.write(0x88);
+  restored.write(0x88);
+  put(first, {0x21});
+  put(restored, {0x21});
+  first.start(true);
+  restored.start(true);
+  CHECK(first.read() == 0x88);
+  CHECK(restored.read() == 0x88);
+  CHECK(first.peek(0x21) == 0x88);
+  CHECK(restored.peek(0x21) == 0x88);
+}

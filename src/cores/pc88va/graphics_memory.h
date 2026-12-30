@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/nec/pc88va.cpp and pc88va_v.cpp (the graphics memory and its raster operations)
+// Derived from: MAME @ db241df3f0
+//               src/mame/nec/pc88va.cpp and pc88va_v.cpp (the graphics memory and its raster operations)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

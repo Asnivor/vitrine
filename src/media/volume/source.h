@@ -87,6 +87,30 @@ private:
   std::uint64_t track_;
 };
 
+// A disk whose filing system counts other sectors to a track, or other sides, than its image has: a sector is where the
+// filing system's own count puts it on the disk. Bytes past the end of a shorter image can't be read.
+class GeometrySource : public Source {
+public:
+  struct Geometry {
+    std::uint64_t sides = 0, sectors = 0; // a track's, of 512 bytes
+  };
+  GeometrySource(std::shared_ptr<const Source> whole, Geometry image, Geometry system)
+      : whole_(std::move(whole)), image_(image), system_(system) {}
+  [[nodiscard]] std::uint64_t size() const override;
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+  [[nodiscard]] std::uint64_t where(std::uint64_t offset) const override;
+
+private:
+  [[nodiscard]] std::uint64_t place(std::uint64_t offset) const;
+
+  std::shared_ptr<const Source> whole_;
+  Geometry image_, system_;
+};
+
+// Such a view of a disk that a FAT boot sector describes, or null: TOS goes by that and not by how the disk was
+// formatted, so nine sectors on tracks of ten and one side of two are in use.
+[[nodiscard]] std::shared_ptr<const Source> open_fat_geometry(const std::shared_ptr<const Source>& disk);
+
 // An Apple II's 5.25-inch disk with the sectors of each track in the other of its two orders: DOS 3.3's or ProDOS's.
 // The same swap goes either way.
 class AppleOrderSource : public Source {
@@ -134,6 +158,21 @@ struct FluxImage {
 }
 [[nodiscard]] inline std::uint32_t le32(std::span<const std::uint8_t> d, std::size_t at) {
   return le16(d, at) | le16(d, at + 2) << 16;
+}
+inline void put_le16(std::span<std::uint8_t> d, std::size_t at, std::uint64_t v) {
+  d[at] = static_cast<std::uint8_t>(v);
+  d[at + 1] = static_cast<std::uint8_t>(v >> 8);
+}
+inline void put_be16(std::span<std::uint8_t> d, std::size_t at, std::uint64_t v) {
+  d[at] = static_cast<std::uint8_t>(v >> 8);
+  d[at + 1] = static_cast<std::uint8_t>(v);
+}
+inline void put_be32(std::span<std::uint8_t> d, std::size_t at, std::uint64_t v) {
+  put_be16(d, at, v >> 16);
+  put_be16(d, at + 2, v);
+}
+[[nodiscard]] inline std::uint32_t be16(std::span<const std::uint8_t> d, std::size_t at) {
+  return at + 2 <= d.size() ? static_cast<std::uint32_t>(d[at]) << 8 | d[at + 1] : 0;
 }
 [[nodiscard]] inline std::uint32_t be32(std::span<const std::uint8_t> d, std::size_t at) {
   return at + 4 <= d.size() ? static_cast<std::uint32_t>(d[at]) << 24 | static_cast<std::uint32_t>(d[at + 1]) << 16 |

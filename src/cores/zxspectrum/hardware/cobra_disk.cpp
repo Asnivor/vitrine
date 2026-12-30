@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 1999-2011 Philip Kendall, Darren Salt
 // Copyright (C) 2012 Alex Badea
-// Derived from: Fuse peripherals/cobra_fdc.c, by Alex Badea (github.com/vamposdecampos/fuse-emulator-svn): the ports
+// Derived from: Fuse @ a624495c5e
+//               peripherals/cobra_fdc.c, by Alex Badea (github.com/vamposdecampos/fuse-emulator-svn): the ports
 //               and what is wired to the CTC
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

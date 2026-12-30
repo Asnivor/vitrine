@@ -19,7 +19,7 @@ Built (2026-12-11, overnight):
   frames) and flash loading (off by default); WAV, CSW and TZX recordings on the deck; the motor (port &1F);
   SAVE onto a blank tape (kept as a CSW), which LOADs back.
 - .RUN programs (put in once BASIC has started, as MEMU does); a ROM board in ROM slot 2 (8K or subpaged).
-- The SDX disk system: the WD1793-family FDC at &10-&14 (the shared `wd1793`), two 5.25" 80-track drives,
+- The SDX disk system: the WD1793-family FDC at &10-&14 (the shared `Wd1772` as a WD1793, at the drive's own speed), two 5.25" 80-track drives,
   .mfloppy (type 07 and 03) and extended DSK images, written disks kept as .mfloppy; MTX BASIC's USER commands
   (its ROM in slot 5). CP/M: the CP/M boot ROM in slot 4 boots CP/M 2.2 from drive A onto the 80-column board
   (2K + 2K of RAM, its 6845, MEMU's drawing of the character PROM or a dump), shown on its own monitor.
@@ -202,7 +202,7 @@ the SDX reads a disk's catalogue; CP/M boots onto the 80-column board and a stat
 runs. A hidden survey (`[.mtxgames]`, with `VITRINE_MTX_OUT`) loads every GameBase game and keeps its picture.
 The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 cases).
 
-## 10. Open items
+## 10. Notes
 
 - **The FDX: done, with these left.**
   - **Booting a type 07 disk.** The FDX01-V03 PROM boots type 03 (40-track) disks ("Boot B03"). A type 07 disk
@@ -218,15 +218,11 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
     - `Crt80::set_font` takes either the 8K dump or a 4K alpha-only dump.
   - **Writing by DMA** has only run under the PROM's own boot. Formatting and CP/M saves on the FDX are untried.
   - **8" drives** (configs 10-13) aren't emulated: the 8" chain's READY stays low.
-- The RS128's serial ports go nowhere yet: the DART sends into the void and nothing arrives (a host serial
-  link or a file could be wired to it).
-- The Silicon Disc's other three drives (&54-&5F): one is fitted.
-- The CFX-II and the MFX/HRX boards; the CFX's CP/M (its ROM's own start is reached; CP/M from the card not
-  yet tried).
-- Writing a recorded tape back as a .MTX (it is kept as a CSW, which every MTX emulator reads as audio).
-- The TMS9918's 4K/16K address remapping (register 1 bit 7) and external video.
 - VDP test programs written for the MTX (none found; the device's tests stand in).
-- Box art (no libretro set).
+
+## Open items
+
+In the issue tracker, under [`core: mtx`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mtx%22).
 
 ## 11. Decisions
 
@@ -241,7 +237,7 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
     address at &46/&47.
   - Data moves by DMA into the memory the CPU sees, a byte whenever the 1791 raises DRQ.
   - Its READY bits follow the PROM, not the manual: bit 7 for the 5.25" chain.
-  - It shares the drives and the WD1793 with the SDX (`mtx::Sdx`, `Wiring::Fdcx1`).
+  - It shares the drives and the controller with the SDX (`mtx::Sdx`, `Wiring::Fdcx1`).
   - The board inverts the 1791's data bus: the PROM writes the plain command values (&80, &D0).
 - **The SDX's ROM in slot 5** (MEMU's), with the CP/M boot ROM in slot 4; MAME puts the SDX's in slot 3 (the ROM
   finds its own slot, so either works).

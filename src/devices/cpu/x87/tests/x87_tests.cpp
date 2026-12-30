@@ -338,3 +338,35 @@ TEST_CASE("x87: savestates", "[x86][x87]") {
   CHECK(other.status_word() == fpu.status_word());
   CHECK(other.tag_word() == fpu.tag_word());
 }
+
+TEST_CASE("x87: reset registers and exception state", "[x86][x87]") {
+  X87 fpu(X87Model::k80387);
+  CHECK(fpu.control_word() == 0x037F);
+  CHECK(fpu.status_word() == 0);
+  CHECK(fpu.tag_word() == 0xFFFF);
+  CHECK(fpu.clocks() == 0);
+  CHECK(fpu.error() == false);
+  for (int index = 0; index < 8; ++index) {
+    CHECK(fpu.empty(index));
+  }
+}
+
+TEST_CASE("x87: a savestate restores an operation in progress", "[x86][x87]") {
+  X87 fpu(X87Model::k80387);
+  X87::Buffer buffer{};
+  fpu.execute(0xD9, 0xE8, buffer, {}, {}); // FLD1
+
+  std::vector<std::byte> state;
+  vitrine::emu::StateArchive writer = vitrine::emu::StateArchive::writer(state);
+  fpu.sync_state(writer);
+  X87 other(X87Model::k80387);
+  vitrine::emu::StateArchive reader = vitrine::emu::StateArchive::reader(state);
+  other.sync_state(reader);
+
+  fpu.execute(0xD9, 0xE0, buffer, {}, {}); // FCHS
+  other.execute(0xD9, 0xE0, buffer, {}, {});
+  CHECK(other.stack(0) == fpu.stack(0));
+  CHECK(other.status_word() == fpu.status_word());
+  CHECK(other.tag_word() == fpu.tag_word());
+  CHECK(other.stack(0).negative()); // minus one follows FCHS from the saved plus-one state
+}

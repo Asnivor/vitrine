@@ -69,6 +69,11 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, bool for_ma
       case Type::AtomicPower:
       case Type::FinalCartridge3:
       case Type::SuperSnapshot5:
+      case Type::ActionReplay2:
+      case Type::ActionReplay3:
+      case Type::ActionReplay4:
+      case Type::SuperSnapshot4:
+      case Type::Snapshot64:
       case Type::SimonsBasic:
       case Type::Ocean:
       case Type::FunPlay:
@@ -95,6 +100,13 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, bool for_ma
       chip.data.resize(0x2000);
       std::copy_n(chip.data.begin(), 0x1000, chip.data.begin() + 0x1000);
       chip.address &= 0xE000;
+    }
+  }
+  if (c.type_ == Type::SuperSnapshot4 && c.banks() > 2) {
+    // older CRT files number its four 8K halves 0 to 3, all at $8000
+    for (auto& chip : c.chips_) {
+      chip.address = (chip.bank & 1) != 0 ? 0xA000 : 0x8000;
+      chip.bank = static_cast<std::uint16_t>(chip.bank >> 1);
     }
   }
   if (for_max && std::none_of(c.chips_.begin(), c.chips_.end(), [](const Chip& chip) {
@@ -261,6 +273,11 @@ void Cartridge::reset() {
     case Type::FinalCartridge3:
     case Type::RetroReplay:
     case Type::SuperSnapshot5:
+    case Type::ActionReplay2:
+    case Type::ActionReplay3:
+    case Type::ActionReplay4:
+    case Type::SuperSnapshot4:
+    case Type::Snapshot64:
       freezer_reset();
       break;
     default:
@@ -274,11 +291,17 @@ std::uint8_t Cartridge::peek_io1(std::uint16_t address, std::uint8_t bus) const 
   if (type_ == Type::RetroReplay) {
     return rr_peek_io(address & 0xFEFF, bus);  // ($DE00)
   }
+  if (early_freezer()) {
+    return early_peek_io(address & 0xFEFF, bus);
+  }
   return freezer() ? freezer_peek_io1(address, bus) : bus;
 }
 
 std::uint8_t Cartridge::peek_io2(std::uint16_t address, std::uint8_t bus) const {
   address |= 0x0100;  // ($DF00 whatever the caller passed)
+  if (early_freezer()) {
+    return early_peek_io(address, bus);
+  }
   switch (type_) {
     case Type::ActionReplay:
     case Type::AtomicPower:
@@ -291,6 +314,9 @@ std::uint8_t Cartridge::peek_io2(std::uint16_t address, std::uint8_t bus) const 
 }
 
 std::uint8_t Cartridge::read_io1(std::uint16_t address, std::uint8_t bus) {
+  if (early_freezer()) {
+    return early_read_io(address & 0xFEFF, bus);
+  }
   switch (type_) {
     case Type::C64GameSystem: select(0); break;  // a read: bank 0
     case Type::Dinamic: select(address & 0x0F); break;
@@ -308,9 +334,15 @@ std::uint8_t Cartridge::read_io1(std::uint16_t address, std::uint8_t bus) {
   return peek_io1(address, bus);
 }
 
-std::uint8_t Cartridge::read_io2(std::uint16_t address, std::uint8_t bus) { return peek_io2(address, bus); }
+std::uint8_t Cartridge::read_io2(std::uint16_t address, std::uint8_t bus) {
+  return early_freezer() ? early_read_io(address | 0x0100, bus) : peek_io2(address, bus);
+}
 
 void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
+  if (early_freezer()) {
+    early_write_io(address & 0xFEFF, value);
+    return;
+  }
   switch (type_) {
     case Type::ActionReplay:
     case Type::AtomicPower:
@@ -352,6 +384,10 @@ void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
 }
 
 void Cartridge::write_io2(std::uint16_t address, std::uint8_t value) {
+  if (early_freezer()) {
+    early_write_io(address | 0x0100, value);
+    return;
+  }
   switch (type_) {
     case Type::ActionReplay:
     case Type::AtomicPower:
@@ -427,7 +463,7 @@ std::vector<std::uint8_t> Cartridge::to_crt() const {
 }
 
 void Cartridge::sync_state(emu::StateArchive& ar) {
-  ar.section("Cartridge", 5, [&] {
+  ar.section("Cartridge", 6, [&] {
     int bank = bank_;
     ar.sync("bank", bank);
     ar.sync("exrom", exrom_);
@@ -464,6 +500,10 @@ void Cartridge::sync_state(emu::StateArchive& ar) {
       if (ar.is_reading()) {
         flash_update();
       }
+    }
+    if (ar.section_version() >= 6) {
+      ar.sync("discharges", discharges_); // the Action Replay 2's capacitor
+      ar.sync("charges", charges_);
     }
     if (ar.is_reading()) {
       if (freezer()) {

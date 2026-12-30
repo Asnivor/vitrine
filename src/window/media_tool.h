@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace Rml {
 class Context;
@@ -33,6 +34,8 @@ public:
   void open();
   void close(); // what is open in it stays so
   void raise();
+  // The About window, in a window of its own only: Vitrine has its own way to it.
+  void open_about(const std::string& page = "about");
   [[nodiscard]] bool is_open() const;
   void update(); // once a loop
   // True: the key was the desk's. False: it is the text field's, or nobody's.

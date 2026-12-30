@@ -93,14 +93,39 @@ From Radio Shack's *Model 4/4P Technical Reference Manual*, whose section number
   `HRGTEST/CMD` and BASICG 1.01, and Lode Runner (tcdev's conversion).
 - **The 4P** has no BASIC and no cassette port. Its boot ROM, switched by port 9C over the RAM below &1000, starts the
   disk. Map I's lower 16K is RAM that cannot be written, where a Model III disk's loader puts the Model III ROMs.
+  They come from the file `MODELA/III`. Hold F3 and P at the start with a disk that has it, such as Misosys's LS-DOS
+  6.3.1H: the ROM loads them, asks for the disks to be switched, and starts the Model III disk at Enter. TRSDOS 1.3 was
+  seen to start that way. Without P it starts the same disk again.
 
 The local `trs80m4p_loader_hack.rom` (504 bytes) is not a dump of any Tandy chip, so it is not declared.
 
-### Open points
+### Notes
 
-- The hard disk and the RS-232C port are not built.
-- Tandy's `MODELA/III` file, which the 4P needs for Model III mode, is not in the local set, so that mode is untested.
-- Whether the 4P's gate-array board stretches its opcode fetches is not said in the manual; the core does not.
+- ~~**Loading by name**~~ (resolved 2026-12-21): a tape the TRS-80 records loads back with a plain `CLOAD`, by
+  name with `CLOAD"T"` on Level II and the Model III, and `CLOAD"X"` skips it. The Level II ROM parses the quoted
+  name and sets up the load between its A5 sync and its first D3 header pulse (about 2.1 ms), so the first header
+  bit's data pulse arrived just before the ROM reset the cassette input latch at &024C. The core cleared the latch
+  on every write to port &FF, so that reset erased the pulse: the ROM read the first D3 as &53, missed the header
+  and searched on through the program. On the machine the input detector holds the latch's set input through the
+  audio pulse, so the short OUTSIG* reset cannot clear it; the core now keeps the latch set for the two-phase
+  pulse that produced the recorded high run. The recorded bytes and pulse lengths were otherwise the ROM's own
+  CSAVE (A5, D3 D3 D3, `T`, and ~128 us high with ~1.89 ms between zero-bit pulses), and a real `.cas` tape loads
+  by name too.
+- **Disk programs** (resolved at review, 2026-12-13): TRSDOS's file loader works (Disk BASIC loads from the TRSDOS
+  2.1 disk, tested). The AIGAMES disks that failed are LDOS/NEWDOS-format data disks (32-byte directory entries, no
+  system), which TRSDOS 2.1 itself reports as "DIRECTORY READ ERROR"; they need their own DOS.
+- **`SYSTEM`** (resolved at review): the ROM's loader loads machine-language tapes and `/` runs them (Armored Patrol,
+  tested); the earlier failure was the tapes tried, not the loader.
+- **The printer** (`printer`) keeps what it is sent and is always ready: status &3F, which every Level II ROM's LPRINT
+  waits for (&05D1 wants the top four bits to be 3). Until 2026-12-23 the Radio Shack models gave &7F, out of paper, and
+  LPRINT hung.
+- **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
+  The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
+  tape that broke the bits' run. The fast loader is not accelerated.
+
+### Open items
+
+In the issue tracker, under [`core: trs80`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+trs80%22).
 
 ## The Video Genie, the Genie I and II and the HT-1080Z
 
@@ -193,7 +218,7 @@ drives and a second memory map with an 80 x 25 picture, for CP/M. Its ROM is the
 Not modelled: the snow without the deglitcher, the second cassette, the UART, 8-inch drives and the interrupt that some
 keyboards make. TAB and DEL are taken to be a second right arrow and the underscore; the blank key by the 1 is left out.
 
-Sources: [Fred Jan Kraan's CT-80 pages](https://electrickery.nl/comp/aster/) (the boards, ports, maps and ROMs), the boot
+Sources: Fred Jan Kraan's CT-80 pages (the boards, ports, maps and ROMs), the boot
 ROM and CP/M's BIOS themselves, and HomeComputerMuseum's photographs for the keyboard.
 
 ## The Lobo MAX-80
@@ -225,6 +250,32 @@ NMI, and drives 2 and 3. It has no launcher card: Commons has no photograph of o
 Sources: Lobo's Technical Reference Manual, Operation Manual and schematics, and the source of its boot ROM 1.3 and CP/M 3
 (all on [Tim Mann's](https://www.tim-mann.org/max80.html) and Lobo collectors' pages); MAME's `max80.cpp` (BSD-3-Clause,
 Robbbert) for the matrix. The key rows are from photographs.
+
+## The EACA Genie III
+
+EACA's business machine of 1982 (`model` = `GenieIII`), sold in Germany by Trommeschläger: a Z80A at 4 MHz with 64K, a
+6845, two 80-track drives, a serial and a printer port and a clock with a battery. It has the TRS-80's keyboard and disk
+registers at their addresses and little else of it, so it is a class of its own (`genie3.cpp`). There is no BASIC in ROM:
+it starts from a disk made for it. Without one the screen stays dark until a disk is put in.
+
+- **Memory**: RAM everywhere, over which port &FA lays the 2K boot ROM, the video RAM (&3C00, and 1K more at &4000 with the
+  characters' RAM at &4400) and the devices (&37E0 to &3BFF). Writes under the ROM and the keyboard go to the RAM.
+- **Picture**: 64 or 80 columns in green, by the 6845. Codes &80 to &BF are blocks of two by three, &C0 to &FF 64 characters
+  that programs draw. In the inverse mode (port &F5) the top bit turns light into dark instead.
+- **Disks**: an MB8876, whose inverted bus the board turns back, so programs see it as usual. A command of &F8 or more sets
+  the density, and a sector number with its top bit the chip's clock. The motors run for three seconds after the last
+  selection.
+- **Interrupts**: a 25 ms heartbeat, which also holds the clock chip still for two thirds of the time, and the disk
+  controller's. Reading &37E0 answers the heartbeat.
+- **Clock**: an MSM5832 on ports &E0 and &E1, which starts at `max80_clock` and runs on the machine's time.
+- **Sound**: each access to &3860 pulls the loudspeaker. How long a pull lasts isn't documented. The boot ROM's beep makes
+  eight, 35 T-states apart, and rests as long, so a pull is taken as 40 T-states, which joins the eight.
+- **Keyboard**: German, 11 rows, with F1 to F8 and a keypad. RESET is the processor's NMI.
+
+Not modelled: a serial device (the 8250 has nothing plugged in), 8-inch drives and drives 2 and 3. The Genie IIIs, a later
+machine by Trommeschläger alone with other circuits, is not this one. It has no launcher card: Commons has no photograph.
+
+Source: MAME's `genie3.cpp` (BSD-3-Clause, Dirk Best, commit 774a180df2b6), and the boot ROM itself for the beep.
 
 ## References and licences
 
@@ -283,7 +334,7 @@ arrows are the PC's, and LEFT also takes Backspace.
 
 Sync settings: `model` (`LevelI`, `LevelII`, `ModelIII`, `Model4`, `Model4P`), `model4_memory` (`64`, `128`), `graphics_board`, `expansion_interface` (Model I: 48K, the timer, the
 printer and the disks), `disk_drives` (`None`, `1`, `2`), `accelerate_loaders`, `auto_tape` (the motor line runs the
-deck) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
+deck), `meritum_clock` (`1.67`, `2.5`) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
 
 ## Media
 
@@ -292,6 +343,9 @@ deck) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
   its two fixed `DJNZ` delays are accelerated (the tape moves on, the passes are accounted for, and the edge is
   still read from the signal): `CLOAD Magazine 79-06` loads to the same memory in 209 frames accelerated and 1,431
   in real time. Tapes recorded on the deck are written back as CSW.
+- **Tapes of a real Meritum**: a jumper on the board sets the processor to 1.67 or 2.5 MHz. The recordings found
+  (oldcomputer.info) were made at 1.67, which is the default; at 2.5 the ROM's delays are too short for them. A recording
+  whose pulses are upside down, as some cards and decks leave them, is turned over when it is put in.
 - **Programs**: `.cmd` load modules (`01` data, `02` transfer address, any other record a comment), loaded into RAM
   and entered at the transfer address. *Space Raiders* reaches its title screen; *3-D Tic-Tac-Toe* runs. Programs
   that call TRSDOS's own loader (RST 28/20) need the DOS.
@@ -330,41 +384,10 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
   with no disk, the keys and a replay. By hand (2026-12-24): CP/M 2.2 and CP/M 3 with `DIR`, LDOS 5.1.3 with `DIR` and
   `COPY`, the beep measured at 2,000 Hz for 66 ms, and a savestate from the middle of CP/M 3's start. The disks
   `cpm302.imd` and `cpm32.imd` have an empty boot sector and are for a running system;
+- the Genie III (`genie3_tests.cpp`, tag `[genie3]`): CP/M 2.2 and its `DIR`, G-DOS 2.1 and 2.4 to their prompts, a disk
+  put in after the start, and the keys;
 - the Aster CT-80 (`ct80_tests.cpp`, tag `[ct80]`): BASIC, a Model I tape, both pictures, the deglitcher, HALT, CP/M and
   its `DIR`, savestates. By hand: CP/M's `STAT`, `ERA`, `SAVE` and drive B, and a tape with the typed start.
-
-## Open items
-
-- ~~**Loading by name**~~ (resolved 2026-12-21): a tape the TRS-80 records loads back with a plain `CLOAD`, by
-  name with `CLOAD"T"` on Level II and the Model III, and `CLOAD"X"` skips it. The Level II ROM parses the quoted
-  name and sets up the load between its A5 sync and its first D3 header pulse (about 2.1 ms), so the first header
-  bit's data pulse arrived just before the ROM reset the cassette input latch at &024C. The core cleared the latch
-  on every write to port &FF, so that reset erased the pulse: the ROM read the first D3 as &53, missed the header
-  and searched on through the program. On the machine the input detector holds the latch's set input through the
-  audio pulse, so the short OUTSIG* reset cannot clear it; the core now keeps the latch set for the two-phase
-  pulse that produced the recorded high run. The recorded bytes and pulse lengths were otherwise the ROM's own
-  CSAVE (A5, D3 D3 D3, `T`, and ~128 us high with ~1.89 ms between zero-bit pulses), and a real `.cas` tape loads
-  by name too.
-- **Disk programs** (resolved at review, 2026-12-13): TRSDOS's file loader works (Disk BASIC loads from the TRSDOS
-  2.1 disk, tested). The AIGAMES disks that failed are LDOS/NEWDOS-format data disks (32-byte directory entries, no
-  system), which TRSDOS 2.1 itself reports as "DIRECTORY READ ERROR"; they need their own DOS.
-- **`SYSTEM`** (resolved at review): the ROM's loader loads machine-language tapes and `/` runs them (Armored Patrol,
-  tested); the earlier failure was the tapes tried, not the loader.
-- **`crt_monitor`**: the picture is drawn straight from the video RAM (white on black, 366/436 virtual height for the
-  right aspect) rather than through the shared beam; its signal would be the next step.
-- **The printer** (`printer`) keeps what it is sent and is always ready: status &3F, which every Level II ROM's LPRINT
-  waits for (&05D1 wants the top four bits to be 3). Until 2026-12-23 the Radio Shack models gave &7F, out of paper, and
-  LPRINT hung.
-- **The Model III's UART** is a stub: it reads as empty and its registers are ignored.
-- **The Model I's drives** turn at exactly 300 rpm, eight of its 25 ms interrupts to a turn, so a disk could lose the same
-  bytes in every retry. The Genies' and the LNW80's turn at 299 rpm for that reason, as the Model 4's do.
-- **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
-  The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
-  tape that broke the bits' run. The fast loader is not accelerated.
-- **The Model III Level I ROM** and its alternate character set are not modelled.
-- **The Model 4**: see its own [open points](#open-points).
-- **Lower case**: the machine displays the stock generator's glyphs; a lower-case modification's ROM is not in the
-  local set.
 
 ## Decisions
 

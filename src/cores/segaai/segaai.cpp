@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol, Fabio Priuli
-// Derived from: MAME src/mame/sega/segaai.cpp (the memory and port maps, the interrupts and the ports' wiring)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sega/segaai.cpp (the memory and port maps, the interrupts and the ports' wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Sega AI Computer (1986), a computer for small children, sold to schools and by Kumon in Japan: cards, tapes that
@@ -20,6 +21,7 @@
 
 #include "cores/segaai/card.h"
 #include "cores/segaai/tape_drive.h"
+#include "cores/shared/automatic_tape.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/x86_debug.h"
@@ -149,6 +151,7 @@ public:
     bay_.attach(tape_);
     offer<MediaBay>(bay_);
     offer<DriveLight>(tape_);
+    offer<TapeDeckStatus>(deck_);
     offer_debugger(debug_);
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -517,6 +520,10 @@ private:
   segaai::Card card_;
   ImageSlot card_slot_;
   segaai::TapeDrive tape_;
+  AutomaticTape deck_{1, [this] {
+                        return AutomaticTape::Now{tape_.loaded(), tape_.light_on(), false, tape_.position_seconds(),
+                                                  tape_.length_seconds()};
+                      }};
   SlotBay bay_;
 
   std::vector<std::size_t> pad_; // in the port's order
@@ -590,9 +597,8 @@ public:
         "AI Computer",
         "Sega AI Computer",
         "Vitrine contributors",
-        "Sega's computer for small children, sold in Japan: programs on cards, tapes that talk and sing while the "
-        "picture plays, a voice of its own and a touch panel. The mouse is the finger on the panel; the arrow keys, Z "
-        "and X are the pad.",
+        "Sega's computer for young children, sold in Japan, with programs on cards and tapes, recorded speech and a "
+        "touch panel. Use the mouse for the panel, and the arrow keys, Z and X for the control pad.",
         "Sega",
         1986};
     return kInfo;

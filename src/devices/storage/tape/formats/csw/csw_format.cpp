@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/CSW/CswConverter.cs
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/CSW/CswConverter.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // .csw (Compressed Square Wave, v1 and v2): pulse lengths in samples, RLE or Z-RLE compressed.
@@ -40,6 +41,12 @@ std::vector<TapeBlock> read_csw(std::span<const std::uint8_t> data) {
   if (major == 2) {
     sample_rate = int32(data, 0x19);
     total_pulses = int32(data, 0x1D);
+    if (total_pulses < 0) {
+      throw TapeFormatError("the CSW file has a negative pulse count");
+    }
+    if (static_cast<std::size_t>(total_pulses) > 200'000'000) {
+      throw TapeFormatError("the CSW file asks for too many pulses");
+    }
     const int compression = byte(data, 0x21);
     flags = byte(data, 0x22);
     const int ext = byte(data, 0x23);

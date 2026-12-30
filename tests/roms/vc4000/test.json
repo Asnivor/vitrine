@@ -1,0 +1,413 @@
+{
+  "core": "vc4000",
+  "firmware": {
+    "vc4000.hobby": {
+      "file": "hobby.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "each key and stick, and the picture's 256 frames",
+      "sync": {
+        "model": "vc4000"
+      },
+      "media": {
+        "cartridge": "vc4000.bin"
+      },
+      "frames": 262,
+      "keys": [
+        {
+          "from": 40,
+          "to": 43,
+          "press": [
+            "P1 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 47,
+          "press": [
+            "P1 2"
+          ]
+        },
+        {
+          "from": 48,
+          "to": 51,
+          "press": [
+            "P1 3"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 55,
+          "press": [
+            "P1 4"
+          ]
+        },
+        {
+          "from": 56,
+          "to": 59,
+          "press": [
+            "P1 5"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 63,
+          "press": [
+            "P1 6"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 67,
+          "press": [
+            "P1 7"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 71,
+          "press": [
+            "P1 8"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "press": [
+            "P1 9"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "press": [
+            "P1 Enter"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "press": [
+            "P1 0"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "press": [
+            "P1 Clear"
+          ]
+        },
+        {
+          "from": 88,
+          "to": 91,
+          "press": [
+            "P2 1"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 95,
+          "press": [
+            "P2 2"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 99,
+          "press": [
+            "P2 3"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 103,
+          "press": [
+            "P2 4"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 107,
+          "press": [
+            "P2 5"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 111,
+          "press": [
+            "P2 6"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 115,
+          "press": [
+            "P2 7"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 119,
+          "press": [
+            "P2 8"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "P2 9"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 127,
+          "press": [
+            "P2 Enter"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 131,
+          "press": [
+            "P2 0"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 135,
+          "press": [
+            "P2 Clear"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 139,
+          "press": [
+            "Start"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 143,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "P1 Up",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 151,
+          "press": [
+            "P1 Down",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 155,
+          "press": [
+            "P1 Left",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 270,
+          "press": [
+            "P1 Right",
+            "P2 Down"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Cartridge RAM",
+        "wanted": [
+          "RAM OK PVI OK ENDS"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "fc7ea03a8b57d672",
+        "audio": "e488f00ca2a37e08",
+        "memory": "e19b0e6527e3dde3",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "the apvs",
+      "sync": {
+        "model": "apvs"
+      },
+      "media": {
+        "cartridge": "vc4000.bin"
+      },
+      "frames": 60,
+      "text": {
+        "domain": "Cartridge RAM",
+        "wanted": [
+          "RAM OK PVI OK ENDS"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "4496742d1646b50c",
+        "audio": "0aedba25aac056b3",
+        "memory": "cb3eff6b86884295",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "the mpu1000",
+      "sync": {
+        "model": "mpu1000"
+      },
+      "media": {
+        "cartridge": "vc4000.bin"
+      },
+      "frames": 60,
+      "text": {
+        "domain": "Cartridge RAM",
+        "wanted": [
+          "RAM OK PVI OK ENDS"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "4496742d1646b50c",
+        "audio": "0aedba25aac056b3",
+        "memory": "cb3eff6b86884295",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "the database",
+      "sync": {
+        "model": "database"
+      },
+      "media": {
+        "cartridge": "vc4000.bin"
+      },
+      "frames": 60,
+      "text": {
+        "domain": "Cartridge RAM",
+        "wanted": [
+          "RAM OK PVI OK ENDS"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "4496742d1646b50c",
+        "audio": "0aedba25aac056b3",
+        "memory": "cb3eff6b86884295",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "the rowtron",
+      "sync": {
+        "model": "rowtron"
+      },
+      "media": {
+        "cartridge": "vc4000.bin"
+      },
+      "frames": 60,
+      "text": {
+        "domain": "Cartridge RAM",
+        "wanted": [
+          "RAM OK PVI OK ENDS"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "4496742d1646b50c",
+        "audio": "0aedba25aac056b3",
+        "memory": "cb3eff6b86884295",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "sticks that stay",
+      "sync": {
+        "model": "vc4000",
+        "sticks": "stay"
+      },
+      "media": {
+        "cartridge": "vc4000.bin"
+      },
+      "frames": 90,
+      "keys": [
+        {
+          "from": 40,
+          "to": 50,
+          "press": [
+            "P1 Up",
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Cartridge RAM",
+        "wanted": [
+          "RAM OK PVI OK ENDS"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "bcb7f03f66c47628",
+        "audio": "cbef839df09281e0",
+        "memory": "e3b14bcf6f0fd554",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "the Hobby Module and a program in its memory",
+      "sync": {
+        "model": "apvs",
+        "hobby": "true"
+      },
+      "media": {
+        "program": "hobbyprog.tvc"
+      },
+      "frames": 60,
+      "keys": [],
+      "text": {
+        "domain": "Module RAM",
+        "wanted": [
+          "MODULE RAM",
+          "PROGRAM STARTED"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "fb8232309ad0fb6d",
+        "audio": "0fe0b045b9c166ad",
+        "memory": "c727872c977ae405",
+        "lag_frames": 60
+      }
+    }
+  ]
+}

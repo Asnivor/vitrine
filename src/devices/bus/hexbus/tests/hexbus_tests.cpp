@@ -6,10 +6,12 @@
 #include "devices/bus/hexbus/hexbus.h"
 #include "devices/bus/hexbus/oso.h"
 #include "devices/bus/hexbus/tp0370.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <vector>
 
 namespace {
 
@@ -118,4 +120,93 @@ TEST_CASE("Hexbus: a device that ignores messages leaves the lines alone", "[hex
   rig.console.write(kData, 0x65);
   rig.run(100);
   CHECK_FALSE(rig.device.interrupt());
+}
+
+TEST_CASE("Hexbus: TP0370 reset status and subsequent reads expose the bus state", "[hexbus]") {
+  Hexbus bus;
+  Tp0370 device{bus, 1};
+  device.reset();
+
+  // Reset ignores messages and incoming bytes, so status 0x40 is the device-not-ready bit.
+  CHECK(device.read(kControl) == 0x40);
+  device.write(kControl, kLetGo);
+  CHECK(device.read(kControl) == 0);
+
+  device.write(kControl, 0x20);
+  CHECK(device.read(kControl) == 0x20); // BAV is low only while this device pulls it.
+
+  device.write(kControl, kHandshake);
+  CHECK(device.read(kControl) == 0x10); // HSK is low while the device holds it.
+  device.write(kControl, kLetGo);
+  CHECK(device.read(kControl) == 0);
+}
+
+TEST_CASE("Hexbus: TP0370 interrupt acknowledgement clears only the interrupt latch", "[hexbus]") {
+  Bus rig;
+  rig.console.write(kControl, kMessage);
+  rig.run(4);
+  rig.console.write(kControl, kMessage | kSend);
+  rig.console.write(kData, 0xA5);
+  rig.run(100);
+  REQUIRE(rig.device.interrupt());
+
+  rig.device.write(kData, 0xC0); // Writing data changes transmit and does not acknowledge.
+  CHECK(rig.device.interrupt());
+  rig.device.write(kControl, kHandshake); // Bit 4 acknowledges the interrupt on the TP0370.
+  CHECK_FALSE(rig.device.interrupt());
+
+  // The acknowledged half remains the last received byte, and is still above the CPU's data register.
+  CHECK(rig.device.read(kData) == 0x50);
+  rig.device.write(kControl, kLetGo);
+}
+
+TEST_CASE("Hexbus: OSO status reports available edges and clears event bits on status read", "[hexbus]") {
+  Hexbus bus;
+  HexbusOso console{bus, 0};
+  console.reset();
+
+  console.write(kControl, kMessage);
+  console.tick();
+  // BAV rose: the OSO sets available-high/low event bit 0x20 and the live BAV bit 0x08.
+  CHECK((console.read(kControl) & 0x38) == 0x28);
+  CHECK((console.read(kControl) & 0x38) == 0x08);
+
+  console.write(kControl, kLetGo);
+  console.tick();
+  // BAV fell: event bit 0x10 replaces 0x20, and the live BAV bit has gone.
+  CHECK((console.read(kControl) & 0x38) == 0x10);
+  CHECK((console.read(kControl) & 0x38) == 0);
+}
+
+TEST_CASE("Hexbus: OSO sender continues identically after a halfway savestate", "[hexbus]") {
+  Hexbus first_bus;
+  HexbusOso first{first_bus, 0};
+  first.reset();
+  first.write(kData, 0xA5);
+  first.write(kControl, kMessage | kSend);
+  for (int cycle = 0; cycle < 10; ++cycle) {
+    first.tick();
+  }
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first.sync_state(writer);
+
+  Hexbus second_bus;
+  HexbusOso second{second_bus, 0};
+  second.reset();
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  for (int cycle = 0; cycle < 200; ++cycle) {
+    first.tick();
+    second.tick();
+  }
+
+  CHECK(second.peek(kControl) == first.peek(kControl));
+  CHECK(second.peek(kData) == first.peek(kData));
+  CHECK(second_bus.lines() == first_bus.lines());
+  CHECK((first.read(kControl) & kSent) != 0);
+  CHECK((second.read(kControl) & kSent) != 0);
 }

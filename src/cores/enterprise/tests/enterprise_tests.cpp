@@ -5,12 +5,15 @@
 // and a savestate carries on to the same frames; the controller has the machine's keyboard and its
 // built-in joystick; the media slots take the formats the TOSEC set has.
 
+#include "cores/enterprise/program_disk.h"
 #include "cores/registry.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
-#include "host/state/codec.h"
 #include "host/session.h"
+#include "host/shelf/start_game.h"
+#include "host/state/codec.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -128,7 +131,7 @@ void tap(host::Session& s, const char* key, bool shift = false) {
   auto in = s.make_input();
   in.set_pressed(*s.controller().find_button(key), true);
   if (shift) {
-    in.set_pressed(*s.controller().find_button("Key Space 2"), true);
+    in.set_pressed(*s.controller().find_button("Key Left Shift"), true);
   }
   for (int i = 0; i < 4; ++i) {
     s.run_frame(in);
@@ -142,6 +145,10 @@ void type_line(host::Session& s, std::string_view text) {
       tap(s, "Key Space");
     } else if (c == '"') {
       tap(s, "Key 2", true); // (Shift+2; Shift+@ is the backtick)
+    } else if (c == '(' || c == ')') {
+      tap(s, c == '(' ? "Key 8" : "Key 9", true);
+    } else if (c == '+') {
+      tap(s, "Key Semicolon", true);
     } else if (c == ':') {
       tap(s, "Key Colon");
     } else if (c == '.') {
@@ -262,16 +269,17 @@ TEST_CASE("Enterprise: the controller has the keyboard, the joystick and the tap
   }
   auto s = boot("Ep128", {{"exdos", "false"}});
   const auto& c = s->controller();
-  for (const char* name : {"Key A", "Key Z", "Key 0", "Key 9", "Key Return", "Key Space", "Key Tab",
-                           "Key Esc", "Key Shift", "Key Stop", "Key Hold", "Key Erase", "Key F1",
-                           "Key F8", "P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire", "Play Tape",
-                           "Reset", "Power"}) {
+  for (const char* name :
+       {"Key A",    "Key Z",           "Key 0",    "Key 9",      "Key Return", "Key Space", "Key Tab",
+        "Key Esc",  "Key Right Shift", "Key Stop", "Key Hold",   "Key Erase",  "Key F1",    "Key F8",
+        "Key Ctrl", "Key Lock",        "Key Alt",  "Key Insert", "Key Delete", "P1 Up",     "P1 Down",
+        "P1 Left",  "P1 Right",        "P1 Fire",  "P2 Fire",    "Play Tape",  "Reset",     "Power"}) {
     INFO(name);
     CHECK(c.find_button(name).has_value());
   }
   const auto* osk = s->core().service<emu::OnScreenKeyboard>();
   REQUIRE(osk != nullptr);
-  // laid out as the machine's: the function strip, four typewriter rows and the bottom row, every key a button
+  // laid out as the machine's: the function strip, four typewriter rows and the space bar, every key a button
   const auto layout = osk->keyboard_layout();
   CHECK(layout.size() == 6);
   for (const auto& row : layout) {
@@ -283,6 +291,39 @@ TEST_CASE("Enterprise: the controller has the keyboard, the joystick and the tap
     }
   }
   CHECK(osk->keyboard_style().shape == "enterprise");
+}
+
+TEST_CASE("Enterprise: IS-BASIC starts from its cartridge and reads the joysticks (local)", "[enterprise][local]") {
+  if (!have_firmware() || !std::filesystem::exists(kLocal / "firmware/enterprise/ep64_basic_2.1.rom")) {
+    SKIP("the Enterprise's ROMs are not in tests/data/local/firmware/enterprise");
+  }
+  // JOY's bits: 1 right, 2 left, 4 down, 8 up, 16 fire
+  const auto joy = [](const char* plugged, char number, const char* control, const char* answer) {
+    auto s = boot("Ep128", {{"joystick", plugged}});
+    run(*s, 460);
+    tap(*s, "Key Space");
+    REQUIRE(wait_for_text(*s, "bytes unused", 400));
+    run(*s, 60);
+    tap(*s, "Key Return"); // (it drops the first keys)
+    type_line(*s, "10 WAIT DELAY 1");
+    tap(*s, "Key Return");
+    type_line(*s, std::string("20 PRINT 7000+JOY(") + number + ")");
+    tap(*s, "Key Return");
+    run(*s, 20);
+    type_line(*s, "RUN");
+    tap(*s, "Key Return");
+    auto in = s->make_input();
+    in.set_pressed(*s->controller().find_button(control), true);
+    for (int i = 0; i < 100; ++i) {
+      s->run_frame(in);
+    }
+    INFO(control << ", " << plugged);
+    CHECK(has_text(*s, answer));
+  };
+  joy("BuiltIn", '0', "P1 Left", "7002");
+  joy("Control1", '1', "P1 Up", "7008");
+  joy("Control1", '1', "P1 Fire", "7016");
+  joy("BuiltIn", '2', "P2 Down", "7004");
 }
 
 TEST_CASE("Enterprise: the media slots take EXDOS disks, tapes and cartridges (local)", "[enterprise][local]") {
@@ -329,7 +370,7 @@ TEST_CASE("Enterprise: EXOS's start screen, a key for the word processor, and ty
   }
   for (const char* model : {"Ep64", "Ep128"}) {
     INFO(model);
-    auto s = boot(model, {{"exdos", "false"}});
+    auto s = boot(model, {{"basic", "false"}});
     run(*s, 450);  // the RAM test (a second a 16 KB page), then the logo
     const auto video_has = [&](std::string_view text) {
       auto* v = domain(*s, "Video RAM");
@@ -365,7 +406,7 @@ TEST_CASE("Enterprise: EXDOS starts with and without a disk and lists an IS-DOS 
   }
   // With the card fitted and no disk, EXOS still starts and EXDOS's command interpreter comes up.
   {
-    auto s = boot("Ep128", {{"exdos", "true"}});
+    auto s = boot("Ep128", {{"exdos", "true"}, {"basic", "false"}});
     REQUIRE(enter_exdos(*s));
     CHECK(has_text(*s, "EXDOS version"));
   }
@@ -511,7 +552,7 @@ TEST_CASE("Enterprise: IS-BASIC and EXDOS save and reload a BASIC program (local
   run(*s, 300);
   tap(*s, "Key Return"); // (IS-BASIC drops the first keys after it starts)
   run(*s, 100);
-  type_line(*s, "2 PRINT 42"); // (not 10: the keys labelled 1 and 0 type something else, Open items 1)
+  type_line(*s, "10 PRINT 42");
   tap(*s, "Key Return");
   run(*s, 150);
   type_line(*s, "SAVE \"T.BAS\"");
@@ -578,7 +619,7 @@ TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machin
   // IS-BASIC drops the first keys it is given after starting: a Return first, then the line.
   tap(*source, "Key Return");
   run(*source, 100);
-  type_line(*source, "2 PRINT 42");  // (not 10: the keys labelled 1 and 0 type something else, Open items 1)
+  type_line(*source, "10 PRINT 42");
   tap(*source, "Key Return");
   run(*source, 150);
 
@@ -624,4 +665,84 @@ TEST_CASE("Enterprise: a BASIC SAVE to a blank tape loads back on a fresh machin
   const auto text = vram_text(*destination);
   INFO(text);
   CHECK(text.find("42") != std::string::npos);
+}
+
+TEST_CASE("Enterprise: a program's files make a disk that starts it", "[enterprise]") {
+  using cores::enterprise::disk_of_programs;
+  constexpr std::size_t kRoot = 0xE00;
+  std::vector<std::uint8_t> code(20);
+  code[1] = 5;
+  code[2] = 4;
+  auto basic = code;
+  basic[1] = 4;
+  const std::vector<std::uint8_t> other(300, 0x55);
+  const auto names = [](const std::vector<std::uint8_t>& disk) {
+    std::vector<std::string> out;
+    for (std::size_t at = kRoot; disk[at] != 0; at += 32) {
+      out.emplace_back(disk.begin() + static_cast<std::ptrdiff_t>(at),
+                       disk.begin() + static_cast<std::ptrdiff_t>(at + 11));
+    }
+    return out;
+  };
+
+  const std::vector<emu::NamedFile> game{{"set/LEVEL.DAT", other}, {"set/Some Game (1986)(Maker).com", code}};
+  const auto disk = disk_of_programs(game);
+  REQUIRE(disk);
+  CHECK(names(*disk) == std::vector<std::string>{"START      ", "LEVEL   DAT", "SOMEGAMECOM"});
+
+  // the machine code before the BASIC that puts it in, unless there are several
+  const std::vector<emu::NamedFile> several{{"A.COM", code}, {"B.COM", code}, {"MENU.BAS", basic}};
+  const auto menu = disk_of_programs(several);
+  REQUIRE(menu);
+  CHECK((*menu)[0x1C00 + 1] == 4);
+
+  CHECK_FALSE(disk_of_programs(std::vector<emu::NamedFile>{{"LEVEL.DAT", other}}));
+  CHECK_FALSE(disk_of_programs(std::vector<emu::NamedFile>{{"GAME.IMG", other}, {"GAME.COM", code}}));
+}
+
+TEST_CASE("Enterprise: a game's program files load by themselves (local)", "[enterprise][local]") {
+  const std::vector<std::filesystem::path> files{kLocal / "enterprise/tosec/Enterprise 64 & 128 [TOSEC]" /
+                                                 "Enterprise 64 & 128 - Games - [Multipart] (TOSEC-v2011-10-16_CM)" /
+                                                 "Hungry Creature (1995)(Bodnar, Tamas)[basic].zip"};
+  if (!have_firmware() || !std::filesystem::exists(files[0])) {
+    SKIP("Hungry Creature or the Enterprise's ROMs aren't here");
+  }
+  auto s = boot("Ep128", {{"exdos", "true"}});
+  host::insert_game(*s, files);
+  host::Typist typist(s->core(), "enterprise");
+  typist.type(host::game_loading(*s, files));
+  auto input = s->make_input();
+  bool started = false;
+  for (int frame = 0; frame < 2500 && !started; ++frame) {
+    typist.fill(input);
+    s->run_frame(input);
+    started = frame > 1000 && frame % 50 == 0 && !has_text(*s, "ok");
+  }
+  CHECK(started);
+}
+
+TEST_CASE("Enterprise: a game's recording in ep128emu's format loads by itself (local)", "[enterprise][local]") {
+  const std::vector<std::filesystem::path> files{kLocal / "enterprise/ep128_tape/nodes_of_yesod.tap"};
+  if (!have_firmware() || !std::filesystem::exists(files[0])) {
+    SKIP("Nodes of Yesod or the Enterprise's ROMs aren't here");
+  }
+  auto s = boot("Ep128");
+  host::insert_game(*s, files);
+  host::Typist typist(s->core(), "enterprise");
+  typist.type(host::game_loading(*s, files));
+  auto input = s->make_input();
+  bool loading = false;
+  bool started = false;
+  constexpr int kLongest = 14000; // frames: the tape is read at its real speed
+  for (int frame = 0; frame < kLongest && !started; ++frame) {
+    typist.fill(input);
+    s->run_frame(input);
+    if (frame % 50 == 0) {
+      const bool shown = has_text(*s, "LOADING");
+      started = loading && !shown;
+      loading = loading || shown;
+    }
+  }
+  CHECK(loading);
+  CHECK(started);
 }

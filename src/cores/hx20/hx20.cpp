@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/epson/hx20.cpp (the ports' wiring)
+// Derived from: MAME @ db241df3f0 src/mame/epson/hx20.cpp (the ports' wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Epson HX-20 (1982), the first notebook computer: two HD6301s, a display of four lines of twenty characters, a
@@ -30,6 +30,7 @@
 #include "cores/hx20/serial_computer.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
+#include "cores/shared/epson_tf20.h"
 #include "cores/shared/hd6301_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -84,6 +85,7 @@ constexpr std::uint32_t kInk = 0xFF2C3440;
 constexpr std::uint8_t kLcdSelect = 0x07; // 1 to 6
 constexpr std::uint8_t kLcdCommand = 0x08;
 constexpr std::uint8_t kKeyInterrupt = 0x10;
+constexpr std::uint8_t kUnitSelect = 0x20; // POUT, to the disk unit
 constexpr std::uint8_t kBayClock1 = 0x40; // MO1
 constexpr std::uint8_t kBayClock2 = 0x80; // MO2
 
@@ -126,6 +128,8 @@ constexpr RomSet kEuropeanRoms = {
     "1.1",
     {{kChip8000, kChipA000, kChipC000,
       {"hx20.v11e.e000", "860c3579c45e96c5e6a877f4fbe77abacb0d674e", "European ROM 1.1, &E000 (15E)"}}}};
+constexpr Dump kDiskUnitDump{"hx20.tf20", "c9bdf393f757ba5d8f838108ceb2b079be1d616e",
+                             "the TF-20 disk unit's ROM (tfx.15e)"};
 constexpr Dump kSlaveDump{"hx20.slave", "c6b54163bb268e4f4f5c79aa2e83ec51f775b16a", "the slave processor's ROM"};
 
 constexpr std::string_view kEuropeanModel = "HX20E";
@@ -259,11 +263,10 @@ class Hx20 final : public MachineBase, private OnScreenKeyboard, private Printer
 public:
   explicit Hx20(const CoreCreateParams& params)
       : MachineBase("Epson HX-20", kClockHz, kFrameCycles), main_link_{this}, slave_link_{this}, main_(main_link_),
-        slave_(slave_link_),
-        keyboard_(controller_,
-                  hx20::find_country(params.sync_settings.get_string("country"),
-                                     params.sync_settings.get_string("model") == kEuropeanModel),
-                  false),
+        slave_(slave_link_), keyboard_(controller_,
+                                       hx20::find_country(params.sync_settings.get_string("country"),
+                                                          params.sync_settings.get_string("model") == kEuropeanModel),
+                                       params.sync_settings.get_string("drives") == "tf20"),
         printer_(kClockHz), computer_(kClockHz, baud(params)),
         receiver_(static_cast<std::uint32_t>(kClockHz), static_cast<std::uint32_t>(baud(params))),
         serial_slot_(
@@ -314,6 +317,11 @@ public:
     cassette_.set_slot_number(bay_.attach(cassette_));
     bay_.attach(cartridge_slot_);
     bay_.attach(option_slot_);
+
+    if (sync.get_string("drives") == "tf20") {
+      disk_unit_ = std::make_unique<EpsonTf20>(load_rom(params, kDiskUnitDump, EpsonTf20::kRomSize));
+      disk_unit_->attach(bay_);
+    }
 
     offer_services();
     put_settings(params.settings);
@@ -385,6 +393,12 @@ public:
       cartridge_.sync_state(archive);
       option_slot_.sync_state(archive);
       cassette_.sync_state(archive);
+      if (disk_unit_) {
+        disk_unit_->sync_state(archive);
+        to_unit_.sync_state(archive, "to_unit");
+        from_unit_.sync_state(archive, "from_unit");
+        archive.sync("unit_time", unit_time_);
+      }
     });
   }
 
@@ -407,6 +421,10 @@ private:
     offer<DriveLight>(microcassette_);
     offer<Printer>(*this);
     offer<SaveRam>(*this);
+    if (disk_unit_) {
+      offer<DriveActivity>(*disk_unit_);
+      offer<DiskInfo>(*disk_unit_);
+    }
     offer_debugger(debug_);
     ram_domain_.rebind(std::span<std::uint8_t>(ram_));
     rom_domain_.rebind(std::span<std::uint8_t>(rom_));
@@ -438,6 +456,12 @@ private:
     main_.power_on();
     slave_.power_on();
     powered_ = true;
+    if (disk_unit_) {
+      to_unit_.reset();
+      from_unit_.reset();
+      unit_time_ = slave_.cycles();
+      disk_unit_->power_on();
+    }
   }
 
   // The button at the side, and what the switch or the clock's alarm do. The memory stays.
@@ -485,6 +509,11 @@ private:
   void step() {
     if (!powered_) {
       constexpr int kOffCycles = 64;
+      if (disk_unit_) { // which has a switch of its own
+        for (int cycle = 0; cycle < kOffCycles; ++cycle) {
+          disk_unit_->run_clock(true, true);
+        }
+      }
       advance_clock(kOffCycles);
       run_calendar(kOffCycles);
       const bool alarm = rtc_.irq();
@@ -507,9 +536,19 @@ private:
     printer_.advance(cycles);
     microcassette_.advance(cycles);
     computer_.advance(cycles);
+    run_disk_unit();
     slave_.set_tin(slave_input());
     if ((slave_port_3_ & kPowerOff) != 0) {
       turn_off();
+    }
+  }
+
+  // The disk unit's line has the processors' clock, sixteen to a bit.
+  void run_disk_unit() {
+    static_assert(EpsonTf20::kSerialHz == kClockHz);
+    for (; disk_unit_ && unit_time_ < slave_.cycles(); ++unit_time_) {
+      disk_unit_->run_clock(to_unit_.at(unit_time_), (control_ & kUnitSelect) != 0);
+      from_unit_.set(unit_time_, disk_unit_->send_line());
     }
   }
 
@@ -662,17 +701,17 @@ private:
       constexpr std::uint8_t kExternalInterrupt = 0x08; // none
       constexpr std::uint8_t kPowerGood = 0x10;
       constexpr std::uint8_t kNoKey = 0x20;
-      constexpr std::uint8_t kPeripheral = 0x40; // the disk drive's line, at rest
+      constexpr std::uint8_t kPeripheral = 0x40; // the disk unit's line, high at rest
       constexpr std::uint8_t kBay = 0x80;
       const bool bay = cartridge_.inserted() ? cartridge_.output() : microcassette_.counter_line();
-      return static_cast<std::uint8_t>(kExternalInterrupt | kPowerGood | kPeripheral | (key_down() ? 0 : kNoKey) |
-                                       (bay ? kBay : 0));
+      return static_cast<std::uint8_t>(kExternalInterrupt | kPowerGood | (key_down() ? 0 : kNoKey) |
+                                       (!disk_unit_ || disk_unit_->answer_line() ? kPeripheral : 0) | (bay ? kBay : 0));
     }
     case 1: {
       constexpr std::uint8_t kMode = 0x80; // 4, latched at reset
       constexpr std::uint8_t kFlag = 0x04;
       constexpr std::uint8_t kReceive = 0x08;
-      const bool receive = !slave_selected() || to_main_.level();
+      const bool receive = slave_selected() ? to_main_.level() : from_unit_.level();
       return static_cast<std::uint8_t>(kMode | ((slave_port_3_ & kSlaveFlag) != 0 ? kFlag : 0) |
                                        (receive ? kReceive : 0));
     }
@@ -688,7 +727,9 @@ private:
   void main_port_2(std::uint8_t value, std::uint8_t direction) {
     constexpr std::uint8_t kTransmit = 0x10;
     main_port_2_ = pins(value, direction, 0xFF);
-    to_slave_.set(main_.cycles(), !slave_selected() || (main_port_2_ & kTransmit) != 0);
+    const bool level = (main_port_2_ & kTransmit) != 0;
+    to_slave_.set(main_.cycles(), !slave_selected() || level);
+    to_unit_.set(main_.cycles(), slave_selected() || level);
     send_line();
   }
 
@@ -851,6 +892,10 @@ private:
   SlaveCpu slave_;
   SerialLine to_slave_;
   SerialLine to_main_;
+  std::unique_ptr<EpsonTf20> disk_unit_;
+  SerialLine to_unit_;
+  SerialLine from_unit_;
+  std::int64_t unit_time_ = 0;
   devices::Mc146818 rtc_;
   std::array<devices::Upd7227, kDrivers> drivers_;
   hx20::Keyboard keyboard_;
@@ -919,8 +964,8 @@ void MainLink::port_out(int port, std::uint8_t value, std::uint8_t direction) {
 void MainLink::instruction_start(std::uint16_t pc) { machine_->debug_.instruction(pc); }
 void MainLink::interrupt_taken(std::uint16_t /*vector*/) { machine_->debug_.interrupt(); }
 std::uint8_t MainLink::serial_rx_at(std::int64_t time) {
-  const bool level = machine_->to_main_.at(time);
-  return !machine_->slave_selected() || level ? 1 : 0;
+  const bool slave = machine_->to_main_.at(time), unit = machine_->from_unit_.at(time);
+  return (machine_->slave_selected() ? slave : unit) ? 1 : 0;
 }
 
 std::uint8_t SlaveLink::read(std::uint16_t address) {
@@ -946,6 +991,11 @@ public:
          "Epson HX-20, 32K",
          "With the expansion unit's 16K, for the longer programs.",
          {{"model", std::string("HX20")}, {"ram", std::string("32")}}},
+        {"hx20-tf20",
+         "Epson HX-20 with a TF-20",
+         "With the expansion unit's 16K and two 5.25\" drives. BASIC loads Disk BASIC from the system disk in the "
+         "first.",
+         {{"model", std::string("HX20")}, {"ram", std::string("32")}, {"drives", std::string("tf20")}}},
         {"hx20e",
          "Epson HX-20, German",
          "As sold in mainland Europe, with its own ROM and keyboards.",
@@ -954,26 +1004,27 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "hx20",
-        "",
-        "HX-20",
-        "Epson HX-20",
-        "Vitrine contributors",
-        "The first notebook computer: Microsoft BASIC in ROM, four lines of twenty characters, a printer and a "
-        "microcassette drive in a case the size of a sheet of paper. A new one asks to be set up: hold CTRL and press "
-        "@, then type the date and time and press RETURN.",
-        "Epson",
-        1982};
+    static const CoreInfo kInfo{"hx20",
+                                "",
+                                "HX-20",
+                                "Epson HX-20",
+                                "Vitrine contributors",
+                                "Epson's notebook computer, with Microsoft BASIC in ROM, a display of four lines by "
+                                "twenty characters, a printer and a microcassette drive. To set it up the first time, "
+                                "hold CTRL and press @, then type the date and time and press RETURN.",
+                                "Epson",
+                                1982};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"HX20", "two Hitachi HD6301s, 614 kHz", "NEC uPD7227, 120x32 LCD", "beeper", "16K or 32K",
-         "Microcassettes, cassettes, ROM cartridge, option ROM, serial port, printer"},
+         "Microcassettes, cassettes, 5.25\" disk (TF-20), ROM cartridge, option ROM, serial port, printer"},
         {"HX20E", "two Hitachi HD6301s, 614 kHz", "NEC uPD7227, 120x32 LCD", "beeper", "16K or 32K",
-         "Microcassettes, cassettes, ROM cartridge, option ROM, serial port, printer"},
+         "Microcassettes, cassettes, 5.25\" disk (TF-20), ROM cartridge, option ROM, serial port, printer"},
     };
     return kParts;
   }
@@ -1002,6 +1053,10 @@ public:
                        {"germany_ascii", "Germany, ASCII"},
                        {"sweden_ascii", "Sweden, ASCII"}});
       schema.add_enum("rom", "ROM", "The European machine has 1.1 only.", "1.1", {{"1.1", "1.1"}, {"1.0", "1.0"}});
+      schema.add_enum(
+          "drives", "Disk drives",
+          "What is on the high-speed serial line. The TF-20 starts from the system disk in its first drive.", "none",
+          {{"none", "None"}, {"tf20", "TF-20 (two 5.25\" drives)"}});
       schema.add_enum("baud", "Serial speed",
                       "The computer's on the RS-232 port, with eight bits and no parity: LOAD\"COM0:(68N2F)\" for 4800.",
                       "4800",
@@ -1034,6 +1089,7 @@ public:
         }
       };
       add(kSlaveDump, kSlaveRom);
+      add(kDiskUnitDump, EpsonTf20::kRomSize);
       for (const RomSet& set : kRomSets) {
         for (const Dump& chip : set.chips) {
           add(chip, kRomChip);

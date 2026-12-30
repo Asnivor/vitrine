@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ncr/dmv.cpp, dmv_keyb.cpp (BSD-3-Clause, copyright-holders Sandro Ronco): the key
+// Derived from: MAME @ db241df3f0
+//               src/mame/ncr/dmv.cpp, dmv_keyb.cpp (BSD-3-Clause, copyright-holders Sandro Ronco): the key
 //               matrix and how the two 8741s' pins are wired
 
 #pragma once

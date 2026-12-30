@@ -45,13 +45,22 @@ two entries, "(side A)" and "(side B)", as BizHawk does.
 
 ## Archives
 
-A medium can be a file inside a zip, as in BizHawk. The host reads the archive and offers its
+A medium can be a file inside a zip, as in BizHawk, or in a 7z, RAR, LHA or tar archive, or packed alone by gzip, bzip2 or xz
+(`common/archive_reader.h`: miniz for zips, libarchive for the others). A slot that takes an archive's own extension gets
+it whole: the Amiga's hard disk slot makes a disk from a WHDLoad pack's `.lha`. The host reads the archive and offers its
 entries to the slot:
 - Entries whose extensions the slot accepts are added in name order, so a zip of "Disk 1 Side A",
   "Disk 1 Side B"... fills the queue in sequence.
+- Texts (`.txt`) are left out when there is anything else for the slot: a readme beside a game is no program.
 - A group of files that only makes sense together is offered to the core first
   (`MediaBay::merge_files`). The ZX core packs KryoFlux and HxC per-track stream files into one
   disk this way.
+- An archive that holds nothing for the slot but other archives (and texts and pictures) is looked into one level
+  deeper. The files are then named `inner.zip/file`.
+- A recording in AIFF or FLAC counts as an archive with one WAV in it (`common/recording_file.h`), so every tape slot that
+  takes a WAV takes them as well. A slot with `flac` among its own extensions gets the file itself.
+- The extra files that a Macintosh puts into its zips (`__MACOSX`, `._name`) are left out.
+- An archive with a password is refused. RAR archives in several volumes aren't joined.
 - A medium from an archive is named `archive.zip|entry`, BizHawk's notation. Movies use the same
   notation as their path hint, so playback can find the entry again.
 
@@ -96,7 +105,7 @@ the list shown but kept, for a drive that is unplugged for now.
 
 A disk the machine writes to (a game saving, a disk formatted) can be saved to its own file. The option is
 **Write changed disks back to their files** (Settings › Vitrine, `host.write_back`) and is **off by default**:
-AIHawk never wrote media back, and changes otherwise stay in the machine and its savestates.
+BizHawk never wrote media back, and changes otherwise stay in the machine and its savestates.
 
 - **The core** says what changed: `emu::MediaBay::written(slot, index)` gives a queue entry the machine has written
   to, as a file in a format the core can write (bytes and extension), or nothing.

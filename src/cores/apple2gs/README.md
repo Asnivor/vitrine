@@ -14,7 +14,6 @@ the media, the firmware, the software tried and what is left out.
 | `sound_glu.cpp/.h` | The sound GLU with the Ensoniq 5503 and its 64 KB. |
 | `disk_port.cpp/.h` | What hangs on the IWM: 3.5-inch drives, 5.25-inch drives, hard disks. |
 | `smartport.cpp/.h` | Hard disks as devices on the SmartPort bus. |
-| `block_disk.cpp/.h` | A hard disk's image. |
 | `keyboard.cpp/.h` | The keyboard's keys, their codes, the on-screen layout and the bindings. |
 | `firmware.cpp/.h` | The ROMs. |
 | `tests/` | Tests, some with synthetic ROMs and some with local firmware and disks. |

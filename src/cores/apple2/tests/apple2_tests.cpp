@@ -7,10 +7,12 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -23,7 +25,7 @@ namespace {
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
 std::unique_ptr<host::Session> machine(std::string_view model, std::string_view revision = "255",
-                                       bool disk_card = false) {
+                                       bool disk_card = false, bool mouse_card = false, bool videoterm = false) {
   const auto* factory = cores::find_core("apple2");
   REQUIRE(factory != nullptr);
   static host::FirmwareManager firmware(kLocal / "firmware", {});
@@ -36,6 +38,8 @@ std::unique_ptr<host::Session> machine(std::string_view model, std::string_view 
   sync.set_from_string("model", model);
   sync.set_from_string("iic_rom", revision);
   sync.set("disk_card", disk_card);
+  sync.set("mouse_card", mouse_card);
+  sync.set("videoterm", videoterm);
   settings.set_from_string("colour", "White");
   try {
     return std::make_unique<host::Session>(*factory, sync, settings, options);
@@ -185,6 +189,9 @@ TEST_CASE("Apple II boots, catalogs and writes DOS 3.3 and ProDOS media (local)"
       if (prodos) {
         REQUIRE(ram->peek(0xbf00) == 0x4c);
         REQUIRE(screen(*s).find(']') != std::string::npos);
+        constexpr int kStart = 6 << 5 | 15; // the clock card's 15 June, where ProDOS keeps the date
+        CHECK(((ram->peek(0xbf91) & 1) << 8 | ram->peek(0xbf90)) == kStart);
+        CHECK(ram->peek(0xbf93) == 10);
       } else {
         REQUIRE(screen(*s).find("ERROR #6") != std::string::npos);
       }
@@ -480,4 +487,277 @@ TEST_CASE("Apple II hi-res and lo-res colours have their documented hues", "[app
   check("COLOR 4, dark green", c, c.g > c.r + 40 && c.g > c.b);
   c = shown(0x88, 0x88, false);
   check("COLOR 8, brown", c, c.r > c.b + 40 && c.g > c.b);
+}
+
+namespace {
+
+void type_in(host::Session& s, const char* text) {
+  host::Typist typist(s.core(), "apple2");
+  typist.type(text);
+  while (typist.busy()) {
+    auto input = s.make_input();
+    typist.fill(input);
+    s.run_frame(input);
+  }
+}
+
+} // namespace
+
+TEST_CASE("Apple II: PR#1 prints on the parallel card (local)", "[apple2]") {
+  for (const std::string_view model : {"II+", "Enhanced IIe"}) {
+    INFO(model);
+    auto s = machine(model, "255");
+    auto* printer = s->core().service<emu::Printer>();
+    if (printer == nullptr) {
+      SKIP("no local parallel card ROM");
+    }
+    run(*s, 90);
+    host::Typist typist(s->core(), "apple2");
+    typist.type("PR#1\nPRINT \"HELLO \";6*7\nPR#0\n");
+    std::string paper;
+    while (typist.busy()) {
+      auto input = s->make_input();
+      typist.fill(input);
+      s->run_frame(input);
+      for (const auto byte : printer->printed()) {
+        paper.push_back(static_cast<char>(byte));
+      }
+    }
+    INFO(paper);
+    INFO(screen(*s));
+    CHECK(paper.find("HELLO 42\r") != std::string::npos);
+  }
+}
+
+TEST_CASE("Apple II: the mouse card gives BASIC the mouse's place and button (local)", "[apple2]") {
+  auto s = machine("Enhanced IIe", "255", false, true);
+  const auto x = s->core().controller().find_axis("P1 Mouse X"), y = s->core().controller().find_axis("P1 Mouse Y");
+  const auto button = s->core().controller().find_button("P1 Mouse Left");
+  if (!x) {
+    SKIP("no local mouse card ROMs");
+  }
+  REQUIRE((y && button));
+  run(*s, 90);
+  type_in(*s,
+          "10 PR#5:PRINT CHR$(1):PR#0:IN#5\n20 INPUT \"\";X,Y,B:VTAB 20:PRINT X;\" \";Y;\" \";B;\"  \":GOTO 20\nRUN\n");
+  run(*s, 60);
+  for (int frame = 0; frame < 20; ++frame) {
+    auto input = s->make_input();
+    input.set_axis(*x, 10);
+    input.set_axis(*y, 5);
+    s->run_frame(input);
+  }
+  run(*s, 30);
+  const auto up = screen(*s);
+  INFO(up);
+  CHECK(up.find("200 100 4") != std::string::npos);
+  auto input = s->make_input();
+  input.set_pressed(*button, true);
+  for (int frame = 0; frame < 30; ++frame) {
+    s->run_frame(input);
+  }
+  const auto down = screen(*s);
+  INFO(down);
+  CHECK(down.find("200 100 1") != std::string::npos);
+}
+
+TEST_CASE("Apple II: MousePaint's pointer follows the mouse card's interrupts (local)", "[apple2]") {
+  const auto disk = read_file(kLocal / "apple2/cards/mousepaint.dsk");
+  if (disk.empty()) {
+    SKIP("no local MousePaint");
+  }
+  auto s = machine("Enhanced IIe", "255", true, true);
+  const auto x = s->core().controller().find_axis("P1 Mouse X"), y = s->core().controller().find_axis("P1 Mouse Y");
+  const auto button = s->core().controller().find_button("P1 Mouse Left");
+  if (!x) {
+    SKIP("no local mouse card ROMs");
+  }
+  REQUIRE((y && button));
+  auto* media = s->core().service<emu::MediaBay>();
+  media->add(0, disk, "mousepaint.dsk");
+  const auto drag = [&](int frames, int dx, int dy, bool down) {
+    auto input = s->make_input();
+    input.set_axis(*x, dx);
+    input.set_axis(*y, dy);
+    input.set_pressed(*button, down);
+    for (int i = 0; i < frames; ++i) {
+      s->run_frame(input);
+    }
+  };
+  const auto picture = [&] {
+    const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+    std::vector<int> bytes;
+    for (std::uint64_t a = 0x2000; a < 0x4000; ++a) {
+      bytes.push_back(ram->peek(a));
+    }
+    return bytes;
+  };
+  run(*s, 1500);
+  drag(10, 0, 0, true); // to the drawing
+  run(*s, 900);
+  const auto before = picture();
+  run(*s, 30);
+  CHECK(picture() == before);
+  drag(30, 5, 3, false);
+  run(*s, 30);
+  const auto after = picture();
+  int changed = 0; // an arrow gone from one place and drawn in another
+  for (std::size_t i = 0; i < before.size(); ++i) {
+    changed += before[i] != after[i] ? 1 : 0;
+  }
+  INFO(changed);
+  CHECK(changed > 15);
+  CHECK(changed < 80);
+}
+
+TEST_CASE("Apple II: a hard disk starts before the floppy, and is written back (local)", "[apple2][block_card]") {
+  constexpr std::size_t kSlot = 3; // after the floppy drives and the cassette
+  constexpr std::size_t kBlock = 512;
+  std::vector<std::uint8_t> image(40 * kBlock);
+  constexpr std::uint8_t kProgram[] = {
+      0x01, 0xa2, 0x00,             // (a mark); LDX #0
+      0xfe, 0x00, 0x04,             // loop: INC $400,X
+      0xe8, 0xd0, 0xfa,             // INX; BNE loop
+      0xa9, 0x02, 0x85, 0x42,       // LDA #2; STA $42: write what is at $400
+      0xa9, 0x04, 0x85, 0x45,       // LDA #4; STA $45
+      0xa9, 0x07, 0x85, 0x46,       // LDA #7; STA $46: block 7
+      0x20, 0x2c, 0xc7,             // JSR the driver
+      0xa9, 0xc1, 0x8d, 0x00, 0x04, // LDA #"A"; STA $400
+      0x4c, 0x1e, 0x08,             // JMP itself
+  };
+  std::ranges::copy(kProgram, image.begin());
+  for (const char* model : {"II+", "IIe"}) {
+    DYNAMIC_SECTION(model) {
+      auto s = machine(model, "255", true);
+      auto* media = s->core().service<emu::MediaBay>();
+      REQUIRE(media->slots()[kSlot].id == "hard1");
+      s->insert_media(kSlot, image, "disk.hdv");
+      CHECK_FALSE(media->written(kSlot, 0));
+      run(*s, 120);
+      const auto text = screen(*s);
+      INFO(text);
+      CHECK(text.front() == 'A');
+      const auto written = media->written(kSlot, 0);
+      REQUIRE(written);
+      CHECK(written->extension == "hdv");
+      CHECK(written->image.size() == image.size());
+      CHECK(written->image[7 * kBlock] != 0);
+      std::vector<std::byte> state;
+      auto writer = emu::StateArchive::writer(state);
+      s->core().sync_state(writer);
+      auto other = machine(model, "255", true);
+      other->insert_media(kSlot, image, "disk.hdv");
+      auto reader = emu::StateArchive::reader(state);
+      other->core().sync_state(reader);
+      const auto again = other->core().service<emu::MediaBay>()->written(kSlot, 0);
+      REQUIRE(again);
+      CHECK(again->image == written->image);
+    }
+  }
+}
+
+TEST_CASE("Apple II: the SoftCard starts CP/M and BASIC-80 (local)", "[apple2][softcard]") {
+  auto disk = read_file(kLocal / "apple2/cpm/softcard1980.dsk");
+  if (disk.empty()) {
+    SKIP("no local CP/M disk");
+  }
+  auto s = machine("II+", "255", true);
+  s->insert_media(0, std::move(disk), "softcard1980.dsk");
+  run(*s, 400);
+  type(*s, "DIR\n");
+  run(*s, 200);
+  const auto files = screen(*s);
+  INFO(files);
+  CHECK(files.find("44K VER. 2.20") != std::string::npos);
+  CHECK(files.find("MBASIC") != std::string::npos);
+  type(*s, "MBASIC\n");
+  run(*s, 700);
+  type(*s, "PRINT 4.250\n");
+  run(*s, 60);
+  const auto answer = screen(*s);
+  INFO(answer);
+  CHECK(answer.find("BASIC-80") != std::string::npos);
+  CHECK(answer.find(" 4.25 ") != std::string::npos);
+}
+
+TEST_CASE("Apple II: the 80-column card takes over the monitor (local)", "[apple2][videoterm]") {
+  auto s = machine("II+", "255", true, false, true);
+  auto* memory = s->core().service<emu::MemoryDomains>();
+  const auto domains = memory->domains();
+  const auto card = std::ranges::find(domains, "80-column card RAM", [](const auto* domain) { return domain->name(); });
+  if (card == domains.end()) {
+    SKIP("no local Videoterm ROM");
+  }
+  const auto text = [&] {
+    std::string result;
+    for (std::uint64_t i = 0; i < 0x800; ++i) {
+      result.push_back(static_cast<char>((*card)->peek(i) & 0x7F));
+    }
+    return result;
+  };
+  const int own_width = s->core().video().width;
+  SECTION("from BASIC") {
+    run(*s, 90);
+    press(*s, "Reset");
+    run(*s, 60);
+    type(*s, "PR");
+    auto input = s->make_input();
+    input.set_pressed(*s->core().controller().find_button("Key Shift"), true);
+    input.set_pressed(*s->core().controller().find_button("Key 3"), true);
+    s->run_frame(input);
+    run(*s, 2);
+    type(*s, "3\n");
+    run(*s, 60);
+    CHECK(s->core().video().width != own_width);
+    type(*s, "PRINT 40000\n");
+    run(*s, 60);
+    CHECK(text().rfind("40000") > text().find("PRINT 40000") + 6);
+    press(*s, "Reset");
+    run(*s, 30);
+    CHECK(s->core().video().width == own_width);
+  }
+  SECTION("CP/M finds it") {
+    auto disk = read_file(kLocal / "apple2/cpm/softcard1980.dsk");
+    if (disk.empty()) {
+      SKIP("no local CP/M disk");
+    }
+    s->insert_media(0, std::move(disk), "softcard1980.dsk");
+    run(*s, 400);
+    type(*s, "DIR\n");
+    run(*s, 200);
+    CHECK(s->core().video().width != own_width);
+    CHECK(text().find("CONFIGIO BAS") != std::string::npos);
+    const auto state = s->save_state();
+    run(*s, 40);
+    const auto after = s->digest();
+    s->load_state(state);
+    run(*s, 40);
+    CHECK(s->digest() == after);
+  }
+}
+
+TEST_CASE("Apple II: a Mockingboard's timers and its two sides, from BASIC (local)", "[apple2]") {
+  auto s = machine("II+", "255");
+  run(*s, 90);
+  // the 6522s' ports as outputs, and a tone on the second one's chip
+  type_in(*s, "10 V=50304:POKE V+3,255:POKE V+2,7:POKE V,0:POKE V,4\n"
+              "20 FOR I=1 TO 3:READ R,D:POKE V+1,R:POKE V,7:POKE V,4:POKE V+1,D:POKE V,6:POKE V,4:NEXT\n"
+              "30 DATA 0,100,7,62,8,15\n"
+              "RUN\n");
+  long long level[2] = {0, 0};
+  for (int i = 0; i < 120; ++i) {
+    s->run_frame(s->make_input());
+    const auto samples = s->core().audio().samples;
+    for (std::size_t k = 0; i >= 60 && k < samples.size(); ++k) {
+      level[k & 1] += std::abs(samples[k]);
+    }
+  }
+  INFO(screen(*s));
+  INFO(level[0] << " " << level[1]);
+  CHECK(level[1] > 50 * (level[0] + 1000));
+  // a program looks for the card by its timer: 8 cycles between two reads of its low byte
+  type_in(*s, "CALL-151\n300:AD 04 C4 8D 40 03 AD 04 C4 8D 41 03 60\n300G\n");
+  run(*s, 30);
+  const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK(static_cast<std::uint8_t>(ram->peek(0x340) - ram->peek(0x341)) == 8);
 }

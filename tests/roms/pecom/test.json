@@ -1,0 +1,474 @@
+{
+  "core": "pecom",
+  "firmware": {
+    "pecom64-4.rom": {
+      "file": "pecom.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 2
+    },
+    "pecom64-1.rom": {
+      "file": "pecom.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 2
+    },
+    "pecom32.rom": {
+      "file": "pecom.bin",
+      "offset": 0,
+      "size": 16384
+    }
+  },
+  "cases": [
+    {
+      "name": "the Pecom 64, each key",
+      "frames": 879,
+      "keys": [
+        {
+          "from": 647,
+          "to": 649,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 651,
+          "to": 653,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 655,
+          "to": 657,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 659,
+          "to": 661,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 663,
+          "to": 665,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 667,
+          "to": 669,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 671,
+          "to": 673,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 675,
+          "to": 677,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 679,
+          "to": 681,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 683,
+          "to": 685,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 687,
+          "to": 689,
+          "press": [
+            "Key Break"
+          ]
+        },
+        {
+          "from": 691,
+          "to": 693,
+          "press": [
+            "Key Del"
+          ]
+        },
+        {
+          "from": 695,
+          "to": 697,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 699,
+          "to": 701,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 703,
+          "to": 705,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 707,
+          "to": 709,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 711,
+          "to": 713,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 715,
+          "to": 717,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 719,
+          "to": 721,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 723,
+          "to": 725,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 727,
+          "to": 729,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 731,
+          "to": 733,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 735,
+          "to": 737,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 739,
+          "to": 741,
+          "press": [
+            "Key Caps"
+          ]
+        },
+        {
+          "from": 743,
+          "to": 745,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 747,
+          "to": 749,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 751,
+          "to": 753,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 755,
+          "to": 757,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 759,
+          "to": 761,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 763,
+          "to": 765,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 767,
+          "to": 769,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 771,
+          "to": 773,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 775,
+          "to": 777,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 779,
+          "to": 781,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 783,
+          "to": 785,
+          "press": [
+            "Key Control"
+          ]
+        },
+        {
+          "from": 787,
+          "to": 789,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 791,
+          "to": 793,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 795,
+          "to": 797,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 799,
+          "to": 801,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 803,
+          "to": 805,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 807,
+          "to": 809,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 811,
+          "to": 813,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 815,
+          "to": 817,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 819,
+          "to": 821,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 823,
+          "to": 825,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 827,
+          "to": 829,
+          "press": [
+            "Key Line Feed"
+          ]
+        },
+        {
+          "from": 831,
+          "to": 833,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 835,
+          "to": 837,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 839,
+          "to": 841,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 843,
+          "to": 845,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 847,
+          "to": 849,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 851,
+          "to": 853,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 855,
+          "to": 857,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 859,
+          "to": 861,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 863,
+          "to": 865,
+          "press": [
+            "Key ="
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Page RAM",
+        "wanted": [
+          "RAM 0000 TO 8000 GOOD",
+          "LOOPS 0",
+          "DONE",
+          "ROM AT 8000 71"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4b6618ac354a2c29",
+        "audio": "243a0864479ef81f",
+        "memory": "8f6955bf94ec2325",
+        "lag_frames": 636
+      }
+    },
+    {
+      "name": "the Pecom 32",
+      "sync": {
+        "model": "pecom32"
+      },
+      "frames": 667,
+      "keys": [
+        {
+          "from": 647,
+          "to": 649,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 651,
+          "to": 653,
+          "press": [
+            "Key Caps"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Page RAM",
+        "wanted": [
+          "RAM 0000 TO 8000 GOOD",
+          "LOOPS 0",
+          "DONE",
+          "F000 FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "66bb97d7a4828ee1",
+        "audio": "6e1e88b82a51c030",
+        "memory": "8f6955bf94ec2325",
+        "lag_frames": 634
+      }
+    }
+  ]
+}

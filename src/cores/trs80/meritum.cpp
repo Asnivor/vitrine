@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/mame/trs/meritum.cpp (the ports, the timer's clocks and what its outputs drive)
+// Derived from: MAME @ db241df3f0 src/mame/trs/meritum.cpp (the ports, the timer's clocks and what its outputs drive)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/trs80/meritum.h"

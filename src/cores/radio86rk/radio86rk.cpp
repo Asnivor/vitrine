@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ussr/radio86.cpp, radio86.h, radio86_m.cpp (Miodrag Milanovic; the Radio-86RK
+// Derived from: MAME @ db241df3f0
+//               src/mame/ussr/radio86.cpp, radio86.h, radio86_m.cpp (Miodrag Milanovic; the Radio-86RK
 //   memory map, reset shadow and PPI wiring), mikrosha.cpp and apogee.cpp (the Mikrosha and Apogey BK-01
 //   maps, PPI/PIT wiring and character generators), and src/lib/formats/rk_cas.cpp (the cassette formats);
 //   BSD-3-Clause, see licenses/MAME-radio86-BSD-3-Clause.txt.
@@ -682,27 +683,34 @@ private:
         update_speaker();
       }
     } else if (model_ == Model::Mikrosha) {
-      master_time_ += static_cast<std::int64_t>(cycles) * kCpuTicks;
-      pit_clock_accum_ += static_cast<std::int64_t>(cycles) * kCpuTicks;
-      const std::int64_t edges = pit_clock_accum_ / 8; // 2 MHz on the 16 MHz master
-      pit_clock_accum_ %= 8;
-      if (edges > 0) {
-        pit_.clock(2, static_cast<int>(edges));
+      for (int i = 0; i < cycles; ++i) {
+        master_time_ += kCpuTicks;
+        pit_.clock(2);
+        update_speaker();
       }
     } else {
       master_time_ += static_cast<std::int64_t>(cycles) * kCpuTicks;
+      update_speaker();
     }
   }
 
+  // The Radio-86RK's speaker is on the 8080's INTE, and a program sounds it with EI and DI. The Mikrosha's is on the
+  // timer's third channel, through a gate that port C opens. The Apogey's mixes all three channels.
   void update_speaker() {
-    if (model_ != Model::Apogey) {
-      return;
+    static constexpr int kLevels[4] = {-10000, -3333, 3333, 10000};
+    int level = 0;
+    if (model_ == Model::Apogey) {
+      level = (pit_.output(0) ? 1 : 0) + (pit_.output(1) ? 1 : 0) + (pit_.output(2) ? 1 : 0);
+    } else if (model_ == Model::Mikrosha) {
+      constexpr int kSpeakerOpen = 0x02;
+      const bool open = !ppi1_.dir_cl_input() && (ppi1_.port_c_latch() & kSpeakerOpen) != 0;
+      level = open && pit_.output(2) ? 2 : 0;
+    } else {
+      level = cpu_.inte() ? 2 : 0;
     }
-    const int level = (pit_.output(0) ? 1 : 0) + (pit_.output(1) ? 1 : 0) + (pit_.output(2) ? 1 : 0);
     if (level == speaker_level_) {
       return;
     }
-    static constexpr int kLevels[4] = {-10000, -3333, 3333, 10000};
     const int delta = kLevels[level] - kLevels[speaker_level_];
     speaker_level_ = level;
     const std::int64_t at = master_time_ - audio_base_master_;
@@ -722,7 +730,8 @@ private:
     if (model_ == Model::Mikrosha) {
       charmap = chargen_.data() + (static_cast<std::size_t>(font_page_ & 1) * 0x400);
     } else if (model_ == Model::Apogey) {
-      charmap = chargen_.data() + (((attr_code >> devices::i8275_attributes::kGpa0) & 1) != 0 ? 0x400 : 0);
+      // EI and DI switch the character sets: MAME has GPA0 do it, Emu80 (V. Pykhonin) the 8080's INTE
+      charmap = chargen_.data() + (cpu_.inte() ? 0x400 : 0);
     }
     const std::size_t base = static_cast<std::size_t>((line_count & 7) + (char_code << 3));
     std::uint8_t pixels = static_cast<std::uint8_t>(charmap[base % chargen_size_] ^ 0xFF);
@@ -787,6 +796,10 @@ private:
     }
   }
   void ppi_c_output(int latch, bool, bool) {
+    if (model_ == Model::Mikrosha) {
+      constexpr int kTimerRuns = 0x04;
+      pit_.gate(2, (latch & kTimerRuns) != 0);
+    }
     tape_out_ = (latch & 0x01) != 0;
     if (deck_.recording()) {
       deck_.record_level(tape_out_, now());

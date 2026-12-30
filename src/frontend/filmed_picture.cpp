@@ -41,6 +41,7 @@ struct FilmedPicture::Impl {
   host::FilmLook look;
   bool set = false;
   const BezelModel* machine = nullptr; // the machine's monitor
+  Screen screen;                       // or its own screen
   const BezelModel* monitor = nullptr; // the one drawn: none, if the look has none
   SDL_GPUTexture* target = nullptr;
   SDL_GPUTransferBuffer* buffer = nullptr;
@@ -132,13 +133,14 @@ FilmedPicture::~FilmedPicture() {
   s.release_target();
 }
 
-void FilmedPicture::set_look(const host::FilmLook& look, const BezelModel* monitor) {
+void FilmedPicture::set_look(const host::FilmLook& look, const BezelModel* monitor, const Screen& screen) {
   auto& s = *impl_;
-  if (s.set && s.look == look && s.machine == monitor) {
+  if (s.set && s.look == look && s.machine == monitor && s.screen == screen) {
     return;
   }
   s.set = true;
   s.machine = monitor;
+  s.screen = screen;
   s.look = look;
   s.monitor = look.monitor == "none" ? nullptr : monitor;
   s.lettered = {};
@@ -147,8 +149,7 @@ void FilmedPicture::set_look(const host::FilmLook& look, const BezelModel* monit
   s.presenter.set_integer_scaling(look.integer_scaling);
   s.presenter.set_style(picture_style(look.style));
   s.presenter.set_bezel(s.monitor, true, bezel_fit(look.fit));
-  const bool tube_shown = monitor != nullptr && (look.tube_mask || monitor->tube.mask == BezelTube::Lcd);
-  s.presenter.set_tube(tube_shown ? monitor->tube : BezelTube{});
+  s.presenter.set_tube(screen_tube(monitor, screen, look.tube_mask));
 }
 
 emu::VideoView FilmedPicture::film(const emu::VideoView& video) {

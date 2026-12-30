@@ -1,8 +1,7 @@
 # Acorn Archimedes: research and plan
 
-Status (2026-12-19): **working core, first version** (core id `archimedes`). A Codex worker built the CPU, the chips,
-the A300/A400/A3000 family and the disc formats ([progress log](archimedes-progress.md)); the main session reviewed
-it, made the A5000's floppy work and added the A540 and the ARM250 machines. Sections 1 to 6 below are the research
+Status (2026-12-19): **working core, first version** (core id `archimedes`). It has the CPU, the chips,
+the A300/A400/A3000 family and the disc formats, the A5000 with its floppy controller, the A540 and the ARM250 machines. Sections 1 to 5 below are the research
 and plan the work started from.
 
 What works:
@@ -18,6 +17,16 @@ What works:
 - **Discs**: ADF (D/E 800 KB, F 1.6 MB on the Super I/O machines), written back as ADF; JFD and APD (MAME's formats,
   BSD-3-Clause), SCP and IPF as flux, read-only. Repton 3 (ADF, APD), Fireball II (JFD) and Hoverbod reach their
   titles on the A310; the A5000 catalogues discs.
+  An ADF may be without the blank end of its disc, or have a sector or two too many: about one in five of TOSEC's do
+  (Elite, Lemmings and Sim City among them).
+- **Discs start by themselves**: at the desktop, F12 and `Run ADFS::0.$.!Game` start the application that is named for the
+  image, or a `!Boot` file, or the first application; any other disc has its folder opened. Arthur's desktop has no command line.
+  The shelf takes an A420/1 with 2 MB for a game, and an A5000 for a high density disc.
+- **Hard disks** (2026-12-27): ST-506 drives of 256-byte sectors on the HD63463 (A440, A410/1, A420/1, A440/1), and IDE (A5000,
+  A3020, A4000). `vitrine-cli media create adfs-st506 new.hdf --size 40` (10 to 64 MB) and `adfs-hard-disk` (IDE, 10 to 500 MB)
+  make them ready formatted, as does the media tool. The shape comes from the disk's ADFS record. When a disk is fitted or
+  taken out, the count of drives, the first drive and "boot" in the CMOS memory are set to match, as its owner would with
+  `*Configure`; the CMOS memory is now kept with the machine. ADFS takes the first ST-506 drive to be the controller's unit 1.
 - Savestates that replay, memory views, registers, disassembly, trace, exec and step hooks, the AKF12-style bezel.
 
 **The A5000's floppy** (fixed in review): RISC OS 3.11's ADFS waits, after resetting the controller, for the four
@@ -27,20 +36,16 @@ sides; and it tells densities apart by trying 500 kbit/s first, so the uPD765 ga
 track recorded at another rate reads no address marks. The ARM3's cache hits now let queued MEMC DMA proceed (it used
 to pile up and stall the CPU for thousands of clocks at once, starving the floppy's FIQ).
 
-Open items:
-- ~~**An empty drive on the Super I/O machines**~~ (fixed 2026-12-21): `*CAT` with no disc hung the A5000, A3010,
+Notes:
+
+- **An empty drive on the Super I/O machines** (fixed 2026-12-21): `*CAT` with no disc hung the A5000, A3010,
   A3020 and A4000. The Digital Input Register's disk-changed bit read as set for an empty drive (as MAME's 82C710
   has it); RISC OS 3.11's ADFS then never gave up, where with the bit clear it tries the drive and says "Drive empty",
   as the real machines do (tests `[emptydrive]`). Why the hardware differs from MAME is not known. (The ARM250
   machines' keys, once thought ignored, work: test presses of one frame were lost because RISC OS 3.11 on the A3010 is slow to acknowledge
   the keyboard's bytes; the keyboard now keeps a press until it has sent it, as its own controller does, and a press
   of a few frames, as anyone's, types normally.)
-- **Hard discs**: the A440's ST506 (HD63463), the A5000's and A3020/A4000's IDE, the A540's SCSI.
-- **The A540's 16 MB** (slave MEMCs), the A4 portable, the 8051 keyboard firmware (the protocol is emulated instead),
-  podules (the joystick interfaces for the A3000 and A5000 among them), serial, printer, Econet.
-- **IPF** is accepted and decoded through Vitrine's IPF reader, but no Archimedes IPF was to hand to test it.
 - **Lag frames** count KART reads, and RISC OS reads the keyboard only when it sends something, so most frames lag.
-- **Timing**: the timing-sensitive demos and games have not been checked against the data manual's cycle counts.
 
 This document records what a core needs and what is to hand. The references, firmware and media listed below are
 downloaded outside the repository, or in the gitignored `tests/data/local`.
@@ -117,7 +122,7 @@ nearly all the games; then the A5000 (ARM3, 82C710); then the ARM250 machines. T
 
 ## 4. What is to hand (local)
 
-- **References:** `G:\Repos\vitrine-wt\tools\newcores\ref\archimedes\`:
+- **References:**
   - `mame/`: `aa310.cpp`, the MEMC, IOC, VIDC and keyboard sources, the arm7 core files, the MCS-51 files, PCF8573/
     PCF8583/I2C, `wd_fdc.*`, the podule slot, the disc formats and MAME's three software lists;
   - `arcem/`: ArcEm's whole source (only its ARMulator files may be used);
@@ -142,8 +147,6 @@ nearly all the games; then the A5000 (ARM3, 82C710); then the ARM250 machines. T
 5. **The A3000 and A5000** (ARM3 with its cache; the 82C710), then the ARM250 machines.
 6. Accuracy: MEMC's cycle timing against the data manual, the timing-sensitive demos and games.
 
-## 6. Delegation
+## Open items
 
-Phases 1 to 4 fit one Codex (Astra) worker under the auto-resume wrapper, with the brief pointing at section 4's
-folders. The CPU is the largest part and the most checkable: it could go first as its own run, merged and reviewed
-before the machine starts.
+In the issue tracker, under [`core: archimedes`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+archimedes%22).

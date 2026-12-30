@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <utility>
 
 namespace vitrine::host {
@@ -44,6 +45,18 @@ std::string_view sdl_name(std::string_view name) {
     if (name == spelling) return sdl;
   }
   return name;
+}
+
+bool is_gamepad(std::string_view name) {
+  if (name.starts_with('-')) { // an axis the other way round
+    name.remove_prefix(1);
+  }
+  constexpr std::string_view kPad = "Pad";
+  return name.starts_with(kPad) && name.size() > kPad.size() && name[kPad.size()] >= '0' && name[kPad.size()] <= '9';
+}
+
+Binding::Device device_of(const std::vector<std::string>& chord) {
+  return std::ranges::any_of(chord, is_gamepad) ? Binding::Device::Gamepad : Binding::Device::Keys;
 }
 
 } // namespace
@@ -110,19 +123,52 @@ const std::vector<std::string>* Binding::matched(const HostInput& input) const {
   return best;
 }
 
-std::string Binding::to_string() const {
-  std::string out;
+std::vector<std::string> Binding::alternatives() const {
+  std::vector<std::string> list;
   for (const auto& chord : alternatives_) {
-    if (!out.empty()) {
-      out += ", ";
-    }
+    std::string& text = list.emplace_back();
     for (std::size_t i = 0; i < chord.size(); ++i) {
       if (i != 0) {
-        out += '+';
+        text += '+';
       }
-      out += chord[i];
+      text += chord[i];
     }
   }
+  return list;
+}
+
+std::string Binding::to_string() const {
+  std::string out;
+  for (const auto& one : alternatives()) {
+    out += (out.empty() ? "" : ", ") + one;
+  }
+  return out;
+}
+
+Binding Binding::on(Device device) const {
+  Binding out;
+  std::ranges::copy_if(alternatives_, std::back_inserter(out.alternatives_),
+                       [&](const auto& chord) { return device_of(chord) == device; });
+  return out;
+}
+
+Binding Binding::replaced(Device device, const Binding& with) const {
+  Binding out;
+  bool placed = false;
+  const auto place = [&] {
+    if (!placed) {
+      out.alternatives_.insert(out.alternatives_.end(), with.alternatives_.begin(), with.alternatives_.end());
+    }
+    placed = true;
+  };
+  for (const auto& chord : alternatives_) {
+    if (device_of(chord) == device) {
+      place(); // where the old ones were, so that putting a default back is no change
+    } else {
+      out.alternatives_.push_back(chord);
+    }
+  }
+  place();
   return out;
 }
 

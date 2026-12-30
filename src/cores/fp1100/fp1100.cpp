@@ -85,8 +85,11 @@ constexpr std::uint8_t kOtherSwitches = 0xF0; // the printer, the keyboard and t
 
 constexpr devices::DiskGeometry kDiskGeometry{40, 2, 16, 256, 1, 54};
 
+bool is_fp1000(const SettingsValues& settings) { return settings.get_string("model") == "fp1000"; }
+
 std::uint8_t switches_from(const SettingsValues& settings) {
-  std::uint8_t switches = kColourMachine | kOtherSwitches;
+  std::uint8_t switches = kOtherSwitches;
+  switches |= is_fp1000(settings) ? std::uint8_t{0} : kColourMachine;
   switches |= settings.get_string("columns") == "80" ? k80Columns : std::uint8_t{0};
   switches |= settings.get_string("lines") == "400" ? k400Lines : std::uint8_t{0};
   switches |= settings.get_string("baud") == "300" ? k300Baud : std::uint8_t{0};
@@ -115,8 +118,9 @@ class Fp1100 final : public MachineBase, private OnScreenKeyboard {
 
 public:
   explicit Fp1100(const CoreCreateParams& params)
-      : MachineBase("Casio FP-1100", kClockHz, Video::kFrameDots), cpu_(Link{this}),
-        keyboard_(controller_, fp1100::keyboard_rows()),
+      : MachineBase(is_fp1000(params.sync_settings) ? "Casio FP-1000" : "Casio FP-1100", kClockHz, Video::kFrameDots),
+        cpu_(Link{this}), video_(is_fp1000(params.sync_settings)),
+        keyboard_(controller_, is_fp1000(params.sync_settings) ? fp1100::spanish_rows() : fp1100::keyboard_rows()),
         cassette_(
             {},
             [](std::span<const std::uint8_t>, std::string_view) -> std::vector<devices::TapeBlock> {
@@ -131,8 +135,9 @@ public:
              [this](std::uint16_t address, std::uint8_t value) { ram_[address] = value; }) {
     load_rom(params, "fp1100-basic.rom", rom_);
     load_rom(params, "fp1100-sub1.rom", second_.inner_rom());
-    load_rom(params, "fp1100-sub2.rom", second_.rom());
-    load_rom(params, "fp1100-sub3.rom", second_.character_rom());
+    const bool fp1000 = is_fp1000(params.sync_settings);
+    load_rom(params, fp1000 ? "fp1000-sub2.rom" : "fp1100-sub2.rom", second_.rom());
+    load_rom(params, fp1000 ? "fp1000-sub3.rom" : "fp1100-sub3.rom", second_.character_rom());
     accelerate_ = params.sync_settings.get_bool("accelerate") && second_.can_hurry_tape();
 
     cassette_.amend_with(fp1100::turn_upright);
@@ -223,10 +228,11 @@ public:
 private:
   static void load_rom(const CoreCreateParams& params, const std::string& name, std::span<std::uint8_t> rom) {
     const auto image = params.firmware ? params.firmware(name) : std::nullopt;
-    if (!image || image->size() != rom.size()) {
+    // the characters' chip has 4K, of which the uPD7801 sees all but the last &80
+    if (!image || (image->size() != rom.size() && image->size() != ((rom.size() + 0xFFF) & ~std::size_t{0xFFF}))) {
       throw std::runtime_error("The FP-1100 needs its ROM " + name + ": see the firmware manager.");
     }
-    std::ranges::copy(*image, rom.begin());
+    std::ranges::copy(std::span(*image).first(rom.size()), rom.begin());
   }
 
   // ---- power and reset ----
@@ -406,7 +412,7 @@ private:
   Z80Debug<Cpu> debug_;
   BusDomain bus_;
   ByteSpanDomain ram_domain_{"RAM", std::span<std::uint8_t>(ram_)};
-  ByteSpanDomain video_domain_{"Video RAM", video_.memory()};
+  ByteSpanDomain video_domain_{"Video RAM", std::span<std::uint8_t>(video_.memory()).first(video_.memory_size())};
   ByteSpanDomain rom_domain_{"ROM", std::span<std::uint8_t>(rom_), false};
 };
 
@@ -440,6 +446,8 @@ public:
 
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
+        {"fp1000", "Zilog Z80A, 3.99 MHz; NEC uPD7801G, 2.00 MHz", "Hitachi HD46505S, 640x200 without colours, 16K",
+         "Bell of 2400 Hz", "64K", "Cassette, 5.25-inch disk"},
         {"fp1100", "Zilog Z80A, 3.99 MHz; NEC uPD7801G, 2.00 MHz",
          "Hitachi HD46505S, 640x200 in 8 colours or 640x400, 48K", "Bell of 2400 Hz", "64K",
          "Cassette, 5.25-inch disk"},
@@ -450,12 +458,14 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "", "fp1100", {{"fp1100", "FP-1100"}});
+      schema.add_enum("model", "Model", "", "fp1100", {{"fp1000", "FP-1000"}, {"fp1100", "FP-1100"}});
       schema.add_enum("columns", "Columns at power-on", "A switch on its back. WIDTH changes it.", "40",
                       {{"40", "40"}, {"80", "80"}});
-      schema.add_enum("lines", "Lines at power-on",
-                      "A switch on its back: 200 lines in colour, or 400 interlaced without. SCREEN changes it.", "200",
-                      {{"200", "200, in colour"}, {"400", "400"}});
+      schema
+          .add_enum("lines", "Lines at power-on",
+                    "A switch on its back: 200 lines in colour, or 400 interlaced without. SCREEN changes it.", "200",
+                    {{"200", "200, in colour"}, {"400", "400"}})
+          .for_models({"fp1100"});
       schema.add_enum("baud", "Cassette speed",
                       "A switch on its back, for a \"CAS0:\" that doesn't say. (F) is 1200 baud and (S) 300.", "300",
                       {{"300", "300 baud"}, {"1200", "1200 baud"}});
@@ -494,7 +504,15 @@ public:
         {"fp1100-sub3.rom",
          "FP-1100 characters",
          true,
-         {{"a9ae6b03e06ea2f5db30dfd51ebf5aede01d9672", SecondProcessor::kCharacterRomSize, "FP-1100"}}}};
+         {{"a9ae6b03e06ea2f5db30dfd51ebf5aede01d9672", SecondProcessor::kCharacterRomSize, "FP-1100"}}},
+        {"fp1000-sub2.rom",
+         "FP-1000 second processor's ROM",
+         false,
+         {{"37fb9308505b47db36f8c341144ca3fe3fec64af", SecondProcessor::kRomSize, "FP-1000, chip E21"}}},
+        {"fp1000-sub3.rom",
+         "FP-1000 characters",
+         false,
+         {{"b3cc5484426c19a7266d17ea5c4d55441b4e3be8", 0x1000, "FP-1000, chip E8"}}}};
     return kFirmware;
   }
 

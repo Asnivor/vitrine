@@ -29,7 +29,17 @@ public:
 [[nodiscard]] bool is_csw(std::span<const std::uint8_t> data);
 [[nodiscard]] std::vector<TapeBlock> read_csw(std::span<const std::uint8_t> data);
 [[nodiscard]] bool is_wav(std::span<const std::uint8_t> data);
-[[nodiscard]] std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data);
+// How far the signal must go past the middle to count as having changed: a share of its recent peaks, and of the whole
+// recording's largest. kFineWav follows weak waves that ride on strong ones, and takes loud hiss for signal too.
+// kWavSlope goes by the signal's rise and fall over so many seconds instead: where the weak waves lie wholly on one side.
+struct WavReading {
+  double recent = 0.1;
+  double overall = 0.15;
+  double slope = 0;
+};
+inline constexpr WavReading kFineWav{0.03, 0.03};
+inline constexpr WavReading kWavSlope{0.1, 0.1, 90e-6};
+[[nodiscard]] std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data, WavReading reading = {});
 // UEF, the Acorn machines' tape image (gzipped or not): its chunks as FSK pulses (a 1 is two cycles of
 // 2400 Hz, a 0 one of 1200 Hz, at 1200 baud; four times as many at 300), carrier tones and gaps.
 [[nodiscard]] bool is_uef(std::span<const std::uint8_t> data);

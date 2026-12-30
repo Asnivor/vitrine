@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/nec/pc88va.cpp (the floppy interface's ports)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc88va.cpp (the floppy interface's ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc88va/disks.h"
@@ -50,14 +50,20 @@ std::string extension_of(const std::string& name) {
   return extension;
 }
 
-// The machine's own disk unit ROM, vasubsys.rom, hasn't been found, and the PC-8801MA's, which stands in for it, knows
-// only commands below 25h. The main ROM uses two more (E000:60CD and 708F in the VA2's):
+// The main ROM uses two commands of the disk unit's that a PC-8801 has not (E000:60CD and 708F in the VA2's):
 // - 25h, at power-on, as it takes the drives over. It waits without a limit for two bytes: the drives' density bits, as
-//   in port 1B2, and whether their motors are turning. Both are answered with zero here: the main ROM then starts the
-//   motors and sets the density itself.
-// - 26h, as it gives them back, with the same two bytes as parameters. They are taken and dropped: the unit's drives
-//   here are not the main processor's, so their speed and motors are still as the unit left them.
-// So the MA's ROM gets the commands here, in the free space at its end.
+//   in port 1B2, and whether their motors are turning.
+// - 26h, as it gives them back, with the same two bytes as parameters.
+// The machine's own disk unit ROM, vasubsys.rom, has both (1607h and 1615h).
+bool knows_handover(std::span<const std::uint8_t> rom) {
+  constexpr std::size_t kCommandLoop = 0x176B;
+  constexpr std::array<std::uint8_t, 6> kCheck{0xFE, 0x25, 0x28, 0x12, 0xFE, 0x26}; // CP 25h / JR Z / CP 26h
+  return rom.size() == 0x2000 && std::equal(kCheck.begin(), kCheck.end(), rom.begin() + kCommandLoop);
+}
+
+// The PC-8801MA's ROM, which can stand in for it, knows only commands below 25h, so it gets the two here, in the free
+// space at its end. 25h is answered with two zeros: the main ROM then starts the motors and sets the density itself.
+// What comes with 26h is dropped, and the unit's drives are as it left them itself.
 std::vector<std::uint8_t> with_handover_commands(std::span<const std::uint8_t> rom) {
   constexpr std::size_t kCheck = 0x00ED; // CP 25h / RET NC, after a command has been received
   constexpr std::size_t kAdded = 0x1FC0;
@@ -77,7 +83,8 @@ std::vector<std::uint8_t> with_handover_commands(std::span<const std::uint8_t> r
       0xC9,             // RET
   };
   std::vector<std::uint8_t> result(rom.begin(), rom.end());
-  if (result.size() == 0x2000 && std::equal(kMaCheck.begin(), kMaCheck.end(), result.begin() + kCheck)) {
+  if (!knows_handover(rom) && result.size() == 0x2000 &&
+      std::equal(kMaCheck.begin(), kMaCheck.end(), result.begin() + kCheck)) {
     std::ranges::copy(kJump, result.begin() + kCheck);
     std::ranges::copy(kCommands, result.begin() + kAdded);
   }
@@ -105,6 +112,7 @@ Disks::Disks(std::span<const std::uint8_t> unit_rom)
   if (!unit_rom.empty()) {
     unit_.install(with_handover_commands(unit_rom));
     unit_fitted_ = true;
+    unit_knows_handover_ = knows_handover(unit_rom);
   }
 }
 
@@ -140,6 +148,23 @@ void Disks::set_speeds() {
     units_[i].set_profile(profile);
   }
   controller_.data_rate_kbps = (mode_ & kFastClock) != 0 ? kHighRate : kLowRate;
+}
+
+// There is one pair of drives, which the processor's controller and the unit's take turns with: each goes on with them
+// as the other left them.
+void Disks::hand_over(bool to_processor) {
+  if (!unit_knows_handover_) {
+    return;
+  }
+  if (to_processor) {
+    mode_ = unit_.drive_mode();
+    set_speeds();
+  } else {
+    unit_.drive_mode(static_cast<std::uint8_t>(mode_));
+  }
+  for (std::size_t i = 0; i < kDrives; ++i) {
+    (to_processor ? units_[i] : unit_.drives_[i]).continue_from(to_processor ? unit_.drives_[i] : units_[i]);
+  }
 }
 
 void Disks::run_to(std::int64_t time) {
@@ -190,7 +215,10 @@ void Disks::write(int port, std::uint8_t value, std::int64_t time) {
   run_to(time);
   switch (port) {
   case 0x1B0:
-    direct_ = (value & 1) != 0;
+    if (direct_ != ((value & 1) != 0)) {
+      direct_ = !direct_;
+      hand_over(direct_);
+    }
     break;
   case 0x1B2:
     mode_ = value;

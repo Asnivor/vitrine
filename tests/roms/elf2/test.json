@@ -1,0 +1,241 @@
+{
+  "core": "elf2",
+  "firmware": {
+    "giantboard": {
+      "file": "giant.bin",
+      "offset": 0,
+      "size": 716
+    },
+    "elf_full_basic": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 6144
+    }
+  },
+  "cases": [
+    {
+      "name": "the ELF II with 16K, each key",
+      "frames": 410,
+      "keys": [
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "Pad 0"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "Pad 1"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Pad 2"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "Pad 3"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "Pad 4"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Pad 5"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "Pad 6"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "Pad 7"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Pad 8"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "Pad 9"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "Pad A"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Pad B"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "Pad C"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "Pad D"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Pad E"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 392,
+          "press": [
+            "Pad F"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 396,
+          "press": [
+            "Input"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "121849c8186582ef",
+        "audio": "079cfd6f1736ce03",
+        "memory": "51731dd70dcecfa3",
+        "lag_frames": 269
+      }
+    },
+    {
+      "name": "the ELF II with 4K and the typewriter keyboard",
+      "sync": {
+        "ram": "4",
+        "ascii_keyboard": "true"
+      },
+      "frames": 140,
+      "keys": [
+        {
+          "from": 120,
+          "to": 122,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 126,
+          "press": [
+            "Key Q"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "7e6d3cf4fdc1499e",
+        "audio": "31587c65cb202b0e",
+        "memory": "5ff231ee49203a57",
+        "lag_frames": 68
+      }
+    },
+    {
+      "name": "the ELF II with the Full BASIC and Math board",
+      "sync": {
+        "full_basic": "true"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "Key Shift",
+            "Key 8"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal",
+        "wanted": [
+          "0;31428571E END",
+          "V1*"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "b9e4b9481da8465d",
+        "audio": "871aaf762437e1c9",
+        "memory": "d0ac017074702ec5",
+        "lag_frames": 54
+      }
+    }
+  ]
+}

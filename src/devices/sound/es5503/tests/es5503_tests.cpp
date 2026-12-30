@@ -132,3 +132,31 @@ TEST_CASE("ES5503: a saved state continues identically", "[es5503]") {
   board.run(3000);
   CHECK(board.left == expected);
 }
+
+TEST_CASE("ES5503: reset leaves the oscillator count at one and shows no interrupt", "[es5503]") {
+  Board board;
+  board.doc.write(0xE1, 31 << 1);
+  CHECK(board.doc.read(0xE1) == 0xFF);
+  board.doc.reset();
+  CHECK_FALSE(board.doc.irq());
+  CHECK(board.doc.peek(0xE0) == 0xC1);
+  CHECK(board.doc.read(0xE1) == 0xC1);
+  CHECK(board.doc.peek(0xE2) == 0x80);
+}
+
+TEST_CASE("ES5503: frequency, volume, page, control and table fields keep separate registers", "[es5503]") {
+  Board board;
+  board.doc.write(0x00, 0x34);
+  board.doc.write(0x20, 0x12);
+  board.doc.write(0x40, 0xA8);
+  board.doc.write(0x85, 0xAB);
+  board.doc.write(0xA5, 0x0A);
+  board.doc.write(0xC5, 0x6B);
+  CHECK(board.doc.peek(0x00) == 0x34);
+  CHECK(board.doc.peek(0x20) == 0x12);
+  CHECK(board.doc.peek(0x40) == 0xA8);
+  CHECK(board.doc.peek(0x85) == 0xAB);
+  CHECK(board.doc.peek(0xA5) == 0x0A);
+  // 0x40 selects the high table bit, table size 5 and resolution 3.
+  CHECK(board.doc.peek(0xC5) == 0xEB);
+}

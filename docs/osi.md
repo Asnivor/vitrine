@@ -148,29 +148,27 @@ menu, inside the 576 x 432 picture with its border), the Cross Chase title scree
 monitor, and a Challenger 1P colour-memory picture; 600-frame WAV dumps measure exactly 10.0 s on the two
 60 Hz machines and 12.0 s on the 50 Hz UK101.
 
-## Open items
+## Notes
 
-- **Challenger 1P MF** (`c1pmf`): the OSI 470 single-sided floppy controller, its 6820 PIA and 6850 ACIA
-  and the MF's drive are not implemented (MAME's own driver is marked not working).
-- **Superboard II 610 board**: the optional PIAs at `C704-C70F` return open bus; no RS-232, printer or
-  joystick.
 - **Sound filter**: the Superboard II DAC's CR filter (43 ohm, 0.1 uF) is not modelled separately; its
   ~37 kHz corner is above the audio band.
 - **Accelerated tape position**: after an accelerated load the tape deck's time is ahead of the CPU and
   the deck reports playing until the CPU catches up; stopping the tape clears it.
 - **TOSEC media**: only the `.lod` set is local; there are no MAME software lists for these machines.
-- **Keyboard layout** was reconstructed from MAME's matrix and legends; no local manual photograph was
-  available to confirm the case row spacing.
+
+## Open items
+
+In the issue tracker, under [`core: osi`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+osi%22).
 
 ## Decisions
 
-- **RAM sizes**: MAME offers 4K/8K for the Superboard II and UK101 and 8K/20K for the 1P. The brief asks for
+- **RAM sizes**: MAME offers 4K/8K for the Superboard II and UK101 and 8K/20K for the 1P. The plan asks for
   4 KB to 32 KB, so 16K, 20K and 32K are also offered, filling the same contiguous map from `0000`.
 - **Challenger 1P video mode**: MAME's `m_32` bit (630 control bit 0) selects 64 columns x 16 rows (8-dot
   glyphs with doubled scanlines), and bit 1 enables the colour RAM. This is implemented exactly as
-  `osi_v.cpp` does; the brief's "64x32" is MAME's 64 x 16 doubled-scanline mode.
+  `osi_v.cpp` does; the plan's "64x32" is MAME's 64 x 16 doubled-scanline mode.
 - **Video raster**: MAME has a tight 512 x 256 screen; a 576 x 288-signal raster (576 x 432, 4:3) is used
-  with a 5.5% blank border so the machine sits inside the TV-style picture the brief and the frontend want.
+  with a 5.5% blank border so the machine sits inside the TV-style picture the plan and the frontend want.
 - **Tone generator frequency**: writing `data` to `F7C0` makes `49152 / data` Hz, as MAME's
   `set_clock(49152 / data)` with the beep device's clock as the square-wave frequency.
 - **DAC**: the four 180-ohm resistors into the 1 k resistor give five levels proportional to the number of

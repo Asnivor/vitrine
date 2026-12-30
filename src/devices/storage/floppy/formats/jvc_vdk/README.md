@@ -11,9 +11,10 @@ The Dragon's and the Tandy Color Computer's disk images (`cores/dragon`):
 The layouts are those **XRoar**'s `vdisk.c` reads (the VDK header after PC-Dragon II's source; the JVC header and
 its rule that more than 88 single-sided tracks means two sides). The code is Vitrine's own. A headerless image of
 360K is taken as 40 tracks two-sided when its DragonDOS directory (track 20, sector 1: &FC the tracks, &FD 36
-sectors a cylinder) says so, else 80 single-sided.
+sectors a cylinder) or OS-9's first sector (&10 bit 0) says so, else 80 single-sided.
 
 Each track is built as an MFM track (devices/storage/floppy/media) with a gap 3 of 24 (DragonDOS's). Written
 back: VDK as VDK (Vitrine's header), DSK/JVC as headerless JVC (a two-byte header for two sides).
 
-Tests: `src/devices/storage/floppy/tests/jvc_vdk_tests.cpp` (round trips of both, the geometry rules).
+Tests: `src/devices/storage/floppy/formats/jvc_vdk/tests/jvc_vdk_tests.cpp` (the format layouts and
+geometry rules), and `src/devices/storage/floppy/tests/jvc_vdk_tests.cpp`.

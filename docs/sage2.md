@@ -105,7 +105,6 @@ so its prompt lines follow one another down the screen instead of staying on the
 with a form feed. That is the disk's setting (its SETUP program changes it), and it looks the same with each of our
 three terminal types; TeleVideo stays the default.
 
-## Open
+## Open items
 
-- The Sage IV.
-- The IEEE-488 bus, the modem's lines, the second serial port's other end.
+In the issue tracker, under [`core: sage2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+sage2%22).

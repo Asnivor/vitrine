@@ -22,6 +22,10 @@ if(NOT MSVC)
   add_compile_options(-ffp-contract=off)
 endif()
 
+# Ninja links one program at a time: each takes gigabytes, and several at once have run a 16 GB machine out of memory.
+set_property(GLOBAL APPEND PROPERTY JOB_POOLS vitrine_link=1)
+set(CMAKE_JOB_POOL_LINK vitrine_link)
+
 option(VITRINE_BUILD_TESTS "Build the test suite" ON)
 option(VITRINE_BUILD_GUI "Build the vitrine GUI (needs the vcpkg 'gui' feature)" ON)
 option(VITRINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)

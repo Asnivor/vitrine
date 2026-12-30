@@ -150,4 +150,156 @@ TEST_CASE("ATAPI: the table of contents, and audio that plays to its end", "[ata
   CHECK(bench.data[1] == 0x13);
 }
 
+TEST_CASE("ATAPI: soft reset returns the signature and clears readiness", "[atapi]") {
+  Bench bench;
+  bench.drive.write_control(0x04);
+  bench.drive.write_control(0x00);
+  CHECK(bench.drive.read(2, 0) == 1);
+  CHECK(bench.drive.read(3, 0) == 1);
+  CHECK(bench.drive.read(4, 0) == 0x14);
+  CHECK(bench.drive.read(5, 0) == 0xEB);
+  CHECK((bench.drive.read(7, 0) & 0x50) == 0);
+  bench.drive.write(7, 0xA0, 0);
+  bench.wait();
+  CHECK((bench.drive.read(7, bench.time) & 0x88) == 0x08);
+  CHECK(bench.drive.read(2, bench.time) == 1);
+}
+
+TEST_CASE("ATAPI: unit attention is returned once and cleared by request sense", "[atapi]") {
+  Bench bench;
+  CHECK((bench.packet({0x00}) & 1) == 1);
+  CHECK(bench.packet({0x03, 0, 0, 0, 18}) == 0x50);
+  REQUIRE(bench.data.size() == 18);
+  CHECK(bench.data[2] == 6);
+  CHECK(bench.data[12] == 0x28);
+  CHECK(bench.data[13] == 0);
+  CHECK(bench.packet({0x00}) == 0x50);
+}
+
+TEST_CASE("ATAPI: read capacity and read out of range give separate sense data", "[atapi]") {
+  Bench bench;
+  bench.packet({0x00});
+  CHECK(bench.packet({0x25}) == 0x50);
+  REQUIRE(bench.data.size() == 8);
+  CHECK(bench.data[0] == 0);
+  CHECK(bench.data[1] == 0);
+  CHECK(bench.data[2] == 0);
+  // 139 is the last sector: the disc has 40 data sectors and 100 audio sectors.
+  CHECK(bench.data[3] == 139);
+  CHECK(bench.data[4] == 0);
+  CHECK(bench.data[5] == 0);
+  CHECK(bench.data[6] == 8);
+  CHECK(bench.data[7] == 0);
+  CHECK((bench.packet({0x28, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 1}) & 1) == 1);
+  bench.packet({0x03, 0, 0, 0, 18});
+  CHECK(bench.data[2] == 5);
+  CHECK(bench.data[12] == 0x21);
+}
+
+TEST_CASE("ATAPI: a zero byte limit offers the 32 KB transfer ceiling", "[atapi]") {
+  Bench bench;
+  bench.packet({0x00});
+  bench.drive.write(4, 0, bench.time);
+  bench.drive.write(5, 0, bench.time);
+  bench.drive.write(7, 0xA0, bench.time);
+  bench.time += 100;
+  CHECK((bench.drive.read(7, bench.time) & 0x88) == 0x08);
+  std::vector<int> packet{0x28, 0, 0, 0, 0, 0, 0, 0, 1};
+  packet.resize(12);
+  for (std::size_t i = 0; i < packet.size(); i += 2) {
+    bench.drive.write_data(static_cast<std::uint16_t>(packet[i] | packet[i + 1] << 8), bench.time);
+  }
+  bench.wait();
+  CHECK(bench.drive.interrupt());
+  CHECK(bench.drive.read(2, bench.time) == 2);
+  // The sector is 2048 bytes, so this limit does not reach the 32 KB ceiling.
+  CHECK((bench.drive.read(4, bench.time) | bench.drive.read(5, bench.time) << 8) == 2048);
+}
+
+TEST_CASE("ATAPI: a save halfway through a read resumes identically", "[atapi]") {
+  Bench bench;
+  bench.packet({0x00});
+  bench.drive.write(4, 0x00, bench.time);
+  bench.drive.write(5, 0x08, bench.time);
+  bench.drive.write(7, 0xA0, bench.time);
+  bench.time += 100;
+  CHECK((bench.drive.read(7, bench.time) & 0x88) == 0x08);
+  const std::vector<int> packet{0x28, 0, 0, 0, 0, 5, 0, 0, 2};
+  for (std::size_t i = 0; i < 12; i += 2) {
+    const int low = i < packet.size() ? packet[i] : 0;
+    const int high = i + 1 < packet.size() ? packet[i + 1] : 0;
+    bench.drive.write_data(static_cast<std::uint16_t>(low | high << 8), bench.time);
+  }
+  bench.wait();
+  REQUIRE(bench.drive.interrupt());
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  bench.drive.sync_state(writer);
+  Bench restored;
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  restored.drive.sync_state(reader);
+  reader.finish();
+
+  std::vector<std::uint16_t> first_rest;
+  std::vector<std::uint16_t> second_rest;
+  first_rest.push_back(bench.drive.read_data(bench.time));
+  second_rest.push_back(restored.drive.read_data(restored.time));
+  for (std::size_t i = 1; i < optical::kDataSectorBytes / 2; ++i) {
+    first_rest.push_back(bench.drive.read_data(bench.time));
+    second_rest.push_back(restored.drive.read_data(restored.time));
+  }
+  CHECK(first_rest == second_rest);
+  REQUIRE(first_rest.size() == optical::kDataSectorBytes / 2);
+  // Sector 5 begins with its number, in a little-endian pair.
+  CHECK(first_rest.front() == 5);
+}
+
+TEST_CASE("ATAPI damage: all-zero and all-FF packets finish without other exceptions", "[atapi][damage]") {
+  Bench zero;
+  const std::uint8_t zero_status = zero.packet({0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+  CHECK((((zero_status & 1) == 1) || ((zero_status & 0x50) == 0x50)));
+
+  Bench hostile;
+  const std::uint8_t hostile_status =
+      hostile.packet({0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF});
+  CHECK((hostile_status & 1) == 1);
+  hostile.packet({0x03, 0, 0, 0, 18});
+  CHECK(hostile.data.size() >= 18);
+  CHECK(hostile.data[2] == 5);
+  CHECK(hostile.data[12] == 0x20);
+}
+
+TEST_CASE("ATAPI damage: zero and maximum READ 10 lengths stay bounded", "[atapi][damage]") {
+  Bench bench;
+  bench.packet({0x00});
+
+  CHECK(bench.packet({0x28, 0, 0, 0, 0, 0, 0, 0, 0}) == 0x50);
+  CHECK(bench.packet({0x28, 0, 0, 0, 0, 0, 0, 0, 1}) == 0x50);
+  CHECK(bench.data.size() == optical::kDataSectorBytes);
+
+  CHECK((bench.packet({0x28, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF}) & 1) == 1);
+  bench.packet({0x03, 0, 0, 0, 18});
+  CHECK(bench.data[2] == 5);
+  CHECK(bench.data[12] == 0x21);
+
+  CHECK((bench.packet({0x28, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 1}) & 1) == 1);
+  bench.packet({0x03, 0, 0, 0, 18});
+  CHECK(bench.data[2] == 5);
+  CHECK(bench.data[12] == 0x21);
+}
+
+TEST_CASE("ATAPI damage: READ CD FF fields and counts do not request gigabytes", "[atapi][damage]") {
+  Bench bench;
+  bench.packet({0x00});
+
+  CHECK(bench.packet({0xBE, 0, 0, 0, 0, 0, 0, 0, 1, 0xF8}) == 0x50);
+  CHECK(bench.data.size() == optical::kRawSectorBytes);
+
+  CHECK((bench.packet({0xBE, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8}) & 1) == 1);
+  bench.packet({0x03, 0, 0, 0, 18});
+  CHECK(bench.data[2] == 5);
+  CHECK(bench.data[12] == 0x21);
+}
+
 } // namespace vitrine::devices

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Nigel Barnes
-// Derived from: MAME src/mame/psion/psion3.cpp, psion3a.cpp, siena.cpp, workabout.cpp, psionhc.cpp and mc400.cpp (the
+// Derived from: MAME @ db241df3f0
+//               src/mame/psion/psion3.cpp, psion3a.cpp, siena.cpp, workabout.cpp, psionhc.cpp and mc400.cpp (the
 //   matrices)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -35,7 +36,7 @@ std::vector<MatrixRow> series3_rows() {
         {"Key 8", "8", "?", "}", 2, 5, "8"},
         {"Key 9", "9", "(", "[", 3, 5, "9"},
         {"Key 0", "0", ")", "]", 3, 6, "0"},
-        {"Key Delete", "Del", "", "", 6, 5, "Backspace, Delete", 1.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 6, 5, "Delete, Backspace", 1.0f, kModifier}}},
       {{{"Key Tab", "Tab", "", "", 7, 7, "Tab", 1.0f, kModifier},
         {"Key Q", "Q", "", "", 0, 1, "Q"},
         {"Key W", "W", "", "", 6, 0, "W"},
@@ -106,7 +107,7 @@ std::vector<MatrixRow> series3s_rows() {
         {"Key 8", "8", "?", "}", 2, 5, "8"},
         {"Key 9", "9", "(", "[", 3, 5, "9"},
         {"Key 0", "0", ")", "]", 3, 6, "0"},
-        {"Key Delete", "Del", "", "", 6, 5, "Backspace, Delete", 1.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 6, 5, "Delete, Backspace", 1.0f, kModifier}}},
       {{{"Key Tab", "Tab", "", "", 7, 7, "Tab", 1.0f, kModifier},
         {"Key Q", "Q", "", "", 0, 1, "Q"},
         {"Key W", "W", "", "", 6, 0, "W"},
@@ -177,7 +178,7 @@ std::vector<MatrixRow> pocket_book_rows() {
         {"Key 8", "8", "?", "}", 2, 5, "8"},
         {"Key 9", "9", "(", "[", 3, 5, "9"},
         {"Key 0", "0", ")", "]", 3, 6, "0"},
-        {"Key Delete", "Del", "", "", 6, 5, "Backspace, Delete", 1.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 6, 5, "Delete, Backspace", 1.0f, kModifier}}},
       {{{"Key Tab", "Tab", "", "", 7, 7, "Tab", 1.0f, kModifier},
         {"Key Q", "Q", "", "", 0, 1, "Q"},
         {"Key W", "W", "", "", 6, 0, "W"},
@@ -248,7 +249,7 @@ std::vector<MatrixRow> series3a_rows() {
         {"Key 8", "8", "?", "}", 2, 3, "8"},
         {"Key 9", "9", "(", "[", 2, 4, "9"},
         {"Key 0", "0", ")", "]", 1, 4, "0"},
-        {"Key Delete", "Del", "", "", 2, 0, "Backspace, Delete", 1.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 2, 0, "Delete, Backspace", 1.0f, kModifier}}},
       {{{"Key Tab", "Tab", "", "", 0, 2, "Tab", 1.0f, kModifier},
         {"Key Q", "Q", "", "", 6, 1, "Q"},
         {"Key W", "W", "", "", 6, 5, "W"},
@@ -320,7 +321,7 @@ std::vector<MatrixRow> series3c_rows() {
         {"Key 8", "8", "?", "}", 2, 3, "8"},
         {"Key 9", "9", "(", "[", 2, 4, "9"},
         {"Key 0", "0", ")", "]", 1, 4, "0"},
-        {"Key Delete", "Del", "", "", 2, 0, "Backspace, Delete", 1.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 2, 0, "Delete, Backspace", 1.0f, kModifier}}},
       {{{"Key Tab", "Tab", "", "", 0, 2, "Tab", 1.0f, kModifier},
         {"Key Q", "Q", "", "", 6, 1, "Q"},
         {"Key W", "W", "", "", 6, 5, "W"},
@@ -391,7 +392,7 @@ std::vector<MatrixRow> pocket_book2_rows() {
         {"Key 8", "8", "?", "}", 2, 3, "8"},
         {"Key 9", "9", "(", "[", 2, 4, "9"},
         {"Key 0", "0", ")", "]", 1, 4, "0"},
-        {"Key Delete", "Del", "", "", 2, 0, "Backspace, Delete", 1.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 2, 0, "Delete, Backspace", 1.0f, kModifier}}},
       {{{"Key Tab", "Tab", "", "", 0, 2, "Tab", 1.0f, kModifier},
         {"Key Q", "Q", "", "", 6, 1, "Q"},
         {"Key W", "W", "", "", 6, 5, "W"},
@@ -464,7 +465,7 @@ std::vector<MatrixRow> siena_rows() {
         {"Key I", "I", "", "*", 6, 5, "I"},
         {"Key O", "O", "", "(", 1, 5, "O"},
         {"Key P", "P", "", ")", 2, 5, "P"},
-        {"Key Delete", "Del", "", "", 5, 5, "Backspace, Delete", 1.0f, kModifier},
+        {"Key Delete", "Del", "", "", 5, 5, "Delete, Backspace", 1.0f, kModifier},
         {"", "", "", "", -1, 0, "", 0.5f},
         {"Key On", "On/C", "", "", 0, 8, "Home", 1.0f, kModifier},
         {"Key Off", "Off", "", "", 5, 7, "End", 1.0f, kModifier},
@@ -569,7 +570,7 @@ std::vector<MatrixRow> workabout_rows() {
         {"Key 8", "8", "(", "[", 3, 5, "8"},
         {"Key 9", "9", ")", "]", 4, 5, "9"},
         {"Key /", "/", "?", "", 0, 4, "/"},
-        {"Key Delete", "Del", "", "", 2, 6, "Backspace, Delete", 2.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 2, 6, "Delete, Backspace", 2.0f, kModifier}}},
       {{{"Key 4", "4", "$", "~", 6, 4, "4"},
         {"Key 5", "5", "%", "{", 7, 4, "5"},
         {"Key 6", "6", "^", "}", 0, 5, "6"},
@@ -631,7 +632,7 @@ std::vector<MatrixRow> workabout_mx_rows() {
         {"Key 8", "8", "(", "[", 3, 5, "8"},
         {"Key 9", "9", ")", "]", 4, 5, "9"},
         {"Key /", "/", "?", "", 0, 4, "/"},
-        {"Key Delete", "Del", "", "", 2, 6, "Backspace, Delete", 2.0f, kModifier}}},
+        {"Key Delete", "Del", "", "", 2, 6, "Delete, Backspace", 2.0f, kModifier}}},
       {{{"Key 4", "4", "$", "~", 6, 4, "4"},
         {"Key 5", "5", "%", "{", 7, 4, "5"},
         {"Key 6", "6", "^", "}", 0, 5, "6"},
@@ -693,7 +694,7 @@ std::vector<MatrixRow> handheld_rows() {
         {"Key 9", "9", ")", "", 5, 2, "9"},
         {"Key /", "/", "%", "", 5, 1, "/"},
         {"Key Y", "Y", "Yes", "", 5, 0, "Y"}}},
-      {{{"Key Delete", "Del", "", "", 6, 5, "Backspace, Delete", 1.0f, kModifier},
+      {{{"Key Delete", "Del", "", "", 6, 5, "Delete, Backspace", 1.0f, kModifier},
         {"Key 4", "4", "$", "", 6, 4, "4"},
         {"Key 5", "5", "?", "", 6, 3, "5"},
         {"Key 6", "6", ":", "", 6, 2, "6"},

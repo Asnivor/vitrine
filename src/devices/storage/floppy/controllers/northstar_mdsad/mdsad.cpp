@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: SIMH AltairZ80/s100_mdsad.c (MIT licence, Copyright (c) 2007-2022 Howard M. Harte), for the registers,
+// Derived from: SIMH @ 990b388103
+//               AltairZ80/s100_mdsad.c (MIT licence, Copyright (c) 2007-2022 Howard M. Harte), for the registers,
 // the orders and commands, the checksum and the image's order of sides
 // Modifications: written anew as a device of Vitrine's; the sectors pass in time and not by counting questions
 
@@ -377,6 +378,13 @@ HardSectorDisk read_nsi(std::span<const std::uint8_t> image) {
   }
   disk.finish_loading();
   return disk;
+}
+
+bool starts_advantage(std::span<const std::uint8_t> image) {
+  constexpr std::size_t kSector = std::size_t{4} * 512, kJump = kSector + 10;
+  constexpr std::uint8_t kFirstPage = 0xC0, kLastPage = 0xF8, kJumpCode = 0xC3;
+  return image.size() > kJump && image[kSector] >= kFirstPage && image[kSector] <= kLastPage &&
+         image[kJump] == kJumpCode;
 }
 
 std::vector<std::uint8_t> write_nsi(const HardSectorDisk& disk) {

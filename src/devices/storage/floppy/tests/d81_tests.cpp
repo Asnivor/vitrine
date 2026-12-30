@@ -4,6 +4,7 @@
 // D81: in-memory 1581 images exercise the 80-track, 40-logical-sector mapping and round trips.
 
 #include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -130,4 +131,19 @@ TEST_CASE("D81: a written sector round-trips through the image", "[d81]") {
       CHECK(written[at + i] == static_cast<std::uint8_t>(0x40 + r * 5 + i));
     }
   }
+}
+
+TEST_CASE("D81: a captured 1581 disk goes in as its tracks and comes back as an HFE", "[d81][flux]") {
+  const auto image = patterned_d81();
+  const auto captured = hfe_from_flux(load_d81(image));
+  FluxDisk disk = load_1581_disk(captured, "disk.hfe");
+  REQUIRE(disk.captured);
+  CHECK(to_d81(disk) == image);
+  const auto saved = written_1581_disk(disk, "disk.hfe");
+  REQUIRE(saved.has_value());
+  CHECK(saved->extension == "hfe");
+  CHECK_FALSE(saved->converted);
+  CHECK(to_d81(load_1581_disk(saved->image, "disk.hfe")) == image);
+  CHECK(written_1581_disk(load_1581_disk(image, "disk.d81"), "disk.d81")->extension == "d81");
+  CHECK_THROWS_AS(load_1581_disk(std::vector<std::uint8_t>(1000), "text.txt"), DiskFormatError);
 }

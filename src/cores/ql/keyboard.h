@@ -14,12 +14,13 @@
 namespace vitrine::cores::ql {
 
 // Which nation's legends the keys carry. The contacts are the same on every QL.
-enum class KeyLegends { English, German, Spanish, Italian };
+enum class KeyLegends { English, German, Spanish, Italian, French, Swedish, Finnish };
 
 // The keyboard's 8 x 8 matrix, with the two joystick sockets wired across it.
 class Keyboard final : public emu::OnScreenKeyboard {
 public:
-  Keyboard(emu::ControllerDefinition& controller, KeyLegends legends);
+  // Without `keys`, only the joystick sockets are there: the Thor has a keyboard of its own.
+  Keyboard(emu::ControllerDefinition& controller, KeyLegends legends, bool keys = true);
 
   void update(const emu::InputFrame& input);
   // The rows that the selected columns (the 8049's P1, active high) connect.
@@ -31,6 +32,7 @@ public:
 
 private:
   KeyLegends legends_;
+  bool has_keys_;
   std::array<std::size_t, 64> buttons_{};
   std::array<std::size_t, 10> joysticks_{};
   std::array<std::uint8_t, 8> matrix_{};

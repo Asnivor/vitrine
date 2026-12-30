@@ -211,8 +211,9 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
 - **Disks** (`dsk`, `hxcstream`, `raw`, and the flux formats): MFM_DISK, ORICDISK and the Jasmin's raw images
   (`formats/oric`); HFE and the other flux formats through the shared loader. A flux dump kept as one file per
   track (TOSEC's `[HXCSTREAM]` sets, a folder of `trackNN.S.hxcstream` per disk side; KryoFlux `.raw` likewise) is
-  opened by any one of its files, or as a zip: the folder's files make the disk. A disk the machine wrote to is
-  written back as an MFM_DISK.
+  opened by any one of its files, or as a zip: the folder's files make the disk. A disk the machine wrote to
+  is written back as an MFM_DISK. The media library reads and writes Sedoric's files. A Sedoric *slave* disk holds files but no DOS (*Hellion*,
+  *Mushroom Mania*): started from, it says "DOS is altered !" and stops, as on the machine, until a master disk has been started.
 - **The Microdisc is fitted by default**: most Oric disks are for it. With drive A empty at power-on it starts
   BASIC (its EPROM paged out, as the EPROM's own code does once it gives up) rather than waiting at "insert system
   disc", so tapes load with it fitted; a disk then put in drive A powers the machine on again to boot it (only
@@ -291,9 +292,4 @@ screenshot only); the ULA's timing follows the MiSTer core's reconstruction and 
 
 ## 10. Open items
 
-- The Pravetz 8D's Disk II (§2).
-- The Telestrat: nothing on its serial port (so the Minitel programs have nobody to talk to), no way to put in another cartridge's ROM (the
-  one that makes it an Atmos isn't among the known dumps), drives C and D, `.prg` files (Cross Chase, for a much later system), no free
-  photograph for its card.
-- Oricutron's snapshot format.
-- The slow tape encoding for a .TAP (not recorded in the format).
+In the issue tracker, under [`core: oric`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+oric%22).

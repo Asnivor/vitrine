@@ -44,7 +44,7 @@ Revolution decode_revolution(std::span<const std::uint8_t> d, std::size_t tdh, i
     return r;
   }
   std::vector<std::int64_t> flux;
-  flux.reserve(count);
+  flux.reserve(std::min(count, d.size() / 2));
   std::int64_t carry = 0;
   std::size_t p = tdh + offset;
   for (std::size_t i = 0; i < count && p + 2 <= d.size(); ++i, p += 2) {

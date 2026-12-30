@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Sean Young
-// Derived from: MAME src/lib/formats/svi_cas.cpp (the SVI cassette's signal: the header, the bit periods, the block
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/svi_cas.cpp (the SVI cassette's signal: the header, the bit periods, the block
 // markers and the sample counts).
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //

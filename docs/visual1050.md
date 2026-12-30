@@ -70,8 +70,4 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#visual-1050-v1050). MAME
 
 ## 9. Open items
 
-- The hard disk (SASI, 5 or 10 MB). The ROM and `winch.imd` are ready for one; the port says that none is there.
-- The serial port has nothing on it, so the diagnostics' loopback test fails.
-- The keyboard's repeat and its click.
-- Drives C and D.
-- A drawn front, a card (no free photograph was found).
+In the issue tracker, under [`core: v1050`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+v1050%22).

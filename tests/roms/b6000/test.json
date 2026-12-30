@@ -1,0 +1,268 @@
+{
+  "core": "b6000",
+  "firmware": {
+    "b6000.mfootb": {
+      "file": "b6100.bin",
+      "offset": 0,
+      "size": 896
+    },
+    "b6000.autorace": {
+      "file": "b6000.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "b6000.misatk": {
+      "file": "b6000.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "b6000.mbaseb": {
+      "file": "b6100.bin",
+      "offset": 0,
+      "size": 896
+    },
+    "b6000.gravity": {
+      "file": "b6100.bin",
+      "offset": 0,
+      "size": 896
+    }
+  },
+  "cases": [
+    {
+      "name": "mfootb: every light and button",
+      "sync": {
+        "model": "mfootb"
+      },
+      "frames": 148,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Status"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Score"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Kick"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "7a51d8f718e7e3ae",
+        "audio": "4e67efd8bd6e5b75",
+        "memory": "eecfe94a7d028218",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "autorace: every light and button",
+      "sync": {
+        "model": "autorace"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Gear Switch"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Gear Switch"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Gear Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "266907b90dfe0e20",
+        "audio": "d16836b7cd0f2f4e",
+        "memory": "4c0c4c191eeabbc4",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "misatk: every light and button",
+      "sync": {
+        "model": "misatk"
+      },
+      "frames": 92,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Fire"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "6ec413bf4439578d",
+        "audio": "c78387861ff6a017",
+        "memory": "52d27964ac1fffa9",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "mbaseb: every light and button",
+      "sync": {
+        "model": "mbaseb"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Score"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Pitch"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Run"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Hit"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "1da15c315a4b1552",
+        "audio": "fd04c32db4100252",
+        "memory": "6325df986902a413",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "gravity: every light and button",
+      "sync": {
+        "model": "gravity"
+      },
+      "frames": 92,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Middle"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Right"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "9ecf7db328c1e1eb",
+        "audio": "5d92b28bfee5992a",
+        "memory": "72eb0786d66f7755",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

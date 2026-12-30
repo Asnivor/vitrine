@@ -1,0 +1,218 @@
+{
+  "core": "gba",
+  "firmware": {
+    "gba.bios": {
+      "file": "../../../firmware/gba/cult_of_gba_bios.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "Game Boy Advance",
+      "sync": {
+        "model": "gba"
+      },
+      "media": {
+        "cartridge": "gba.bin"
+      },
+      "frames": 270,
+      "keys": [
+        {
+          "from": 150,
+          "to": 156,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 166,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 176,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 186,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 196,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 206,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 216,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 226,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 236,
+          "press": [
+            "P1 L"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 R"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "IWRAM",
+        "wanted": [
+          "VITRINE TEST",
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "PROCESSOR 3AEB80DA",
+          "BIOS GOOD",
+          "TRANSFER GOOD",
+          "INTERRUPTS 00A0 0E41 0010",
+          "CARTRIDGE RAM GOOD",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "8b3e071d2c237014",
+        "audio": "bd623dad018c5b9f",
+        "memory": "f77488710f197e07",
+        "lag_frames": 115
+      }
+    },
+    {
+      "name": "Game Boy Advance SP",
+      "sync": {
+        "model": "sp",
+        "boot_rom": "false"
+      },
+      "media": {
+        "cartridge": "gba.bin"
+      },
+      "frames": 70,
+      "keys": [],
+      "text": {
+        "domain": "IWRAM",
+        "wanted": [
+          "VITRINE TEST",
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "PROCESSOR 3AEB80DA",
+          "BIOS GOOD",
+          "TRANSFER GOOD",
+          "INTERRUPTS 00A0 0E41 0010",
+          "CARTRIDGE RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "56ab4b898095f4df",
+        "audio": "21a1702a9395de5b",
+        "memory": "a0da89a666affa35",
+        "lag_frames": 51
+      }
+    },
+    {
+      "name": "Game Boy Advance SP, the brighter one",
+      "sync": {
+        "model": "sp_bright",
+        "boot_rom": "false"
+      },
+      "media": {
+        "cartridge": "gba.bin"
+      },
+      "frames": 70,
+      "keys": [],
+      "text": {
+        "domain": "IWRAM",
+        "wanted": [
+          "VITRINE TEST",
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "PROCESSOR 3AEB80DA",
+          "BIOS GOOD",
+          "TRANSFER GOOD",
+          "INTERRUPTS 00A0 0E41 0010",
+          "CARTRIDGE RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5b229e75b78451cf",
+        "audio": "21a1702a9395de5b",
+        "memory": "a0da89a666affa35",
+        "lag_frames": 51
+      }
+    },
+    {
+      "name": "Game Boy Micro",
+      "sync": {
+        "model": "micro",
+        "boot_rom": "false"
+      },
+      "media": {
+        "cartridge": "gba.bin"
+      },
+      "frames": 70,
+      "keys": [],
+      "text": {
+        "domain": "IWRAM",
+        "wanted": [
+          "VITRINE TEST",
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "PROCESSOR 3AEB80DA",
+          "BIOS GOOD",
+          "TRANSFER GOOD",
+          "INTERRUPTS 00A0 0E41 0010",
+          "CARTRIDGE RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5b229e75b78451cf",
+        "audio": "21a1702a9395de5b",
+        "memory": "a0da89a666affa35",
+        "lag_frames": 51
+      }
+    }
+  ]
+}

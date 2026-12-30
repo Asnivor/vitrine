@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Miodrag Milanovic, Karl-Ludwig Deisenhofer
-// Derived from: MAME src/mame/dec/rainbow.cpp (the ROMs' places and the interrupts' order)
+// Derived from: MAME @ db241df3f0 src/mame/dec/rainbow.cpp (the ROMs' places and the interrupts' order)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Digital's Rainbow 100 of 1982, a terminal that is also a computer of two processors, which run at the same time: an
@@ -1124,16 +1124,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "rainbow",
-        "",
-        "DEC Rainbow 100",
-        "DEC Rainbow",
-        "Miodrag Milanovic, Karl-Ludwig Deisenhofer, Vitrine contributors",
-        "Digital's personal computer: a VT100 terminal with an 8088 and a Z80 that work side by side. It runs CP/M for "
-        "both processors, and its own MS-DOS.",
-        "Digital Equipment Corporation",
-        1982};
+    static const CoreInfo kInfo{"rainbow",
+                                "",
+                                "DEC Rainbow 100",
+                                "DEC Rainbow",
+                                "Miodrag Milanovic, Karl-Ludwig Deisenhofer, Vitrine contributors",
+                                "Digital's personal computer, based on its VT100 terminal. It has an 8088 and a Z80, "
+                                "and runs its own versions of CP/M and MS-DOS.",
+                                "Digital Equipment Corporation",
+                                1982};
     return kInfo;
   }
 

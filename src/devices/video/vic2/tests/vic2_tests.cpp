@@ -6,10 +6,12 @@
 
 #include "devices/video/vic2/vic2.h"
 #include "devices/video/vic2/vic2_palette.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -221,4 +223,127 @@ TEST_CASE("Vic2 palette: the measured lumas order the colours, black to white", 
   const auto rgb = vic2_rgb_palette(Vic2Revision::Ntsc6567R8);
   CHECK(rgb[0] == 0xFF000000u);
   CHECK(rgb[1] == 0xFFFFFFFFu);
+}
+
+TEST_CASE("Vic2: reset exposes the high raster bit and zeroed IRQ masks", "[vic2]") {
+  Harness h(Vic2Revision::Ntsc6567R8);
+  CHECK(h.vic.peek(0x11) == 0x80); // reset starts on raster 263, one line past 8-bit $D012
+  CHECK(h.vic.peek(0x12) == 0x07);
+  CHECK(h.vic.peek(0x15) == 0);
+  CHECK(h.vic.peek(0x19) == 0x70);
+  CHECK(h.vic.peek(0x1A) == 0xF0);
+  CHECK(h.vic.peek(0x1E) == 0);
+  CHECK(h.vic.peek(0x1F) == 0);
+  CHECK(h.vic.peek(0x18) == 0x01);
+}
+
+TEST_CASE("Vic2: raster 256 sets IRQ in cycle 1 and one acknowledgement clears it", "[vic2]") {
+  Harness h(Vic2Revision::Pal6569R3);
+  h.vic.write(0x11, 0x80);
+  h.vic.write(0x12, 0);
+  h.vic.write(0x1A, 0x01);
+  h.run_to(255, 61);
+  int fired_line = -1;
+  int fired_cycle = -1;
+  for (int index = 0; index < 200 && fired_line < 0; ++index) {
+    h.vic.tick();
+    if (h.vic.irq()) {
+      fired_line = h.vic.line();
+      fired_cycle = h.vic.cycle();
+    }
+  }
+  CHECK(fired_line == 256);
+  CHECK(fired_cycle == 1);
+  CHECK((h.vic.read(0x19) & 0x81) == 0x81);
+  h.vic.write(0x19, 0x01);
+  h.vic.tick();
+  CHECK_FALSE(h.vic.irq());
+}
+
+TEST_CASE("Vic2: overlapping sprites raise and latch the sprite collision IRQ", "[vic2]") {
+  Harness h(Vic2Revision::Pal6569R3);
+  h.ram[0x07F8] = 0x0D;
+  h.ram[0x07F9] = 0x0D;
+  for (int index = 0; index < 63; ++index) {
+    h.ram[0x0340 + index] = 0xFF;
+  }
+  h.vic.write(0x18, 0x14);
+  h.vic.write(0x00, 100);
+  h.vic.write(0x01, 80);
+  h.vic.write(0x02, 100);
+  h.vic.write(0x03, 80);
+  h.vic.write(0x27, 2);
+  h.vic.write(0x28, 3);
+  h.vic.write(0x15, 0x03);
+  h.vic.write(0x1A, 0x04);
+  h.vic.write(0x11, 0x1B);
+  h.vic.write(0x20, 0);
+  int frames = 0;
+  while (frames < 3) {
+    h.vic.tick();
+    if (h.vic.take_frame_done()) {
+      ++frames;
+    }
+  }
+  CHECK(h.vic.read(0x1E) == 0x03);
+  CHECK((h.vic.read(0x19) & 0x04) == 0x04);
+  h.vic.write(0x19, 0x04);
+  h.vic.tick();
+  CHECK_FALSE(h.vic.irq());
+}
+
+TEST_CASE("Vic2: reading a sprite collision starts its delayed clear", "[vic2]") {
+  Harness h(Vic2Revision::Pal6569R3);
+  h.ram[0x07F8] = 0x0D;
+  h.ram[0x07F9] = 0x0D;
+  for (int index = 0; index < 63; ++index) {
+    h.ram[0x0340 + index] = 0xFF;
+  }
+  h.vic.write(0x18, 0x14);
+  h.vic.write(0x00, 100);
+  h.vic.write(0x01, 80);
+  h.vic.write(0x02, 100);
+  h.vic.write(0x03, 80);
+  h.vic.write(0x27, 2);
+  h.vic.write(0x28, 3);
+  h.vic.write(0x15, 0x03);
+  h.vic.write(0x11, 0x1B);
+  int frames = 0;
+  while (frames < 3) {
+    h.vic.tick();
+    if (h.vic.take_frame_done()) {
+      ++frames;
+    }
+  }
+  CHECK(h.vic.read(0x1E) == 0x03);
+  h.vic.tick();
+  h.vic.tick();
+  h.vic.tick();
+  CHECK(h.vic.peek(0x1E) == 0);
+}
+
+TEST_CASE("Vic2: a saved cycle continues identically in a second chip", "[vic2]") {
+  Harness board(Vic2Revision::Pal6569R3);
+  board.vic.write(0x11, 0x1B);
+  board.vic.write(0x12, 100);
+  board.vic.write(0x1A, 0x01);
+  board.run_to(50, 20);
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  board.vic.sync_state(writer);
+  Harness other(Vic2Revision::Pal6569R3);
+  other.vic.write(0x11, 0x1B);
+  other.vic.write(0x12, 100);
+  other.vic.write(0x1A, 0x01);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  other.vic.sync_state(reader);
+  for (int index = 0; index < 400; ++index) {
+    board.vic.tick();
+    other.vic.tick();
+  }
+  CHECK(board.vic.line() == other.vic.line());
+  CHECK(board.vic.cycle() == other.vic.cycle());
+  CHECK(board.vic.raster() == other.vic.raster());
+  CHECK(board.vic.irq() == other.vic.irq());
+  CHECK(board.vic.read(0x19) == other.vic.read(0x19));
 }

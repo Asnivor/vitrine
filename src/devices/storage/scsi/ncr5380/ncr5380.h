@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Patrick Mackinlay
-// Derived from: MAME src/devices/machine/ncr5380.cpp, BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/devices/machine/ncr5380.cpp, BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once
 
-#include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
+#include "devices/storage/scsi/bus_target/scsi_bus_target.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -20,7 +20,7 @@ public:
   static constexpr int kIds = 7;
 
   // A disk at an ID; null for none.
-  void connect(int id, ScsiBusDisk* disk) { disks_[static_cast<std::size_t>(id)] = disk; }
+  void connect(int id, ScsiBusTarget* disk) { disks_[static_cast<std::size_t>(id)] = disk; }
   // The /RESET pin: the chip only, not the bus.
   void reset(std::uint64_t now);
 
@@ -51,7 +51,7 @@ private:
   [[nodiscard]] std::uint8_t bus_status() const;
   [[nodiscard]] std::uint8_t bus_and_status() const;
 
-  std::array<ScsiBusDisk*, kIds> disks_{};
+  std::array<ScsiBusTarget*, kIds> disks_{};
   ScsiTargetLines targets_;       // every target's lines together
   ScsiInitiatorLines initiator_;  // ours
 

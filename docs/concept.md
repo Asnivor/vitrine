@@ -109,8 +109,6 @@ A CCOS boot disk in the first drive starts by itself. At "Select function:" a pr
 the file manager); the function keys are Alt and a digit. `FBOOT.img` is the disk that prepares a Corvus hard disk,
 which is not emulated, so it says "Mount Constellation II volumes ..." and goes on without one.
 
-## Open
+## Open items
 
-- The monitor upright, Omninet, the hard disk and 5.25-inch floppy cards, anything on the serial ports.
-- Whether lit dots are white on black as here (MAME's choice) was not checked against a photograph of the screen.
-- The other eleven disks of the distribution were not tried one by one.
+In the issue tracker, under [`core: concept`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+concept%22).

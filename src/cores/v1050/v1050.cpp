@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/visual/v1050.cpp (BSD-3-Clause, copyright-holders Curt Coder)
+// Derived from: MAME @ db241df3f0 src/mame/visual/v1050.cpp (BSD-3-Clause, copyright-holders Curt Coder)
 
 // The Visual 1050 of Visual Technology, 1983: a CP/M Plus machine of a terminal maker, with a processor of its own for
 // the display. docs/visual1050.md has the details.
@@ -84,7 +84,7 @@ public:
         rom_(required_rom(params, "v1050.rom")), display_(required_rom(params, "v1050.display"), screen_),
         keyboard_(controller_def_) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     has_printer_ = params.sync_settings.get_bool("printer");
     if (!clock_.start(params.sync_settings.get_string("clock_start"))) {
       throw std::runtime_error("The clock's start isn't a date and time (YYYY-MM-DD HH:MM:SS)");

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
 #include <array>
 #include <format>
+#include <set>
 
 // The Camputers Lynx's own disks, laid out much as Unix has them: blocks of 256 bytes, and a table of numbered records
 // of 32 bytes, each with a file's kind, its length and four blocks. The blocks have the file's bytes or, in a larger
@@ -46,7 +48,64 @@ public:
     return content(static_cast<std::size_t>(file.where));
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(blocks_, "block");
+    use.reserve(0, kTable / kBlock);
+    std::set<std::uint64_t> seen; // a name may stand twice for one record
+    check_folder(use, seen, nullptr, "");
+    use.note_shared(faults, false);
+  }
+
 private:
+  void check_folder(BlockUse& use, std::set<std::uint64_t>& seen, const FileEntry* folder,
+                    const std::string& above) const {
+    for (const FileEntry& file : list(folder)) {
+      if (!seen.insert(file.where).second) {
+        continue;
+      }
+      const auto path = above + file.name;
+      for (const auto block : blocks_of(static_cast<std::size_t>(file.where))) {
+        (void)use.claim(block, path);
+      }
+      if (file.folder) {
+        check_folder(use, seen, &file, path + "/");
+      }
+    }
+  }
+
+  // The blocks of a record as far as its length goes, with those that list others.
+  [[nodiscard]] std::vector<std::uint32_t> blocks_of(std::size_t record) const {
+    std::vector<std::uint32_t> out;
+    const auto at = record * kRecord;
+    if (at + kRecord > table_.size()) {
+      return out;
+    }
+    std::uint64_t left = le32(table_, at + 8);
+    const bool indexed = (table_[at + 1] & 1) != 0;
+    const auto add = [&](std::uint32_t block) {
+      out.push_back(block);
+      left -= std::min<std::uint64_t>(left, kBlock);
+    };
+    for (std::size_t p = 0; p < kPointers && left != 0; ++p) {
+      const auto block = le32(table_, at + 16 + 4 * p);
+      if (block >= blocks_) { // the file's reading says so
+        break;
+      }
+      if (!indexed) {
+        add(block);
+        continue;
+      }
+      out.push_back(block);
+      const auto index = source_->bytes(place(block), kBlock);
+      for (std::size_t i = 0; i < kBlock && left != 0; i += 4) {
+        add(le32(index, i));
+      }
+    }
+    return out;
+  }
+
   [[nodiscard]] std::vector<FileEntry> names(std::size_t record) const {
     std::vector<FileEntry> out;
     const auto d = content(record).bytes;

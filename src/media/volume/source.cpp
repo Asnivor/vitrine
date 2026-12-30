@@ -105,6 +105,65 @@ bool SideSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
   return good;
 }
 
+namespace {
+constexpr std::uint64_t kGeometrySector = 512;
+}
+
+std::uint64_t GeometrySource::size() const {
+  const auto tracks = whole_->size() / (image_.sides * image_.sectors * kGeometrySector);
+  return tracks * system_.sides * system_.sectors * kGeometrySector;
+}
+
+std::uint64_t GeometrySource::place(std::uint64_t offset) const {
+  const auto sector = offset / kGeometrySector;
+  const auto side = sector / system_.sectors % system_.sides;
+  const auto cylinder = sector / (system_.sectors * system_.sides);
+  return ((cylinder * image_.sides + side) * image_.sectors + sector % system_.sectors) * kGeometrySector +
+         offset % kGeometrySector;
+}
+
+bool GeometrySource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  bool good = true;
+  while (!out.empty()) {
+    const auto rest = kGeometrySector - offset % kGeometrySector;
+    const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(out.size(), rest));
+    good = whole_->read(place(offset), out.first(count)) && good;
+    offset += count;
+    out = out.subspan(count);
+  }
+  return good;
+}
+
+std::uint64_t GeometrySource::where(std::uint64_t offset) const { return whole_->where(place(offset)); }
+
+std::shared_ptr<const Source> open_fat_geometry(const std::shared_ptr<const Source>& disk) {
+  constexpr std::uint64_t kFewest = 78, kMost = 86; // cylinders
+  const auto boot = disk->bytes(0, kGeometrySector);
+  const auto at = [&boot](std::size_t offset) { return boot[offset] + boot[offset + 1] * 256U; };
+  const GeometrySource::Geometry system{at(26), at(24)};
+  if (boot.size() != kGeometrySector || at(11) != kGeometrySector || boot[16] != 2 || system.sides < 1 ||
+      system.sides > 2 || system.sectors < 9 || system.sectors > 11 || disk->size() % kGeometrySector != 0) {
+    return nullptr;
+  }
+  const auto fits = [sectors = disk->size() / kGeometrySector](const GeometrySource::Geometry& g) {
+    const auto cylinder = g.sides * g.sectors;
+    return sectors % cylinder == 0 && sectors / cylinder >= kFewest && sectors / cylinder <= kMost;
+  };
+  if (fits(system)) {
+    return nullptr;
+  }
+  for (const std::uint64_t sides : {2, 1}) {
+    for (const std::uint64_t sectors : {9, 10, 11}) {
+      // a second side, or a sector, that the image hasn't got is nowhere to be read
+      if (const GeometrySource::Geometry image{sides, sectors};
+          fits(image) && sides >= system.sides && sectors >= system.sectors) {
+        return std::make_shared<GeometrySource>(disk, image, system);
+      }
+    }
+  }
+  return nullptr;
+}
+
 bool AppleOrderSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
   bool good = true;
   while (!out.empty()) {

@@ -6,8 +6,7 @@
 All four models reach BASIC, answer `PRINT 6*7`, draw a line and a
 point, run *Space Warp* from cassette and reload a recorded program.
 Disk tests cover *Xevious*, two-drive BASIC and an exported disk loaded
-on a fresh FM-7, and the AV DOS boot path. The [work log](fm7-progress.md)
-records the individual checks. Compatibility depends on the model and
+on a fresh FM-7, and the AV DOS boot path. Compatibility depends on the model and
 boot switch.
 
 | Sync setting `model` | System | Main CPU | Sound alongside the 1200 Hz speaker |
@@ -157,10 +156,9 @@ the remainder across frames. A 600-frame *Xevious* WAV contained
   inside an instruction are grouped. There is no measured VRAM contention.
   Like MAME, D409 does not gate the RAM. Line writes are immediate with
   an estimated busy interval. Palette nibbles expand to the full 0–255.
-* The shared WD1793 takes the CPU-visible command and data bytes directly,
+* The disk controller (the shared `Wd1772` as a WD1793, at the drive's own speed) takes the CPU-visible command and data bytes directly,
   matching MAME's fdc_w and the ROM. Inverting them again would turn the
-  ROM's 80 read into 7F. Sector search, rotation, protected formats and
-  density switching have limited fidelity. V3.0L10 needs the BASIC
+  ROM's 80 read into 7F. Only double density is wired. V3.0L10 needs the BASIC
   boot path at 0100. The DOS ROM enters at 0300 instead.
 * The keyboard MCU is undumped. Input is sampled once per frame with
   approximate repeat timing. The AV supports character and make/break
@@ -172,7 +170,9 @@ the remainder across frames. A 600-frame *Xevious* WAV contained
   `Sub ` refer to the display CPU. Disassembly at 10000–1FFFF selects
   its bus. Tracing, stepping and watchpoints follow the main CPU.
 * Checked TOSEC pictures include *Space Warp*, *1942*, *Xevious* and AV
-  *Dragon Buster*. *Tetris* was blank at frame 600 on FM-7 DOS.
+  *Dragon Buster*. *Tetris* (BPS, 1988) is an FM77AV program,
+  though its disk is filed under the FM-7: it clears memory banks 10h and up through FD85h, and on an FM-7, which has
+  no banks, that wipes the code it has just loaded. On the FM77AV model it plays.
   Full playthroughs, TD0 boot and the FM-8 disk path remain unverified.
   IMD is outside this implementation.
 
@@ -183,4 +183,7 @@ Rodewald are BSD-3-Clause. See [notices](../THIRD-PARTY-NOTICES.md).
 The local software lists and ROM and media observations informed the
 boot checks. Run `vitrine_tests "[fm7]"` for bus, drawing, T77, keyboard,
 audio, saved-state and media tests. Local cases skip without their files.
-The [progress log](fm7-progress.md) records build and regression results.
+
+## Open items
+
+In the issue tracker, under [`core: fm7`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+fm7%22).

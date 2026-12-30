@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/sinclair/zx8301.cpp (the display modes and the control register)
+// Derived from: MAME @ db241df3f0 src/mame/sinclair/zx8301.cpp (the display modes and the control register)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

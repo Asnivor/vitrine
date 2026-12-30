@@ -52,12 +52,14 @@ The shelf types all this, `FORMAT` too, on a machine without a memory of its own
 
 `.HBA` files are Hunter BASIC programs; `.COM` files are CP/M's. What the machine sends goes to the printer's file.
 
-## Left out
+## Notes
 
-- **The Hunter 16, Hunter 2/16 and 16/80:** their ROMs are dumped, but they have an NEC V25, whose timers, serial ports and
-  interrupts are on the chip, and which no part of Vitrine has. MAME's driver is a skeleton too.
-- The auxiliary supply, the display's contrast, a modem's transmit clock, an alarm from the clock chip, the bar code reader,
-  and the first Husky's parallel ports and converter. The first Husky's beep is a guess, 3200 Hz, as MAME's.
+- **Other dumps of the Hunters' systems** hold nothing new: one of 1983 is 9G06h on six chips of 8K; one of 1984 is the
+  same with a byte changed, and one of the Hunter 2's is 9G08h with five changed.
+
+## Open items
+
+In the issue tracker, under [`core: husky`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+husky%22).
 
 ## Sources
 

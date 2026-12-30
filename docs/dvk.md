@@ -79,12 +79,9 @@ in its boot block, which tells it from the UKNC's.
   the letters come from the order of the contacts, not from a photograph.
 - The keys' places on the MS 7004 follow DEC's LK201, of which it is a copy.
 
-## 6. Open
+## 6. Open items
 
-- **A disk that a DVK-2 really used.** None was found. The one that the tests start was put together from the files of a
-  DVK-3's RT-11 disk, with its monitor and DX.SYS.
-- The switches on the 15IE's keyboard (display controls, half duplex, off line) are fixed as they are for a computer.
-- The hard disk, the second serial port and the printer's port.
+In the issue tracker, under [`core: dvk`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dvk%22).
 
 ## 7. Sources
 

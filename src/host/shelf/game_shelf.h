@@ -36,6 +36,10 @@ struct ShelfChoice {
 // read.
 [[nodiscard]] std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool chosen = false);
 
+// The preset that a file wants of a machine which the user has named for it, or empty: a tape that is no game's by itself
+// may still tell which model. An archive's first file that fits tells for it. Throws when it can't be read.
+[[nodiscard]] std::string preset_of_file(const std::filesystem::path& path, std::string_view core);
+
 // The game shelf (docs/game-shelf.md): the games found in the user's folders. Nothing is copied or moved; the shelf
 // keeps the list, and what was chosen for each game, in a file of its own.
 class GameShelf {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2), src/beeb/src/SN76489.cpp, GPL-3.0
+// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2) @ 2cd8e53a8a, src/beeb/src/SN76489.cpp, GPL-3.0
 
 #pragma once
 
@@ -48,6 +48,9 @@ public:
   void set_channel_gain(int channel, int percent);
   [[nodiscard]] int channel_gain(int channel) const { return gain_[static_cast<std::size_t>(channel & 3)]; }
 
+  // The Game Gear's register for its headphones: a bit for each channel on the right (0 to 3) and the left (4 to 7).
+  void set_panning(std::uint8_t channels) { panning_ = channels; }
+
   // The registers (for tools and the VGM log): periods and volumes (15 = loudest).
   [[nodiscard]] int period(int channel) const { return ch_[static_cast<std::size_t>(channel & 3)].freq; }
   [[nodiscard]] int attenuation(int channel) const { return ch_[static_cast<std::size_t>(channel & 3)].vol ^ 0x0F; }
@@ -71,7 +74,7 @@ private:
   std::uint8_t next_white();
   std::uint8_t next_periodic();
   void refresh_levels();
-  [[nodiscard]] int mix() const;
+  [[nodiscard]] int mix(unsigned channels) const;
 
   [[nodiscard]] std::uint16_t period_of(std::uint16_t freq) const { return freq == 0 ? (zero_is_1024_ ? 1024 : 1) : freq; }
 
@@ -79,7 +82,8 @@ private:
   std::uint8_t reg_ = 0;
   std::uint16_t noise_seed_ = 1 << 14;
   std::uint8_t noise_toggle_ = 1;
-  int last_out_ = 0;
+  std::uint8_t panning_ = 0xFF;
+  std::array<int, 2> last_out_{}; // left, right
   // the variant (not state: fixed per instance)
   std::uint16_t feedback_ = 0x0003;
   int width_ = 15;

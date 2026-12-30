@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Olivier Galibert
-// Derived from: MAME src/devices/machine/swim1.cpp and swim1.h, BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/devices/machine/swim1.cpp and swim1.h, BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/floppy/controllers/swim/swim.h"

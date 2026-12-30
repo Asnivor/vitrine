@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (C) UKNCBTL contributors
-// Derived from: UKNCBTL emulator/emubase/Board.cpp (the programmable timer)
+// Derived from: UKNCBTL @ 0c3e44a468 emulator/emubase/Board.cpp (the programmable timer)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

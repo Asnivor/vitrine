@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Juergen Buchmueller
-// Derived from: MAME src/devices/cpu/s2650/s2650.cpp (the instructions, their flags and their timing)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/s2650/s2650.cpp (the instructions, their flags and their timing)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as a C++ class template over
 // the machine's bus (no virtual calls), decoded by field, savestates in Vitrine's archive.
 
@@ -451,10 +451,9 @@ private:
       decimal_adjust(R[reg]);
       break;
     case 0xB4:
-      if (reg == 0) { // TPSU, TPSL
-        test_bits(psu(), next_byte());
-      } else if (reg == 1) {
-        test_bits(PSL, next_byte());
+      if (reg < 2) {                           // TPSU, TPSL
+        const std::uint8_t mask = next_byte(); // before the sense pin is looked at, which may change meanwhile
+        test_bits(reg == 0 ? psu() : PSL, mask);
       }
       break;
     case 0xD4: {

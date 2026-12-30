@@ -193,7 +193,9 @@ std::filesystem::path App::reshoot_picture(const host::FilmPreset& preset, int w
       look.width = width;
     }
     auto& film = filmed_picture();
-    film.set_look(look, frontend::machine_monitor(r.factory->info().id, r.preview->sync_settings(), r.preview->settings()));
+    film.set_look(look,
+                  frontend::machine_monitor(r.factory->info().id, r.preview->sync_settings(), r.preview->settings()),
+                  machine_screen(*r.factory, r.preview->sync_settings()));
     view = film.film(view);
   }
   const auto png = host::encode_png(view);
@@ -257,10 +259,10 @@ void App::start_reshoot_job(std::size_t index) {
   host::MovieVideo::Film film;
   if (job.preset->look.filmed) {
     dump.resize_width = dump.resize_height = 0; // the look has its size
-    film = [this, look = job.preset->look,
-            monitor = frontend::machine_monitor(factory.info().id, sync, settings)](const emu::VideoView& v) {
+    film = [this, look = job.preset->look, monitor = frontend::machine_monitor(factory.info().id, sync, settings),
+            screen = machine_screen(factory, sync)](const emu::VideoView& v) {
       auto& picture = filmed_picture();
-      picture.set_look(look, monitor); // (nothing, unless a preview was drawn in between)
+      picture.set_look(look, monitor, screen); // (nothing, unless a preview was drawn in between)
       return picture.film(v);
     };
   }

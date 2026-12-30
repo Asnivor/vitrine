@@ -165,3 +165,42 @@ TEST_CASE("Media edit: bytes of the disk itself are changed where they are", "[m
   edit.undo();
   CHECK_FALSE(edit.changed());
 }
+
+TEST_CASE("A FAT disk is read by its own count of sectors, whatever its tracks hold", "[media]") {
+  constexpr std::size_t kSector = 512;
+  std::vector<std::uint8_t> data(20000);
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    data[i] = static_cast<std::uint8_t>(i * 7 + i / 256);
+  }
+  ImageEdit plain(open_medium(make_blank(*find_blank("st"), {}), "disk.st"));
+  plain.add(0, "", {"GAME.PRG", data, {}, {}});
+  const auto nine = plain.image();
+  REQUIRE(nine.size() == 80 * 2 * 9 * kSector);
+  // the same tracks on a disk formatted with ten sectors
+  std::vector<std::uint8_t> ten(80 * 2 * 10 * kSector, 0xE5);
+  for (std::size_t track = 0; track < 160; ++track) {
+    std::copy_n(nine.begin() + static_cast<std::ptrdiff_t>(track * 9 * kSector), 9 * kSector,
+                ten.begin() + static_cast<std::ptrdiff_t>(track * 10 * kSector));
+  }
+  const auto holds = [](const vitrine::media::Medium& m, std::string_view name,
+                        const std::vector<std::uint8_t>& bytes) {
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files != nullptr);
+    for (const auto& file : m.volumes[0].files->list()) {
+      if (file.name == name) {
+        return m.volumes[0].files->read(file).bytes == bytes;
+      }
+    }
+    return false;
+  };
+  CHECK(holds(open_medium(ten, "disk.st"), "GAME.PRG", data));
+  // and changed there
+  ImageEdit edit(open_medium(ten, "disk.st"));
+  auto second = data;
+  std::ranges::reverse(second);
+  edit.add(0, "", {"MORE.PRG", second, {}, {}});
+  const auto changed = open_medium(edit.image(), "disk.st");
+  CHECK(holds(changed, "GAME.PRG", data));
+  CHECK(holds(changed, "MORE.PRG", second));
+  CHECK(edit.image()[9 * kSector] == 0xE5); // the sector that TOS leaves alone
+}

@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <exception>
 #include <string_view>
 
 using namespace vitrine;
@@ -121,4 +122,41 @@ TEST_CASE("Sorcerer tape: the signal carries the image's bytes", "[sorcerer][tap
   const auto blocks = devices::read_sorcerer_tape(tape);
   REQUIRE(blocks.size() == 1);
   CHECK(received(blocks[0]) == tape);
+}
+
+TEST_CASE("Sorcerer tape: cuts through the header and block data are contained", "[sorcerer][tape][damage]") {
+  Bytes tape;
+  put(tape, "CUT", 0x0100, numbers(300));
+
+  for (std::size_t length : {101u, 109u, 117u, 218u, 219u, 300u, 475u}) {
+    const Bytes cut(tape.begin(), tape.begin() + length);
+    try {
+      const auto files = devices::sorcerer_tape_files(cut);
+      for (const auto& file : files) {
+        CHECK(file.data.size() <= 300);
+      }
+    } catch (const devices::TapeFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("Sorcerer cut threw std::exception: " << error.what());
+    } catch (...) {
+      FAIL("Sorcerer cut threw an unexpected exception");
+    }
+  }
+
+  auto bad_check = tape;
+  bad_check[117] ^= 0xFF;
+  CHECK(devices::sorcerer_tape_files(bad_check).empty());
+  CHECK_FALSE(devices::is_sorcerer_tape(bad_check));
+}
+
+TEST_CASE("Sorcerer tape: hostile uniform and empty files are refused", "[sorcerer][tape][damage]") {
+  CHECK_FALSE(devices::is_sorcerer_tape(Bytes{}));
+  CHECK_FALSE(devices::is_sorcerer_tape(Bytes(300, 0)));
+  CHECK_FALSE(devices::is_sorcerer_tape(Bytes(300, 0xFF)));
+  CHECK(devices::sorcerer_tape_files(Bytes{}).empty());
+  CHECK(devices::sorcerer_tape_files(Bytes(300, 0)).empty());
+  CHECK(devices::sorcerer_tape_files(Bytes(300, 0xFF)).empty());
+  CHECK_THROWS_AS(devices::read_sorcerer_tape(Bytes{}), devices::TapeFormatError);
+  CHECK_THROWS_AS(devices::read_sorcerer_tape(Bytes(300, 0)), devices::TapeFormatError);
+  CHECK_THROWS_AS(devices::read_sorcerer_tape(Bytes(300, 0xFF)), devices::TapeFormatError);
 }

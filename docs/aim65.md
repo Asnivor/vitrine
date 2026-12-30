@@ -50,9 +50,9 @@ All local only: no permission to redistribute them has been found. The ids, size
 Tests `[aim65]`: the monitor of both models, keying in, the printer, BASIC (local), files, states and replay. Our own test ROM:
 `tests/roms/aim65`.
 
-## 8. Not done
+## 8. Open items
 
-- The teleprinter interface; the second recorder's own relay.
+In the issue tracker, under [`core: aim65`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+aim65%22).
 
 ## 9. References
 

@@ -4,9 +4,11 @@
 #include "cores/ql/ql.h"
 
 #include "Moira.h"
+#include "cores/ibmpc/keyboard.h"
 #include "cores/ql/ipc.h"
 #include "cores/ql/keyboard.h"
 #include "cores/ql/media.h"
+#include "cores/ql/thor.h"
 #include "cores/ql/trump_card.h"
 #include "cores/ql/zx8301.h"
 #include "cores/ql/zx8302.h"
@@ -44,6 +46,7 @@ constexpr int kEClock = 10;        // the 68008's E, a tenth of its clock
 constexpr int kEPhase = 8;         // where E is when the frame interrupt comes
 constexpr int kAcknowledgeEnd = 2; // where in E a VPA cycle ends
 constexpr int kShortestAcknowledge = 9;
+constexpr int kByteAccess = 2; // where in a byte's cycle Moira asks for its wait states
 
 constexpr std::uint32_t kPrinterBaud = 9600; // SER1's rate when the QL starts
 
@@ -52,6 +55,8 @@ struct RomPart {
   const char* sha1;
   std::uint32_t size;
 };
+
+constexpr std::string_view kThor = "thor8";
 
 struct RomSet {
   std::string_view setting; // the value of the model's ROM setting
@@ -128,9 +133,43 @@ constexpr RomSet kRomSets[] = {
      {{{"efp.ic33", "43c1e0215cf540cbbda240b1048910ff55681059", 0x8000},
        {"efp.ic34", "f9dc571d2d4f68520b306ecc7516acaeea69ec0d", 0x4000},
        kNoPart}}},
+    // Whole images of both ROMs, from Dilwyn Jones's QL pages.
+    {"mgf",
+     "French (MGF)",
+     "ql_fr",
+     {{{"MGF_rom", "a87123c84377af1dd7361ad97dd4fba127892e98", 0xc000}, kNoPart, kNoPart}}},
+    {"mgs200",
+     "Swedish (MGS 2.00)",
+     "ql_se",
+     {{{"MGS200_ROM", "4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc", 0xc000}, kNoPart, kNoPart}}},
+    {"mgs115",
+     "Swedish (MGS 1.15)",
+     "ql_se",
+     {{{"MGS115_ROM", "3e32a6b53c4b5459914749658cd9e10fb717ccfa", 0xc000}, kNoPart, kNoPart}}},
+    {"mgs113",
+     "Swedish (MGS 1.13)",
+     "ql_se",
+     {{{"MGS113_ROM", "633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4", 0xc000}, kNoPart, kNoPart}}},
+    {"mgy",
+     "Finnish (MGY)",
+     "ql_fi",
+     {{{"MGY.ROM", "78720ccd365a258698f287075d7038e66c1f6c53", 0xc000}, kNoPart, kNoPart}}},
 };
 
 constexpr RomPart kIpcRom{"ipc8049.ic24", "fcb1c97ee7c66e5b6d8fbb57c06fd2f6509f2e1b", Ipc::kRomSize};
+
+struct ThorRom {
+  std::string_view setting;
+  const char* file;
+  const char* sha1;
+};
+
+// CST's own ROM of the Thor 8, from Dilwyn Jones's QL pages.
+constexpr ThorRom kThorRoms[] = {
+    {"422", "thor_4_22.bin", "3d7b047d45b572cf9784546d2e763919607a4a2d"},
+    {"421", "SYS_ARGOS4ROMS_ROM_421", "c486dc980c9f95d834b765afb11363cd42833d0e"},
+    {"410", "SYS_ARGOS4ROMS_ROM_410", "ceac6e3de5e83236b7f218ffabbb8ca1cdebc87a"},
+};
 
 struct TrumpRom {
   std::string_view setting;
@@ -161,6 +200,12 @@ std::string_view rom_choice(const SettingsValues& sync) {
   if (model == "ql_de") {
     return sync.get_string("rom_de");
   }
+  if (model == "ql_se") {
+    return sync.get_string("rom_se");
+  }
+  if (model == kThor) {
+    return "js"; // CST put this one on the QL boards that it built on
+  }
   for (const auto& set : kRomSets) {
     if (set.model == model) {
       return set.setting;
@@ -173,6 +218,9 @@ KeyLegends legends(std::string_view model) {
   return model == "ql_de"   ? KeyLegends::German
          : model == "ql_es" ? KeyLegends::Spanish
          : model == "ql_it" ? KeyLegends::Italian
+         : model == "ql_fr" ? KeyLegends::French
+         : model == "ql_se" ? KeyLegends::Swedish
+         : model == "ql_fi" ? KeyLegends::Finnish
                             : KeyLegends::English;
 }
 
@@ -201,8 +249,15 @@ std::vector<std::uint8_t> load_system_rom(const CoreCreateParams& params) {
   return rom;
 }
 
+bool is_thor(const SettingsValues& sync) { return sync.get_string("model") == kThor; }
+
+// What is in the expansion port. A Thor's own board is there.
+std::string_view expansion_of(const SettingsValues& sync) {
+  return is_thor(sync) ? std::string_view("none") : std::string_view(sync.get_string("expansion"));
+}
+
 std::unique_ptr<TrumpCard> fit_trump_card(const CoreCreateParams& params) {
-  const std::string_view expansion = params.sync_settings.get_string("expansion");
+  const std::string_view expansion = expansion_of(params.sync_settings);
   if (!expansion.starts_with("trump")) {
     return nullptr;
   }
@@ -215,8 +270,20 @@ std::unique_ptr<TrumpCard> fit_trump_card(const CoreCreateParams& params) {
   return nullptr;
 }
 
+bool has_hard_disk(const SettingsValues& sync) { return is_thor(sync) && sync.get_string("hard_disk") == "scsi"; }
+
+std::unique_ptr<ThorBoard> fit_thor(const CoreCreateParams& params, ControllerDefinition& controller) {
+  if (!is_thor(params.sync_settings)) {
+    return nullptr;
+  }
+  const std::string_view version = params.sync_settings.get_string("thor_rom");
+  const auto* rom = std::ranges::find(kThorRoms, version, &ThorRom::setting);
+  return std::make_unique<ThorBoard>(controller, load(params, rom->file, ThorBoard::kRomSize),
+                                     has_hard_disk(params.sync_settings), kClock);
+}
+
 std::size_t expansion_ram(const SettingsValues& sync) {
-  const std::string_view expansion = sync.get_string("expansion");
+  const std::string_view expansion = expansion_of(sync);
   return expansion.starts_with("ram") ? static_cast<std::size_t>(std::stoi(std::string(expansion.substr(3)))) * 1024
                                       : 0;
 }
@@ -260,15 +327,17 @@ class Machine final : public emu::Core,
 public:
   explicit Machine(const CoreCreateParams& params)
       : rom_(load_system_rom(params)), ram_(kRamSize), expansion_(expansion_ram(params.sync_settings)),
-        keyboard_(controller_, legends(params.sync_settings.get_string("model"))),
+        controller_(is_thor(params.sync_settings) ? "CST Thor" : "Sinclair QL"),
+        keyboard_(controller_, legends(params.sync_settings.get_string("model")), !is_thor(params.sync_settings)),
         ipc_(load(params, kIpcRom.file, kIpcRom.size), peripheral_, keyboard_), card_(fit_trump_card(params)),
-        media_(peripheral_.drives, card_.get()), has_printer_(params.sync_settings.get_string("ser1") == "printer"),
+        thor_(fit_thor(params, controller_)),
+        media_(peripheral_.drives, card_.get(), thor_.get(), has_hard_disk(params.sync_settings)), has_printer_(params.sync_settings.get_string("ser1") == "printer"),
         joined_(params.sync_settings.get_string("ser1") == "ser2") {
     synth_.set_rates(kClock, kAudioSampleRate);
     beeper_.set_volume(100);
     peripheral_.set_handshake(has_printer_, false);
     domains_ = {&bus_, &ram_domain_, &rom_domain_};
-    auto& extra = card_ ? card_->ram() : expansion_;
+    auto& extra = card_ ? card_->ram() : thor_ ? thor_->ram() : expansion_;
     if (!extra.empty()) {
       expansion_domain_.rebind(extra);
       domains_.push_back(&expansion_domain_);
@@ -283,6 +352,9 @@ public:
     if (card_) {
       card_->reset();
     }
+    if (thor_) {
+      thor_->reset();
+    }
     line_level_ = 0;
     line_delay_ = 0;
     cpu_.reset();
@@ -294,7 +366,7 @@ public:
   // The board repeats every 256K. A memory expansion turns it off (DSMCL) for everything above, not only for its own
   // RAM: with 128K fitted, the ROM's sizing would otherwise take the repeat of the first 128K for more of it.
   [[nodiscard]] bool off_board(std::uint32_t address) const {
-    return address >= kExpansionRam && (card_ || !expansion_.empty());
+    return address >= kExpansionRam && (card_ || thor_ || !expansion_.empty());
   }
 
   // Whether the ZX8301 arbitrates an access: its RAM and the on-board registers, unless a card has taken the address.
@@ -308,6 +380,9 @@ public:
 
   // Moira calls two clocks into a byte cycle: the time the access has to wait before it can go on.
   [[nodiscard]] int wait_states(std::uint32_t address, bool write) const {
+    if (thor_ && ThorBoard::waits_for_e(address)) {
+      return end_of_e(kByteAccess);
+    }
     if (!arbitrated(address)) {
       return 0;
     }
@@ -318,6 +393,9 @@ public:
     address &= kAddressMask;
     if (card_ && card_->claims(address)) {
       return card_->peek(address);
+    }
+    if (thor_ && ThorBoard::claims(address)) {
+      return thor_->peek(address);
     }
     if (off_board(address)) {
       return address - kExpansionRam < expansion_.size() ? expansion_[address - kExpansionRam] : 0;
@@ -352,6 +430,9 @@ public:
         card_->cartridge_read();
       }
     }
+    if (thor_ && ThorBoard::claims(address)) {
+      return thor_->read(address);
+    }
     const auto value = peek(address);
     if (on_registers(address)) {
       peripheral_.read(address);
@@ -366,6 +447,10 @@ public:
     }
     if (card_ && card_->claims(address)) {
       card_->write(address, value);
+      return;
+    }
+    if (thor_ && ThorBoard::claims(address)) {
+      thor_->write(address, value);
       return;
     }
     if (off_board(address)) {
@@ -388,14 +473,16 @@ public:
   }
 
   // The cycles an interrupt acknowledge takes beyond the four Moira has counted: the cycle ends with E.
-  [[nodiscard]] int acknowledge_wait() const {
-    constexpr int kCounted = 4;
-    const int phase = (video_.cycle() + video_.frame_cycles() - kCounted + kEPhase) % kEClock;
+  [[nodiscard]] int acknowledge_wait() const { return end_of_e(4); }
+
+  // How much longer a cycle that ends with E takes, `counted` clocks after it began.
+  [[nodiscard]] int end_of_e(int counted) const {
+    const int phase = (video_.cycle() + video_.frame_cycles() - counted + kEPhase) % kEClock;
     int length = kShortestAcknowledge;
     while ((phase + length) % kEClock != kAcknowledgeEnd) {
       ++length;
     }
-    return length - kCounted;
+    return length - counted;
   }
 
   void advance(int cycles) {
@@ -409,6 +496,12 @@ public:
     }
     if (card_) {
       card_->advance(cycles);
+    }
+    if (thor_) {
+      thor_->advance(cycles);
+      if (thor_->interrupt()) {
+        peripheral_.raise(Zx8302::kExternalInterrupt);
+      }
     }
     if (joined_) {
       ipc_.set_receive_lines(peripheral_.transmit_line(1), peripheral_.transmit_line(0));
@@ -437,9 +530,16 @@ public:
       if (card_) {
         std::ranges::fill(card_->ram(), std::uint8_t{0});
       }
+      if (thor_) {
+        thor_->power_on();
+      }
     }
     start_ = cpu_.getClock();
     keyboard_.update(input);
+    if (thor_) {
+      thor_->update(input);
+      thor_->printer.begin_frame();
+    }
     if (power || input.pressed(reset_)) {
       restart();
     }
@@ -462,7 +562,8 @@ public:
     printer_.advance(cpu_.getClock());
     audio_.samples = synth_.end_frame(cycles);
     ++counters_.frame;
-    counters_.is_lag = !ipc_.take_polled();
+    const bool board_polled = thor_ && thor_->take_polled();
+    counters_.is_lag = !ipc_.take_polled() && !board_polled;
     if (counters_.is_lag) {
       ++counters_.lag_count;
     }
@@ -497,6 +598,9 @@ public:
       ipc_.sync_state(archive);
       if (card_) {
         card_->sync_state(archive);
+      }
+      if (thor_) {
+        thor_->sync_state(archive);
       }
       printer_.sync_state(archive);
       beeper_.sync_state(archive);
@@ -594,7 +698,7 @@ private:
   void* query_service(ServiceId id) override {
     switch (id) {
     case ServiceId::OnScreenKeyboard:
-      return static_cast<OnScreenKeyboard*>(&keyboard_);
+      return thor_ ? &thor_->keys() : static_cast<OnScreenKeyboard*>(&keyboard_);
     case ServiceId::MediaBay:
       return static_cast<MediaBay*>(&media_);
     case ServiceId::DriveActivity:
@@ -612,6 +716,9 @@ private:
     case ServiceId::ExecHooks:
       return static_cast<ExecHooks*>(this);
     case ServiceId::Printer:
+      if (thor_ && !has_printer_) {
+        return static_cast<Printer*>(&thor_->printer);
+      }
       return has_printer_ ? static_cast<Printer*>(this) : nullptr;
     default:
       return nullptr;
@@ -649,12 +756,13 @@ private:
   std::vector<std::uint8_t> rom_;
   std::vector<std::uint8_t> ram_;
   std::vector<std::uint8_t> expansion_;
-  ControllerDefinition controller_{"Sinclair QL"};
+  ControllerDefinition controller_;
   Zx8301 video_;
   Zx8302 peripheral_;
   Keyboard keyboard_;
   Ipc ipc_;
   std::unique_ptr<TrumpCard> card_;
+  std::unique_ptr<ThorBoard> thor_;
   Media media_;
   std::size_t reset_ = controller_.add_button("Reset", "Power");
   std::size_t power_ = controller_.add_button("Power", "Power");
@@ -756,6 +864,8 @@ public:
     static constexpr ModelParts kParts[] = {
         {"", "Motorola 68008, 7.5 MHz", "Sinclair ZX8301", "Intel 8049 beeper", "128K",
          "Two Microdrives, ROM cartridge"},
+        {"thor8", "Motorola 68008, 7.5 MHz", "Sinclair ZX8301", "Intel 8049 beeper", "640K",
+         "Two 3.5\" floppy disk drives of 720K (WD1772), a hard disk on SCSI, ROM cartridge"},
     };
     return kParts;
   }
@@ -769,7 +879,11 @@ public:
                        {"ql_de", "QL (German)"},
                        {"ql_es", "QL (Spanish)"},
                        {"ql_it", "QL (Italian)"},
-                       {"ql_gr", "QL (Greek)"}});
+                       {"ql_gr", "QL (Greek)"},
+                       {"ql_fr", "QL (French)"},
+                       {"ql_se", "QL (Swedish)"},
+                       {"ql_fi", "QL (Finnish)"},
+                       {"thor8", "CST Thor 8"}});
       schema
           .add_enum("rom", "ROM", "Choose the system ROM.", "js",
                     {{"js", "JS (QDOS 1.10)"},
@@ -782,7 +896,21 @@ public:
           .add_enum("rom_de", "ROM", "Choose the system ROM.", "mgg",
                     {{"mgg", "MGG (QDOS 1.13)"}, {"mf", "MF (QDOS 1.14)"}, {"minerva", "Minerva 1.89"}})
           .for_models({"ql_de"});
+      schema
+          .add_enum("rom_se", "ROM", "Choose the system ROM.", "mgs200",
+                    {{"mgs200", "MGS (QDOS 2.00)"}, {"mgs115", "MGS (QDOS 1.15)"}, {"mgs113", "MGS (QDOS 1.13)"}})
+          .for_models({"ql_se"});
+      schema
+          .add_enum("thor_rom", "Thor ROM", "Choose the version of CST's own ROM.", "422",
+                    {{"422", "4.22"}, {"421", "4.21"}, {"410", "4.10"}})
+          .for_models({"thor8"});
+      schema
+          .add_enum("hard_disk", "Hard disk", "Choose whether the hard disk's SCSI port is fitted.", "none",
+                    {{"none", "None"}, {"scsi", "SCSI hard disk"}})
+          .for_models({"thor8"});
       schema.group("Expansion");
+      const std::vector<std::string> sinclairs = {"ql",    "ql_us", "ql_de", "ql_es", "ql_it",
+                                                  "ql_gr", "ql_fr", "ql_se", "ql_fi"};
       schema.add_enum("expansion", "Expansion", "Choose what is in the expansion port.", "none",
                       {{"none", "None (128 KB)"},
                        {"ram128", "128 KB RAM (256 KB in all)"},
@@ -790,9 +918,11 @@ public:
                        {"ram512", "512 KB RAM (640 KB in all)"},
                        {"trump256", "Trump Card, 256 KB (384 KB in all)"},
                        {"trump512", "Trump Card, 512 KB (640 KB in all)"},
-                       {"trump768", "Trump Card, 768 KB (896 KB in all)"}});
+                       {"trump768", "Trump Card, 768 KB (896 KB in all)"}})
+          .for_models(sinclairs);
       schema.add_enum("trump_rom", "Trump Card ROM", "Choose the Trump Card's own ROM.", "131",
-                      {{"131", "1.31"}, {"128", "1.28"}, {"127", "1.27"}, {"125", "1.25"}});
+                      {{"131", "1.31"}, {"128", "1.28"}, {"127", "1.27"}, {"125", "1.25"}})
+          .for_models(sinclairs);
       schema.add_enum("ser1", "Serial port 1", "Choose what is plugged into SER1.", "none",
                       {{"none", "Nothing"}, {"printer", "Printer (9600 baud, to a file)"}, {"ser2", "A lead to SER2"}});
       return schema;
@@ -815,7 +945,15 @@ public:
     return presets;
   }
 
-  std::map<std::string, std::string> default_bindings() const override { return Keyboard::bindings(); }
+  std::map<std::string, std::string> default_bindings() const override {
+    auto bindings = Keyboard::bindings();
+    bindings.merge(ibmpc::Keyboard::bindings()); // the Thor's
+    // The host's keypad has the QL's F1 to F5, which its programs ask for; the Thor's own 1 to 5 there are left free.
+    for (int digit = 1; digit <= 5; ++digit) {
+      bindings.erase(std::format("Key Pad {}", digit));
+    }
+    return bindings;
+  }
 
   std::span<const FirmwareRequirement> firmware() const override {
     static const auto kFiles = [] {
@@ -837,6 +975,9 @@ public:
       }
       for (const auto& rom : kTrumpRoms) {
         add(rom.file, rom.sha1, TrumpCard::kRomSize, std::format("Trump Card ROM, {}", rom.file), false);
+      }
+      for (const auto& rom : kThorRoms) {
+        add(rom.file, rom.sha1, ThorBoard::kRomSize, std::format("CST Thor 8 ROM, {}", rom.file), false);
       }
       return files;
     }();

@@ -79,3 +79,70 @@ TEST_CASE("JR-100 PRG: the tape", "[tape][jr100_prg]") {
   CHECK(periods[kLeader + 3] == 1486);
   CHECK(periods[kLeader + 4] == 743);
 }
+
+TEST_CASE("JR-100 PRG rejects every cut prefix", "[tape][jr100_prg][damage]") {
+  const auto image = prg("CUT", 0x300, 1, {0x36, 0x37, 0xBD});
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    std::vector<std::uint8_t> prefix(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    if (length == image.size()) {
+      CHECK(is_jr100_prg(prefix));
+      CHECK_NOTHROW(read_jr100_prg(prefix));
+    } else {
+      CHECK_FALSE(is_jr100_prg(prefix));
+      CHECK_THROWS_AS(read_jr100_prg(prefix), TapeFormatError);
+    }
+  }
+}
+
+TEST_CASE("JR-100 PRG rejects empty, FF and zero-only images", "[tape][jr100_prg][damage]") {
+  CHECK_FALSE(is_jr100_prg({}));
+  CHECK_THROWS_AS(read_jr100_prg({}), TapeFormatError);
+
+  const std::vector<std::uint8_t> ff(300, 0xFF);
+  CHECK_FALSE(is_jr100_prg(ff));
+  CHECK_THROWS_AS(read_jr100_prg(ff), TapeFormatError);
+
+  const std::vector<std::uint8_t> zeroes(300, 0);
+  CHECK_FALSE(is_jr100_prg(zeroes));
+  CHECK_THROWS_AS(read_jr100_prg(zeroes), TapeFormatError);
+}
+
+TEST_CASE("JR-100 PRG name lengths use only the two sizes allowed", "[tape][jr100_prg][damage]") {
+  CHECK(is_jr100_prg(prg(std::string(256, 'N'), 0, 0, {1})));
+  CHECK_FALSE(is_jr100_prg(prg(std::string(257, 'N'), 0, 0, {1})));
+
+  auto image = prg("A", 0, 0, {1});
+  image[8] = 0xFF;
+  image[9] = 0xFF;
+  image[10] = 0xFF;
+  image[11] = 0xFF;
+  CHECK_FALSE(is_jr100_prg(image));
+  CHECK_THROWS_AS(read_jr100_prg(image), TapeFormatError);
+}
+
+TEST_CASE("JR-100 PRG address and length limits do not cross the memory map", "[tape][jr100_prg][damage]") {
+  CHECK(is_jr100_prg(prg("A", 0xFFFF, 0, {1})));
+  CHECK_FALSE(is_jr100_prg(prg("A", 0xFFFF, 0, {1, 2})));
+  CHECK_FALSE(is_jr100_prg(prg("A", 0, 0, {})));
+
+  CHECK_FALSE(is_jr100_prg(prg("A", 0, 0, std::vector<std::uint8_t>(0x10001, 0))));
+  auto image = prg("A", 0, 0, {1});
+  image[17] = 0xFF;
+  image[18] = 0xFF;
+  image[19] = 0xFF;
+  image[20] = 0xFF;
+  CHECK_FALSE(is_jr100_prg(image));
+  CHECK_THROWS_AS(read_jr100_prg(image), TapeFormatError);
+}
+
+TEST_CASE("JR-100 PRG middle of a header is never accepted", "[tape][jr100_prg][damage]") {
+  const auto image = prg("MIDDLE", 0x1234, 1, {0x10, 0x20, 0x30, 0x40});
+  for (std::size_t length = 4; length < 12; ++length) {
+    std::vector<std::uint8_t> prefix(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    CHECK_FALSE(is_jr100_prg(prefix));
+  }
+  for (std::size_t length = 12; length < 24; ++length) {
+    std::vector<std::uint8_t> prefix(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    CHECK_FALSE(is_jr100_prg(prefix));
+  }
+}

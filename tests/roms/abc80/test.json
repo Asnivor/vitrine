@@ -1,0 +1,592 @@
+{
+  "core": "abc80",
+  "firmware": {
+    "abc80.basic0_9913": {
+      "file": "abc80.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "abc80.basic1_9913": {
+      "file": "abc80.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "abc80.basic2_9913": {
+      "file": "abc80.bin",
+      "offset": 8192,
+      "size": 4096
+    },
+    "abc80.basic3_9913": {
+      "file": "abc80.bin",
+      "offset": 12288,
+      "size": 4096
+    },
+    "abc80.basic0_11273": {
+      "file": "abc80.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "abc80.basic1_11273": {
+      "file": "abc80.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "abc80.basic2_11273": {
+      "file": "abc80.bin",
+      "offset": 8192,
+      "size": 4096
+    },
+    "abc80.basic3_11273": {
+      "file": "abc80.bin",
+      "offset": 12288,
+      "size": 4096
+    },
+    "abc80.basic3_10042": {
+      "file": "abc80.bin",
+      "offset": 12288,
+      "size": 4096
+    },
+    "abc80.abc80l": {
+      "file": "abc80.bin",
+      "offset": 16384,
+      "size": 2048
+    },
+    "abc80.tkn80": [
+      {
+        "file": "abc80.bin",
+        "offset": 0,
+        "size": 1024
+      },
+      {
+        "file": "abc80.bin",
+        "offset": 18432,
+        "size": 1024
+      },
+      {
+        "file": "abc80.bin",
+        "offset": 0,
+        "size": 1024
+      },
+      {
+        "file": "abc80.bin",
+        "offset": 18432,
+        "size": 1024
+      }
+    ],
+    "abc80.hsync": {
+      "file": "proms.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "abc80.vsync": {
+      "file": "proms.bin",
+      "offset": 256,
+      "size": 512
+    },
+    "abc80.line": {
+      "file": "proms.bin",
+      "offset": 768,
+      "size": 512
+    },
+    "abc80.attribute": {
+      "file": "proms.bin",
+      "offset": 1280,
+      "size": 256
+    },
+    "abc80.characters": {
+      "file": "proms.bin",
+      "offset": 1536,
+      "size": 2560
+    }
+  },
+  "cases": [
+    {
+      "name": "32K, each key pressed once",
+      "frames": 580,
+      "keys": [
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 239,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 245,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 251,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 257,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 263,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 269,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 275,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 281,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 287,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 293,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 299,
+          "press": [
+            "Key É"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 305,
+          "press": [
+            "Key <"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 311,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 317,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 323,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 329,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 335,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 341,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 347,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 353,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 359,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 365,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 371,
+          "press": [
+            "Key Å"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 377,
+          "press": [
+            "Key Ü"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 383,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 389,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 395,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 401,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 407,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 413,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 419,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 425,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 431,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 437,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 443,
+          "press": [
+            "Key Ö"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 449,
+          "press": [
+            "Key Ä"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 455,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 461,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 467,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 473,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 479,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 482,
+          "to": 485,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 491,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 494,
+          "to": 497,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 503,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 506,
+          "to": 509,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 515,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 518,
+          "to": 521,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 527,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 530,
+          "to": 533,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 539,
+          "press": [
+            "Key Shift",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 542,
+          "to": 545,
+          "press": [
+            "Key Ctrl",
+            "Key A"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 551,
+          "press": [
+            "Key Upper Case"
+          ]
+        },
+        {
+          "from": 554,
+          "to": 557,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - ABC 80 PICTURE GOOD, RAM GOOD",
+          "PIO GOOD",
+          "DONE",
+          "MORE GOOD",
+          "ROMS BASIC",
+          "210162"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0bd6ba037f4dc8af",
+        "audio": "85dda839db98dc77",
+        "memory": "3f6c73df1c1de992",
+        "lag_frames": 219
+      }
+    },
+    {
+      "name": "16K with the extended BASIC",
+      "sync": {
+        "ram": "16",
+        "extended_basic": "true",
+        "rom": "10042"
+      },
+      "frames": 219,
+      "keys": [
+        {
+          "from": 193,
+          "to": 196,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - ABC 80 PICTURE GOOD, RAM GOOD",
+          "PIO GOOD",
+          "DONE",
+          "MORE NONE",
+          "EXTENDED",
+          "DONE 41"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e41f52949ad63cc1",
+        "audio": "934206e9e6015bb0",
+        "memory": "ee952c1ed93a6cbd",
+        "lag_frames": 181
+      }
+    },
+    {
+      "name": "the TKN80 card",
+      "sync": {
+        "tkn80": "true",
+        "rom": "11273"
+      },
+      "frames": 261,
+      "keys": [
+        {
+          "from": 235,
+          "to": 238,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - ABC 80 PICTURE GOOD, RAM GOOD",
+          "PIO GOOD",
+          "DONE",
+          "MORE GOOD",
+          "ROMS TKN80",
+          "DONE 41"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "d3b7127f9beccc8f",
+        "audio": "90ca856cedfa6992",
+        "memory": "78722da97168033a",
+        "lag_frames": 222
+      }
+    }
+  ]
+}

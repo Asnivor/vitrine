@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 1999-2025, NP2 developer team
-// Derived from: Neko Project II kai vram/maketext.c, io/crtc.c, io/cgrom.c, io/gdc.c and mem/memtram.c
+// Derived from: Neko Project II kai @ 5939e0c6d5 vram/maketext.c, io/crtc.c, io/cgrom.c, io/gdc.c and mem/memtram.c
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc98/video.h"
@@ -181,6 +181,7 @@ void Video::reset(std::int64_t time) {
   scan_15khz_ = options_.scan == Scan::k15kHz;
   scan_31khz_ = false;
   next_scan_31khz_ = false;
+  active_lines_ = std::min(active_lines_, scan_15khz_ ? kMaxHeight / 2 : kMaxHeight); // until a program sets them
   window_code_ = 0;
   window_line_ = 0;
   set_graphics_clock(options_.gdc_5mhz, time);

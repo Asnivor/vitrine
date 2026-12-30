@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/mc6847/font-6847.c (generated from font-6847.png by XRoar's font2c), GPL-3.0-or-later
+// Derived from: XRoar @ 0b5fe36a
+//               src/mc6847/font-6847.c (generated from font-6847.png by XRoar's font2c), GPL-3.0-or-later
 // The MC6847's internal character generator: 64 characters, 12 rows each (bit 5 leftmost of the 6 lit).
 
 // clang-format off

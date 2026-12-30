@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) 2003-2016 Istvan Varga <istvanv@users.sourceforge.net>
-// Derived from: plus4emu (github.com/istvan-v/plus4emu) src/vc1551.hpp and src/vc1551.cpp (the 1551's memory map,
+// Derived from: plus4emu (github.com/istvan-v/plus4emu) @ 939e65233b
+//               src/vc1551.hpp and src/vc1551.cpp (the 1551's memory map,
 //   its 6510T port, the TPI 6523s and the parallel interface's wiring, the interrupt timer), GPL-2.0-or-later.
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. The mechanism is Vitrine's shared 1541
 // head (bit-level GCR) rather than plus4emu's byte-level D64 track buffer.

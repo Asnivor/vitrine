@@ -254,3 +254,61 @@ TEST_CASE("8042: a state saved between a key's bytes goes on the same", "[device
   CHECK(expected == Bytes{0x9E});
   CHECK(read_all(second, 10'000) == expected);
 }
+
+TEST_CASE("8042: reset values and the reset status bits", "[devices][i8042]") {
+  I8042 controller;
+
+  // Reset leaves the command byte at 30h, the input and output buffers empty,
+  // and bit 4 of the status set because the AT input port's lock switch is high.
+  CHECK(controller.command_byte() == 0x30);
+  CHECK(controller.output_port() == 0xCF);
+  CHECK(controller.read_status() == 0x10);
+  CHECK(controller.read_status() == 0x10);
+  CHECK_FALSE(controller.keyboard_interrupt());
+  CHECK_FALSE(controller.mouse_interrupt());
+  CHECK(controller.a20());
+  CHECK_FALSE(controller.take_reset());
+}
+
+TEST_CASE("8042: controller RAM wraps into the low five register bits", "[devices][i8042]") {
+  I8042 controller;
+
+  command(controller, 0x7F);
+  data(controller, 0xA5);
+  command(controller, 0x20);
+  CHECK(read_all(controller, 200) == Bytes{0x30});
+
+  command(controller, 0x3F);
+  CHECK(read_all(controller, 200) == Bytes{0xA5});
+
+  command(controller, 0x60);
+  data(controller, 0xC3);
+  command(controller, 0x20);
+  CHECK(read_all(controller, 200) == Bytes{0xC3});
+}
+
+TEST_CASE("8042: PS/2 auxiliary data use mouse status and interrupt", "[devices][i8042]") {
+  I8042 controller(I8042::Kind::kPs2);
+
+  // Bit 1 enables the mouse interrupt.  D3h injects a byte from the auxiliary output.
+  command(controller, 0x60);
+  data(controller, 0x33);
+  command(controller, 0xD3);
+  data(controller, 0xFA);
+  CHECK(controller.mouse_interrupt());
+  CHECK_FALSE(controller.keyboard_interrupt());
+  CHECK((controller.read_status() & 0x21) == 0x21);
+  CHECK(controller.read_data() == 0xFA);
+  CHECK_FALSE(controller.mouse_interrupt());
+}
+
+TEST_CASE("8042: reset-pulse commands distinguish even and odd values", "[devices][i8042]") {
+  I8042 controller;
+
+  // F0h through FFh pulse low output-port bits; only a cleared bit 0 gives a CPU reset.
+  command(controller, 0xFF);
+  CHECK_FALSE(controller.take_reset());
+  command(controller, 0xFE);
+  CHECK(controller.take_reset());
+  CHECK_FALSE(controller.take_reset());
+}

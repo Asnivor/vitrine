@@ -10,14 +10,22 @@ Shared input, output and bus-controller devices.
 | `adc0844/` | ADC0844 analogue-to-digital converter |
 | `adb_gs/` | Apple Desktop Bus keyboard and mouse at the level of the wire, as the Apple IIGS uses them; `adb/` takes whole transactions |
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
+| `barcode/` | Barcodes: their check sums and bars, and the lead of Epoch's Barcode Battler II |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
+| `cuda/` | Apple's Cuda: the Desktop Bus, an I2C bus, clock and parameter RAM of later Macintoshes and the Pippin |
+| `dbdma/` | A channel of Apple's descriptor-based DMA |
 | `f018/` | CSG F018 "DMAgic", the Commodore 65's DMA controller |
+| `grand_central/` | The interrupt controller of Apple's Grand Central |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
+| `i2c_registers/` | A chip of byte registers on an I2C bus |
 | `i80130/` | Intel 80130 operating system processor: its interrupt controller, timers and baud rate generator |
 | `i80186_peripherals/` | The 80186's own interrupt controller, timers, DMA channels and chip selects |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
 | `i8155/` | Intel 8155 ports and timer |
+| `amx_cpc_mouse/` | The AMX mouse for the Amstrad CPC, on its joystick port |
+| `msx_mouse/` | The MSX's mouse, on a joystick port |
 | `ps2_mouse/` | IBM PS/2 mouse, on the 8042's second port |
+| `tms9914/` | Texas Instruments TMS9914A HP-IB (IEEE 488) controller |
 | `i8237/` | Intel 8237A DMA controller |
 | `i8251/` | Intel 8251A serial interface |
 | `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |
@@ -38,6 +46,7 @@ Shared input, output and bus-controller devices.
 | `mos6525/` | MOS 6525 tri-port interface |
 | `mos6551/` | MOS 6551 ACIA |
 | `mos6702/` | MOS 6702, the SuperPET's key |
+| `i8279/` | Intel 8279 keyboard and display interface: the keyboard's side |
 | `e0516/` | Microelectronic-Marin E050-16 real-time clock |
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `mc68681/` | Motorola MC68681 / Signetics SCN2681 DUART |

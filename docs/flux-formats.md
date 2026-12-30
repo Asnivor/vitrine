@@ -8,7 +8,7 @@ SCP, HFE and KryoFlux "raw" dumps keep a disk's tracks as they are, copy protect
 ## What a core needs
 
 1. **Its slot lists the extensions**, or the media pane never offers the files: `devices::with_flux_extensions({...})`
-   adds `hfe mfm scp raw hxcstream ipf ctr` to the machine's own (`formats/flux/flux_tools.h`). The machine's own come
+   adds `hfe mfm scp mfi raw hxcstream ipf ctr` to the machine's own (`formats/flux/flux_tools.h`). The machine's own come
    first, as some slots save in the first one's format.
 2. **Its loader reads them**: `devices::is_flux_image()` and `devices::load_disk_image()`, before anything that goes by
    the file's size.
@@ -48,23 +48,24 @@ Where they stand on 27 December 2026. "Real dump" is a disk from the user's coll
 | Listed SCP and HFE only | archimedes, riscpc, atarist, atari030, falcon030, bbcmicro, electron, pcw, dragon, dragonbeta, sorcerer (video disks), x1, ql, m20, ibmpc, pc98, pc88va, fmtowns | Done |
 | Through the shared classes | the CP/M machines (ampro, attache, bondwell, dmv, idpartner, kaypro, osborne, pcw16, rc702, v1050, xerox820, zorba); the PC-like ones (apricot, compis, mbc55x, mindset, nimbus, octopus, poisk, rainbow, tandy2000, yes, z100); a5105, abc80, abc800, abc1600, alphatronic, applix, bk, bml3, concept, dim68k, excalibur64, fm11, fp1100, iq151, juku, kc87, korvet, max80, nabu, nc100, newbrain, orion128, partner, pasopia, pk8000, poly1, pyldin, rm380z, sage2, smc777, specialist, sprinter, swtpc, tiki100, trs80m2, tsconf, uknc, vector06 | Done |
 | Had none | acornsys, adam, amiga, apf, atom, cgenie, comx35, einstein, enterprise, fm7, lynx, m5, microbee, msx, mtx, mz, mz2500, pc6001, pc88, samcoupe, sc3000 (SF-7000), trs80, tvc | Done |
-| To do | cortex, dvk, hector, px4 and px8, svi, thomson, ti99, ti998, geneve, the D81 drives (c64, c65, mega65) | See below |
+| The last of them | thomson, ti99, ti998, geneve, hector, cortex, svi, and the 1581 and its kin in c64, c65 and mega65; dvk, px4 and px8 have them through the shared classes | Done |
 | Don't apply | Commodore's GCR drives (G64, P64, NIB), Apple's (WOZ, A2R, NIB), Atari's 8-bit (ATX), Agat, Compucolor, VTech, Jupiter Ace, ZX81, Victor 9000, Lisa's Twiggy, and the hard-sectored ones (Altair, Horizon, Heathkit, Sorcerer's own) | Their drives don't write IBM's FM or MFM: another decoder, and most have a flux format of their own |
 
 ## Stages
 
 1. **The decoder, the shared helpers and the X68000.** Done.
-2. **Every other core whose drives write IBM's FM or MFM.** Done, but for those marked "to do".
+2. **Every other core whose drives write IBM's FM or MFM.** Done.
 3. **Real dumps**, from the user's collection. Done: the table is below. A machine with none there has its ordinary
    disks only.
-4. **The ones that keep sectors beside the flux** (thomson, ti99, ti998, geneve, hector): a flux image has to be the
-   disk itself there, with its geometry measured, and the sector image left out. Thomson first: its originals are
-   protected.
+4. **The ones that keep sectors beside the flux.** Done. The Thomson's THMFC1 took its bytes at every 16th cell from
+   the index, where Vitrine's own tracks have them; it finds them from the sync marks now, as they fall anywhere on a
+   real disk, and the sectors it writes go into the tracks when the disk is saved. The SVI's controller is the model
+   that follows the disk's cells, in both densities and at the disk's speed.
 5. **What the survey found open besides**:
    - only MFM sectors count when the best revolution is chosen, so an FM track (BBC DFS, TRS-80, 8-inch CP/M) gets its
      first one, and an Amiga track too;
    - KryoFlux and HxC streams keep one revolution and mark nothing as weak, where SCP and CT Raw compare them all;
-   - `Wd1793` reads MFM only, so the Colour Genie and the SVI can't read a real disk's FM tracks;
+   - (done: the Colour Genie reads a real disk's FM tracks, its controller being the `Wd1772` model now);
    - a 40-track disk dumped in an 80-track drive has every track at twice its number;
    - 2.88 MB tracks are too long for an HFE;
    - Apple's flux captures (A2R) are read by the Macintosh only, and the collection has many for the Apple II;

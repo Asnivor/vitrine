@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Paul Daniels, Erwin Jansen, Curt Coder
-// Derived from: MAME src/mame/philips/p2000t.cpp (the memory map, I/O ports, keyboard reads, video
+// Derived from: MAME @ db241df3f0 src/mame/philips/p2000t.cpp (the memory map, I/O ports, keyboard reads, video
 //               wiring and interrupts), src/devices/machine/mdcr.cpp (the mini cassette) and
 //               src/lib/formats/p2000t_cas.cpp (the .cas tape)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 
 #pragma once
 
+#include "cores/p2000t/cpm_board.h"
+#include "cores/p2000t/disk_board.h"
 #include "cores/p2000t/mdcr.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/io/z80ctc/z80ctc.h"
@@ -18,6 +20,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -31,7 +34,11 @@ struct Config {
   std::size_t ram_bytes = 16 * 1024;      // 16K, 32K, 48K, 64K, 80K or 102K
   std::vector<std::uint8_t> monitor_rom;  // 4K at &0000
   std::vector<std::uint8_t> basic_rom;    // 16K cartridge (the default cartridge)
-  std::vector<std::uint8_t> charset_rom;  // 2240 bytes: the P2000M's 80-column character generator
+  // The P2000M's 80-column character generator: its two ROMs, of 8 and 4 lines of each of 256 characters, one after the
+  // other; or a copy of 2240 bytes, 10 lines of 224 characters.
+  std::vector<std::uint8_t> charset_rom;
+  bool disks = false; // the extension board with its two drives, and at least 48K
+  std::optional<CpmBoard::Kind> cpm_board;
   bool accelerate_loaders = true;
   int volume = 75;
 };
@@ -81,6 +88,7 @@ public:
   static constexpr int kMActiveY = 12;
   static constexpr int kMActiveWidth = 640;
   static constexpr int kMActiveHeight = 288;
+  static constexpr std::size_t kMCharacterRoms = 256 * 12;
 
   explicit Machine(Config config);
   ~Machine() = default;
@@ -123,6 +131,9 @@ public:
   // ---- media ----
   void load_tape(std::vector<devices::TapeBlock> blocks);
   void eject_tape();
+  [[nodiscard]] DiskBoard* disk_board() { return disk_board_ ? &*disk_board_ : nullptr; }
+  [[nodiscard]] const DiskBoard* disk_board() const { return disk_board_ ? &*disk_board_ : nullptr; }
+  [[nodiscard]] CpmBoard* cpm_board() { return cpm_board_ ? &*cpm_board_ : nullptr; }
   [[nodiscard]] Mdcr& mdcr() { return mdcr_; }
   [[nodiscard]] const Mdcr& mdcr() const { return mdcr_; }
 
@@ -160,6 +171,9 @@ private:
   void render_picture();
   void render_p2000t();
   void render_p2000m();
+  [[nodiscard]] std::uint8_t cartridge_byte(std::size_t offset) const;
+  [[nodiscard]] std::uint8_t video_byte(std::size_t offset) const;
+  [[nodiscard]] std::uint8_t* extension_ram(std::size_t offset); // from A000: null where none is fitted
   [[nodiscard]] std::uint8_t vram_read_for_video(int row, int col) const;
   void update_sound_line(bool level);
 
@@ -175,6 +189,8 @@ private:
   devices::OneBitBeeper beeper_{"P2000T"};
   devices::StereoSynth synth_;
   Mdcr mdcr_;
+  std::optional<DiskBoard> disk_board_;
+  std::optional<CpmBoard> cpm_board_;
 
   // time
   std::int64_t frame_base_ = 0;  // absolute CPU cycle at the current frame's start

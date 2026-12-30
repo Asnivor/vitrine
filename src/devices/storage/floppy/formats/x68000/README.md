@@ -9,3 +9,5 @@
 
 Both become cell-level tracks a 360 rpm revolution long at 500 kbit/s, and are written back in the form they came in. D88 has its own folder;
 `with_full_2hd_tracks` gives its tracks their length.
+
+Tests: `src/devices/storage/floppy/formats/x68000/tests/x68000_formats_tests.cpp`.

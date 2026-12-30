@@ -23,6 +23,7 @@
 #include "devices/cpu/r800/r800.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/io/msx_mouse/msx_mouse.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/rtc/rp5c01/rp5c01.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -37,6 +38,7 @@
 #include "devices/video/tv_decoder/tv_decoder.h"
 #include "devices/video/v9938/v9938.h"
 #include "emu/media_queue.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <array>
@@ -140,11 +142,13 @@ const SettingsSchema& sync_schema_instance() {
         {"KonamiSoundSdSnatcher", "Konami Sound Cartridge (SD Snatcher)"},
         {"ASCII8", "ASCII 8K"},
         {"ASCII16", "ASCII 16K"},
-        {"ASCII8SRAM", "ASCII 8K with SRAM"},
+        {"ASCII8SRAM", "ASCII 8K with 8K SRAM"},
+        {"ASCII8SRAM32", "ASCII 8K with 32K SRAM (Koei)"},
         {"ASCII16SRAM", "ASCII 16K with SRAM"},
         {"RType", "R-Type"},
         {"CrossBlaim", "Cross Blaim"},
         {"HarryFox", "Harry Fox"},
+        {"FMPAC", "FM-PAC"},
     };
     s.add_enum("cart1_mapper", "Cartridge slot 1 mapper",
                "How the cartridge in slot 1 switches its banks. Automatic guesses from the ROM (its writes to the "
@@ -152,6 +156,16 @@ const SettingsSchema& sync_schema_instance() {
                "Automatic", mappers);
     s.add_enum("cart2_mapper", "Cartridge slot 2 mapper", "The same for the cartridge in slot 2.", "Automatic",
                mappers);
+    s.add_enum("fm_pac", "FM-PAC",
+               "Panasoft's FM music cartridge (MSX-MUSIC, a YM2413), in slot 2 while nothing else is there: many disk "
+               "games for the MSX2 play their music on it if they find it. Its 8K of battery memory keeps some games' "
+               "positions. The MSX2+ and MSX turbo R have the chip built in. It needs the cartridge's ROM (msx.fmpac).",
+               "None", {{"None", "None"}, {"Slot2", "In cartridge slot 2"}});
+    s.add_enum(
+        "mouse", "Mouse",
+        "A mouse in a joystick port, in the joystick's place. MSX2 desktops and drawing programs use one, most of "
+        "them in port 1; some look in both.",
+        "None", {{"None", "None"}, {"Port1", "In port 1"}, {"Port2", "In port 2"}});
     s.add_enum("vdp_timing", "MSX1 VDP access timing",
                "How the video chip serves the CPU's VRAM reads and writes. Real: at its own access slots, so a program "
                "that writes faster than the chip allows loses bytes, as on the machine. Ideal: every access at once.",
@@ -172,6 +186,13 @@ const SettingsSchema& sync_schema_instance() {
         "and its 3.5\" drives, which MSX-DOS and Disk BASIC boot from. It needs the disk ROM (msx.disk); without "
         "it the machine has no drives, and says so. None: a machine without (all its memory free for tapes).",
         "1", {{"None", "None"}, {"1", "One"}, {"2", "Two"}});
+    s.add_enum(
+         "disk_interface", "Disk interface",
+         "Where the disk drives' interface is. Built in: inside the machine, beside its memory, as Philips's have "
+         "it. Cartridge slot 2: a drive bought separately, on a machine whose memory is in a slot of its own; a "
+         "few loaders (Hype) need that. Slot 2 then takes no cartridge.",
+         "BuiltIn", {{"BuiltIn", "Built in"}, {"Slot2", "Cartridge slot 2"}})
+        .for_models({"Europe", "USA", "Japan"});
     s.add_bool("printer", "Printer",
                "A printer on the printer port, printing to a file (the GUI keeps each print job in "
                "userdata/printer). Without it the port reads as busy.",
@@ -205,10 +226,11 @@ const SettingsSchema& settings_schema_instance() {
     s.add_int("psg_volume", "PSG volume", "The PSG's volume.", 75, 0, 100);
     s.add_int("scc_volume", "SCC volume", "The volume of a Konami cartridge's SCC.", 75, 0, 100);
     s.add_int("click_volume", "Key click volume", "The keyboard's click (the PPI's port C bit 7).", 50, 0, 100);
-    s.add_int("fm_volume", "FM volume", "The volume of the MSX turbo R's MSX-MUSIC (the YM2413).", 75, 0, 100)
-        .for_models({"FSA1ST", "FSA1GT"});
+    s.add_int("fm_volume", "FM volume", "The volume of MSX-MUSIC: the YM2413 of an MSX2+, an MSX turbo R or an FM-PAC.",
+              75, 0, 100);
     s.add_int("pcm_volume", "PCM volume", "The volume of the MSX turbo R's sampled sound.", 75, 0, 100)
         .for_models({"FSA1ST", "FSA1GT"});
+    emu::add_midi_module_settings(s, {"FSA1GT"});
     s.add_bool("record_midi", "Record MIDI out",
                "Keep what the FS-A1GT sends out of its MIDI port as a MIDI file (in userdata/midi).", false)
         .for_models({"FSA1GT"});
@@ -246,6 +268,7 @@ struct Msx2Model {
   std::size_t disk_slot; // and the disk ROM (&4000-&7FFF)
   bool tc8566;           // the disk controller is a TC8566AF, not a WD2793
   bool turbo = false;    // an MSX turbo R
+  int music_slot = -1;   // the primary slot with its MSX-MUSIC ROM (0: 0-2, 3: 3-3); -1: it has none
 };
 
 constexpr std::array<Msx2Model, 10> kMsx2Models = {{
@@ -254,11 +277,11 @@ constexpr std::array<Msx2Model, 10> kMsx2Models = {{
     {"FSA1", Region::Japan, false, "msx.a1", 0, 1, 3, false}, // (no disk drive)
     {"CBIOS2EU", Region::Europe, false, nullptr, 2, 0, 3, false},
     {"CBIOS2JP", Region::Japan, false, nullptr, 2, 0, 3, false},
-    {"FSA1WX", Region::Japan, true, "msx.wx", 0, 1, 2, true},
-    {"HBF1XV", Region::Japan, true, "msx.xv", 3, 0, 0, false},
+    {"FSA1WX", Region::Japan, true, "msx.wx", 0, 1, 2, true, false, 0},
+    {"HBF1XV", Region::Japan, true, "msx.xv", 0, 1, 2, false, false, 3},
     {"CBIOS2P", Region::Usa, true, nullptr, 2, 0, 3, false},
-    {"FSA1ST", Region::Japan, true, "msx.st", 0, 1, 2, true, true},
-    {"FSA1GT", Region::Japan, true, "msx.gt", 0, 1, 2, true, true},
+    {"FSA1ST", Region::Japan, true, "msx.st", 0, 1, 2, true, true, 0},
+    {"FSA1GT", Region::Japan, true, "msx.gt", 0, 1, 2, true, true, 0},
 }};
 
 const Msx2Model* msx2_model(std::string_view id) {
@@ -281,13 +304,14 @@ struct Setup {
   std::vector<std::uint8_t> kanji_font;  // 256K: the kanji character ROM, read through ports &D8-&DB
   std::vector<std::uint8_t> kanji_basic; // 32K: Kanji BASIC (slot 3-1, &4000-&BFFF)
   std::vector<std::uint8_t> firmware;    // an MSX turbo R's whole 4 MB ROM, which slot 3-3 shows through its mapper
-  std::vector<std::uint8_t> music_rom;   // 16K: its FM (and MIDI) BASIC, slot 0-2
+  std::vector<std::uint8_t> music_rom;   // 16K: the FM (and MIDI) BASIC, else empty
   std::vector<std::uint8_t> option_rom;  // 16K: slot 0-3
   std::size_t internal_ram = 0;          // its own memory
   bool plus = false;
   bool turbo = false;
   bool tc8566 = false;
   std::size_t ram_slot = 2, sub_slot = 0, disk_slot = 3;
+  int music_slot = -1;
   bool cbios = false;
   bool pal = true;
   msx::Layout layout = msx::Layout::International;
@@ -311,6 +335,7 @@ void setup_turbo_r(std::vector<std::uint8_t> rom, std::vector<std::uint8_t> font
   s.sub_rom = part(0x70000, 0x4000);
   s.kanji_basic = part(0x74000, 0x8000);
   s.music_rom = part(0x7C000, 0x4000);
+  s.music_slot = model.music_slot;
   s.kanji_font = std::move(font);
   s.internal_ram = (std::string_view(model.id) == "FSA1GT" ? 512 : 256) * std::size_t{1024};
   s.firmware = std::move(rom);
@@ -349,6 +374,10 @@ void setup_msx2(const CoreCreateParams& params, const Msx2Model& model, Setup& s
     s.bios = require(s.plus ? "msx.cbplus" : s.region == Region::Japan ? "msx.cb2jp" : "msx.cb2eu", 0x8000);
     s.logo = require(s.plus ? "msx.cbpluslogo" : "msx.cb2logo", 0x4000);
     s.sub_rom = require("msx.cbsub", 0x4000);
+    if (auto music = get("msx.cbmusic"); s.plus && music && music->size() == 0x4000) {
+      s.music_rom = std::move(*music);
+      s.music_slot = 3;
+    }
     return;
   }
   const bool drives = sync.get_string("disk_drives") != "None";
@@ -381,6 +410,12 @@ void setup_msx2(const CoreCreateParams& params, const Msx2Model& model, Setup& s
     s.kanji_basic = require(wx ? "msx.wxkanji" : "msx.xvkanji", 0x8000);
     if (drives) {
       s.disk_rom = require(wx ? "msx.wxdisk" : "msx.xvdisk", 0x4000);
+    }
+    s.music_slot = model.music_slot;
+    if (auto music = get("msx.fmbasic"); music && music->size() == 0x4000) {
+      s.music_rom = std::move(*music);
+    } else if (params.message) {
+      params.message("The MSX2+'s MSX-MUSIC ROM (msx.fmbasic) is missing: programs won't find its FM music.");
     }
   }
 }
@@ -569,11 +604,13 @@ public:
     // the disk ROM in 3-3. Loaders written for them select the RAM with POKE -1,&HAA (every page on 3-2).
     // An MSX2's slot 3 is always expanded, its subslots as the model has them (kMsx2Models): the memory mapper (all
     // 64K, its pages chosen by ports &FC-&FF), the sub-ROM at &0000, Kanji BASIC in 3-1 at &4000-&BFFF, the disk ROM.
-    const std::size_t ram_sub = v9938_ ? setup_.ram_slot : disk_ ? 2 : 0;
+    // An MSX1's drive can also be a cartridge in slot 2, which leaves the RAM a slot of its own.
+    const bool disk_in_slot2 = !v9938_ && disk_ && sync.get_string("disk_interface") == "Slot2";
+    const std::size_t ram_sub = v9938_ ? setup_.ram_slot : disk_ && !disk_in_slot2 ? 2 : 0;
     for (std::size_t p = 0; p < 8; ++p) {
       layout_[0][0][p] = p < 4 ? Dev::Bios : (p < 6 && !setup_.logo.empty() ? Dev::Logo : Dev::Empty);
       layout_[1][0][p] = Dev::Cart0;
-      layout_[2][0][p] = Dev::Cart1;
+      layout_[2][0][p] = disk_in_slot2 ? Dev::Empty : Dev::Cart1;
       layout_[3][ram_sub][p] = v9938_ || p * kPage >= 0x10000 - ram_.size() ? Dev::Ram : Dev::Empty;
       if (v9938_ && p < 2) {
         layout_[3][setup_.sub_slot][p] = Dev::SubRom;
@@ -584,24 +621,46 @@ public:
       // An MSX2's disk ROM is mirrored at &8000-&BFFF too: MSX-DOS 1 runs its driver from RAM and polls the
       // controller through the mirror (seen at &F0DA reading &BFF8).
       if (disk_ && (p == 2 || p == 3 || (v9938_ && (p == 4 || p == 5)))) {
-        layout_[3][setup_.disk_slot][p] = Dev::DiskRom;
+        (disk_in_slot2 ? layout_[2][0] : layout_[3][setup_.disk_slot])[p] = Dev::DiskRom;
+      }
+      if (!setup_.music_rom.empty() && (p == 2 || p == 3)) {
+        layout_[static_cast<std::size_t>(setup_.music_slot)][setup_.music_slot == 0 ? 2 : 3][p] = Dev::Music;
       }
       if (turbo_) {
-        layout_[0][2][p] = p == 2 || p == 3 ? Dev::Music : Dev::Empty;
         layout_[0][3][p] = p == 2 || p == 3 ? Dev::Option : Dev::Empty;
         layout_[3][3][p] = Dev::Firmware;
       }
     }
-    expanded_[0] = turbo_ != nullptr;
-    expanded_[3] = v9938_ || disk_ != nullptr;
+    expanded_[0] = setup_.music_slot == 0;
+    fm_built_in_ = setup_.music_slot >= 0;
+    if (sync.get_string("fm_pac") == "Slot2") {
+      if (auto rom = params.firmware ? params.firmware("msx.fmpac") : std::nullopt; rom && rom->size() == 0x10000) {
+        fm_pac_ = std::move(*rom);
+        fit_fm_pac();
+      } else if (params.message) {
+        params.message("The FM-PAC's ROM (msx.fmpac) is missing: slot 2 stays empty. See the firmware manager.");
+      }
+    }
+    expanded_[3] = v9938_ || (disk_ && !disk_in_slot2);
 
     for (std::size_t row = 0; row < msx::kMatrix.size(); ++row) {
       for (std::size_t bit = 0; bit < 8; ++bit) {
         key_index_[row][bit] = static_cast<int>(controller_def_.add_button(msx::kMatrix[row][bit], "Keyboard"));
       }
     }
+    const auto& mouse = sync.get_string("mouse");
+    mouse_port_ = mouse == "Port1" ? 0 : mouse == "Port2" ? 1 : -1;
+    if (mouse_port_ >= 0) {
+      mouse_axes_ = {controller_def_.add_axis("Mouse X", {-127, 127, 0}, "Mouse"),
+                     controller_def_.add_axis("Mouse Y", {-127, 127, 0}, "Mouse")};
+      mouse_buttons_ = {controller_def_.add_button("Mouse Left", "Mouse"),
+                        controller_def_.add_button("Mouse Right", "Mouse")};
+    }
     for (std::size_t p = 0; p < 2; ++p) {
       for (std::size_t b = 0; b < 6; ++b) {
+        if (static_cast<int>(p) == mouse_port_) {
+          continue;
+        }
         stick_index_[p][b] = controller_def_.add_button("P" + std::to_string(p + 1) + " " + kStick[b],
                                                         "Joystick (port " + std::to_string(p + 1) + ")");
       }
@@ -688,6 +747,9 @@ public:
       end_turbo_frame(static_cast<int>(cycles));
     }
     psg_.end_frame(synth_, static_cast<int>(cycles));
+    if (own_fm()) {
+      fm_.end_frame(static_cast<int>(cycles), synth_);
+    }
     for (auto& c : cart_) {
       if (c.has_scc()) {
         c.scc().end_frame(synth_, cycles);
@@ -764,6 +826,7 @@ public:
     }
     scc_volume_ = static_cast<int>(s.get_int("scc_volume"));
     click_amp_ = static_cast<int>(s.get_int("click_volume")) * 60;
+    fm_.set_gain(static_cast<int>(s.get_int("fm_volume")) * 5);
     if (turbo_) {
       turbo_->music.set_gain(static_cast<int>(s.get_int("fm_volume")) * 5);
       turbo_->pcm.set_volume(static_cast<int>(s.get_int("pcm_volume")));
@@ -838,6 +901,12 @@ public:
       }
       psg_.sync_state(ar);
       synth_.sync_state(ar);
+      if (mouse_port_ >= 0) {
+        mouse_.sync_state(ar);
+      }
+      if (own_fm()) {
+        ar.section("fm", 1, [&] { fm_.sync_state(ar); });
+      }
       if (turbo_) {
         sync_turbo_state(ar);
       }
@@ -910,6 +979,9 @@ public:
     } else if (cart_of_[p] == kFirmwarePage) {
       write_firmware(a, v);
     } else if (cart_of_[p] < 2) {
+      if ((a & 0xFFFE) == 0x7FF4 && cart_[cart_of_[p]].has_fm()) {
+        write_fm(a & 1, v);
+      }
       cart_[cart_of_[p]].write(a, v, synth_, static_cast<std::uint32_t>(sound_time()));
     }
   }
@@ -1070,6 +1142,9 @@ public:
                              static_cast<std::uint8_t>(reg), v});
       }
       psg_.write(v);
+      if (mouse_port_ >= 0 && reg == 15) {
+        mouse_.set_strobe((v & (mouse_port_ == 0 ? 0x10 : 0x20)) != 0, t);
+      }
       return;
     }
     case 0xA8:
@@ -1079,11 +1154,40 @@ public:
       ppi_.write(port & 3, v);
       page(); // (port A is the slot register; a mode word clears it)
       return;
+    case 0x7C:
+    case 0x7D:
+      if (fm_built_in_ || cart_[0].fm_ports() || cart_[1].fm_ports()) {
+        write_fm(port & 1, v);
+      }
+      return;
     default:
       if (turbo_) {
         turbo_out(port & 0xFF, v, t);
       }
       return;
+    }
+  }
+
+  // ---- MSX-MUSIC: the YM2413 of an MSX2+, an MSX turbo R or an FM-PAC. A machine with two of them has one here: a
+  // program plays on the one that it finds first. ----
+
+  [[nodiscard]] bool own_fm() const { return !turbo_ && (fm_built_in_ || cart_[0].has_fm() || cart_[1].has_fm()); }
+
+  void write_fm(int port, std::uint8_t v) {
+    auto& music = turbo_ ? turbo_->music : fm_;
+    music.run_to(static_cast<int>(sound_time()), synth_);
+    if (port == 0) {
+      music.write_address(v);
+    } else {
+      music.write_data(v);
+    }
+  }
+
+  // The FM-PAC of the setting, in slot 2 whenever that is empty.
+  void fit_fm_pac() {
+    if (!fm_pac_.empty() && !cart_[1].loaded()) {
+      cart_[1].load(fm_pac_, Mapper::FmPac, "FM-PAC");
+      restore_sram(cart_[1]);
     }
   }
 
@@ -1286,14 +1390,6 @@ private:
   void turbo_out(int port, std::uint8_t v, std::int64_t t) {
     const auto heard = sound_time() + frame_base_;
     switch (port) {
-    case 0x7C:
-      turbo_->music.run_to(static_cast<int>(sound_time()), synth_);
-      turbo_->music.write_address(v);
-      return;
-    case 0x7D:
-      turbo_->music.run_to(static_cast<int>(sound_time()), synth_);
-      turbo_->music.write_data(v);
-      return;
     case 0xA4:
       turbo_->pcm.write_data(v, heard, frame_base_, synth_);
       return;
@@ -1446,7 +1542,7 @@ private:
     polled_ = true;
     const int r15 = psg_.registers()[15];
     const std::size_t port = (r15 & 0x40) != 0 ? 1 : 0;
-    std::uint8_t v = stick_[port];
+    std::uint8_t v = static_cast<int>(port) == mouse_port_ ? mouse_.pins() : stick_[port];
     const int pins = port == 0 ? r15 & 0x03 : (r15 >> 2) & 0x03;
     v = static_cast<std::uint8_t>(v & (0xCF | (pins << 4)));
     v = static_cast<std::uint8_t>((v & 0x3F) | (setup_.layout == msx::Layout::Japanese ? 0x40 : 0x00));
@@ -1537,7 +1633,14 @@ private:
       }
       matrix_[row] = bits;
     }
+    if (mouse_port_ >= 0) {
+      mouse_.move(input.axis(mouse_axes_[0]), input.axis(mouse_axes_[1]), input.pressed(mouse_buttons_[0]),
+                  input.pressed(mouse_buttons_[1]));
+    }
     for (std::size_t p = 0; p < 2; ++p) {
+      if (static_cast<int>(p) == mouse_port_) {
+        continue;
+      }
       std::uint8_t v = 0xFF;
       for (std::size_t b = 0; b < 6; ++b) {
         if (input.pressed(stick_index_[p][b])) {
@@ -1567,6 +1670,7 @@ private:
       vdp_.power_on();
     }
     psg_.reset();
+    mouse_.reset();
     reset_machine();
   }
 
@@ -1580,6 +1684,10 @@ private:
     }
     psg_.update(synth_, static_cast<int>(sound_time()));
     psg_.reset();
+    if (own_fm()) {
+      fm_.run_to(static_cast<int>(sound_time()), synth_);
+      fm_.reset();
+    }
     if (turbo_) {
       reset_turbo();
     }
@@ -1694,10 +1802,10 @@ private:
         break;
       }
       case Dev::DiskRom:
-        // A turbo R shows the controller's registers alone at &8000-&BFFF, where MSX-DOS 1's driver polls them (&F0D3
-        // reading &BFF4). With the ROM there too, the BIOS starts it twice, and the memory for four drives is taken
-        // from under Seed of Dragon, Fray and Illusion City.
-        if (turbo_ && p == 4) {
+        // At &8000-&BFFF the controller's registers show alone, where MSX-DOS 1's driver polls them (&F0D3 reading
+        // &BFF4). With the ROM there too, the BIOS starts it twice, and the memory for four drives is taken from under
+        // Seed of Dragon, Fray, Illusion City (turbo R) and Aleste (MSX2); Twinkle Star says there are too many drives.
+        if (p == 4) {
           read_[p] = empty_.data();
         } else if (p == 2 || p == 4) {
           read_[p] = disk_rom_.data() + disk_->rom_bank() * 0x4000; // (&4000-&5FFF: the ROM alone)
@@ -1908,6 +2016,7 @@ private:
       if (!index && cart_[slot].loaded()) {
         keep_sram(cart_[slot]);
         cart_[slot].eject();
+        fit_fm_pac();
         power_on();
       }
       return;
@@ -2564,6 +2673,9 @@ private:
   // cart_of_: the disk ROM's register page, and the turbo R's firmware mapper's
   static constexpr std::size_t kDiskPage = 3, kFirmwarePage = 4;
   std::unique_ptr<TurboR> turbo_; // an MSX turbo R's, else null
+  devices::Ym2413 fm_;            // the FM music of any other machine
+  bool fm_built_in_ = false;
+  std::vector<std::uint8_t> fm_pac_; // the ROM of the setting's FM-PAC, else empty
   std::size_t btn_pause_ = 0;
   std::array<devices::R800Memory, 8> speed_{};
   std::int64_t frame_end_ = 0; // this frame's length in cycles
@@ -2616,6 +2728,9 @@ private:
   ControllerDefinition controller_def_;
   std::array<std::array<int, 8>, 11> key_index_{};
   std::array<std::array<std::size_t, 6>, 2> stick_index_{};
+  int mouse_port_ = -1; // the joystick port (0, 1) with a mouse in it, or -1
+  std::array<std::size_t, 2> mouse_axes_{}, mouse_buttons_{};
+  devices::MsxMouse mouse_{3'579'545};
   std::size_t btn_reset_ = 0, btn_power_ = 0;
 
   // the printer: what it printed this frame (emu::Printer; output only)
@@ -2713,6 +2828,10 @@ public:
         {"japan", "MSX1 (Japan)", "A Japanese MSX1.", {{"model", s("Japan")}}},
         {"nms8245", "Philips NMS 8245", "Philips's MSX2 with a disk drive.", {{"model", s("NMS8245")}}},
         {"hbf1xd", "Sony HB-F1XD", "Sony's MSX2 with a disk drive.", {{"model", s("HBF1XD")}}},
+        {"nms8245fm",
+         "Philips NMS 8245 with an FM-PAC",
+         "Philips's MSX2 with the FM music cartridge in slot 2.",
+         {{"model", s("NMS8245")}, {"fm_pac", s("Slot2")}}},
         {"fsa1", "Panasonic FS-A1", "Panasonic's MSX2.", {{"model", s("FSA1")}}},
         {"fsa1wx", "Panasonic FS-A1WX", "Panasonic's MSX2+.", {{"model", s("FSA1WX")}}},
         {"hbf1xv", "Sony HB-F1XV", "Sony's MSX2+.", {{"model", s("HBF1XV")}}},
@@ -2742,7 +2861,7 @@ public:
         {"HBF1XD", "", "Yamaha V9938", "Yamaha YM2149", "64K", "cartridge, cassette, 3.5-inch disk (WD2793)"},
         {"FSA1WX|HBF1XV", "", "Yamaha V9958", "Yamaha YM2149, Yamaha YM2413 (MSX-MUSIC)", "64K",
          "cartridge, cassette, 3.5-inch disk"},
-        {"CBIOS2P", "", "Yamaha V9958", "General Instrument AY-3-8910", "", ""},
+        {"CBIOS2P", "", "Yamaha V9958", "General Instrument AY-3-8910, Yamaha YM2413 (MSX-MUSIC)", "", ""},
         {"FSA1ST|FSA1GT", "ASCII R800, 7.16 MHz, and Zilog Z80A, 3.58 MHz", "Yamaha V9958",
          "Yamaha YM2149, Yamaha YM2413 (MSX-MUSIC), 8-bit PCM", "256K", "cartridge, 3.5-inch disk (TC8566AF)"},
         {"FSA1GT", "", "", "", "512K", ""},
@@ -2753,7 +2872,7 @@ public:
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
     using S = KnownDump::Status;
-    static const std::vector<FirmwareRequirement> kFirmware = {
+    static const auto kFirmware = emu::with_midi_module_firmware({
         {"msx.bios_eu",
          "MSX1 BIOS and BASIC, European (32K)",
          false,
@@ -2848,6 +2967,14 @@ public:
          "Sony HB-F1XV Kanji BASIC",
          false,
          {{"dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06", 32768, "f1xvkdr.rom", S::Ideal}}},
+        {"msx.fmbasic",
+         "MSX-MUSIC ROM: FM BASIC and the music BIOS (the FS-A1WX's; the HB-F1XV's is the same)",
+         false,
+         {{"aad42ba4289b33d8eed225d42cea930b7fc5c228", 16384, "fs-a1wx_fmbasic.rom", S::Ideal}}},
+        {"msx.fmpac",
+         "Panasoft FM-PAC, the FM music cartridge (64K)",
+         false,
+         {{"9d789166e3caf28e4742fe933d962e99618c633d", 65536, "fmpac.rom", S::Ideal}}},
         {"msx.st",
          "Panasonic FS-A1ST firmware: every ROM but the kanji font (MSX turbo R, 4 MB)",
          false,
@@ -2872,6 +2999,10 @@ public:
          "C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx)",
          false,
          {{"2fcb40413e7d373f0f2dbdc815ce18746ddf3684", 16384, "cbios_sub.rom", S::Ideal}}},
+        {"msx.cbmusic",
+         "C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx)",
+         false,
+         {{"5c5eb001e6a1fe29edb7abd428a3967bb388e5db", 16384, "cbios_music.rom", S::Ideal}}},
         {"msx.cb2logo",
          "C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx)",
          false,
@@ -2896,7 +3027,7 @@ public:
          "C-BIOS 0.29a's logo ROM, MSX1 (free; shipped in firmware/msx)",
          false,
          {{"9fbbe400dbaf186aeba42e170d9424b032412c42", 16384, "cbios_logo_msx1.rom", S::Ideal}}},
-    };
+    });
     return kFirmware;
   }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {

@@ -10,3 +10,7 @@
 *.bin binary
 *.zst binary
 *.fpgarom binary
+*.ay binary
+*.sid binary
+*.vgm binary
+*.bundle binary

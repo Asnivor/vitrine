@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder, Phill Harvey-Smith
-// Derived from: MAME src/mame/sinclair/ql.cpp (the key matrix and the national legends)
+// Derived from: MAME @ db241df3f0 src/mame/sinclair/ql.cpp (the key matrix and the national legends)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/ql/keyboard.h"
@@ -126,6 +126,44 @@ constexpr Legend kItalian[] = {
     {contact(6, 5), "\u00e0", "0"},  {contact(7, 5), "\u00f2", "!"},  {contact(7, 7), ";", "."},
 };
 
+// These three as their ROMs' key tables have them ($B555 on, by column from the eighth).
+constexpr Legend kFrench[] = {
+    {contact(1, 5), "\u00f9", "\u00a3"},
+    {contact(2, 0), "\u00e8", "\u00a7"},
+    {contact(2, 1), "W", ""},
+    {contact(2, 2), ";", ":"},
+    {contact(2, 5), "^", "\u00a8"},
+    {contact(2, 6), ",", "<"},
+    {contact(2, 7), "\u00e0", "/"},
+    {contact(3, 0), "\u00e9", "\\"},
+    {contact(3, 7), "M", ""},
+    {contact(4, 4), "Q", ""},
+    {contact(5, 1), "Z", ""},
+    {contact(6, 1), "2", "\""},
+    {contact(6, 2), "6", "'"},
+    {contact(6, 3), "A", ""},
+    {contact(7, 5), "\u00e7", "?"},
+    {contact(7, 7), ".", ">"},
+};
+
+constexpr Legend kSwedish[] = {
+    {contact(0, 7), "7", "/"},     {contact(1, 5), "'", "*"},     {contact(2, 0), "\u00fc", "^"},
+    {contact(2, 2), ".", ":"},     {contact(2, 5), "<", ">"},     {contact(2, 7), "\u00c4", ""},
+    {contact(3, 0), "\u00c5", ""}, {contact(3, 5), "\u00c9", ""}, {contact(3, 7), "\u00d6", ""},
+    {contact(5, 0), "9", ")"},     {contact(5, 5), "+", "?"},     {contact(6, 0), "8", "("},
+    {contact(6, 1), "2", "\""},    {contact(6, 2), "6", "&"},     {contact(6, 5), "0", "="},
+    {contact(7, 5), "-", "_"},     {contact(7, 7), ",", ";"},
+};
+
+constexpr Legend kFinnish[] = {
+    {contact(0, 7), "7", "/"},     {contact(1, 3), "ESC", "@"},   {contact(1, 5), "<", ">"},
+    {contact(2, 0), "*", "^"},     {contact(2, 2), ".", ":"},     {contact(2, 5), "|", "]"},
+    {contact(2, 7), "\u00c4", ""}, {contact(3, 0), "\u00c5", ""}, {contact(3, 5), "'", "["},
+    {contact(3, 7), "\u00d6", ""}, {contact(5, 0), "9", ")"},     {contact(5, 5), "+", "?"},
+    {contact(6, 0), "8", "("},     {contact(6, 1), "2", "\""},    {contact(6, 2), "6", "&"},
+    {contact(6, 5), "0", "="},     {contact(7, 5), "-", "_"},     {contact(7, 7), ",", ";"},
+};
+
 std::span<const Legend> national(KeyLegends legends) {
   switch (legends) {
   case KeyLegends::German:
@@ -134,6 +172,12 @@ std::span<const Legend> national(KeyLegends legends) {
     return kSpanish;
   case KeyLegends::Italian:
     return kItalian;
+  case KeyLegends::French:
+    return kFrench;
+  case KeyLegends::Swedish:
+    return kSwedish;
+  case KeyLegends::Finnish:
+    return kFinnish;
   default:
     return {};
   }
@@ -148,9 +192,12 @@ std::string control(const Key& key) { return std::string("Key ") + key.name; }
 
 } // namespace
 
-Keyboard::Keyboard(emu::ControllerDefinition& controller, KeyLegends legends) : legends_(legends) {
-  for (const auto& key : kKeys) {
-    buttons_[static_cast<std::size_t>(key.contact)] = controller.add_button(control(key), "Keyboard");
+Keyboard::Keyboard(emu::ControllerDefinition& controller, KeyLegends legends, bool keys)
+    : legends_(legends), has_keys_(keys) {
+  if (has_keys_) {
+    for (const auto& key : kKeys) {
+      buttons_[static_cast<std::size_t>(key.contact)] = controller.add_button(control(key), "Keyboard");
+    }
   }
   std::size_t index = 0;
   for (const int player : {1, 2}) {
@@ -164,7 +211,7 @@ void Keyboard::update(const emu::InputFrame& input) {
   matrix_ = {};
   const auto close = [this](int at) { matrix_[static_cast<std::size_t>(at / 8)] |= static_cast<std::uint8_t>(1 << at % 8); };
   for (const auto& key : kKeys) {
-    if (input.pressed(buttons_[static_cast<std::size_t>(key.contact)])) {
+    if (has_keys_ && input.pressed(buttons_[static_cast<std::size_t>(key.contact)])) {
       close(key.contact);
     }
   }

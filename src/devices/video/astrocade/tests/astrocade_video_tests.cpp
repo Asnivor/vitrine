@@ -196,3 +196,104 @@ TEST_CASE("Astrocade video state", "[astrocade_video]") {
   f.video.magic_write(1, 0xF0);
   CHECK(f.ram[1] == first);
 }
+
+TEST_CASE("Astrocade reset clears magic and interrupt registers", "[astrocade_video]") {
+  Fixture f;
+  f.video.write_port(Video::kFeedback, 0x5C);
+  f.video.write_port(Video::kInterruptLine, 100);
+  f.video.write_port(Video::kInterruptMode, 0x0C);
+  f.video.line_end(kFirstLine + 100);
+  REQUIRE(f.video.interrupt());
+
+  f.video.reset();
+
+  CHECK_FALSE(f.video.interrupt());
+  CHECK(f.video.read_port(Video::kIntercept) == 0x00);
+  f.video.magic_write(0, 0xE4);
+  // Reset's plain magic mode writes 0xE4 unchanged.
+  CHECK(f.ram[0] == 0xE4);
+  f.video.light_pen((kFirstLine + 50) * Video::kLineDots + Video::kLeftBorder);
+  CHECK_FALSE(f.video.interrupt());
+}
+
+TEST_CASE("Astrocade writing any interrupt register acknowledges both requests", "[astrocade_video]") {
+  Fixture f;
+  f.video.write_port(Video::kFeedback, 0x5C);
+  f.video.write_port(Video::kInterruptMode, 0x0A);
+  f.video.write_port(Video::kInterruptLine, 100);
+  f.video.light_pen((kFirstLine + 50) * Video::kLineDots + Video::kLeftBorder + 80);
+  f.video.line_end(kFirstLine + 100);
+  REQUIRE(f.video.interrupt());
+
+  f.video.write_port(Video::kInterruptLine, 101);
+
+  CHECK_FALSE(f.video.interrupt());
+}
+
+TEST_CASE("Astrocade discarded pen interrupt lasts two instruction starts", "[astrocade_video]") {
+  Fixture f;
+  f.video.write_port(Video::kFeedback, 0xC7);
+  // bit 0 asks for a discarded pen request and bit 1 enables the pen.
+  f.video.write_port(Video::kInterruptMode, 0x03);
+  f.video.light_pen((kFirstLine + 50) * Video::kLineDots + Video::kLeftBorder + 80);
+  REQUIRE(f.video.interrupt());
+
+  f.video.opcode_fetch();
+
+  CHECK(f.video.interrupt());
+  CHECK(f.video.vector() == 0xC0);
+  f.video.opcode_fetch();
+  CHECK_FALSE(f.video.interrupt());
+}
+
+TEST_CASE("Astrocade arcade pen-in-blanking mode raises a pen request", "[astrocade_video]") {
+  Fixture f;
+  f.video.write_port(Video::kFeedback, 0xC7);
+  // bit 4 is the arcade-board-only pen enable while the beam is blanked.
+  f.video.write_port(Video::kInterruptMode, 0x10);
+  f.video.light_pen((kFirstLine + 50) * Video::kLineDots + Video::kLeftBorder + 80);
+
+  CHECK(f.video.interrupt());
+  CHECK(f.video.vector() == 0xC0);
+  // The light pen reports an even line and the dot plus its eight-dot horizontal delay.
+  CHECK(f.video.read_port(Video::kLightPenLine) == 50);
+  CHECK(f.video.read_port(Video::kLightPenDot) == 48);
+}
+
+TEST_CASE("Astrocade rotate state resumes in a second video", "[astrocade_video]") {
+  std::array<std::uint8_t, Video::kRamSize> first_ram{};
+  std::array<std::uint8_t, Video::kRamSize> second_ram{};
+  Video first{std::span(first_ram)};
+  Video second{std::span(second_ram)};
+  first.reset();
+  second.reset();
+  first.write_port(Video::kMagic, 0x04);
+  second.write_port(Video::kMagic, 0x04);
+
+  first.magic_write(0, 0xFF);
+  first.magic_write(40, 0x00);
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first.sync_state(writer);
+
+  // Restore only the video state; both RAM arrays remain zero before the remaining writes.
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+
+  for (Video* video : {&first, &second}) {
+    video->magic_write(static_cast<std::uint16_t>(80), 0x00);
+    video->magic_write(static_cast<std::uint16_t>(120), 0x00);
+  }
+  for (int row = 0; row < 4; ++row) {
+    const std::uint16_t address = static_cast<std::uint16_t>(row * 40);
+    first.magic_write(address, 0x55);
+    second.magic_write(address, 0x55);
+  }
+
+  for (int row = 0; row < 4; ++row) {
+    const std::size_t address = static_cast<std::size_t>(row * 40);
+    // The first input row's all-on column becomes pixel 3 in every output row.
+    CHECK(first_ram[address] == 0x03);
+    CHECK(second_ram[address] == first_ram[address]);
+  }
+}

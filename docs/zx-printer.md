@@ -7,7 +7,7 @@ paper, and a spark through whichever was on it burnt away the coating, leaving a
 `LPRINT`, `LLIST` and `COPY` (a copy of the screen's top 22 lines). The 128's ROM does the same in 48K BASIC; its own
 BASIC sends LPRINT to the RS232 port.
 
-Built 2026-11-03 (`src/cores/zxspectrum/hardware/zx_printer.*`), ported from Fuse's `printer.c` (GPL-2.0-or-later;
+Built 2026-11-03 (`src/devices/printer/zx_printer/`), ported from Fuse's `printer.c` (GPL-2.0-or-later;
 Fuse's is after Ian Collier's xz80; see THIRD-PARTY-NOTICES).
 
 ## Using it
@@ -60,6 +60,6 @@ slowed by contended I/O, is under 100 T-states, so dots don't smear into their n
 - Not with the +D (local: the +D's ROM): the message names the ZX Printer.
 - Determinism with the printer fitted.
 
-## Not done
+## Open items
 
-- Fuse also writes a text file, matching each character row against the character set. It isn't done here.
+In the issue tracker, under [`core: zxspectrum`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+zxspectrum%22).

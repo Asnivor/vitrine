@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
+//
+// The table of PETSCII codes ($D619):
+// Derived from: mega65-core src/vhdl/matrix_to_ascii.vhdl (commit 72c79621), by the MEGA65 project
+// SPDX-License-Identifier: LGPL-3.0-only
 
 #include "cores/mega65/machine.h"
 
@@ -19,6 +23,7 @@ constexpr std::uint32_t kCharacterStart = 0xFF7E000;   // the VIC-IV's 4K of cha
 constexpr std::uint32_t kColourStart = 0xFF80000;
 constexpr std::uint32_t kIoStart = 0xFFD0000, kIoEnd = 0xFFD4000;  // the four personalities, 4K each
 constexpr std::uint32_t kDiskBuffer = 0xFFD6C00, kDiskBufferEnd = 0xFFD6E00;  // the F011's sector buffer
+constexpr std::uint32_t kClock = 0xFFD7110, kClockEnd = 0xFFD7117;            // seconds to the day of the week, in BCD
 constexpr std::uint32_t kFarMask = 0x0FFF'FFFF;
 
 // ---- $D030, as far as the memory goes ----
@@ -26,8 +31,9 @@ constexpr std::uint8_t kColourRam2K = 0x01, kRom8000 = 0x08, kRomA000 = 0x10, kR
 
 // ---- $D600-$D6FF ----
 constexpr unsigned kExtraPort = 0x07, kExtraDirection = 0x08, kTypedModifiers = 0x0A, kHardware = 0x0F,
-                   kTypedAscii = 0x10, kModifiers = 0x11, kMatrixPeek = 0x13, kMatrixSelect = 0x14, kModel = 0x29,
-                   kTraps = 0x40, kTrapsEnd = 0x80, kDiskFlags = 0x8A, kFloppyControl = 0xA1;
+                   kTypedAscii = 0x10, kModifiers = 0x11, kMatrixPeek = 0x13, kMatrixSelect = 0x14,
+                   kTypedPetscii = 0x19, kModel = 0x29, kTraps = 0x40, kTrapsEnd = 0x80, kDiskFlags = 0x8A,
+                   kFloppyControl = 0xA1;
 constexpr std::uint8_t kKeyColumn8 = 0x02, kCapsLockKey = 0x01;  // $D607
 constexpr std::uint8_t kRealHardware = 0x20;                     // $D60F: not an emulator that needs allowances
 constexpr std::uint8_t kModelR3 = 0x03;                          // $D629: the MEGA65 R3 board
@@ -49,7 +55,7 @@ constexpr std::uint8_t kChannelOn = 0x80, kChannelLoop = 0x40, kChannelUnsigned 
 
 // ---- the hypervisor's calls: trap, then the function in A ----
 constexpr unsigned kTrapDos = 0x00, kTrapMachine = 0x01;
-constexpr std::uint8_t kGetVersion = 0x00, kGetErrorCode = 0x38;        // of trap $00
+constexpr std::uint8_t kGetVersion = 0x00, kGetErrorCode = 0x38, kToggleRomWriteProtect = 0x70; // of trap $00
 constexpr std::uint8_t kRomWriteProtect = 0x00, kRomWriteEnable = 0x02;  // of trap $01
 constexpr std::uint8_t kNoSuchTrap = 0xFF;
 // The version that getversion gives: Hyppo 1.16 and its DOS 1.2, as release 0.96's.
@@ -75,12 +81,37 @@ constexpr std::array<TypedKey, 72> kTypedKeys{{
     {0, 0},       {0x09, 0x0F}, {0, 0},       {0x1F, 0x1F}, {0xF9, 0xFA}, {0xFB, 0xFC}, {0xFD, 0xFE}, {0x1B, 0x1B},
 }};
 
+// The same key in PETSCII, at $D619, by what is held with it; $FF for a key that then types nothing.
+enum PetsciiWith : std::size_t { Nothing, Shift, Control, Mega, CapsLock, PetsciiTables };
+constexpr std::array<std::array<std::uint8_t, 72>, PetsciiTables> kPetscii{{
+    {0x14, 0x0D, 0x1D, 0x88, 0x85, 0x86, 0x87, 0x11, 0x33, 0x57, 0x41, 0x34, 0x5A, 0x53, 0x45, 0xFF, 0x35, 0x52,
+     0x44, 0x36, 0x43, 0x46, 0x54, 0x58, 0x37, 0x59, 0x47, 0x38, 0x42, 0x48, 0x55, 0x56, 0x39, 0x49, 0x4A, 0x30,
+     0x4D, 0x4B, 0x4F, 0x4E, 0x2B, 0x50, 0x4C, 0x2D, 0x2E, 0x3A, 0x40, 0x2C, 0x5C, 0x2A, 0x3B, 0x13, 0xFF, 0x3D,
+     0x5E, 0x2F, 0x31, 0x5F, 0xFF, 0x32, 0x20, 0xFF, 0x51, 0x03, 0xFF, 0x09, 0xFF, 0x84, 0x10, 0x16, 0x19, 0x1B},
+    {0x94, 0x8D, 0x9D, 0x8C, 0x89, 0x8A, 0x8B, 0x91, 0x23, 0xD7, 0xC1, 0x24, 0xDA, 0xD3, 0xC5, 0xFF, 0x25, 0xD2,
+     0xC4, 0x26, 0xC3, 0xC6, 0xD4, 0xD8, 0x27, 0xD9, 0xC7, 0x28, 0xC2, 0xC8, 0xD5, 0xD6, 0x29, 0xC9, 0xCA, 0x30,
+     0xCD, 0xCB, 0xCF, 0xCE, 0xDB, 0xD0, 0xCC, 0xDD, 0x3E, 0x5B, 0xBA, 0x3C, 0xA9, 0xC0, 0x5D, 0x93, 0xFF, 0x3D,
+     0xDE, 0x3F, 0x21, 0x5F, 0xFF, 0x22, 0xA0, 0xFF, 0xD1, 0x83, 0xFF, 0x1A, 0xFF, 0x84, 0x15, 0x17, 0x1A, 0x1B},
+    {0xFF, 0xFF, 0xFF, 0x88, 0x85, 0x86, 0x87, 0xFF, 0x1C, 0x17, 0x01, 0x9F, 0x1A, 0x13, 0x05, 0xFF, 0x9C, 0x12,
+     0x04, 0x1E, 0x03, 0x06, 0x14, 0x18, 0x1F, 0x19, 0x07, 0x9E, 0x02, 0x08, 0x15, 0x16, 0x12, 0x09, 0x0A, 0x92,
+     0x0D, 0x0B, 0x0F, 0x0E, 0xFF, 0x10, 0x0C, 0xFF, 0xFF, 0x1B, 0x00, 0xFF, 0x1C, 0xFF, 0x1D, 0xFF, 0xFF, 0xFF,
+     0x1E, 0xFF, 0x90, 0x60, 0xFF, 0x05, 0xFF, 0xFF, 0x11, 0xFF, 0xFF, 0x09, 0xFF, 0x84, 0x10, 0x16, 0x19, 0x1B},
+    {0x94, 0x8D, 0x9D, 0x8C, 0x89, 0x8A, 0x8B, 0x91, 0x96, 0xB3, 0xB0, 0x97, 0xAD, 0xAE, 0xB1, 0xFF, 0x98, 0xB2,
+     0xAC, 0x99, 0xBC, 0xBB, 0xA3, 0xBD, 0x9A, 0xB7, 0xA5, 0x9B, 0xBF, 0xB4, 0xB8, 0xBE, 0x29, 0xA2, 0xB5, 0x30,
+     0xA7, 0xA1, 0xB9, 0xAA, 0xA6, 0xAF, 0xB6, 0xDC, 0x7C, 0x7B, 0xA4, 0x7E, 0xA8, 0xDF, 0x7D, 0x93, 0xFF, 0x5F,
+     0xDE, 0x5C, 0x81, 0x60, 0xFF, 0x95, 0xA0, 0xFF, 0xAB, 0x03, 0xFF, 0x18, 0xFF, 0x84, 0x15, 0x17, 0x1A, 0x1B},
+    {0x14, 0x0D, 0x1D, 0x88, 0x85, 0x86, 0x87, 0x11, 0x33, 0xD7, 0xC1, 0x34, 0xDA, 0xD3, 0xC5, 0xFF, 0x35, 0xD2,
+     0xC4, 0x36, 0xC3, 0xC6, 0xD4, 0xD8, 0x37, 0xD9, 0xC7, 0x38, 0xC2, 0xC8, 0xD5, 0xD6, 0x39, 0xC9, 0xCA, 0x30,
+     0xCD, 0xCB, 0xCF, 0xCE, 0x2B, 0xD0, 0xCC, 0x2D, 0x2E, 0x3A, 0x40, 0x2C, 0x5C, 0x2A, 0x3B, 0x13, 0xFF, 0x3D,
+     0x5E, 0x2F, 0x31, 0x5F, 0xFF, 0x32, 0x20, 0xFF, 0xD1, 0x03, 0xFF, 0x09, 0xFF, 0x84, 0x10, 0x16, 0x19, 0x1B},
+}};
+
 struct MatrixKey {
   unsigned column, row;
 };
 // the modifiers, in the order of $D611's bits: left shift, right shift, CTRL, MEGA, ALT, NO SCROLL
 constexpr std::array<MatrixKey, 6> kModifierKeys{{{1, 7}, {6, 4}, {7, 2}, {7, 5}, {8, 2}, {8, 0}}};
-constexpr std::uint8_t kShifts = 0x03, kControl = 0x04, kCapsLockModifier = 0x40;
+constexpr std::uint8_t kShifts = 0x03, kControl = 0x04, kMega = 0x08, kCapsLockModifier = 0x40;
 
 } // namespace
 
@@ -138,7 +169,7 @@ void Machine::power_on() {
   }
   std::fill(ram.begin() + kChipRam, ram.end(), std::uint8_t{0});
   std::ranges::fill(colour_ram, std::uint8_t{0});
-  std::ranges::fill(attic, std::uint8_t{0});
+  std::ranges::fill(attic, std::uint8_t{0xFF}); // Elite 65 looks for an $FF where it has written nothing
   std::copy_n(colour_ram.begin(), kColourMirrorEnd - kColourMirror, ram.begin() + kColourMirror);
   cycles = 0;
   cpu_cycles = 0;
@@ -537,7 +568,31 @@ std::uint8_t Machine::far_peek(std::uint32_t address) const {
   if (address >= kDiskBuffer && address < kDiskBufferEnd) {
     return fdc.buffer()[address - kDiskBuffer];
   }
+  if (address >= kClock && address < kClockEnd) {
+    return clock_peek(address - kClock);
+  }
   return 0xFF;
+}
+
+std::uint8_t Machine::clock_peek(std::uint32_t reg) const {
+  constexpr std::uint8_t kHours24 = 0x80;
+  const auto bcd = [](int value) { return static_cast<std::uint8_t>(value / 10 << 4 | value % 10); };
+  switch (reg) {
+  case 0:
+    return bcd(calendar.second);
+  case 1:
+    return bcd(calendar.minute);
+  case 2:
+    return static_cast<std::uint8_t>(bcd(calendar.hour) | kHours24);
+  case 3:
+    return bcd(calendar.day);
+  case 4:
+    return bcd(calendar.month);
+  case 5:
+    return bcd(calendar.year % 100);
+  default:
+    return calendar.weekday;
+  }
 }
 
 std::uint8_t Machine::far_read(std::uint32_t address) {
@@ -628,6 +683,8 @@ std::uint8_t Machine::misc_peek(unsigned reg) const {
     return typed_count_ != 0 ? static_cast<std::uint8_t>(typed_modifiers_[0] | kQueueNotEmpty) : modifiers;
   case kHardware: return kRealHardware;
   case kTypedAscii: return typed_count_ != 0 ? typed_[0] : std::uint8_t{0};
+  case kTypedPetscii:
+    return typed_count_ != 0 ? typed_petscii_[0] : std::uint8_t{0};
   case kModifiers: return modifiers;
   case kMatrixPeek: {  // a column of the matrix, a key held reading 0
     const std::size_t column = misc_[kMatrixSelect];
@@ -662,9 +719,11 @@ void Machine::misc_write(unsigned reg, std::uint8_t value) {
       typed_count_ = 0;
     }
     return;
-  case kTypedAscii:  // any write takes the character off the queue
+  case kTypedAscii: // any write to either takes the character off the queue
+  case kTypedPetscii:
     if (typed_count_ != 0) {
       std::copy(typed_.begin() + 1, typed_.end(), typed_.begin());
+      std::copy(typed_petscii_.begin() + 1, typed_petscii_.end(), typed_petscii_.begin());
       std::copy(typed_modifiers_.begin() + 1, typed_modifiers_.end(), typed_modifiers_.begin());
       --typed_count_;
     }
@@ -783,7 +842,7 @@ std::uint8_t Machine::io_read(int personality, unsigned address) {
     return fdc.read(static_cast<int>(reg & 0x1F));
   } else if (!c64 && page == 0x6 && reg < kExtraPort) {
     return uart_.read(static_cast<int>(reg));
-  } else if (!c64 && page == 0x6 && (reg == kTypedAscii || reg == kMatrixPeek)) {
+  } else if (!c64 && page == 0x6 && (reg == kTypedAscii || reg == kTypedPetscii || reg == kMatrixPeek)) {
     input_read = true;  // the keyboard has been asked, without the CIA
   }
   return io_peek(personality, address);
@@ -879,6 +938,12 @@ void Machine::trap(unsigned number) {
     done = true;
   } else if (number == kTrapMachine && (function == kRomWriteProtect || function == kRomWriteEnable)) {
     rom_protected_ = function == kRomWriteProtect;
+    rebuild_map();
+    done = true;
+  } else if (number == kTrapDos && function == kToggleRomWriteProtect) {
+    rom_protected_ = !rom_protected_;
+    constexpr std::uint8_t kProtected = 0x04; // the answer's bit; the others mean nothing
+    cpu.A = rom_protected_ ? kProtected : 0;
     rebuild_map();
     done = true;
   }
@@ -1084,7 +1149,13 @@ void Machine::key_pressed(unsigned column, unsigned row) {
   if (character == 0) {
     return;
   }
+  const PetsciiWith with = (modifiers & kMega) != 0               ? Mega
+                           : (modifiers & kShifts) != 0           ? Shift
+                           : (modifiers & kControl) != 0          ? Control
+                           : (modifiers & kCapsLockModifier) != 0 ? CapsLock
+                                                                  : Nothing;
   typed_[typed_count_] = character;
+  typed_petscii_[typed_count_] = kPetscii[with][index];
   typed_modifiers_[typed_count_] = modifiers;
   ++typed_count_;
 }
@@ -1095,7 +1166,7 @@ void Machine::set_disk(std::shared_ptr<devices::FluxDisk> disk) {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("Board", 1, [&] {
+  ar.section("Board", 2, [&] {
     ar.sync_array("RAM", std::span(ram).first(kChipRam));
     ar.sync_array("Colour RAM", std::span(colour_ram));
     ar.sync_array("Attic RAM", std::span(attic));
@@ -1118,6 +1189,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync_array("Typed", std::span(typed_));
     ar.sync_array("Typed modifiers", std::span(typed_modifiers_));
     ar.sync("Typed count", typed_count_);
+    if (ar.section_version() >= 2) {
+      ar.sync_array("Typed PETSCII", std::span(typed_petscii_));
+    }
     ar.sync_array("SIDs used", std::span(sid_used_));
     ar.sync("Now", now_);
     ar.sync("Raster end", raster_end_);

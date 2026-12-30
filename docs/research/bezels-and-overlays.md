@@ -86,7 +86,7 @@ Monitor setting keeps the 1702.
 
 ### Ahead of the cores being built (2026-12-13)
 
-Drawn now, wired to each core when it is merged (the model names are the workers' to choose); `--bezel <id>`
+Drawn now, wired to each core when it is merged; `--bezel <id>`
 previews any of them round a running machine:
 
 | Core | Bezel | Reference | Notes |

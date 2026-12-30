@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // copyright-holders:Angelo Salese, Barry Rodewald
-// Derived from: MAME src/mame/sharp/x1.cpp (memory and I/O map)
+// Derived from: MAME @ db241df3f0 src/mame/sharp/x1.cpp (memory and I/O map)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/x1/x1.h"
@@ -43,6 +43,7 @@ constexpr int kFdcSlice = 32;
 constexpr int kExtended = 0x20; // PC5 falling edge switches the I/O decoder
 constexpr int kTapeOut = 1;
 constexpr int kRamSelected = 0x10;
+constexpr std::size_t kBankSize = 0x8000;
 constexpr int kReplyEmpty = 0x20;
 constexpr int kTapeIn = 2;
 enum Port {
@@ -114,7 +115,7 @@ public:
     std::copy(data->begin(), data->end(), rom_.begin());
     if (turbo_) {
       // MAME x1turbo_mem_r maps BMNO zero onto the main 64 KiB.
-      expansion_.resize(15 * ram_.size());
+      expansion_.resize(15 * kBankSize);
     }
     fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1], nullptr, nullptr};
     fdc_.ready_tied = true;
@@ -316,21 +317,27 @@ private:
     return keyboard_.joystick(player);
   }
 
+  // The turbo's banks lie at 0000-7FFF. Above is the machine's own RAM in every bank: the IPL's interrupt routine, in
+  // F8xx, switches banks around itself and its stack.
+  int bank_at(std::uint16_t address) const {
+    return (bank_ & kRamSelected) == 0 && address < kBankSize ? bank_ & 15 : 0;
+  }
+
   // MAME mem_w always writes through the IPL overlay.
   std::uint8_t peek_bus(std::uint16_t address) const {
     if (rom_enabled_ && (bank_ & kRamSelected) != 0 && address < (turbo_ ? 0x8000 : 0x1000)) {
       return rom_[address];
     }
-    const int page = (bank_ & kRamSelected) == 0 ? bank_ & 15 : 0;
-    return page == 0 ? ram_[address] : expansion_[(page - 1) * ram_.size() + address];
+    const int page = bank_at(address);
+    return page == 0 ? ram_[address] : expansion_[(page - 1) * kBankSize + address];
   }
 
   void write(std::uint16_t address, std::uint8_t value) {
-    const int page = (bank_ & kRamSelected) == 0 ? bank_ & 15 : 0;
+    const int page = bank_at(address);
     if (page == 0) {
       ram_[address] = value;
     } else {
-      expansion_[(page - 1) * ram_.size() + address] = value;
+      expansion_[(page - 1) * kBankSize + address] = value;
     }
   }
 
@@ -507,10 +514,19 @@ private:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("x1", 2, [&] {
+    archive.section("x1", 3, [&] {
       archive.sync_array("ram", std::span(ram_));
       if (turbo_) {
-        archive.sync_array("expansion", std::span(expansion_));
+        if (archive.is_reading() && archive.section_version() < 3) { // when a bank was all 64K
+          std::vector<std::uint8_t> old(15 * ram_.size());
+          archive.sync_array("expansion", std::span(old));
+          for (std::size_t page = 0; page < 15; ++page) {
+            std::copy_n(old.begin() + static_cast<std::ptrdiff_t>(page * ram_.size()), kBankSize,
+                        expansion_.begin() + static_cast<std::ptrdiff_t>(page * kBankSize));
+          }
+        } else {
+          archive.sync_array("expansion", std::span(expansion_));
+        }
       }
       archive.sync_array("tape_held", std::span(tape_held_));
       archive.sync("frame", counters_.frame);

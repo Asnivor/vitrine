@@ -70,13 +70,9 @@ and SHA-1s are in [firmware.md](firmware.md).
 Tests `[mpf1p]`: memory, steps, files, a tape written and read back, BASIC, Forth, the assembler, a listing printed, speech, states
 and replay. The printed memory dump is the one in the User's Manual. Our own test ROM: `tests/roms/mpf1p`.
 
-## 9. Not done
+## 9. Open items
 
-- The TV boards (TVA-MPF-IP, TVB-MPF-IP), the I/O and memory board (IOM-MPF-IP), the EPROM programmer, and the sound board, whose ROM
-  for this machine hasn't been dumped.
-- The battery that keeps the memory.
-- The speech has been measured, not listened to.
-- A printer pulse of 4.4 ms is worked out from the program, which would miss one in each character at the manual's round 4 ms.
+In the issue tracker, under [`core: mpf1p`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mpf1p%22).
 
 ## 10. References
 

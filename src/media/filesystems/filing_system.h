@@ -27,6 +27,7 @@ struct FileEntry {
   std::string comment;     // the Amiga's
   std::uint64_t where = 0; // the filing system's own: where it starts
   std::uint64_t more = 0;  // ...and anything else it needs
+  bool directory = false;  // the disk's own directory, listed as a file: it changes when other files do
 };
 
 struct FileData {
@@ -47,6 +48,9 @@ struct NewFile {
 class EditSource;
 class Faults;
 
+// The first `length` neighbours of `used` that aren't, for filing systems whose files are one piece.
+[[nodiscard]] std::optional<std::size_t> free_run(const std::vector<bool>& used, std::size_t length);
+
 // The files on a disk. It never throws for what is on the disk: damage shows in FileData and problems().
 class FilingSystem {
 public:
@@ -57,6 +61,8 @@ public:
 
   [[nodiscard]] virtual std::string name() const = 0; // "Commodore DOS (1541)"
   [[nodiscard]] virtual std::string label() const { return {}; }
+  // The command that the disk itself has its system run once it has started, or empty.
+  [[nodiscard]] virtual std::string startup_command() const { return {}; }
   [[nodiscard]] virtual std::optional<std::uint64_t> free_bytes() const { return std::nullopt; }
   // The files in `folder`, or at the top.
   [[nodiscard]] virtual std::vector<FileEntry> list(const FileEntry* folder = nullptr) const = 0;
@@ -110,15 +116,23 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_zx_cartridge(const std::shared_ptr<const Source>& source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_adfs(std::shared_ptr<const Source> source);     // Acorn's, any size
 [[nodiscard]] std::unique_ptr<FilingSystem> open_opus_dos(std::shared_ptr<const Source> source); // Opus Discovery
+[[nodiscard]] std::unique_ptr<FilingSystem> open_sedoric(std::shared_ptr<const Source> source);  // Oric Sedoric
+[[nodiscard]] std::unique_ptr<FilingSystem> open_vz_dos(std::shared_ptr<const Source> source);   // VZ-200/VZ-300
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mdos(std::shared_ptr<const Source> source);     // the Didaktik's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_lynx_dos(std::shared_ptr<const Source> source); // Camputers'
 [[nodiscard]] std::unique_ptr<FilingSystem> open_pcos(std::shared_ptr<const Source> source);     // the Olivetti M20's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_dragon_dos(std::shared_ptr<const Source> source); // and SuperDOS
 [[nodiscard]] std::unique_ptr<FilingSystem> open_os9_rbf(std::shared_ptr<const Source> source);    // the 6809's OS-9
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sega_dos(std::shared_ptr<const Source> source); // the SF-7000's
+[[nodiscard]] std::unique_ptr<FilingSystem> open_polymorphic(std::shared_ptr<const Source> source); // the Poly-8813's
+[[nodiscard]] std::unique_ptr<FilingSystem> open_exeldos(std::shared_ptr<const Source> source);  // the EXL 100's
+[[nodiscard]] std::unique_ptr<FilingSystem> open_fd5_dos(std::shared_ptr<const Source> source);  // the Sord M5's FD-5
+[[nodiscard]] std::unique_ptr<FilingSystem> open_nas_dos(std::shared_ptr<const Source> source);  // a side of a Nascom 2's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_abc_dos(std::shared_ptr<const Source> source);  // the Luxor ABCs'
 [[nodiscard]] std::unique_ptr<FilingSystem> open_hdos(std::shared_ptr<const Source> source);     // Heath's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_rt11(std::shared_ptr<const Source> source);     // the PDP-11s'
+[[nodiscard]] std::unique_ptr<FilingSystem> open_north_star_dos(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_hp_lif(std::shared_ptr<const Source> source);
 // An Atari 8-bit's disk, all of its sectors of one size (the first three padded).
 [[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sparta_dos(std::shared_ptr<const Source> source, std::size_t sector);
@@ -132,10 +146,14 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 // The TRS-80's, by the same.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_trs_dos(std::shared_ptr<const Source> source,
                                                          const FluxLayout& layout);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_ti99_dos(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_flex(std::shared_ptr<const Source> source);
 
 // Microsoft's disk BASICs: the Color Computer's, Thomson's, the FM-7's and NEC's.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_disk_basic(std::shared_ptr<const Source> source,
                                                             const std::optional<FluxLayout>& layout);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_ucsd_pascal(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_adam_eos(std::shared_ptr<const Source> source);
 
 // The files on a tape, from an image of the format of that id (registry/); null if it is a recording of sound, or none
 // of it can be read as bytes. May throw what the format's reader throws.

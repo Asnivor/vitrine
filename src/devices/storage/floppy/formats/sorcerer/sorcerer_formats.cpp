@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/lib/formats/sorc_dsk.cpp (the 332,640-byte Exidy Sorcerer disk layout: 77 tracks of
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/sorc_dsk.cpp (the 332,640-byte Exidy Sorcerer disk layout: 77 tracks of
 //               16 sectors of 270 bytes, the 256-byte data field at offset 13)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

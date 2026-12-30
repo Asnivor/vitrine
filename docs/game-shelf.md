@@ -88,7 +88,7 @@ the states and movies; the folders are in `config.json` (`shelf/folders`).
 ## Not done
 
 - Artwork in the list, and recent games first.
-- Formats found in collections that their machines don't read yet: the Adam's `.img`, the Nascom's `.tap` and `.dsk`, the
+- Formats found in collections that their machines don't read yet: the Adam's `.img`, the Nascom's `.tap`, the
   EXL 100's disks, the Colour Genie's `.cmd`, the FM-7's `.imd`, the X1's `.xdf`, the MZ-2500's `.hdm`, the Microtan's `.rom`.
 
 ## Checked (2026-12-23)

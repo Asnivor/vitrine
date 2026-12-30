@@ -37,7 +37,14 @@ public:
     Latch = 12
   };
   enum InterruptA : unsigned { PrinterAck = 4, Flyback = 8, Power = 16, Timeout0 = 32, Timeout1 = 64, Force = 128 };
-  enum InterruptB : unsigned { Sound = 2, SerialPort = 4, SuperIoFloppy = 16, TxEmpty = 64, RxFull = 128 };
+  enum InterruptB : unsigned {
+    Sound = 2,
+    SerialPort = 4,
+    HardDisk = 8,
+    SuperIoFloppy = 16,
+    TxEmpty = 64,
+    RxFull = 128
+  };
   enum InterruptF : unsigned { FloppyData = 1, FloppyInterrupt = 2 };
 
   void advance(unsigned clocks);
@@ -50,6 +57,7 @@ public:
   void index(bool high);
   void sound(bool active);
   void floppy(bool data, bool interrupt, bool super_io = false);
+  void hard_disk(bool interrupt); // IL3: the IDE disk's interrupt (MAME aa310.cpp, aa5000)
   void receive(std::uint8_t value);
   int transmitted();
   std::uint8_t outputs() const { return outputs_; }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/luxor/abc1600.cpp and abc1600_mmu.cpp (BSD-3-Clause, Curt Coder), for the memory
+// Derived from: MAME @ db241df3f0
+//               src/mame/luxor/abc1600.cpp and abc1600_mmu.cpp (BSD-3-Clause, Curt Coder), for the memory
 // mapper's registers and how an address goes through them, the ports' addresses, the control latch's bits and what
 // the CIO's pins are wired to
 // Modifications: written anew as a part of Vitrine's
@@ -1120,8 +1121,8 @@ public:
                                 "Luxor ABC 1600",
                                 "ABC 1600",
                                 "Curt Coder, Vitrine contributors",
-                                "Luxor's Unix computer of 1985: a 68008 behind a memory mapper, and a tall or wide "
-                                "bitmap of a million dots that a circuit of its own, the mover, copies about.",
+                                "Luxor's Unix computer of 1985, with a 68008 and a high-resolution display of a "
+                                "million dots in portrait or landscape.",
                                 "Luxor",
                                 1985};
     return kInfo;

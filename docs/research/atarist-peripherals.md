@@ -3,7 +3,7 @@
 # Atari ST: popular peripherals (research, 2026-12-22)
 
 What ST owners plugged in, and what each would take in the `atarist` core ([atarist.md](../atarist.md)). This is
-the research only: nothing here is decided until it moves into atarist.md, the [backlog](../backlog.md) or the
+the research only: nothing here is decided until it moves into atarist.md, the issue tracker or the
 decisions log. Since then (2026-12-23) hard disks, memory upgrades, MIDI out, the printer and the
 four-player adapter are done. Claims marked *unverified* need checking against a source before code depends on them.
 

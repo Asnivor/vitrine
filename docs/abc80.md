@@ -93,12 +93,13 @@ directories (every file on the ABC 80's own disk images is found whole).
 
 Tests: `[abc80]` (`src/cores/abc80/tests/`), most of them with the firmware and media.
 
-## 9. Not done
+## 9. Notes
 
-- **Codes of the keys with Ctrl and of É**: taken from the legends, for want of the keyboard's ROM.
-- **Single-density disks** of ABC-DOS: read as disks; the media tool doesn't list their files.
-- **Other cards** on the ABC bus: printers, networks, the 64K memory cards.
 - **The start screen's picture** is of a machine with Metric's name on it, the same but for the badge.
+
+## Open items
+
+In the issue tracker, under [`core: abc80`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+abc80%22).
 
 ## 10. References
 

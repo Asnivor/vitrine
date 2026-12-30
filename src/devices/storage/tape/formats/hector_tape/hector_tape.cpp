@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:JJ Stacino
-// Derived from: MAME src/lib/formats/hect_tap.cpp (the .k7/.cin/.for block layout and waveform)
+// Derived from: MAME @ db241df3f0 src/lib/formats/hect_tap.cpp (the .k7/.cin/.for block layout and waveform)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //   Emitted as pulse periods in 3.5 MHz T-states, one TapeBlock per image block, with bounds checks.
 

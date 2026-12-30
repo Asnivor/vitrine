@@ -129,7 +129,7 @@ MFM. The 3" drives are single-sided 40-track, 300 rpm, 12 ms a step, 400 ms to s
 (and plain) CPC/DSK that TOSEC's Einstein set uses; a disk the machine writes is offered back as an extended DSK.
 
 ### Joysticks and the ADC
-Two analogue joysticks: the ADC0844's channels 1-4 are P1 X/Y and P2 X/Y. A write to &38 starts a 40 us
+Two analogue joysticks: the ADC0844's channels 1-4 are P1 X/Y and P2 X/Y, of which Y reads high for up. A write to &38 starts a 40 us
 conversion and raises the ADC daisy request; a read takes the result. The fire buttons are port &20 bits 0-1 and
 also the fire daisy.
 
@@ -219,14 +219,8 @@ ready/strobe handshake, the daisy chain's vector and RETI, and the control regis
 Results (2026-12-14, win-msvc-debug): `[einstein]` 11 cases, 181 assertions, all pass; `[z80pio]` 4 cases, 23
 assertions, all pass; `[allcores]` (to be rerun on the final build).
 
-## 10. Open items
+## 10. Notes
 
-- The TC-01's 80-column card is not built.
-- The Einstein 256's cassette port is not built: its master disk has a TAPE.COM, but no tape of its software is known.
-  Its mouse and its printer aren't either.
-- The 8251 is not a working serial port (registers and status only); the Centronics printer port is not built
-  (the PIO's port A is latched but nothing prints).
-- Tape: the TC-01's cassette interface is not built.
 - Ctrl-Break is not a separate trigger: the ROM boots a disk at power-on (the MOS probes the drive). The monitor's
   banner tells the user to press Ctrl-Break to reload; the keyboard interrupt that would carry that key
   combination is masked by this MOS and the combination is not modelled specially. Note it as a difference from
@@ -238,7 +232,10 @@ assertions, all pass; `[allcores]` (to be rerun on the final build).
   need a full survey; some may only be loadable by typing a command at XtalDOS's prompt.
 - `XtalDOS (1984)(Tatung).dsk` is not a bootable system disk (it stays on the monitor); BBC BASIC's disk is the
   Xtal DOS system disk used by the test.
-- `SoundChipLog` is not implemented (the AY is emulated and audible; only the debugger's chip-write log is missing).
+
+## Open items
+
+In the issue tracker, under [`core: einstein`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+einstein%22).
 
 ## 11. Decisions
 

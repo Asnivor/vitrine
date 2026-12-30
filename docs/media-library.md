@@ -37,7 +37,7 @@ vitrine-cli media extract <folder> <new folder>             # every image in it;
 vitrine-cli media convert <folder> <new folder> --format F [--allow-loss]
 ```
 
-- A zip is looked into, and its surest image used. If none of its files is known by more than its name, or it is a WHDLoad
+- A zip (or 7z, RAR and so on) is looked into, and its surest image used. If none of its files is known by more than its name, or it is a WHDLoad
   pack, the zip's own files are shown. A gzipped image is unpacked.
 - `--part N` means one partition of a hard disk; without it, all of them.
 - `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
@@ -48,7 +48,11 @@ vitrine-cli media convert <folder> <new folder> --format F [--allow-loss]
   replaced.
 - `create` makes a blank disk or tape. A disk is formatted as its machine does it, with a name where it can have one, and
   no two have the same number (the 1541's ID, the ST's serial). Without the rest it lists the kinds. A blank PC, MSX, Apple
-  or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it.
+  or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it. Acorn's
+  are the M and L discs of the BBC Master and the D disc of the Archimedes.
+  Since 28 December 2026 also: ZX Microdrive, Opus Discovery, Didaktik 80, QL Microdrive cartridges and floppies, Color Computer, SpartaDOS, TI-99/4A (one
+  side and two), Adam (disk and data pack), Apple Pascal, FLEX and North Star. Each was tried on its own machine, which
+  listed it, saved a file on it and listed that.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
 - `add`, `delete`, `rename` and `make-folder` change what is on an image: see below.
 - `copy` puts files and folders of one image on another, disk or tape. What the other can't hold is listed, and then nothing
@@ -126,8 +130,10 @@ that name already, nothing is done.
 - The changed image is read back before anything is written, and every file on it, changed or not, must be as it should be.
   If one isn't, nothing is written.
 - Saving over an image keeps the first version beside it as `<name>.bak`, and replaces the file whole.
-- An image that keeps a disk's recording (HFE, SCP, IPF, G64 and the like) has to be converted to a plain one first. So has
-  one in a zip or squeezed (ADZ): save it as a new image.
+- An image that keeps a disk's recording (HFE, SCP, MFI, IPF, G64 and the like) has to be converted to a plain one first. So has
+  one in a zip or squeezed (ADZ): save it as a new image. D88, DMK, JV3, the Oric's own (MFM_DISK, ORICDISK), ImageDisk and
+  FDI are changed as they are (`media/edit/recorded_sectors`): the sectors are written where the image has them, with their
+  checksums, and gaps, marks and odd sectors stay. A disk whose tracks aren't all alike is refused.
 - A sector that is protected or damaged is never written to; the tool says so.
 
 Tried on the machines themselves: files put on new disks load on the C64, CPC, BBC Micro, MSX, Spectrum +3, Pentagon (TR-DOS)
@@ -162,8 +168,8 @@ same whichever way it is made.
 ## Checking and repairing
 
 `media/check` reads every file and follows every list, chain and map, then says what is wrong and what a repair would do.
-Each filing system that can be written has its own check (`FilingSystem::check`), and so have ADFS disks; of the others the files
-are only read, and the report says that.
+Each filing system that can be written has its own check (`FilingSystem::check`). So have ADFS, RT-11, TRSDOS, HP LIF, North
+Star, Macintosh (MFS and HFS), VZ DOS, Sedoric and PFS3 disks. Of the others the files are only read, and the report says that.
 
 - **What is looked for**: lists and chains that loop, leave the disk or have a wrong sum; blocks of two files; blocks in use
   that belong to none; a map of free blocks that doesn't agree with the files; counts, names and sizes that can't be.
@@ -221,23 +227,35 @@ to 64 MB. They have been tried so:
 | Commodore DOS | 1541 (35, 40 and 42 tracks), 1571, 1581, 8050, 8250 | yes |
 | AmigaDOS | OFS and FFS, floppies and partitions | yes, but not with a directory cache |
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
-| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions; the MS-DOS disks of the RM Nimbus, the Mindset and the Compis, and the Philips :YES's DOS Plus ones | yes |
+| FAT12, FAT16, FAT32 | with long names; by the boot sector's own count of sectors and sides, whatever the tracks hold (ST disks of nine sectors on tracks of ten); Atari ST, MSX, Enterprise and PC, floppies and partitions; the MS-DOS disks of the RM Nimbus, the Mindset and the Compis, and the Philips :YES's DOS Plus ones | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
 | CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Elwro 800 Junior's (CP/J), the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's, the alphaTronic PC's and the HCs', told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
-| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | no |
-| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
-| ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
+| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | yes for S, M, L and D old-map disks; E, F and hard disks are read-only |
+| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its Microdrive cartridges (MDV, MDI, Mdump) | QLAY's MDV cartridges and floppies, but not in folders |
+| ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | yes |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
+| UCSD p-System | the Apple II's in either sector order, and others with their words either way round | yes, while a file finds room in one piece |
+| Adam EOS | the Coleco Adam's disks (DSK) and digital data packs (DDP) | yes |
 | Atari DOS 2 | and MyDOS with its folders; ATR and XFD | yes, but not with MyDOS's larger maps |
-| SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | no |
-| Opus Discovery | OPD | no |
-| MDOS | the Didaktik 40 and 80's D40 and D80 | no |
-| TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
+| SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | yes |
+| Opus Discovery | OPD | yes, while a file finds room in one piece |
+| TI-99 DOS | the TI-99/4A's disks, up to 400K | yes |
+| FLEX | the 6800s' and 6809s' | yes |
+| North Star DOS | the Horizon's, single and double density (NSI) | yes, while a file finds room in one piece |
+| HP LIF | Hewlett-Packard's: the Series 80's and others' disks | yes, while a file finds room in one piece |
+| Sedoric | the Oric's, one or two sides, with the command the disk starts by itself; machine code keeps its address and whether it runs by itself | yes |
+| MDOS | the Didaktik 40 and 80's D40 and D80 | yes |
+| TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | yes, but not TRSDOS 1.3 |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
+| ExelDOS | the EXL 100's Exeldisk's (FD, TD0) | no |
+| FD-5 DOS | the Sord M5's FD-5 (DSK, EDSK) | no |
+| NAS-DOS | the Nascom 2's (DSK), each side by itself | no |
+| System 88 | PolyMorphic's Poly-8813's (PM), with its directories | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
+| VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ) | no |
 | PCOS | the Olivetti M20's own system | no |
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
@@ -246,8 +264,8 @@ to 64 MB. They have been tried so:
 | RT-11 | the disks of the UKNC, the DVK and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too; and an RX01's 8-inch disk, whose image has its sectors as they lie | no |
 | HDOS | the Heathkit's hard-sectored disks (H8D) | no |
 | CP/M on the Heathkit's and the IMSAI's disks | H8D and the IMSAI's DSK, their sectors put in CP/M's order | no |
-| Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
-| Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
+| Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | the Color Computer's only |
+| Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc`, and is saved with it | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 
 Tapes are read the same way. Each file the machine's ROM saved is put together from its header and its blocks, and says so if a
@@ -310,7 +328,8 @@ Files that are no disk or tape show their parts as files, and what they say of t
 | Archives | What is shown |
 |---|---|
 | LHA, LZH | folders and files, each file's checksum tried. A WHDLoad pack also shows the title, copyright and installer its slave gives |
-| zip | folders and files, when there is no image in it |
+| zip, 7z, RAR, a file packed by gzip, bzip2 or xz | folders and files, when there is no image in it |
+| AIFF sound | the same sound as a WAV |
 
 | Cartridges and ROMs | What is shown |
 |---|---|
@@ -330,6 +349,7 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 |---|---|
 | ZX Spectrum: SNA, Z80, SZX | the machine, its registers and ports, each bank of memory and the screen |
 | ZX Spectrum: SCR | a screen by itself |
+| ZX81: COL, CHR | EightyOne's files of a game's colours and characters, known by their first element |
 | ZX Spectrum: RZX | who made it, how long it runs, and each snapshot in it |
 | Amstrad CPC: SNA | the version, registers and each 64K of memory |
 | Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS; ZX Spectrum Next: NEX | the registers and the memory |
@@ -442,19 +462,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 
 ## Not yet
 
-- *Possible* says too little for a loose TRS-80 program (CMD): it is given to many files that are none.
-- Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
-- Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
-- The files on the disks above whose sectors alone are shown: VZ DOS, the Colour Genie's, the Hector's, the Adam's EOS and others.
-- A Watford DFS disk with 62 files is read, but the reader has never met a real one.
-- UNI-DOS's folders on a +D disk are listed but not opened.
-- An ADF that boots its own way has no filing system, so it stays *likely*.
-- Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB.
-- Writing CHD files, and converting hard disks of more than 2 GB.
-- Partitions added to or taken off a hard disk that has some already.
-- ADFS's new maps and the Amiga's directory caches are read, but only looked over in part when a disk is checked.
-- BASIC of NEC's, Fujitsu's, Sharp's and the KC 85's machines isn't listed.
-- Partitions made on, or taken off, a hard disk that is there already; formatting one larger than 64 MB.
+What the media library can't do yet is in the issue tracker, under [`area: media`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+media%22).
 
 ## Files as what they are
 
@@ -468,9 +476,10 @@ window and for `media view`.
   structure agrees, unless its disk says that it is; protected ones aren't listed. A bare number such as `{93}` is a
   code that can't be shown. Not listed yet: NEC's, Fujitsu's, Sharp's and the KC 85's.
 - **Pictures** (`picture`): PNG, GIF, BMP, PCX, TGA, ILBM (with HAM and half-brite), JPEG and MacPaint; the screens of
-  the Spectrum, the Timex, SAM, the CPC, the C64 (Koala, Art Studio, Doodle), the Apple II, the Atari ST (Degas,
-  NEOchrome) and 8-bit, the MSX, the BBC, the Oric and the PC's CGA. A screen that was saved without its mode or its
-  colours is shown in the machine's first ones, and the other modes can be picked.
+  the Spectrum, the Timex, SAM, the CPC, the C64 (Koala, Advanced Art Studio, Drazpaint, Art Studio, Doodle and Hi-Eddi),
+  the Apple II (hi-res and double hi-res, including `.DHGR`, `.DHR` and `.A2FC`), the Atari ST (Degas and packed Degas,
+  Tiny, and NEOchrome) and 8-bit (`.GR8`, `.MIC` and `.GR9`), the MSX, the BBC, the Oric and the PC's CGA. A screen that
+  was saved without its mode or its colours is shown in the machine's first ones, and the other modes can be picked.
 - **Text** (`machine_text`) in the machine's own characters: PETSCII, ATASCII, the Apple II's, code page 437 and others.
 - **Sounds** (`media/sound/sample`): WAV, 8SVX, AU and VOC are played here. A tune (.ay, .sid, .vgm, a tracker's) is
   given to Vitrine's jukebox: its players are parts of the cores, which `vitrine-media` doesn't have.

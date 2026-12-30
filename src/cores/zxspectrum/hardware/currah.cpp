@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) Nigel Barnes, Thomas Busse (MAME, BSD-3-Clause: licenses/MAME-uspeech-BSD-3-Clause.txt)
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/spectrum/uspeech.cpp (the Currah MicroSpeech: its ROM's paging, its addresses
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/spectrum/uspeech.cpp (the Currah MicroSpeech: its ROM's paging, its addresses
 // and the SP0256's clocks), BSD-3-Clause
 
 #include "cores/zxspectrum/hardware/currah.h"

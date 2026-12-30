@@ -52,7 +52,7 @@ DiskCard::DiskCard(const emu::CoreCreateParams& params) {
   const auto load = [&](const char* id, std::size_t size) {
     const auto bytes = params.firmware ? params.firmware(id) : std::nullopt;
     if (!bytes || bytes->size() != size) {
-      throw std::runtime_error(std::string("The selected TI disk controller needs its DSR ROM (") + id + ").");
+      throw std::runtime_error(std::string("The selected TI disk controller needs its firmware, the DSR ROM (") + id + ").");
     }
     return *bytes;
   };
@@ -516,7 +516,8 @@ void DiskCard::select(std::size_t drive, std::optional<std::size_t> index) {
 }
 
 std::optional<emu::MediaBay::Written> DiskCard::written(std::size_t drive, std::size_t index) const {
-  return written_disk_image(disks_.at(drive).entries().at(index).value);
+  const auto& entry = disks_.at(drive).entries().at(index);
+  return written_disk_image(entry.value, entry.name);
 }
 
 void DiskCard::sync_state(emu::StateArchive& archive) {

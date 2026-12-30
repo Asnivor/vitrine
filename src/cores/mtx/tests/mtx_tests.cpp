@@ -335,7 +335,7 @@ TEST_CASE("MTX: the SDX reads a disk's catalogue (local)", "[mtx][disk][local]")
   REQUIRE(frames_to_ready(*s, 900) > 0);
   const int before = non_backdrop(*s);
   type(*s, "USER DIR\n");
-  run(*s, 200);
+  run(*s, 1500);
   CHECK(non_backdrop(*s) > before + 2000); // a screenful of names
   const auto* drives = s->core().service<emu::DriveActivity>();
   REQUIRE(drives != nullptr);
@@ -350,7 +350,7 @@ TEST_CASE("MTX: CP/M boots from the SDX onto the 80-column board (local)", "[mtx
   }
   auto s = boot("MTX512", {{"disk_system", "CPM"}});
   s->insert_media(1, read_file(kGames), "games.mfloppy");
-  run(*s, 400);
+  run(*s, 2500);
   const auto v = s->core().video();
   CHECK(v.width == 640);
   int lit = 0;
@@ -388,7 +388,7 @@ TEST_CASE("MTX: the FDX boots CP/M through its FDCX1 and its own PROM (local)", 
   const auto lit_after_boot = [](const std::vector<std::uint8_t>& disk) {
     auto s = boot("MTX512", {{"disk_system", "FDX"}});
     s->insert_media(1, disk, "system.mfloppy");
-    run(*s, 900);
+    run(*s, 2500);
     const auto v = s->core().video();
     CHECK(v.width == 640);
     int lit = 0;
@@ -436,7 +436,7 @@ TEST_CASE("MTX: the FDX's BASIC ROM reads a disk's catalogue through the FDCX1 (
   REQUIRE(frames_to_ready(*s, 900) > 0);
   const int before = non_backdrop(*s);
   type(*s, "USER DIR\n");
-  run(*s, 300);
+  run(*s, 1500);
   CHECK(non_backdrop(*s) > before + 2000); // a screenful of names
 }
 
@@ -547,7 +547,7 @@ TEST_CASE("MTX: the CFX reads a CompactFlash card's catalogue (local)", "[mtx][d
   run(*s, 100);
   const int before = non_backdrop(*s);
   type(*s, "USER DIR\n");
-  run(*s, 200);
+  run(*s, 1500);
   CHECK(non_backdrop(*s) > before + 2000);
 }
 

@@ -3,7 +3,7 @@
 The CPC 464, 664 and 6128's system ROMs and AMSDOS. As with the other systems' ROMs, these files are
 **not** part of Vitrine's GPL-licensed code:
 - they are separate data files shipped alongside the program;
-- the firmware manager resolves them like any user-supplied ROM (`docs/implementation-plan.md` §14.1);
+- the firmware manager resolves them like any user-supplied ROM;
 - they are never compiled into the program.
 
 A packager who cannot ship them can leave this folder out.

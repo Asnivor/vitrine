@@ -979,8 +979,8 @@ public:
                                 "Hitachi Basic Master Level 3",
                                 "Hitachi Basic Master Level 3",
                                 "Vitrine contributors",
-                                "In 1980 the first home computer with a 6809. Here are its last model, the Mark 5, and "
-                                "the S1 of 1984, with twice the speed and more colours and sound.",
+                                "The first home computer with a 6809, from 1980. Vitrine has the last model, the Mark "
+                                "5, and the S1 of 1984, which is twice as fast and has more colours and better sound.",
                                 "Hitachi",
                                 1983};
     return kInfo;

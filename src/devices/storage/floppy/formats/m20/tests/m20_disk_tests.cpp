@@ -82,3 +82,90 @@ TEST_CASE("M20 disks: MS-DOS's disks", "[m20][m20-disk]") {
   }
   CHECK_THROWS_AS(load_m20_disk(std::vector<std::uint8_t>(1000)), DiskFormatError);
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("M20 disks: every short first prefix is safely refused", "[m20][m20-disk][damage]") {
+  const auto image = numbered_image();
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CAPTURE(length);
+    try {
+      const FluxDisk disk = load_m20_disk(std::span(image.data(), length));
+      CHECK(disk.cylinders() == 35);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("M20 prefix threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("M20 prefix threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("M20 disks: cuts through the first track and DOS sizes are bounded", "[m20][m20-disk][damage]") {
+  const auto image = numbered_image();
+  for (const std::size_t length : {std::size_t{1}, std::size_t{127}, std::size_t{128}, std::size_t{4095},
+                                   std::size_t{4096}, std::size_t{kM20ImageSize - 1}, std::size_t{163840 - 1}}) {
+    CAPTURE(length);
+    try {
+      const FluxDisk disk = load_m20_disk(std::span(image.data(), length));
+      CHECK(disk.cylinders() >= 0);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("M20 cut threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("M20 cut threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("M20 disks: empty zero and FF spans cannot identify a disk", "[m20][m20-disk][damage]") {
+  CHECK_FALSE(is_m20_image({}));
+  CHECK_FALSE(is_m20_dos_image({}));
+  CHECK_THROWS_AS(load_m20_disk(std::span<const std::uint8_t>{}), DiskFormatError);
+
+  for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    const std::vector<std::uint8_t> filled(kM20ImageSize, value);
+    const bool m20_label = is_m20_image(filled);
+    if (value == 0) {
+      CHECK_FALSE(m20_label);
+    }
+    try {
+      const FluxDisk disk = load_m20_disk(filled);
+      CHECK(disk.cylinders() == 35);
+      CHECK(disk.sides() == 2);
+    } catch (const std::exception& error) {
+      FAIL("M20 uniform input threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("M20 uniform input threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("M20 disks: hostilesize values are refused", "[m20][m20-disk][damage]") {
+  for (const std::size_t size :
+       {std::size_t{0}, std::size_t{1}, std::size_t{255}, std::size_t{4095}, std::size_t{kM20ImageSize - 1}}) {
+    CAPTURE(size);
+    const std::vector<std::uint8_t> image(size, 0xFF);
+    CHECK_FALSE(is_m20_image(image));
+  }
+  CHECK_FALSE(is_m20_dos_image(std::vector<std::uint8_t>(4095, 0)));
+}
+
+TEST_CASE("M20 disks: DOS image cut in a track header stays usable or throws format error", "[m20][m20-disk][damage]") {
+  const std::vector<std::uint8_t> image(163840, 0xE5);
+  for (const std::size_t length :
+       {std::size_t{0}, std::size_t{511}, std::size_t{512}, std::size_t{4095}, std::size_t{4096}}) {
+    CAPTURE(length);
+    try {
+      const FluxDisk disk = load_m20_disk(std::span(image.data(), length));
+      CHECK(disk.cylinders() >= 0);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("M20 DOS cut threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("M20 DOS cut threw an unknown exception");
+    }
+  }
+}
+
+} // namespace vitrine::devices

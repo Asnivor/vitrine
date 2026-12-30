@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
 #include <format>
 #include <set>
+#include <stdexcept>
 
 // The disk BASICs that Microsoft wrote for the Tandy Color Computer, Thomson's computers, Fujitsu's FM-7 and NEC's PC-88
 // and PC-98. They lay a disk out alike: a table with a byte for each block, which holds the number of the file's next
@@ -69,7 +72,16 @@ public:
     if (files.empty()) {
       const bool unused = std::ranges::all_of(directory_, [](auto b) { return b == 0xFF; });
       const bool kept = std::ranges::count(table_, 0xFE) >= 2 && std::ranges::all_of(table_, [](auto b) { return b >= 0xFE; });
-      return unused && kept;
+      // DSKINI fills the whole disk with FFh and leaves it at that
+      const bool dskini = l_.skip == 17 && std::ranges::all_of(table_, [](auto b) { return b == 0xFF; });
+      // or every file has been deleted, which leaves the rest of their names there
+      bool emptied = directory_[0] == 0 && std::ranges::all_of(table_, [](auto b) { return b >= 0xFE; });
+      for (std::size_t p = 0; p < directory_.size() && directory_[p] != 0xFF; p += l_.nec ? 16 : 32) {
+        const auto rest = std::span(directory_).subspan(p + 1, 5);
+        emptied =
+            emptied && directory_[p] == 0 && std::ranges::all_of(rest, [](auto c) { return c >= 0x20 && c < 0xFF; });
+      }
+      return (unused && (kept || dskini)) || emptied;
     }
     // Most files must have blocks of their own; games have entries that lead nowhere too.
     std::set<std::uint64_t> seen;
@@ -158,7 +170,192 @@ public:
     return data;
   }
 
+  // The Color Computer's only: how the others choose blocks and what else they keep hasn't been tried on them.
+  [[nodiscard]] bool can_change() const override { return l_.skip == 17; }
+
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    const auto name = new_name(file.name, {});
+    auto d = directory_;
+    std::size_t p = 0;
+    while (p < d.size() && d[p] != 0 && d[p] != 0xFF) {
+      p += kEntry;
+    }
+    if (p >= d.size()) {
+      throw std::runtime_error("the disk's directory is full");
+    }
+    const auto size = file.bytes.size(), sector = static_cast<std::size_t>(l_.sector_size),
+               block = static_cast<std::size_t>(l_.block);
+    const auto need = std::max<std::size_t>((size + sector - 1) / sector, 1); // sectors
+    auto table = table_;
+    std::vector<std::size_t> blocks;
+    while (blocks.size() * block < need) {
+      blocks.push_back(take(table));
+    }
+    for (std::size_t n = 0; n < blocks.size(); ++n) {
+      table[blocks[n]] = static_cast<std::uint8_t>(n + 1 < blocks.size() ? blocks[n + 1]
+                                                                         : 0xC0 + (need - (blocks.size() - 1) * block));
+    }
+    const auto e = std::span(d).subspan(p, kEntry);
+    std::ranges::fill(e, std::uint8_t{0});
+    std::ranges::copy(name, e.begin());
+    const auto [type, text] = kind_of(name.substr(8), file);
+    e[11] = type;
+    e[12] = text ? 0xFF : 0;
+    e[13] = static_cast<std::uint8_t>(blocks.front());
+    put_be16(e, 14, size == 0 ? 0 : (size - 1) % sector + 1);
+    auto data = file.bytes;
+    data.resize(need * sector);
+    for (std::size_t n = 0; n < need; ++n) {
+      disk.write(*source_, at(sector_of(blocks[n / block]) + static_cast<int>(n % block)),
+                 std::span(data).subspan(n * sector, sector));
+    }
+    save(disk, table, d);
+    return shown(name);
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    const auto chain = blocks(static_cast<std::size_t>(file.where));
+    if (chain.empty()) {
+      throw std::runtime_error("the file's chain of blocks is damaged, so deleting it isn't safe");
+    }
+    auto table = table_;
+    for (const auto b : chain) {
+      table[static_cast<std::size_t>(b)] = 0xFF;
+    }
+    auto d = directory_;
+    d[find(file)] = 0;
+    save(disk, table, d);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    const auto name = new_name(wanted, file.name);
+    auto d = directory_;
+    std::ranges::copy(name, d.begin() + static_cast<std::ptrdiff_t>(find(file)));
+    save(disk, table_, d);
+    return shown(name);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(table_.size(), "block");
+    for (std::size_t b = 0; b < table_.size(); ++b) {
+      if (table_[b] == 0xFE) {
+        use.reserve(b);
+      }
+    }
+    for (const auto& file : list(nullptr)) {
+      std::set<std::uint64_t> seen;
+      auto block = file.where;
+      while (true) {
+        if (block >= table_.size()) {
+          faults.add(file.name, "its chain of blocks leads off the disk");
+          break;
+        }
+        if (!seen.insert(block).second) {
+          faults.add(file.name, "its chain of blocks loops");
+          break;
+        }
+        (void)use.claim(block, file.name);
+        const auto next = table_[static_cast<std::size_t>(block)];
+        if (next >= 0xFE) {
+          faults.add(file.name, "its chain of blocks runs into one that isn't a file's");
+          break;
+        }
+        if (next >= 0xC0) {
+          break;
+        }
+        block = next;
+      }
+    }
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) {
+      return; // what is free can't be told
+    }
+    if (use.compare_map(faults, 0, table_.size(), [&](std::uint64_t b) { return table_[b] == 0xFF; })) {
+      auto table = table_;
+      for (std::size_t b = 0; b < table.size(); ++b) {
+        if (!use.taken(b)) {
+          table[b] = 0xFF;
+        }
+      }
+      save(faults.disk(), table, directory_);
+    }
+  }
+
 private:
+  static constexpr std::size_t kEntry = 32;
+
+  void save(EditSource& disk, std::span<const std::uint8_t> table, std::span<const std::uint8_t> directory) const {
+    disk.write(*source_, at(l_.table) + static_cast<std::size_t>(l_.table_lead), table);
+    const auto sector = static_cast<std::size_t>(l_.sector_size);
+    for (int n = 0; n < l_.directory_count; ++n) {
+      disk.write(*source_, at(l_.directory + n), directory.subspan(static_cast<std::size_t>(n) * sector, sector));
+    }
+  }
+  // The free block nearest to the directory.
+  [[nodiscard]] std::size_t take(std::span<std::uint8_t> table) const {
+    const auto middle = static_cast<std::size_t>(l_.skip * 2);
+    for (std::size_t away = 0; away < table.size(); ++away) {
+      for (const auto b : {middle - 1 - away, middle + away}) { // below it, b goes round to a very large number
+        if (b < table.size() && table[b] == 0xFF) {
+          table[b] = 0xC0;
+          return b;
+        }
+      }
+    }
+    throw std::runtime_error("there isn't enough room on the disk");
+  }
+  [[nodiscard]] int sector_of(std::size_t block) const {
+    const int start = l_.first + static_cast<int>(block) * l_.block;
+    return l_.skip >= 0 && start >= l_.skip * l_.sectors ? start + l_.sectors : start;
+  }
+  [[nodiscard]] std::size_t find(const FileEntry& file) const {
+    for (std::size_t p = 0; p < directory_.size() && directory_[p] != 0xFF; p += kEntry) {
+      if (directory_[p] != 0 && directory_[p + 13] == file.where &&
+          shown(std::string(directory_.begin() + static_cast<std::ptrdiff_t>(p),
+                            directory_.begin() + static_cast<std::ptrdiff_t>(p + 11))) == file.name) {
+        return p;
+      }
+    }
+    throw std::runtime_error("that file isn't on the disk");
+  }
+  // "NAME    BAS", as "NAME.BAS"
+  [[nodiscard]] static std::string shown(std::string_view name) {
+    const auto trimmed = [](std::string_view s) { return std::string(s.substr(0, s.find_last_not_of(' ') + 1)); };
+    const auto ending = trimmed(name.substr(8, 3));
+    return trimmed(name.substr(0, 8)) + (ending.empty() ? "" : "." + ending);
+  }
+  [[nodiscard]] std::string new_name(std::string_view wanted, std::string_view but) const {
+    const auto parts = split_name(wanted);
+    auto stem = upper(plain_letters(parts.first, "/.:")), ending = upper(plain_letters(parts.second, "/.:"));
+    if (stem.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    stem.resize(8, ' ');
+    ending.resize(3, ' ');
+    const auto name = stem + ending;
+    const auto shown = DiskBasic::shown(name);
+    for (const auto& f : list(nullptr)) {
+      if (f.name == shown && f.name != but) {
+        throw std::runtime_error("there is a file called \"" + f.name + "\" on it already");
+      }
+    }
+    return name;
+  }
+  // The sort of file (0 BASIC, 1 data, 2 machine code, 3 an editor's text), and whether it is text.
+  [[nodiscard]] static std::pair<std::uint8_t, bool> kind_of(std::string_view ending, const NewFile& file) {
+    constexpr std::uint8_t kTokens = 0xFF; // the first byte of a BASIC program that isn't text
+    if (file.kind == "BASIC" || file.kind == "BASIC as text" || (file.kind.empty() && ending == "BAS")) {
+      return {std::uint8_t{0}, file.kind == "BASIC as text" || file.bytes.empty() || file.bytes[0] != kTokens};
+    }
+    if (file.kind == "machine code" || (file.kind.empty() && ending == "BIN")) {
+      return {std::uint8_t{2}, false};
+    }
+    return {file.kind == "text" ? std::uint8_t{3} : std::uint8_t{1}, true};
+  }
+
   [[nodiscard]] std::vector<std::uint8_t> read_directory() const {
     std::vector<std::uint8_t> out;
     for (int n = 0; n < l_.directory_count; ++n) { // it may go on from one side to the other
@@ -167,7 +364,7 @@ private:
     }
     return out;
   }
-  [[nodiscard]] std::size_t at(int sector) const { 
+  [[nodiscard]] std::size_t at(int sector) const {
     return static_cast<std::size_t>(sector / l_.sectors * stride_ + sector % l_.sectors) *
            static_cast<std::size_t>(l_.sector_size);
   }
@@ -198,10 +395,7 @@ private:
     const auto chain = blocks(block);
     for (const auto b : chain) {
       const int count = b == chain.back() ? std::min(table_[b] - 0xC0 + l_.last_adds, l_.block) : l_.block;
-      int start = l_.first + static_cast<int>(b) * l_.block;
-      if (l_.skip >= 0 && start >= l_.skip * l_.sectors) {
-        start += l_.sectors;
-      }
+      const int start = sector_of(static_cast<std::size_t>(b));
       for (int i = 0; i < count; ++i) {
         out.push_back(start + i);
       }

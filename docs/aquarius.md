@@ -226,14 +226,8 @@ AY-3-8910 and the hand controllers). The core agrees with them:
   pair), choosing the drive by loading C with &E6 or &EA. That is MAME's decoding; the specification's range was
   approximate.
 
-## Open items
+## Notes
 
-- **The tape round trip works** (2026-12-21): a BASIC CSAVE to a blank tape loads back by name and runs (the test,
-  `[aquarius]`, had been hidden because it stopped the tape at "Found:"). The recording's half-periods are 295/590 us
-  where real tapes have 272/544: the ROM's loops run about 8% slower than on the machine, worth checking against the
-  missing video contention's opposite (something slowing the CPU).
-- **The Aquarius II's own on-screen keyboard**: a typewriter layout with a space bar, in place of the Aquarius's
-  rubber keys (same matrix, so only the layout and style change). A photograph is needed for its rows.
 - **The Quick Disk: notes and what's left** (built 2026-12-14, see "The Quick Disk" above). Radofin's Aquarius Quick Disk was a cartridge holding AQ-DOS (V1.01 and V1.02,
   8K each: `qd1_01.bin`, `qd1_02.bin` in MAME's `aquarius_cart` list, entry `qdisk`, local under
   `tests/data/local/aquarius/mame-sl/`) and, **by AQ-DOS's own code, a Z80 SIO** (MAME's `qdisk.cpp` says an MC6852
@@ -258,28 +252,23 @@ AY-3-8910 and the hand controllers). The core agrees with them:
   ported): an 8-byte header ("QD" at offset 3), a track table at 512 (offset, length, and the read/write window's
   start and end), and the spiral's raw MFM bits at a 4.917 us cell. Its `src/image/qd.c`, the drive's 10- and
   12-pin Mitsumi signals (/Write Data, Write Gate, /Motor On, Read Data, /Ready, /Media Sw, /Reset, /Write Protect)
-  and its `Blank.qd` (200K) are in `G:\Repos\vitrine-wt\tools\newcores\ref\quickdisk\`, with the blank also in
+  and its `Blank.qd` (200K) are kept locally, with the blank also in
   `tests/data/local/quickdisk/`. FlashFloppy's Quick Disk firmware is tested with the MZ-800, so the same drive
   model and format serve both. Left: no real Aquarius Quick Disk has been tried (none survive publicly), DISKCOPY and
   KILL are untested, and the drive's mechanical timings beyond the recording window are a model, not measured.
-- **Video contention** (see above): not modelled, because the reference's value is a fudge. It would need a
-  measurement on a real machine; the raster-timed writes are also not modelled (the frame is composed at its end,
-  as in MAME).
 - The thermal printer's output is a stub: &FE reads ready and writes are discarded. The printer's own serial
-  protocol is not modelled; this is out of the brief's scope.
+  protocol is not modelled; this is out of this work's scope.
 - CP/M's swapped map is implemented but no CP/M boot disk or program is in the local set, so the swap is only
   tested by the map's wiring, not by running CP/M.
 - Only one of the TOSEC two-side games (Cute Cubes) is exercised end to end; the others' side 2 alone does not
   complete (their side 1 is a BASIC loader that asks for side 2, as Cute Cubes's does), so they would need the same
   two-step load to be covered individually if a regression were suspected.
-- The 4K and 32K RAM cartridges have no local image to test; 16K is tested by every default run (the base RAM
-  test), 4K/32K only by construction.
-- The 16-way disc's intermediate positions (MAME's 16 logical inputs) cannot be reached from four direction
-  buttons; the eight cardinals/diagonals are.
 - No composite/TV-filter cosmetic view (the palette is the clean TEA1002 RGB), and no monitor bezel choice: the
   Aquarius had no monitor of its own, so it always gets the TV bezel.
-- `.caq` is recognised by its extension; a `.bin`-named `.caq` would be rejected by the shared tape reader. MAME
-  identifies it by modulation; that could be added to the shared tape formats if another machine needs it.
+
+## Open items
+
+In the issue tracker, under [`core: aquarius`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+aquarius%22).
 
 ## Decisions
 
@@ -287,7 +276,7 @@ AY-3-8910 and the hand controllers). The core agrees with them:
    and its derivation are machine-independent (the encoder was used by other British machines of the period) and
    the component has its own README and test. The 16 RGB values are written out rather than computed with
    floating point, so the picture is identical on every platform (the frame digest includes video).
-2. **The S1 ROM is the Aquarius's and the S2 + extension ROMs are the Aquarius II's**, following the brief's
+2. **The S1 ROM is the Aquarius's and the S2 + extension ROMs are the Aquarius II's**, following the first plan's
    firmware table rather than MAME's default of S2 on every model.
 3. **The RAM cartridge defaults to 16K**, MAME's `cfg_ram16` default for the Mini Expander's second slot; the
    hardware's own default was no cartridge. The setting is per model (`ram_cart`, `mini_expander`).

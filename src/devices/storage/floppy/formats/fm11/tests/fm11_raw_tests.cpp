@@ -73,3 +73,27 @@ TEST_CASE("FM-11 2HD images: a D88 of one says that it is 2HD and keeps both den
   CHECK(holds_the_disk(again, disk));
   CHECK_FALSE(is_high_density(flux_from_2d(std::vector<std::uint8_t>(kSharp2DBytes))));
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("FM-11 damage: every short prefix is rejected", "[fm11raw][damage]") {
+  const auto image = pattern(kPacked);
+  for (std::size_t length = 0; length <= 400; ++length) {
+    const auto prefix = std::span(image).first(length);
+    CHECK_FALSE(is_fm11_raw(prefix));
+    CHECK_THROWS_AS(flux_from_fm11_raw(prefix), DiskFormatError);
+  }
+}
+
+TEST_CASE("FM-11 damage: size arithmetic rejects lengths at both boundaries", "[fm11raw][damage]") {
+  CHECK(is_fm11_raw(pattern(kPacked)));
+  CHECK(is_fm11_raw(pattern(kEven)));
+  CHECK_FALSE(is_fm11_raw(pattern(kPacked - 1)));
+  CHECK_FALSE(is_fm11_raw(pattern(kPacked + 1)));
+  CHECK_FALSE(is_fm11_raw(pattern(kEven - 1)));
+  CHECK_FALSE(is_fm11_raw(pattern(kEven + 1)));
+  CHECK_THROWS_AS(flux_from_fm11_raw(pattern(kPacked + 1)), DiskFormatError);
+  CHECK_THROWS_AS(flux_from_fm11_raw(pattern(kEven + 1)), DiskFormatError);
+}
+
+} // namespace vitrine::devices

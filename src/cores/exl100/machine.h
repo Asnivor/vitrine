@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Raphael Nabet,Robbbert
-// Derived from: MAME src/mame/exelv/exelv.cpp (the EXL 100 and Exeltel memory maps, the two CPUs'
+// Derived from: MAME @ db241df3f0 src/mame/ti/exelv.cpp (the EXL 100 and Exeltel memory maps, the two CPUs'
 //               port wiring and mailbox latches, the TMS3556/TMS5220 connections, the infrared
 //               keyboard transmitter, and the model/firmware set)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
@@ -8,6 +8,8 @@
 #pragma once
 
 #include "cores/exl100/cassette.h"
+#include "cores/exl100/disk_unit.h"
+#include "cores/exl100/exelmemoire.h"
 #include "devices/cpu/tms7000/tms7000.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/tms5220/tms5220_clocked.h"
@@ -73,13 +75,18 @@ public:
   explicit Machine(const emu::CoreCreateParams& params);
 
   void reset(bool power);
-  void run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFlags flags);
+  void run_frame(const std::array<std::uint8_t, 8>& key_rows, const std::array<int, 2>& stick_channels,
+                 emu::RunFlags flags);
 
   // ---- cartridge ----
   void set_cartridge(std::vector<std::uint8_t> image, bool reset_machine = true);
   void eject_cartridge(bool reset_machine = true);
   [[nodiscard]] bool cartridge_loaded() const { return !cart_.empty(); }
   [[nodiscard]] const std::vector<std::uint8_t>& cartridge() const { return cart_; }
+
+  // The Exeldisk, if one is plugged in.
+  [[nodiscard]] DiskUnit* disk_unit() { return disk_unit_ ? &*disk_unit_ : nullptr; }
+  [[nodiscard]] Exelmemoire* exelmemoire() { return exelmemoire_ ? &*exelmemoire_ : nullptr; }
 
   // ---- the display, sound and the rest, for the core ----
   [[nodiscard]] const devices::Tms3556& video() const { return video_; }
@@ -132,10 +139,15 @@ public:
 private:
   void load_firmware(const emu::CoreCreateParams& params);
   void tick_video_to(std::int64_t absolute_cycle);
-  void advance_keyboard(std::int64_t target_cycle);
-  void keyboard_tick(std::int64_t event_cycle, std::int64_t& delay_us);
+  struct Transmitter;
+  void advance_transmitters(std::int64_t target_cycle);
+  [[nodiscard]] int key_channel() const;
+  std::int64_t transmit(Transmitter& t, devices::Tms7000Line line, int channel, bool stick);
   void speech_at(std::int64_t absolute_cycle);
   void set_speaker(bool high, std::int64_t absolute_cycle);
+  [[nodiscard]] bool page_line() const { return (main_port_b_ & 0x04) != 0; }
+  // Whether the 64K Exelmemoire's lower half is in at 0200-7FFF: on the Exeltel's page 0.
+  [[nodiscard]] bool low_memory_in() const { return exelmemoire_ && exeltel_ && page_line() && !page_latches_count_; }
   [[nodiscard]] std::uint8_t cart_byte(std::uint16_t address) const;
   [[nodiscard]] std::uint8_t exeltel_window_read(std::uint16_t address) const;
   static std::int64_t microseconds_to_cycles(std::uint32_t microseconds);
@@ -151,6 +163,8 @@ private:
   std::vector<std::uint8_t> system_rom_;
   std::vector<std::uint8_t> speech_rom_;
   std::vector<std::uint8_t> cart_;
+  std::optional<DiskUnit> disk_unit_;
+  std::optional<Exelmemoire> exelmemoire_;
 
   MainLink main_link_{this};
   SubLink sub_link_{this};
@@ -179,7 +193,7 @@ private:
   // 64 KiB system ROM, the cartridge on page 6, or open bus on pages 2-3 and 7.
   bool page_latch1_ = false;
   bool page_latch2_ = false;
-  bool page_enable_ = false;
+  bool page_latches_count_ = false; // bit 6 of 0140
 
   // Timing, in shared 2.4576 MHz cycles.
   std::int64_t main_time_ = 0;
@@ -190,14 +204,20 @@ private:
   int lines_drawn_ = 0;
   bool speaker_level_ = false;
 
-  // The infrared keyboard's transmitter (MAME's exelv_state::timer_k).
+  // The infrared transmitters, a MC14497 each: the keyboard's and the first joystick's, which share a carrier and so
+  // the I/O CPU's INT1, and the second joystick's on INT3. A word is an AGC pulse, a start bit and the channel's six
+  // bits.
+  struct Transmitter {
+    enum class State : std::uint8_t { Idle, Key, AllUp };
+    State state = State::Idle;
+    std::uint8_t channel = 0;
+    std::uint8_t bit = 0; // 0 the AGC pulse, 1 the start bit, 2-7 the channel's, 8 the end
+    bool second_half = false;
+    std::int64_t next_cycle = 0;
+  };
   std::array<std::uint8_t, 8> key_rows_{};
-  std::array<std::uint8_t, 3> k_channels_{0xff, 0xff, 0x3e};
-  std::uint8_t k_ch_byte_ = 0;
-  std::uint8_t k_ch_bit_ = 0;
-  bool k_bit_bit_ = false;
-  bool k_bit_num_ = false;
-  std::int64_t kbd_next_cycle_ = 0;
+  std::array<int, 2> stick_channels_{-1, -1}; // what each joystick sends; -1 nothing
+  std::array<Transmitter, 2> transmitters_;
 
   std::function<void(std::uint16_t, std::uint8_t, bool)> instruction_hook_;
   std::function<void(std::uint16_t, bool)> ram_access_hook_;

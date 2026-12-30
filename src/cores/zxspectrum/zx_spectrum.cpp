@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/ (ZXSpectrum.cs, ZXSpectrum.Controllers.cs,
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/ (ZXSpectrum.cs, ZXSpectrum.Controllers.cs,
 //               ZXSpectrum.ISettable.cs, ZXSpectrum.IEmulator.cs, ZXSpectrum.IStatable.cs, ZXSpectrum.IMemoryDomains.cs)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -712,7 +713,7 @@ public:
     if (mgt_ != nullptr) {
       media_slots_.push_back({"disk", "Disk (D1)", interface_disk_extensions()});
     } else if (model.type == MachineType::ZX128Plus3) {
-      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
+      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "mfi", "hfe", "raw", "hxcstream", "ctr"}});
     } else if (cobra) {
       media_slots_.push_back({"disk", "Disk (A)", cobra_disk_extensions()});
     } else if (model.type == MachineType::Elwro800) {
@@ -720,7 +721,7 @@ public:
     } else if (config.hc_interface) {
       media_slots_.push_back({"disk", "Disk (drive 1)", elwro_disk_extensions()});
     } else if (beta_) {
-      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
+      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "mfi", "hfe", "raw", "hxcstream", "ctr"}});
       if (has_cpm()) {
         media_slots_.back().extensions.push_back("img");  // (CP/M's 800K disks)
         if (machine_->type() == MachineType::Profi) {
@@ -963,7 +964,7 @@ protected:
     return machine_->printed();
   }
   // the ZX Printer's rows of dots
-  [[nodiscard]] int dot_width() const override { return machine_->zx_printer() != nullptr ? zx::ZxPrinter::kWidth : 0; }
+  [[nodiscard]] int dot_width() const override { return machine_->zx_printer() != nullptr ? devices::ZxPrinter::kWidth : 0; }
   [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override {
     return machine_->zx_printer() != nullptr ? machine_->zx_printer()->printed() : std::span<const std::uint8_t>{};
   }
@@ -1715,7 +1716,7 @@ private:
   // The +D's and DISCiPLE's disks (MGT, IMG), the Opus's (OPD) or the Didaktik's (D80, D40), and the formats every
   // drive takes.
   [[nodiscard]] static std::vector<std::string> elwro_disk_extensions() {
-    return {"dsk", "img", "ima", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"};
+    return {"dsk", "img", "ima", "udi", "fdi", "ipf", "scp", "mfi", "hfe", "raw", "hxcstream", "ctr"};
   }
   // (most of the CoBra's disks were kept as TeleDisk's)
   [[nodiscard]] static std::vector<std::string> cobra_disk_extensions() {
@@ -2095,9 +2096,11 @@ private:
     return out;
   }
 
-  // A .z80, which every emulator reads; SZX with a Multiface fitted, as a .z80 can't hold its RAM and paging.
+  // A .z80, which every emulator reads; SZX with a Multiface or a +D fitted, as a .z80 can't hold their RAM and paging.
   [[nodiscard]] std::string snapshot_extension() const override {
-    return machine_->multiface() != nullptr ? "szx" : "z80";
+    const auto* mgt = machine_->mgt();
+    const bool plus_d = mgt != nullptr && mgt->kind() == zx::MgtInterface::Kind::PlusD;
+    return machine_->multiface() != nullptr || plus_d ? "szx" : "z80";
   }
   void request_snapshot() override { machine_->request_capture(); }
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> take_snapshot() override {
@@ -2197,8 +2200,9 @@ private:
       zx::Snapshot snap;
       m.copy_capture(snap);
       zx::RzxSegment segment;
-      if (snap.ulaplus || snap.multiface) {
-        // a .z80 can't hold the ULAplus palette or the Multiface; SZX (PLTT, MFCE) can, and RZX players read it
+      if (snap.ulaplus || snap.multiface || snap.plus_d) {
+        // a .z80 can't hold the ULAplus palette, the Multiface or the +D; SZX (PLTT, MFCE, PLSD) can, and RZX players
+        // read it
         segment.snapshot_ext = "szx";
         segment.snapshot = zx::write_szx(snap);
       } else {
@@ -2690,15 +2694,6 @@ private:
     } catch (const zx::SnapshotError& e) {
       throw std::runtime_error(std::string("the RZX file's snapshot: ") + e.what());
     }
-    machine_->apply_snapshot(*play.snapshots.front());  // throws if this model can't run it
-    if (play.old_fuse) {
-      machine_->cpu().Regs[zx::Cpu::R] &= 0x7F;
-    }
-    machine_->cpu().Cmos = play.cmos;
-    machine_->draw_screen_now();
-    play.name = std::move(name);
-    play.hash = hash;
-    play.total = play.file.frame_count();
     // The emulators whose quirks Fuse works around (Fuse's rzx.c), by name and version
     const auto& f = play.file;
     play.spin05 = f.creator == "SPIN 0.5" && f.creator_major == 0 && f.creator_minor == 5;
@@ -2708,6 +2703,23 @@ private:
     play.cmos = spectaculator && !selectable;
     play.cpu_hint = spectaculator && selectable;
     play.old_fuse = f.creator == "Fuse" && f.creator_major < 7;
+    const auto& first = *play.snapshots.front();
+    machine_->apply_snapshot(first); // throws if this model can't run it
+    if (play.old_fuse) {
+      machine_->cpu().Regs[zx::Cpu::R] &= 0x7F;
+    }
+    // (otherwise the CPU chosen for the machine: a recording of today's Spectaculator doesn't say which it was)
+    if (play.cmos) {
+      machine_->cpu().Cmos = true;
+    }
+    // Spectaculator's +D didn't page in at &003A, and its recordings that start at the interrupt show it
+    if (machine_->mgt() != nullptr) {
+      machine_->mgt()->set_no_irq_paging(spectaculator && first.pc == 0x0038 && first.plus_d && !first.plus_d->paged);
+    }
+    machine_->draw_screen_now();
+    play.name = std::move(name);
+    play.hash = hash;
+    play.total = play.file.frame_count();
     rzx_ = std::move(play);
     machine_->rzx_mode = zx::SpectrumBase::RzxMode::Playing;
     machine_->rzx_ran_out = false;
@@ -3456,7 +3468,7 @@ public:
         {"Key Page Up", "Page Up"},
         {"Key Page Down", "Page Down"},
         // the Elwro's: a PC's keys with the same characters (its DEL and BS are two keys)
-        {"Key Colon", "'"},
+        {"Key Colon", "', Right Alt+;"}, // the Hobbit has a quote as well
         {"Key Backspace", "Delete"},
         {"Key At", "\\"},
         {"Key Caret", "`"},

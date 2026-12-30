@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: HalfElf, Andrei I. Holub
-// Derived from: MAME src/mame/sinclair/hrust.cpp (Hrust's packing)
+// Derived from: MAME @ db241df3f0 src/mame/sinclair/hrust.cpp (Hrust's packing)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

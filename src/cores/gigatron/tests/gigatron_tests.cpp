@@ -9,6 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <set>
@@ -91,4 +92,36 @@ TEST_CASE("Gigatron: a program file starts by itself", "[gigatron][local]") {
   CHECK(seen.size() >= 2);
   CHECK(!seen.contains(0xFFFFFF00u));
   CHECK_THROWS(machine.insert("program", std::vector<std::uint8_t>{1, 2}, "bad.gt1"));
+}
+
+TEST_CASE("Gigatron: debugger services, trace and instruction decoding", "[gigatron][debugger][local]") {
+  TestMachine machine("gigatron", "");
+  auto& core = machine.session().core();
+  REQUIRE(core.service<emu::Debuggable>() != nullptr);
+  REQUIRE(core.service<emu::Disassembler>() != nullptr);
+  REQUIRE(core.service<emu::Tracer>() != nullptr);
+  REQUIRE(core.service<emu::ExecHooks>() != nullptr);
+
+  int traced = 0;
+  int executed = 0;
+  core.service<emu::Tracer>()->set_trace_sink([&](const emu::TraceLine& line) {
+    if (!line.registers.empty()) {
+      ++traced;
+    }
+  });
+  core.service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t) { ++executed; });
+  machine.run(1);
+  core.service<emu::Tracer>()->set_trace_sink({});
+  core.service<emu::ExecHooks>()->set_exec_hook({});
+  CHECK(traced == executed);
+  CHECK(traced > 100);
+
+  auto* debug = core.service<emu::Debuggable>();
+  REQUIRE(debug->set_register("A", 0x55));
+  const auto registers = debug->registers();
+  CHECK(std::find_if(registers.begin(), registers.end(), [](const emu::RegisterValue& r) { return r.name == "PC"; }) !=
+        registers.end());
+  const auto instruction = core.service<emu::Disassembler>()->disassemble(0);
+  CHECK(instruction.length == 1);      // a word of the ROM
+  CHECK(instruction.text == "ld $00"); // as every version of the ROM begins
 }

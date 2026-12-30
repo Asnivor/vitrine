@@ -8,6 +8,7 @@
 #include "emu/state_archive.h"
 
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -50,8 +51,10 @@ public:
   void load_save_ram(std::span<const std::uint8_t> data) override {
     if (data.size() != devices::Mc146818::kRamSize + upper_.size()) {
       data = {};
+      clock_.set_ram(kSettings);
+    } else {
+      clock_.set_ram(data.first(devices::Mc146818::kRamSize));
     }
-    clock_.set_ram(data.first(data.empty() ? 0 : devices::Mc146818::kRamSize));
     for (std::size_t at = 0; at < upper_.size(); ++at) {
       upper_[at] = data.empty() ? std::uint8_t{0} : data[devices::Mc146818::kRamSize + at];
     }
@@ -70,6 +73,26 @@ public:
 
 private:
   static constexpr std::size_t kUpper = 0x40;
+
+  // The settings of a machine that has been set up, in registers 0E to 3F: the BIOS's own defaults (from 2.17 on),
+  // but with the first floppy drive for its second choice of a system disk, after the hard disk. The defaults say the
+  // second drive.
+  static constexpr auto kSettings = [] {
+    std::array<std::uint8_t, devices::Mc146818::kRamSize> settings{0x68, 0x07};
+    constexpr std::size_t kSystemDisks = 0x10 - 0x0E;
+    constexpr std::size_t kChecked = 18; // registers 0E to 1F
+    settings[kSystemDisks] = 0x02;       // the first choice below, the second above: 0 and 1 floppies, 2 and 3 IDE
+    settings[0x1B - 0x0E] = 0x07;
+    settings[0x1D - 0x0E] = 0x02;
+    settings[0x1F - 0x0E] = 0x77;
+    std::uint8_t sum = 0xDE;
+    for (std::size_t at = 0; at < kChecked; ++at) {
+      sum = std::rotl(static_cast<std::uint8_t>(sum - settings[at]), 1);
+      sum = static_cast<std::uint8_t>(sum - settings[at]);
+    }
+    settings.back() = sum;
+    return settings;
+  }();
 
   devices::Mc146818 clock_;
   std::uint8_t address_ = 0;

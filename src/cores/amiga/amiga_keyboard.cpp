@@ -199,7 +199,7 @@ std::vector<emu::KeyboardRow> keyboard_layout() {
 
 std::map<std::string, std::string> default_bindings() {
   // The PC key in the Amiga key's place. The Amiga's F1-F10 are left unbound: the PC's function keys are Vitrine's
-  // hotkeys (CLAUDE.md), as for the BBC Micro's and the MSX's function keys.
+  // hotkeys (docs/development.md), as for the BBC Micro's and the MSX's function keys.
   std::map<std::string, std::string> bindings{
       {"Key Esc", "Escape"},
       {"Key Backquote", "`"},
@@ -247,7 +247,20 @@ std::map<std::string, std::string> default_bindings() {
     bindings[std::string("Key ") + digit] = std::string(1, digit);
     bindings[std::string("Key Keypad ") + digit] = std::string("Keypad ") + digit;
   }
-  // The second port's joystick on the cursor keys would clash with the Amiga's own; it is on the gamepad.
+  // The second port is the one that games read, so the first gamepad is its joystick (or CD32 pad), even with another
+  // joystick in the mouse's port. (On the cursor keys it would clash with the Amiga's own.)
+  for (const std::string direction : {"Up", "Down", "Left", "Right"}) {
+    bindings["P2 " + direction] = "Pad1 " + direction + ", Pad1 LStick" + direction;
+  }
+  bindings.insert({{"P2 Fire", "Pad1 A"},
+                   {"P2 Fire 2", "Pad1 B"},
+                   {"P2 Green", "Pad1 X"},
+                   {"P2 Yellow", "Pad1 Y"},
+                   {"P2 Reverse", "Pad1 LB"},
+                   {"P2 Forward", "Pad1 RB"},
+                   {"P2 Play", "Pad1 Start"},
+                   {"P1 Mouse Left", "Mouse Left"},
+                   {"P1 Mouse Right", "Mouse Right"}});
   return bindings;
 }
 

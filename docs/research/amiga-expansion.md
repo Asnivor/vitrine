@@ -1,7 +1,7 @@
 # Amiga: peripherals, drive sounds, AGA, CD32 and CDTV (research, 2026-12-20)
 
 Three web research passes for the Amiga core, condensed. Nothing here is decided until it moves into
-[amiga.md](../amiga.md), the [backlog](../backlog.md) (items 17 to 20) or the decisions log. Claims marked
+[amiga.md](../amiga.md), the issue tracker or the decisions log. Claims marked
 *unverified* need checking against their source before code depends on them.
 
 ## Licences of the references

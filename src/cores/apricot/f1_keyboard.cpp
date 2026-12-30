@@ -67,7 +67,7 @@ std::vector<MatrixRow> rows() {
         } else if (code == kFunction2 + 1) {
           key = {"Key Set Time", "SET TIME", "", "", -1, 0, "Right Alt + 9", width, MatrixKey::kAccent};
         } else if (code == kFunction2 + 2) {
-          key = {"Key Repeat Rate", "RPT RATE", "", "", -1, 0, "Right Alt + 0", width, MatrixKey::kAccent};
+          key = {"Key Repeat Rate", "RPT RATE", "", "", -1, 0, "Right Alt + -", width, MatrixKey::kAccent};
         }
       }
     }

@@ -98,10 +98,9 @@ program kept on a disk, a tape, states and replay; `[apf_tape]`, `[apf_disk]` an
 Our own test ROM, `tests/roms/apf/`, runs without anyone's firmware (`[testrom]`):
 the RAM, text and both graphics modes, three tones, the interrupt loops, the keyboard and keypads.
 
-## 9. Not done
+## 9. Open items
 
-- **The serial box** (&6400).
-- **The files on a disk** in the media tool: no disk image has turned up to check them with.
+In the issue tracker, under [`core: apf`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apf%22).
 
 ## 10. References
 

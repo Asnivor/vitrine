@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, Carl
-// Derived from: MAME src/devices/machine/i8257.cpp and i8257.h (the Intel 8257 DMA controller's registers,
+// Derived from: MAME @ db241df3f0
+//               src/devices/machine/i8257.cpp and i8257.h (the Intel 8257 DMA controller's registers,
 //   channels, states, priority, auto-load and terminal count)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A Vitrine device whose host is called through an interface, cycled by the machine with clock()

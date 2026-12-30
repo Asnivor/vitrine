@@ -143,7 +143,7 @@ the artifact colours games were drawn for (Choplifter's, Drol's); on PAL they mo
 
 ## 8. Firmware
 
-Local only (tests/data/local/firmware/atari800, made by `tools/atari800/scripts/make_firmware.py` from MAME's
+Local only (tests/data/local/firmware/atari800, made by a script of ours, not committed, from MAME's
 a400/a800/a400pal/a1200xl/a600xl/a800xl/a800xe/a130xe/xegs/a5200/atari810/atari1050 sets (archive.org's "MAME 0.280
 ROMs (split)") and TOSEC's "Operating Systems" and "BASIC Revision" dumps; each image checked against Altirra's CRC
 table):
@@ -201,11 +201,10 @@ Failing, and why:
 - GTIA: phantom P/M DMA (the bytes left on the bus by ANTIC's missed fetches), pseudo mode E.
 - POKEY: serial output timing (when SEROUT reaches the shift register).
 
-## 10. Open items
+## 10. Notes
 
-- The 5200 SuperSystem: deferred (open question in `docs/open-questions.md`).
-- Acid800's remaining failures (above): ANTIC's abnormal DMA, the hi-res collision bug, phantom P/M DMA, pseudo
-  mode E, POKEY's serial output timing, DLI timing's last case.
-- POKEY: the keyboard's phantom keys.
-- FSK turbo chunks (pwm*).
-- The 850 interface, printers.
+- The 5200 SuperSystem has a core of its own on these parts: `atari5200.md`.
+
+## Open items
+
+In the issue tracker, under [`core: atari800`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atari800%22).

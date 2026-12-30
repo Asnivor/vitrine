@@ -8,6 +8,10 @@
 ;   the IIe's switches, read back; the loops counted in a frame, at each speed of the Laser 128EX; two paddles;
 ;   what is in each slot's page and in the 2K that the slots share; the IIc's second bank;
 ;   the IIc Plus's MIG, built-in drive and accelerator;
+;   a Mockingboard in slot 4: its timers, their interrupt, its sound chips' registers, and a tone on each side;
+;   a parallel card in slot 1: its program's moving pages, and its printer busy and ready;
+;   a clock card in slot 5, asked as ProDOS asks it;
+;   an 80-column card in slot 3, by its own program (columns.asm), whose screen shows for a moment;
 ;   the interrupts of the vertical blanking, the serial chip, the memory expansion, the EX/2's clock and drive bank;
 ;   letters inverse, flashing and plain; the three push buttons; and the code of each key.
         cpu 6502
@@ -847,7 +851,7 @@ ports:  lda KIND
         cmp #2
         beq .iic
         bcs .there
-        rts
+        jmp mocking
 .iic:   ldx #10
         lda #lo(t_bank)
         ldy #hi(t_bank)
@@ -1379,8 +1383,203 @@ none:   lda #lo(t_none)
         ldy #hi(t_none)
         jmp print
 
+; ---- a Mockingboard in slot 4 ----
+mocking:
+        ldx #11
+        lda #lo(t_mocking)
+        ldy #hi(t_mocking)
+        jsr line
+        lda $C404               ; its first timer's low byte, four cycles apart
+        ldx $C404
+        stx SAVE
+        ldx $C484               ; and the second's
+        ldy $C484
+        sec
+        sbc SAVE
+        cmp #4
+        bne .none
+        sty SAVE
+        txa
+        sec
+        sbc SAVE
+        cmp #4
+        beq .there
+.none:  jsr none
+        jmp printer
+.there: lda #0
+        sta FAULT
+        ldy #0                  ; each half: its page's $00, then $80
+.half:  lda #$FF
+        sta $C403,y
+        lda #7
+        sta $C402,y
+        lda #0
+        sta $C400,y             ; /RESET
+        lda #4
+        sta $C400,y
+        ldx #14                 ; the sound chip's registers, written and read back
+.put:   dex
+        bmi .read
+        txa
+        jsr psg_latch
+        lda psg_values,x
+        sta $C401,y
+        lda #6
+        jsr psg_strobe
+        jmp .put
+.read:  ldx #14
+.get:   dex
+        bmi .timer
+        txa
+        jsr psg_latch
+        lda #0
+        sta $C403,y
+        lda #5
+        sta $C400,y
+        lda $C401,y
+        cmp psg_reads,x
+        beq .right
+        inc FAULT
+.right: lda #4
+        sta $C400,y
+        lda #$FF
+        sta $C403,y
+        jmp .get
+.timer: lda #0                  ; one interrupt from its first timer
+        sta TICKS
+        sta $C40B,y
+        lda #$C0
+        sta $C40E,y
+        sta $C404,y
+        lda #$10
+        sta $C405,y
+        cli
+        lda #60                 ; the tone, for five frames
+        jsr psg_wait
+        sei
+        lda TICKS
+        cmp #1
+        beq .once
+        inc FAULT
+.once:  lda #$7F
+        sta $C40E,y
+        lda #0                  ; quiet
+        sta $C400,y
+        cpy #$80
+        beq .done
+        ldy #$80
+        jmp .half
+.done:  lda FAULT
+        jsr verdict
+
+; ---- the parallel card in slot 1, whose program is printer.bin ----
+printer:
+        jsr parallel
+        jsr clock_card
+        lda $C300               ; and the 80-column card in slot 3, whose program is columns.bin
+        cmp #'V'
+        bne .none
+        ldx #13
+        lda #lo(t_columns)
+        ldy #hi(t_columns)
+        jsr line
+        jsr $C302
+        jmp verdict
+.none:  rts
+clock_card:
+        lda $C500               ; ProDOS knows a clock by these four bytes
+        cmp #$08
+        bne .none
+        lda $C502
+        cmp #$28
+        bne .none
+        lda $C504
+        cmp #$58
+        bne .none
+        lda $C506
+        cmp #$70
+        bne .none
+        ldx #10
+        lda #lo(t_dates)
+        ldy #hi(t_dates)
+        jsr line
+        lda #$A3                ; the form with all of it
+        jsr $C50B
+        jsr $C508
+        ldx #14                 ; the minute is still the first
+.time:  lda $0200,x
+        and #$7F
+        cmp t_time,x
+        bne .bad
+        dex
+        bpl .time
+        lda #0
+        jmp verdict
+.bad:   lda #1
+        jmp verdict
+.none:  rts
+parallel:
+        ldx #12
+        lda #lo(t_printer)
+        ldy #hi(t_printer)
+        jsr line
+        lda $C100               ; its pages change places, and a read lets it strobe (each byte is its place, EOR $5A)
+        cmp #$1A
+        beq .there
+        jmp none
+.there: lda $C140
+        cmp #$5A
+        bne .bad
+        lda $C093               ; ready, with paper
+        cmp #$DF
+        bne .bad
+        lda #$56                ; V
+        sta $C090
+        ldx $C094               ; busy
+        bmi .bad
+        lda $C1C0               ; and its program waits
+        cmp #$9A
+        bne .bad
+        ldx #30
+.wait:  dex
+        bne .wait
+        ldx $C094
+        bpl .bad
+        lda $C1C0
+        cmp #$DA
+        bne .bad
+        lda #0
+        jmp verdict
+.bad:   lda #1
+        jmp verdict
+
+psg_latch:
+        sta $C401,y
+        lda #7
+psg_strobe:
+        sta $C400,y
+        lda #4
+        sta $C400,y
+        rts
+psg_wait:
+        sta COUNT
+.outer: ldx #0
+.inner: dex
+        bne .inner
+        dec COUNT
+        bne .outer
+        rts
+
+; a tone, noise and an envelope, all channels different; and what the chip gives back of them
+psg_values:
+        db $80,$F1,$55,$02,$AA,$03,$FF,$F0,$FF,$0C,$0A,$34,$12,$FE
+psg_reads:
+        db $80,$01,$55,$02,$AA,$03,$1F,$F0,$1F,$0C,$0A,$34,$12,$0E
+
 irq:    inc TICKS
         sta $C070
+        bit $C404               ; a Mockingboard's timers let go
+        bit $C484
 nmi:    rti
 
 t_title:
@@ -1414,6 +1613,15 @@ t_slots:
         db "SLOTS ",0
 t_bank: db "SECOND BANK",0
 t_irq:  db "INTERRUPTS",0
+t_mocking:
+        db "MOCKINGBOARD",0
+t_printer:
+        db "PRINTER CARD",0
+t_dates:
+        db "CLOCK CARD",0
+t_time: db "06,01,15,10,00,"
+t_columns:
+        db "80 COLUMN CARD",0
 t_serial:
         db "SERIAL",0
 t_expansion:

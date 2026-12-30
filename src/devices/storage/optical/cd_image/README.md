@@ -7,6 +7,10 @@ A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; do
 - **Cue sheets** with their `BINARY`, `MOTOROLA` (big-endian audio) or `WAVE` files: `TRACK` types `AUDIO`,
   `MODE1/2048`, `MODE1/2352`, `MODE2/2336` and `MODE2/2352`; `INDEX 00`/`01`, `PREGAP` (a pause the files don't hold)
   and `POSTGAP`. LBA 0 is the first track's INDEX 01.
+  `REM SESSION` begins a session: the tracks after it stand as far on as the lead-out, the lead-in and the pause between
+  two sessions are long, 11400 sectors after the first and 6900 after a later one. A sheet without such lines, or with
+  only the first session named, is read as it always was. If the file holds the gap itself, which `REM LEAD-OUT` before
+  the next session shows, nothing is added.
 - **ISO** images: one Mode 1 track of 2048-byte sectors.
 - **CHD** (MAME's compressed format) through libchdr (`external/libchdr`, BSD-3-Clause): the tracks from its CHT2 (or
   CHTR) metadata, each track's frames one after another (2352 bytes and 96 of subcode, padded to four frames), a
@@ -18,13 +22,16 @@ A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; do
 - **The Q subcode** a drive reports (track, index, the times relative to the track and absolute), made from the table
   of contents: the pregap counts down to INDEX 01, and past the end is the lead-out (track 0xAA).
 
+`disc_file.h` is what the tracks are read from: bytes in memory, a file on the disk, a part of either, or silence.
+`CdImage::from_cue_streams` takes a cue sheet with such files, as a LaserDisc's image has them inside (`../laserdisc/`).
+
 `cd_bundle.h` makes one medium of a cue sheet and its files, as the cores' CD slots take it, and reads any of these back.
 
 The image has no timing: a drive reads it at its own pace (seek, spin-up, read rate, audio latency), which
 belongs to the drive component (docs/research/amiga-expansion.md, "CD drives").
 
 Not yet: CloneCD's `.ccd/.img/.sub` with the R-W subchannels CD+G
-needs, multi-session discs.
+needs, the sessions of a CHD.
 
 ## Where it comes from
 

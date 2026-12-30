@@ -2,13 +2,18 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/hard_disk/profile/profile_drive.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <initializer_list>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -226,4 +231,171 @@ TEST_CASE("ProFile images: anything else is refused", "[profile]") {
   CHECK(ProfileImage::fits(blank, blank.size()));
   CHECK_FALSE(ProfileImage::recognise(blank, blank.size()));
   CHECK_THROWS_AS(ProfileImage(std::vector<std::uint8_t>(5 * 1024 * 1024)), vitrine::devices::ProfileImageError);
+}
+
+TEST_CASE("ProFile: reset and readiness have 100 microsecond boundaries", "[profile]") {
+  ProfileDrive drive{kClock};
+  drive.attach(std::make_shared<ProfileImage>(ProfileImage::blank(ProfileImage::kBlocks5Mb)));
+  drive.reset(0);
+
+  CHECK_FALSE(drive.ready(499));
+  CHECK(drive.ready(500)); // 100 us after power on at 5 MHz
+  CHECK(drive.data() == 0xff);
+
+  drive.set_command(true, 0xff, 500);
+  CHECK(drive.next_change(500) == 750); // 50 us after CMD: answer_time
+  CHECK_FALSE(drive.ready(750));
+  CHECK(drive.data() == 1);
+
+  drive.set_command(false, 0x55, 750);
+  CHECK(drive.ready(1250)); // a command exchange takes 100 us
+  CHECK(drive.ready(1300));
+}
+
+TEST_CASE("ProFile: writing past the end returns failed and bad block", "[profile]") {
+  Host host;
+  const auto written = pattern(23);
+  CHECK(host.exchange(0x55) == 1);
+  host.command(1, ProfileImage::kBlocks5Mb);
+  CHECK(host.exchange(0x55) == 3);
+  host.send(written);
+  CHECK(host.exchange(0x55) == 6);
+
+  // 0x01 failed, 0x00, 0xC0 reset and bad-block, 0x00.
+  CHECK(host.status() == 0x0100c000);
+}
+
+TEST_CASE("ProFile: verify mode takes one extra revolution", "[profile]") {
+  Host host;
+  CHECK(host.exchange(0x55) == 1);
+  host.command(2, 0);
+  CHECK(host.exchange(0x55) == 4);
+  host.send(pattern(31));
+  const std::uint64_t start = host.now;
+  CHECK(host.exchange(0x55) == 6);
+  host.wait_ready();
+
+  // Verify adds 16,667 us, so the round trip is longer than a single 16,667 us revolution.
+  CHECK(host.now - start > kClock / 1000 * 16);
+  CHECK(host.status() == 0x00008000);
+}
+
+TEST_CASE("ProFile: the reset status clears after the status transfer", "[profile]") {
+  Host host;
+  CHECK(host.exchange(0x55) == 1);
+  host.command(1, 7);
+  CHECK(host.exchange(0x55) == 3);
+  host.send(pattern(47));
+  CHECK(host.exchange(0x55) == 6);
+  CHECK(host.status() == 0x00008000);
+
+  CHECK(host.exchange(0x55) == 1);
+  host.command(0, 7);
+  CHECK(host.exchange(0x55) == 2);
+  CHECK(host.status() == 0);
+}
+
+TEST_CASE("ProFile savestate continues a block transfer alike", "[profile]") {
+  Host first;
+  const auto written = pattern(81);
+  CHECK(first.exchange(0x55) == 1);
+  first.command(1, 1234);
+  CHECK(first.exchange(0x55) == 3);
+  first.send(std::span(written).first(266));
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first.drive.sync_state(writer);
+  writer.finish();
+
+  ProfileDrive second{kClock};
+  second.attach(first.image);
+  second.reset(0);
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  for (std::uint8_t byte : std::span(written).subspan(266)) {
+    first.drive.strobe(true, byte, first.now);
+    second.strobe(true, byte, first.now);
+    first.now += 20;
+  }
+
+  first.drive.set_command(true, 0xff, first.now);
+  second.set_command(true, 0xff, first.now);
+  first.now = first.drive.next_change(first.now);
+  second.next_change(first.now);
+  first.drive.set_command(false, 0x55, first.now);
+  second.set_command(false, 0x55, first.now);
+  first.wait_ready();
+  while (!second.ready(first.now)) {
+    const std::uint64_t next = second.next_change(first.now);
+    REQUIRE(next != ProfileDrive::kNever);
+    first.now = next;
+  }
+
+  CHECK(first.drive.accesses() == second.accesses());
+
+  std::uint32_t first_status = 0;
+  std::uint32_t second_status = 0;
+  for (int at = 0; at < 4; ++at) {
+    first_status = (first_status << 8) | first.take();
+    const std::uint8_t value = second.data();
+    second.strobe(false, 0, first.now);
+    first.now += 20;
+    second_status = (second_status << 8) | value;
+  }
+  CHECK(first_status == second_status);
+  CHECK(first_status == 0x00008000);
+}
+
+TEST_CASE("ProFile damage: cut raw files are refused safely", "[profile][damage]") {
+  const auto valid = ProfileImage::blank(ProfileImage::kBlocks5Mb);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> cut(valid.begin(), valid.begin() + static_cast<std::ptrdiff_t>(length));
+    CHECK_FALSE(ProfileImage::recognise(cut, cut.size()));
+    CHECK_FALSE(ProfileImage::fits(cut, cut.size()));
+    CHECK_THROWS_AS(ProfileImage(std::move(cut)), vitrine::devices::ProfileImageError);
+  }
+}
+
+TEST_CASE("ProFile damage: hostile DiskCopy header lengths are rejected", "[profile][damage]") {
+  for (const std::uint32_t data_length : {0u, 1u, 0xffffffffu}) {
+    std::vector<std::uint8_t> file(84, 0);
+    file[82] = 1;
+    file[83] = 0;
+    file[64] = static_cast<std::uint8_t>(data_length >> 24);
+    file[65] = static_cast<std::uint8_t>(data_length >> 16);
+    file[66] = static_cast<std::uint8_t>(data_length >> 8);
+    file[67] = static_cast<std::uint8_t>(data_length);
+    file[68] = 0;
+    file[69] = 0;
+    file[70] = 0;
+    file[71] = 0;
+    CHECK_FALSE(ProfileImage::recognise(file, file.size()));
+    CHECK_FALSE(ProfileImage::fits(file, file.size()));
+  }
+}
+
+TEST_CASE("ProFile damage: writes at past-end block numbers add no data", "[profile][damage]") {
+  ProfileImage image(ProfileImage::blank(ProfileImage::kBlocks5Mb));
+  const ProfileImage::Block bytes = pattern(201);
+  REQUIRE_NOTHROW(image.write(0, bytes));
+  REQUIRE_NOTHROW(image.write(ProfileImage::kBlocks5Mb - 1, bytes));
+
+  try {
+    image.write(ProfileImage::kBlocks5Mb, bytes);
+  } catch (const std::exception&) {
+    FAIL("A past-end ProFile write threw instead of remaining unused");
+  }
+  try {
+    (void)image.contents();
+  } catch (const std::out_of_range&) {
+    FAIL("A past-end ProFile write made contents throw out_of_range");
+  } catch (const std::bad_alloc&) {
+    FAIL("A past-end ProFile write asked for unreasonable memory");
+  } catch (const std::length_error&) {
+    FAIL("A past-end ProFile write threw length_error");
+  }
+  CHECK(image.has_writes());
 }

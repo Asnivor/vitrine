@@ -312,7 +312,8 @@ std::vector<Disks::Drive> Disks::drives() const {
   std::vector<Drive> result;
   for (std::size_t index = 0; index < std::size(units_); ++index) {
     const auto& unit = units_[index];
-    result.push_back({"3.5inch", turning(index), unit.disk != nullptr, unit.steps_taken, 3});
+    result.push_back(
+        {"3.5inch", turning(index), unit.disk != nullptr, unit.steps_taken, 3, 0, unit.current_cylinder()});
   }
   return result;
 }

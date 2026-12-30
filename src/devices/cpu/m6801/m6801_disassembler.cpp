@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Aaron Giles
-// Derived from: MAME src/devices/cpu/m6800/6800dasm.cpp, 6800dasm.h (the 6803's opcode table and formats)
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/m6800/6800dasm.cpp, 6800dasm.h (the 6803's opcode table and formats)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 
 #include "devices/cpu/m6801/m6801_disassembler.h"

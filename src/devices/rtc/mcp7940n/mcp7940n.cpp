@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause AND GPL-3.0-or-later
 // Copyright (c) 2021 Michael Steil
-// Derived from: the Commander X16 emulator (github.com/X16Community/x16-emulator), src/rtc.c, 2-clause BSD
+// Derived from: the Commander X16 emulator (github.com/X16Community/x16-emulator) @ 15ebcbbf45, src/rtc.c, 2-clause BSD
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/rtc/mcp7940n/mcp7940n.h"

@@ -151,3 +151,103 @@ TEST_CASE("H-17: what is written can be read, unless the disk is protected", "[h
     }
   }
 }
+
+TEST_CASE("H-17: reset and the drive latch select, motor and step wires", "[h17][disk]") {
+  H17Controller controller;
+  controller.reset();
+
+  CHECK(controller.selected() == -1);
+  CHECK_FALSE(controller.motor());
+  CHECK_FALSE(controller.ram_writable());
+  CHECK(controller.read(kStatus) == kEmpty);
+
+  // 08h is the third drive's select bit.
+  controller.write(kLatch, 0x08);
+  CHECK(controller.selected() == 2);
+  CHECK_FALSE(controller.motor());
+  controller.write(kLatch, kDrive0On);
+  CHECK(controller.selected() == 0);
+  CHECK(controller.motor());
+}
+
+TEST_CASE("H-17: stepping rises once per latch pulse and stops at track 79", "[h17][disk]") {
+  H17Controller controller;
+  controller.reset();
+
+  for (int cylinder = 0; cylinder < 79; ++cylinder) {
+    controller.write(kLatch, kDrive0On | kStepIn);
+    controller.write(kLatch, kDrive0On);
+  }
+  CHECK(controller.drive(0).cylinder == 79);
+  CHECK(controller.drive(0).steps == 79);
+
+  // A further inward step is ignored at the last cylinder.
+  controller.write(kLatch, kDrive0On | kStepIn);
+  controller.write(kLatch, kDrive0On);
+  CHECK(controller.drive(0).cylinder == 79);
+  CHECK(controller.drive(0).steps == 79);
+}
+
+TEST_CASE("H-17: the data and fill registers drive the empty status", "[h17][disk]") {
+  H17Controller controller;
+  controller.reset();
+  controller.write(kLatch, kDrive0On);
+
+  CHECK(controller.read(kStatus) == kEmpty);
+  controller.write(kStatus, 0xA5);
+  CHECK(controller.read(kStatus) == kEmpty);
+  controller.write(kData, 0x33);
+  CHECK(controller.read(kStatus) == 0x00);
+
+  controller.run_to(16 * 8);
+  // The held byte has been loaded into the eight-bit send shift, so the holding register is empty again.
+  CHECK(controller.read(kStatus) == kEmpty);
+}
+
+TEST_CASE("H-17: sync register writes and status reads follow the S2350 flags", "[h17][disk]") {
+  H17Controller controller;
+  controller.reset();
+
+  controller.write(kSync, kSyncCharacter);
+  CHECK(controller.read(kSync) == kSyncCharacter);
+  CHECK(controller.read(kStatus) == kEmpty);
+
+  controller.write(kSync, 0xE6);
+  CHECK(controller.read(kSync) == 0xE6);
+  CHECK(controller.read(kStatus) == kEmpty);
+}
+
+TEST_CASE("H-17: state saved after receive begins continues with the same bytes", "[h17][disk]") {
+  Computer first;
+  first.controller.reset();
+  const auto disk = std::make_shared<HardSectorDisk>(read_h8d(image()));
+  first.controller.drive(0).disk = disk;
+  first.controller.write(kSync, kSyncCharacter);
+  first.controller.write(kLatch, kDrive0On);
+  first.pass_hole();
+
+  static_cast<void>(first.controller.read(kSync));
+  REQUIRE(first.wait_for(kStatus, kSyncFound, true));
+  REQUIRE(first.wait_for(kStatus, kReceived, true));
+  std::vector<std::uint8_t> expected{first.controller.read(kData)};
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  first.controller.sync_state(writer);
+
+  Computer second;
+  second.controller.reset();
+  second.controller.drive(0).disk = disk;
+  second.clock = first.clock;
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  second.controller.sync_state(reader);
+  second.controller.drive(0).disk = disk;
+
+  for (int count = 0; count < 3; ++count) {
+    REQUIRE(first.wait_for(kStatus, kReceived, true));
+    REQUIRE(second.wait_for(kStatus, kReceived, true));
+    expected.push_back(first.controller.read(kData));
+    CHECK(second.controller.read(kData) == expected.back());
+  }
+  CHECK(expected.size() == 4);
+}

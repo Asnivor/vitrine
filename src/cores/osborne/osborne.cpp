@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osborne/osborne1.cpp (BSD-3-Clause, copyright-holders Wilbert Pol and Vas Crabb)
+// Derived from: MAME @ db241df3f0
+//               src/mame/osborne/osborne1.cpp (BSD-3-Clause, copyright-holders Wilbert Pol and Vas Crabb)
 
 // The Osborne 1: the first portable computer to sell in numbers. A Z80A at 3.99 MHz with 64K, a 5-inch screen of 52
 // columns that looks at 128 columns of memory, and two 5.25-inch drives, for CP/M. docs/osborne.md has the details.
@@ -110,7 +111,7 @@ public:
 
     keyboard_.add_buttons(controller_def_);
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "cpm", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "cpm", "img", "hfe", "scp", "mfi", "com"});
 
     // The PIAs' interrupts reach the CPU at once: nothing here is timed against them.
     ieee_pia_.irq_delay = 1;

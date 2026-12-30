@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
@@ -21,7 +21,7 @@ namespace vitrine::cores::lynx {
 // 1 MHz; the 5.25" quad-density drives).
 class Disk {
 public:
-  explicit Disk(std::int64_t fdc_clock_hz = 1'000'000);
+  explicit Disk(std::int64_t cpu_hz);
 
   void set_drive_count(int n) { drive_count_ = n < 2 ? 1 : 2; }
   [[nodiscard]] int drive_count() const { return drive_count_; }
@@ -39,12 +39,12 @@ public:
 
   [[nodiscard]] devices::FloppyDrive& drive(int d) { return drives_[static_cast<std::size_t>(d & 1)]; }
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
-  [[nodiscard]] bool busy() const { return fdc_.active() || drives_[0].motor_on || drives_[1].motor_on; }
+  [[nodiscard]] bool busy() const { return fdc_.busy() || drives_[0].motor_on || drives_[1].motor_on; }
 
   void sync_state(emu::StateArchive& ar);
 
 private:
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_; // as a WD1793
   // a 5.25" quad-density drive: 80 tracks, two sides, 6 ms a step
   static devices::FloppyDriveProfile drive_profile() { return devices::FloppyDriveProfile::kFloppy525; }
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(drive_profile()),

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/thomson/machine.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -180,6 +181,56 @@ TEST_CASE("THMFC1 writes the second FD side without altering the first", "[thoms
   REQUIRE(saved == bytes);
   DiskImage restored(saved, true);
   transfer(restored, false, 1);
+}
+
+// The disk as a capture of it: each track begins `shift` cells later, so no byte falls on a 16th cell.
+std::vector<std::uint8_t> captured(const vitrine::devices::FluxDisk& disk, int shift) {
+  vitrine::devices::FluxDisk moved;
+  for (int cylinder = 0; cylinder < disk.cylinders(); ++cylinder) {
+    for (int side = 0; side < disk.sides(); ++side) {
+      const auto track = disk.track(cylinder, side);
+      constexpr int kTurn = 100000;
+      std::vector<std::uint8_t> cells(kTurn / 8);
+      for (int i = 0; i < track->cell_count() && i + shift < kTurn; ++i) {
+        const int to = i + shift;
+        cells[to >> 3] = static_cast<std::uint8_t>(cells[to >> 3] | (track->cell(i) ? 1 << (to & 7) : 0));
+      }
+      moved.set_track(cylinder, side, std::make_shared<const vitrine::devices::MfmTrack>(std::move(cells), kTurn));
+    }
+  }
+  return vitrine::devices::hfe_from_flux(moved);
+}
+
+TEST_CASE("THMFC1 reads and writes a captured disk whose bytes begin anywhere", "[thomson][thomson2][thmfc1][flux]") {
+  std::vector<std::uint8_t> bytes(655360, 0xe5);
+  for (int i = 0; i < 256; ++i) {
+    bytes[i] = static_cast<std::uint8_t>(i);
+  }
+  const DiskImage plain(bytes, true);
+  for (const int shift : {0, 1, 5, 11, 16}) {
+    CAPTURE(shift);
+    DiskImage image(captured(*plain.disk_, shift), true);
+    CHECK_FALSE(image.written("game.hfe").has_value());
+    transfer(image, false);
+    transfer(image, true, 1);
+    transfer(image, false, 1);
+    const auto written = image.written("game.hfe");
+    REQUIRE(written.has_value());
+    CHECK(written->extension == "hfe");
+    DiskImage restored(written->image, true);
+    transfer(restored, false);
+    transfer(restored, false, 1);
+    // Everything else is as it was.
+    vitrine::devices::WeakBitRng rng;
+    for (const int cylinder : {0, 79}) {
+      const auto sectors = vitrine::devices::mfm_format::decode_sectors(*restored.disk_->track(cylinder, 1), rng);
+      REQUIRE(sectors.size() == 16);
+      for (const auto& sector : sectors) {
+        CHECK(sector.data_crc_ok);
+      }
+      CHECK(sectors[1].data == std::vector<std::uint8_t>(256, 0xe5));
+    }
+  }
 }
 
 TEST_CASE("THMFC1 rewrites SAP records and their checksum (local)", "[thomson][thomson2media][thmfc1]") {

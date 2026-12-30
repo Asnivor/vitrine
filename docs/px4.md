@@ -4,7 +4,7 @@ The core `px4` (`src/cores/px4`): Epson's smaller CP/M portable of 1985, the HC-
 
 ## Status
 
-Written, with its tests and test ROM; not yet built or run.
+Runs, with its tests and a test ROM of our own. Nothing was compared with a real machine.
 
 ## The machine
 
@@ -40,3 +40,7 @@ machine between sessions, as in the PX-8.
 - MAME's `px4.cpp` (Dirk Best).
 - F. J. Kraan's description of Epson's serial protocol, with a dump of a PX-4 and a drive that the tests repeat (electrickery.nl).
 - The ROM, disassembled for the exchange with the uPD7508, the cartridge's select line and the serial routines.
+
+## Open items
+
+In the issue tracker, under [`core: px4`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+px4%22).

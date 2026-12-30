@@ -1,0 +1,93 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Sega Saturn
+
+Core `saturn`, in `src/cores/saturn/`: Sega's console of 22 November 1994. Five models: Sega's for America, Europe (PAL) and Japan, Hitachi's
+HiSaturn and Victor's V-Saturn. The last two differ from the Japanese one by their BIOS alone.
+
+## The machine
+
+| Part | Where |
+|---|---|
+| two SH-2 (SH7604) at 26.8 or 28.6 MHz, with 1M of fast and 1M of slower RAM | `devices/cpu/sh2`, `saturn.cpp` |
+| SCU: interrupts, three transfers, two timers, a processor for geometry | `devices/soc/saturn_scu` |
+| VDP1: sprites and polygons into two frame buffers | `devices/video/saturn_vdp1` |
+| VDP2: four scrolled planes, two turned ones, the picture's timing | `devices/video/saturn_vdp2` |
+| SCSP: 32 slots, a signal processor, timers | `devices/sound/scsp` |
+| 68EC000 beside it at 11.3 MHz, on 512K | `sound_board.*` |
+| the CD block, by its commands | `devices/storage/optical/saturn_cd` |
+| SMPC: the clock, the pads, resets, 4 bytes that the battery keeps | `manager.*` |
+| what plugs into the two ports | `controllers.*` |
+| the slot on the top | `cartridge.h` |
+
+Time is in the SH-2s' clocks. Their rate changes with the picture's width: the slower one for 320 dots, the faster for 352. The map is at the
+head of `saturn.cpp`.
+
+**Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
+GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
+comes from Mednafen, so its settings for single games are missing here. Saturn_MiSTer has no licence and wasn't read.
+
+**BIOS.** Needed, one for each part of the world: `docs/firmware.md`. The core takes a file of any power of two up to 512K, which is how the
+test ROM stands in for it.
+
+**Discs** are cue sheets with their files, ISOs and CHDs. The BIOS shows its logo and then starts the disc, if it is a game for the console's
+part of the world. Without a disc it shows its player for music CDs.
+
+**The slot** holds one thing at a time. "Automatic" looks at the disc's first sector: a game that names RAM among its devices gets 4M if it is
+Capcom's and 1M otherwise; all others get 512K of backup memory. A ROM cartridge (`.bin`) takes the slot's place whatever the setting says.
+
+**Saved games.** 32K in the console and 512K on the backup cartridge, both kept by Vitrine for all games together. The console's settings
+(language and so on) are kept too. New memories are formatted already, so the BIOS doesn't ask.
+
+**Ports.** Each takes a control pad, the 3D pad, a wheel, one or two mission sticks, a mouse, a light gun, or the adaptor with six pads. The
+frontend knows eight gamepads, so players 9 to 12 have no keys until the user gives them some.
+
+## Checked
+
+- `tests/roms/saturn`: our own BIOS stand-in and a disc: memories, the slot, the second SH-2, interrupts and timers, transfers, the SCU's
+  processor, the 68000, a VDP1 list, a scrolled and a turned plane, the CD block with data and sound, two pads; without a disc the European model
+  with a 3D pad and a mouse.
+- `[saturn]`: a state's replay, and that local discs start. `[saturn_scu]`, `[saturn_cd]`, `[scsp]`, `[saturn_vdp1]`, `[saturn_vdp2]`: one or
+  more tests of each device.
+- Sixteen discs, 3600 pictures of each on 29 December 2026 with a few presses of Start: all reach their menus, demonstrations or first scenes, and the
+  pictures look right. None was played for long, and the sound wasn't listened to.
+
+## The bus's time
+
+What a processor reads takes as long as the program "misctest" measured on a console. Writes are quicker, as Mednafen has them: 4 clocks to the
+work memory, and a word for a video or sound chip is handed over in 2 and taken in while the bus is free again. The SCU's transfers write a word
+to the VDP1 or VDP2 in every clock.
+
+The VDP1 takes 16 clocks for a command, 12 for each line of a shape, one for a dot, six where the dot under it is read first, and about a fifth
+on top, again as Mednafen has it. What isn't there: a processor that writes to the VDP1's memory doesn't slow the drawing down.
+
+Until 29 December 2026 writes took as long as reads and a transfer three times as long. *Panzer Dragoon*'s films were then cut to a strip of
+four lines in every second picture: the game shuts half of the VDP2's memory to the picture while it copies a film into it, and the copy must be
+done before the beam comes to the film. *Dragon Force* left its logo behind the opening when Start was pressed.
+
+Sega's SGL library shares its work between the two processors: the second one sorts the nearer half of the sprites. Before
+each piece of work it empties its cache with a word to the control register, whose lower byte counts. As long as we
+took the upper one, the second processor went on seeing the sprites of long ago, and *Dragon Force*'s title had none.
+
+The right half of *Radiant Silvergun*'s title is black because the game draws it so: ship, emblem and black half are one picture of cells in the
+VDP2's memory.
+
+The CD drive takes a tenth of a second to another place on the disc and up to a second more across the whole of it, as Mednafen has it. *Batman
+Forever* needs that: it has the second processor unpack its title picture while the next file is loaded over the packed one.
+
+The SMPC reads its orders when the command comes. *Baku Baku Animal* ends its last report ("stop") while the next command is being worked on; read
+at the end of the work, the stop took the place of the orders, and the game waited for ever.
+
+The light gun plays *Virtua Cop*: it chooses the stage, and hits where it points at.
+
+## Faults of the games
+
+- *Guardian Heroes* may stay black when it starts (after "Story Mode", for one): about two starts in a hundred, seen with 64 presses at different
+  moments. The program sets itself up with the interrupts held back, restarts the second SH-2 and lets the interrupts go. If the picture began
+  just then, the first job goes out at once, 4000 clocks after the restart. The second processor needs 17,000 for its BIOS, and the job's signal,
+  an interrupt that nothing clears yet, holds it for good. Press Start at another moment.
+- *Baku Baku Animal* goes back to the console's player if Start is pressed at the caption before its first film: it stops a film that it hasn't
+  opened yet, and its answer to any such error is to leave.
+
+## Open items
+
+In the issue tracker, under [`core: saturn`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+saturn%22).

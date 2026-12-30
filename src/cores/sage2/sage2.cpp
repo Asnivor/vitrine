@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/sage/sage2.cpp (BSD-3-Clause, Curt Coder), for the memory map, the ports' bits and the
+// Derived from: MAME @ db241df3f0
+//               src/mame/sage/sage2.cpp (BSD-3-Clause, Curt Coder), for the memory map, the ports' bits and the
 // interrupts' wiring
 // Modifications: written anew as a machine of Vitrine's
 

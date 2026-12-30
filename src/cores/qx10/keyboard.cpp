@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/epson_qx/keyboard/keyboard.cpp, matrix.cpp (BSD-3-Clause, copyright-holders Carl,
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/epson_qx/keyboard/keyboard.cpp, matrix.cpp (BSD-3-Clause, copyright-holders Carl,
 //               Brian Johnson)
 
 #include "cores/qx10/keyboard.h"
@@ -160,13 +161,13 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
                   grey("Key Style", "STYLE")};
   rows[1].keys = {grey("Key Mar Sel", "MAR SEL"),
                   gap(0.5f),
-                  key("Key Caret", "^", "\xC2\xB1"),
+                  key("Key Caret", "\xC2\xB1", "^"),
                   key("Key 1", "1", "!"),
                   key("Key 2", "2", "@"),
                   key("Key 3", "3", "#"),
                   key("Key 4", "4", "$"),
                   key("Key 5", "5", "%"),
-                  key("Key 6", "6"),
+                  key("Key 6", "6", "\xC2\xA2"),
                   key("Key 7", "7", "&"),
                   key("Key 8", "8", "*"),
                   key("Key 9", "9", "("),

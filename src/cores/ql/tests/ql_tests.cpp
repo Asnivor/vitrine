@@ -21,7 +21,7 @@ namespace {
 
 using ql::QlMachine;
 
-constexpr std::string_view kModels[] = {"ql", "ql_us", "ql_de", "ql_es", "ql_it", "ql_gr"};
+constexpr std::string_view kModels[] = {"ql", "ql_us", "ql_de", "ql_es", "ql_it", "ql_gr", "ql_fr", "ql_se", "ql_fi"};
 constexpr std::uint32_t kCode = 0x38000; // free memory once SuperBASIC is running
 constexpr const char* kNoRoms = "The QL's ROMs are not in tests/data/local/firmware/ql";
 
@@ -85,6 +85,8 @@ TEST_CASE("QL: every model starts SuperBASIC and obeys a typed line (local)", "[
     ql.press("Key 7", true);
     ql.press("Key 7", true);
     ql.type("\n");
+  } else if (model == "ql_fr") { // AZERTY: the comma is where the M was
+    ql.type("POKE 229376m77\n");
   } else {
     ql.type("POKE 229376,77\n");
   }
@@ -100,6 +102,8 @@ TEST_CASE("QL: every system ROM starts SuperBASIC (local)", "[ql]") {
                                                              {"ql", "rom", "tb"},
                                                              {"ql", "rom", "minerva"},
                                                              {"ql_de", "rom_de", "mf"},
+                                                             {"ql_se", "rom_se", "mgs113"},
+                                                             {"ql_se", "rom_se", "mgs115"},
                                                              {"ql_de", "rom_de", "minerva"}}));
   CAPTURE(model, rom);
   QlMachine ql({{"model", model}, {setting, rom}});
@@ -470,6 +474,96 @@ TEST_CASE("QL: software from each kind of medium starts (local)", "[ql]") {
   CHECK(view.row(100)[60] != 0xffffffffu);
   constexpr std::uint32_t kDisplayMode = 0x28034; // SV.MCSTA
   CHECK(((ql.peek(kDisplayMode) & 8) != 0) == title.eight_colours);
+}
+
+namespace {
+
+constexpr const char* kNoThor = "The CST Thor's ROM isn't in tests/data/local/firmware";
+
+// The Thor's keys are a PC's.
+void type_on_thor(QlMachine& thor, std::string_view text) {
+  const auto press = [&](std::string_view key, bool shifted) {
+    if (shifted) {
+      thor.set("Key Left Shift", true);
+      thor.run(3);
+    }
+    thor.set(key, true);
+    thor.run(4);
+    thor.set(key, false);
+    thor.set("Key Left Shift", false);
+    thor.run(4);
+  };
+  for (const char c : text) {
+    if (c == '\n') {
+      press("Key Enter", false);
+    } else if (c == ' ') {
+      press("Key Space", false);
+    } else if (c == '"') {
+      press("Key '", true);
+    } else if (c == '_') {
+      press("Key -", true);
+    } else if (c == '*') {
+      press("Key 8", true);
+    } else {
+      press(std::string("Key ") + static_cast<char>(c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c), false);
+    }
+  }
+}
+
+void start_thor(QlMachine& thor) {
+  thor.run(1250);
+  thor.set("Key F1", true);
+  thor.run(4);
+  thor.set("Key F1", false);
+  thor.run(900);
+}
+
+std::unique_ptr<QlMachine> make_thor(std::map<std::string, std::string> settings) {
+  settings["model"] = "thor8";
+  try {
+    auto thor = std::make_unique<QlMachine>(settings);
+    return thor->ready() ? std::move(thor) : nullptr;
+  } catch (const std::runtime_error&) {
+    return nullptr;
+  }
+}
+
+} // namespace
+
+TEST_CASE("QL: the CST Thor formats its SCSI hard disk, and a state in the middle goes on alike (local)", "[ql]") {
+  const auto thor = make_thor({{"hard_disk", "scsi"}});
+  if (!thor) {
+    SKIP(kNoThor);
+  }
+  constexpr std::size_t kBlocks = 41'820; // the Rodime RO652 that CST fitted
+  thor->insert("win1", std::vector<std::uint8_t>(kBlocks * 512), "blank.img");
+  start_thor(*thor);
+  type_on_thor(*thor, "format \"win1_*vitrine\"\n");
+  thor->run(150);
+  const auto state = thor->session().save_state();
+  const auto finish = [&] {
+    thor->run(1500);
+    const auto* bay = thor->service<emu::MediaBay>();
+    return bay->written(thor->slot_index("win1"), 0).value().image;
+  };
+  const auto formatted = finish();
+  const std::string_view text(reinterpret_cast<const char*>(formatted.data()), 32);
+  CHECK(text.find("vitrine") != std::string_view::npos);
+  thor->session().load_state(state);
+  CHECK(finish() == formatted);
+}
+
+TEST_CASE("QL: the CST Thor starts a disk's boot program (local)", "[ql]") {
+  const auto image = ql::local_file("dilwyn/flop/pawn.img");
+  const auto thor = make_thor({});
+  if (!thor || image.empty()) {
+    SKIP(kNoThor);
+  }
+  thor->insert("flp1", image, "pawn.img");
+  start_thor(*thor);
+  thor->run(900);
+  const auto view = thor->session().core().video();
+  CHECK(view.row(100)[60] != 0xffffffffu); // BASIC's white window is gone
 }
 
 } // namespace vitrine::cores

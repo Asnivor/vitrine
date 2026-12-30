@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) Andreas Boose, groepaz and the VICE team
-// Derived from: VICE src/c64/cart/actionreplay.c, atomicpower.c, final3.c, retroreplay.c and
-// supersnapshot.c (GPL-2.0-or-later), with c64cart.c's freeze sequence
+// Derived from: VICE @ 24875d3bab src/c64/cart/actionreplay.c, actionreplay2.c, actionreplay3.c, actionreplay4.c,
+// atomicpower.c, final3.c, retroreplay.c, snapshot64.c, supersnapshot.c and supersnapshot4.c (GPL-2.0-or-later), with
+// c64cart.c's freeze sequence
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The freezers' parts of Cartridge (cartridge.h):
@@ -29,6 +30,21 @@
 //   in $DE02-$DEFF and none in I/O 2: those three written once after power on; bits 3, 4 and 7 the bank). Both read
 //   back the bank, AllowBank and the REU map. Frozen: Ultimax, bank 0's ROM at $E000, nothing at ROML until bit 6;
 //   its RAM is written at ROML only in Ultimax.
+// - **The Action Replay 2** (CRT type 50, and the first Action Replay; VICE's actionreplay2.c, worked out from its
+//   software alone): 16K of ROM in two 8K banks and no register. A capacitor switches it: I/O 1 accessed in a loop
+//   brings bank 1 back as 8K, I/O 2 accessed in a loop (the code its last page shows there) takes it away. VICE counts
+//   the accesses, 65 and 162, tuned by hand. The C64's RAM shows in ROML's last page. Frozen: Ultimax, bank 0.
+// - **The Action Replay 3** (CRT type 35): 16K of ROM in two 8K banks. $DE00: bit 0 the bank, bit 3 EXROM low, bit 2
+//   ends a freeze and switches the register off. **The Action Replay 4** (CRT type 30): 32K in four banks, bits 0 and
+//   4, and bit 1 GAME high as well. I/O 2 shows the bank's last page. They start with bank 1 as 8K; frozen: Ultimax,
+//   bank 0. VICE never lets their NMI go, which leaves one freeze a reset: here bit 2, the freeze's end, does.
+// - **The Super Snapshot 4** (CRT type 40, and versions 2 and 3): 32K of ROM in two 16K banks and 8K of RAM, whose
+//   page $1E00 is always in I/O 1. $DF00: bits 0, 1 and 7 all clear give Ultimax with the RAM at ROML, else bit 0
+//   chooses 8K or 16K; bit 1 releases NMI, bit 2 the bank, bit 3 switches it off. $DF01 holds a value: one less than
+//   the last brings the RAM in and Ultimax, one more takes the RAM out (VICE's finding). The rest of I/O 2 reads the
+//   bank's last page of ROML. It starts as 16K, bank 1.
+// - **The Snapshot 64** (CRT type 47): 4K of ROM, seen all through ROML and ROMH when frozen (Ultimax) and gone at the
+//   first write to I/O 2. Nothing of it shows until its button is pressed.
 // - **The Freeze button** pulls NMI at once; three cycles later the cartridge takes over (VICE's timing). NMI stays
 //   low until the cartridge's register lets it go.
 
@@ -44,7 +60,8 @@ void Cartridge::power_on() {
     flash_hi_->power_on();
     flash_update();
   }
-  if (action_replay_like() || type_ == Type::RetroReplay || type_ == Type::SuperSnapshot5) {
+  if (action_replay_like() || type_ == Type::RetroReplay || type_ == Type::SuperSnapshot5 ||
+      type_ == Type::SuperSnapshot4) {
     // VICE's pattern for the Action Replay's RAM (its note: still to be matched to the hardware)
     cart_ram_.resize(type_ == Type::RetroReplay ? 0x8000 : 0x2000);
     allow_bank_ = no_freeze_ = reu_mapping_ = write_once_ = false;
@@ -77,6 +94,14 @@ void Cartridge::set_mode(int mode, int bank, bool export_ram) {
     if (ram_at_a000_ && !cart_ram_.empty()) {
       romh_ = cart_ram_.data();  // the Atomic Power's extra mode
     }
+  } else if (type_ == Type::SuperSnapshot4) {
+    if (export_ram_ && !cart_ram_.empty()) {
+      roml_ = cart_ram_.data();
+    }
+  } else if (type_ == Type::Snapshot64) {
+    roml_ = romh_;
+  } else if (early_freezer()) {
+    romh_ = roml_; // the same 8K at $E000
   } else if (type_ == Type::SuperSnapshot5) {
     if (export_ram_ && !cart_ram_.empty()) {
       roml_ = cart_ram_.data();
@@ -112,6 +137,8 @@ void Cartridge::freezer_reset() {
   if (action_replay_like() || type_ == Type::RetroReplay) {
     frozen_ = false;
     set_mode(0, 0, false);
+  } else if (early_freezer()) {
+    early_reset();
   } else if (type_ == Type::SuperSnapshot5) {
     freezer_write_io1(0xDE00, 0);  // Ultimax: its own reset vector
   } else {
@@ -143,6 +170,13 @@ void Cartridge::freeze() {
     register_visible_ = true;
     set_mode(3, bank_, false);
     vic_off_ = true;
+  } else if (early_freezer()) {
+    active_ = true;
+    discharges_ = charges_ = 0;
+    set_mode(3, 0, type_ == Type::SuperSnapshot4);
+    if (type_ == Type::ActionReplay2 || type_ == Type::Snapshot64) {
+      nmi_ = false; // they have no register to let it go
+    }
   }
 }
 
@@ -242,7 +276,8 @@ void Cartridge::roml_write(std::uint16_t address, std::uint8_t value) {
     flash_update();
     return;
   }
-  if (export_ram_ && (action_replay_like() || type_ == Type::SuperSnapshot5) && !cart_ram_.empty()) {
+  if (export_ram_ && (action_replay_like() || type_ == Type::SuperSnapshot5 || type_ == Type::SuperSnapshot4) &&
+      !cart_ram_.empty()) {
     cart_ram_[address & 0x1FFF] = value;
   } else if (export_ram_ && type_ == Type::RetroReplay && current_mode() == 3) {
     cart_ram_[(address & 0x1FFF) + rr_ram_offset(true)] = value;
@@ -316,6 +351,130 @@ void Cartridge::rr_write_io(std::uint16_t address, std::uint8_t value) {
     set_mode(current_mode(), bank, export_ram_);
   } else if (io1 == reu_mapping_ && !frozen_ && export_ram_) {
     cart_ram_[(io1 ? 0x1E00 : 0x1F00) + reg + rr_ram_offset(allow_bank_)] = value;
+  }
+}
+
+void Cartridge::early_reset() {
+  discharges_ = charges_ = 0;
+  if (type_ == Type::Snapshot64) {
+    set_mode(2, 0, false); // nothing until its button
+  } else if (type_ == Type::SuperSnapshot4) {
+    control_ = 0xFF;          // $DF01's value
+    register_ = 1 | (1 << 2); // its setting: the mode, and the bank above it
+    set_mode(1, 1, false);
+  } else {
+    set_mode(0, 1, false);
+  }
+}
+
+// The Action Replay 2's capacitor, as VICE counts it: each access of I/O 1 discharges it, each of I/O 2 charges it.
+void Cartridge::ar2_capacitor(bool io2) {
+  constexpr int kEnable = 65;
+  constexpr int kDisable = 50 + 7 * 16;
+  if (io2) {
+    if (++charges_ == kDisable) {
+      discharges_ = 0;
+      set_mode(2, bank_, false);
+    }
+    return;
+  }
+  if (++discharges_ == kEnable) {
+    set_mode(0, 1, false);
+  }
+  charges_ = 0;
+}
+
+std::uint8_t Cartridge::early_peek_io(std::uint16_t address, std::uint8_t bus) const {
+  const bool io2 = (address & 0x0100) != 0;
+  const unsigned reg = address & 0xFF;
+  switch (type_) {
+  case Type::ActionReplay2: {
+    const auto* rom = chip_rom(1); // (bank 1's, and there with the ROM switched off too)
+    return io2 && rom != nullptr ? rom[0x1F00 | reg] : bus;
+  }
+  case Type::ActionReplay3:
+  case Type::ActionReplay4: {
+    const auto* rom = bank_rom();
+    return io2 && active_ && rom != nullptr ? rom[0x1F00 | reg] : bus;
+  }
+  case Type::SuperSnapshot4: {
+    if (!io2) {
+      return cart_ram_[0x1E00 | reg];
+    }
+    const auto* rom = bank_rom();
+    return reg == 1 ? control_ : rom != nullptr ? rom[0x1F00 | reg] : bus;
+  }
+  default:
+    return bus;
+  }
+}
+
+std::uint8_t Cartridge::early_read_io(std::uint16_t address, std::uint8_t bus) {
+  if (type_ == Type::ActionReplay2) {
+    ar2_capacitor((address & 0x0100) != 0);
+  }
+  return early_peek_io(address, bus);
+}
+
+void Cartridge::early_write_io(std::uint16_t address, std::uint8_t value) {
+  const bool io2 = (address & 0x0100) != 0;
+  const unsigned reg = address & 0xFF;
+  switch (type_) {
+  case Type::ActionReplay2:
+    ar2_capacitor(io2);
+    break;
+  case Type::ActionReplay3:
+  case Type::ActionReplay4: {
+    if (io2 || !active_) {
+      break;
+    }
+    register_ = value;
+    const bool four = type_ == Type::ActionReplay4;
+    const int bank = (value & 1) | (four ? (value >> 3) & 2 : 0);
+    const int mode = ((value & 0x08) != 0 ? 0 : 2) | (four && (value & 0x02) == 0 ? 1 : 0);
+    set_mode(mode, bank, false);
+    if ((value & 0x04) != 0) {
+      active_ = false;
+      nmi_ = false;
+    }
+    break;
+  }
+  case Type::SuperSnapshot4:
+    if (!io2) {
+      cart_ram_[0x1E00 | reg] = value;
+    } else if (reg == 0) {
+      const bool ultimax = (value & 0x83) == 0;
+      int mode = ultimax ? 3 : (value & 0x01) != 0 ? 0 : 1;
+      int bank = (value >> 2) & 1;
+      if ((value & 0x08) != 0) {
+        mode = 2;
+        bank = 0;
+      }
+      if ((value & 0x02) != 0) {
+        nmi_ = false;
+      }
+      register_ = static_cast<std::uint8_t>(mode | (bank << 2));
+      set_mode(mode, bank, ultimax || control_ == 0);
+    } else if (reg == 1) {
+      bool ram = false;
+      if (value == static_cast<std::uint8_t>(control_ - 1)) {
+        control_ = value;
+        register_ |= 3;
+        ram = true;
+      } else if (value == static_cast<std::uint8_t>(control_ + 1)) {
+        control_ = value;
+        register_ &= 0xFD;
+      }
+      set_mode(register_ & 3, register_ >> 2, ram);
+    }
+    break;
+  case Type::Snapshot64:
+    if (io2) {
+      set_mode(2, 0, false);
+    }
+    break;
+  default:
+    break;
   }
 }
 

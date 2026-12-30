@@ -1,0 +1,112 @@
+{
+  "core": "cerberus",
+  "firmware": {
+    "cerberus.chardefs": {
+      "file": "chardefs.bin",
+      "offset": 0,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "2100: the Z80 program, all characters, the mailbox, the sound and a key",
+      "sync": {
+        "model": "2100"
+      },
+      "frames": 520,
+      "media": {
+        "sd": "z80.bin"
+      },
+      "keys": [
+        {
+          "from": 450,
+          "to": 454,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "28b76a0105394f7e",
+        "audio": "9e0ab9b7405a5aa7",
+        "memory": "561dc9c7733ad829",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "2100: the W65C02S program",
+      "sync": {
+        "model": "2100"
+      },
+      "frames": 520,
+      "media": {
+        "sd": "cpu65.bin"
+      },
+      "keys": [
+        {
+          "from": 450,
+          "to": 454,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "4cfcb6337ac88ccd",
+        "audio": "50f99c2a15a6b162",
+        "memory": "82a41f6ae87fdeca",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "2080: the Z80 program at 4 MHz",
+      "sync": {
+        "model": "2080"
+      },
+      "frames": 520,
+      "media": {
+        "sd": "z80.bin"
+      },
+      "keys": [
+        {
+          "from": 450,
+          "to": 454,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "41ec6ad7fd0449e1",
+        "audio": "9e0ab9b7405a5aa7",
+        "memory": "5d3c0004d9b4e08d",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "2080: the W65C02S program at 4 MHz",
+      "sync": {
+        "model": "2080"
+      },
+      "frames": 520,
+      "media": {
+        "sd": "cpu65.bin"
+      },
+      "keys": [
+        {
+          "from": 450,
+          "to": 454,
+          "press": [
+            "Key C"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "bdd0ca0a35f4f38f",
+        "audio": "fa2b8995855ef489",
+        "memory": "5bcb4a147422c2ce",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

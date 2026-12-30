@@ -8,11 +8,11 @@
 #include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
-#include "frontend/filmed_picture.h"
 #include "frontend/audio_output.h"
 #include "frontend/debug/debug_tools.h"
 #include "frontend/drive_sounds.h"
 #include "frontend/emulation_thread.h"
+#include "frontend/filmed_picture.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
@@ -24,17 +24,19 @@
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/avdump/movie_video.h"
-#include "host/video/film_look.h"
-#include "host/video/beam.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
-#include "host/typing/typist.h"
+#include "host/input/default_bindings.h"
 #include "host/input/input_chain.h"
+#include "host/media/drives.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
 #include "host/session.h"
 #include "host/shelf/game_shelf.h"
+#include "host/typing/typist.h"
+#include "host/video/beam.h"
+#include "host/video/film_look.h"
 #include "host/video/picture_crop.h"
 #include "jukebox/playlist.h"
 #include "jukebox/rip/rip.h"
@@ -76,6 +78,7 @@ public:
     double beam = 0;                        // CRT-like motion as if the display made this many refreshes a frame
     std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
+    std::string about;                                  // open the About window at start, on this page (window/about_window.h)
     bool media_tool = false;                            // open the media tool at start...
     std::vector<std::filesystem::path> media_tool_files; // ...with these
     std::vector<std::filesystem::path> games;            // start this game, on the machine it is for
@@ -229,6 +232,12 @@ private:
   void update_port_swap();
   void toggle_port_swap();
   [[nodiscard]] std::vector<std::string> media_sha1s() const;
+  // The first joystick by the cursor keys (InputChain::set_keyboard_joystick), remembered the same way.
+  void set_keyboard_joystick(bool on);
+  void toggle_keyboard_joystick();
+  // Whether a medium that is in has an entry under this key of the core's; and an entry made or taken away for each.
+  [[nodiscard]] bool remembered_for_media(std::string_view key) const;
+  void remember_for_media(std::string_view key, bool on);
   std::string port_swap_media_key_;
   void toggle_cart_panel();
   void insert_blank_tape_if_empty();
@@ -354,6 +363,7 @@ private:
   [[nodiscard]] std::string ffmpeg_path() const;
   void get_ffmpeg();
   void update_ffmpeg_download();
+  void update_vibration();
   void tape_action(const std::string& action, bool reopen_media = true);
   void check_vsync_rate();
   // The start screen: the machine (and model) selected in its list, and the picture on its screen.
@@ -434,6 +444,7 @@ private:
   // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.
   void open_core_settings(const std::string& tab = {});
   void process_capture(const host::HostInput& raw);
+  void restore_default_bindings(const std::string& page);
 
   host::Config config_;
   std::filesystem::path config_path_;
@@ -455,6 +466,7 @@ private:
   std::string tape_panel_name_;          // the tape it last listed
   std::size_t tape_panel_blocks_ = 0;
   int disk_panel_docked_ = 0;
+  host::DriveReports drive_reports_;
   int disk_panel_drive_ = 0;  // the drive the disk panel shows
   int cart_panel_docked_ = 0;
   std::optional<cores::zx::TapeToDiskPlan> tape_disk_plan_;  // the tool's, while it is open
@@ -494,6 +506,7 @@ private:
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
   std::unique_ptr<host::Session> session_;
+  host::Bindings default_bindings_; // the running machine's, before the user's changes
   host::InputChain input_chain_;  // rebuilt for each session (it refers to the core's controller)
   std::unique_ptr<automation::Api> api_;
   std::unique_ptr<automation::LuaHost> lua_;
@@ -504,7 +517,10 @@ private:
   struct Capture {
     std::string page;  // "controls" | "hotkeys"
     std::string name;
+    host::Binding::Device column; // the one clicked, which Delete clears: a key or button goes in its own
     host::HostInput baseline;
+    std::uint64_t started_ns = 0;
+    std::string first_key; // an analogue control's key for left or up, while the other is waited for
   };
   std::optional<Capture> capture_;
 
@@ -577,10 +593,13 @@ private:
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held
   Uint64 last_ticks_ns_ = 0;
   Uint64 last_mouse_move_ns_ = 0;
+  float pointer_x_ = -1.0f, pointer_y_ = -1.0f;    // where the pointer was, and whether it moves the picture's controls
+  bool pointer_leads_ = true;                      // or a gamepad's stick, whichever moved last
   float mouse_rel_x_ = 0.0f, mouse_rel_y_ = 0.0f;  // movement since the last frame, for a mouse's axes
   // A machine's mouse (the SAM's, the C64's 1351: relative axes) takes the host's once the picture is clicked: hidden
   // and held in the window, every movement its own. The menu (or anything that stops the machine) gives it back.
   bool mouse_captured_ = false;
+  bool mouse_on_ui_ = false; // the button held went down on the menu bar or a panel, not on the picture
   [[nodiscard]] bool machine_has_mouse() const;
   void set_mouse_captured(bool on);
   Uint64 fps_window_start_ = 0;

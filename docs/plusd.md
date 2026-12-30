@@ -86,8 +86,10 @@ V2.2, 2024), Ramsoft's DISCiPLE/+D Technical Guide, the MGT manual, Fuse's `plus
 - **Snapshot button:** NMI to &0066; keys 1/2 screen dumps, 3 screen save, 4 48K, 5 128K
   (asks whether the screen changed), CAPS SHIFT with 3-5 for the other drive, X to go back. Disabled
   while a DOS command runs.
-- **RZX:** Spectaculator's recordings need the &003A paging off (Fuse:
-  `rzx_spectaculator_plusd_compat`).
+- **RZX:** Spectaculator's recordings that start at the interrupt need the &003A paging off (Fuse 1.10:
+  `rzx_spectaculator_plusd_compat`). It is off while one plays.
+- **Snapshots:** SZX carries the +D in its `PLSD` block, as Fuse writes it: its RAM, paging, control latch and the
+  controller's registers. Exported snapshots and recordings are SZX when a +D is fitted, so that G+DOS goes with them.
 
 ## Disks
 

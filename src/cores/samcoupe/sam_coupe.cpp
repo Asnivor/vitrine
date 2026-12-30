@@ -30,6 +30,7 @@
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <array>
@@ -189,6 +190,7 @@ const SettingsSchema& settings_schema_instance() {
                "None", {{"None", "None"}, {"SAMVox", "SAMVox (4 channels, 8-bit)"}, {"Paula", "Paula (4 channels, 4-bit)"}});
     s.add_int("dac_volume", "DAC volume", "The DACs' volume (the printer ports' and the one at &7C).", 75, 0, 100);
     s.add_int("sid_volume", "SID volume", "The Quazar SID's volume, when one is fitted.", 75, 0, 100);
+    emu::add_midi_module_settings(s);
     s.add_bool("record_midi", "Record MIDI out",
                "Keep what the SAM sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs "
                "that play a synthesiser.",
@@ -2272,15 +2274,21 @@ public:
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
-    static const std::vector<FirmwareRequirement> kFirmware = {
-        {"sam.rom", "SAM Coupé ROM (32K)", true,
+    static const auto kFirmware = emu::with_midi_module_firmware({
+        {"sam.rom",
+         "SAM Coupé ROM (32K)",
+         true,
          {{"c86601633fb61a8c517f7657aad9af4e6870f2ee", 32768, "ROM v3.1", KnownDump::Status::Ideal},
           {"d390f0be420dfb12b1e54a4f528b5055d7d97e2a", 32768, "ROM v3.0", KnownDump::Status::Ideal}}},
-        {"sam.sp0256al2", "SP0256-AL2 speech ROM (for the VoiceBox)", false,
+        {"sam.sp0256al2",
+         "SP0256-AL2 speech ROM (for the VoiceBox)",
+         false,
          {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", KnownDump::Status::Ideal}}},
-        {"sam.atomlite", "Atom Lite boot ROM (32K, for the Atom Lite hard disk)", false,
+        {"sam.atomlite",
+         "Atom Lite boot ROM (32K, for the Atom Lite hard disk)",
+         false,
          {{"b2303b7200f5a17b54b841af9f0604db7bbdd1ab", 32768, "Atom Lite boot ROM v2.2", KnownDump::Status::Ideal}}},
-    };
+    });
     return kFirmware;
   }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {

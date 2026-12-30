@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -172,4 +173,92 @@ TEST_CASE("F8 disassembler", "[f8]") {
   CHECK(text(13) == "DS   D");
   CHECK(text(14) == "ADC");
   CHECK(text(15) == "BR7  H'0012'");
+}
+
+TEST_CASE("F8 reset clears enabled interrupts and keeps scratchpad RAM", "[f8]") {
+  Bus bus;
+  Cpu cpu{bus};
+  bus.memory[0] = kNop;
+  cpu.PC0 = 0x1234;
+  cpu.PC1 = 0x5678;
+  cpu.A = 0x7E;
+  cpu.W = (Cpu::kInterrupts | Cpu::kCarry);
+  cpu.scratchpad[0] = 0x55;
+
+  cpu.reset();
+
+  // Reset copies the old PC0 to PC1, clears interrupt enable, and fetches address 0.
+  CHECK(cpu.PC0 == 1);
+  CHECK(cpu.PC1 == 0x1234);
+  CHECK(cpu.pc() == 0);
+  CHECK((cpu.W & Cpu::kInterrupts) == 0);
+  CHECK(cpu.A == 0x7E);
+  CHECK(cpu.scratchpad[0] == 0x55);
+  CHECK(cpu.elapsed() == 10); // reset's six-clock fetch plus the NOP fetch's four clocks
+}
+
+TEST_CASE("F8 decrementing scratchpad zero wraps to FF", "[f8]") {
+  Machine machine{kNop, 0x30};
+  machine.cpu.scratchpad[0] = 0;
+
+  machine.run(1);
+
+  // DS subtracts 1: 00h minus 01h is FFh.
+  CHECK(machine.cpu.scratchpad[0] == 0xFF);
+  CHECK(machine.cpu.W == 0);
+}
+
+TEST_CASE("F8 a DCI data counter at FFFF loads and wraps to zero", "[f8]") {
+  Machine machine{kNop, 0x2A, 0xFF, 0xFF, 0x16};
+  machine.bus.memory[0xFFFF] = 0x55;
+
+  machine.run(1); // DCI FFFF
+  CHECK(machine.cpu.DC0 == 0xFFFF);
+
+  machine.run(1); // LM
+  // LM reads FFFF, then increments DC0, which is an unsigned 16-bit counter.
+  CHECK(machine.cpu.A == 0x55);
+  CHECK(machine.cpu.DC0 == 0);
+}
+
+TEST_CASE("F8 input and output use port four", "[f8]") {
+  Machine machine{kNop, 0x26, 0x04, 0x27, 0x04};
+  machine.bus.ports[4] = 0xA5;
+
+  machine.run(1); // INS 04
+  CHECK(machine.cpu.A == 0xA5);
+  CHECK(machine.cpu.W == 0);
+
+  machine.cpu.A = 0x3C;
+  machine.run(1); // OUT 04
+  CHECK(machine.bus.ports[4] == 0x3C);
+}
+
+TEST_CASE("F8 savestate in a load and add sequence", "[f8]") {
+  Machine first{kNop, 0x20, 0x12, 0x24, 0x01};
+  first.run(1); // LI 12
+  CHECK(first.cpu.A == 0x12);
+
+  std::vector<std::byte> saved;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(saved);
+    first.cpu.sync_state(writer);
+  }
+
+  Machine second{kNop, 0x20, 0x12, 0x24, 0x01};
+  second.run(1); // LI 12
+  {
+    auto reader = vitrine::emu::StateArchive::reader(saved);
+    second.cpu.sync_state(reader);
+    reader.finish();
+  }
+
+  first.run(1); // AI 01
+  second.run(1);
+
+  // A load before an add leaves 12h, and adding 01h leaves 13h in both machines.
+  CHECK(first.cpu.A == 0x13);
+  CHECK(second.cpu.A == 0x13);
+  CHECK(first.cpu.W == second.cpu.W);
+  CHECK(first.cpu.pc() == second.cpu.pc());
 }

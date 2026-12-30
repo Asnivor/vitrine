@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Something you'd like
+description: A machine, a peripheral, a file format or a feature that isn't there
+labels: [feature-request]
+body:
+  - type: textarea
+    id: wish
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: What you would do with it
+      description: A program that needs it, for example.
+  - type: textarea
+    id: sources
+    attributes:
+      label: Where it is described
+      description: Manuals, circuit diagrams or programs that you know of. Please don't link to ROMs or games.

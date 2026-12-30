@@ -855,6 +855,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "system1"; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "MOS 6502, 1 MHz", "Motorola 6845, Mullard SAA5050", "none", "17K", "5.25-inch disk (Intel 8271)"},

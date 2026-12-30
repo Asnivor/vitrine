@@ -79,11 +79,13 @@ With the machine's own ROMs, by hand and in the tests `[alphatronic]`, which are
 A test ROM of our own (`tests/roms/alphatronic`) needs nobody's firmware: it tests the RAM, both halves
 of the monitor's place, BiCom's 64K, the colours, the beep, the frame's interrupt and every key.
 
-## 9. Not done
+## 9. Notes
 
-- **The serial line**: nothing can be connected.
-- **CP/M programs alone**: a `.com` file isn't put on a disk by itself, as it is for the CP/M machines.
 - **Copy-protected disks**: a disk is kept as the sectors of the machine's own format.
+
+## Open items
+
+In the issue tracker, under [`core: alphatronic`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+alphatronic%22).
 
 ## 10. References
 

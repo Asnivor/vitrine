@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Olivier Galibert
-// Derived from: MAME src/devices/machine/ncr53c90.cpp (the order of the sequences' steps, the values of the sequence
+// Derived from: MAME @ db241df3f0
+//               src/devices/machine/ncr53c90.cpp (the order of the sequences' steps, the values of the sequence
 //               step register, when a DMA request is made), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once
 
-#include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
+#include "devices/storage/scsi/bus_target/scsi_bus_target.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -26,7 +27,7 @@ public:
   Ncr53c96(std::uint32_t clock, std::uint32_t chip_clock) : clock_(clock), chip_clock_(chip_clock) {}
 
   // A disk at an ID; null for none.
-  void connect(int id, ScsiBusDisk* disk) { disks_[static_cast<std::size_t>(id)] = disk; }
+  void connect(int id, ScsiBusTarget* disk) { disks_[static_cast<std::size_t>(id)] = disk; }
   // The /RESET pin.
   void reset(std::uint64_t now);
 
@@ -89,7 +90,7 @@ private:
 
   std::uint32_t clock_;
   std::uint32_t chip_clock_;
-  std::array<ScsiBusDisk*, kIds> disks_{};
+  std::array<ScsiBusTarget*, kIds> disks_{};
   ScsiTargetLines targets_;
   ScsiInitiatorLines initiator_;
 

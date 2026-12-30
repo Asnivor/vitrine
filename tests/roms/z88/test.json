@@ -1,0 +1,655 @@
+{
+  "core": "z88",
+  "firmware": {
+    "z88.oz400": [
+      {
+        "file": "z88.bin",
+        "offset": 0,
+        "size": 65536
+      },
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 65536
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "32K, 128K in slot 1, each key pressed once",
+      "frames": 847,
+      "keys": [
+        {
+          "from": 451,
+          "to": 455,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 457,
+          "to": 461,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 463,
+          "to": 467,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 469,
+          "to": 473,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 475,
+          "to": 479,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 481,
+          "to": 485,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 487,
+          "to": 491,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 493,
+          "to": 497,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 499,
+          "to": 503,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 505,
+          "to": 509,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 511,
+          "to": 515,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 517,
+          "to": 521,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 523,
+          "to": 527,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 529,
+          "to": 533,
+          "press": [
+            "Key Backslash"
+          ]
+        },
+        {
+          "from": 535,
+          "to": 539,
+          "press": [
+            "Key Del"
+          ]
+        },
+        {
+          "from": 541,
+          "to": 545,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 547,
+          "to": 551,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 553,
+          "to": 557,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 559,
+          "to": 563,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 565,
+          "to": 569,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 571,
+          "to": 575,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 577,
+          "to": 581,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 583,
+          "to": 587,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 589,
+          "to": 593,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 595,
+          "to": 599,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 601,
+          "to": 605,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 607,
+          "to": 611,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 613,
+          "to": 617,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 619,
+          "to": 623,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 625,
+          "to": 629,
+          "press": [
+            "Key Diamond"
+          ]
+        },
+        {
+          "from": 631,
+          "to": 635,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 637,
+          "to": 641,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 643,
+          "to": 647,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 649,
+          "to": 653,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 655,
+          "to": 659,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 661,
+          "to": 665,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 667,
+          "to": 671,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 673,
+          "to": 677,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 679,
+          "to": 683,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 685,
+          "to": 689,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 691,
+          "to": 695,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 697,
+          "to": 701,
+          "press": [
+            "Key £"
+          ]
+        },
+        {
+          "from": 703,
+          "to": 707,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 709,
+          "to": 713,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 715,
+          "to": 719,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 721,
+          "to": 725,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 727,
+          "to": 731,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 733,
+          "to": 737,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 739,
+          "to": 743,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 745,
+          "to": 749,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 751,
+          "to": 755,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 757,
+          "to": 761,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 763,
+          "to": 767,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 769,
+          "to": 773,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 775,
+          "to": 779,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 781,
+          "to": 785,
+          "press": [
+            "Key Index"
+          ]
+        },
+        {
+          "from": 787,
+          "to": 791,
+          "press": [
+            "Key Menu"
+          ]
+        },
+        {
+          "from": 793,
+          "to": 797,
+          "press": [
+            "Key Help"
+          ]
+        },
+        {
+          "from": 799,
+          "to": 803,
+          "press": [
+            "Key Square"
+          ]
+        },
+        {
+          "from": 805,
+          "to": 809,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 811,
+          "to": 815,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 817,
+          "to": 821,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 823,
+          "to": 827,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 829,
+          "to": 833,
+          "press": [
+            "Key Down"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "ROM BANKS GOOD",
+          "RAM BELOW GOOD",
+          "CLOCK GOOD",
+          "SERIAL GOOD",
+          "DONE",
+          "RAM INSIDE: 02 BANKS GOOD",
+          "SLOT 1 08 BANKS GOOD",
+          "SLOT 2 NOTHING",
+          "SLOT 3 NOTHING",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c8ef0ec7edf5db31",
+        "audio": "ad97d128c2f391ed",
+        "memory": "c326db0e95e938d5",
+        "lag_frames": 434
+      }
+    },
+    {
+      "name": "128K, flash cards",
+      "sync": {
+        "ram": "128",
+        "slot1": "ram32",
+        "slot2": "amd512",
+        "slot3": "flash1024"
+      },
+      "frames": 469,
+      "keys": [
+        {
+          "from": 451,
+          "to": 455,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "ROM BANKS GOOD",
+          "RAM BELOW GOOD",
+          "CLOCK GOOD",
+          "SERIAL GOOD",
+          "DONE",
+          "INSIDE: 08 BANKS GOOD",
+          "SLOT 2 01A4 FLASH",
+          "SLOT 3 89A2 FLASH, WRITTEN GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "482f33ff7303cb72",
+        "audio": "fb654c56f0bb259d",
+        "memory": "be5b143b090f039d",
+        "lag_frames": 434
+      }
+    },
+    {
+      "name": "512K, a small EPROM",
+      "sync": {
+        "ram": "512",
+        "slot1": "ram1024",
+        "slot2": "ram512",
+        "slot3": "eprom32"
+      },
+      "frames": 955,
+      "keys": [
+        {
+          "from": 937,
+          "to": 941,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "ROM BANKS GOOD",
+          "RAM BELOW GOOD",
+          "CLOCK GOOD",
+          "SERIAL GOOD",
+          "DONE",
+          "INSIDE: 20 BANKS GOOD",
+          "SLOT 1 40 BANKS GOOD",
+          "SLOT 2 20 BANKS GOOD",
+          "SLOT 3 48 EPROM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9cc4c079e974a682",
+        "audio": "b7c1c32e13c23870",
+        "memory": "8e278e233eb7cd6a",
+        "lag_frames": 919
+      }
+    },
+    {
+      "name": "a large EPROM",
+      "sync": {
+        "slot1": "none",
+        "slot3": "eprom128"
+      },
+      "frames": 193,
+      "keys": [
+        {
+          "from": 175,
+          "to": 179,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "ROM BANKS GOOD",
+          "RAM BELOW GOOD",
+          "CLOCK GOOD",
+          "SERIAL GOOD",
+          "DONE",
+          "SLOT 1 NOTHING",
+          "SLOT 3 69 EPROM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3c27574ea4381464",
+        "audio": "a7183e65f85310c5",
+        "memory": "e6d9c8d14e73a87d",
+        "lag_frames": 157
+      }
+    },
+    {
+      "name": "AMD flash in slot 3",
+      "sync": {
+        "slot1": "none",
+        "slot3": "amd512"
+      },
+      "frames": 193,
+      "keys": [
+        {
+          "from": 175,
+          "to": 179,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "ROM BANKS GOOD",
+          "RAM BELOW GOOD",
+          "CLOCK GOOD",
+          "SERIAL GOOD",
+          "DONE",
+          "SLOT 3 01A4 FLASH, WRITTEN GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4d107492aaa06abb",
+        "audio": "a7183e65f85310c5",
+        "memory": "202f20089d4a5160",
+        "lag_frames": 157
+      }
+    }
+  ]
+}

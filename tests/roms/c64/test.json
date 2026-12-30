@@ -1,0 +1,883 @@
+{
+  "core": "c64",
+  "firmware": {
+    "c64.kernal": {
+      "file": "c64.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "c64.kernal.gs": {
+      "file": "c64.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "c64.kernal.sx": {
+      "file": "c64.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "c64.basic": {
+      "file": "c64.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "c64.chargen": {
+      "file": "c64.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "c64.1541ii": {
+      "file": "../common/drive1541.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 8
+    },
+    "c64.1571": {
+      "file": "../common/drive1571.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 16
+    },
+    "c64.1581": {
+      "file": "../common/drive1581.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 16
+    }
+  },
+  "cases": [
+    {
+      "name": "PAL with a 1541, each key",
+      "sync": {
+        "model": "C64Pal"
+      },
+      "frames": 659,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 431,
+          "to": 433,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 436,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 437,
+          "to": 439,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 443,
+          "to": 445,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 448,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 449,
+          "to": 451,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 455,
+          "to": 457,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 460,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 461,
+          "to": 463,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 466,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 467,
+          "to": 469,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 472,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 473,
+          "to": 475,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 479,
+          "to": 481,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 482,
+          "to": 484,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 485,
+          "to": 487,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "Key Plus"
+          ]
+        },
+        {
+          "from": 491,
+          "to": 493,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 494,
+          "to": 496,
+          "press": [
+            "Key Pound"
+          ]
+        },
+        {
+          "from": 497,
+          "to": 499,
+          "press": [
+            "Key Clear/Home"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "Key Insert/Delete"
+          ]
+        },
+        {
+          "from": 503,
+          "to": 505,
+          "press": [
+            "Key Control"
+          ]
+        },
+        {
+          "from": 506,
+          "to": 508,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 509,
+          "to": 511,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 515,
+          "to": 517,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 518,
+          "to": 520,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 521,
+          "to": 523,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 527,
+          "to": 529,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 530,
+          "to": 532,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 533,
+          "to": 535,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 538,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 539,
+          "to": 541,
+          "press": [
+            "Key Asterisk"
+          ]
+        },
+        {
+          "from": 542,
+          "to": 544,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 545,
+          "to": 547,
+          "press": [
+            "Key Restore"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 550,
+          "press": [
+            "Key Run/Stop"
+          ]
+        },
+        {
+          "from": 551,
+          "to": 553,
+          "press": [
+            "Key Lck"
+          ]
+        },
+        {
+          "from": 554,
+          "to": 556,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 557,
+          "to": 559,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 563,
+          "to": 565,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 566,
+          "to": 568,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 569,
+          "to": 571,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 572,
+          "to": 574,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 575,
+          "to": 577,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 578,
+          "to": 580,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 581,
+          "to": 583,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 586,
+          "press": [
+            "Key Semicolon"
+          ]
+        },
+        {
+          "from": 587,
+          "to": 589,
+          "press": [
+            "Key Equal"
+          ]
+        },
+        {
+          "from": 590,
+          "to": 592,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 593,
+          "to": 595,
+          "press": [
+            "Key Commodore"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 598,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 599,
+          "to": 601,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 602,
+          "to": 604,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 605,
+          "to": 607,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 608,
+          "to": 610,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 611,
+          "to": 613,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 614,
+          "to": 616,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 617,
+          "to": 619,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 620,
+          "to": 622,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 623,
+          "to": 625,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 626,
+          "to": 628,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 629,
+          "to": 631,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 632,
+          "to": 634,
+          "press": [
+            "Key Cursor Up/Down"
+          ]
+        },
+        {
+          "from": 635,
+          "to": 637,
+          "press": [
+            "Key Cursor Left/Right"
+          ]
+        },
+        {
+          "from": 638,
+          "to": 640,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 641,
+          "to": 643,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 644,
+          "to": 646,
+          "press": [
+            "Key F3"
+          ]
+        },
+        {
+          "from": 647,
+          "to": 649,
+          "press": [
+            "Key F5"
+          ]
+        },
+        {
+          "from": 650,
+          "to": 652,
+          "press": [
+            "Key F7"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE",
+          "LINES 0137",
+          "DRIVE: RAM GOOD VIA GOOD",
+          "D500 NONE",
+          "EXPANSION: NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "d26b61759cd54c7b",
+        "audio": "13a0c2a270b1211e",
+        "memory": "384440b6863f1941",
+        "lag_frames": 261
+      }
+    },
+    {
+      "name": "NTSC with a 1571, an REU of 256K and paddles",
+      "sync": {
+        "model": "C64Ntsc",
+        "drive": "1571",
+        "reu": "256",
+        "port1": "Paddles"
+      },
+      "frames": 434,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE",
+          "LINES 0106",
+          "DRIVE: RAM GOOD CHIPS GOOD",
+          "REU 040000"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4026d67a0f730fc0",
+        "audio": "8fad0bf512618e87",
+        "memory": "470e5a6f78dd6a97",
+        "lag_frames": 294
+      }
+    },
+    {
+      "name": "the early NTSC one with a 1581",
+      "sync": {
+        "model": "C64NtscEarly",
+        "drive": "1581"
+      },
+      "frames": 434,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "P2 Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE",
+          "LINES 0105",
+          "DRIVE: RAM GOOD CHIPS GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "a05ab31b061c0a63",
+        "audio": "8f5760c555b3f66b",
+        "memory": "64839aed0cb79afb",
+        "lag_frames": 298
+      }
+    },
+    {
+      "name": "the early PAL one with a mouse",
+      "sync": {
+        "model": "C64PalEarly",
+        "drive": "None",
+        "port1": "Mouse"
+      },
+      "frames": 434,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "P1 Button"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE",
+          "LINES 0137",
+          "DRIVE: NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b87118de17631d0d",
+        "audio": "c34cbbfa5a570c81",
+        "memory": "87998e63f6dd37ee",
+        "lag_frames": 289
+      }
+    },
+    {
+      "name": "the C64C, a GeoRAM and two SIDs",
+      "sync": {
+        "model": "C64cPal",
+        "drive": "None",
+        "georam": "512",
+        "sid2": "D500"
+      },
+      "frames": 434,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "Key Restore"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE",
+          "LINES 0137",
+          "D500 GOOD",
+          "GEORAM 20 X 16K"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0ed0c18905686a34",
+        "audio": "8a9e3cefacd6044c",
+        "memory": "2e6ed112594e324b",
+        "lag_frames": 319
+      }
+    },
+    {
+      "name": "the Drean",
+      "sync": {
+        "model": "C64PalN",
+        "drive": "None"
+      },
+      "frames": 434,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE",
+          "LINES 0137"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "09eb99cfd0ffa7b5",
+        "audio": "91d13e07a0234771",
+        "memory": "643ea6f23dc33009",
+        "lag_frames": 282
+      }
+    },
+    {
+      "name": "the SX-64, 6581 with the early capacitors",
+      "sync": {
+        "model": "C64Sx",
+        "sid_caps": "2200",
+        "drive": "None"
+      },
+      "frames": 434,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0912c4c49f0c96f1",
+        "audio": "e3d64646c3f448a0",
+        "memory": "716dc6993de9a2b8",
+        "lag_frames": 289
+      }
+    },
+    {
+      "name": "the C64GS",
+      "sync": {
+        "model": "C64Gs",
+        "drive": "None"
+      },
+      "frames": 434,
+      "keys": [
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "P2 Button"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0002 TO FFFF GOOD",
+          "BASIC GOOD",
+          "CHARACTERS GOOD",
+          "SID D400 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "a1ac397c0fec10b5",
+        "audio": "9b1afe7123e24ac2",
+        "memory": "e4bdeb169cd7aec0",
+        "lag_frames": 289
+      }
+    }
+  ]
+}

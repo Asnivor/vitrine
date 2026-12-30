@@ -1,0 +1,278 @@
+{
+  "core": "cpschanger",
+  "firmware": {
+    "cpschanger.qsound": {
+      "file": "qsound.bin",
+      "offset": 0,
+      "size": 24576,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "the first kind of sound",
+      "sync": {},
+      "media": {
+        "cartridge": "music.cps"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 128,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "P1 Left",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 135,
+          "to": 138,
+          "press": [
+            "P1 Right",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 143,
+          "press": [
+            "P1 Y",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 145,
+          "to": 148,
+          "press": [
+            "P1 X",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 153,
+          "press": [
+            "P1 L",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 155,
+          "to": 158,
+          "press": [
+            "P1 B",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "P1 A",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 165,
+          "to": 168,
+          "press": [
+            "P1 R",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 173,
+          "press": [
+            "P1 Start",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 175,
+          "to": 178,
+          "press": [
+            "P1 Select",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VRAM     GOOD",
+          "RAM      GOOD",
+          "MULTIPLY GOOD",
+          "HEARD ONLY",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD",
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5887eab6564b3fb0",
+        "audio": "9be54967408caa8c",
+        "memory": "4b1e16aa6265a233",
+        "lag_frames": 286
+      }
+    },
+    {
+      "name": "with QSound",
+      "sync": {},
+      "media": {
+        "cartridge": "qsound.cps"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 185,
+          "to": 188,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 193,
+          "press": [
+            "P1 Left",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "P1 Right",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 203,
+          "press": [
+            "P1 Y",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 205,
+          "to": 208,
+          "press": [
+            "P1 X",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "P1 L",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 218,
+          "press": [
+            "P1 B",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 223,
+          "press": [
+            "P1 A",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "P1 R",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "P1 Start",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 235,
+          "to": 238,
+          "press": [
+            "P1 Select",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VRAM     GOOD",
+          "RAM      GOOD",
+          "MULTIPLY GOOD",
+          "SOUND    G F",
+          "EEPROM   5A",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD",
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c2fee6c9fe71dd1d",
+        "audio": "5e93d29dfce62bba",
+        "memory": "598386679f2ee20f",
+        "lag_frames": 286
+      }
+    },
+    {
+      "name": "nothing in it",
+      "sync": {},
+      "media": {},
+      "frames": 60,
+      "digests": {
+        "video": "03b79c63b886c64d",
+        "audio": "0d1318abd338d5d4",
+        "memory": "0f547ecca5b54050",
+        "lag_frames": 60
+      }
+    }
+  ]
+}

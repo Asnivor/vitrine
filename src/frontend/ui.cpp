@@ -159,6 +159,7 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f},
                                  {"mz80k", 44.0f, 4.0f},
                                  {"microbee", 44.0f, 4.0f},
                                  {"ti99", 44.0f, 4.0f},
+                                 {"ti994", 46.0f, 8.0f},
                                  {"exl100", 40.0f, 4.0f},
                                  {"oric1", 44.0f, 4.0f},
                                  {"pravetz", 44.0f, 4.0f},
@@ -203,6 +204,7 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f},
                                  {"enterprise", 40.0f, 4.0f},
                                  {"pcw", 40.0f, 4.0f},
                                  {"max80", 44.0f, 4.0f},
+                                 {"genie3", 40.0f, 4.0f},
                                  {"trs80m2", 44.0f, 4.0f},
                                  {"trs80m12", 44.0f, 4.0f},
                                  {"sorcerer", 44.0f, 4.0f},
@@ -243,6 +245,9 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f},
                                  {"laser350", 48.0f, 4.0f},
                                  {"laser500", 38.0f, 4.0f},
                                  {"excalibur64", 42.0f, 4.0f},
+                                 {"wren", 42.0f, 4.0f},
+                                 {"advantage", 42.0f, 4.0f},
+                                 {"p2000c", 46.0f, 4.0f},
                                  {"vip", 48.0f, 4.0f},
                                  {"dream6800", 52.0f, 4.0f},
                                  {"elf2", 52.0f, 5.0f},
@@ -256,6 +261,23 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f},
                                  {"mpf1", 52.0f, 9.0f},
                                  {"mpf1p", 52.0f, 11.0f},
                                  {"mk14", 56.0f, 6.0f},
+                                 {"handheld", 52.0f, 5.0f},
+                                 {"studio2", 52.0f, 4.0f},
+                                 {"sv8000", 52.0f, 7.0f},
+                                 {"atari2600", 52.0f, 5.0f},
+                                 {"vc4000", 52.0f, 5.0f},
+                                 {"arcadia", 48.0f, 5.0f},
+                                 {"coleco", 48.0f, 5.0f},
+                                 {"myvision", 44.0f, 4.0f},
+                                 {"bbcbc", 52.0f, 5.0f},
+                                 {"scv", 48.0f, 5.0f},
+                                 {"atari5200", 48.0f, 5.0f},
+                                 {"atari7800", 52.0f, 5.0f},
+                                 {"videoart", 56.0f, 3.0f},
+                                 {"socrates", 52.0f, 5.0f},
+                                 {"tvgc", 52.0f, 5.0f},
+                                 {"odyssey2", 48.0f, 5.0f},
+                                 {"intellivision", 44.0f, 4.0f},
                                  {"instructor50", 52.0f, 5.0f},
                                  {"nano", 52.0f, 5.0f},
                                  {"telmac", 48.0f, 4.0f},
@@ -306,6 +328,7 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f},
                                  {"pyldin", 40.0f, 4.0f},
                                  {"cc40", 40.0f, 4.0f},
                                  {"hp85", 38.0f, 4.0f},
+                                 {"hp150", 40.0f, 4.0f},
                                  {"multi8", 40.0f, 4.0f},
                                  {"pmd85", 42.0f, 4.0f},
                                  {"didaktik-alfa", 42.0f, 4.0f},
@@ -341,6 +364,7 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f},
                                  {"octopus", 40.0f, 4.0f},
                                  {"mindset", 40.0f, 4.0f},
                                  {"compis", 36.0f, 4.0f},
+                                 {"rc759", 38.0f, 4.0f},
                                  {"yes", 40.0f, 4.0f},
                                  {"pcw16", 38.0f, 4.0f},
                                  {"terminal", 44.0f, 4.0f},
@@ -706,7 +730,7 @@ struct Ui::Impl {
   Rml::DataModelHandle launcher_model;
   Rml::String logo;  // the launcher's icon (ui/vitrine-icon.png), as an absolute path
   std::filesystem::path ui_dir;
-  Rml::String version = std::string(version::kString) + (*version::kBuild != '\0' ? std::string("  ·  ") + version::kBuild : "");
+  Rml::String version = version::full();
   Rml::String running_system;
   Rml::String running_name;
   bool toast_visible = false;
@@ -790,6 +814,7 @@ struct Ui::Impl {
   std::unique_ptr<TapeDiskTool> tape_disk;
   std::unique_ptr<ReshootTool> reshoot;
   std::unique_ptr<MediaTool> media_tool;
+  std::unique_ptr<AboutWindow> about;
   std::unique_ptr<TimelineStrip> timeline;
   std::unique_ptr<MusicBrowser> music;
   std::unique_ptr<NowPlaying> now_playing;
@@ -971,6 +996,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("models", &s.models);
     if (auto dump = ctor.RegisterStruct<FirmwareDump>()) {
       dump.RegisterMember("sha1", &FirmwareDump::sha1);
+      dump.RegisterMember("crc32", &FirmwareDump::crc32);
       dump.RegisterMember("size", &FirmwareDump::size);
       dump.RegisterMember("label", &FirmwareDump::label);
       dump.RegisterMember("status", &FirmwareDump::status);
@@ -1025,6 +1051,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       s.callbacks.open_firmware(!args.empty() && args[0].Get<bool>());
     });
+    ctor.BindEventCallback(
+        "open_about", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.about->open(); });
     ctor.BindEventCallback("open_media_tool", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_media_tool();
     });
@@ -1107,6 +1135,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     bind("play_movie", nullptr, [&s] { s.callbacks.play_movie(); });
     bind("open_reshoot", nullptr, [&s] { s.callbacks.open_reshoot(); });
     bind("open_media_tool", nullptr, [&s] { s.callbacks.open_media_tool(); });
+    bind("open_about", nullptr, [&s] { s.about->open(); });
     bind("stop_movie", nullptr, [&s] { s.callbacks.stop_movie(); });
     bind("reset", nullptr, [&s] { s.callbacks.reset(); });
     bind("power_cycle", nullptr, [&s] { s.callbacks.power_cycle(); });
@@ -1287,6 +1316,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
   s.reshoot = std::make_unique<ReshootTool>(s.context, ui_dir, s.callbacks.reshoot);
   s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, *s.callbacks.media_desk, MediaTool::Place::Over);
+  s.about = std::make_unique<AboutWindow>(s.context, ui_dir, "Vitrine");
   s.timeline = std::make_unique<TimelineStrip>(s.context, ui_dir, s.callbacks.timeline);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);
@@ -1414,6 +1444,9 @@ void Ui::update() {
   if (s.media_tool->is_open()) {
     s.media_tool->raise();
   }
+  if (s.about->is_open()) {
+    s.about->raise();
+  }
   if (const bool bar = s.menubar != nullptr && s.menubar->IsVisible(); bar != s.bar_visible) {
     s.bar_visible = bar;
     s.hud_model.DirtyVariable("bar_visible");
@@ -1481,6 +1514,8 @@ CartridgePanel& Ui::cartridge_panel() { return *impl_->cartridge; }
 
 ReshootTool& Ui::reshoot_tool() { return *impl_->reshoot; }
 MediaTool& Ui::media_tool() { return *impl_->media_tool; }
+
+AboutWindow& Ui::about() { return *impl_->about; }
 
 TapeDiskTool& Ui::tape_disk_tool() { return *impl_->tape_disk; }
 

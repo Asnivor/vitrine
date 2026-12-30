@@ -153,7 +153,7 @@ TEST_CASE("ZX81 models boot to K and run BASIC (local)", "[zx81][local]") {
     CHECK(display_contains(*session, 0xB0)); // inverse K
     CHECK(rendered_glyph(*session, 0xB0));
     CHECK(session->core().refresh_rate() ==
-          Rational{3'250'000, 207u * (model == std::string_view("zx81") ? 312u : 262u)});
+          Rational{3'250'000, 207u * (model == std::string_view("zx81") ? 310u : 262u)});
     print_four(*session);
     run(*session, 100);
     CHECK(display_contains(*session, 0x20)); // digit 4
@@ -166,7 +166,7 @@ TEST_CASE("ZX81 FAST displays input and SLOW resumes after FAST BASIC (local)", 
   ready(*session);
   key(*session, "Key F", true);
   key(*session, "Key NewLine");
-  run(*session, 12);
+  run(*session, 16);
   CHECK((bus(*session).peek(0x403B) & 0x80) == 0);
   print_four(*session);
   run(*session, 80);

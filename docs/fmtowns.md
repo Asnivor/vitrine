@@ -186,10 +186,4 @@ Kastalia. *Irium* needs its starter disk. Dream Fight is on a 1.44 MB disk, for 
 
 ## Open items
 
-- The FM Towns II MX, with its second CRTC and high-resolution modes.
-- The serial port, the printer port, MIDI and the modem have nothing at their other end.
-- The first models' wait states, the drive's times and the levels of the four sound sources in the mix (MAME's) are not
-  measured on a machine.
-- TownsMENU 2.1 on the model 1 misses clicks shorter than about 25 fields. Whether the real machine is as slow isn't known.
-- D-Return's original disks (HxC `.mfm`) go black after they load, and Fortress says that it is the wrong system; neither
-  was looked into. The Legend of Heroes' program disk has no start-up sector, so it needs something else first.
+In the issue tracker, under [`core: fmtowns`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+fmtowns%22).

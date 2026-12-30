@@ -8,8 +8,10 @@
 #include "automation/lua/lua_host.h"
 #include "automation/remote/dispatch.h"
 #include "automation/remote/server.h"
+#include "common/archive_reader.h"
 #include "common/hash.h"
 #include "common/md5.h"
+#include "common/legal.h"
 #include "common/version.h"
 #include "cores/jupace/dti.h"
 #include "cores/registry.h"
@@ -33,21 +35,17 @@
 #include "frontend/filmed_picture.h"
 #include "frontend/monitors.h"
 #endif
+#include "common/compress.h"
+#include "cores/jukebox/ay_file.h"
+#include "cores/jukebox/vgm.h"
+#include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/ffmpeg_tool.h"
-#include "host/artwork/artwork_service.h"
+#include "host/catalogue/catalogue.h"
 #include "host/core_settings.h"
-#include "cores/jukebox/ay_file.h"
-#include "jukebox/player.h"
-#include "jukebox/rip/rip.h"
-#include "jukebox/rip/sid_ripper.h"
-#include "jukebox/rip/vgm_recorder.h"
-#include "cores/jukebox/vgm.h"
-#include "common/compress.h"
-#include "jukebox/track.h"
-#include "host/video/film_look.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/firmware/known_crc32.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
 #include "host/runner.h"
@@ -57,6 +55,7 @@
 #include "host/state/savestate_file.h"
 #include "host/testrom/test_rom.h"
 #include "host/trace/trace_logger.h"
+#include "host/video/film_look.h"
 #include "host/video/picture_crop.h"
 #include "jukebox/player.h"
 #include "jukebox/rip/rip.h"
@@ -64,26 +63,27 @@
 #include "jukebox/rip/vgm_recorder.h"
 #include "jukebox/track.h"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <charconv>
-#include <format>
 #include <chrono>
-#include <cstdlib>
-#include <memory>
-#include <thread>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
-#include <stdexcept>
+#include <format>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <type_traits>
 #include <variant>
 #include <vector>
@@ -106,6 +106,7 @@ constexpr int kExitWatchdog = 4;
 constexpr const char* kUsage = R"(usage:
   vitrine-cli --version
   vitrine-cli list-cores
+  vitrine-cli catalogue <out.json>     every machine as data, for the documentation site (docs/site.md)
   vitrine-cli run --core <id> [options]
   vitrine-cli verify-determinism --core <id> [options]
   vitrine-cli serve --core <id> [options]      remote control; frames run only on request
@@ -233,7 +234,7 @@ options:
                           and type what loads it
   --type SCRIPT           type this instead (or with no --game): \n is Return, ~50 waits 50 frames, {F1} presses a
                           key by name, {Shift+Break} two together; '' types nothing
-  --media slot=PATH       insert a medium before the first frame; repeating it for a slot (or
+  --media slot=PATH       insert a medium before the first frame, the slot by its name or number; again for a slot (or
                           a zip of several) queues the rest behind the first
   --address A             serve: address to listen on (default 127.0.0.1)
   --port N                serve: TCP port (default 47800; 0 picks a free one)
@@ -487,7 +488,9 @@ Args parse_args(int argc, char** argv) {
         throw UsageError{std::string(opt) + " expects a hexadecimal address"};
       }
       (opt == "--from" ? args.from : args.to) = v;
-    } else if ((args.command == "jukebox" || args.command == "shelf" || args.command == "test-rom") && !opt.starts_with("--")) {
+    } else if ((args.command == "jukebox" || args.command == "shelf" || args.command == "test-rom" ||
+                args.command == "catalogue") &&
+               !opt.starts_with("--")) {
       args.positional.emplace_back(opt);
     } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
                 args.command == "syncless-export") &&
@@ -578,13 +581,13 @@ int cmd_disk_info(const Args& args) {
   std::string name = args.movie;
   // a zip: its first entry (a TOSEC zip holds the one image)
   if (host::is_archive(args.movie)) {
-    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const ArchiveReader zip(std::as_bytes(std::span(bytes)), args.movie);
     const auto names = zip.names();
     if (names.empty()) {
       throw std::runtime_error(args.movie + ": an empty archive");
     }
     name = names.front();
-    bytes = std::move(zip.read(name).value());
+    bytes = zip.read_at(0);
   }
   const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
   const auto lower_name = [&] {
@@ -643,11 +646,11 @@ int cmd_disk_info(const Args& args) {
     const auto r = cores::zx::mdr_report(cartridge, name);
     std::printf("cartridge   %s\n", r.label.empty() ? "(unformatted)" : r.label.c_str());
     std::printf("layout      %s%s\n", r.layout.c_str(), cartridge.write_protected() ? ", write protected" : "");
-    std::printf("free        %d bytes\n", r.free_bytes);
+    std::printf("free        %lld bytes\n", static_cast<long long>(r.free_bytes));
     if (!r.files.empty()) {
       std::printf("\nfiles\n");
       for (const auto& f : r.files) {
-        std::printf("  %-16s %6d  %s\n", f.name.c_str(), f.size, f.detail.c_str());
+        std::printf("  %-16s %6lld  %s\n", f.name.c_str(), static_cast<long long>(f.size), f.detail.c_str());
       }
     }
     return kExitOk;
@@ -668,12 +671,12 @@ int cmd_disk_info(const Args& args) {
       std::printf("label       %s\n", r.label.c_str());
     }
     if (r.free_bytes >= 0) {
-      std::printf("free        %d blocks\n", r.free_bytes / 254);
+      std::printf("free        %lld blocks\n", static_cast<long long>(r.free_bytes / 254));
     }
     if (!r.files.empty()) {
       std::printf("\nfiles\n");
       for (const auto& f : r.files) {
-        std::printf("  %-16s %6d  %s\n", f.name.c_str(), f.size, f.detail.c_str());
+        std::printf("  %-16s %6lld  %s\n", f.name.c_str(), static_cast<long long>(f.size), f.detail.c_str());
       }
     }
     std::printf("\ntracks with something unusual (I header checksum, C data checksum, N no data)\n");
@@ -933,7 +936,7 @@ int cmd_firmware_markdown(const Args& args) {
       continue;
     }
     std::printf("\n## %s (`%s`)\n\n", f->info().name.c_str(), f->info().id.c_str());
-    std::printf("| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |\n");
+    std::printf("| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |\n");
     std::printf("|---|---|---|---|---|\n");
     for (const auto& req : requirements) {
       const auto r = bundled.resolve(req);
@@ -942,7 +945,9 @@ int cmd_firmware_markdown(const Args& args) {
         if (!dumps.empty()) {
           dumps += "<br>";
         }
-        dumps += "`" + d.label + "`, " + std::to_string(d.size) + ", `" + d.sha1 + "`, " + status_name(d.status);
+        const auto crc = host::known_crc32(d.sha1);
+        dumps += "`" + d.label + "`, " + std::to_string(d.size) + ", `" + d.sha1 + "`, " +
+                 (crc.empty() ? "" : "`" + crc + "`, ") + status_name(d.status);
       }
       std::printf("| `%s` | %s | %s | %s | %s |\n", req.id.c_str(), req.description.c_str(),
                   req.required ? "**required**" : "optional", r.found() ? "yes" : "no", dumps.c_str());
@@ -1115,18 +1120,35 @@ struct ImageChangesAtEnd {
   }
 };
 
+// A slot by its number, from 0, or by its id ("cdrom").
+std::size_t media_slot(const emu::MediaBay& bay, std::string_view name) {
+  const auto slots = bay.slots();
+  const auto at = std::ranges::find(slots, name, [](const emu::MediaSlot& slot) { return std::string_view(slot.id); });
+  if (at != slots.end()) {
+    return static_cast<std::size_t>(at - slots.begin());
+  }
+  if (name.empty() || name.find_first_not_of("0123456789") != std::string_view::npos) {
+    std::string known;
+    for (const auto& slot : slots) {
+      known += (known.empty() ? "" : ", ") + std::string(slot.id);
+    }
+    throw UsageError{"no slot \"" + std::string(name) + "\"; this machine has " + known};
+  }
+  return static_cast<std::size_t>(parse_u64("--media", name));
+}
+
 void insert_media(host::Session& session, const std::vector<std::string>& media) {
   for (const auto& m : media) {
     const auto eq = m.find('=');
     if (eq == std::string::npos) {
       throw UsageError{"--media expects slot=path"};
     }
-    const auto slot = static_cast<std::size_t>(parse_u64("--media", std::string_view(m).substr(0, eq)));
     const std::filesystem::path path = m.substr(eq + 1);
     auto* bay = session.core().service<emu::MediaBay>();
     if (bay == nullptr) {
       throw std::runtime_error("this machine has no media slots");
     }
+    const std::size_t slot = media_slot(*bay, std::string_view(m).substr(0, eq));
     // the first medium for a slot goes in; the rest (more --media, or a zip's others) queue behind it
     for (auto& f : host::read_media_files(path, *bay, slot)) {
       if (bay->queue(slot).empty()) {
@@ -1215,7 +1237,9 @@ std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args,
     frontend::FilmedPicture picture{device.get(), frontend::find_ui_dir(), false};
   };
   const auto film = std::make_shared<Film>();
-  film->picture.set_look(look, frontend::machine_monitor(session.factory().info().id, session.sync_settings(), session.settings()));
+  film->picture.set_look(
+      look, frontend::machine_monitor(session.factory().info().id, session.sync_settings(), session.settings()),
+      frontend::machine_screen(session.factory(), session.sync_settings()));
   return [film](const emu::VideoView& video) { return film->picture.film(video); };
 #else
   (void)session;
@@ -1237,7 +1261,7 @@ void dump_frame(host::AvDumper* dumper, host::Session& session, const Args& args
   }
   const auto whole = session.core().video();
   const auto video = args.dump_crop ? host::crop_view(whole, *args.dump_crop) : whole;
-  dumper->add(film ? film(video) : video, session.core().audio(),
+  dumper->add(film ? film(video) : video, session.audio(),
               session.core().refresh_rate(), number);
 }
 
@@ -1320,6 +1344,9 @@ int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog,
     lua.before_frame();
     for (const auto key : typist.next_frame()) {
       input.override_button(key, true);
+    }
+    for (const auto& axis : typist.moved()) {
+      input.override_axis(axis.index, axis.value);
     }
     session.run_frame(input.latch_overrides_only());
     dump_frame(dumper, session, args, crop);
@@ -1538,7 +1565,7 @@ int cmd_run(const Args& args) {
     if (!session.has_printer()) {
       throw std::runtime_error(session.factory().info().name + " has no printer fitted (see its sync settings)");
     }
-    const bool dots = session.printer_dot_width() != 0;
+    const bool dots = session.printer_dot_width() != 0 || session.prints_pictures();
     auto open = [path = args.printer_path] {
       auto f = std::make_shared<std::ofstream>(path, std::ios::binary);
       if (!*f) {
@@ -1558,6 +1585,19 @@ int cmd_run(const Args& args) {
     });
   }
   DotPrintoutOut printout(session, args.printer_path); // (not const: its sink adds to it)
+  if (!args.printer_path.empty() && session.prints_pictures()) { // each its own PNG: seal-1.png, seal-2.png
+    session.set_printer_picture_sink([path = args.printer_path,
+                                      count = 0](const emu::Printer::PrintedPicture& picture) mutable {
+      const std::filesystem::path file(std::u8string(path.begin(), path.end()));
+      auto name = file.parent_path() / file.stem();
+      name += "-" + std::to_string(++count) + ".png";
+      const auto png = host::printed_png(picture);
+      std::ofstream out(name, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+      std::printf("printed     %s (%d by %d)\n", reinterpret_cast<const char*>(name.u8string().c_str()), picture.width,
+                  picture.height);
+    });
+  }
   session.set_image_changes(args.image_changes);
   const ImageChangesAtEnd image_changes{session};
   insert_media(session, args.media);
@@ -2020,7 +2060,29 @@ int cmd_startup_screen(const Args& args) {
     return kExitCheckFailed;
   }
   write_file(args.movie, std::string(reinterpret_cast<const char*>(screen.png.data()), screen.png.size()));
-  std::printf("screen      %s, from frame %llu\n", args.movie.c_str(), static_cast<unsigned long long>(screen.frame));
+  std::printf("screen      %s, from frame %llu, seen as %d x %d\n", args.movie.c_str(),
+              static_cast<unsigned long long>(screen.frame), screen.shown_width, screen.shown_height);
+  return kExitOk;
+}
+
+// The documentation site's data. The sockets of machines whose firmware isn't here stay as the file has them.
+int cmd_catalogue(const Args& args) {
+  if (args.positional.size() != 1) {
+    throw UsageError{"catalogue needs a file to write"};
+  }
+  const auto& out = args.positional.front();
+  auto fw = make_firmware(args);
+  auto fresh =
+      host::catalogue(cores::all_cores(), [&](const emu::CoreFactory& core) { return fw.provider(core.firmware()); });
+  if (std::ifstream before(std::filesystem::path(std::u8string(out.begin(), out.end()))); before) {
+    host::keep_known_slots(fresh, nlohmann::ordered_json::parse(before));
+  }
+  std::size_t without = 0;
+  for (const auto& system : fresh.at("systems")) {
+    without += system.contains("slots") ? 0 : 1;
+  }
+  write_file(out, fresh.dump(1) + "\n");
+  std::printf("catalogue   %zu systems, %zu without their sockets\n", fresh.at("systems").size(), without);
   return kExitOk;
 }
 
@@ -2146,17 +2208,19 @@ void choose_game_machine(Args& args) {
     return;
   }
   const auto found = host::recognise_file(args.game.front(), true);
-  if (!found) {
-    throw UsageError{"--game: not a game Vitrine knows: " + args.game.front()};
+  if (!found && args.core.empty()) {
+    throw UsageError{"--game: not a game Vitrine knows (name its machine with --core): " + args.game.front()};
   }
   const bool as_given = !args.sync.empty(); // the machine as the user says
-  auto machine = found->machines.front();
+  host::Recognised::Machine machine{args.core, {}};
   if (args.core.empty()) {
+    machine = found->machines.front();
     args.core = machine.core;
-  } else if (const auto it = std::ranges::find(found->machines, args.core, &host::Recognised::Machine::core); it != found->machines.end()) {
-    machine = *it;
   } else {
-    machine = {args.core, {}};
+    // (a file nobody recognises is for the core the user names)
+    const auto machines = found ? found->machines : std::vector<host::Recognised::Machine>{};
+    const auto it = std::ranges::find(machines, args.core, &host::Recognised::Machine::core);
+    machine.preset = it != machines.end() ? it->preset : host::preset_of_file(args.game.front(), args.core);
   }
   for (const auto& preset : require_core(args).presets()) {
     if (preset.id != machine.preset) {
@@ -2236,8 +2300,10 @@ int main(int argc, char** argv) {
   }
 #endif
   if (argc >= 2 && (std::string_view(argv[1]) == "--version" || std::string_view(argv[1]) == "-v")) {
-    std::printf("vitrine-cli %s%s%s\n", vitrine::version::kString, *vitrine::version::kBuild != '\0' ? " " : "",
-                vitrine::version::kBuild);
+    std::printf("vitrine-cli %s\n", vitrine::version::full());
+    for (const auto& line : vitrine::legal::notice()) {
+      std::printf("\n%s\n", line.c_str());
+    }
     return kExitOk;
   }
   g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
@@ -2251,6 +2317,9 @@ int main(int argc, char** argv) {
     }
     Args args = parse_args(argc, argv);
     choose_game_machine(args);
+    if (args.command == "catalogue") {
+      return cmd_catalogue(args);
+    }
     if (args.command == "list-cores") {
       return cmd_list_cores();
     }

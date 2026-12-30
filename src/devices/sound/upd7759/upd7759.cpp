@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Juergen Buchmueller, Mike Balfour, Howie Cohen, Olivier Galibert, Aaron Giles
-// Derived from: MAME src/devices/sound/upd7759.cpp (the states, their lengths and the ADPCM tables)
+// Derived from: MAME @ db241df3f0 src/devices/sound/upd7759.cpp (the states, their lengths and the ADPCM tables)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/sound/upd7759/upd7759.h"

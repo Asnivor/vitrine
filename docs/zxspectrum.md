@@ -10,7 +10,7 @@ what was ported from where are in [`src/cores/zxspectrum/README.md`](../src/core
 A port of ZXHawk, BizHawk's Spectrum core, onto Vitrine's shared devices: the Z80 (Vitrine's rewrite of BizHawk's
 `Z80AOpt`), the AY, the beeper, the tape and the disk controllers. ZXHawk's control names, SyncSettings values and
 class structure are kept, so movies' input logs and fixes carry across. Where ZXHawk and the hardware (or Fuse)
-disagree, Vitrine follows the hardware; movies need not sync with AIHawk's.
+disagree, Vitrine follows the hardware; movies need not sync with BizHawk's.
 
 **Models** (`machine`): the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256 (decision 13),
 Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), the TK90X, TK95, Inves Spectrum+ and Didaktik
@@ -161,7 +161,7 @@ made Romania's Spectrums from 1985 to 1994, in discrete logic.
 
 `machine/pevm_byte.*`, `Byte`. The Byte (БАЙТ) of Brest's electromechanical works, Belarus, 1989 to 1995: a 48K in discrete
 logic with a synthesizer, Cyrillic and a keyboard of its own. The synthesizer's place and the PROMs come from MAME; the
-rest from the board's drawing, the dumps of its PROMs and the pages of [zxbyte.ru](https://zxbyte.ru).
+rest from the board's drawing, the dumps of its PROMs and the pages of zxbyte.ru.
 
 - **Timing**: 312 lines of 224 T-states. The interrupt is on line 248 of the picture's count and lasts 33 T-states. The
   processor's clock stops for &4000-&7FFF as a 48K's does, in the same rhythm of eight, and also on every eighth line of
@@ -332,4 +332,4 @@ Sources: the TS2068 Technical Manual, Fuse (GPL-2.0-or-later) and libspectrum's 
 
 ## Open items
 
-The core's unfinished work is listed with every other core's in [open-items.md](open-items.md).
+

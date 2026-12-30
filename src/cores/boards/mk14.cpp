@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/sinclair/mk14.cpp (BSD-3-Clause, Miodrag Milanovic and Robbbert), for the address map,
+// Derived from: MAME @ db241df3f0
+//               src/mame/trainer/mk14.cpp (BSD-3-Clause, Miodrag Milanovic and Robbbert), for the address map,
 // the keys' wiring and the video board
 // Modifications: written anew as a machine of Vitrine's
 
@@ -547,12 +548,14 @@ public:
                                 "MK14",
                                 "MK14",
                                 "Vitrine contributors",
-                                "Clive Sinclair's first computer, a kit for £39.95.",
+                                "A kit from Clive Sinclair's Science of Cambridge that cost £39.95, with a hexadecimal "
+                                "keypad and a row of digits.",
                                 "Science of Cambridge",
                                 1977};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "National SC/MP II (INS8060), 1.11 MHz", "eight 7-segment digits; VDU: 16x16 characters, 64x64 dots",

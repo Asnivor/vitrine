@@ -5,13 +5,16 @@
 
 #include "emu/core.h"
 
-#include <cstdint>
 #include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace vitrine::host {
@@ -53,8 +56,16 @@ public:
                                                             Progress* progress = nullptr);
   // The bytes of a resolved requirement, or nullopt.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> load(const emu::FirmwareRequirement& requirement);
-  // A provider for one core's CoreCreateParams.
+  // A provider for one core's CoreCreateParams. A machine asks for its ROMs one after another, so the requests of one
+  // second share a walk through the folders.
   [[nodiscard]] emu::FirmwareProvider provider(std::span<const emu::FirmwareRequirement> requirements);
+
+  // The subchannel file (.sbi, .lsd) of a copy-protected disc, anywhere in the two folders, by the disc's names, the
+  // surest first (emu::kSubcodeFirmware). A file is a disc's when it is called as the disc is, or has its serial number
+  // in its name in any usual way: "SLES-02965", "SLES_029.65", "Game [SLES-02965]". A serial with a date after it is
+  // one pressing's: "SCES-02835 20001012".
+  [[nodiscard]] static std::optional<std::vector<std::uint8_t>>
+  find_subcode(std::span<const std::filesystem::path> folders, std::string_view names);
 
   // Which of these requirements a file is a known dump of, if any (hashing it only if its size
   // matches one).
@@ -70,6 +81,7 @@ public:
   void rescan() {
     const std::lock_guard lock(cache_mutex_);
     cache_.clear();
+    recent_ = {};
   }
 
   [[nodiscard]] const std::filesystem::path& user_dir() const { return user_dir_; }
@@ -81,12 +93,29 @@ private:
     std::filesystem::file_time_type time;
     std::string sha1;
   };
+  // A file in one of the two folders, as the folder's own list has it.
+  struct Listed {
+    FirmwareResolution::Source source = FirmwareResolution::Source::None;
+    std::filesystem::path path;
+    std::uintmax_t size = 0;
+    std::filesystem::file_time_type time;
+  };
+  using Listing = std::map<std::uintmax_t, std::vector<Listed>>; // by size; the user's files come first
   [[nodiscard]] std::string hash_of(const std::filesystem::path& path);
+  [[nodiscard]] std::string hash_of(const Listed& file);
+  [[nodiscard]] std::shared_ptr<const Listing> list_files() const;
+  [[nodiscard]] std::shared_ptr<const Listing> recent_files();
+  [[nodiscard]] std::vector<FirmwareResolution> resolve_from(const std::shared_ptr<const Listing>& listing,
+                                                             std::span<const emu::FirmwareRequirement> requirements,
+                                                             Progress* progress);
+  [[nodiscard]] static std::optional<std::vector<std::uint8_t>> read(const FirmwareResolution& found);
 
   std::filesystem::path user_dir_;
   std::filesystem::path bundled_dir_;
   std::map<std::string, std::filesystem::path> overrides_;
-  std::map<std::filesystem::path, CachedHash> cache_;
+  std::unordered_map<std::filesystem::path::string_type, CachedHash> cache_; // (comparing two paths is slow)
+  std::shared_ptr<const Listing> recent_;
+  std::chrono::steady_clock::time_point recent_since_;
   mutable std::mutex cache_mutex_;  // (sessions on several threads share a manager: the tests' surveys)
 };
 

@@ -1,0 +1,12 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+## Playing
+
+The cross, A, B and C are on a gamepad or the keyboard. Return is Option and the digits are the keypad, which some games use for weapons or views. Star and hash together, the two shoulder buttons of a gamepad, take most games back to the title.
+
+The console's boot ROM is needed. Scores and settings are kept in the cartridge, and Vitrine saves them.
+
+## Jaguar CD
+
+Choose one of the two models with the Jaguar CD and put in the disc's `.cue` file, with its tracks beside it, then reset the console. The unit needs its own ROM. A cartridge put in at the same time starts instead of the disc.
+
+Games on CD kept their scores in a cartridge called the Memory Track, which Vitrine doesn't have yet. Save states work.

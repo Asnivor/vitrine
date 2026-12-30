@@ -244,6 +244,7 @@ std::vector<emu::DriveActivity::Drive> DiskUnit::drives() const {
     activity.motor = enabled() && selected() == index;
     activity.disk = slots_[index].disk() != nullptr;
     activity.steps = steps_[index] / 2;
+    activity.cylinder = half_tracks_[index] / 2;
     activity.step_ms = 2 * kStepMilliseconds;
     out.push_back(activity);
   }

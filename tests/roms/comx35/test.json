@@ -1,0 +1,526 @@
+{
+  "core": "comx35",
+  "firmware": {
+    "comx35-1.01.rom": {
+      "file": "comx35.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "comx35-1.00.rom": {
+      "file": "comx35.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "comx35-box.rom": {
+      "file": "comx35.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "comx35-dos.rom": {
+      "file": "comx35.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "the COMX-35, each key",
+      "frames": 829,
+      "keys": [
+        {
+          "from": 589,
+          "to": 591,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 593,
+          "to": 595,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 597,
+          "to": 599,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 601,
+          "to": 603,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 605,
+          "to": 607,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 609,
+          "to": 611,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 613,
+          "to": 615,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 617,
+          "to": 619,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 621,
+          "to": 623,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 625,
+          "to": 627,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 629,
+          "to": 631,
+          "press": [
+            "Key <"
+          ]
+        },
+        {
+          "from": 633,
+          "to": 635,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 637,
+          "to": 639,
+          "press": [
+            "Key >"
+          ]
+        },
+        {
+          "from": 641,
+          "to": 643,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 645,
+          "to": 647,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 649,
+          "to": 651,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 653,
+          "to": 655,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 657,
+          "to": 659,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 661,
+          "to": 663,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 665,
+          "to": 667,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 669,
+          "to": 671,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 673,
+          "to": 675,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 677,
+          "to": 679,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 681,
+          "to": 683,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 685,
+          "to": 687,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 689,
+          "to": 691,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 693,
+          "to": 695,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 697,
+          "to": 699,
+          "press": [
+            "Key Control"
+          ]
+        },
+        {
+          "from": 701,
+          "to": 703,
+          "press": [
+            "Key ?"
+          ]
+        },
+        {
+          "from": 705,
+          "to": 707,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 709,
+          "to": 711,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 713,
+          "to": 715,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 717,
+          "to": 719,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 721,
+          "to": 723,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 725,
+          "to": 727,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 729,
+          "to": 731,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 733,
+          "to": 735,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 737,
+          "to": 739,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 741,
+          "to": 743,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 745,
+          "to": 747,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 749,
+          "to": 751,
+          "press": [
+            "Key *"
+          ]
+        },
+        {
+          "from": 753,
+          "to": 755,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 757,
+          "to": 759,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 761,
+          "to": 763,
+          "press": [
+            "Key Del"
+          ]
+        },
+        {
+          "from": 765,
+          "to": 767,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 769,
+          "to": 771,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 773,
+          "to": 775,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 777,
+          "to": 779,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 781,
+          "to": 783,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 785,
+          "to": 787,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 789,
+          "to": 791,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 793,
+          "to": 795,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 797,
+          "to": 799,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 801,
+          "to": 803,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 805,
+          "to": 807,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 809,
+          "to": 811,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 813,
+          "to": 815,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Page RAM",
+        "wanted": [
+          "RAM 4000 TO C000 GOOD",
+          "LOOPS 0",
+          "INTERRUPTS IN 16 PICTURES 11",
+          "DONE",
+          "(PAL)",
+          "BOX NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5a929792ed246fa5",
+        "audio": "22afb2acc698d79b",
+        "memory": "01b93dd46c6e334f",
+        "lag_frames": 579
+      }
+    },
+    {
+      "name": "the COMX-35 for NTSC with joysticks",
+      "sync": {
+        "model": "comx35n",
+        "expansion": "joysticks"
+      },
+      "frames": 676,
+      "keys": [
+        {
+          "from": 660,
+          "to": 662,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Page RAM",
+        "wanted": [
+          "RAM 4000 TO C000 GOOD",
+          "LOOPS 0",
+          "INTERRUPTS IN 16 PICTURES 11",
+          "DONE",
+          "(NTSC)",
+          "BOX NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "75b8fd94127d00a0",
+        "audio": "0ab026de1590c5df",
+        "memory": "7a3d242e2d00e7fe",
+        "lag_frames": 650
+      }
+    },
+    {
+      "name": "the COMX-35 with the expansion box",
+      "sync": {
+        "expansion": "box"
+      },
+      "frames": 816,
+      "keys": [
+        {
+          "from": 800,
+          "to": 802,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Page RAM",
+        "wanted": [
+          "RAM 4000 TO C000 GOOD",
+          "LOOPS 0",
+          "INTERRUPTS IN 16 PICTURES 11",
+          "DONE",
+          "(PAL)",
+          "RAM CARD GOOD",
+          "DISK ROM 71 TRACK 5A"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "1bbec048562875d8",
+        "audio": "acda679dbd5e35eb",
+        "memory": "7a3d242e2d00e7fe",
+        "lag_frames": 789
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) 2003-2018 Istvan Varga <istvanv@users.sourceforge.net>
-// Derived from: plus4emu (github.com/istvan-v/plus4emu) src/ted_main.cpp, src/ted_read.cpp, src/ted_write.cpp,
+// Derived from: plus4emu (github.com/istvan-v/plus4emu) @ 939e65233b
+//               src/ted_main.cpp, src/ted_read.cpp, src/ted_write.cpp,
 //   src/ted_snd.cpp, src/ted_init.cpp and src/render.cpp, GPL-2.0-or-later (see ted7360.h).
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 

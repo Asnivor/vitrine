@@ -1,0 +1,297 @@
+{
+  "core": "pippin",
+  "firmware": {
+    "pippin.rom13": {
+      "file": "pippin.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 256
+    },
+    "pippin.rom12": {
+      "file": "pippin.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 256
+    },
+    "pippin.romgm": {
+      "file": "pippin.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 256
+    },
+    "pippin.rom10.u1": {
+      "file": "chips.bin",
+      "offset": 12288,
+      "size": 4096,
+      "times": 256
+    },
+    "pippin.rom10.u2": {
+      "file": "chips.bin",
+      "offset": 8192,
+      "size": 4096,
+      "times": 256
+    },
+    "pippin.rom10.u3": {
+      "file": "chips.bin",
+      "offset": 4096,
+      "size": 4096,
+      "times": 256
+    },
+    "pippin.rom10.u4": {
+      "file": "chips.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 256
+    },
+    "pippin.cuda": {
+      "file": "cuda.bin",
+      "offset": 0,
+      "size": 4352,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "a monitor, ROM 1.3 and a disc, two pads",
+      "sync": {
+        "second_pad": "true"
+      },
+      "media": {
+        "cdrom": "disc.bundle"
+      },
+      "frames": 480,
+      "keys": [
+        {
+          "from": 200,
+          "to": 205,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 213,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 221,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 229,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 237,
+          "press": [
+            "P1 Green"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 245,
+          "press": [
+            "P1 Red"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 253,
+          "press": [
+            "P1 Blue"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 261,
+          "press": [
+            "P1 Yellow"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 269,
+          "press": [
+            "P1 Left Shoulder"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 277,
+          "press": [
+            "P1 Right Shoulder"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 285,
+          "press": [
+            "P1 Circle"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 293,
+          "press": [
+            "P1 Diamond"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 301,
+          "press": [
+            "P1 Square"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 309,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 317,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 325,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 333,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 341,
+          "press": [
+            "P2 Green"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 349,
+          "press": [
+            "P2 Red"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 357,
+          "press": [
+            "P2 Blue"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 365,
+          "press": [
+            "P2 Yellow"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 373,
+          "press": [
+            "P2 Left Shoulder"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 381,
+          "press": [
+            "P2 Right Shoulder"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 389,
+          "press": [
+            "P2 Circle"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 397,
+          "press": [
+            "P2 Diamond"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 405,
+          "press": [
+            "P2 Square"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "bdfb84dc6a387988",
+        "audio": "b22c7f26e7dc080d",
+        "memory": "5fe49cffb5f51e42",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "an American television, ROM 1.2 and no disc",
+      "sync": {
+        "rom": "1.2",
+        "video": "ntsc"
+      },
+      "frames": 240,
+      "digests": {
+        "video": "af2e32ce00299654",
+        "audio": "bab5096ad2136e7c",
+        "memory": "47dc530d8415affd",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "a European television, ROM 1.0 in its four chips, more memory",
+      "sync": {
+        "rom": "1.0",
+        "video": "pal",
+        "ram": "16"
+      },
+      "frames": 240,
+      "digests": {
+        "video": "af2e32ce00299654",
+        "audio": "1cd123566751a045",
+        "memory": "3af73cba7815affd",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the golden master's ROM",
+      "sync": {
+        "rom": "gm"
+      },
+      "frames": 240,
+      "digests": {
+        "video": "af2e32ce00299654",
+        "audio": "af9ad286ba9d8685",
+        "memory": "47dc530d8415affd",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

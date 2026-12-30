@@ -27,7 +27,7 @@ Scorpion and most Russian clones. The Pentagon and Scorpion models have it built
     this happens only while the 48 BASIC ROM is selected.
   - An opcode fetch from RAM (&4000 up) pages it out. TR-DOS calls the Spectrum's ROM through a
     `RET` in RAM, as on the real interface.
-- **Controller:** the Pentagon's `BetaDisk` (a WD1793 and the system register at &FF). Its ports
+- **Controller:** the Pentagon's `BetaDisk` (a WD1793, reading and writing at the drive's own speed, and the system register at &FF). Its ports
   (&1F, &3F, &5F, &7F, &FF) answer only while TR-DOS is paged in.
 - **Reset:** the interface starts paged out (the Pentagon's /RESET starts it in TR-DOS; this one
   doesn't).

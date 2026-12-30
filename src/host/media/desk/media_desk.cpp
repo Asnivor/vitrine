@@ -843,6 +843,12 @@ void MediaDesk::save_files(bool all) {
       for (const auto n : p.picked) {
         what.push_back(p.files.at(n));
       }
+      for (const auto n : p.picked) { // a file's resource fork comes along, unless it is picked itself
+        const auto* fork = media::resource_fork(p.files, p.files.at(n));
+        if (fork != nullptr && std::ranges::none_of(what, [&](const auto& e) { return e.name == fork->name; })) {
+          what.push_back(*fork);
+        }
+      }
     } else {
       to /= to_path(media::safe_file_name(p.folders.empty() ? to_utf8(open->path().stem()) : p.folders.back()));
       if (p.folders.empty() && open->medium().volumes.size() > 1) {

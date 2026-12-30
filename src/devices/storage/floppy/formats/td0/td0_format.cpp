@@ -252,7 +252,11 @@ std::vector<std::uint8_t> unpack_sector(std::span<const std::uint8_t> d, std::si
         out.insert(out.end(), d.begin() + static_cast<std::ptrdiff_t>(at), d.begin() + static_cast<std::ptrdiff_t>(at + n));
         at += n;
       } else {  // a fragment of 2^n bytes, repeated
-        const std::size_t n = std::size_t{1} << d[at];
+        const unsigned exponent = d[at];
+        if (exponent > 13) { // the largest sector is 8K
+          throw DiskFormatError("a TD0 sector unpacks to more than its size");
+        }
+        const std::size_t n = std::size_t{1} << exponent;
         const int count = d[at + 1];
         at += 2;
         need(n);

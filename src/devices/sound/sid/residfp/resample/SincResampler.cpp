@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <numbers>
 #include <numeric>
 #ifdef __has_include
 #  if __has_include(<version>)

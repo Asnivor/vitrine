@@ -17,15 +17,6 @@ own ROM in `tests/roms/aquariusplus/`.
 - **Seen to work:** Tetris, AQcadia, JetPac, The Valley, Bomb Catcher II, Astro Convoy, Doomsday Defender, the Inufuto
   games' menu, the bitmap, sprite and book demos, the PT3 player, CP/M 2.2 in 80 columns.
 
-Open:
-
-- No network files (`http:`, `tcp:`), Wi-Fi, other FPGA cores (`aqms`), MIDI, printer (port FE says there is none).
-- The gamepad's sticks and triggers rest in the middle; the mouse has no wheel. The keys of a numeric pad and the right
-  Alt's composed characters aren't there.
-- How the cassette's input is turned over isn't in the sources: the FPGA inverts it, and tapes load only if the input stage
-  before it does too. So it is taken that it does.
-- Of the demos, Gauntlet stops at its own line 315 ("Illegal quantity"); it was written for plusBASIC 0.19.
-
 ## 2. Use
 
 With nothing put in, press Return at "Press RETURN key to start". Vitrine does that itself when it starts a card or a tape.
@@ -82,3 +73,7 @@ time) and 25.9 s on a Mini at its fastest.
 
 - [fvdhoef/aquarius-plus](https://github.com/fvdhoef/aquarius-plus) and [its wiki](https://github.com/fvdhoef/aquarius-plus/wiki).
 - [plusBASIC](https://github.com/RevCurtisP/AquariusPlus), for how its BASIC is used.
+
+## Open items
+
+In the issue tracker, under [`core: aquariusplus`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+aquariusplus%22).

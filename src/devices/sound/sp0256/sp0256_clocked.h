@@ -8,6 +8,7 @@
 #include "emu/state_archive.h"
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace vitrine::devices {
@@ -22,7 +23,9 @@ public:
   static constexpr int kLatchClocks = 32;
 
   Sp0256Clocked(std::vector<std::uint8_t> rom, std::int64_t chip_hz, std::int64_t cpu_hz)
-      : chip_(std::move(rom)), chip_hz_(chip_hz), cpu_hz_(cpu_hz) {}
+      : Sp0256Clocked(std::move(rom), Sp0256::Wiring{}, chip_hz, cpu_hz) {}
+  Sp0256Clocked(std::vector<std::uint8_t> rom, Sp0256::Wiring wiring, std::int64_t chip_hz, std::int64_t cpu_hz)
+      : chip_(std::move(rom), wiring), chip_hz_(chip_hz), cpu_hz_(cpu_hz) {}
 
   // `cycle`: CPU cycles into the frame.
   void write(std::uint8_t value, int cycle, StereoSynth& out) {
@@ -32,6 +35,11 @@ public:
     if (idle) {
       latch_delay_ = static_cast<int>(kLatchClocks * cpu_hz_ / chip_hz_);
     }
+  }
+  // The SPB640's side, for a board with one.
+  void write_buffer(std::uint16_t word, int cycle, StereoSynth& out) {
+    run_to(cycle, out);
+    chip_.write_buffer(word);
   }
   // The chip as it stands at `cycle`.
   const Sp0256& at(int cycle, StereoSynth& out) {
@@ -46,6 +54,7 @@ public:
   void set_clock_now(std::int64_t chip_hz) { chip_hz_ = chip_hz; }
   // The chip as it was last run (no running: for a peek).
   [[nodiscard]] const Sp0256& chip() const { return chip_; }
+  [[nodiscard]] std::span<std::uint8_t> rom() { return chip_.rom(); }
   void end_frame(int frame_cycles, StereoSynth& out) {
     run_to(frame_cycles, out);
     cycle_ = 0;

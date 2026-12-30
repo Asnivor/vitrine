@@ -27,13 +27,16 @@ public:
   static constexpr std::size_t kPlaneSize = 0x4000;
   static constexpr std::size_t kPlanes = 3; // blue, red, green
 
-  Video();
+  // The FP-1000 has the first plane only.
+  explicit Video(bool one_plane);
 
   void write_crtc(std::uint16_t address, std::uint8_t value);
   [[nodiscard]] std::uint8_t read_crtc(std::uint16_t address);
   // The second processor's port A.
   void set_control(std::uint8_t value);
   void set_colours(std::uint8_t value) { colours_ = value; }
+
+  [[nodiscard]] std::size_t memory_size() const { return (one_plane_ ? 1 : kPlanes) * kPlaneSize; }
 
   [[nodiscard]] std::span<std::uint8_t, kPlanes * kPlaneSize> memory() { return memory_; }
   [[nodiscard]] bool hsync() const { return crtc_.hsync(); }
@@ -67,8 +70,10 @@ private:
 
   [[nodiscard]] int character_dots() const;
   void run_character(bool render);
+  [[nodiscard]] std::uint32_t pixel(int colour) const; // of the border and the cursor
   void draw(std::array<std::uint32_t, kPatternDots>& dots) const;
 
+  bool one_plane_;
   Crtc crtc_;
   devices::CrtMonitor monitor_;
   std::array<std::uint8_t, kPlanes * kPlaneSize> memory_{};

@@ -3,36 +3,47 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/cartridge/exelmemoire/exelmemoire_image.h"
 #include "devices/storage/cartridge/psion_datapack/psion_programs.h"
+#include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
+#include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
+#include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/apple1/apple1_program.h"
+#include "devices/storage/tape/analysis/fsk_reader.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
+#include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
-#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
+#include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
-#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
-#include "devices/storage/tape/formats/tape_formats.h"
-#include "devices/storage/tape/formats/dai_tape/dai_tape.h"
-#include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
+#include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
 #include "devices/storage/tape/formats/pc_tape/pc_tape.h"
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
+#include "host/typing/ace_tapes.h"
+#include "host/typing/apple2_tapes.h"
+#include "host/typing/risc_os_desktop.h"
+#include "host/typing/st_desktop.h"
 #include "media/medium/medium.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <charconv>
+#include <cmath>
 #include <exception>
 #include <format>
 #include <map>
@@ -81,7 +92,10 @@ std::string dai_command(Bytes data) {
 }
 
 // The single-board computers: a program file stands in memory by itself, and its start in the monitor's place for it.
-std::string board_command(std::string_view core, std::string_view ext, Bytes data) {
+std::string board_command(std::string_view core, std::string_view model, std::string_view ext, Bytes data) {
+  if (core == "lc80" && model != "lc80_2" && one_of(ext, "hex txt bin")) {
+    return "~800{ADR}{EX}"; // these monitors play a tune and greet their user first
+  }
   if (core == "kim1" && one_of(ext, "kim wav csw")) {
     // the decimal mode off, any program's number, and the monitor's own loader
     std::string script = "~60{AD}00{F}1{DA}00{AD}17{F}9{DA}00{AD}1873{GO}{Play}{Tape}";
@@ -108,13 +122,16 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"sym1", "kim hex ptp txt bin prg", "~60{CR}{GO}{CR}"},
       {"aim65", "kim hex ptp txt bin prg", "~400{G}{RETURN}"},
       {"tec1", "hex txt bin", "~150{GO}"},
-      {"pmi80", "hex txt bin", "~60{EX}{=}"},
+      {"pmi80", "hex txt bin", "~60{EX}{EX}{=}"},
       {"et3400", "hex txt bin", "~60{D}{0}{0}{0}{0}"},
-      {"lc80", "hex txt bin", "~200{EX}"},
+      {"lc80", "hex txt bin", "~200{ADR}{EX}"},
       {"mpf1", "hex txt bin", "~100{PC}{GO}"},
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
       {"instructor50", "pgm hex txt bin", "~60{RUN}"},
+      {"vc4000", "tvc", "~100{P1 7}~15{P1 0}"},
+      {"vc4000", "wav csw", "~100{P1 1}~15{P1 0}{Play}{Tape}~60{P1 0}"},
+      {"tvgc", "tvc pgm", "~60{Start}~30{PC}~15{Plus}"},
   };
   for (const Board& board : kBoards) {
     if (board.core == core && one_of(ext, board.extensions)) {
@@ -135,6 +152,27 @@ Program coco_program(Bytes d) {
     }
   }
   return Program::Unknown;
+}
+
+// Whether that tape's BASIC program is too long for the memory left beside the four pages of graphics that BASIC keeps
+// at the start (24,871 bytes on a machine with no disk system). The program is the blocks 55 3C 01 up to the first of
+// another type.
+bool coco_needs_pages(Bytes d) {
+  constexpr std::size_t kRoom = 23'500; // some is for the variables
+  const auto next = [&](std::size_t from) {
+    while (from + 3 < d.size() && !(d[from] == 0x55 && d[from + 1] == 0x3C)) {
+      ++from;
+    }
+    return from;
+  };
+  std::size_t length = 0;
+  std::size_t at = next(0);
+  at = next(at + 5); // past the name
+  while (at + 3 < d.size() && d[at + 2] == 0x01) {
+    length += d[at + 3];
+    at = next(at + 5 + d[at + 3]);
+  }
+  return length > kRoom;
 }
 
 // An MSX's CAS: a mark of eight bytes, then ten of the file's type.
@@ -311,36 +349,102 @@ std::string mpf2_loading(Bytes data) {
   return load + "{Tape}CALL " + std::to_string(start) + "\n";
 }
 
-// A JR-100's program: MLOAD and a call for machine code.
-std::string jr100_loading(Bytes data) {
-  if (!devices::is_jr100_prg(data)) {
+// The bytes on a sound recording, for machines whose ones are 2400 Hz and zeros 1200 (or the other way round). None if
+// it isn't a recording.
+std::vector<std::uint8_t> recorded_bytes(Bytes data, int baud, bool inverted = false) {
+  constexpr int kClock = 3'500'000;
+  constexpr std::size_t kEnough = 0x10000;
+  try {
+    devices::FskTones tones;
+    tones.bit = kClock / baud;
+    tones.inverted = inverted;
+    return devices::read_fsk(devices::read_tape(data), tones, kEnough);
+  } catch (const devices::TapeFormatError&) {
     return {};
   }
-  const auto program = devices::read_jr100_prg(data);
-  if (!program.machine_code) {
-    return "~120LOAD\n{Play}{Tape}RUN\n";
+}
+
+// Takes away what comes before a mark, which is near the start: the first tone may give a false byte or two.
+bool from_mark(std::vector<std::uint8_t>& bytes, Bytes mark) {
+  constexpr std::size_t kNear = 64;
+  const auto end = bytes.begin() + static_cast<std::ptrdiff_t>(std::min(bytes.size(), kNear + mark.size()));
+  const auto at = std::search(bytes.begin(), end, mark.begin(), mark.end());
+  if (at == end) {
+    return false;
   }
-  return "~120MLOAD\n{Play}{Tape}A=USR($" + hex_address(program.address) + ")\n";
+  bytes.erase(bytes.begin(), at);
+  return true;
+}
+
+// A JR-100's program: MLOAD and a call for machine code.
+std::string jr100_loading(Bytes data) {
+  const auto script = [](bool machine_code, int address) {
+    return machine_code ? "~120MLOAD\n{Play}{Tape}A=USR($" + hex_address(address) + ")\n"
+                        : "~120LOAD\n{Play}{Tape}RUN\n";
+  };
+  if (devices::is_jr100_prg(data)) {
+    const auto program = devices::read_jr100_prg(data);
+    return script(program.machine_code, program.address);
+  }
+  // a recording: the name, the address, the length and the kind, high bytes first
+  constexpr std::size_t kHeader = 32;
+  constexpr std::size_t kAddress = 16;
+  constexpr std::size_t kKind = 20;
+  const auto bytes = recorded_bytes(data, 600);
+  return bytes.size() > kHeader ? script(bytes[kKind] == 'M', bytes[kAddress] << 8 | bytes[kAddress + 1])
+                                : std::string{};
+}
+
+// The first file's blocks on a sound recording of a JR-200's tape, as a CJR has them. The header is at 600 baud and
+// says whether the rest is at 2400.
+std::vector<std::uint8_t> jr200_recording(Bytes data) {
+  constexpr std::array<std::uint8_t, 4> kHeader{0x02, 0x2A, 0x00, 0x1A};
+  constexpr std::size_t kHeaderSize = 33;
+  constexpr std::size_t kSpeed = 23;
+  auto bytes = recorded_bytes(data, 600, true);
+  if (!from_mark(bytes, kHeader) || bytes.size() < kHeaderSize || bytes[kSpeed] != 0) {
+    return bytes;
+  }
+  bytes.resize(kHeaderSize);
+  const auto fast = recorded_bytes(data, 2400, true);
+  constexpr std::array<std::uint8_t, 3> kFirst{0x02, 0x2A, 0x01};
+  const auto rest = std::search(fast.begin(), fast.end(), kFirst.begin(), kFirst.end());
+  bytes.insert(bytes.end(), rest, fast.end());
+  return bytes;
 }
 
 // A JR-200's: machine code that writes over the ROM's hooks starts itself. The keys are small letters without SHIFT.
 std::string jr200_loading(Bytes data) {
-  const auto files = devices::cjr_files(data);
+  const bool recording = !devices::is_cjr(data);
+  const auto files = recording ? devices::cjr_files(jr200_recording(data)) : devices::cjr_files(data);
   if (files.empty()) {
     return {};
   }
+  // The ROM only listens 1.8 seconds after it has asked for Play, by when a recording's short leader may have gone.
+  const std::string play = recording ? "~120{Play}{Tape}" : "{Play}{Tape}";
   if (!files.front().machine_code) {
-    return "~120load\n{Play}{Tape}run\n";
+    return "~120load\n" + play + "run\n";
   }
-  const std::string load = "~120mload\n{Play}{Tape}";
+  const std::string load = "~120mload\n" + play;
   return files.front().patches_system ? load : load + "a=usr($" + hex_address(files.front().address) + ")\n";
 }
+
+// What a Hitachi's records come after.
+constexpr std::array<std::uint8_t, 2> kLeader{0xFF, 0xFF};
 
 // A Basic Master's: BASIC loads its own programs, the monitor the others. A tape of machine code doesn't say where it
 // starts: it is taken to be where it begins, as it is for all that were found.
 std::string basic_master_loading(Bytes data, std::string_view name) {
   std::string file;
   int start = 0;
+  std::vector<std::uint8_t> bytes; // of a recording
+  if (!devices::is_s_record_program(data) && !devices::is_bmjr_tape(data)) {
+    bytes = recorded_bytes(data, 300);
+    if (!from_mark(bytes, kLeader)) {
+      return {};
+    }
+    data = bytes;
+  }
   if (devices::is_s_record_program(data)) {
     const auto program = devices::read_s_record_program(data);
     start = program.start;
@@ -356,7 +460,15 @@ std::string basic_master_loading(Bytes data, std::string_view name) {
 }
 
 std::string bml3_loading(Bytes data) {
-  const auto file = devices::l3_tape_file(data);
+  auto file = devices::l3_tape_file(data);
+  for (const int baud : {600, 1200}) {
+    if (!file) {
+      auto bytes = recorded_bytes(data, baud);
+      if (from_mark(bytes, kLeader)) {
+        file = devices::l3_tape_file(bytes);
+      }
+    }
+  }
   if (!file || file->kind == devices::L3File::Kind::Data) {
     return {};
   }
@@ -394,9 +506,14 @@ std::string pmd85_command(Bytes d, bool monitor, const std::string& wait) {
   }
 }
 
-// A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
-// for one that was saved by hand.
+// A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last
+// line, for one that was saved by hand. A P81 has the tape's name before it, whose last character has bit 7 set; a P
+// starts with a 0.
 bool zx81_starts_itself(Bytes d) {
+  if (!d.empty() && d[0] != 0) {
+    const auto last = std::ranges::find_if(d, [](std::uint8_t c) { return (c & 0x80) != 0; });
+    d = last == d.end() ? d : d.subspan(static_cast<std::size_t>(last - d.begin()) + 1);
+  }
   const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
 }
@@ -408,14 +525,6 @@ std::string rk_command(Bytes d) {
   const std::size_t at = !d.empty() && d[0] == kSync ? 1 : 0;
   return d.size() < at + 2 ? std::string("G\n") : std::format("G{:X}\n", d[at] << 8 | d[at + 1]);
 }
-
-// An Apple 1's monitor takes a tape's length and what to do with it only as addresses, so its tapes have them on the
-// label, and their files in the name: "Life (1976)(Apple)[2000.21FFR, 2000R]", or "[4A.00FFR300.FFFR, E2B3R]" for a
-// BASIC program, whose interpreter goes on at E2B3 with what is in memory.
-struct Apple1Tape {
-  std::string ranges; // what the cassette interface's program is told
-  std::string start;  // what the monitor is told then
-};
 
 constexpr std::string_view kApple1Basic = "E2B3";
 
@@ -453,7 +562,10 @@ std::string apple1_addresses(std::string_view text) {
   return whole;
 }
 
-Apple1Tape apple1_tape(std::string_view name) {
+// An Apple 1's monitor takes a tape's length and what to do with it only as addresses, so its tapes have them on the
+// label, and their files in the name: "Life (1976)(Apple)[2000.21FFR, 2000R]", or "[4A.00FFR300.FFFR, E2B3R]" for a
+// BASIC program, whose interpreter goes on at E2B3 with what is in memory.
+Apple1Tape apple1_label(std::string_view name) {
   for (auto open = name.find('['); open != std::string_view::npos; open = name.find('[', open + 1)) {
     const auto close = name.find(']', open);
     if (close == std::string_view::npos) {
@@ -478,8 +590,11 @@ Apple1Tape apple1_tape(std::string_view name) {
   return {};
 }
 
-std::string apple1_script(std::string_view name) {
-  const auto tape = apple1_tape(name);
+std::string apple1_script(std::string_view name, Bytes data, bool csw) {
+  auto tape = apple1_label(name);
+  if (tape.ranges.empty()) {
+    tape = apple1_tape(apple2_records(data, csw));
+  }
   if (tape.ranges.empty()) {
     return {};
   }
@@ -618,29 +733,11 @@ std::string m100_file(std::string_view ext, std::string_view model, Bytes data) 
                     : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
 }
 
-// An HX-20's: a new machine is set up first (CTRL and the character with the code of @ at its menu, wherever the country
-// has it, then a date), and BASIC is the menu's second choice.
-// A listing comes from the computer on its serial port, a recording is a microcassette, and an option ROM is the third.
-std::string hx20_file(std::string_view ext, std::string_view model, std::string_view country) {
-  const std::string key = model != "HX20E"                ? "@"
-                          : country.starts_with("france")  ? "0"
-                          : country.starts_with("germany") ? "Shift+3"
-                                                           : "[";
-  const std::string set_up = "~120{Ctrl+" + key + "}~60{}010184000000\n~120";
-  if (one_of(ext, "rom bin")) {
-    return set_up + "{}3";
-  }
-  const std::string basic = set_up + "{}2~120";
-  if (one_of(ext, "wav csw")) {
-    return basic + "WIND\n~60LOAD\n~60RUN\n";
-  }
-  return basic + "LOAD\"COM0:(68N2F)\",R\n";
-}
-
 // ---- what a disk holds ----
 
 struct DiskFile {
   std::string name, extension, kind;
+  bool hidden = false;
 };
 
 std::vector<DiskFile> disk_files(Bytes data, std::string_view name) {
@@ -653,7 +750,7 @@ std::vector<DiskFile> disk_files(Bytes data, std::string_view name) {
     for (const auto& file : medium.volumes.front().files->list()) {
       const auto dot = file.name.rfind('.');
       out.push_back({file.name.substr(0, dot), dot == std::string::npos ? "" : lower(file.name.substr(dot + 1)),
-                     lower(file.kind)});
+                     lower(file.kind), file.attributes.find("hidden") != std::string::npos});
     }
   } catch (const std::exception&) {
     out.clear(); // no disk that can be read: nothing to go by
@@ -661,7 +758,26 @@ std::vector<DiskFile> disk_files(Bytes data, std::string_view name) {
   return out;
 }
 
-// The file its user would run: one named for it, else the first of BASIC's, else the first that is code.
+// The first with one of these extensions ("-" for none) that is wanted.
+const DiskFile* first_of(const std::vector<DiskFile>& files, std::string_view extensions, auto&& wanted) {
+  const auto it = std::ranges::find_if(
+      files, [&](const auto& f) { return one_of(f.extension.empty() ? "-" : f.extension, extensions) && wanted(f); });
+  return it == files.end() ? nullptr : &*it;
+}
+
+// The letters and figures alone, to hold a file's name against an image's.
+std::string letters(std::string_view text) {
+  std::string out;
+  for (const char c : lower(text)) {
+    if (std::isalnum(static_cast<unsigned char>(c)) != 0) {
+      out += c;
+    }
+  }
+  return out;
+}
+
+// The file its user would run: one of the names in `first_choices`, else the first of BASIC's, else the first that is
+// code.
 const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view basic, std::string_view code,
                           std::string_view first_choices) {
   for (const auto& f : files) {
@@ -669,15 +785,39 @@ const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view b
       return &f;
     }
   }
-  for (const auto& extensions : {basic, code}) {
-    const auto it = std::ranges::find_if(files, [&](const auto& f) {
-      return one_of(f.extension.empty() ? "-" : f.extension, extensions);
-    });
-    if (it != files.end()) {
-      return &*it;
+  constexpr auto kAny = [](const DiskFile&) { return true; };
+  const auto* file = first_of(files, basic, kAny);
+  return file != nullptr ? file : first_of(files, code, kAny);
+}
+
+std::string risc_os_disk(Bytes data, std::string_view name, bool risc_pc) {
+  std::vector<media::FileEntry> files; // none where the disk can't be read: its folder is opened
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      files = medium.volumes.front().files->list();
     }
+  } catch (const std::exception&) {
+    files.clear();
   }
-  return nullptr;
+  return risc_os_script(files, name, risc_pc);
+}
+
+// A TI-74's cartridge: its programs are run by name. A list of them is under the name DIR, where there is one, and
+// Learn Pascal is PASCAL. The names are in the cartridge backwards, as the machine compares them. On a TI-95, RUN
+// offers the cartridge by the third key under the display.
+std::string ti74_cartridge(Bytes data, bool ti95) {
+  constexpr std::array<std::uint8_t, 2> kMark{0xA5, 0x5A};
+  constexpr std::uint8_t kLast = 0x6A; // of a TI-95's
+  if (ti95) {
+    return !data.empty() && data.back() == kLast ? "~120{Key RUN}~60{F3}" : "";
+  }
+  if (data.size() < kMark.size() || !std::ranges::equal(data.first(kMark.size()), kMark)) {
+    return {};
+  }
+  const auto holds = [&](std::string_view name) { return !std::ranges::search(data, name).empty(); };
+  const std::string_view program = holds("LACSAP") ? "PASCAL" : holds("RID\x03") ? "DIR" : "";
+  return program.empty() ? std::string{} : "~120{Clr}~30RUN \"" + std::string(program) + "\"\n";
 }
 
 std::string amstrad_disk(Bytes data, std::string_view name) {
@@ -685,8 +825,49 @@ std::string amstrad_disk(Bytes data, std::string_view name) {
   if (files.empty()) {
     return "~150|CPM\n"; // a disk of its own format, or CP/M's
   }
-  const auto* file = main_file(files, "bas", "bin -", "disc disk");
+  constexpr std::size_t kTelling = 3; // letters
+  const auto any = [](const DiskFile&) { return true; };
+  const auto first = [](const DiskFile& f) { return one_of(lower(f.name), "disc disk"); };
+  const auto named = [title = letters(name)](const DiskFile& f) {
+    return f.name.size() >= kTelling && title.starts_with(letters(f.name));
+  };
+  // What CAT doesn't show is a part of the program, unless it shows nothing that runs.
+  std::vector<DiskFile> shown;
+  std::ranges::copy_if(files, std::back_inserter(shown), [](const DiskFile& f) { return !f.hidden; });
+  if (first_of(shown, "bas bin -", any) == nullptr) {
+    shown = files;
+  }
+  const DiskFile* file = first_of(shown, "bas bin -", first);
+  file = file != nullptr ? file : first_of(shown, "bas -", named);
+  file = file != nullptr ? file : first_of(shown, "bas", any);
+  file = file != nullptr ? file : first_of(shown, "bin", named);
+  file = file != nullptr ? file : first_of(shown, "bin -", any);
   return file == nullptr ? std::string{} : "~150RUN\"" + file->name + "\n";
+}
+
+// An HX-20's: a new machine is set up first (CTRL and the character with the code of @ at its menu, wherever the
+// country has it, then a date), and BASIC is the menu's second choice. A listing comes from the computer on its serial
+// port, a recording is a microcassette, and an option ROM is the third. A disk is the TF-20's, with the system on it.
+std::string hx20_file(Bytes data, std::string_view name, std::string_view ext, std::string_view model,
+                      std::string_view country) {
+  const std::string key = model != "HX20E"                ? "@"
+                          : country.starts_with("france")  ? "0"
+                          : country.starts_with("germany") ? "Shift+3"
+                                                           : "[";
+  const std::string set_up = "~120{Ctrl+" + key + "}~60{}010184000000\n~120";
+  if (one_of(ext, "rom bin")) {
+    return set_up + "{}3";
+  }
+  const std::string basic = set_up + "{}2~120";
+  if (!one_of(ext, "wav csw asc bas txt")) { // a disk, from which BASIC has loaded Disk BASIC
+    const auto files = disk_files(data, name);
+    const auto* file = main_file(files, "bas", "bas", "autoexec");
+    return basic + (file != nullptr ? "~300RUN\"" + file->name + "\"\n" : "~300FILES\n");
+  }
+  if (one_of(ext, "wav csw")) {
+    return basic + "WIND\n~60LOAD\n~60RUN\n";
+  }
+  return basic + "LOAD\"COM0:(68N2F)\",R\n";
 }
 
 // The Aleste starts MSX-DOS by itself; SHIFT held at the start gives Amstrad's BASIC, for a CPC's disk.
@@ -844,7 +1025,7 @@ std::string einstein_disk(Bytes data, std::string_view name) {
     }
     program = file.name;
   }
-  return program.empty() ? std::string{} : "~1500" + program + "\n";
+  return program.empty() ? std::string{} : "~350" + program + "\n"; // (the prompt is there after 200 to 300)
 }
 
 // A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.
@@ -891,6 +1072,29 @@ bool named_by(std::string_view name, std::string_view file) {
   const auto dot = file.rfind('.'); // "D.STOCK" is in the directory D
   return lower(name).find("[" + lower(file) + "]") != std::string::npos ||
          (dot != std::string_view::npos && named_by(name, file.substr(dot + 1)));
+}
+
+// A Sord M5's. The Brno board's own disk starts from its ROM's menu, and has its programs on drive C. On an FD-5's,
+// BASIC-F starts *BOOT* by itself; the first program on another is loaded and run.
+std::string m5_disk(Bytes data, std::string_view name, bool brno) {
+  if (brno) {
+    return "~150\n~100\n~250DIR C:\n";
+  }
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto files = medium.volumes.front().files->list();
+      if (std::ranges::any_of(files, [](const auto& file) { return file.name == "*BOOT*"; })) {
+        return "";
+      }
+      if (const auto program = std::ranges::find(files, "BASIC", &media::FileEntry::kind); program != files.end()) {
+        return "~200OLD \"" + program->name + "\"\n~300RUN\n";
+      }
+    }
+  } catch (const std::exception&) {
+    // damaged: whatever is on it can be tried by hand
+  }
+  return ""; // BASIC-F has no command that lists a disk
 }
 
 // An Acorn System's disk, laid out as the BBC's: Break starts one that has a boot option; from another, its BASIC is
@@ -962,15 +1166,56 @@ std::string acorn_disk(Bytes data, std::string_view name) {
   return it->basic ? "~100CHAIN\"" + it->name + "\"\n" : "~100*RUN " + it->name + "\n";
 }
 
+// A UEF for the BBC and the Electron: a file saved "locked" can only be started with *RUN, as machine code is.
+std::string acorn_tape(Bytes data, std::string_view name, std::string_view core) {
+  bool code = false;
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto files = medium.volumes.front().files->list();
+      code = !files.empty() && files.front().attributes.find("locked") != std::string::npos;
+    }
+  } catch (const std::exception&) {
+    code = false; // no files that can be read: the machine says what it finds
+  }
+  return std::string(core == "bbcmicro" ? "~100*TAPE\n" : "~100") + (code ? "*RUN \"\"\n" : "CHAIN\"\"\n") + "{Play}";
+}
+
+// An Aquarius's machine code is on a tape as the contents of an array, which a program in BASIC loads and calls. Here
+// that is done by hand: the array, CLOAD*, and USR's address (at 14340) seven bytes past the array's (at 14552), where
+// its header ends. The carry is worked out, since POKE takes no more than 255.
+std::string aquarius_tape(Bytes data) {
+  constexpr std::size_t kSync = 13; // twelve times FF, and 00
+  constexpr std::string_view kArray = "######";
+  constexpr std::size_t kElement = 4; // bytes
+  const std::size_t start = kSync + kArray.size();
+  if (data.size() < start + kElement || !std::ranges::equal(data.subspan(kSync, kArray.size()), kArray)) {
+    return "~150\n~60CLOAD\n~30\n{Play}{Tape}RUN\n"; // Return for "Press RETURN key to start"
+  }
+  // They run at 3978h, where the length of their own loader puts the array. Without it, where the variables begin
+  // (38D6h) is moved up: X takes six bytes and the array's heading seven.
+  return std::format("~150\n~60POKE14550,107\nPOKE14551,57\nCLEAR\nX=0\nDIM "
+                     "A({})\n~90CLOAD*A\n~30\n{{Play}}{{Tape}}POKE14340,(PEEK(14552)+7)AND255\n"
+                     "POKE14341,PEEK(14553)-(PEEK(14552)>248)\nX=USR(0)\n",
+                     (data.size() - start) / kElement - 1); // the first is number 0
+}
+
 // A Commodore disk's first program: the first of its files, or by its name where a file that is no program comes first.
 // The Pentagon's menu ends with TR-DOS, whose RUN alone starts the file "boot". Capitals count in its names.
 std::string trdos_disk(Bytes data, std::string_view name, std::string_view model) {
   std::string script = "~350"; // the Hobbit starts at TR-DOS's prompt
+  const std::string call = "T{Caps Shift+Symbol Shift}L15616\n~150"; // RANDOMIZE USR 15616, to an interface's ROM
   if (model == "Pentagon128") {
     for (int line = 0; line < 4; ++line) {
       script += "{Caps Shift+6}~10";
     }
     script += "\n~150";
+  } else if (one_of(model, "ZXSpectrum16 ZXSpectrum48")) {
+    script = "~130" + call;
+  } else if (one_of(model, "ZXSpectrum128 ZXSpectrum128Plus2")) {
+    script = "~160{Caps Shift+6}~10{Caps Shift+6}~10{Caps Shift+6}~10\n~120" + call; // the menu's 48 BASIC
+  } else if (model == "Scorpion256") {                                               // the menu's last line, 48 TR-DOS
+    script = "~200{Caps Shift+6}~10{Caps Shift+6}~10{Caps Shift+6}~10{Caps Shift+6}~10\n~250";
   } else if (model == "Kay1024") {
     script = "~150\n~200"; // its menu's first line
   } else if (model == "Profi") {
@@ -1003,6 +1248,47 @@ std::string trdos_disk(Bytes data, std::string_view name, std::string_view model
 
 // An Atom's disk: its DOS is called, and runs the first program in BASIC, which loads the others. Small letters, as in
 // "runme", are typed with Shift.
+// A Spectrum's name for a file, as it is typed: its capitals count.
+std::string spectrum_name(std::string_view name) {
+  std::string typed;
+  for (const char c : name) {
+    typed += c >= 'A' && c <= 'Z' ? std::string("{Caps Shift+") + c + "}" : std::string(1, c);
+  }
+  return typed;
+}
+
+// An Opus Discovery's: RUN alone starts the disk's "run", and any other program needs its name.
+std::string opus_disk(Bytes data, std::string_view name) {
+  std::string first;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.name == "run") {
+      return "~130R\n";
+    }
+    if (first.empty() && file.kind.starts_with("basic")) {
+      first = file.name;
+    }
+  }
+  return first.empty() ? "" : "~130J*\"m\";1;\"" + spectrum_name(first) + "\"\n";
+}
+
+// A +D's or DISCiPLE's: RUN loads the DOS, if the disk has it, and then what is called "auto...", if anything is.
+std::string mgt_disk(Bytes data, std::string_view name) {
+  bool system = false, starts_itself = false;
+  std::string first;
+  for (const auto& file : disk_files(data, name)) {
+    const auto called = lower(file.name);
+    system = system || called.starts_with("+sys") || called.starts_with("system");
+    starts_itself = starts_itself || called.starts_with("auto");
+    if (first.empty() && file.kind.starts_with("basic")) {
+      first = file.name;
+    }
+  }
+  if (!system) {
+    return {}; // it wants another disk first
+  }
+  return starts_itself || first.empty() ? "~130R\n" : "~130R\n~450Jd1\"" + spectrum_name(first) + "\"\n";
+}
+
 std::string atom_disk(Bytes data, std::string_view name) {
   const std::string dos = "~150*DOS\n";
   constexpr std::string_view kRunsBasic = "run &CE86";
@@ -1082,11 +1368,12 @@ std::string superpet_disk(Bytes data, std::string_view name) {
 // An SVI tape's first block is named after a leader and a sync byte, by ten of its kind: as on the MSX, a program in
 // BASIC, one in machine code, or a listing.
 std::string svi_tape(Bytes data) {
-  constexpr std::size_t kLeader = 16;
+  constexpr std::size_t kLeaderBytes = 16;
   constexpr std::uint8_t kSync = 0x7F;
   constexpr std::uint8_t kCode = 0xD0;
   constexpr std::uint8_t kText = 0xEA;
-  const std::uint8_t kind = data.size() > kLeader + 1 && data[kLeader] == kSync ? data[kLeader + 1] : std::uint8_t{0};
+  const std::uint8_t kind =
+      data.size() > kLeaderBytes + 1 && data[kLeaderBytes] == kSync ? data[kLeaderBytes + 1] : std::uint8_t{0};
   if (kind == kCode) {
     return "~200BLOAD\"CAS:\",R\n{Play}";
   }
@@ -1238,6 +1525,35 @@ std::string c65_serial_disk(Bytes data, std::string_view name, const std::string
   return "~400GO64\n~60Y\n~200LOAD\"" + first + "\"," + unit + ",1\n~300RUN\n";
 }
 
+// ---- HP's Series 80 ----
+
+// A LIF disk: its one program is run, or its programs are listed. The machine starts one called Autost itself.
+std::string hp_disk(Bytes data, std::string_view name, bool hp86) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return {};
+    }
+    std::vector<std::string> programs;
+    for (const auto& file : medium.volumes.front().files->list()) {
+      if (file.name == "Autost") {
+        return {};
+      }
+      if (file.kind == "HP-80 BASIC") {
+        programs.push_back(file.name);
+      }
+    }
+    if (programs.empty()) {
+      return {};
+    }
+    // the HP-86B and HP-87XM look for a program to start for fifteen seconds, and then has the disk as its mass storage
+    const std::string start = hp86 ? "~1000" : "~300MASS STORAGE IS \":D700\"\n~200";
+    return start + (programs.size() == 1 ? "LOAD \"" + programs.front() + "\"\n~600RUN\n" : std::string("CAT\n"));
+  } catch (const std::exception&) {
+    return {};
+  }
+}
+
 // ---- an IBM PC's disks ----
 
 // How many frames a PC takes from power-on until DOS, on the diskette in drive A, asks for the date. The memory test
@@ -1310,26 +1626,17 @@ bool has_dos(const media::FilingSystem& disk, const std::vector<media::FileEntry
   return command && bios;
 }
 
-// What one would type at DOS's prompt: the program that the image is named for, or the only one there is. Nothing if
+// The program on a disk with files of these kinds that the image is named for, or the only one there is. Nothing if
 // that doesn't settle it: the prompt is there for the user.
-std::string pc_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+std::string program_on(const std::vector<media::FileEntry>& files, std::string_view image, std::string_view kinds) {
   constexpr std::string_view kNotTheGame = "command ibmbio ibmdos ibmio msbio msdos install uninstal setup config";
-  const auto letters = [](std::string_view text) {
-    std::string out;
-    for (const char c : lower(text)) {
-      if (std::isalnum(static_cast<unsigned char>(c)) != 0) {
-        out += c;
-      }
-    }
-    return out;
-  };
   const std::string title = letters(image);
   std::string named;
   std::string only;
   int programs = 0;
   for (const auto& file : files) {
     const auto dot = file.name.rfind('.');
-    if (file.folder || dot == std::string::npos || !one_of(lower(file.name.substr(dot + 1)), "bat com exe")) {
+    if (file.folder || dot == std::string::npos || !one_of(lower(file.name.substr(dot + 1)), kinds)) {
       continue;
     }
     const std::string program = file.name.substr(0, dot);
@@ -1359,7 +1666,7 @@ std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues
     }
     const auto& disk = *medium.volumes.front().files;
     const auto files = disk.list();
-    const std::string program = pc_program(files, name);
+    const std::string program = program_on(files, name, "bat com exe");
     const std::string run = program.empty() ? std::string{} : program + "\n";
     if (model == "1000hx") {
       return "~1700{Esc}~100 " + run; // a menu, which Escape leaves for the prompt; a space there does no harm
@@ -1375,9 +1682,186 @@ std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues
   }
 }
 
+// TRSDOS on the Model III and 4, and LDOS, ask for the date and the time, and then do the disk's AUTO command. Where it
+// has none, the program is named for them. A disk whose TRSDOS had the questions taken out is left alone.
+std::string trs80_disk(Bytes data, std::string_view name) {
+  constexpr std::string_view kPartOfTheSystem = "basic convert xfersys lpc memtest patch backup format log repair";
+  // TRSDOS 1.3: LD HL,"Enter Date"; CALL 021Bh, which prints it; LD HL,the answer; CALL the input
+  constexpr std::array<std::uint8_t, 12> kAsks = {0x21, 0x2D, 0x51, 0xCD, 0x1B, 0x02,
+                                                  0x21, 0x3B, 0x51, 0xCD, 0x84, 0x4F};
+  constexpr std::string_view kLdosAsks = "Date ?";
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files ||
+        !medium.volumes.front().files->name().starts_with("TRSDOS") ||
+        (std::ranges::search(data, kAsks).empty() &&
+         std::ranges::search(data, kLdosAsks, {}, [](std::uint8_t c) { return static_cast<char>(c); }).empty())) {
+      return {};
+    }
+    const auto& disk = *medium.volumes.front().files;
+    std::string run;
+    if (disk.startup_command().empty()) {
+      auto files = disk.list();
+      std::erase_if(files, [&](const media::FileEntry& f) {
+        return !f.attributes.empty() || one_of(lower(f.name.substr(0, f.name.find('/'))), kPartOfTheSystem);
+      });
+      for (auto& file : files) {
+        std::ranges::replace(file.name, '/', '.');
+      }
+      run = program_on(files, name, "cmd");
+    }
+    return "~600{}07/01/83\n~60{}12:00:00\n" + (run.empty() ? "" : "~200" + run + "\n");
+  } catch (const std::exception&) {
+    return {}; // no disk that can be read: nothing to go by
+  }
+}
+
+// The program among these files with its extension, in small letters, as program_on() finds it.
+std::string st_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+  const std::string program = lower(program_on(files, image, "prg tos app"));
+  for (const auto& file : files) {
+    const std::string whole = lower(file.name);
+    if (!program.empty() && !file.folder &&
+        (whole == program + ".prg" || whole == program + ".tos" || whole == program + ".app")) {
+      return whole;
+    }
+  }
+  return {};
+}
+
+// The same in the only folder that has programs, on a disk with none in its root: "folder\\program.prg".
+std::string st_program_in_folder(const media::FilingSystem& disk, const std::vector<media::FileEntry>& root,
+                                 std::string_view image) {
+  const auto is_program = [](const media::FileEntry& file) {
+    const std::string whole = lower(file.name);
+    return !file.folder && (whole.ends_with(".prg") || whole.ends_with(".tos") || whole.ends_with(".app"));
+  };
+  if (std::ranges::any_of(root, is_program)) {
+    return {};
+  }
+  std::string found;
+  int folders = 0;
+  for (const auto& folder : root) {
+    if (!folder.folder) {
+      continue;
+    }
+    const auto files = disk.list(&folder);
+    if (std::ranges::any_of(files, is_program)) {
+      ++folders;
+      if (const auto program = st_program(files, image); !program.empty()) {
+        found = lower(folder.name) + "\\" + program;
+      }
+    }
+  }
+  return folders == 1 ? found : std::string{};
+}
+
+// TOS starts a disk's boot sector or the programs in its AUTO folder. Any other program waits on the desktop.
+std::string st_disk(Bytes data, std::string_view name, const emu::SettingsValues& sync, std::string_view model) {
+  constexpr std::size_t kSector = 512;
+  constexpr unsigned kBoots = 0x1234;         // the sum of a boot sector's words
+  constexpr std::uint64_t kLargest = 4 << 20; // a hard disk has a desktop file of its own
+  if (sync.get_string("port0") != "mouse") {
+    return {};
+  }
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files || !medium.volumes.front().source ||
+        !medium.volumes.front().files->name().starts_with("FAT") || medium.volumes.front().source->size() > kLargest) {
+      return {};
+    }
+    std::array<std::uint8_t, kSector> boot{};
+    medium.volumes.front().source->read(0, boot);
+    unsigned sum = 0;
+    for (std::size_t i = 0; i < boot.size(); i += 2) {
+      sum += boot[i] * 256U + boot[i + 1];
+    }
+    if ((sum & 0xffff) == kBoots) {
+      return {};
+    }
+    const auto& disk = *medium.volumes.front().files;
+    const auto files = disk.list();
+    std::string program = st_program(files, name);
+    if (program.empty()) {
+      program = st_program_in_folder(disk, files, name);
+    }
+    const std::string rom =
+        sync.get_string(model.ends_with("ste") ? (model == "megaste" ? "megaste_rom" : "ste_rom") : "rom");
+    StDesk desk;
+    desk.desktop = rom == "emutos"                ? StDesktop::EmuTos
+                   : rom == "100" || rom == "102" ? StDesktop::Tos1
+                   : rom.starts_with("2")         ? StDesktop::Tos2
+                                                  : StDesktop::Tos14;
+    desk.mono = sync.get_string("monitor") != "colour";
+    desk.memory_test = desk.desktop == StDesktop::Tos2;
+    return st_desktop_script(disk, program, desk);
+  } catch (const std::exception&) {
+    return {}; // no disk that can be read
+  }
+}
+
+// A TV-Computer's .cas file holds a program that starts once it is loaded, or one that waits for RUN.
+bool tvc_starts_itself(Bytes file) {
+  constexpr std::size_t kAutostart = 0x84;
+  return file.size() <= kAutostart || file[kAutostart] != 0;
+}
+
+// The disk's one program, the one it is named for, or the one whose name begins all the others' (CASTLE, CASTLE1 ...).
+std::string tvc_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+  if (auto found = program_on(files, image, "cas"); !found.empty()) {
+    return found;
+  }
+  std::vector<std::string> programs;
+  for (const auto& file : files) {
+    if (!file.folder && lower(file.name).ends_with(".cas")) {
+      programs.push_back(file.name.substr(0, file.name.size() - 4));
+    }
+  }
+  const auto shortest = std::ranges::min_element(programs, {}, &std::string::size);
+  const bool first_of_all = shortest != programs.end() && std::ranges::all_of(programs, [&](const std::string& other) {
+                              return other.starts_with(*shortest);
+                            });
+  return first_of_all ? *shortest : std::string{};
+}
+
+// A TV-Computer's disk: with the HBF card fitted, BASIC's LOAD reads from it. Where the program isn't plain, VT-DOS
+// shows what there is; a name typed there loads and runs.
+std::string tvc_disk(Bytes data, std::string_view name) {
+  constexpr std::string_view kToBasic = "~500 ~300"; // the title waits for a key
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto& disk = *medium.volumes.front().files;
+      const auto files = disk.list();
+      if (const std::string program = tvc_program(files, name);
+          !program.empty() && program.find('~') == std::string::npos) { // (a ~ can't be typed: it is a script's own)
+        const auto file =
+            std::ranges::find(files, lower(program + ".cas"), [](const media::FileEntry& f) { return lower(f.name); });
+        const bool starts = file == files.end() || tvc_starts_itself(disk.read(*file).bytes);
+        return std::string(kToBasic) + "LOAD \"" + program + "\"\n" + (starts ? "" : "~400RUN\n");
+      }
+    }
+  } catch (const std::exception&) {
+    // no files to be seen
+  }
+  return std::string(kToBasic) + "EXT 2\n~150DIR\n";
+}
+
+// The bytes on a sound recording of a MULTI 8's tape, as a CMT has them, or none. It is at 600 baud or 1200.
+std::vector<std::uint8_t> multi8_recording(Bytes data) {
+  for (const int baud : {600, 1200}) {
+    auto bytes = recorded_bytes(data, baud);
+    constexpr std::array<std::uint8_t, 8> kMark{0xD3, 0xD3, 0xD3, 0xD3, 0xD3, 0xD3, 0xD3, 0xD3};
+    if (from_mark(bytes, kMark) || from_mark(bytes, std::array<std::uint8_t, 1>{0x3A})) {
+      return bytes;
+    }
+  }
+  return {};
+}
+
 // A MULTI 8's CMT: machine code for the monitor, 3A and the address it goes to, high byte first, or BASIC. Where more
 // follows the first part, that part is a loader for the rest, and it is started from BASIC with the motor running.
-// CLOAD has to be given the file's name, which a recording doesn't tell: nothing is typed for one.
+// CLOAD has to be given the file's name.
 std::string multi8_tape(Bytes data) {
   constexpr std::size_t kNameAt = 10; // after as many D3s
   constexpr std::size_t kNameSize = 6;
@@ -1392,7 +1876,8 @@ std::string multi8_tape(Bytes data) {
     return "~200CLOAD\"" + name + "\"\n{Play}{Tape}RUN\n";
   }
   if (data.size() < 8 || data[0] != 0x3A) {
-    return {};
+    const auto bytes = multi8_recording(data);
+    return bytes.empty() ? std::string{} : multi8_tape(bytes);
   }
   constexpr std::string_view kDigits = "0123456789ABCDEF";
   std::string address;
@@ -1443,8 +1928,8 @@ struct Loading {
 };
 constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw cpf apt";
 // Dumps of a disk's tracks, which start as any other image of the disk does.
-constexpr std::string_view kDumps = "hfe scp raw ctr hxcstream mfm ipf";
-constexpr std::string_view kSectorImages[] = {"dsk", "img", "imd", "d88", "fdd", "ldf"};
+constexpr std::string_view kDumps = "hfe scp mfi raw ctr hxcstream mfm ipf td0 imd udi fdi";
+constexpr std::string_view kSectorImages[] = {"dsk", "img", "imd", "d88", "fdd", "ldf", "fd"};
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
@@ -1466,61 +1951,82 @@ constexpr Loading kLoading[] = {
      "~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10\n~250J\"\"\n"},
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", "mdr", "~120R\n"}, // RUN: the Interface 1 loads "run" from Microdrive 1
     {"zxspectrum", "", kTapes, "~160\n"},                          // the menu's first line: Tape Loader
-    {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
-    {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
+    {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp mfi fdi", "~160\n"},
+    {"samcoupe", "", "dsk mgt sad sdf td0 img sbt", "~150{F9}"},
     {"samcoupe", "", kTapes, "~150{F7}"},
     {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
     {"amstradcpc", "Aleste520EX", kTapes, "{SHIFT*150}~20|TAPE\nRUN\"\n~30 "}, // SHIFT: Amstrad's BASIC
     {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "},                      // away from its disk drive
     {"bbcmicro", "", "adf adl adm ads fsd", "~60{Shift+Break+}"},
     {"bbcmicro", "", kTapes, "~100*TAPE\nCHAIN\"\"\n"},
-    {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
+    {"electron", "", "adf adl adm ads fsd", "~60{Shift+Break+}"},
     {"electron", "", kTapes, "~100CHAIN\"\"\n"},
     {"mtx", "", kTapes, "~150LOAD \"\"\n"},
     {"aquariusplus", "", "img", "~200\n"}, // the same prompt; then a card's own "autoexec"
     {"aquariusplus", "", "caq wav csw", "~200\n~60CLOAD\n~30\n"},
-    {"aquarius", "", "caq wav csw", "~150\n~60CLOAD\n~30\n"},          // Return for "Press RETURN key to start"
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
-    {"nascom", "Nascom 2", "cas wav csw", "~150R\n"},
+    {"kc85", "", "img dsk edsk td0 imd hfe scp mfi ipf a2r raw",
+     "~450JUMP FC\n"}, // the D004, by its place among the modules
+    {"nascom", "", "cas wav csw", "~150R\n"},
+    {"super80", "super80r super80v", "imd dsk td0", "~150{Start Disk}"},
     // Caps Shift at the start is for the card's boot.$c. TR-DOS moves BASIC's programs up, where many a tape's own
     // loader doesn't work: RETURN, then RANDOMIZE USR 0 takes it out.
     {"tsconf", "", "img", "{Left Shift*60}"},
     {"tsconf", "", kTapes, "~200Y\n~50T{Left Shift+Right Shift}L0\n~120J\"\"\n"},
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
-    {"zx81", "tk85", kTapes, "~380J\"\"\n"}, // its ROM looks at 48K of memory first
-    {"zx81", "tk85", "p 81", "~380J\"\"\n"},
+    {"megadrive", "", "mmi", "~300{P1 A*10}"},             // the player's screen, with the hand on its Play button
+    {"megadrive", "", "iso cue chd", "~700{P1 Start*10}"}, // the BIOS's own screen comes first
+    {"neogeocd", "top front", "iso cue chd", "~950{P1 Start*10}"}, // once the player has looked at the disc
+    {"cdi", "", "iso cue chd", "~700{P1 Button 1*10}"},            // the pointer is on "Play CD-i" to begin with
+    {"zx81", "tk85", kTapes, "~380J\"\"\n"},                       // its ROM looks at 48K of memory first
+    {"zx81", "tk85", "p 81 p81", "~380J\"\"\n"},
     {"zx81", "ringo470", kTapes, "~200A\"\"\n"}, // LOAD is on another key
-    {"zx81", "ringo470", "p 81", "~200A\"\"\n"},
+    {"zx81", "ringo470", "p 81 p81", "~200A\"\"\n"},
     {"zx81", "", kTapes, "~200J\"\"\n"},
-    {"zx81", "", "p 81", "~200J\"\"\n"},
+    {"zx81", "", "p 81 p81", "~200J\"\"\n"},
     {"zx80", "", kTapes, "~150W\n"},
     {"zx80", "", "o p", "~150W\n"},
     {"atom", "", kTapes, "~100*RUN\"\"\n"},
     {"enterprise", "", kTapes, "~500 ~150{F1}"},
-    {"enterprise", "", "dsk img", "~500 ~150{F1}"},
+    {"enterprise", "", "dsk img com bas zip", "~500 ~250{F1}"},
+    // Disk BASIC has two questions, and Philips' CP/M waits to be told to start
+    {"p2000t", "P2000M", "dsk img bin imd hfe scp mfi", "~600\n~60\n"},
     {"pet", "", kTapes, "~200{Left Shift+Run Stop}"},
+    {"pet", "", "t64", "~200{Left Shift+Run Stop}"},
+    {"cbm2", "", "d64 d80 d82", "~600DLOAD\"*\"\n~600RUN\n"},
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"vtech", "", "cvz", "~120CRUN\n"},
-    {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
+    {"ql", "thor8", "dsk img hfe scp mfi hdf", "~1250{F1}"},    // the same choice, after 640K has been tested
+    {"ql", "", "mdv mdi dsk img hfe scp mfi", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
     {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
     {"compucolor", "", "ccvf", "~120\n~90{Auto}"}, // to the RAM question, then the key that runs the disk's MENU
     // the title waits for a controller's key, then CLOAD asks for the tape and waits for Return
     {"apf", "", kTapes, "~60{P1 Enter}~60CLOAD\n~90\n"},
+    {"pcengine", "", "mmi", "~300{P1 Run*12}"}, // the player's screen
+    {"pcengine", "", "cue iso chd", "~150{P1 Run*12}"},
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
     {"vg5000", "", kTapes, "~200CLOAD\n"},
     {"galaksija", "", "gtp gal wav csw", "~100OLD\n"},
     {"sc3000", "", kTapes, "~150LOAD\n"},
+    {"pv2000", "", kTapes, "~200{Key 0}~20\n~180LOAD\n"}, // its menu's BASIC
+    // past the title and down to the menu's BASIC, which the Japanese models lack
+    {"tutor", "Tutor", kTapes, "~150{Key Space}~90{Key Down}~40\n~300LOAD\n"},
+    {"applix", "", kTapes, "~1800tload\n"}, // it tests its memory first
+    {"sc3000", "", "bit", "~150LOAD\n"},
     {"bit90", "", kTapes, "~800LOAD\n~60Y{Play}{Tape}RUN\n"}, // after its start-up picture; it asks READY?
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
-    {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
-    {"msx", "", "dsk", "~600\n"},             // to "Enter date", which a disk without AUTOEXEC asks
+    {"dragonbeta", "", "dmk vdk hfe dsk imd td0 scp mfi",
+     "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
+    // Ctrl held at power-on drops the pretend second drive, whose memory some games load over. Then "Enter date", which
+    // a disk without AUTOEXEC asks.
+    {"msx", "", "dsk", "{Ctrl*400}~200\n"},
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"},  // the title waits for a key; a space before a command does no harm
     {"sol20", "", "svt wav csw", "~100XE\n"}, // SOLOS runs the tape's motor
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
@@ -1532,8 +2038,9 @@ constexpr Loading kLoading[] = {
     // the CE-150 tries its pens first; CL and NEW0 answer a new memory's question; RUN is a command of the RUN mode
     {"pc1500", "", kTapes, "~250{Key CL}NEW{Key 0}\nCLOAD\n{Play}{Tape}{Key MODE}RUN\n"},
     {"alphatronic", "", "dsk img td0 imd hfe", "~450\n"}, // Disk BASIC asks "How many files"; CP/M takes an empty line
+    {"nabu", "", "chd hdd", "~300{3}~100{Go}"},           // and from the hard disk
     {"nabu", "", "img dsk td0 imd hfe", "~300{2}~100{Go}"}, // the ROM's menu: from the floppy disk, which is in
-    {"rm380z", "", "img dsk imd td0 hfe scp", "~100B"},
+    {"rm380z", "", "img dsk imd td0 hfe scp mfi", "~100B"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"},               // the monitor's load, for the first file on the tape
     {"ibmpc", "pcjr", kTapes, "~1600LOAD \"CAS1:\",R\n"},          // a program in BASIC
     {"ibmpc", "5150", kTapes, "~4600LOAD \"CAS1:\",R\n"},          // after the test of 640K
@@ -1541,6 +2048,7 @@ constexpr Loading kLoading[] = {
     {"poisk", "", kTapes, "~700{F1}"},                             // poisk_tape
     {"x07", "", "cas k7 wav csw", "~200CLOAD\n"},
     {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"},    // to "Screen ?" first
+    {"mz2500", "", "mzt mtw mzf wav csw", "~300C"},      // the IPL finds no disk and asks: F or C
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
     // a program file is in memory soon after BASIC has started
     {"comx35", "", "comx hex", "~230\n~120RUN\n"}, // a key ends the title
@@ -1550,16 +2058,16 @@ constexpr Loading kLoading[] = {
     {"pecom", "", kTapes, "~100PLOAD\n"},
     {"tmc600", "", "tmc600 hex", "~110C~120RUN\n"}, // C: a cold start
     {"tmc600", "", kTapes, "~110C~60PLOAD\n"},
-    {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
-    {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
-    {"xerox820", "820ii", "imd td0 dsk img hfe scp", "~120L\n"},
-    {"xerox820", "bigboard", "imd td0 dsk img hfe scp", "~60\n~60B\n"}, // the monitor waits for Return first
-    {"xerox820", "", "imd td0 dsk img hfe scp", "~120A\n"},
-    {"zorba", "", "imd td0 dsk img hfe scp", "~60\n"}, // the ROM asks for Return before it reads drive A
+    {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp mfi", "~350\n"}, // after its self-test
+    {"osborne", "", "cpm dsk img imd td0 hfe d88 scp mfi", "~200\n"}, // the ROM asks for Return before it reads drive A
+    {"xerox820", "820ii", "imd td0 dsk img hfe scp mfi", "~120L\n"},
+    {"xerox820", "bigboard", "imd td0 dsk img hfe scp mfi", "~60\n~60B\n"}, // the monitor waits for Return first
+    {"xerox820", "", "imd td0 dsk img hfe scp mfi", "~120A\n"},
+    {"zorba", "", "imd td0 dsk img hfe scp mfi", "~60\n"}, // the ROM asks for Return before it reads drive A
     // the ROM asks for a key before it reads drive A, after its tests
-    {"bondwell", "bw2", "imd cqm td0 dsk img hfe scp", "~200 "},
-    {"bondwell", "bw12", "imd cqm td0 dsk img hfe scp", "~450 "},
-    {"bondwell", "", "imd cqm td0 dsk img hfe scp", "~1500 "},
+    {"bondwell", "bw2", "imd cqm td0 dsk img hfe scp mfi", "~200 "},
+    {"bondwell", "bw12", "imd cqm td0 dsk img hfe scp mfi", "~450 "},
+    {"bondwell", "", "imd cqm td0 dsk img hfe scp mfi", "~1500 "},
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},
@@ -1569,8 +2077,16 @@ constexpr Loading kLoading[] = {
     // Enter answers the questions about disk drives and files
     {"pasopia", "pasopia7", kTapes, "~300\n~100\n~150CLOAD\n"},
     {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
+    {"vector06", "", "bas cas wav csw", "{Key F1+Key Lock+Key Load}{Key F1*100}~20{Play}{Tape}{Lock+Reset}"},
     {"vector06", "", "fdd", "~100{Lock+Load}~200{Lock+Reset}"}, // the boot ROM reads the disk, then lets it start
-    {"bk", "bk-0010 bk-0010-01", "bkd img",
+    {"kc87", "", "dsk edsk hfe imd img td0", "~150BOOT\n"},
+    {"hector", "", "he2 he7 he8 hmd img", "~160{4}"}, // DISQUETTE in the ROM's menu
+    // The BASIC that reads a disk's first sector, in the menus of the ones with drives
+    {"pc6001", "pc6001mk2sr", "d88 88d dsk img", "~200{6}"},
+    {"pc6001", "pc6601sr", "d88 88d dsk img", "~900{F5}"},
+    {"pc6001", "pc6601", "d88 88d dsk img", "~400{5}"},
+    {"crvision", "laser2001 manager", kTapes, "~150CLOAD\n"},
+    {"bk", "bk-0010 bk-0010-01", "bkd img dsk",
      "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
 
@@ -1588,12 +2104,79 @@ std::string radio86rk_tape(Bytes data) {
 
 // A PK-01's tape file: its type says which command reads it.
 std::string lviv_tape(Bytes data) {
-  constexpr std::size_t kType = 9; // after "LVOV/2.0/"
+  constexpr std::string_view kSignature = "LVOV/2.0/";
+  constexpr std::string_view kExtension =
+      "ras{ir"; // new commands for BASIC, on the tape before a program that wants them
+  constexpr std::size_t kType = kSignature.size(), kHeader = kType + 1 + kExtension.size();
   constexpr std::uint8_t kCode = 0xD0, kBasic = 0xD3;
-  const auto type = data.size() > kType ? data[kType] : std::uint8_t{0};
-  return type == kCode    ? "~400BLOAD\"\",R\n{Play}"
-         : type == kBasic ? "~400CLOAD\"\"\n{Play}{Tape}RUN\n"
-                          : "";
+  if (data.size() <= kHeader) {
+    return "";
+  }
+  const auto type = data[kType];
+  // the parts of a program follow each other on one tape
+  const auto next = std::search(data.begin() + kHeader, data.end(), kSignature.begin(), kSignature.end());
+  if (next == data.end()) {
+    return type == kCode ? "~400BLOAD\"\",R\n{Play}" : type == kBasic ? "~400CLOAD\"\"\n{Play}{Tape}RUN\n" : "";
+  }
+  // The leaders and pauses of a recording, and its bytes: 11 bits of 1.24 ms each.
+  constexpr double kLeaders = 9.5, kByte = 0.01365;
+  const auto seconds = [&](std::ptrdiff_t bytes) {
+    return "{Tape@" + std::to_string(std::lround(std::ceil(kLeaders + kByte * static_cast<double>(bytes)))) + "}";
+  };
+  const auto first = next - data.begin() - static_cast<std::ptrdiff_t>(kHeader);
+  if (type == kBasic) {
+    return "~400CLOAD\"\"\n{Play}" + seconds(first) + "RUN\n";
+  }
+  const bool extended = std::ranges::equal(data.subspan(kType + 1, kExtension.size()), kExtension) &&
+                        data.end() - next > static_cast<std::ptrdiff_t>(kType) && next[kType] == kBasic;
+  // The first part draws its picture, and may want Enter, before it listens for the next: unless it says that the
+  // recorder must run on ("НЕ ВЫКЛЮЧАЙТЕ", in the machine's letters).
+  constexpr std::string_view kNextPart = "{Stop Tape}~2500{Key Enter}~60{Play}", kRunsOn = "HE ByKl`~AjTE";
+  const bool runs_on = std::search(data.begin(), next, kRunsOn.begin(), kRunsOn.end()) != next;
+  return type != kCode ? ""
+         : extended    ? "~400BLOAD\"\",R\n{Play}" + seconds(first) + "CLOAD\"\"\n{Tape}RUN\n"
+         : runs_on     ? "~400BLOAD\"\",R\n{Play}"
+                       : "~400BLOAD\"\",R\n{Play}" + seconds(first) + std::string(kNextPart);
+}
+
+// A CP/M program put on a made card: the Small Computer Monitor's CPM command loads CP/M from the card, and CP/M runs
+// the program by its name at the A> prompt. The made card holds eight letters of the name, in capitals.
+std::string rc2014_cpm_program(std::string_view name, std::string_view model) {
+  if (model != "pro" && model != "mini") {
+    return {};
+  }
+  std::string base(name);
+  if (const auto slash = base.find_last_of("/\\"); slash != std::string::npos) {
+    base.erase(0, slash + 1);
+  }
+  if (const auto dot = base.rfind('.'); dot != std::string::npos) {
+    base.erase(dot);
+  }
+  base = base.substr(0, 8);
+  for (char& c : base) {
+    if (c >= 'a' && c <= 'z') {
+      c = static_cast<char>(c - 'a' + 'A');
+    }
+  }
+  return "~120cpm\n~450" + base + "\n";
+}
+
+// An RC2014's BASIC as text: the core puts the text into the terminal's input at the line's own speed once the
+// firmware is at its prompt, and the RTS handshake holds it back while BASIC's buffer is full. The script answers the
+// boot question and waits long enough for BASIC to take every line, then runs the program.
+std::string rc2014_basic(Bytes data, std::string_view model) {
+  if (model == "zed") {
+    return {}; // RomWBW's machines have CP/M, not Microsoft BASIC
+  }
+  // The core starts streaming the text 200 frames after it goes in; the script answers the boot question first,
+  // waits for the streaming to end, then runs the program.
+  const std::uint64_t paste_frames = 80 + data.size() / 6;
+  if (model == "pro") {
+    // the Small Computer Monitor's "basic", then Return at BASIC's "Memory top ?"
+    return "~80basic\n~60\n~" + std::to_string(24 + paste_frames) + "RUN\n";
+  }
+  // the BASIC of the switchable ROM: Return at "Memory top?"
+  return "~80\n~" + std::to_string(132 + paste_frames) + "RUN\n";
 }
 
 // A Nascom's .nas is lines of "1000 21 00 08 ...": the program starts at the first one's address.
@@ -1609,14 +2192,106 @@ std::string nascom_snapshot(Bytes data) {
   return address.size() == 4 && read.ec == std::errc{} && read.ptr == end && at < kRom ? "~150E" + address + "\n" : "";
 }
 
-// A PC-6001 asks how many pages of screen memory to set aside; TOSEC's names have it: "[Mode 1, Page 2]".
-std::string pc6001_tape(std::string_view name) {
-  const auto at = name.find("Page ");
-  std::string pages;
-  if (at != std::string_view::npos && at + 5 < name.size() && name[at + 5] >= '1' && name[at + 5] <= '4') {
-    pages = std::string("{") + name[at + 5] + "}"; // as a key: after ~150 a digit would belong to the wait
+// A NAS-DOS disk, from its ROM: what starts by itself with ]U, or a program of the name the Advanced Video Card's
+// demonstration has, or else the list of its files. CP/M's boot ROM needs nothing typed.
+std::string nascom_disk(Bytes data) {
+  using devices::NasDos;
+  if (!devices::is_nas_dos_disk(data, data.size())) {
+    return "";
   }
-  return "~150" + pages + "\n~60CLOAD\n{Tape}RUN\n";
+  const auto track = data.first(NasDos::kDirectoryEnd);
+  const std::string_view code(reinterpret_cast<const char*>(track.data()), NasDos::kSector);
+  // Many disks have the same short program there, which starts one called MENU, if there is one.
+  const bool starts = static_cast<std::uint8_t>(code[0]) != 0xFF &&
+                      (code.find("No menu program") == std::string_view::npos || devices::nas_dos_has(track, "MENU"));
+  return std::string("~150ED000\n~100") + (starts                                  ? "]U\n"
+                                           : devices::nas_dos_has(track, "RUN ME") ? "]E:RUN ME\n"
+                                                                                   : "]D\n");
+}
+
+// An ExelDOS disk, at the DOS's prompt: nothing if its INIT.SYS runs a program; the one program it has, a game in machine
+// code by the disk's EXEC or one in BASIC from the cartridge; or else the list of its files. An Exeltel has the cartridge on
+// another page, and its DOS doesn't find BASIC by itself, so INIT.SYS can't start a program in BASIC there.
+std::string exeldos_disk(Bytes data, std::string_view model) {
+  const bool exeltel = model == "Exeltel";
+  const auto disk = devices::exeldos_sectors(data);
+  if (disk.empty()) {
+    return "";
+  }
+  const auto files = devices::exeldos_files(disk);
+  const auto named = [&](std::string_view name, std::string_view extension) {
+    return std::ranges::find_if(files,
+                                [&](const auto& file) { return file.name == name && file.extension == extension; });
+  };
+  const std::string prompt = exeltel ? "~1500" : "~900";
+  const auto basic = [&](std::string_view name) {
+    return prompt + (exeltel ? "ROM 6" : "ROM 4") + "\n~200\nLOAD {SHIFT}{3}100." + std::string(name) +
+           ".BAS{SHIFT}{3}\n~900\nRUN\n";
+  };
+  if (const auto init = named("INIT", "SYS"); init != files.end()) {
+    const auto lines = devices::exeldos_read(disk, *init);
+    const std::string text(lines.begin(), lines.end());
+    if (const auto run = text.find("RUN="); run != std::string::npos) {
+      constexpr std::string_view kLoadRun = "RUN=LOADRUN ";
+      if (!exeltel || !text.substr(run).starts_with(kLoadRun)) {
+        return "";
+      }
+      const auto name = text.substr(run + kLoadRun.size());
+      return basic(name.substr(0, name.find_first_of(std::string_view(". \r\n\0", 5))));
+    }
+  }
+  const auto only = [&](std::string_view extension) {
+    const auto is = [&](const auto& file) { return file.extension == extension; };
+    return std::ranges::count_if(files, is) == 1 ? std::ranges::find_if(files, is)->name : std::string();
+  };
+  if (const auto name = only("BIN"); !name.empty() && named("EXEC", "OBJ") != files.end()) {
+    return prompt + "EXEC " + name + "\n";
+  }
+  if (const auto name = only("BAS"); !name.empty()) {
+    return basic(name);
+  }
+  return prompt + "DIR\n";
+}
+
+// A Nascom's .cas: machine code, which the monitor's R reads, or a program for the ROM BASIC, behind BASIC's own
+// header. The text after the last block is what starts it ("E1000"); without one the first block's address does.
+std::string nascom_tape(Bytes data) {
+  constexpr std::uint8_t kBasicMark = 0xD3;
+  constexpr std::ptrdiff_t kBasicMarks = 3;
+  constexpr std::size_t kCommandArea = 16;
+  if (data.size() > kCommandArea && std::ranges::count(data.first(kBasicMarks), kBasicMark) == kBasicMarks) {
+    return "~150J\n~100\n~60CLOAD\n{Play}{Tape}RUN\n";
+  }
+  std::string end;
+  for (const auto c : data.last(std::min(data.size(), kCommandArea))) {
+    end += static_cast<char>(c);
+  }
+  if (const auto at = end.rfind('E'); at != std::string::npos && end.ends_with('\r')) {
+    const auto last = end.find_first_not_of("0123456789ABCDEF", at + 1);
+    if (last > at + 1) {
+      return "~150R\n{Play}{Tape}" + end.substr(at, last - at) + "\n";
+    }
+  }
+  try {
+    return std::format("~150R\n{{Play}}{{Tape}}E{:X}\n", devices::read_nascom_cas(data).front().address);
+  } catch (const std::exception&) {
+    return {};
+  }
+}
+
+// A PC-6001 asks how many pages of screen memory to set aside; TOSEC's names have it: "[Mode 1, Page 2]". The mode is
+// the BASIC that the later models' menu starts.
+std::string pc6001_tape(std::string_view name, bool menu) {
+  const auto digit = [&](std::string_view after, char last, std::string otherwise) {
+    const auto at = name.find(after);
+    const auto digit_at = at + after.size();
+    const bool there =
+        at != std::string_view::npos && digit_at < name.size() && name[digit_at] >= '1' && name[digit_at] <= last;
+    return there ? std::string("{") + name[digit_at] + "}"
+                 : otherwise; // as a key: after ~150 a digit would belong to the wait
+  };
+  return "~150" + (menu ? digit("Mode ", '5', "{1}") + "~150" : "") + digit("Page ", '4', "") +
+         "\n~60CLOAD\n{Tape}RUN\n";
 }
 
 // A Bally BASIC's :INPUT takes a program's characters off the tape as if they were typed, its last lines included: most
@@ -1675,6 +2350,26 @@ std::string elwro_disk(Bytes data, std::string_view name) {
   return "~250{Control}~10{Symbol Shift+Dos}~10\n";
 }
 
+// The commands for a Galaksija tape file with a block at the speed of the Plus's QSAVE, or nothing.
+std::string galaksija_fast_script(std::span<const std::uint8_t> d) {
+  int size = 0; // of the program, from the header's addresses: the last byte is the program's too
+  for (std::size_t at = 0; at + 5 <= d.size();) {
+    const int length = d[at + 1] | d[at + 2] << 8;
+    const auto block = d.subspan(at + 5, std::min<std::size_t>(static_cast<std::size_t>(length), d.size() - at - 5));
+    if (d[at] == 0x01) {
+      // QLOAD runs the program itself, but not from a file whose block lacks its last byte (*Tetris*): the checksum is
+      // then wrong, although the program is there
+      constexpr int kMarkAndChecksum = 3;
+      return std::string("~100QLOAD\n{Play}{Tape}") + (length < size + kMarkAndChecksum ? "RUN\n" : "");
+    }
+    if (block.size() > 5 && block[0] == 0xA5 && block[1] == 0xFF) {
+      size = (block[4] | block[5] << 8) - (block[2] | block[3] << 8) + 1;
+    }
+    at += 5 + static_cast<std::size_t>(length);
+  }
+  return {};
+}
+
 } // namespace
 
 std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsValues& sync, std::string_view name,
@@ -1688,14 +2383,39 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   const bool dump = one_of(ext, kDumps);
 
   if (core == "apple1") {
-    return tape ? apple1_script(name) : apple1_program_script(data);
+    return tape ? apple1_script(name, data, ext == "csw") : apple1_program_script(data);
+  }
+  if (core == "apple2" && one_of(ext, "wav csw")) {
+    return apple2_tape_script(apple2_records(data, ext == "csw"), model == "II");
+  }
+  if (core == "atarist") {
+    return st_disk(data, name, sync, model);
+  }
+  if (one_of(core, "archimedes riscpc") && (dump || one_of(ext, "adf jfd apd")) &&
+      !one_of(sync.get_string("rom"), "120 030 test")) { // Arthur's desktop has no command line
+    return risc_os_disk(data, name, core == "riscpc");
+  }
+  if (core == "amstradcpc" && one_of(ext, "bas bin") && devices::amsdos_has_header(data)) {
+    return "~150RUN\"" + devices::amsdos_name(data) + "\n"; // on a disc that the core makes for it
   }
   if (core == "amstradcpc" && (dump || one_of(ext, "dsk edsk"))) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);
   }
-  if (core == "zxspectrum" && one_of(model, "Pentagon128 Kay1024 Profi Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
-      one_of(ext, "trd scl")) {
-    return trdos_disk(data, name, model);
+  if (core == "zxspectrum") {
+    const auto fitted = sync.get_string("disk_interface");
+    const bool own = one_of(model, "Pentagon128 Scorpion256 Kay1024 Profi Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus");
+    const bool plain = one_of(model, "ZXSpectrum16 ZXSpectrum48 ZXSpectrum128 ZXSpectrum128Plus2");
+    if (one_of(ext, "trd scl") && (own || (plain && fitted == "Beta128"))) {
+      return trdos_disk(data, name, model);
+    }
+    if (one_of(model, "ZXSpectrum16 ZXSpectrum48") && (dump || one_of(ext, "opd mgt img dsk"))) {
+      if (fitted == "Opus") {
+        return opus_disk(data, name);
+      }
+      if (one_of(fitted, "PlusD Disciple PlusDUniDos DiscipleUniDos")) {
+        return mgt_disk(data, name);
+      }
+    }
   }
   if (core == "zxspectrum" && model == "Profi" && one_of(ext, "pro img")) {
     return "~1300\n"; // (its menu's first line: the CP/M on the disk)
@@ -1712,17 +2432,28 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "zxspectrum" && one_of(model, "DidaktikM DidaktikKompakt") && one_of(ext, "d80 d40")) {
     return "~250R\n"; // MDOS runs the program that the disk names
   }
+  if (core == "ti74") {
+    return ti74_cartridge(data, model == "ti95");
+  }
   if (core == "tandy2000") {
     return pc_disk(data, name, sync, "tandy2000");
   }
   if (one_of(core, "ibmpc mbc55x") && (dump || one_of(ext, "img ima dsk 360 vfd flp imd td0 fdi"))) {
     return pc_disk(data, name, sync, model);
   }
+  if (core == "trs80" && one_of(model, "ModelIII Model4 Model4P CP500") && one_of(ext, "dsk dmk jv1 jv3")) {
+    return trs80_disk(data, name);
+  }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
     return model == "superpet" ? superpet_disk(data, name) : commodore_disk(data, name, false);
   }
   if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
     return commodore_disk(data, name, true);
+  }
+  if (core == "c128" && (tape || ext == "t64")) {
+    // A tape for the 128 has it in its name; the others are the C64's.
+    return name.find("128") != std::string_view::npos ? "~400LOAD\n{Play}{Tape}RUN\n"
+                                                      : "~400GO64\n~40Y\n~300{Left Shift+Run Stop}";
   }
   if (core == "dream6800" && one_of(ext, "c8 ch8 bin")) {
     // CHIPOS wants an address and FN 3: its CHIP-8 interpreter's, or the program's own where it is machine code.
@@ -1740,6 +2471,21 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
         std::search(data.begin(), data.end(), kTestProgram.begin(), kTestProgram.end(),
                     [](std::uint8_t byte, char c) { return byte == static_cast<std::uint8_t>(c); }) != data.end();
     return "~400mf(2,0)\n~2600mf(2,0)\n~900" + std::string(tests ? "systest1600" : "abcenix") + "\n";
+  }
+  if (core == "gamecom") { // the console's menu, whose first press to the right goes to the cartridge
+    return "~800{P1 Right*8}~40{P1 A*8}";
+  }
+  if (core == "pockstat") { // the date, which it asks for whenever its battery was out; the first file; its program
+    if (sync.get_string("rom") == "110") { // which doesn't ask
+      return "~420{P1 Fire*12}~268{P1 Right*12}~88{P1 Fire*12}";
+    }
+    return "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}"
+           "~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}"
+           "~88{P1 Fire*12}";
+  }
+  if (core == "vmu") { // the date, which it asks for whenever its batteries were out, and then the second mode, the game
+    return "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}"
+           "~60{P1 Mode*12}~60{P1 A*12}";
   }
   if (core == "cc40") { // ENTER puts the start's message away; the cartridge's list, and RUN starts its first program
     return "~150\n~60RUN \"DIR\"\n~150{Key RUN}";
@@ -1759,11 +2505,25 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     }
     return "~60P" + title + "\n";
   }
+  if (core == "rc2014") {
+    if (ext == "bas") {
+      return rc2014_basic(data, model);
+    }
+    if (ext == "com") {
+      return model == "zed" ? std::string("~1") : rc2014_cpm_program(name, model);
+    }
+    if (one_of(ext, "img cf ide")) {
+      // the Pro's and the Mini's CP/M is loaded by the Small Computer Monitor's CPM command; RomWBW boots itself
+      const bool scm = model == "pro" || (model == "mini" && sync.get_bool("cpm_upgrade"));
+      return scm ? std::string("~120cpm\n") : std::string("~1");
+    }
+    return std::string{}; // .hex and .rom start themselves in the core
+  }
   if (core == "altair680") { // the monitor's J to where the tape begins; BASIC's three questions take a Return each
     return "~120J0000~150\n~60\n~60\n";
   }
-  if (core == "swtpc") { // SWTBUG's D starts a disk; FLEX then asks for the date
-    return "~120D";
+  if (core == "swtpc") { // SWTBUG's D or SBUG's U starts a disk; FLEX then asks for the date
+    return model == "mp09" ? "~120U" : "~120D";
   }
   if (core == "rainbow") { // the menu that follows the self-test, whose W is the hard disk
     const std::string wait = model == "100a" ? "~950" : model == "190" ? "~1750" : "~1550";
@@ -1780,14 +2540,43 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "svi" && tape) {
     return svi_tape(data);
   }
-  if (core == "c65" && ext == "d81") {
+  // the MEGA65 with its own ROM is a C65; the Open ROMs can't read the built-in drive
+  const bool c65 = core == "c65" || (core == "mega65" && sync.get_string("rom") != "open");
+  if (c65 && ext == "d81") {
     return c65_disk(data, name);
   }
-  if (core == "c65" && one_of(ext, "d64 g64")) {
+  if (c65 && one_of(ext, "d64 g64")) {
     return c65_serial_disk(data, name, sync.get_string("drive_unit"));
   }
   if (core == "husky" && model != "HUSKY") {
     return hunter_file(data, name, sync.get_string("rate"));
+  }
+  if (core == "hp85" && one_of(ext, "lif hpi dsk") && (one_of(model, "hp86b hp87xm") || sync.get_string("hpib") != "none")) {
+    return hp_disk(data, name, one_of(model, "hp86b hp87xm"));
+  }
+  if (core == "advantage") { // after its tests the PROM asks for a system; the other disks have none
+    return devices::starts_advantage(data) ? "~600\n" : "";
+  }
+  if (core == "z80ne") {
+    const std::string boot = sync.get_string(model == "z80neg" ? "graphics_boot_rom" : "boot_rom");
+    if (tape) {
+      // The hex monitor's CTRL-6 loads from recorder A, and CTRL-4 runs from an address. The 16K BASIC has no such
+      // command, and the disks' boot EPROMs take the monitor's place.
+      if (model == "z80netb" || model == "z80neg" || (model == "z80netf" && boot != "EP382")) {
+        return "";
+      }
+      return "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}";
+    }
+    if (boot == "EP2390") {
+      return "~300{Ctrl+Key Bracket Left}~80 "; // Escape for the bootstrap, then a key once the disk is in
+    }
+    if (boot == "EP1390") {
+      return "~250\n";
+    }
+    if (boot == "EP390") {
+      return "~250B~1002\n"; // the disk's own menu: 2 is BASIC
+    }
+    return ""; // SONE's EPROM starts the disk itself
   }
   if (core == "psion2") {
     return psion_pack(data, model);
@@ -1815,7 +2604,17 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return dragon_disk(data, name, !one_of(model, "Dragon32 Dragon64 Dragon200 Dragon200E TanoDragon"));
   }
   if ((core == "dragon" || core == "mc10") && tape) {
-    return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
+    if (coco_program(data) == Program::Code) {
+      return "~150CLOADM:EXEC\n{Play}";
+    }
+    const std::string room = core == "dragon" && coco_needs_pages(data) ? "PCLEAR1\n~30" : "";
+    return "~150" + room + "CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (one_of(core, "bbcmicro electron") && ext == "uef") {
+    return acorn_tape(data, name, core);
+  }
+  if (core == "aquarius" && (tape || ext == "caq")) {
+    return aquarius_tape(data);
   }
   if (core == "poisk" && model != "ms1502" && tape) {
     return poisk_tape(data, ext);
@@ -1845,8 +2644,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
     return m100_file(ext, model, data);
   }
-  if (core == "hx20" && one_of(ext, "asc bas txt wav csw rom bin")) {
-    return hx20_file(ext, model, sync.get_string("country"));
+  if (core == "hx20") {
+    return hx20_file(data, name, ext, model, sync.get_string("country"));
   }
   if (core == "nc100") {
     return nc100_media(data);
@@ -1877,17 +2676,29 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     constexpr std::size_t kMicropolisDisk = 332'640;
     return data.size() == kMicropolisDisk ? "~150{Shift+G}{Shift+O} {Shift+B}{Shift+C}00\n" : ""; // to its boot ROM
   }
+  if (core == "z1013" && one_of(ext, "rom bin")) {
+    return "~150J C000\n"; // a module starts at its first byte; KC-BASIC asks for the end of the memory next
+  }
   // these three have their BASIC cartridge put in as well
   if (core == "m5" && tape) {
     return "~200CHAIN\n{Play}"; // loads and runs
   }
+  if (core == "m5" && (dump || one_of(ext, "dsk edsk img"))) {
+    return m5_disk(data, name, sync.get_string("expansion") == "Brno");
+  }
   if (core == "geneve") {
     return ""; // its boot ROM starts the system on the disk
+  }
+  if (core == "ti99" && model == "TI994" && tape) { // which has capitals only; its SHIFT+C is CLEAR
+    return "~200 ~100{1}~120\nOLD CS1\n~90\n~90{Play}\n{Tape}~30\n~60RUN\n";
+  }
+  if (core == "ti99" && model == "TI994" && (dump || ext == "dsk")) {
+    return "~200 ~100{3}"; // its Equation Calculator is the 2
   }
   if (core == "ti99" && tape) { // TI BASIC, which asks for each button on the recorder; CS1 has to be in capitals
     return "~200 ~100{1}~120\nOLD {Shift+C}{Shift+S}1\n~90\n~90{Play}\n{Tape}~30\n~60RUN\n";
   }
-  if (core == "ti99" && ext == "dsk") {
+  if (core == "ti99" && (dump || ext == "dsk")) {
     return "~200 ~100{2}"; // past the title, and Extended BASIC, which runs the disk's LOAD
   }
   if (core == "ti992" && tape) { // which leaves the recorder to its user
@@ -1896,7 +2707,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "ti998" && tape) { // Extended BASIC II, whose recorder's motor has been running since the title
     return "~250 ~100{A}~450OLD CS1\n~60{Rewind Tape}~30\n~60{Play}\n{Tape}~60\n~60\n~60RUN\n";
   }
-  if (core == "ti998" && ext == "dsk") {
+  if (core == "ti998" && (dump || ext == "dsk")) {
     return "~250 ~100{A}"; // Extended BASIC II runs the disk's LOAD
   }
   if (core == "ti998") {
@@ -1907,6 +2718,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "vtech" && one_of(ext, "dsk dvz")) {
     return vtech_disk(data);
+  }
+  if (core == "tvc" && ext == "cas" && !tvc_starts_itself(data)) {
+    return "~500 ~100 LOAD\n{Tape}RUN\n";
+  }
+  if (core == "tvc" && (dump || one_of(ext, "dsk img"))) {
+    return tvc_disk(data, name);
   }
   if (core == "einstein" && (dump || ext == "dsk")) {
     return einstein_disk(data, name);
@@ -1926,11 +2743,45 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lviv" && (tape || one_of(ext, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5"))) {
     return lviv_tape(data);
   }
+  if (core == "bk" && one_of(ext, "bkd img dsk") && sync.get_string("controller") == "smk512") {
+    return ""; // the machine starts from its BIOS, and that starts the disk
+  }
+  if (core == "nascom" && ext == "cas" && !data.empty()) {
+    return nascom_tape(data);
+  }
+  if (core == "jupace" && tape) {
+    return ace_tape_script(ace_tape_files(data));
+  }
+  if (core == "mtx" && !tape && one_of(sync.get_string("disk_system"), "SDX")) {
+    return "~150USER DIR\n"; // BASIC's own disk system: which to load is the user's to say. The others start CP/M
+  }
+  if (core == "mz" && sync.get_string("floppy") == "MZ-1E05" && (dump || ext == "dsk")) {
+    return "~80F\n";
+  }
+  if (core == "mz" && sync.get_string("floppy") == "MZ-80FD" && (dump || ext == "dsk")) {
+    return "~80FD\n~60\n"; // and which drive: the first
+  }
+  if (core == "cgenie" && !tape) { // it asks how many files; the DOS then lists the disk's
+    return "~600{1}~100\n~200CMD\"I\"\n";
+  }
+  if (core == "primo" && one_of(ext, "d64 g64")) { // the ROM with CDOS starts it when BRK is held at a reset
+    return sync.get_bool("cdos") ? "~150{Key Brk+Reset}{Key Brk*60}" : "";
+  }
+  if (core == "exl100" && (dump || one_of(ext, "fd td0"))) {
+    return exeldos_disk(data, model);
+  }
+  if (core == "exl100" && one_of(ext, "cram bkp")) {
+    return model == "EXL100" && devices::exelmemoire_wants_basic(data) ? "~200CALL EXEC{SHIFT}{5}32768{SHIFT}{#}\n"
+                                                                       : "";
+  }
+  if (core == "nascom" && one_of(ext, "dsk img")) {
+    return nascom_disk(data);
+  }
   if (core == "nascom" && ext == "nas") {
     return nascom_snapshot(data);
   }
-  if (core == "pc6001" && model.starts_with("pc6001") && !model.starts_with("pc6001mk2") && (tape || one_of(ext, "p6"))) {
-    return pc6001_tape(name);
+  if (core == "pc6001" && (tape || ext == "p6")) {
+    return pc6001_tape(name, !one_of(model, "pc6001 pc6001a"));
   }
   if (core == "hector" && (tape || one_of(ext, "cin for"))) {
     return one_of(model, "interact hector1") ? "~150{L}{Play}" : "~150{1}{Play}"; // "L TO LOAD TAPE", or a menu
@@ -1982,6 +2833,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     if (model == "ut-88-board") {
       // the keypad: its command A and an offset of 0000. It looks at a key a third of a second after the one before
       const std::string load = "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}";
+      // gamma.pki, a musical scale, has its note routine first and begins at C03E. It asks for the length of a note and
+      // of the pause after it, two digits each. 7 runs what is at an address
+      constexpr std::array<std::uint8_t, 4> kScale{0xE6, 0xC0, 0x00, 0xC0};
+      constexpr std::array<std::uint8_t, 3> kStart{0xF7, 0x0E, 0x8B};
+      constexpr std::size_t kAt = 5 + 0x3E;
+      if (data.size() > kAt + kStart.size() && std::ranges::equal(data.first(kScale.size()), kScale) &&
+          std::ranges::equal(data.subspan(kAt, kStart.size()), kStart)) {
+        return load + "{Tape}{7*10}~10{C*10}~10{0*10}~10{3*10}~10{E*10}~20{1*10}~10{0*10}~10{0*10}~10{4*10}";
+      }
       return rk_command(data) == "GC000\n" ? load + "{Tape}{6*20}" : load; // 6 runs what is at C000
     }
     if (model == "kristall-2") { // it waits for a signal only shortly, so the tape runs first; and J starts a program
@@ -2000,19 +2860,22 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "mpf2" && (ext == "ct2" || tape)) {
     return tape ? "~120LOADT\n{Play}" : mpf2_loading(data);
   }
+  if (core == "orao" && one_of(ext, "wav csw")) {
+    return "~100BC\n~40\n~20\n~40LOAD\"\"\n{Play}{Tape}RUN\n"; // a program in BASIC, as nearly all are
+  }
   if (core == "orao" && ext == "tap") {
     return orao_loading(data, model == "103");
   }
-  if (core == "jr100" && ext == "prg") {
+  if (core == "jr100" && one_of(ext, "prg wav csw")) {
     return jr100_loading(data);
   }
-  if (core == "jr200" && ext == "cjr") {
+  if (core == "jr200" && one_of(ext, "cjr wav csw")) {
     return jr200_loading(data);
   }
-  if (core == "basicmaster" && one_of(ext, "bin s")) {
+  if (core == "basicmaster" && one_of(ext, "bin s wav csw")) {
     return basic_master_loading(data, name.substr(0, dot));
   }
-  if (core == "bml3" && ext == "l3") {
+  if (core == "bml3" && one_of(ext, "l3 wav csw")) {
     return bml3_loading(data);
   }
   if (core == "bml3" && one_of(ext, "l3b l3c")) {
@@ -2104,13 +2967,22 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "multi8" && tape) {
     return multi8_tape(data);
   }
-  if (const auto board = board_command(core, ext, data); !board.empty()) {
+  if (const auto board = board_command(core, model, ext, data); !board.empty()) {
     return board;
   }
   const auto takes = [&](const Loading& row) {
     return one_of(ext, row.extensions) ||
            (dump && std::ranges::any_of(kSectorImages, [&](auto image) { return one_of(image, row.extensions); }));
   };
+  if (core == "galaksija" && ext == "gtp") {
+    if (auto script = galaksija_fast_script(data); !script.empty()) {
+      return script;
+    }
+    constexpr std::array<std::uint8_t, 3> kReadsBitmap{0x2A, 0x6A, 0x2A}; // LD HL,(2A6Ah), which GRAPH sets
+    if (model == "Galaksija Plus" && !std::ranges::search(data, kReadsBitmap).empty()) {
+      return "~100GRAPH\n~30OLD\n{Play}{Tape}RUN\n"; // *Pac Man Plus* draws without asking for the mode
+    }
+  }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && takes(row)) {
       std::string script(row.script);
@@ -2120,7 +2992,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 apf x07")) {
         script += "{Tape}RUN\n";
       }
-      if (core == "aquarius" || core == "aquariusplus") {
+      if (core == "aquariusplus") {
         script += "{Tape}RUN\n";
       }
       if (tape && one_of(core, "alphatronic comx35 pecom tmc600")) {

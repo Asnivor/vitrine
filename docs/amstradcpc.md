@@ -1,11 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The Amstrad CPC core
 
-A port of CPCHawk (the user's own work in AIHawk, `src/BizHawk.Emulation.Cores/Computers/AmstradCPC`)
-to Vitrine's C++, started 2026-10-17. Everything in CPCHawk is the user's code, so the ported files
+A port of CPCHawk, a C# core by Vitrine's author, to Vitrine's C++, started 2026-10-17. Everything in CPCHawk is the
+author's own code, so the ported files
 carry Vitrine's plain GPL-3.0-or-later header with no BizHawk notice (decision 17).
-
-The port was taken from AIHawk main `73fee51a66`; the CPC sources last changed in `8c5197570b`.
 
 ## 1. Models
 
@@ -55,6 +53,7 @@ The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
 - the joysticks;
 - the keys (not on the GX4000);
 - the light gun's "Phazer X", "Phazer Y" and "Phazer Trigger", when one is fitted;
+- "Mouse X", "Mouse Y", "Mouse Left", "Mouse Middle" and "Mouse Right", with the AMX mouse;
 - Reset and Power;
 - the datacorder (not on the GX4000);
 - the disc drive (6128, 664, 6128 Plus);
@@ -71,7 +70,9 @@ The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
 - second drive (FD-1);
 - M4 Board (6128);
 - speech synthesiser (SSA-1, Dk'tronics);
-- light gun (Trojan, Magnum, West Phaser, Gun Stick).
+- light gun (Trojan, Magnum, West Phaser, Gun Stick);
+- AMX mouse, on the joystick port (`devices/io/amx_cpc_mouse`). *AMX Art* and *Stop Press* were tried with it. The left button is
+  the maker's Execute, the middle one Move and the right one Cancel.
 
 **Settings:**
 - AY panning and volume;
@@ -135,14 +136,14 @@ The manual is kept locally in `tests/data/local/amstradcpc/ref/monitors/` (Amstr
 
 ## 5. Where Vitrine differs from CPCHawk
 
-These are deliberate. Hardware behaviour wins over sync with AIHawk movies.
+These are deliberate. Hardware behaviour wins over sync with CPCHawk's movies.
 
 1. **Lag frames.** CPCHawk never sets `InputRead`, so every frame is a lag frame. Vitrine counts a
-   frame as polled when the PSG's port A (the keyboard) is read. Logged for AIHawk.
+   frame as polled when the PSG's port A (the keyboard) is read.
 2. **The 464's FDC ports.** On a 464 (and 464 Plus), an IN from &FB7E or &FB7F dereferences a null
-   disc controller in CPCHawk. Vitrine floats the bus there. Logged for AIHawk.
+   disc controller in CPCHawk. Vitrine floats the bus there.
 3. **`GateArrayUnlocked` is in the state.** CPCHawk doesn't save it, so a state loaded on an unlocked
-   Plus has RMR2 closed until the next register-select write. Logged for AIHawk.
+   Plus has RMR2 closed until the next register-select write.
 4. **The tape runs with a disc in the drive.** CPCHawk only cycles the tape when drive A is empty;
    on hardware `|TAPE` loads with a disc in.
 5. **Light gun "Auto"** is not offered: it relied on BizHawk's game database, which Vitrine has none
@@ -155,8 +156,8 @@ These are deliberate. Hardware behaviour wins over sync with AIHawk movies.
 
 ## 6. Tests
 
-Ported from AIHawk's `src/BizHawk.Tests.Emulation.Cores/Cpc`. The Shaker suites are not ported: the
-user's call, as they take hours and were the basis of weeks of work in AIHawk. Tests that need media
+Ported from CPCHawk's own tests. The Shaker suites are not ported: the
+user's call, as they take hours and were the basis of weeks of work in CPCHawk. Tests that need media
 that isn't in the repository (commercial cartridges and discs, the M4 and SP0256 ROMs) are tagged
 `[local]` and skip without it. The longest are hidden behind `[.slow]`.
 
@@ -200,26 +201,15 @@ the detail): READ DELETED DATA reads on through normal sectors to EOT, setting C
 next stage depends on; and the CT Raw importer pairs its revolutions' sync marks by content, so a stray
 sync no longer makes an ID field weak.
 
-## 7. Status and open items
+## 7. Notes
 
-Done:
-- every model boots;
-- the shared devices above;
-- the core's services: media, tape deck, disc panel, drive sounds, debugger, disassembler, tracer,
-  hooks, on-screen keyboard;
-- CPCHawk's tests, ported (`src/cores/amstradcpc/tests/`, 106 cases plus two slow ones), except the
-  CRTC Shaker suites (as agreed);
-- the host mouse drives pointer axes (light guns, mice) in the GUI (`App::pointer_axes()`).
-
-Open:
 - ~~**Speed.**~~ (2026-10-18) Profiled (gprof, Linux GCC release, 1,500 frames): the CRT monitor's
   `video_clock`, called for each of the 320,000 16 MHz pixels a frame, was 42% of the time; the Z80
   10%, the Gate Array's `output_byte` 8%, the CRTC 2%. The monitor now takes most pixels by an inline
   fast path: after each full pixel it works out how many can follow that change nothing but the
   beam's place (no sync edge, none held, no light gun, short of the half line, the line's end, the
   frame's escape or free-run, and the next scanline). About 205 fps headless against 130, with every
-  digest bit-identical (BASIC, Shaker 27, a commercial disc, the GT65, a Plus cartridge). Logged for
-  AIHawk in the backport log.
+  digest bit-identical (BASIC, Shaker 27, a commercial disc, the GT65, a Plus cartridge).
   **Checked 2026-10-31** (Linux GCC release, 1,500 frames, three runs back to back, the machine otherwise busy):
   the build of 2026-10-18 (9d25bee) runs at 142-159 fps, today's at 136-151, about 5% slower, with the same
   video and audio digests. Small enough to leave for now; MSVC's release build runs at about 100-130.
@@ -227,6 +217,10 @@ Open:
   with darker word keys; the 464 charcoal keys with green word keys and a blue keypad, ENTER and
   RETURN; the 664 light keys with pale blue word keys and blue cursor keys (shapes `cpc`, `cpc464`,
   `cpc664`; a key's third colour is `KeyCap::accent`). The 464 and 664 use the 6128's layout.
+
+## Open items
+
+In the issue tracker, under [`core: amstradcpc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+amstradcpc%22).
 
 ## 8. The KC compact
 

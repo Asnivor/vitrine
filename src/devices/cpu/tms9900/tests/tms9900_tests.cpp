@@ -202,6 +202,110 @@ TEST_CASE("TMS9900 instruction clocks and memory cycles (TI table 3)", "[tms9900
   }
 }
 
+TEST_CASE("TMS9900 reset loads its first vector and clears status", "[tms9900]") {
+  Bus bus;
+  Processor cpu(bus);
+  bus.words_[0] = 0x1200;
+  bus.words_[1] = 0x3400;
+  cpu.status_ = 0xFFFF;
+  cpu.workspace_pointer_ = 0x5678;
+  cpu.program_counter_ = 0x9ABC;
+
+  // Reset's context comes from vector 0: its workspace is even and starts at &1200.
+  CHECK(cpu.reset() == 26);
+  CHECK(cpu.workspace_pointer_ == 0x1200);
+  CHECK(cpu.program_counter_ == 0x3400);
+  CHECK(cpu.status_ == 0);
+  CHECK_FALSE(cpu.idle_);
+  CHECK(cpu.inhibit_);
+}
+
+TEST_CASE("TMS9900 compare keeps logical, signed, equal and parity results", "[tms9900]") {
+  Bus bus;
+  Processor cpu(bus);
+  cpu.workspace_pointer_ = 0x100;
+  bus.words_[0x81] = 0x8001;
+  bus.words_[0x82] = 0x7FFF;
+
+  // C R1,R2 compares 0x8001 with 0x7FFF as both unsigned and signed.
+  // -32767 is signed less than 32767, while unsigned 0x8001 is greater.
+  bus.words_[cpu.program_counter_ / 2] = 0x8081;
+  CHECK(cpu.step() == 14);
+  CHECK(cpu.status_ == Processor::kStatusLogicalGreater);
+
+  bus.words_[0x81] = 0x0000;
+  bus.words_[0x82] = 0x0000;
+  bus.words_[cpu.program_counter_ / 2] = 0x8081;
+  CHECK(cpu.step() == 14);
+  CHECK(cpu.status_ == Processor::kStatusEqual);
+}
+
+TEST_CASE("TMS9900 arithmetic wraps and sets carry overflow and equal", "[tms9900]") {
+  Bus bus;
+  Processor cpu(bus);
+  cpu.workspace_pointer_ = 0x100;
+  bus.words_[0x81] = 0xFFFF;
+  bus.words_[cpu.program_counter_ / 2] = 0x0221;
+  bus.words_[1] = 0x0001;
+
+  // 0xFFFF + 1 wraps to zero, so the equal and carry bits are set.
+  CHECK(cpu.step() == 14);
+  CHECK(bus.words_[0x81] == 0);
+  CHECK(cpu.status_ == (Processor::kStatusCarry | Processor::kStatusEqual));
+
+  bus.words_[0x81] = 0x8000;
+  bus.words_[cpu.program_counter_ / 2] = 0x0501;
+  CHECK(cpu.step() == 12);
+  // NEG 0x8000 cannot be represented positively, so it remains 0x8000
+  // and overflow is set.
+  CHECK(bus.words_[0x81] == 0x8000);
+  CHECK((cpu.status_ & Processor::kStatusOverflow) != 0);
+}
+
+TEST_CASE("TMS9900 branch opcodes follow each comparison status", "[tms9900]") {
+  Bus bus;
+  Processor cpu(bus);
+  cpu.status_ = Processor::kStatusEqual;
+  bus.words_[cpu.program_counter_ / 2] = 0x1301;
+
+  // JEQ +1 from PC 0 advances across the extension direction to address 4.
+  CHECK(cpu.step() == 10);
+  CHECK(cpu.program_counter_ == 4);
+
+  cpu.status_ = Processor::kStatusCarry;
+  bus.words_[cpu.program_counter_ / 2] = 0x1801;
+  CHECK(cpu.step() == 10);
+  // JOC taken when carry is set: the fetch leaves PC at 6, then +2 is 8.
+  CHECK(cpu.program_counter_ == 8);
+
+  cpu.status_ = Processor::kStatusOverflow;
+  bus.words_[cpu.program_counter_ / 2] = 0x1901;
+  CHECK(cpu.step() == 8);
+  // JNO is not taken while overflow is set.
+  CHECK(cpu.program_counter_ == 10);
+}
+
+TEST_CASE("TMS9900 byte comparisons set odd parity from the low byte", "[tms9900]") {
+  Bus bus;
+  Processor cpu(bus);
+  cpu.workspace_pointer_ = 0x100;
+  bus.words_[0x81] = 0xABCD;
+  bus.words_[0x82] = 0x0000;
+
+  // CB R1,R2 compares register mode as a byte, selecting R1's high byte
+  // 0xAB. Its five set bits give odd parity and no EQ result.
+  bus.words_[cpu.program_counter_ / 2] = 0x9081;
+  CHECK(cpu.step() == 14);
+  CHECK((cpu.status_ & Processor::kStatusParity) != 0);
+  CHECK((cpu.status_ & Processor::kStatusEqual) == 0);
+
+  bus.words_[0x81] = 0xAC00;
+  bus.words_[cpu.program_counter_ / 2] = 0x9081;
+  CHECK(cpu.step() == 14);
+  // 0xAC has four set bits, so parity is even.
+  CHECK((cpu.status_ & Processor::kStatusParity) == 0);
+}
+
 TEST_CASE("TMS9900 listing consumes both extension words", "[tms9900]") {
   int length = 0;
   CHECK(Processor::disassemble(0, 0xc820, 0x1234, 0x5678, length) == "MOV @>1234,@>5678");

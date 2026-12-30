@@ -36,6 +36,8 @@ public:
       step_hook_({pc, stack_pointer(), interrupt});
     }
   }
+  // Somebody wants to be told of each instruction: a CPU that runs many at a time has to go one by one.
+  [[nodiscard]] bool watching() const { return watching_; }
   void ram_access(std::uint32_t address, bool write) {
     if (ram_access_hook_) {
       ram_access_hook_(address, write);

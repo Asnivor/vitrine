@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Curt Coder, Dirk Best
 //
-// Derived from: MAME src/mame/epson/px8.cpp (GPL-2.0-or-later): the gate array's registers, the interrupts, the DIP
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px8.cpp (GPL-2.0-or-later): the gate array's registers, the interrupts, the DIP
 //               switches' countries, the display's colours and the known ROMs.
 
 // The Epson PX-8 (1984; the Geneva in the United States, the HC-80 in Japan): a CMOS Z80 with 64K of RAM that a battery
@@ -538,19 +539,21 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"px8",
-                                "",
-                                "Epson PX-8",
-                                "Epson PX-8 (Geneva)",
-                                "Vitrine contributors",
-                                "Epson's CP/M laptop: a flat machine with 80 columns, its programs in ROM capsules and "
-                                "its files in memory that a "
-                                "battery keeps. Capsules are the drives B: and C:, a TF-20's disks D: and E:.",
-                                "Epson",
-                                1984};
+    static const CoreInfo kInfo{
+        "px8",
+        "",
+        "Epson PX-8",
+        "Epson PX-8 (Geneva)",
+        "Vitrine contributors",
+        "Epson's CP/M laptop, with an 80-column display. Programs come in ROM capsules, which appear as drives B: and "
+        "C:, and files are kept in battery-backed memory. Disks in the TF-20 drive unit are D: and E:.",
+        "Epson",
+        1984};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"PX8", "Z80 (CMOS), 2.4576 MHz; HD6303; uPD7508", "480x64 LCD, 80x8 characters", "one-bit loudspeaker", "64K",

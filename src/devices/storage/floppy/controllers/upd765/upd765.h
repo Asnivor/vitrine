@@ -102,6 +102,8 @@ public:
     return !non_dma_ && phase_ == Phase::Execution && !searching_ && !post_ && exec_byte_ready_;
   }
   [[nodiscard]] bool active() const { return phase_ != Phase::Idle; }
+  // A read or write is looking for index pulses that don't come (see waits_for_disk).
+  [[nodiscard]] bool waiting_for_disk() const { return waiting_for_disk_; }
 
   void reset();
   void clock(int cpu_cycles);

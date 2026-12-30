@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/mame/exidy/micropolis.cpp (the Micropolis controller's memory-mapped command, status and
+// Derived from: MAME @ db241df3f0
+//               src/mame/exidy/micropolis.cpp (the Micropolis controller's memory-mapped command, status and
 //               data ports, its status bits, its sector advance and its stepping)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

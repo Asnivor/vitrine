@@ -8,6 +8,7 @@
 #include "cores/amstradcpc/media.h"
 #include "cores/amstradcpc/tests/cpc_test_support.h"
 
+#include <cstdio>
 #include <cstring>
 
 using namespace cpc_test;

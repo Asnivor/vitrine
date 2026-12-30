@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "cores/apple2gs/block_disk.h"
+#include "devices/storage/hard_disk/apple_blocks/block_disk.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -11,6 +11,8 @@
 #include <span>
 
 namespace vitrine::cores::apple2gs {
+
+using BlockDisk = devices::AppleBlockDisk;
 
 // Hard disks on the disk port's SmartPort bus, as intelligent devices: they talk to the firmware in packets of
 // disk-coded bytes (Apple IIGS Firmware Reference, chapter 7, and the Apple IIc's SmartPort bus description).

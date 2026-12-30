@@ -69,6 +69,10 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   `HardDrive::vitrineImage`, so Vitrine keeps a file-backed disk's writes in its own state.
 - `Components/Denise/{Denise.cpp,DeniseDebugger.*}`: the display window over the last frame's lines that showed
   bitplanes (`vitrineViewPort`), for cropping the borders.
+- `Components/Memory/Memory.h`, `.cpp`, `Components/CPU/CPU.cpp`, `Components/Paula/Paula.h`, `.cpp`, `PaulaEvents.cpp`: a
+  cartridge on the CPU's bus (`vitrineCartridge`, plain function pointers), for the Action Replay: asked before every
+  access of the CPU's, told of level 7 interrupts and custom register writes, and able to hold the CPU's interrupt lines
+  at level 7 (`vitrineIpl`).
 - `utlib/src/io/Files.cpp`: file sizes through `std::filesystem` (Windows' `stat` fails on files of 2 GB and more).
 - `rvlib/Devices/DeviceTypes.h`: up to 255 heads, as RDBs give large drives (the controller addresses blocks).
 - `Components/Zorro/HdController.cpp`, `HdControllerTypes.h`: `HD_SCSICMD`, direct SCSI (READ/WRITE 6/10/16, READ

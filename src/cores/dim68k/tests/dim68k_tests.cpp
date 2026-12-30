@@ -110,6 +110,20 @@ TEST_CASE("Dimension 68000: UniBasic runs the colour demonstration from the disk
   CHECK(colours.size() >= 12);
 }
 
+TEST_CASE("Dimension 68000: ROSE draws in the dots of the bitmap (local)", "[dim68k][local]") {
+  TestMachine machine("dim68k", "dim68k");
+  machine.insert_file("disk1", kDisks / "cpm124/system.imd");
+  REQUIRE(machine.run_until([&] { return shows(machine, "A>"); }, 3000));
+  machine.run(600);
+  REQUIRE(answers(machine, "BASIC\n", "UniBasic", 1500));
+  machine.run(300);
+  answers(machine, "{Caps Lock}~30RUN ROSE.BAS\n", "", 0);
+  machine.run(2000);
+  const auto picture = machine.picture();
+  CHECK(std::set<std::uint32_t>(picture.begin(), picture.end()).size() == 2);
+  CHECK(machine.lit_pixels() > 8000);
+}
+
 TEST_CASE("Dimension 68000: a run is deterministic and a state halfway replays it (local)", "[dim68k][local]") {
   TestMachine machine("dim68k", "dim68k");
   machine.insert_file("disk1", kDisks / "cpm124/system.imd");

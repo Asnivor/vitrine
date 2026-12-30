@@ -13,7 +13,9 @@
 #include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -157,6 +159,20 @@ TEST_CASE("WD1772 a search begun as the drive comes up to speed finds the IDs on
   CHECK((rig.fdc.read(0) & (kRnf | kCrc)) == 0);
 }
 
+TEST_CASE("WD1772 a search goes on when the machine changes to the disk's density", "[floppy][wd1772]") {
+  Rig rig;
+  rig.ready_at(0);
+  rig.fdc.set_high_density(true); // the disk is double density
+  rig.command(0xC8);              // read address
+  rig.run(kRevolution / 2);
+  REQUIRE((rig.fdc.read(0) & kBusy) != 0);
+  rig.fdc.set_high_density(false); // the command still running, as the Sprinter's BIOS does it
+  const auto bytes = rig.read_bytes();
+  REQUIRE(bytes.size() == 6);
+  CHECK(bytes[3] == 2); // 512 bytes
+  CHECK((rig.fdc.read(0) & (kRnf | kCrc)) == 0);
+}
+
 TEST_CASE("WD1772 steps at 6, 12, 2 and 3 ms", "[floppy][wd1772]") {
   for (const auto& [rate, step_ms] : {std::pair{0, 6}, {1, 12}, {2, 2}, {3, 3}}) {
     INFO("rate " << rate);
@@ -252,6 +268,58 @@ TEST_CASE("WD1772 a byte not taken before the next comes is lost; the read goes 
   CHECK(got.size() + rest.size() < 512u);
   CHECK((rig.fdc.read(0) & kLost) == kLost);
   CHECK((rig.fdc.read(0) & kBusy) == 0);
+}
+
+// Atari's TOS selects the other drive for a moment in the middle of a program's own reads (Delirious Demo III hung).
+TEST_CASE("WD1772 a drive taken away for a moment spoils the sector, and the next read is good", "[floppy][wd1772]") {
+  Rig rig;
+  FloppyDrive other{FloppyDriveProfile::kFloppy35};
+  if (GENERATE(false, true)) {
+    other.disk = make_disk(); // both turn, not in step
+  }
+  rig.fdc.drives[1] = &other;
+  rig.ready_at(3);
+  other.clock(static_cast<int>(kRevolution / 3));
+  for (int blip = 0; blip < 8; ++blip) {
+    CAPTURE(blip);
+    rig.fdc.write(2, 4);
+    rig.command(0x88);
+    std::size_t got = 0;
+    const auto start = rig.now;
+    for (; (rig.fdc.read(0) & kBusy) != 0; rig.run(16, 16)) {
+      REQUIRE(rig.now - start < 2 * kRevolution);
+      if ((rig.fdc.read(0) & kDrq) != 0) {
+        (void)rig.fdc.read(3);
+        if (++got == 100) {
+          rig.run(blip * 14, 1);
+          rig.fdc.select(1, 0);
+          rig.run(120, 1); // longer than a byte
+          rig.fdc.select(0, 0);
+        }
+      }
+    }
+    CHECK((rig.fdc.read(0) & kCrc) == kCrc);
+    rig.fdc.write(2, 5);
+    rig.command(0x88);
+    const auto data = rig.read_bytes(16);
+    REQUIRE(data.size() == 512u);
+    CHECK(data[511] == pattern(3, 0, 5, 511));
+    CHECK((rig.fdc.read(0) & (kCrc | kRnf)) == 0);
+  }
+  // in the search for the sector's ID, too
+  for (int blip = 0; blip < 40; ++blip) {
+    CAPTURE(blip);
+    rig.fdc.write(2, 1);
+    rig.command(0x88);
+    rig.run(ms(0.7) * blip, 1);
+    if ((rig.fdc.read(0) & kDrq) == 0) {
+      rig.fdc.select(-1, 0);
+      rig.run(1000, 1);
+      rig.fdc.select(0, 0);
+    }
+    CHECK(rig.until_idle() < 3 * kRevolution);
+    CHECK((rig.fdc.read(0) & kRnf) == 0);
+  }
 }
 
 TEST_CASE("WD1772 reports a deleted data mark in S5 and a bad data CRC in S3", "[floppy][wd1772]") {
@@ -768,4 +836,25 @@ TEST_CASE("A command to a drive that isn't ready ends at once where READY is wir
   rig.fdc.write(0, 0x88);
   CHECK(rig.fdc.busy());
   CHECK((rig.fdc.read(0) & kMotor) == 0);
+}
+
+TEST_CASE("The 2797 picks the side by the U bit and finds a sector whatever side its ID gives", "[floppy][wd1772]") {
+  auto disk = make_disk();
+  std::vector<TrackSector> sectors;
+  for (int r = 1; r <= 10; ++r) {
+    sectors.push_back(make_sector(3, 2, r)); // as MDOS (Didaktik 80) formats the second side
+  }
+  disk->set_track(3, 1, mfm_format::build_standard_track(sectors, 24));
+  Rig rig(disk);
+  rig.fdc.set_2797(true);
+  rig.fdc.set_external_motor(true);
+  rig.fdc.select(0, 0);
+  rig.drive.motor_on = true;
+  rig.ready_at(3);
+  rig.fdc.write(2, 4);
+  rig.command(0x8A); // read sector, L and U
+  const auto data = rig.read_bytes(16);
+  REQUIRE(data.size() == 512u);
+  CHECK(data[0] == pattern(3, 2, 4, 0));
+  CHECK((rig.fdc.read(0) & (kLost | kCrc | kRnf)) == 0);
 }

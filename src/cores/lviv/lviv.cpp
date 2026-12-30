@@ -37,6 +37,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -128,7 +129,11 @@ std::array<std::uint32_t, 4> palette_of(std::uint8_t value) {
 }
 
 std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> image, std::string_view /*name*/) {
-  return lviv::tape_blocks(lviv::read_lvt(image));
+  std::vector<devices::TapeBlock> blocks;
+  for (const auto& recording : lviv::read_lvt(image)) {
+    std::ranges::move(lviv::tape_blocks(recording), std::back_inserter(blocks));
+  }
+  return blocks;
 }
 
 class Lviv;
@@ -164,6 +169,7 @@ public:
         joystick_buttons_.push_back(controller_.add_button(name, "Joystick"));
       }
     }
+    cassette_.merge_with(lviv::join_parts);
     cassette_.add_buttons(controller_);
     add_power_buttons();
     cassette_.set_slot_number(bay_.attach(cassette_));

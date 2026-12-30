@@ -3,6 +3,7 @@
 
 #include "cores/registry.h"
 #include "host/input/binding.h"
+#include "host/input/default_bindings.h"
 #include "host/input/input_chain.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -43,6 +44,23 @@ TEST_CASE("Binding tolerates empty parts and round-trips", "[host][input]") {
   CHECK(Binding::parse("Ctrl+Backspace").names() == std::vector<std::string>{"Ctrl", "Backspace"});
 }
 
+TEST_CASE("Bindings: a key and a gamepad button for the same control, each changed alone", "[input]") {
+  using Device = Binding::Device;
+  const auto fire = Binding::parse("Pad1 A, Keypad 0, Shift+X");
+  CHECK(fire.on(Device::Gamepad).to_string() == "Pad1 A");
+  CHECK(fire.on(Device::Keys).to_string() == "Keypad 0, Shift+X");
+  const auto changed = fire.replaced(Device::Keys, Binding::parse("Space"));
+  CHECK(changed.to_string() == "Pad1 A, Space");
+  CHECK(changed.replaced(Device::Gamepad, Binding::parse("Pad2 B")).to_string() == "Pad2 B, Space");
+  CHECK(changed.replaced(Device::Gamepad, {}).to_string() == "Space");
+  CHECK(Binding().replaced(Device::Gamepad, Binding::parse("Pad1 A")).to_string() == "Pad1 A");
+  CHECK(fire.replaced(Device::Keys, fire.on(Device::Keys)) == fire);
+  // an analogue control's
+  const auto stick = Binding::parse("-Pad1 LStickX, Left to Right");
+  CHECK(stick.on(Device::Gamepad).to_string() == "-Pad1 LStickX");
+  CHECK(stick.replaced(Device::Keys, Binding::parse("A to D")).to_string() == "-Pad1 LStickX, A to D");
+}
+
 TEST_CASE("Binding to the comma key (SDL names it \",\")", "[host][input]") {
   const auto comma = Binding::parse(",");
   CHECK(comma.names() == std::vector<std::string>{","});
@@ -70,7 +88,8 @@ TEST_CASE("InputChain maps host input onto the core's controls", "[host][input]"
 
   host::InputChain chain(def);
   chain.set_bindings({{"P1 Up", "Up, Pad1 Up"}, {"P1 Fire", "Z"}, {"No Such Control", "Q"}});
-  CHECK(chain.bindings() == std::map<std::string, std::string>{{"P1 Fire", "Z"}, {"P1 Up", "Up, Pad1 Up"}});
+  CHECK(chain.bindings() ==
+        std::map<std::string, std::string>{{"P1 Fire", "Z"}, {"P1 Paddle", ""}, {"P1 Up", "Up, Pad1 Up"}});
 
   const auto& a = chain.latch(held({"Pad1 Up"}));
   CHECK(a.pressed(up));
@@ -170,4 +189,89 @@ TEST_CASE("InputChain swaps the joystick ports", "[host][input]") {
   CHECK_FALSE(one.can_swap_ports());
   one.set_ports_swapped(true);
   CHECK_FALSE(one.ports_swapped());
+}
+
+TEST_CASE("InputChain moves an analogue control with a stick", "[host][input]") {
+  emu::ControllerDefinition controls("test");
+  const auto x = controls.add_axis("P1 X", {0, 255, 128}, "Joystick");
+  const auto y = controls.add_axis("P2 X", {-127, 127, 0}, "Joystick");
+  host::InputChain chain(controls);
+  chain.set_bindings({{"P1 X", "Pad1 LStickX,Pad1 DPadX"}, {"P2 X", "-Pad2 LStickX"}});
+  CHECK(chain.bindings().at("P1 X") == "Pad1 LStickX, Pad1 DPadX");
+  CHECK(chain.bindings().at("P2 X") == "-Pad2 LStickX");
+
+  host::HostInput host;
+  host.axes = {{"Pad1 LStickX", 0.05f}, {"Pad2 LStickX", 1.0f}}; // at rest, and all the way right
+  CHECK_FALSE(chain.axis_pushed(x, host));
+  CHECK(chain.latch(host).axis(x) == 128);
+  CHECK(chain.current().axis(y) == -127);
+
+  host.axes = {{"Pad1 LStickX", -0.52f}}; // halfway between the play in the middle and the end
+  CHECK(chain.latch(host).axis(x) == 64);
+  host.axes = {{"Pad1 LStickX", -0.52f}, {"Pad1 DPadX", 1.0f}};
+  CHECK(chain.latch(host).axis(x) == 255);
+
+  chain.set_ports_swapped(true);
+  if (chain.can_swap_ports()) {
+    CHECK(chain.latch(host).axis(y) == 255);
+  }
+  chain.override_axis(x, 3); // a script's or the pointer's is what counts
+  CHECK(chain.latch(host).axis(x) == 3);
+}
+
+TEST_CASE("InputChain moves an analogue control with two keys", "[host][input]") {
+  emu::ControllerDefinition controls("test");
+  const auto x = controls.add_axis("P1 X", {0, 255, 128}, "Joystick");
+  host::InputChain chain(controls);
+  chain.set_bindings({{"P1 X", "Pad1 LStickX, Keypad 4 to Keypad 6"}});
+  CHECK(chain.bindings().at("P1 X") == "Pad1 LStickX, Keypad 4 to Keypad 6");
+  CHECK(chain.bound_names().contains("Keypad 6"));
+
+  CHECK(chain.latch(held({})).axis(x) == 128);
+  CHECK(chain.latch(held({"Keypad 4"})).axis(x) == 0);
+  CHECK(chain.latch(held({"Keypad 6"})).axis(x) == 255);
+  CHECK(chain.latch(held({"Keypad 4", "Keypad 6"})).axis(x) == 128);
+}
+
+TEST_CASE("InputChain's keyboard joystick takes its keys from the machine", "[host][input]") {
+  emu::ControllerDefinition controls("test");
+  const auto cursor = controls.add_button("Key Left", "Keyboard");
+  const auto control = controls.add_button("Key Ctrl", "Keyboard");
+  const auto left = controls.add_button("P1 Left", "Joystick");
+  controls.add_button("P1 Right", "Joystick");
+  const auto fire = controls.add_button("P1 Fire", "Joystick");
+  const auto bindings =
+      host::default_bindings({{"Key Left", "Left, Keypad 4"}, {"Key Ctrl", "Left Ctrl, Right Ctrl"}}, controls);
+  host::InputChain chain(controls);
+  chain.set_bindings(bindings);
+  const auto keys = held({"Left", "Right Ctrl"});
+  CHECK(chain.latch(keys).pressed(cursor));
+  CHECK_FALSE(chain.current().pressed(left));
+
+  chain.set_keyboard_joystick(host::keyboard_joystick(bindings, controls));
+  CHECK(chain.keyboard_joystick());
+  CHECK(chain.latch(keys).pressed(left));
+  CHECK(chain.current().pressed(fire));
+  CHECK_FALSE(chain.current().pressed(cursor));
+  CHECK_FALSE(chain.current().pressed(control));
+  CHECK(chain.latch(held({"Left Ctrl"})).pressed(control));
+
+  chain.set_keyboard_joystick({});
+  CHECK_FALSE(chain.keyboard_joystick());
+  CHECK(chain.latch(keys).pressed(cursor));
+}
+
+TEST_CASE("Which gamepads play a player, for vibration", "[host][input]") {
+  emu::ControllerDefinition def("Test");
+  def.add_button("P1 A", "Pad");
+  def.add_button("P2 A", "Pad");
+  def.add_axis("P2 Stick", {0, 255, 128}, "Pad");
+  def.add_button("Reset", "Console");
+  host::InputChain chain(def);
+  chain.set_bindings({{"P1 A", "Z, Pad1 A"}, {"P2 A", "Pad2 A"}, {"P2 Stick", "Pad3 LStickX"}, {"Reset", "Pad4 Back"}});
+  CHECK(chain.pads_of(0) == std::set<int>{1, 4});
+  CHECK(chain.pads_of(1) == std::set<int>{2, 3});
+  CHECK(chain.pads_of(2).empty());
+  chain.set_ports_swapped(true);
+  CHECK(chain.pads_of(1) == std::set<int>{1, 4});
 }

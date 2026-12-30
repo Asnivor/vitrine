@@ -121,13 +121,14 @@ By hand, with pictures (2026-12-24):
 - **Smooth scrolling** moves the graphics only, as in MAME.
 - **The clock chip** is fitted by default, because the software shows dates with it.
 
-## 10. Open
+## 10. Notes
 
 - About a third of the 190 local SOS disks have been started by hand; the rest have not.
-- **Protected disks.** SOS 1.1 can decrypt a program with the volume numbers that the original disk has in the sector
-  headers of eight tracks. A sector image doesn't hold them, so System Demonstrations 1.1 needs a WOZ.
 - **The local `Apple II Emulation Mode (19xx)(-)`** has blank sectors where five pages of the Apple II's ROM belong: its menu
   comes, but DOS doesn't start. The Washington Apple Pi's copy, `[3EMM-01]`, is whole.
+
+## Notes
+
 - **Hard disk.** The Lisa has a shared `ProfileDrive`, whose lines and exchange (CMD, strobe, busy, 55) are the
   Apple III's too. Its times are counts of the machine's clock, which suits this core. Missing for the Apple III:
   - the interface card in a slot, with its registers and interrupt. Their description hasn't been found; SOS's own
@@ -136,7 +137,7 @@ By hand, with pictures (2026-12-24):
   - images of 512 bytes a block. `ProfileImage` takes only those with the Lisa's 20 tag bytes, and gives the tags first,
     where an Apple III expects the data first;
   - starting from it: `soshdboot.bin`, a ROM of today, does that, and isn't declared as firmware.
-- **The three local PLASMA hard disks** are CHD files with 512-byte sectors, made for MAME: reading them needs the
-  shared CHD reader, and it isn't known for which card they were made.
-- **Joysticks in the Apple II emulation**, which reads them at `C064` and `C070`.
-- **Slot cards**, a printer, and anything on the serial port.
+
+## Open items
+
+In the issue tracker, under [`core: apple3`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple3%22).

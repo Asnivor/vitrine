@@ -235,6 +235,80 @@ TEST_CASE("VIC-III: the raster's interrupt", "[c65][vic3]") {
   CHECK_FALSE(board.vic.irq());
 }
 
+TEST_CASE("VIC-III: reset restores its visible register defaults", "[c65][vic3]") {
+  Board board;
+  board.vic.reset();
+  CHECK(board.vic.read(0x11) == 0x00);
+  CHECK(board.vic.read(0x12) == 0x00);
+  CHECK(board.vic.read(0x18) == 0x01);
+  CHECK(board.vic.read(0x19) == 0x70);
+  CHECK(board.vic.read(0x1A) == 0xF0);
+  CHECK(board.vic.read(0x20) == 0xF0);
+  CHECK(board.vic.read(0x2F) == 0xFF);
+  CHECK(board.vic.read(0x31) == 0xFF);
+}
+
+TEST_CASE("VIC-III: a falling light pen edge latches coordinates and raises IRQ", "[c65][vic3]") {
+  Board board;
+  board.vic.write(0x1A, 0x08);
+  board.vic.set_light_pen(false);
+  CHECK(board.vic.read(0x13) == 0);
+  CHECK(board.vic.read(0x14) == 0);
+  CHECK((board.vic.read(0x19) & 0xF8) == 0xF8);
+  CHECK(board.vic.irq());
+  board.vic.write(0x19, 0x08);
+  CHECK_FALSE(board.vic.irq());
+  // A pen edge is taken once until the line's light pen latch is cleared.
+  board.vic.set_light_pen(true);
+  board.vic.set_light_pen(false);
+  CHECK_FALSE(board.vic.irq());
+}
+
+TEST_CASE("VIC-III: sprite X positions use the ninth position bit", "[c65][vic3]") {
+  Board board;
+  board.vic.write(0x00, 0xFF);
+  board.vic.write(0x10, 0x01);
+  CHECK(board.vic.read(0x00) == 0xFF);
+  CHECK(board.vic.read(0x10) == 0x01);
+  board.vic.write(0x00, 0x00);
+  CHECK(board.vic.read(0x00) == 0x00);
+  CHECK(board.vic.read(0x10) == 0x01);
+  board.vic.write(0x10, 0x00);
+  CHECK(board.vic.read(0x10) == 0x00);
+}
+
+TEST_CASE("VIC-III: a mid-sprite savestate continues the same sprite arm", "[c65][vic3]") {
+  Board board;
+  board.vic.write(0x01, 100);
+  board.vic.write(0x15, 0x01);
+  while (board.vic.raster() != 98) {
+    board.vic.tick();
+  }
+  std::vector<std::byte> saved;
+  {
+    auto ar = vitrine::emu::StateArchive::writer(saved);
+    board.vic.sync_state(ar);
+  }
+
+  Board restored;
+  {
+    auto ar = vitrine::emu::StateArchive::reader(saved);
+    restored.vic.sync_state(ar);
+  }
+  for (int cycle = 0; cycle < 910; ++cycle) {
+    board.vic.tick();
+    restored.vic.tick();
+    if (cycle % 50 == 0) {
+      CHECK(board.vic.raster() == restored.vic.raster());
+      CHECK(board.vic.read(0x15) == restored.vic.read(0x15));
+      CHECK(board.vic.read(0x1E) == restored.vic.read(0x1E));
+    }
+  }
+  CHECK(board.vic.raster() == restored.vic.raster());
+  CHECK(board.vic.read(0x15) == 0x01);
+  CHECK(restored.vic.read(0x15) == 0x01);
+}
+
 TEST_CASE("VIC-III: the palette's RAM stays through a reset, and is empty when the power comes on", "[c65][vic3]") {
   constexpr int kEntry = 2;  // the border's
   constexpr std::uint16_t kGreen = 0x0F0;
@@ -252,4 +326,88 @@ TEST_CASE("VIC-III: the palette's RAM stays through a reset, and is empty when t
   CHECK(border() == kGreen);
   board.vic.power_on();
   CHECK(border() == kBlack);
+}
+
+TEST_CASE("VIC-III: reset restores its visible registers and clears its interrupts", "[c65][vic3]") {
+  Board board;
+  board.new_mode();
+  board.vic.write(0x11, 0x3B);
+  board.vic.write(0x12, 0xFF);
+  board.vic.write(0x15, 0xFF);
+  board.vic.write(0x19, 0x0F);
+  board.vic.write(0x1A, 0x0F);
+  board.vic.write(0x31, 0xFF);
+
+  board.vic.reset();
+
+  CHECK(board.vic.control_a() == 0);
+  CHECK(board.vic.fast() == false);
+  CHECK(board.vic.new_mode() == false);
+  // Reset leaves raster 0 in $D012.
+  CHECK(board.vic.read(0x11) == 0);
+  CHECK(board.vic.read(0x12) == 0);
+  CHECK(board.vic.read(0x15) == 0);
+  CHECK(board.vic.read(0x19) == 0x70);
+  CHECK(board.vic.read(0x1A) == 0xF0);
+}
+
+TEST_CASE("VIC-III: reading a collision latch clears only that latch", "[c65][vic3]") {
+  Board board;
+  board.vic.write(0x20, 0);
+  board.bank0[0x7F8] = 0x20;
+  board.bank0[0x7F9] = 0x20;
+  std::fill_n(board.bank0.begin() + 0x800, 63, std::uint8_t{0xFF});
+  board.vic.write(0x15, 0x03);
+  board.vic.write(0x00, 100);
+  board.vic.write(0x01, 100);
+  board.vic.write(0x02, 100);
+  board.vic.write(0x03, 100);
+  board.vic.write(0x27, 1);
+  board.vic.write(0x28, 1);
+  board.frames(2);
+
+  CHECK(board.vic.read(0x1E) == 0x03);
+  CHECK(board.vic.read(0x1E) == 0);
+  CHECK(board.vic.read(0x1F) == 0);
+}
+
+TEST_CASE("VIC-III: a sprite savestate resumes its sprite fetch midway", "[c65][vic3]") {
+  Board first;
+  first.vic.write(0x20, 0);
+  first.bank0[0x7F8] = 0x20;
+  std::fill_n(first.bank0.begin() + 0x800, 63, std::uint8_t{0xFF});
+  first.vic.write(0x15, 0x01);
+  first.vic.write(0x00, 100);
+  first.vic.write(0x01, 100);
+  first.vic.write(0x27, 1);
+  while (first.vic.raster() != 100) {
+    first.vic.tick();
+  }
+  for (int i = 0; i < 220; ++i) {
+    first.vic.tick();
+  }
+
+  std::vector<std::byte> saved;
+  {
+    auto ar = vitrine::emu::StateArchive::writer(saved);
+    first.vic.sync_state(ar);
+  }
+
+  Board second;
+  second.bank0 = first.bank0;
+  second.bank1 = first.bank1;
+  second.characters = first.characters;
+  second.vic.set_bus({second.bank0.data(), second.bank1.data(), second.characters.data(), nullptr});
+  {
+    auto ar = vitrine::emu::StateArchive::reader(saved);
+    second.vic.sync_state(ar);
+  }
+
+  for (int i = 0; i < 120; ++i) {
+    first.vic.tick();
+    second.vic.tick();
+  }
+  CHECK(second.vic.raster() == first.vic.raster());
+  CHECK(second.vic.read(0x1E) == first.vic.read(0x1E));
+  CHECK(second.vic.read(0x1F) == first.vic.read(0x1F));
 }

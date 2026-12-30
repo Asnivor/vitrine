@@ -233,7 +233,11 @@ and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags
 Our own test ROM, `tests/roms/hector/`, runs without anyone's firmware (`[testrom]`): the RAM and its banks, each picture
 mode, the sound, the interrupt loops, the keyboard and controllers, on the Interact and each Hector.
 
-## Open items
+## Notes
+
+- **Sound volume and mix** are the devices' own scales, not measured against a real Hector.
+
+## Notes
 
 - **Loader acceleration** is not implemented: cassette loads run in real time (about 50 s per game).
   Tried 2026-12-19 (branch `cp/hector-accel`, not merged): the byte reader's edge wait is
@@ -242,18 +246,10 @@ mode, the sound, the interrupt loops, the keyboard and controllers, on the Inter
   counter's offset moved by the same time, made the loads differ from real time from &6000 up
   (with a margin of 2 passes or 20). The delay loops at &0407 (2HR+) and &03BE (HRX) are the
   save routine's, not the loader's. Why the skip corrupts the load is not yet known.
-- **CP/M and disk BASIC boot** are untested: there are no disk images in the local media. The
-  Disc II controller path is tested only as far as the ROM's disk-boot attempt on a blank
-  formatted image and the uPD765's own shared tests; no CP/M or Hector disk was booted.
-- **Timing accuracy**: the Interact's 8080 is stepped an instruction at a time (the 8080 core
-  has no per-T-state bus callbacks); cassette reads are quantised to instruction boundaries there
-  (the `.cin` loads still succeed). The Interact's 50 Hz interrupt period and the MAME VBlank
-  timing are approximate; MAME itself marks the sound timing imperfect.
-- **Sound volume and mix** are the devices' own scales, not measured against a real Hector.
-- **The Interact's host keys** follow the French layout, though the machine is QWERTY: a core has one set of default
-  bindings for all its models. Its on-screen keyboard has its own rows, from a photograph.
-- The other models' on-screen rows and wide keys are reconstructed from MAME's key codes
-  and legends; no manual photograph was available to check the keycap shapes and case colour.
+
+## Open items
+
+In the issue tracker, under [`core: hector`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+hector%22).
 
 ## Decisions
 

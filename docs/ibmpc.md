@@ -315,7 +315,7 @@ sound card, a converter or a printer at the printer port, and a MIDI interface (
 | Sound Blaster 16 | YMF262, 16-bit samples | 220h, interrupt 5, DMA 1 and 5 |
 | Covox Speech Thing, Disney Sound Source | a converter of 8 bits; Disney's has a queue of 16 bytes at 7 kHz | the printer port |
 | Gravis UltraSound, 1 MB (286, 386 and 486 clones, beside another card) | the GF1's 32 voices (`devices/sound/gf1`) | 240h; a program chooses its interrupt and DMA channel |
-| Roland MPU-401 | its UART mode, kept as a MIDI file | 330h, interrupt 2 (9) |
+| Roland MPU-401 (`devices/io/mpu401`) | both its modes, with an MT-32 or CM-32L on it ([midi-module.md](midi-module.md)); kept as a MIDI file | 330h, interrupt 2 (9) |
 
 On an XT the 16's interrupt is the hard disk's, so it is for the clones only. The mixer starts where Creative's set-up program would
 leave it, with everything at the top. The FM chips are ymfm's.
@@ -462,24 +462,14 @@ one and a half times its own picture rate.
 | 386 clone | 180 | 105 |
 | 486 clone | 135 | 105 |
 
-## 11. Open
+## 11. Notes
 
-- The ES-1841's bus mouse, and whether the ES-1840's processor ran at 4.77 MHz (MAME has 4.1).
-- The TO16's faster speed (9.54 MHz), and its card's Hercules and Plantronics modes beside the CGA's (Wikipedia); the display setting has a
-  Hercules card instead.
-- *Arkanoid* and *Bubble Bobble* (Taito) say that their key disk isn't there. They read 8192 bytes across the index and look at how the
-  track's end joins its beginning; in the `.mfm` images every track has been cut to the same 99904 cells, so the join is lost.
-- An area without flux reads as mostly ones (fifteen bits of sixteen), in both kinds of drive. *Lemmings* shows that most must be; the share is ours.
 - The 386's BIOS calls every 386 an "80386SX".
-- An XT takes no EGA or VGA.
-- The Tandy 1000 SL isn't offered, as its ROMs aren't dumped (the SL/2's are). The Tandys take no hard disk. The TL's clock chip (DS1215), its
-  monochrome mode of 350 lines and its display's second 128 KB are not there, nor the PSSJ's recording.
-- The M24 has no Z8000 board. Which of its keyboard's codes Shift gives in the 8049's matrix (2Ah, 36h) is an assumption.
 - AMI's BIOSes of the 386 and 486 clones know a PS/2 mouse, but their maker's option (bit 4 of F000:0280) has it off, as boards without the
   socket had. So the mouse comes with Award's BIOS only, whose option is bit 7 of F000:FFEC: on in `3073.bin` of 2 November 1994, which
   is used, and off in `306gcd00.awd` of the 20th, for the same board.
-- The MPU-401 has only its UART mode, not its own sequencer.
 - The hard disk adapter is modelled by its commands. The Z80 programs of IBM's two (104648D and 104839E) are kept with the local ROMs but not run.
-- The PCjr's and Tandy's waits for shared memory are worked out, not measured (section 3).
-- The PC1512's image of *Bruce Lee* runs into nothing, on the 5150 too; the 5150's own image runs.
-- A second serial port, a second printer port and memory beyond 640 KB aren't offered.
+
+## Open items
+
+In the issue tracker, under [`core: ibmpc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+ibmpc%22).

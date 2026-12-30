@@ -3,6 +3,8 @@
 
 #include "cores/ti99/disk_image.h"
 
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
@@ -73,10 +75,21 @@ bool size_geometry(std::size_t bytes, int& tracks, int& sectors, int& sides, boo
 }
 } // namespace
 
+std::vector<std::string> disk_extensions() { return with_flux_extensions({"dsk"}); }
+
 DiskMedium read_disk_image(std::span<const std::uint8_t> image) {
   constexpr int kDefaultTracks = 40;
   DiskMedium medium;
   medium.disk = std::make_shared<FluxDisk>();
+
+  if (is_flux_image(image)) {
+    try {
+      *medium.disk = load_disk_image(image);
+    } catch (const DiskFormatError& error) {
+      throw std::runtime_error(error.what());
+    }
+    return medium;
+  }
 
   if (image.size() == static_cast<std::size_t>(2 * kDefaultTracks * kPc99Track)) {
     // PC99 track dump: 40 tracks a side of FM track bytes, address marks as ordinary bytes.
@@ -171,9 +184,12 @@ DiskMedium read_disk_image(std::span<const std::uint8_t> image) {
   return medium;
 }
 
-std::optional<emu::MediaBay::Written> written_disk_image(const DiskMedium& medium) {
+std::optional<emu::MediaBay::Written> written_disk_image(const DiskMedium& medium, std::string_view name) {
   if (!medium.disk || !medium.disk->has_writes()) {
     return std::nullopt;
+  }
+  if (medium.disk->captured) {
+    return written_capture(*medium.disk, name);
   }
   const std::size_t track_bytes = static_cast<std::size_t>(medium.sectors) * kSectorBytes;
   std::vector<std::uint8_t> image(static_cast<std::size_t>(medium.tracks) * medium.sides * track_bytes, 0);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Nigel Barnes
-// Derived from: MAME src/mame/psion/psion3.cpp, psion3a.cpp, siena.cpp, workabout.cpp, psionhc.cpp and mc400.cpp (what
+// Derived from: MAME @ db241df3f0
+//               src/mame/psion/psion3.cpp, psion3a.cpp, siena.cpp, workabout.cpp, psionhc.cpp and mc400.cpp (what
 //   is wired to what), src/devices/machine/psion_condor.cpp and src/devices/sound/psion_codec.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -687,17 +688,16 @@ private:
 class Psion3Factory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "psion3",
-        "",
-        "Series 3",
-        "Psion Series 3",
-        "Nigel Barnes, Vitrine contributors",
-        "Psion's 16-bit computers: the Series 3 pocket computers with their keyboards, windows and word processor, "
-        "Acorn's Pocket Books, the Siena, the rugged Workabouts and HCs, and the MC laptops that came before them. "
-        "All run EPOC, are programmed in OPL and keep what they know when they are switched off. ESC turns them on.",
-        "Psion",
-        1989};
+    static const CoreInfo kInfo{"psion3",
+                                "",
+                                "Series 3",
+                                "Psion Series 3",
+                                "Nigel Barnes, Vitrine contributors",
+                                "Psion's 16-bit computers: the Series 3 family, Acorn's Pocket Books, the Siena, the "
+                                "rugged Workabout and HC models, and the earlier MC laptops. They run EPOC, can be "
+                                "programmed in OPL, and keep their files when switched off. Press ESC to turn them on.",
+                                "Psion",
+                                1989};
     return kInfo;
   }
 
@@ -705,23 +705,25 @@ public:
     return model_presets(sync_schema(), "model", "Psion ");
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"", "NEC V30H, 7.68 MHz, in ASIC9", "480 x 160, black and grey", "digital sound and a buzzer", "2 MB",
+        {"", "NEC V30H, 7.68 MHz, in ASIC9", "LCD, 480 x 160, black and grey", "digital sound and a buzzer", "2 MB",
          "Solid State Disks, two drives"},
         {"3a", "", "", "", "512K", ""},
-        {"3|3s|pocketbook", "NEC V30, 3.84 MHz", "240 x 80", "PCD3311 tones and a buzzer", "256K", ""},
+        {"3|3s|pocketbook", "NEC V30, 3.84 MHz", "LCD, 240 x 80", "PCD3311 tones and a buzzer", "256K", ""},
         {"3mx", "NEC V30MX, 27.6 MHz, in ASIC9MX", "", "", "", ""},
         {"pocketbook2", "", "", "", "1 MB", ""},
-        {"siena", "", "240 x 160, black and grey", "buzzer", "512K", "Solid State Disks, one drive in a box"},
-        {"workabout", "", "240 x 100, black and grey", "buzzer", "1 MB", ""},
-        {"workaboutmx", "NEC V30MX, 27.6 MHz, in ASIC9MX", "240 x 100, black and grey", "buzzer", "", ""},
-        {"hc100|hc110|hc120", "NEC V30, 3.84 MHz", "160 x 80", "buzzer", "128K", ""},
+        {"siena", "", "LCD, 240 x 160, black and grey", "buzzer", "512K", "Solid State Disks, one drive in a box"},
+        {"workabout", "", "LCD, 240 x 100, black and grey", "buzzer", "1 MB", ""},
+        {"workaboutmx", "NEC V30MX, 27.6 MHz, in ASIC9MX", "LCD, 240 x 100, black and grey", "buzzer", "", ""},
+        {"hc100|hc110|hc120", "NEC V30, 3.84 MHz", "LCD, 160 x 80", "buzzer", "128K", ""},
         {"hc110", "", "", "", "256K", ""},
         {"hc120", "", "", "", "512K", ""},
-        {"mc200|mc400|mcword", "Intel 80C86, 7.68 MHz", "640 x 400", "buzzer", "256K",
+        {"mc200|mc400|mcword", "Intel 80C86, 7.68 MHz", "LCD, 640 x 400", "buzzer", "256K",
          "Solid State Disks, four drives"},
-        {"mc200", "", "640 x 200", "", "128K", ""},
+        {"mc200", "", "LCD, 640 x 200", "", "128K", ""},
     };
     return kParts;
   }

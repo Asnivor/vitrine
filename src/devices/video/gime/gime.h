@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods
-// Derived from: MAME src/devices/video/gime.cpp and gime.h (the GIME's registers, its memory mapping, its interrupt
+// Derived from: MAME @ db241df3f0
+//               src/mame/trs/gime.cpp and gime.h (the GIME's registers, its memory mapping, its interrupt
 // and timer behaviour, its palettes and its video modes; Nathan Woods, from Tepolt's GIME notes, Gault's FAQ and
 // John Kowalski's mid-frame research; thanks to Sean Riddle)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors. A class, not

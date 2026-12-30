@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/shared/calendar.h"
 #include "devices/cpu/m45gs02/m45gs02.h"
 #include "devices/io/cia6526/cia6526.h"
 #include "devices/io/uart4510/uart4510.h"
@@ -107,6 +108,7 @@ public:
   std::array<std::uint8_t, 2> joysticks{};
   bool caps_lock = false, restore = false, input_read = false;
   std::uint64_t cycles = 0;      // of the C64's clock
+  Calendar calendar;             // the clock at $FFD7110, which the core counts on
   std::uint64_t cpu_cycles = 0;  // of the processor and the DMA
   std::function<void(std::uint16_t, bool)> instruction;
   std::function<void(std::uint64_t, std::uint8_t)> port_write;
@@ -167,6 +169,7 @@ private:
   std::uint8_t io_read(int personality, unsigned address);
   void io_write(int personality, unsigned address, std::uint8_t value);
   [[nodiscard]] std::uint8_t misc_peek(unsigned reg) const;
+  [[nodiscard]] std::uint8_t clock_peek(std::uint32_t reg) const;
   void misc_write(unsigned reg, std::uint8_t value);
   [[nodiscard]] std::uint8_t cpu_registers_peek(unsigned reg) const;
   void cpu_registers_write(unsigned reg, std::uint8_t value);
@@ -199,6 +202,7 @@ private:
   bool dma_running_ = false;
   std::uint8_t trap_error_ = 0;
   std::array<std::uint8_t, 16> typed_{};  // the typing queue: characters, and the modifiers held with each
+  std::array<std::uint8_t, 16> typed_petscii_{}; // the same characters in PETSCII
   std::array<std::uint8_t, 16> typed_modifiers_{};
   std::uint8_t typed_count_ = 0;
 

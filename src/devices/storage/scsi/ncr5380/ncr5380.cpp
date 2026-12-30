@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Patrick Mackinlay
-// Derived from: MAME src/devices/machine/ncr5380.cpp, BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/devices/machine/ncr5380.cpp, BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/scsi/ncr5380/ncr5380.h"
@@ -40,7 +40,7 @@ void Ncr5380::reset(std::uint64_t now) {
 
 void Ncr5380::collect() {
   targets_ = {};
-  for (const ScsiBusDisk* disk : disks_) {
+  for (const ScsiBusTarget* disk : disks_) {
     if (disk == nullptr) {
       continue;
     }
@@ -121,7 +121,7 @@ void Ncr5380::run(std::uint64_t now) {
   constexpr int kMostTurns = 32;
   for (int turn = 0; turn < kMostTurns; ++turn) {
     drive();
-    for (ScsiBusDisk* disk : disks_) {
+    for (ScsiBusTarget* disk : disks_) {
       if (disk != nullptr) {
         disk->update(initiator_, now);
       }

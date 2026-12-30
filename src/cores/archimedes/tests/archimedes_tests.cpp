@@ -4,10 +4,14 @@
 #include "cores/archimedes/archimedes.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "host/typing/typist.h"
+#include "media/create/blank.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 
@@ -293,6 +297,48 @@ TEST_CASE("Archimedes: every mode fills the same tube (local)", "[archimedes][mo
   CHECK(high.virtual_width == low.virtual_width);
   CHECK(high.virtual_height == low.virtual_height);
   CHECK(low.virtual_width * 3 == low.virtual_height * 4);
+}
+
+// Every machine with a hard disk: ADFS finds a formatted one by itself, and a file saved on it is there after a
+// restart.
+TEST_CASE("Archimedes: a file on a hard disk (local)", "[archimedes][archhard]") {
+  struct Machine {
+    std::string model;
+    std::string rom;
+    std::string_view disk;
+  };
+  const auto one = GENERATE(Machine{"aa440", "311", "adfs-st506"}, Machine{"aa4401", "201", "adfs-st506"},
+                            Machine{"aa5000", "311", "adfs-hard-disk"}, Machine{"aa4000", "311", "adfs-hard-disk"});
+  INFO(one.model << " " << one.rom);
+  auto session = machine(one.model, one.rom);
+  auto image = media::make_blank(*media::find_blank(one.disk), {.label = "Vitrine", .megabytes = 20});
+  constexpr std::size_t kSlot = 1;
+  session->insert_media(kSlot, std::move(image), "disk.hdf");
+  const auto type = [&](const char* text, int frames) {
+    host::Typist typist(session->core(), "archimedes");
+    typist.type(text);
+    auto input = session->make_input();
+    for (int frame = 0; frame < frames; ++frame) {
+      typist.fill(input);
+      session->run_frame(input);
+    }
+  };
+  const auto on_disk = [&](std::string_view name) {
+    const auto written = session->core().service<emu::MediaBay>()->written(kSlot, 0);
+    const auto same = [](int a, char b) { return std::tolower(a) == b; };
+    return written && !std::ranges::search(written->image, name, same).empty();
+  };
+  type("~900{F12}~60SAVE remember 3800000 3801000", 1300);
+  type("{Return}", 20);
+  const auto before = session->save_state(); // in the middle of the command
+  type("~1", 200);
+  CHECK(on_disk("remember"));
+  const auto digest = session->digest();
+  session->load_state(before);
+  type("~1", 200);
+  CHECK(session->digest() == digest);
+  type("{Reset}~900{F12}~60RENAME remember changed\n", 1500);
+  CHECK(on_disk("changed"));
 }
 
 } // namespace

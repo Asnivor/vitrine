@@ -1,0 +1,135 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# What is new in each version
+
+Changes that users will notice. For the technical details see the commit history.
+
+## 0.1.0 (2026-12-30)
+
+The first release. It has more than three hundred systems, the oldest from 1972.
+
+- Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
+- You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
+- The picture looks like a CRT from the start, in the bezel of the machine's own monitor where Vitrine has one. Handhelds and portable computers show the dots of their liquid crystal screens instead. View > Picture style has plain pixels.
+- Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
+- More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
+- An About window, from the start screen, the Machine menu and the media tool, shows the licence and everything Vitrine is built with.
+- Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
+- Keys that you hold on the Otrona Attaché repeat, as on the real one.
+- Sony's PlayStation and PS one, in 45 models from the first Japanese one of 1994 to the Net Yaroze. Discs start on a console of their own region.
+- The PlayStation has a recompiler (a setting, on from the start), which runs its programs faster and plays exactly the same.
+- Gamepads vibrate in PlayStation games, and in Game Boy and Game Boy Advance games whose cartridge had a motor (*Pokémon Pinball*, *Drill Dozer*).
+- You can fit a modchip in the PlayStation. Homebrew discs without Sony's licence mark get one by themselves.
+- Some European PlayStation games are copy-protected and need an `.sbi` file that most disc images lack. Vitrine tells you when a game misses it, and finds the file beside the image or anywhere in the firmware folder.
+- The North Star Advantage, an American desktop computer of 1981, with its CP/M, its graphics BASIC and its demonstrations.
+- The RC759 Piccoline, the computer of Danish schools in the 1980s. It runs Concurrent CP/M-86 and Concurrent DOS, with colour programs, turtle graphics and the GEM desktop.
+- The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
+- The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
+- The Elektronika BK takes a second joystick, a stereo Covox and the SMK-512 disk controller, whose 512K of memory the newest games need.
+- On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
+- The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
+- MSX cartridges with a battery keep your saved games without a setting: *Hydlide II*, *Xanadu*, *Wizardry*, *Royal Blood*
+  and some forty more. *Harry Fox MSX Special* starts.
+- Disk BASIC on the Philips P2000M can save programs.
+- Tape recordings made at low sample rates load more reliably.
+- Orion-128 disks with OS-DOS 3 or ACP/M start by themselves, games disks among them.
+- PK-01 Lviv games in several files load as one tape, and BASIC games that need an extension get it when it is in the same folder.
+- *Duck Adventures* for the Mega Duck shows its first world.
+- *Elite 65* and *Unicone* run on the MEGA65.
+- PocketStation programs start by themselves again. The clock's setting could hang before.
+- The menus of *Chip-chan Kick!* on the PC-FX are drawn whole.
+- Agat disks of 840K start on the Agat-9, which nearly all of them need, and four protected game collections kept as `.nib` files run.
+- An MSX1's disk drive can be fitted in cartridge slot 2, which a few disks need (*Hype*).
+- Oric disk images whose checksums were never filled in can be read (*Magnetix*).
+- The Galaksija Plus's graphics no longer have a stray strip at the right edge, and *Pac Man Plus* starts in the mode it needs.
+- The Galaksija Plus reads and records tapes at the speed of its `QSAVE` and `QLOAD` (*Tetris*).
+- Jupiter Ace games that come in several parts start by themselves (*Black Island Adventure*, *Meteor Racer*), and so do
+  recorded tapes (*Gobbledegook*).
+- The media tool saves a Macintosh or Apple IIGS file's resource fork with the file, also when you pick one file.
+- Dragon tapes in a games folder start on a Dragon 32 without a disk system, because some need the memory that a disk
+  system takes. A large BASIC program gets the memory kept for graphics too.
+- Disks for the Tandy Color Computer are recognised in a games folder, and start on a Color Computer 3 if they need one.
+- The Pravetz 8M shows its Cyrillic letters.
+- The Dimension 68000 has its bitmap graphics, 640 x 240 dots, in colour and in black and white.
+- Three electronic games in their later versions: Entex's Space Invader in the grey case, QuizKid Racer and Tandy's Computerized Arcade.
+- The Elektor TV Games Computer has the noise and the explosions of its small sound board.
+- The Z 1013 starts a ROM module by itself, KC-BASIC's among them.
+- The Sanyo MBC-55x runs *Time Bandit* and *Mudpies* from dumps of their original protected disks.
+- The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.
+- The Amstrad CPC can have the AMX mouse, for *AMX Art*, *Stop Press* and other programs that know it.
+- The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
+- The PC-88VA works with its own disk unit ROM, which *Sorcerian* needs. Before, only the PC-8801's would do.
+- The C64 and C128 take the early freezer cartridges: the Action Replay 1 to 4, the Super Snapshot 2 to 4 and the
+  Snapshot 64.
+- The Sord M5 can have the memory modules that were made for it in Czechoslovakia: the 64KBF with BASIC-F, the 64KRX with
+  three BASICs or MSX BASIC, and the Brno board with a megabyte, two disk drives and CP/M. Its tapes and disks start with the
+  BASIC they were written for.
+- The Epson HX-20 can have the TF-20, a pair of floppy drives, and runs Disk BASIC from its system disk. It needs the unit's ROM.
+- The SwanCrystal starts with its own opening screen if you have its ROM.
+- On a ZX Spectrum with a +D, recordings and saved snapshots carry G+DOS with them, and Spectaculator's recordings made with
+  a +D play in step. Recordings from old versions of Spectaculator also start with the right processor.
+- The French, Swedish and Finnish QL, with their own messages and keyboards. You need their ROMs.
+- The TI-99/4 of 1979, the first model, with its small calculator keys and its Equation Calculator.
+- The SYM-1's key pad has RST and the DEBUG keys in their real places.
+- The CDTV has its remote control's Stop, Play, Rewind and Forward keys, on the keyboard's media keys.
+- The ELF II can have Netronics' Full BASIC board, with its calculator chip and a terminal. It needs its ROM.
+- The HP-85B and the HP-87XM are models of the HP Series 80 core.
+- The Kyotronic 85, the Japanese original of the TRS-80 Model 100, is a model of its core.
+- The Radofin 1292 can have the Hobby Module, with which its owners wrote programs of their own and kept them on tape. It needs its ROM.
+- The Socrates talks, in English or as Professor Weiss-Alles in German. It needs the ROMs of its speech module.
+- The VideoBrain has its Expander 1 with two cassette recorders, so *Money Minder*, *Information Manager* and the APL cartridge can save and load.
+- The keyboards on the screen for the KC 85 and the Galaksija have their keys where the real ones do.
+- Some ninety BBC Micro game discs that stopped with "Bad command" now run: they were copied for Watford's disc system, and Vitrine chooses it for them.
+- The Spectravideo SVI-318 and SVI-328 can have the SV-806, which shows 80 columns of text on a monitor of its own. CP/M uses it, and ZCPR3 needs it.
+- Hybrid Technology's Music 5000 and 4000 software runs on the BBC Micro.
+- The MicroBee's on-screen keyboard has the real machine's keys in their real places, and its colours.
+- The Tesla PMI-80 takes programs for its second ROM socket, and a program file starts by itself on it and on the LC 80.
+- The Casio FP-1000, the FP-1100's smaller sister without colours, with the Spanish keyboard and letters of the one whose ROMs have survived.
+- The NABU PC runs the NABU Network of 1984 as it was, menus and all, from the preserved files.
+- The Casio PV-2000 can have its memory cartridges, the OR-104 and the OR-116, which give BASIC 4K or 16K more.
+- The RC2014, the Z80 computer that people build from kits: the Classic, Mini II, Pro and Zed. They run BASIC, CP/M and RomWBW on a terminal in colour, and can have a video card, a sound card and a CompactFlash card.
+- The Nascom 2 has floppy disks, with NAS-DOS or CP/M, and Lucas Logic's Advanced Video Card for colour and 80 columns.
+- The Super-80R and Super-80V start CP/M and the Super-80 DOS from floppy disks.
+- The Cerberus 2080 and 2100, a hobby computer of 2021 with a Z80 and a 6502 that take turns.
+- Nuova Elettronica's Z80NE, an Italian kit computer of 1979, from the first model with eight digits for a screen to the last with graphics. It has NE-DOS, tapes and SONE, the magazine's CP/M.
+- The Watara Supervision and the Gamate have slow screens like the other handhelds, so that flickering sprites look as they should.
+- The second version of the *Scrabble Lexor*, with Matsushita's chip, is among the electronic games.
+- MAME's own floppy images (`.mfi`) work in every drive that takes flux images such as SCP and HFE.
+- Worn Apple II cassettes load: weak recordings that a real machine managed are now read.
+- Apple 1 cassettes start by themselves even when the file's name doesn't say where they belong.
+- Tape recordings can be AIFF or FLAC files as well as WAV, on every machine with a tape deck.
+- Games open from 7z, RAR and LHA archives as they do from zips, and from a zip inside a zip.
+- ZX Spectrum Next games run straight from the zip they are downloaded in, with their levels and music, and need no system card.
+- The Poly-8813, PolyMorphic's disk computer of 1977. It starts its Exec system and its games from disk images (`.pm`).
+- The Exelvision EXL 100 and Exeltel have their two joysticks, each with its pad of number keys, and the Exeldisk, with ExelDOS and its programs. They also have the Exelmemoire, the cartridge of battery-backed memory, and games kept from one start from their `.cram` and `.bkp` files. The Exeltel's cartridge slot works, so ExelBASIC runs on it, and the Spanish Exeltel comes to its menu.
+- Sega's Saturn and NEC's PC-FX, which play from CD.
+- The Bandai Pippin, the small Power Macintosh that Apple and Bandai sold as a games console in 1996.
+- Black-and-white Game Boy games can have the colours that a Game Boy Color gives them, on any Game Boy: the set for the game, or one of twelve others.
+- The Game Boy Advance, with the SP and the Micro. It needs no BIOS of your own, and the tilt, turning and sunlight sensors of its odder cartridges work.
+- Pioneer's LaserActive, the LaserDisc player that is also a console. It plays Mega LD and LD-ROM² discs from MMI images, with Sega's or NEC's module.
+- More consoles and handhelds of the 1990s: the Jaguar CD, Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer, the Dreamcast's Visual Memory, Sony's PocketStation, Casio's Loopy and Taiwan's Super A'Can. The Loopy needs no ROM files of your own.
+- The Philips P2000C, a Dutch portable with two processors, which runs CP/M.
+- The Multitech MPF-III, a Taiwanese relative of the Apple IIe with a sound chip and keys that type whole words of BASIC.
+- The Wren Executive, a British portable of 1984 with CP/M Plus and its own desktop programs.
+- Apple II cassettes load by themselves, at eight times the real speed. Where a recording's first copy is damaged, the next one is used.
+- The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.
+- The Apple II runs CP/M with a SoftCard: put the disk in and it starts.
+- The Apple II and II+ have an 80-column card: `PR#3` in BASIC, and CP/M uses it by itself.
+- The Apple II to the IIe have a clock card, which ProDOS uses to date files.
+- Games written for the Roland MT-32 play their music on one (or on a CM-32L), on the Atari ST family, PCs, PC-98, X68000, SAM Coupé and FS-A1GT. You need its ROMs.
+- Game consoles and electronic games, from the Magnavox Odyssey of 1972 to the 3DO, the Jaguar and the Super Nintendo. Among them are the Atari 2600, 5200 and 7800, Intellivision, ColecoVision, NES and Famicom, Master System, Mega Drive with Mega-CD and 32X, PC Engine with its CD drives, Neo Geo, Neo Geo CD and CD-i.
+- Handhelds: Game Boy, Game Boy Color, Game Gear, Lynx, Supervision, Gamate and others, and more than a hundred pocket games with their own displays, such as Nintendo's Game & Watch, *Simon* and *Merlin*.
+- A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program. It reads the disks of more than thirty filing systems, and makes blank ones. You can add, rename and delete files on most of them, in D88, DMK, ImageDisk and FDI images too.
+- A jukebox for AY, SID and VGM music, which can also extract tunes from games.
+- Gamepads, plain USB joysticks and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does, with a key and a gamepad button for the same control.
+- Without a gamepad, the first joystick is on the numeric keypad, or on the cursor keys at the press of `Shift+F2`.
+- Every machine with a tape deck, disk drive, hard disk, CD drive or cartridge slot has a panel that shows what is in it and what is on it.
+- The FM-11 runs Fujitsu's own F-BASIC V5.0 from disk, and the SWTPC has its 6809 model, which runs FLEX 9.
+- Tapes recorded on real Meritums load, and so do TRS-80 recordings whose signal is upside down.
+- The EACA Genie III, the German business machine of the TRS-80 family, which runs CP/M and G-DOS.
+- The NABU PC has its hard disk, and starts CP/M from it.
+- HP-85 and HP-86B disks start their programs by themselves.
+- The MEGA65 can use its own ROM, if you have it: BASIC 65 starts, and with it the machine's games on disk.
+- The Amstrad PCW can have dk'tronics' sound board, on which *Spirits*, *Hero Quest*, *Pac-Mania* and *Knight Lore* play music.
+- The Macintosh Plus and later have a CD-ROM drive, and the MSX and Commodore 128 can have a mouse.
+- A debugger, RAM Watch, Lua scripting and remote control.
+- The firmware screen and the website give each firmware file's CRC32 as well as its SHA-1, for searching.

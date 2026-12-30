@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Zlib AND GPL-3.0-or-later
 // Copyright (c) 2018 Andre Weissflog
-// Derived from: floooh/chips m6502.h (the cycle-stepped 6502), zlib licence:
+// Derived from: floooh/chips @ 7ef8776f63 m6502.h (the cycle-stepped 6502), zlib licence:
 //
 //   This software is provided 'as-is', without any express or implied warranty. In no event will the
 //   authors be held liable for any damages arising from the use of this software. Permission is
@@ -28,7 +28,9 @@ enum class M6502Variant : int {
   Nmos6502,   // the NMOS 6502 / 6502A (the BBC Model A, B and B+), its undocumented opcodes included
   Cmos65C12,  // the 65C12 (the BBC Master): the 65SC02's instructions, its own timings, no bit opcodes
   Nmos6509,   // the MOS 6509 (the Commodore CBM-II): a 6502 with the two bank registers at $0000/$0001
-  Wdc65C02    // WDC's W65C02S (the Commander X16): the 65C12 with the bit instructions, WAI and STP
+  Wdc65C02,   // WDC's W65C02S (the Commander X16): the 65C12 with the bit instructions, WAI and STP
+  Ricoh2A03,  // the processor in Ricoh's 2A03 and 2A07 (the Famicom): the NMOS 6502 without its decimal mode
+  Rockwell65C02 // the 65C12 with the bit instructions, without WAI and STP (the Atari Lynx II)
 };
 
 // A cycle-stepped 6502. Every tick() is one clock: the decoder works out this cycle's bus access (one
@@ -65,8 +67,12 @@ public:
                                 M6502_BF = 1 << 4, M6502_XF = 1 << 5, M6502_VF = 1 << 6, M6502_NF = 1 << 7;
 
   M6502(Link& link, M6502Variant variant)
-      : link_(link), cmos_(variant == M6502Variant::Cmos65C12 || variant == M6502Variant::Wdc65C02),
-        is_6509_(variant == M6502Variant::Nmos6509), wdc_(variant == M6502Variant::Wdc65C02) {
+      : link_(link), cmos_(variant == M6502Variant::Cmos65C12 || variant == M6502Variant::Wdc65C02 ||
+                          variant == M6502Variant::Rockwell65C02),
+        is_6509_(variant == M6502Variant::Nmos6509),
+        bit_instructions_(variant == M6502Variant::Wdc65C02 || variant == M6502Variant::Rockwell65C02),
+        waits_and_stops_(variant == M6502Variant::Wdc65C02),
+        decimal_(variant != M6502Variant::Ricoh2A03) {
     power_on();
   }
 
@@ -237,7 +243,7 @@ private:
   void nz(std::uint8_t v) { P = static_cast<std::uint8_t>((P & ~(M6502_NF | M6502_ZF)) | (v != 0 ? (v & M6502_NF) : M6502_ZF)); }
 
   void adc(std::uint8_t val) {
-    if ((P & M6502_DF) != 0) {
+    if (decimal_ && (P & M6502_DF) != 0) {
       const int c = (P & M6502_CF) != 0 ? 1 : 0;
       P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
       int al = (A & 0x0F) + (val & 0x0F) + c;
@@ -279,7 +285,7 @@ private:
   }
 
   void sbc(std::uint8_t val) {
-    if ((P & M6502_DF) != 0) {
+    if (decimal_ && (P & M6502_DF) != 0) {
       const int c = (P & M6502_CF) != 0 ? 0 : 1;
       P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
       const int diff = A - val - c;
@@ -424,7 +430,7 @@ private:
   // undocumented ARR: the Lorenz suite tests it (MAME's)
   void arr() {
     const bool c = (P & M6502_CF) != 0;
-    if ((P & M6502_DF) != 0) {
+    if (decimal_ && (P & M6502_DF) != 0) {
       P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
       auto a = static_cast<std::uint8_t>((A >> 1) | (c ? 0x80 : 0));
       nz(a);
@@ -641,9 +647,9 @@ private:
       if ((pins_ & M6502_RW) != 0) {
         std::uint8_t data = link_.read20(physical);
         if (address == 0x0000) {
-          data = static_cast<std::uint8_t>(bank_i_ | 0xF0);  // the upper four bits read as 1 (MAME's m6509)
+          data = bank_i_;  // the upper four bits read as 0: Commodore's Burn-in compares with $0F
         } else if (address == 0x0001) {
-          data = static_cast<std::uint8_t>(bank_y_ | 0xF0);
+          data = bank_y_;
         }
         pins_ = (pins_ & ~0xFF0000ULL) | (static_cast<std::uint64_t>(data) << 16);
         return;
@@ -678,11 +684,13 @@ private:
     return pins;
   }
 
-  // The instructions only WDC's part has, a cycle at a time (their bus cycles as in Harte's wdc65c02 tests): RMB, SMB,
+  // The instructions that WDC's part adds (Rockwell's has those for bits), a cycle at a time (their bus cycles as in Harte's wdc65c02 tests): RMB, SMB,
   // BBR and BBS, whose opcodes hold the bit's number in bits 4 to 6 and whether it is to be set in bit 7, WAI and STP.
   static constexpr std::uint16_t kWai = 0xCB;
   static constexpr std::uint16_t kStp = 0xDB;
-  [[nodiscard]] static bool wdc_only(std::uint16_t op) { return (op & 7) == 7 || op == kWai || op == kStp; }
+  [[nodiscard]] bool wdc_only(std::uint16_t op) const {
+    return (bit_instructions_ && (op & 7) == 7) || (waits_and_stops_ && (op == kWai || op == kStp));
+  }
   void step_wdc(std::uint64_t& pins, std::uint16_t op) {
     const int step = IR & 7;
     ++IR;
@@ -739,7 +747,7 @@ private:
       return pins;
     }
     M6502_RD();
-    if (wdc_ && wdc_only(static_cast<std::uint16_t>(IR >> 3))) {
+    if (wdc_only(static_cast<std::uint16_t>(IR >> 3))) {
       step_wdc(pins, static_cast<std::uint16_t>(IR >> 3));
       end_cycle(pins);
       return pins;
@@ -773,7 +781,9 @@ private:
   Link& link_;
   bool cmos_;
   bool is_6509_ = false;
-  bool wdc_ = false;
+  bool bit_instructions_ = false;
+  bool waits_and_stops_ = false;
+  bool decimal_ = true;
   std::uint8_t bank_i_ = 0x0F, bank_y_ = 0x0F;
   bool access_bank_y_ = false;
   std::uint64_t pins_ = 0, last_pins_ = 0;

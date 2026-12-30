@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/controllers/rx01/rx01.h"
-
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -129,4 +129,114 @@ TEST_CASE("The RX01 interrupts when it is done", "[rx01]") {
   machine->wait(Rx01::kDone);
   CHECK(machine->controller.interrupt());
   CHECK((machine->controller.read_data() & Rx01::kReady) != 0);
+}
+
+TEST_CASE("The RX01 starts reset with its initialised status", "[rx01]") {
+  auto machine = std::make_unique<Machine>();
+  machine->controller.write_control(Rx01::kEnable);
+  CHECK(machine->controller.interrupt());
+  machine->controller.write_control(Rx01::kInitialise);
+  CHECK((machine->controller.read_control() & Rx01::kDone) != 0);
+  CHECK((machine->controller.read_control() & Rx01::kError) == 0);
+  CHECK_FALSE(machine->controller.busy());
+  CHECK_FALSE(machine->controller.interrupt());
+  CHECK((machine->controller.read_data() & Rx01::kInitialised) != 0);
+}
+
+TEST_CASE("The RX01 accepts exactly one full fill buffer", "[rx01]") {
+  auto machine = std::make_unique<Machine>();
+  machine->command(0);
+  for (int index = 0; index < kSectorBytes; ++index) {
+    machine->wait(Rx01::kTransfer);
+    machine->controller.write_data(static_cast<std::uint8_t>(index));
+  }
+  machine->wait(Rx01::kDone);
+  // A 128th byte (indices 0 through 127) completes the buffer. The controller is idle, so this write has no effect.
+  machine->controller.write_data(0xAA);
+  const auto bytes = machine->buffer();
+  REQUIRE(bytes.size() == static_cast<std::size_t>(kSectorBytes));
+  CHECK(bytes.front() == 0);
+  CHECK(bytes.back() == 127);
+}
+
+TEST_CASE("The RX01 ignores an out of order command while filling", "[rx01]") {
+  auto machine = std::make_unique<Machine>();
+  machine->command(0);
+  machine->wait(Rx01::kTransfer);
+  machine->controller.write_data(0x12);
+  // The controller is in Fill, not Idle, so a new GO cannot replace this operation.
+  machine->controller.write_control((3 << 1) | Rx01::kGo);
+  CHECK(machine->controller.busy());
+  for (int index = 1; index < kSectorBytes; ++index) {
+    machine->wait(Rx01::kTransfer);
+    machine->controller.write_data(static_cast<std::uint8_t>(index));
+  }
+  machine->wait(Rx01::kDone);
+  const auto bytes = machine->buffer();
+  CHECK(bytes[0] == 0x12);
+  CHECK(bytes[127] == 127);
+}
+
+TEST_CASE("The RX01 masks sector and track numbers to their register widths", "[rx01]") {
+  auto machine = std::make_unique<Machine>();
+  machine->sector(3, 76, 32);
+  CHECK((machine->controller.read_control() & Rx01::kError) != 0);
+  // Sector is five bits (0 through 31): 32 decimal is 32 - 32 = sector 0, which is not present.
+  CHECK((machine->controller.read_control() & Rx01::kDone) != 0);
+  machine->command(7);
+  machine->wait(Rx01::kDone);
+  CHECK(machine->controller.read_data() == Rx01::kNoSector);
+
+  machine->sector(3, 128, 17);
+  CHECK((machine->controller.read_control() & Rx01::kError) == 0);
+  // Track is seven bits: octal 200 (128 decimal) masks to octal 0, so this addresses track 0.
+  CHECK(machine->buffer()[1] == 17);
+}
+
+TEST_CASE("The RX01 marks deleted sectors on write and read", "[rx01]") {
+  auto machine = std::make_unique<Machine>();
+  machine->sector(6, 5, 26);
+  CHECK((machine->controller.read_control() & Rx01::kError) == 0);
+  CHECK((machine->controller.read_data() & Rx01::kDeleted) != 0);
+
+  machine->sector(3, 5, 26);
+  CHECK((machine->controller.read_control() & Rx01::kError) == 0);
+  CHECK((machine->controller.read_data() & Rx01::kDeleted) != 0);
+}
+
+TEST_CASE("The RX01 continues a fill alike after a state restore", "[rx01]") {
+  auto first = std::make_unique<Machine>();
+  first->command(0);
+  for (int index = 0; index < 64; ++index) {
+    first->wait(Rx01::kTransfer);
+    first->controller.write_data(static_cast<std::uint8_t>(index ^ 0x3C));
+  }
+  first->wait(Rx01::kTransfer);
+
+  std::vector<std::byte> state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(state);
+    first->controller.sync_state(writer);
+  }
+  auto second = std::make_unique<Machine>();
+  {
+    auto reader = vitrine::emu::StateArchive::reader(state);
+    second->controller.sync_state(reader);
+    reader.finish();
+  }
+
+  for (int index = 64; index < kSectorBytes; ++index) {
+    first->wait(Rx01::kTransfer);
+    second->wait(Rx01::kTransfer);
+    const std::uint8_t value = static_cast<std::uint8_t>(index ^ 0x3C);
+    first->controller.write_data(value);
+    second->controller.write_data(value);
+  }
+  first->wait(Rx01::kDone);
+  second->wait(Rx01::kDone);
+  const auto first_bytes = first->buffer();
+  const auto second_bytes = second->buffer();
+  CHECK(first_bytes == second_bytes);
+  CHECK(first_bytes.front() == 0x3C);
+  CHECK(second_bytes.back() == (127 ^ 0x3C));
 }

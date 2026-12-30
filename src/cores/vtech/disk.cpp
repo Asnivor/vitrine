@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/vtech/memexp/floppy.cpp (GPL-2.0-or-later, copyright-holders Dirk Best and Olivier Galibert) and src/lib/formats/vt_dsk.cpp (BSD-3-Clause, copyright-holder Olivier Galibert)
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/vtech/memexp/floppy.cpp (GPL-2.0-or-later, copyright-holders Dirk Best and Olivier Galibert) and src/lib/formats/vt_dsk.cpp (BSD-3-Clause, copyright-holder Olivier Galibert)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
 // The VZ DOS disk controller and its .dsk image (MAME's floppy.cpp and vt_dsk.cpp). MAME's driver is a bit-banger:

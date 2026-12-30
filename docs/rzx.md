@@ -121,15 +121,6 @@ no new snapshot: the next frame simply counts on from the last one played. Stopp
 hand, at its end or out of step) now also withdraws the interrupt it offered at its last boundary,
 which could otherwise have been taken once more by the machine playing on.
 
-## Open
+## Open items
 
-- ~~Rollback: Fuse's bookmarks within a recording.~~ Covered (checked 2026-10-15): Fuse's bookmarks
-  are snapshots to return to while recording, the frames after them dropped. In Vitrine any
-  savestate load while recording, rewind included, winds the recording back to that frame
-  (`rzx_rewind_recording`), so the finished file is the play that was kept.
-- Spectaculator's +D compatibility fix: Vitrine has a +D now (2026-10-16), but what the fix was isn't found (searched
-  2026-10-30: libspectrum's documentation only says it reads +D snapshots, read-only). Wanted: an RZX of a +D
-  session, or Spectaculator's notes.
-- ~~A user setting for a CMOS Z80, as Fuse has.~~ Done 2026-10-15: the machine settings' "Z80"
-  (NMOS or CMOS). A recording plays on the CPU it was made on and the machine goes back to the
-  setting's afterwards.
+In the issue tracker, under [`core: zxspectrum`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+zxspectrum%22).

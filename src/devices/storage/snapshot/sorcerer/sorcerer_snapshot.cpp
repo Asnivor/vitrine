@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Kevin Thacker, Robbbert
-// Derived from: MAME src/mame/exidy/sorcerer_m.cpp (the .snp snapshots)
+// Derived from: MAME @ db241df3f0 src/mame/exidy/sorcerer_m.cpp (the .snp snapshots)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 
 #include <cstddef>
+#include <stdexcept>
 
 namespace vitrine::devices {
 
@@ -18,6 +19,9 @@ constexpr std::size_t kHeader = 28;
 bool is_sorcerer_snapshot(std::span<const std::uint8_t> image) { return image.size() == kHeader + 0x10000; }
 
 SorcererSnapshot read_sorcerer_snapshot(std::span<const std::uint8_t> image) {
+  if (!is_sorcerer_snapshot(image)) {
+    throw std::runtime_error("this is not a Sorcerer snapshot");
+  }
   const auto word = [&](std::size_t at) { return static_cast<std::uint16_t>(image[at] | image[at + 1] << 8); };
   SorcererSnapshot s;
   auto& r = s.registers;

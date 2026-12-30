@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "common/crc32.h"
 #include "common/sha1.h"
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
-
+#include "host/firmware/known_crc32.h"
 #include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -46,6 +52,32 @@ void put(const std::filesystem::path& p, const std::vector<std::uint8_t>& data) 
 std::string sha(const std::vector<std::uint8_t>& d) { return sha1_hex(std::as_bytes(std::span(d))); }
 
 } // namespace
+
+TEST_CASE("A disc's subchannel file is found anywhere in the firmware folders, by its name or serial", "[firmware]") {
+  const TempDir user("sbi-user"), bundled("sbi-bundled");
+  const std::array folders{user.path, bundled.path};
+  const auto found = [&](std::string_view names) {
+    const auto bytes = host::FirmwareManager::find_subcode(folders, names);
+    return bytes ? static_cast<int>(bytes->front()) : -1;
+  };
+  CHECK(found("SCES-02835 20001012|Game (Europe)|SCES-02835") == -1);
+  put(bundled.path / "psx/sbi/SCES_028.35.SBI", {1});
+  put(user.path / "deep/er/SLES-02965 Another Game (Disc 1).sbi", {2});
+  put(user.path / "SLES-029.txt", {9});
+  CHECK(found("SCES-02835 20001012|Game (Europe)|SCES-02835") == 1);
+  CHECK(found("SLES-02965 20000101|x|SLES-02965") == 2);
+  CHECK(found("SLES-12965 20000101|x|SLES-12965") == -1);
+  // one pressing's file is for that pressing alone, and comes first there
+  put(user.path / "SCES-02835 20001012.sbi", {3});
+  CHECK(found("SCES-02835 20001012|x|SCES-02835") == 3);
+  CHECK(found("SCES-02835 20000908|x|SCES-02835") == 1);
+  put(user.path / "SLES-03189 102 Dogs.sbi", {5});
+  CHECK(found("SLES-03189 20001001|x|SLES-03189") == 5);
+  // a file called as the disc is
+  put(user.path / "game (europe).lsd", {4});
+  CHECK(found("SCES-02835 20000908|Game (Europe)|SCES-02835") == 4);
+  CHECK(found("|Game (Europe)|") == 4);
+}
 
 // A mistyped SHA-1 matches no file, so the firmware is silently "missing" (the Master's MOS 3.50 ViewSheet was
 // declared one digit short).
@@ -117,4 +149,34 @@ TEST_CASE("Firmware resolves by SHA-1, best status first, user before bundled", 
   auto provider = fw.provider(std::span(&req, 1));
   CHECK(provider("test.rom") == stranger);
   CHECK_FALSE(provider("other").has_value());
+}
+
+// Those of the files that are here: the ones shipped, and on a developer's machine nearly all. A new one is missing
+// until tools/firmware/crc32.py has run.
+TEST_CASE("The CRC32 beside each firmware file's SHA-1 is its own", "[firmware]") {
+  CHECK(host::known_crc32("").empty());
+  CHECK(host::known_crc32("0000000000000000000000000000000000000000").empty());
+  const std::filesystem::path source = VITRINE_SOURCE_DIR;
+  host::FirmwareManager manager(source / "tests/data/local/firmware", source / "firmware");
+  std::vector<emu::FirmwareRequirement> all;
+  for (const auto* factory : cores::all_cores()) {
+    const auto own = factory->firmware();
+    all.insert(all.end(), own.begin(), own.end());
+  }
+  std::map<std::string, std::filesystem::path> files;
+  for (const auto& found : manager.resolve_all(all)) {
+    if (found.dump && found.dump->status != emu::KnownDump::Status::Bad) {
+      files.emplace(found.sha1, found.path);
+    }
+  }
+  CHECK(files.size() > 20);
+  for (const auto& [sha1, path] : files) {
+    std::ifstream in(path, std::ios::binary);
+    const std::vector<char> bytes{std::istreambuf_iterator<char>(in), {}};
+    char sum[9];
+    std::snprintf(sum, sizeof sum, "%08x",
+                  static_cast<unsigned>(crc32({reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()})));
+    INFO(path.string());
+    CHECK(host::known_crc32(sha1) == sum);
+  }
 }

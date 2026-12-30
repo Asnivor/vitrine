@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2013 Cesar Hernandez Bano
-// Derived from: ZEsarUX operaciones.c, ula.c, cores/core_spectrum.c, machines/didaktikgama.c
+// Derived from: ZEsarUX @ f5066dbb53 operaciones.c, ula.c, cores/core_spectrum.c, machines/didaktikgama.c
 //               (github.com/chernandezba/zesarux)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

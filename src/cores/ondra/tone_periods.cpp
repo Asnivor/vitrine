@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) JOndra's authors (Tomas Milata and others)
-// Derived from: JOndra (github.com/omikron88/jondra), src/sound/1.sample to 7.sample, GPL-3.0
+// Derived from: JOndra @ 5b3c850e63 (github.com/omikron88/jondra), src/sound/1.sample to 7.sample, GPL-3.0
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/ondra/tone.h"

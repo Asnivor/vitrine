@@ -197,6 +197,28 @@ Picture apple_double(Data file) {
   return p;
 }
 
+Picture apple_double_colour(Data file) {
+  const Bytes0 d(file);
+  constexpr auto kColours =
+      colours<16>({0x000000, 0xE31E60, 0x604EBB, 0xFF44FD, 0x00A242, 0x9C9C9C, 0x14CFFD, 0xD0D0FF, 0xA86F20, 0xFF6A3C,
+                   0xA0A0A0, 0xFF9C8C, 0x14F53C, 0xB8FFB8, 0x54C0A1, 0xFFFFFF});
+  auto p = blank_picture(560, 192, 0.5);
+  for (int y = 0; y < 192; ++y) {
+    for (int dot = 0; dot < 140; ++dot) {
+      int index = 0;
+      for (int bit_n = 0; bit_n < 4; ++bit_n) {
+        const int x = dot * 4 + bit_n;
+        const int column = x / 7, from = column % 2 == 0 ? 0 : 8192;
+        index |= bit(d[at(from + apple_line(y) + column / 2)], x % 7) << bit_n;
+      }
+      for (int bit_n = 0; bit_n < 4; ++bit_n) {
+        put(p, dot * 4 + bit_n, y, kColours[at(index)]);
+      }
+    }
+  }
+  return p;
+}
+
 // Planes in words side by side, as the Atari ST has them.
 Picture atari_st(Data file, int mode, std::size_t palette, std::size_t screen, bool packed) {
   const Bytes0 d(file);
@@ -331,6 +353,103 @@ Picture atari(Data file, bool four) {
   return p;
 }
 
+Picture atari_gr9(Data file) {
+  const Bytes0 d(file);
+  auto p = blank_picture(80, 192, 2);
+  for (int y = 0; y < 192; ++y) {
+    for (int x = 0; x < 40; ++x) {
+      const int b = d[at(y * 40 + x)];
+      for (int i = 0; i < 2; ++i) {
+        const int shade = i == 0 ? b >> 4 : b & 15;
+        const int level = shade * 255 / 15;
+        put(p, x * 2 + i, y, colour(level, level, level));
+      }
+    }
+  }
+  return p;
+}
+
+Picture atari_tiny(Data file) {
+  const Bytes0 d(file);
+  int resolution = d[0];
+  std::size_t palette = 1;
+  if (resolution >= 3) {
+    resolution -= 3;
+    palette += 4;
+  }
+  if (resolution < 0 || resolution > 2) {
+    throw std::runtime_error("it is a Tiny picture of an unknown resolution");
+  }
+  std::vector<std::uint8_t> combined;
+  combined.resize(32);
+  for (std::size_t i = 0; i < 16; ++i) {
+    const int c = d.big(palette + i * 2);
+    combined[i * 2] = static_cast<std::uint8_t>(c >> 8);
+    combined[i * 2 + 1] = static_cast<std::uint8_t>(c);
+  }
+  const std::size_t control_count_at = palette + 32;
+  const std::size_t control_count = static_cast<std::size_t>(d.big(control_count_at));
+  const std::size_t data_count = static_cast<std::size_t>(d.big(control_count_at + 2));
+  const std::size_t controls_at = control_count_at + 4;
+  const std::size_t data_at = controls_at + control_count;
+  std::vector<std::uint16_t> words;
+  words.reserve(16000);
+  std::size_t control = controls_at;
+  std::size_t data = data_at;
+  for (; control < controls_at + control_count && words.size() < 16000;) {
+    const int c = d[control++] >= 128 ? d[control - 1] - 256 : d[control - 1];
+    if (c < 0) {
+      const int copy = -c;
+      for (int i = 0; i < copy && words.size() < 16000 && data + 2 <= data_at + data_count * 2; ++i) {
+        words.push_back(static_cast<std::uint16_t>(d.big(data)));
+        data += 2;
+      }
+    } else if (c == 0 || c == 1) {
+      if (control + 2 > controls_at + control_count) {
+        break;
+      }
+      const int count = d[control] << 8 | d[control + 1];
+      control += 2;
+      if (c == 0) {
+        if (data + 2 > data_at + data_count * 2) {
+          break;
+        }
+        const std::uint16_t value = static_cast<std::uint16_t>(d.big(data));
+        data += 2;
+        for (int i = 0; i < count && words.size() < 16000; ++i) {
+          words.push_back(value);
+        }
+      } else {
+        for (int i = 0; i < count && words.size() < 16000 && data + 2 <= data_at + data_count * 2; ++i) {
+          words.push_back(static_cast<std::uint16_t>(d.big(data)));
+          data += 2;
+        }
+      }
+    } else {
+      if (data + 2 > data_at + data_count * 2) {
+        break;
+      }
+      const std::uint16_t value = static_cast<std::uint16_t>(d.big(data));
+      data += 2;
+      for (int i = 0; i < c && words.size() < 16000; ++i) {
+        words.push_back(value);
+      }
+    }
+  }
+  if (words.size() != 16000) {
+    throw std::runtime_error("the Tiny picture has too few data words");
+  }
+  combined.resize(32 + 32000);
+  for (std::size_t i = 0; i < words.size(); ++i) {
+    // in the file one plane after another, and each of its twenty columns from top to bottom, as in low resolution
+    const auto line = i % 200, column = i / 200 % 20, plane = i / 4000;
+    const auto to = 32 + (line * 80 + column * 4 + plane) * 2;
+    combined[to] = static_cast<std::uint8_t>(words[i] >> 8);
+    combined[to + 1] = static_cast<std::uint8_t>(words[i]);
+  }
+  return atari_st(combined, resolution, 0, 32, false);
+}
+
 Picture oric(Data file) {
   const Bytes0 d(file);
   constexpr auto kColours =
@@ -413,8 +532,12 @@ struct Finder {
       add("Koala picture", true, [file] { return c64(file, 2, 8002, 9002, 10002); });
     } else if (size == 10018 && address == 0x2000) {
       add("Advanced Art Studio picture", true, [file] { return c64(file, 2, 8002, 9018, 9003); });
+    } else if (size == 10051 && address == 0x5800) {
+      add("Drazpaint picture", true, [file] { return c64(file, 2050, 1026, 2, 10050); });
     } else if ((size == 9009 || size == 9002 || size == 9003) && address == 0x2000) {
       add("Art Studio picture", true, [file] { return c64(file, 2, 8002, 0, 0); });
+    } else if (size == 9218 && address == 0x2000) {
+      add("Hi-Eddi hires picture", true, [file] { return c64(file, 2, 8194, 0, 0); });
     } else if (size >= 9026 && size <= 9218 && address == 0x5C00) {
       add("Doodle picture", true, [file] { return c64(file, 1026, 2, 0, 0); });
     } else if (size == 8002 || size == 8194) {
@@ -426,12 +549,17 @@ struct Finder {
     const bool screen = has(about.kind, "A$2000") || has(about.kind, "A$4000");
     if (d.size() >= 8184 && d.size() <= 8192) {
       add("Hi-res screen", screen, [file] { return apple(file); });
+    } else if (d.size() == 16384 && named(" DHGR DHR A2FC ")) {
+      add("Double hi-res picture", true, [file] { return apple_double_colour(file); });
     } else if (d.size() >= 16376 && d.size() <= 16384) {
       add("Double hi-res screen", screen, [file] { return apple_double(file); });
     }
   }
   void st() const {
     const auto file = d;
+    if (named(" TNY TN1 TN2 TN3 ") && d.size() > 40) {
+      add("Tiny picture", true, [file] { return atari_tiny(file); });
+    }
     const auto mode = be32(d, 0) >> 16;
     if (d.size() >= 32034 && d.size() <= 32066 && mode <= 2) {
       add("Degas picture", named(" PI1 PI2 PI3 "),
@@ -486,7 +614,8 @@ struct Finder {
 std::vector<PictureKind> pictures(Data file, const FileAbout& a) {
   std::vector<PictureKind> out;
   add_picture_files(out, file, a);
-  if (!out.empty() || file.size() < 4000) {
+  constexpr std::size_t kHeader = 69; // of a +3DOS or AMSDOS file, as far as it is looked at
+  if (!out.empty() || file.size() < kHeader) {
     return out;
   }
   // +3DOS and AMSDOS files have a header of their own first
@@ -509,6 +638,22 @@ std::vector<PictureKind> pictures(Data file, const FileAbout& a) {
   const bool screen = has(a.kind, "SCREEN$") || has(a.kind, "16384");
   if (system("Commodore") || a.for_machine("c64") || a.kind.starts_with("PRG")) {
     find.commodore();
+    return out;
+  }
+  if (find.named(" GR8 ") && d.size() == 7680) {
+    find.add("Graphics 8 screen", true, [d] { return atari(d, false); });
+    return out;
+  }
+  if (find.named(" MIC ") && (d.size() == 7680 || d.size() == 7684)) {
+    find.add("Graphics 15 screen", d.size() == 7684, [d] { return atari(d, true); });
+    return out;
+  }
+  if (find.named(" GR9 ") && d.size() == 7680) {
+    find.add("Graphics 9 screen", true, [d] { return atari_gr9(d); });
+    return out;
+  }
+  if (find.named(" DHGR DHR A2FC ") && d.size() == 16384) {
+    find.add("Double hi-res picture", true, [d] { return apple_double_colour(d); });
     return out;
   }
   if (system("Apple DOS") || system("ProDOS")) {

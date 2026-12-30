@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause AND GPL-3.0-or-later
 // Copyright (c) 2019, 2022 Michael Steil
-// Derived from: the Commander X16 emulator (github.com/X16Community/x16-emulator), src/memory.c, src/via.c and
+// Derived from: the Commander X16 emulator (github.com/X16Community/x16-emulator) @ 15ebcbbf45,
+//               src/memory.c, src/via.c and
 //               src/joystick.c, 2-clause BSD
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -733,8 +734,8 @@ public:
                                 "Commander X16",
                                 "Commander X16",
                                 "Vitrine contributors",
-                                "David Murray's new 8-bit computer in the spirit of the Commodores: a 65C02 at 8 MHz "
-                                "with BASIC, 640 by 480 dots, sprites, an FM chip and an SD card.",
+                                "David Murray's modern 8-bit computer in the style of the Commodore machines, with a "
+                                "65C02 at 8 MHz, BASIC, 640 x 480 graphics, sprites, an FM chip and an SD card.",
                                 "TexElec",
                                 2023};
     return kInfo;

@@ -156,9 +156,8 @@ collisions started 4 pixels too far left: our read's clear (VirtualC64's, at the
 collisions from 4 pixels too early count. Clearing a cycle later went 4 pixels too far the other way. The read
 now clears the register half-way through the cycle after next (`Vic2::ss_clear_`; state section `Vic2`
 version 2): collisions from that cycle's first four pixels go with it, and all 20 lines match the table.
-`$D01F` keeps the old timing (no test here measures it). The C64 and VIC-II unit tests pass; the full
-`[.testprogs]` rerun was stopped by Claude Code when the machine ran low on memory (another program's build),
-and is still to do. **Done 2026-10-31** (open question 4): 766 of 792, no regressions.
+`$D01F` keeps the old timing (no test here measures it). The C64 and VIC-II unit tests pass, and so does
+the full `[.testprogs]` rerun of 2026-10-31: 766 of 792, no regressions.
 
 **emu-fuxxor, 2026-10-30.** Both failures were the harness's. `ef2-inst1` talks to the drive ("fails without
 true drive emulation"), and the harness fitted none: VICE's testbench runs x64sc with its defaults, a true 1541

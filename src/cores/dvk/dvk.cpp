@@ -475,9 +475,9 @@ public:
                                 "DVK",
                                 "DVK",
                                 "Vitrine contributors",
-                                "Soviet PDP-11s on a desk. The DVK-1 has a terminal beside it and BASIC or FOCAL in "
-                                "ROM, the DVK-2 two 8-inch drives too, the DVK-3 a faster processor, two 800K drives "
-                                "and 400x286 graphics. They run RT-11.",
+                                "Soviet desktop computers compatible with the PDP-11. The DVK-1 has a separate "
+                                "terminal, with BASIC or FOCAL in ROM. The DVK-2 adds two 8-inch drives. The DVK-3 has "
+                                "a faster processor, two 800K drives and 400 x 286 graphics. They run RT-11.",
                                 "Elektronika",
                                 1982};
     return kInfo;

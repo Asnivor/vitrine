@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Andrei I. Holub
-// Derived from: MAME src/mame/sinclair/next/specnext.cpp, specnext_dma.cpp, specnext_im2.cpp, specnext_ctc.cpp and
+// Derived from: MAME @ db241df3f0
+//               src/mame/sinclair/next/specnext.cpp, specnext_dma.cpp, specnext_im2.cpp, specnext_ctc.cpp and
 //               snapshot_nex.cpp (the registers, ports, resets and interrupts)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -22,9 +23,11 @@
 #include "cores/shared/z80_debug.h"
 #include "cores/specnext/copper.h"
 #include "cores/specnext/divmmc.h"
+#include "cores/specnext/file_calls.h"
 #include "cores/specnext/keyboard.h"
 #include "cores/specnext/memory.h"
 #include "cores/specnext/multiface.h"
+#include "cores/specnext/program_card.h"
 #include "cores/specnext/timing.h"
 #include "cores/specnext/video.h"
 #include "devices/cpu/z80/z80.h"
@@ -35,6 +38,7 @@
 #include "devices/sound/dac/dac8.h"
 #include "devices/storage/hard_disk/disk_image.h"
 #include "devices/storage/sd_card/fat32_files.h"
+#include "devices/storage/sd_card/fat_volume.h"
 #include "devices/storage/sd_card/sd_card.h"
 #include "devices/storage/snapshot/nex/nex.h"
 
@@ -169,6 +173,12 @@ constexpr int kUnlockPaging = 0x80;
 constexpr int kNoContention = 0x40;
 constexpr int kStereoAcb = 0x20;
 constexpr int kSpeakerOn = 0x10;
+constexpr std::uint8_t kRomPage = 0xFF; // in the registers for the lowest two pages
+constexpr std::uint8_t kReturn = 0xC9;  // RET
+constexpr int kCarryFlag = 0x01;
+constexpr int kZeroFlag = 0x40;
+constexpr int kCallCycles = 4000; // about what NextZXOS takes for a call, and for each byte from the card
+constexpr int kCyclesForByte = 20;
 constexpr int kDacsOn = 0x08;
 constexpr int kTimexReads = 0x04;
 constexpr int kThreeAys = 0x02;
@@ -279,14 +289,10 @@ public:
   explicit SpecNext(const CoreCreateParams& params)
       : MachineBase("ZX Spectrum Next", kMasterHz, specnext::kLongestFrame), cpu_(Link{this}),
         video_(registers_, memory_.all()), keyboard_(controller_),
-        program_slot_(
-            {"program", "Program", {"nex"}, false},
-            [](std::span<const std::uint8_t> image, const std::string&) {
-              static_cast<void>(devices::read_nex(image));
-            },
-            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-              change_program(image, restored);
-            }),
+        program_slot_({"program", "Program", {"nex"}, false},
+                      [this](std::shared_ptr<devices::DiskImage> image, bool restored) {
+                        change_program(std::move(image), restored);
+                      }),
         card_slot_({"sd",
                     "SD card",
                     {"img"},
@@ -310,6 +316,16 @@ public:
     add_controls();
     wire_chips();
     bay_.attach(card_slot_);
+    program_slot_.make_cards({specnext::is_card_image,
+                              [](std::span<const emu::NamedFile> files) {
+                                for (const emu::NamedFile& file : files) {
+                                  if (files.size() == 1 && !devices::is_nex(file.data)) {
+                                    static_cast<void>(devices::read_nex(file.data)); // which says what is wrong with it
+                                  }
+                                }
+                                return specnext::card_with(files);
+                              },
+                              "This holds no .nex program for the ZX Spectrum Next."});
     bay_.attach(program_slot_);
 
     add_domain(ram_domain_);
@@ -380,7 +396,10 @@ public:
     sync_base(archive);
     program_slot_.sync_state(archive);
     card_slot_.sync_state(archive);
-    archive.section("specnext", 1, [&] {
+    archive.section("specnext", 2, [&] {
+      if (archive.section_version() >= 2) {
+        files_.sync_state(archive);
+      }
       archive.sync_array("registers", std::span(registers_));
       archive.sync("register", register_);
       archive.sync("machine_timing", machine_timing_);
@@ -673,9 +692,21 @@ private:
   }
 
   // ---- .nex programs ----
-  void change_program(std::span<const std::uint8_t> image, bool restored) {
-    program_.assign(image.begin(), image.end());
+  // It is on a card of its own, with the files that came with it. That card is in the socket while the program is.
+  void change_program(std::shared_ptr<devices::DiskImage> image, bool restored) {
+    program_.clear();
+    program_path_.clear();
+    if (image != nullptr) {
+      program_path_ = specnext::program_on(*image);
+      const devices::FatVolume volume(std::as_const(*image));
+      if (const auto file = volume.find(program_path_); file && !program_path_.empty()) {
+        program_.resize(file->size);
+        program_.resize(volume.read(*file, 0, program_));
+      }
+    }
     nex_ = program_.empty() ? NexProgram{} : devices::read_nex(program_);
+    files_.insert(program_.empty() ? nullptr : image);
+    card_.insert(program_.empty() ? system_card_ : std::move(image));
     if (!restored && !program_.empty()) {
       power_on();
     }
@@ -685,7 +716,10 @@ private:
   // A card with an operating system starts it, unless one is running already: then it is a card like any other.
   void change_card(std::shared_ptr<devices::DiskImage> image, bool restored) {
     const bool starts = image != nullptr && !restored && !has_system_ && program_.empty();
-    card_.insert(std::move(image));
+    system_card_ = std::move(image);
+    if (program_.empty()) {
+      card_.insert(system_card_);
+    }
     if (starts) {
       power_on();
     }
@@ -715,6 +749,9 @@ private:
 
   // The rest of a fetch below &4000, where divMMC and the Multiface come in and go out.
   std::uint8_t fetch_low(std::uint16_t address) {
+    if (address == 0x0008 && !program_.empty() && start_in_ == 0 && memory_.page(0) == kRomPage && answer_call()) {
+      return kReturn;
+    }
     if (address == 0x0066 && !multiface_.in()) {
       multiface_.fetch_nmi();
       update_multiface();
@@ -785,6 +822,70 @@ private:
   [[nodiscard]] bool light_on() const override { return card_used_; }
   [[nodiscard]] std::string light_label() const override { return "SD card"; }
 
+  // A program calls NextZXOS for its files with RST 8 and the call's number after it. The ROM has no such numbers: its
+  // own, for BASIC's messages, are below &80 or &FF.
+  bool answer_call() {
+    using specnext::FileCalls;
+    const std::uint16_t stack = cpu_.reg16(Cpu::SPl, Cpu::SPh);
+    const auto above = static_cast<std::uint16_t>(stack + 1);
+    const auto from = static_cast<std::uint16_t>(memory_.read(stack) | (memory_.read(above) << 8));
+    const std::uint8_t number = memory_.read(from);
+    if (number < FileCalls::kFirst || number > FileCalls::kLast) {
+      return false;
+    }
+    const auto back = static_cast<std::uint16_t>(from + 1);
+    memory_.write(stack, static_cast<std::uint8_t>(back));
+    memory_.write(above, static_cast<std::uint8_t>(back >> 8));
+
+    FileCalls::Registers r;
+    const std::uint16_t af = cpu_.reg16(Cpu::F, Cpu::A);
+    r.a = static_cast<std::uint8_t>(af >> 8);
+    r.bc = cpu_.reg16(Cpu::C, Cpu::B);
+    r.de = cpu_.reg16(Cpu::E, Cpu::D);
+    r.hl = cpu_.reg16(Cpu::L, Cpu::H);
+    r.ix = cpu_.reg16(Cpu::Ixl, Cpu::Ixh);
+    r.de2 = cpu_.reg16(Cpu::E_s, Cpu::D_s);
+    r.hl2 = cpu_.reg16(Cpu::L_s, Cpu::H_s);
+    const FileCalls::Answer answer = files_.call(number, r);
+    if (answer.streaming != FileCalls::Streaming::kNone) {
+      stream_blocks(answer);
+    }
+    cpu_.set_reg16(Cpu::F, Cpu::A,
+                   static_cast<std::uint16_t>((r.a << 8) | (r.a == 0 ? kZeroFlag : 0) | (r.carry ? kCarryFlag : 0)));
+    cpu_.set_reg16(Cpu::C, Cpu::B, r.bc);
+    cpu_.set_reg16(Cpu::E, Cpu::D, r.de);
+    cpu_.set_reg16(Cpu::L, Cpu::H, r.hl);
+    card_used_ = true;
+    stall_ += kCallCycles + static_cast<int>(answer.bytes) * kCyclesForByte;
+    return true;
+  }
+
+  // The card gives one block after another, for the program to read from port &EB.
+  void stream_blocks(const specnext::FileCalls::Answer& answer) {
+    const auto command = [this](int number, std::uint32_t argument) {
+      static_cast<void>(exchange(static_cast<std::uint8_t>(0x40 | number)));
+      for (int shift = 24; shift >= 0; shift -= 8) {
+        static_cast<void>(exchange(static_cast<std::uint8_t>(argument >> shift)));
+      }
+      static_cast<void>(exchange(0xFF));
+    };
+    card_.select(true);
+    if (answer.streaming == specnext::FileCalls::Streaming::kStop) {
+      command(12, 0);
+      card_.select(false);
+      return;
+    }
+    // what a system does with a card before it uses it
+    command(0, 0);
+    command(55, 0);
+    command(41, 0x40000000);
+    command(18, answer.block);
+    constexpr int kPatience = 1024;
+    constexpr std::uint8_t kBlockStart = 0xFE;
+    for (int tries = 0; answer.waits && tries < kPatience && exchange(0xFF) != kBlockStart; ++tries) {
+    }
+  }
+
   // Does what NextZXOS's loader does, at once.
   void start_program() {
     const NexProgram& program = nex_;
@@ -792,13 +893,27 @@ private:
       set_standard_palettes();
       write_register(kRegSpeed, kFastest, clock_);
       write_register(kRegPeripheral3, kUnlockPaging | kNoContention | kSpeakerOn | kDacsOn | kThreeAys, clock_);
+      reset_registers();
+    }
+    memory_.write_123b(0);
+    write_timex(0);
+    for (int address = 0x5800; address < 0x5B00; ++address) { // black, until the program draws
+      memory_.write(static_cast<std::uint16_t>(address), 0);
     }
     auto ram = memory_.ram();
+    // BASIC's variables, which the ROM's routines need. A program made for an emulator may bring zeros for them.
+    constexpr std::size_t kVariables = 5 * 0x4000 + 0x1C00;
+    constexpr std::size_t kVariablesSize = 0xB6;
+    const auto variables = ram.subspan(kVariables, kVariablesSize);
+    const std::vector<std::uint8_t> before(variables.begin(), variables.end());
     for (const NexProgram::Block& block : program.blocks) {
       const std::size_t at = static_cast<std::size_t>(block.bank) * 0x4000 + block.offset;
       if (at + block.data.size() <= ram.size()) {
         std::ranges::copy(block.data, ram.begin() + static_cast<std::ptrdiff_t>(at));
       }
+    }
+    if (std::ranges::all_of(variables, [](std::uint8_t byte) { return byte == 0; })) {
+      std::ranges::copy(before, variables.begin());
     }
     show_program_screen(program);
     video_.set_border(program.border);
@@ -812,8 +927,48 @@ private:
     cpu_.set_reg16(Cpu::SPl, Cpu::SPh, program.stack_pointer);
     cpu_.set_reg16(Cpu::PCl, Cpu::PCh, program.program_counter);
     cpu_.set_reg16(Cpu::Iyl, Cpu::Iyh, 0x5C3A); // as BASIC has it
+    cpu_.set_reg16(Cpu::L, Cpu::H, program.program_counter);
     cpu_.SetInterruptMode(1);
     stall_ = 0;
+    files_.reset(program_path_);
+    if (program.file_handle != 0) {
+      // left open where the last bank ends: its number goes to an address, or to BC
+      const std::uint8_t handle =
+          files_.open(program_path_, static_cast<std::uint32_t>(program_.size() - program.appended));
+      if (program.file_handle >= 0x4000) {
+        memory_.write(program.file_handle, handle);
+      } else {
+        cpu_.set_reg16(Cpu::C, Cpu::B, handle);
+      }
+    }
+  }
+
+  // The registers that the loader sets for every program: the layers where they begin and each window whole.
+  void reset_registers() {
+    const auto set = [this](int number, int value) {
+      write_register(number, static_cast<std::uint8_t>(value), clock_);
+    };
+    set(kRegCopperControl, 0);
+    set(kRegCopperLow, 0);
+    set(kRegLayer2Bank, 9);
+    set(kRegLayer2ShadowBank, 12);
+    set(kRegTransparent, 0xE3);
+    set(kRegLayers, 1);
+    set(kRegClipControl, 0x0F);
+    for (int layer = kRegClipLayer2; layer <= kRegClipTilemap; ++layer) {
+      const bool tiles = layer == kRegClipTilemap;
+      for (const int edge : {0, tiles ? 159 : 255, 0, tiles ? 255 : 191}) {
+        set(layer, edge);
+      }
+    }
+    for (const int scroll : {0x16, 0x17, 0x32, 0x33}) {
+      set(scroll, 0);
+    }
+    set(kRegDacMono, 0);
+    set(kRegPaletteControl, 0);
+    set(kRegUlaNextFormat, 0x0F);
+    set(kRegFallback, 0);
+    set(kRegSpriteTransparent, 0xE3);
   }
 
   void show_program_screen(const NexProgram& program) {
@@ -1950,8 +2105,12 @@ private:
   specnext::Multiface multiface_;
   devices::SdCard card_;
   SlotBay bay_;
-  ImageSlot program_slot_;
+  ImageFileSlot program_slot_;
   ImageFileSlot card_slot_;
+  specnext::FileCalls files_{{[this](std::uint16_t address) { return memory_.read(address); },
+                              [this](std::uint16_t address, std::uint8_t value) { store(address, value); }}};
+  std::shared_ptr<devices::DiskImage> system_card_; // of slot sd
+  std::string program_path_;                        // on the program's own card
   std::vector<std::uint8_t> program_; // the .nex that is in
   NexProgram nex_;                    // what is in it
   std::vector<std::uint8_t> basic_;   // the 48K's ROM
@@ -2060,16 +2219,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"specnext",
-                                "",
-                                "ZX Spectrum Next",
-                                "SpecNext ZX Spectrum Next",
-                                "MAME and Vitrine contributors",
-                                "The Spectrum taken further: up to 28 MHz, hardware sprites, 256-colour layers, a "
-                                "copper, a DMA and three sound chips. It starts NextZXOS from an SD card, and .nex "
-                                "programs.",
-                                "SpecNext",
-                                2020};
+    static const CoreInfo kInfo{
+        "specnext",
+        "",
+        "ZX Spectrum Next",
+        "SpecNext ZX Spectrum Next",
+        "MAME and Vitrine contributors",
+        "A modern computer based on the ZX Spectrum, running at up to 28 MHz, with hardware sprites, 256-colour "
+        "layers, a copper, DMA and three sound chips. It runs NextZXOS from an SD card, and .nex programs.",
+        "SpecNext",
+        2020};
     return kInfo;
   }
 

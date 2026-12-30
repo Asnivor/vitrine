@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) R. Belmont
-// Derived from: MAME src/mame/apple/maclc.cpp (the wiring and the memory map) and src/mame/apple/v8.cpp (the V8),
+// Derived from: MAME @ db241df3f0
+//               src/mame/apple/maclc.cpp (the wiring and the memory map) and src/mame/apple/v8.cpp (the V8),
 //               BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

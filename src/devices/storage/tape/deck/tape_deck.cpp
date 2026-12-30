@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Tapes/TapeDeck.cs
+// Derived from: BizHawk (not upstream) src/BizHawk.Emulation.Cores/Tapes/TapeDeck.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/tape/deck/tape_deck.h"

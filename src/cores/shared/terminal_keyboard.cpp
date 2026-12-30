@@ -142,9 +142,10 @@ TerminalKeyboard::TerminalKeyboard(emu::ControllerDefinition& controller)
   held_.assign(characters_.size(), 0);
 }
 
-void TerminalKeyboard::reset() {
+void TerminalKeyboard::reset(bool caps_lock) {
   std::ranges::fill(held_, std::uint8_t{0});
-  caps_ = caps_held_ = false;
+  caps_ = caps_lock;
+  caps_held_ = false;
   repeating_ = -1;
   frames_ = 0;
 }

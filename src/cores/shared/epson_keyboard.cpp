@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Curt Coder, Dirk Best
 //
-// Derived from: MAME src/mame/epson/px8.cpp and px4.cpp (GPL-2.0-or-later): which contact each key is on.
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px8.cpp and px4.cpp (GPL-2.0-or-later): which contact each key is on.
 
 #include "cores/shared/epson_keyboard.h"
 

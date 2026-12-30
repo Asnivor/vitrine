@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Corder, Robbbert
-// Derived from: MAME src/mame/jupiter/jupace.cpp (the .ace snapshot decoder and the register patch)
+// Derived from: MAME @ db241df3f0 src/mame/cantab/jupace.cpp (the .ace snapshot decoder and the register patch)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //
 // A .ace is the memory from &2000 to &7FFF with a run-length scheme:

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Minimig-AGA (MiSTer) rtl/akiko.v (GPL-3.0-or-later, Copyright 2021 Alexey Melnikov, 2026 CD32
+// Derived from: Minimig-AGA (MiSTer) @ cae1196083
+//               rtl/akiko.v (GPL-3.0-or-later, Copyright 2021 Alexey Melnikov, 2026 CD32
 // native-mode extensions); Main_MiSTer support/minimig/akiko_cd32.cpp (GPL-3.0-or-later); MAME
 // src/mame/amiga/akiko.cpp (BSD-3-Clause, Mariusz Wojcieszek) for the chunky-to-planar converter. See akiko.h.
 

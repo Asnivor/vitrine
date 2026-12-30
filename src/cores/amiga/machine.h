@@ -41,6 +41,8 @@ struct MachineConfig {
   // CDTV's 2.30) at 0xF00000 and its 2 KB of bookmark EEPROM at 0xDC8000; none of the CDTV's own parts (the Fat
   // Agnus, the clock).
   bool a570 = false;
+  // The Action Replay's ROM, on an A500's or A2000's processor bus (empty: none).
+  std::vector<std::uint8_t> action_replay;
   // The A1000: `kickstart` is its boot ROM, which reads Kickstart from a disk into the 256 KB writable control store
   // (WOM) and write-protects it. A Kickstart here is put there and protected before the machine starts, as after its
   // disk was read (a reset keeps it, as on the machine); empty: the boot ROM asks for the disk.
@@ -60,7 +62,7 @@ struct MachineConfig {
 // an interlaced picture land on alternate rows; a progressive picture fills both rows).
 struct Frame {
   static constexpr int kWidth = 768;      // hires pixels, from the end of horizontal blanking
-  static constexpr int kHeight = 574;     // 287 lines (PAL) from the end of vertical blanking, two rows each
+  static constexpr int kHeight = 574; // 287 lines (PAL; NTSC has 243) from the end of vertical blanking, two rows each
   static constexpr int kMaxHeight = 1152; // a programmed interlaced frame: up to 576 lines a field, two rows each
 };
 
@@ -89,10 +91,10 @@ public:
   [[nodiscard]] const std::uint32_t* frame() const;
   [[nodiscard]] bool interlaced() const;
   // The scan the last frame was drawn at: a programmed beam (ECS's BEAMCON0 VARBEAMEN: productivity and the like)
-  // gives one picture row a line, from `rows` lines; the standard ones give two rows a line, Frame::kHeight in all.
+  // gives one picture row a line, from `rows` lines; the standard ones give two rows a line.
   struct Scan {
     bool programmed = false;
-    int rows = 0;
+    int rows = Frame::kHeight;
     int rows_per_line = 2;
     std::int64_t line_centihz = 0, field_centihz = 0; // the line and field rates, hundredths of a hertz
     std::int64_t dma_hz = 0, frame_dma_cycles = 0;    // the frame's length: DMA cycles at dma_hz
@@ -170,9 +172,18 @@ public:
   [[nodiscard]] bool has_cd() const;
   void insert_cd(std::shared_ptr<const devices::optical::CdImage> disc);
   void sync_cd_state(emu::StateArchive& archive);
+  // The CDTV's remote control: Stop, Play, Rewind and Forward, once each time. They reach the drive or the computer.
+  enum class RemoteKey : std::uint8_t { Stop, Play, Rewind, Forward };
+  void press_remote(RemoteKey key, bool held);
+  void sync_cd_panel(emu::StateArchive& archive);
   // The CD32's NVRAM or the CDTV's battery RAM (empty on the other models), kept between sessions.
   [[nodiscard]] std::vector<std::uint8_t> cd_nvram() const;
   void set_cd_nvram(std::span<const std::uint8_t> data);
+
+  // The Action Replay: its button, and its RAM and registers for savestates (vAmiga's snapshot hasn't them).
+  [[nodiscard]] bool has_cartridge() const;
+  void press_cartridge_button();
+  void sync_cartridge_state(emu::StateArchive& archive);
 
   [[nodiscard]] std::uint8_t* chip_ram();
   [[nodiscard]] std::size_t chip_ram_size() const;

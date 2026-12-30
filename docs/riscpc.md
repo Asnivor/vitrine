@@ -32,7 +32,8 @@ cards, the network, and the A7000+'s floating-point unit (RISC OS uses its own e
 | Hard disk | HDF and raw images (with or without a 512-byte header), CHD |
 | CD-ROM | ISO, CUE, CHD |
 
-`vitrine-cli media create adfs-hard-disk new.hdf --size 100` makes a hard disk that is formatted already. The media tool
+`vitrine-cli media create adfs-hard-disk new.hdf --size 100` makes a hard disk that is formatted already (an
+Archimedes with IDE takes it too). The media tool
 in the program offers the same.
 
 **The first start** takes about five seconds longer. A machine whose CMOS memory has never been filled comes up at the
@@ -41,8 +42,8 @@ hard disks it has and start it again. The core does that by itself. The CMOS mem
 on or reset the number of hard disks in it is made that of the ones fitted: ADFS waits a minute for a disk that isn't there. Without
 one, starting from disk is switched off as well, as RISC OS 3.60 and 3.71 stop with a message when they can't.
 
-RISC OS is in ROM and starts at its desktop. A disk's files open with a click on its drive's picture and a double click;
-nothing is typed.
+RISC OS is in ROM and starts at its desktop. A floppy disk's game starts by itself, as on the Archimedes; the files of a hard
+disk or a CD open with a click on the drive's picture and a double click.
 
 ## Tests
 
@@ -52,3 +53,7 @@ want the ROMs in `tests/data/local/firmware/riscpc`.
 `tests/roms/riscpc` is a test ROM of our own, with a case for each model: DRAM and VRAM, the cache and the translation table,
 six depths of colour, both kinds of sound, timers, the keyboard and the mouse. It is 16K, which the core takes because a chip
 smaller than its socket shows there again and again.
+
+## Open items
+
+In the issue tracker, under [`core: riscpc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+riscpc%22).

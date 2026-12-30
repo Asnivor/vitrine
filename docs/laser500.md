@@ -15,9 +15,6 @@ Written 2026-12-23. The hardware was first tried in a prototype with the machine
 - **Controls:** every key, the RESET key too, two joysticks with two buttons. A parallel printer. English, French and
   German keys.
 
-Open: cartridges and the serial interface (no software for either was found); memory expansions of the 350 and 500; the
-350's keyboard has no photograph to check it against.
-
 ## 2. Loading
 
 | File | What to do |
@@ -95,3 +92,7 @@ is a bad dump.
 
 MAME's `src/mame/vtech/vtech2*.cpp` (GPL-2.0-or-later, Juergen Buchmueller); the owners' documents on the ports, memory
 and disk interface; the machine's ROM, VT-DOS and CP/M; a photograph of a Laser 700 for the keyboard.
+
+## Open items
+
+In the issue tracker, under [`core: laser500`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+laser500%22).

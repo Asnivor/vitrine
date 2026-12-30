@@ -1,0 +1,85 @@
+{
+  "core": "lk3000",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "8K of words and the keys",
+      "sync": {},
+      "media": {
+        "module": "words.bin"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 74,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "ROM GOOD"
+        ]
+      },
+      "digests": {
+        "video": "b23de2146030c14e",
+        "audio": "7034a540a80609cc",
+        "memory": "1444e2ceef676dbe",
+        "lag_frames": 84
+      }
+    },
+    {
+      "name": "1K of memory, and the reset key",
+      "sync": {},
+      "media": {
+        "module": "notebook.bin"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 74,
+          "press": [
+            "Clear"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "RAM GOOD"
+        ]
+      },
+      "digests": {
+        "video": "961b33006d67bfd6",
+        "audio": "7034a540a80609cc",
+        "memory": "c40f8b2507ecd36b",
+        "lag_frames": 34
+      }
+    }
+  ]
+}

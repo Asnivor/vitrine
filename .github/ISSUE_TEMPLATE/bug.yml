@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Something doesn't work
+description: A program that doesn't start or looks wrong, a crash, a fault in the menus
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please don't attach ROMs, games or links to them. A file's name and its SHA-1 are enough to find it.
+        You don't have to choose any labels.
+  - type: input
+    id: version
+    attributes:
+      label: Vitrine's version, and your system
+      placeholder: 0.1.0, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: The machine and model
+      description: As the start screen names it. Leave it empty if it has nothing to do with one machine.
+      placeholder: Exelvision EXL 100 with an Exeldisk
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: From the start screen on. If you changed a setting of the machine, say which.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what you expected
+      description: A screenshot helps. So does how you know what the real machine does, if you do.
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: The files you used
+      description: The names of the disk, tape, cartridge or ROM files, with their SHA-1 if you can. Not the files.

@@ -29,7 +29,7 @@ constexpr const char* kInputLogName = "Input Log.txt";
 constexpr const char* kMediaName = "Media.txt";
 constexpr int kZstdLevel = 3;
 
-std::string emulator_string() { return std::string("Vitrine ") + version::kString; }
+std::string emulator_string() { return std::string("Vitrine ") + version::full(); }
 
 std::string first_media_name(Session& session) {
   if (auto* bay = session.core().service<emu::MediaBay>()) {

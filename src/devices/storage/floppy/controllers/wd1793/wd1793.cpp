@@ -806,8 +806,8 @@ void Wd1793::finish_write_sector() {
   raise_intrq(true);
 }
 
-// A reconstruction of the track's byte stream from its sectors (not a cell-level dump): enough for
-// TR-DOS and copiers that scan a track. CRC bytes are left 0.
+// The track's own bytes from the index pulse to the next one. Paced, they come as the disk turns, and the command ends
+// whether the host has read them or not.
 void Wd1793::start_read_track() {
   auto* d = active_drive();
   if (!drive_ready(d)) {
@@ -815,34 +815,34 @@ void Wd1793::start_read_track() {
     return;
   }
   const auto track = readable_track(d);
-  std::vector<DecodedSector> sectors;
-  if (track) {
-    sectors = mfm_format::decode_sectors(*track, weak_rng);
-  }
-  if (sectors.empty()) {
+  if (!track || track->cell_count() < 16) {
     begin_rnf_wait();
     return;
   }
-  std::vector<std::uint8_t> buf;
-  buf.reserve(sectors.size() * 400);
-  for (const auto& s : sectors) {
-    buf.insert(buf.end(), 12, 0x4E);
-    buf.insert(buf.end(), {0x00, 0x00, 0x00, 0xA1, 0xA1, 0xA1, 0xFE, s.c, s.h, s.r, s.n, 0x00, 0x00});
-    buf.insert(buf.end(), 22, 0x4E);
-    buf.insert(buf.end(), {0x00, 0x00, 0x00, 0xA1, 0xA1, 0xA1, u8(s.deleted ? 0xF8 : 0xFB)});
-    buf.insert(buf.end(), s.data.begin(), s.data.end());
-    buf.insert(buf.end(), {0x00, 0x00});
-  }
-  xfer_ = std::move(buf);
+  auto stream = mfm_format::track_bytes(*track, weak_rng);
+  xfer_ = std::move(stream.bytes);
   xfer_ptr_ = 0;
   xfer_crc_error_ = false;
   deleted_data_ = false;
   multi_ = false;
-  xfer_paced_ = false; // Read Track's stream is a reconstruction: it moves on demand
+  state_ = State::ReadTransfer;
+  xfer_paced_ = paced_reads;
+  if (xfer_paced_) {
+    const std::int64_t to_index = cells_ns(*track, 0, track->cell_count()) - head_ns(*track);
+    xfer_due_.resize(xfer_.size());
+    std::int64_t at = to_index;
+    int from = 0;
+    for (std::size_t i = 0; i < xfer_.size(); ++i) {
+      at += cells_ns(*track, from, stream.ends[i]);
+      from = stream.ends[i];
+      xfer_due_[i] = static_cast<std::int32_t>(at * cpu_hz_ / 1'000'000'000);
+    }
+    xfer_elapsed_ = 0;
+    return;
+  }
   data_reg_ = xfer_[0];
   drq_ = true;
   raise_drq(true);
-  state_ = State::ReadTransfer;
 }
 
 void Wd1793::start_write_track() {

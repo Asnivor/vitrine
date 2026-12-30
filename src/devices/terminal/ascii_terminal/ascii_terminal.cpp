@@ -147,9 +147,19 @@ void AsciiTerminal::reset() {
   cells_.fill({});
   home();
   attributes_ = 0;
+  foreground_ = kDefaultColour;
+  background_ = kDefaultColour;
+  reset_scroll_region();
+  saved_row_ = saved_column_ = 0;
   expect_ = Expect::kText;
   new_row_ = 0;
   bell_ = false;
+  params_.fill(-1);
+  param_count_ = 0;
+  private_ = false;
+  in_param_ = false;
+  osc_escape_ = false;
+  wrap_ = false;
   first_ = queued_ = 0;
 }
 
@@ -184,10 +194,74 @@ void AsciiTerminal::receive(std::uint8_t character) {
     break;
   }
   case Expect::kIgnored: expect_ = Expect::kText; break;
+  case Expect::kCsi:
+    if (character >= '0' && character <= '9') {
+      if (param_count_ < static_cast<int>(params_.size())) {
+        int& value = params_[static_cast<std::size_t>(param_count_)];
+        value = std::min((value < 0 ? 0 : value * 10) + (character - '0'), 9999);
+        in_param_ = true;
+      }
+      break;
+    }
+    if (character == ';') {
+      if (param_count_ < static_cast<int>(params_.size())) {
+        ++param_count_;
+      }
+      in_param_ = false;
+      break;
+    }
+    if (character == '?' && param_count_ == 0 && !in_param_) {
+      private_ = true;
+      break;
+    }
+    if (character >= 0x40 && character <= 0x7E) {
+      if (in_param_ && param_count_ < static_cast<int>(params_.size())) {
+        ++param_count_;
+      }
+      in_param_ = false;
+      expect_ = Expect::kText;
+      csi(character);
+    }
+    break;
+  case Expect::kOsc:
+    if (character == 0x07) {
+      expect_ = Expect::kText;
+    } else if (osc_escape_ && character == '\\') {
+      expect_ = Expect::kText;
+    }
+    osc_escape_ = character == kEscape;
+    break;
   }
 }
 
 void AsciiTerminal::control(std::uint8_t code) {
+  if (type_ == Type::kAnsi) {
+    wrap_ = wrap_ && (code == kBell || code == kEscape);
+    switch (code) {
+    case kBell:
+      bell_ = true;
+      return;
+    case kBackspace:
+      column_ = std::max(column_ - 1, 0);
+      return;
+    case kTab:
+      column_ = std::min((column_ / kTabWidth + 1) * kTabWidth, kColumns - 1);
+      return;
+    case kLineFeed:
+    case 0x0B: // vertical tab
+    case 0x0C:
+      line_feed_ansi();
+      return; // form feed
+    case kReturn:
+      column_ = 0;
+      return;
+    case kEscape:
+      expect_ = Expect::kCommand;
+      return;
+    default:
+      return; // the other C0 codes do nothing
+    }
+  }
   switch (code) {
   case kBell: bell_ = true; return;
   case kBackspace: column_ = std::max(column_ - 1, 0); return;
@@ -220,7 +294,9 @@ void AsciiTerminal::control(std::uint8_t code) {
 }
 
 void AsciiTerminal::command(std::uint8_t code) {
-  if (type_ == Type::kVt52) {
+  if (type_ == Type::kAnsi) {
+    command_ansi(code);
+  } else if (type_ == Type::kVt52) {
     command_vt52(code);
   } else if (code == '=') {
     expect_ = Expect::kRow;
@@ -280,9 +356,16 @@ void AsciiTerminal::command_vt52(std::uint8_t code) {
 }
 
 void AsciiTerminal::put(std::uint8_t character) {
-  cells_[place(row_, column_)] = {character, attributes_};
+  if (wrap_) { // the last character went to the last column: the line ends now that another comes, as a VT100's does
+    wrap_ = false;
+    column_ = 0;
+    line_feed_ansi();
+  }
+  cells_[place(row_, column_)] = {character, attributes_, foreground_, background_};
   if (column_ + 1 < kColumns) {
     ++column_;
+  } else if (type_ == Type::kAnsi) {
+    wrap_ = true;
   } else if (type_ != Type::kVt52) { // whose cursor stays at the end
     column_ = 0;
     line_feed();
@@ -302,6 +385,23 @@ void AsciiTerminal::reverse_line_feed() {
     --row_;
   } else {
     insert_line(0);
+  }
+}
+
+// The ANSI terminal's line feed: within the scroll region, which may leave rows below it alone.
+void AsciiTerminal::line_feed_ansi() {
+  if (row_ == scroll_bottom_) {
+    scroll_region(scroll_top_, scroll_bottom_, 1);
+  } else if (row_ + 1 < kRows) {
+    ++row_;
+  }
+}
+
+void AsciiTerminal::reverse_line_feed_ansi() {
+  if (row_ == scroll_top_) {
+    scroll_region(scroll_top_, scroll_bottom_, -1);
+  } else if (row_ > 0) {
+    --row_;
   }
 }
 
@@ -341,6 +441,316 @@ void AsciiTerminal::delete_character() {
   *(end - 1) = Cell{};
 }
 
+void AsciiTerminal::command_ansi(std::uint8_t code) {
+  wrap_ = wrap_ && code == '[';
+  switch (code) {
+  case '[':
+    params_.fill(-1);
+    param_count_ = 0;
+    private_ = false;
+    in_param_ = false;
+    expect_ = Expect::kCsi;
+    break;
+  case ']':
+    expect_ = Expect::kOsc;
+    osc_escape_ = false;
+    break;
+  case '7':
+    saved_row_ = row_;
+    saved_column_ = column_;
+    break;
+  case '8':
+    row_ = std::clamp(saved_row_, 0, kRows - 1);
+    column_ = std::clamp(saved_column_, 0, kColumns - 1);
+    break;
+  case 'D':
+    line_feed_ansi();
+    break;
+  case 'M':
+    reverse_line_feed_ansi();
+    break;
+  case 'E':
+    column_ = 0;
+    line_feed_ansi();
+    break;
+  case 'c':
+    reset();
+    break; // RIS: everything back to power-on
+  case '(':
+  case ')':
+  case '*':
+  case '+':
+    expect_ = Expect::kIgnored;
+    break; // character set designation: one more character
+  case '=':
+  case '>':
+    break; // keypad modes
+  default:
+    break;
+  }
+}
+
+int AsciiTerminal::param(std::size_t index, int fallback) const {
+  if (index >= static_cast<std::size_t>(param_count_)) {
+    return fallback;
+  }
+  const int value = params_[index];
+  return value < 0 ? fallback : value;
+}
+
+void AsciiTerminal::csi(std::uint8_t code) {
+  const auto number = [&](std::size_t index, int fallback) { return param(index, fallback); };
+  wrap_ = wrap_ && code == 'm';
+  switch (code) {
+  case 'A':
+    row_ = std::max(row_ - std::max(number(0, 1), 1), 0);
+    break;
+  case 'B':
+    row_ = std::min(row_ + std::max(number(0, 1), 1), kRows - 1);
+    break;
+  case 'C':
+    column_ = std::min(column_ + std::max(number(0, 1), 1), kColumns - 1);
+    break;
+  case 'D':
+    column_ = std::max(column_ - std::max(number(0, 1), 1), 0);
+    break;
+  case 'E':
+    row_ = std::min(row_ + std::max(number(0, 1), 1), kRows - 1);
+    column_ = 0;
+    break;
+  case 'F':
+    row_ = std::max(row_ - std::max(number(0, 1), 1), 0);
+    column_ = 0;
+    break;
+  case 'G':
+  case '`':
+    column_ = std::clamp(number(0, 1) - 1, 0, kColumns - 1);
+    break;
+  case 'd':
+    row_ = std::clamp(number(0, 1) - 1, 0, kRows - 1);
+    break;
+  case 'H':
+  case 'f':
+    row_ = std::clamp(number(0, 1) - 1, 0, kRows - 1);
+    column_ = std::clamp(number(1, 1) - 1, 0, kColumns - 1);
+    break;
+  case 'J':
+    erase_display(number(0, 0));
+    break;
+  case 'K':
+    erase_line(number(0, 0));
+    break;
+  case 'L':
+    insert_lines(std::max(number(0, 1), 1));
+    break;
+  case 'M':
+    delete_lines(std::max(number(0, 1), 1));
+    break;
+  case '@': {
+    const int count = std::min(std::max(number(0, 1), 1), kColumns - column_);
+    const auto from = cells_.begin() + static_cast<std::ptrdiff_t>(place(row_, column_));
+    const auto end = cells_.begin() + static_cast<std::ptrdiff_t>(place(row_ + 1, 0));
+    std::move_backward(from, end - count, end);
+    std::fill(from, from + count, Cell{});
+    break;
+  }
+  case 'P': {
+    const int count = std::min(std::max(number(0, 1), 1), kColumns - column_);
+    const auto from = cells_.begin() + static_cast<std::ptrdiff_t>(place(row_, column_));
+    const auto end = cells_.begin() + static_cast<std::ptrdiff_t>(place(row_ + 1, 0));
+    std::move(from + count, end, from);
+    std::fill(end - count, end, Cell{});
+    break;
+  }
+  case 'X': {
+    const int count = std::min(std::max(number(0, 1), 1), kColumns - column_);
+    clear(place(row_, column_), place(row_, column_) + static_cast<std::size_t>(count));
+    break;
+  }
+  case 'S':
+    scroll_region(scroll_top_, scroll_bottom_, std::max(number(0, 1), 1));
+    break;
+  case 'T':
+    scroll_region(scroll_top_, scroll_bottom_, -std::max(number(0, 1), 1));
+    break;
+  case 'r': {
+    const int top = std::clamp(number(0, 1) - 1, 0, kRows - 1);
+    const int bottom = std::clamp(number(1, kRows) - 1, 0, kRows - 1);
+    if (top < bottom) {
+      scroll_top_ = top;
+      scroll_bottom_ = bottom;
+      home();
+    }
+    break;
+  }
+  case 'm':
+    sgr();
+    break;
+  case 'n': {
+    const int what = number(0, 0);
+    if (what == 6) { // DSR: where is the cursor? 1-based, as the answer goes
+      send(kEscape);
+      send('[');
+      const auto digits = [this](int value) {
+        char text[8] = {};
+        int length = 0;
+        do {
+          text[length++] = static_cast<char>('0' + value % 10);
+          value /= 10;
+        } while (value > 0 && length < static_cast<int>(sizeof(text)));
+        while (length > 0) {
+          send(static_cast<std::uint8_t>(text[--length]));
+        }
+      };
+      digits(row_ + 1);
+      send(';');
+      digits(column_ + 1);
+      send('R');
+    } else if (what == 5) { // status: all is well
+      send(kEscape);
+      send('[');
+      send('0');
+      send('n');
+    }
+    break;
+  }
+  case 'c': { // DA: a VT100 with advanced video
+    if (number(0, 0) == 0) {
+      for (const std::uint8_t c : {kEscape, std::uint8_t{'['}, std::uint8_t{'?'}, std::uint8_t{'1'}, std::uint8_t{';'},
+                                   std::uint8_t{'2'}, std::uint8_t{'c'}}) {
+        send(c);
+      }
+    }
+    break;
+  }
+  case 's':
+    saved_row_ = row_;
+    saved_column_ = column_;
+    break;
+  case 'u':
+    row_ = std::clamp(saved_row_, 0, kRows - 1);
+    column_ = std::clamp(saved_column_, 0, kColumns - 1);
+    break;
+  default:
+    break; // h, l (modes), t and the rest change nothing here
+  }
+}
+
+void AsciiTerminal::sgr() {
+  if (param_count_ == 0) {
+    attributes_ = 0;
+    foreground_ = background_ = kDefaultColour;
+    return;
+  }
+  for (int index = 0; index < param_count_; ++index) {
+    const int value = param(index, 0);
+    switch (value) {
+    case 0:
+      attributes_ = 0;
+      foreground_ = background_ = kDefaultColour;
+      break;
+    case 1:
+      attributes_ |= kBold;
+      break;
+    case 2:
+      attributes_ |= kDim;
+      break;
+    case 7:
+      attributes_ |= kReverse;
+      break;
+    case 22:
+      attributes_ &= static_cast<std::uint8_t>(~(kBold | kDim));
+      break;
+    case 27:
+      attributes_ &= static_cast<std::uint8_t>(~kReverse);
+      break;
+    case 39:
+      foreground_ = kDefaultColour;
+      break;
+    case 49:
+      background_ = kDefaultColour;
+      break;
+    default:
+      if (value >= 30 && value <= 37) {
+        foreground_ = static_cast<std::uint8_t>(value - 30);
+      } else if (value >= 40 && value <= 47) {
+        background_ = static_cast<std::uint8_t>(value - 40);
+      } else if (value >= 90 && value <= 97) {
+        foreground_ = static_cast<std::uint8_t>(value - 90);
+        attributes_ |= kBold;
+      } else if (value >= 100 && value <= 107) {
+        background_ = static_cast<std::uint8_t>(value - 100);
+      }
+      break;
+    }
+  }
+}
+
+void AsciiTerminal::erase_display(int how) {
+  if (how == 0) {
+    clear(place(row_, column_), cells_.size());
+  } else if (how == 1) {
+    clear(0, place(row_, column_) + 1);
+  } else {
+    clear(0, cells_.size());
+  }
+}
+
+void AsciiTerminal::erase_line(int how) {
+  if (how == 0) {
+    clear(place(row_, column_), place(row_ + 1, 0));
+  } else if (how == 1) {
+    clear(place(row_, 0), place(row_, column_) + 1);
+  } else {
+    clear(place(row_, 0), place(row_ + 1, 0));
+  }
+}
+
+void AsciiTerminal::scroll_region(int top, int bottom, int count) {
+  const int rows = bottom - top + 1;
+  if (rows <= 0 || count == 0) {
+    return;
+  }
+  if (count >= rows) {
+    clear(place(top, 0), place(bottom + 1, 0));
+    return;
+  }
+  if (count > 0) { // the lines move up
+    std::move(cells_.begin() + static_cast<std::ptrdiff_t>(place(top + count, 0)),
+              cells_.begin() + static_cast<std::ptrdiff_t>(place(bottom + 1, 0)),
+              cells_.begin() + static_cast<std::ptrdiff_t>(place(top, 0)));
+    clear(place(bottom - count + 1, 0), place(bottom + 1, 0));
+  } else {
+    const int down = -count;
+    std::move_backward(cells_.begin() + static_cast<std::ptrdiff_t>(place(top, 0)),
+                       cells_.begin() + static_cast<std::ptrdiff_t>(place(bottom - down + 1, 0)),
+                       cells_.begin() + static_cast<std::ptrdiff_t>(place(bottom + 1, 0)));
+    clear(place(top, 0), place(top + down, 0));
+  }
+}
+
+void AsciiTerminal::insert_lines(int count) {
+  if (row_ < scroll_top_ || row_ > scroll_bottom_) {
+    return;
+  }
+  count = std::min(count, scroll_bottom_ - row_ + 1);
+  std::move_backward(cells_.begin() + static_cast<std::ptrdiff_t>(place(row_, 0)),
+                     cells_.begin() + static_cast<std::ptrdiff_t>(place(scroll_bottom_ - count + 1, 0)),
+                     cells_.begin() + static_cast<std::ptrdiff_t>(place(scroll_bottom_ + 1, 0)));
+  clear(place(row_, 0), place(row_ + count, 0));
+}
+
+void AsciiTerminal::delete_lines(int count) {
+  if (row_ < scroll_top_ || row_ > scroll_bottom_) {
+    return;
+  }
+  count = std::min(count, scroll_bottom_ - row_ + 1);
+  std::move(cells_.begin() + static_cast<std::ptrdiff_t>(place(row_ + count, 0)),
+            cells_.begin() + static_cast<std::ptrdiff_t>(place(scroll_bottom_ + 1, 0)),
+            cells_.begin() + static_cast<std::ptrdiff_t>(place(row_, 0)));
+  clear(place(scroll_bottom_ - count + 1, 0), place(scroll_bottom_ + 1, 0));
+}
+
 void AsciiTerminal::send(std::uint8_t character) {
   if (queued_ < kQueueSize) {
     queue_[(first_ + queued_) % kQueueSize] = character;
@@ -378,7 +788,8 @@ bool AsciiTerminal::take_bell() {
   return rang;
 }
 
-void AsciiTerminal::draw(std::uint32_t* pixels, std::ptrdiff_t stride, const Inks& inks, bool cursor_shown) const {
+void AsciiTerminal::draw(std::uint32_t* pixels, std::ptrdiff_t stride, const Inks& inks, bool cursor_shown,
+                         const Colours* ansi) const {
   for (int y = 0; y < kHeight; ++y) {
     std::uint32_t* out = pixels + y * stride;
     const int row = y / kCellHeight;
@@ -390,21 +801,48 @@ void AsciiTerminal::draw(std::uint32_t* pixels, std::ptrdiff_t stride, const Ink
         dots = static_cast<std::uint8_t>(~dots);
       }
       const auto ink = inks[(shown.attributes & kDim) != 0 ? 1 : 2];
+      std::uint32_t front = ink;
+      std::uint32_t back = inks[0];
+      if (ansi != nullptr) {
+        if (shown.foreground < 8) {
+          front = (*ansi)[shown.foreground] | ((shown.attributes & kBold) != 0 ? 0x00555555u : 0u);
+        }
+        if (shown.background < 8) {
+          back = (*ansi)[shown.background];
+        }
+      }
       for (int dot = 0; dot < kCellWidth; ++dot) {
-        *out++ = (dots << dot & 0x80) != 0 ? ink : inks[0];
+        *out++ = (dots << dot & 0x80) != 0 ? front : back;
       }
     }
   }
 }
 
 void AsciiTerminal::sync_state(emu::StateArchive& archive) {
-  archive.section("ascii_terminal", 1, [&] {
-    std::array<std::uint8_t, static_cast<std::size_t>(kRows) * kColumns * 2> cells{};
-    for (std::size_t i = 0; i < cells_.size(); ++i) {
-      cells[i * 2] = cells_[i].character;
-      cells[i * 2 + 1] = cells_[i].attributes;
+  archive.section("ascii_terminal", 2, [&] {
+    const bool old = archive.is_reading() && archive.section_version() == 1;
+    if (old) {
+      std::array<std::uint8_t, static_cast<std::size_t>(kRows) * kColumns * 2> cells{};
+      archive.sync_array("cells", std::span(cells));
+      for (std::size_t i = 0; i < cells_.size(); ++i) {
+        cells_[i] = {static_cast<std::uint8_t>(cells[i * 2] & 0x7F), cells[i * 2 + 1]};
+      }
+    } else {
+      std::array<std::uint8_t, static_cast<std::size_t>(kRows) * kColumns * 4> cells{};
+      for (std::size_t i = 0; i < cells_.size(); ++i) {
+        cells[i * 4] = cells_[i].character;
+        cells[i * 4 + 1] = cells_[i].attributes;
+        cells[i * 4 + 2] = cells_[i].foreground;
+        cells[i * 4 + 3] = cells_[i].background;
+      }
+      archive.sync_array("cells", std::span(cells));
+      if (archive.is_reading()) {
+        for (std::size_t i = 0; i < cells_.size(); ++i) {
+          cells_[i] = {static_cast<std::uint8_t>(cells[i * 4] & 0x7F), cells[i * 4 + 1], cells[i * 4 + 2],
+                       cells[i * 4 + 3]};
+        }
+      }
     }
-    archive.sync_array("cells", std::span(cells));
     auto expect = static_cast<std::uint8_t>(expect_);
     archive.sync("row", row_);
     archive.sync("column", column_);
@@ -415,16 +853,34 @@ void AsciiTerminal::sync_state(emu::StateArchive& archive) {
     archive.sync_array("queue", std::span(queue_));
     archive.sync("first", first_);
     archive.sync("queued", queued_);
+    if (!old) {
+      archive.sync("foreground", foreground_);
+      archive.sync("background", background_);
+      archive.sync("scroll_top", scroll_top_);
+      archive.sync("scroll_bottom", scroll_bottom_);
+      archive.sync("saved_row", saved_row_);
+      archive.sync("saved_column", saved_column_);
+      archive.sync_array("params", std::span(params_));
+      archive.sync("param_count", param_count_);
+      archive.sync("private", private_);
+      archive.sync("in_param", in_param_);
+      archive.sync("osc_escape", osc_escape_);
+      archive.sync("wrap", wrap_);
+    }
     if (archive.is_reading()) {
-      for (std::size_t i = 0; i < cells_.size(); ++i) {
-        cells_[i] = {static_cast<std::uint8_t>(cells[i * 2] & 0x7F), cells[i * 2 + 1]};
-      }
-      expect_ = static_cast<Expect>(std::min<std::uint8_t>(expect, static_cast<std::uint8_t>(Expect::kIgnored)));
+      expect_ = static_cast<Expect>(std::min<std::uint8_t>(expect, static_cast<std::uint8_t>(Expect::kOsc)));
       // from a file, which may be damaged
       row_ = std::clamp(row_, 0, kRows - 1);
       column_ = std::clamp(column_, 0, kColumns - 1);
       first_ %= kQueueSize;
       queued_ = std::min<std::uint32_t>(queued_, kQueueSize);
+      foreground_ %= kDefaultColour + 1;
+      background_ %= kDefaultColour + 1;
+      scroll_top_ = std::clamp(scroll_top_, 0, kRows - 2);
+      scroll_bottom_ = std::clamp(scroll_bottom_, scroll_top_ + 1, kRows - 1);
+      saved_row_ = std::clamp(saved_row_, 0, kRows - 1);
+      saved_column_ = std::clamp(saved_column_, 0, kColumns - 1);
+      param_count_ = std::clamp(param_count_, 0, static_cast<int>(params_.size()));
     }
   });
 }

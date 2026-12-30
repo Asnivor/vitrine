@@ -30,6 +30,7 @@ Vitrine's form; `sync_state()` writes the `"tms7000"` section.
   (`0xD7` on the Exelvision main CPUs, `Tms7020Exl` and `Tms7040`), and the state archive.
 - `tms7000_disassembler.h/.cpp`: `disassemble_tms7000(address, read_byte, variant)`, with MAME's
   opcode/addressing-mode tables and the Exelvision `LVDP` operand.
+- The debugger disassembles through `Tms7000Debug`.
 
 ## Link
 

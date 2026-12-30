@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // copyright-holders:Angelo Salese, Barry Rodewald
-// Derived from: MAME src/mame/sharp/x1.cpp and x1_v.cpp (PCG addressing and display mixer)
+// Derived from: MAME @ db241df3f0 src/mame/sharp/x1.cpp and x1_v.cpp (PCG addressing and display mixer)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/x1/video.h"
@@ -171,7 +171,7 @@ std::uint8_t Video::read(int port, int dot) {
   if (port >= kFont && port < kIndex) {
     if (turbo_ && port < kPattern && (screen_ & 0x20) != 0) {
       // High-speed mode: port 1400h-14FFh reads Kanji ROM, not the ANK font.
-      // Derived from: MAME src/mame/sharp/x1.cpp x1_state::pcg_r.
+      // Derived from: MAME @ db241df3f0 src/mame/sharp/x1.cpp x1_state::pcg_r.
       const int cell = chr_address();
       const int extension = text_[kKanji + cell];
       const int glyph = (text_[kText + cell] | (extension << 8)) & 0xFFF;

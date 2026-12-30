@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/SpectrumBase*.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/SpectrumBase*.cs,
 //               Machine/CPUMonitor.cs, ZXSpectrum.CpuLink.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -12,7 +12,6 @@
 #include "cores/zxspectrum/hardware/input.h"
 #include "cores/zxspectrum/hardware/interface1.h"
 #include "cores/zxspectrum/hardware/currah.h"
-#include "cores/zxspectrum/hardware/zx_printer.h"
 #include "cores/zxspectrum/hardware/zxc_cartridge.h"
 #include "cores/zxspectrum/hardware/timex_dock.h"
 #include "cores/zxspectrum/hardware/multiface.h"
@@ -21,6 +20,7 @@
 #include "cores/zxspectrum/media/snapshot.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/printer/serial_printer/serial_printer.h"
+#include "devices/printer/zx_printer/zx_printer.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
@@ -129,8 +129,8 @@ public:
   // cleared as a frame starts; never part of the state).
   [[nodiscard]] std::span<const std::uint8_t> printed() const { return printed_; }
   static constexpr std::size_t kPrintedRoom = 32768;
-  // the ZX Printer, when fitted: the rows of dots it finished this frame (ZxPrinter::kRowBytes each)
-  [[nodiscard]] const ZxPrinter* zx_printer() const { return zxp_.get(); }
+  // the ZX Printer, when fitted: the rows of dots it finished this frame (devices::ZxPrinter::kRowBytes each)
+  [[nodiscard]] const devices::ZxPrinter* zx_printer() const { return zxp_.get(); }
   // Paul Farrow's banked Interface 2 cartridge in the port (or none): over the machine's ROM while paged in (the
   // machine's ROM stays the machine's own; the interfaces that page over a ROM page over it too)
   void set_zxc(std::unique_ptr<ZxcCartridge> cartridge) {
@@ -570,7 +570,7 @@ protected:
   std::unique_ptr<Interface1> if1_;
   std::unique_ptr<Multiface> mf_;  // over every other interface while paged
   std::unique_ptr<CurrahSpeech> speech_;  // Currah's MicroSpeech
-  std::unique_ptr<ZxPrinter> zxp_;        // the ZX Printer
+  std::unique_ptr<devices::ZxPrinter> zxp_;        // the ZX Printer
   std::unique_ptr<ZxcCartridge> zxc_;     // a ZXC2/3/4 Interface 2 cartridge
   // the cycle into the frame for the speech chip (whose output is timed in the frame, as the DACs' are)
   [[nodiscard]] int speech_cycle() const {
@@ -661,7 +661,7 @@ inline std::uint8_t CpuLink::ReadHardware(std::uint16_t a) {
   if (m->speech_ != nullptr) [[unlikely]] {
     m->speech_->on_in(a);  // the MicroSpeech's ROM toggles on IN from &0038 (the ULA answers it)
   }
-  if (m->zxp_ != nullptr && ZxPrinter::decodes(a) && m->rzx_mode != SpectrumBase::RzxMode::Playing) [[unlikely]] {
+  if (m->zxp_ != nullptr && devices::ZxPrinter::decodes(a) && m->rzx_mode != SpectrumBase::RzxMode::Playing) [[unlikely]] {
     // (it drives bits 0, 6 and 7; ANDed with whatever else answers, as Fuse does)
     return static_cast<std::uint8_t>(m->zxp_->read(m->cpu_.TotalExecutedCycles) & m->read_hardware(a));
   }
@@ -714,7 +714,7 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
   if (m->mf_ != nullptr) [[unlikely]] {
     m->mf_->write_port(a, v);  // (it only listens: the write goes on to the rest)
   }
-  if (m->zxp_ != nullptr && ZxPrinter::decodes(a)) [[unlikely]] {
+  if (m->zxp_ != nullptr && devices::ZxPrinter::decodes(a)) [[unlikely]] {
     m->zxp_->write(v, m->cpu_.TotalExecutedCycles);  // (likewise)
   }
   if (m->mgt_ != nullptr) [[unlikely]] {

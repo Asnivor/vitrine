@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Minimig-AGA (MiSTer) rtl/akiko.v (GPL-3.0-or-later, Copyright 2021 Alexey Melnikov, 2026 CD32
+// Derived from: Minimig-AGA (MiSTer) @ cae1196083
+//               rtl/akiko.v (GPL-3.0-or-later, Copyright 2021 Alexey Melnikov, 2026 CD32
 // native-mode extensions): the CD controller's registers, its command and response rings with their compare registers
 // and interrupts, the sector transfer's layout and pace. Main_MiSTer support/minimig/akiko_cd32.cpp (GPL-3.0-or-later):
 // the drive's commands and answers, its TOC packets, seek times, spin-up and play notifications. MAME

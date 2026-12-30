@@ -4,7 +4,7 @@
 // Sinclair's ZX Printer (the "ZX Printer" setting): BASIC's COPY prints the screen's 176 rows, dot for dot.
 
 #include "cores/registry.h"
-#include "cores/zxspectrum/hardware/zx_printer.h"
+#include "devices/printer/zx_printer/zx_printer.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/printer/dot_printout.h"
@@ -76,10 +76,10 @@ std::uint8_t pattern(int y, int c) { return static_cast<std::uint8_t>((y * 37 + 
 // The port as the ROM sees it: stopped, bit 6 low (a printer); started, the encoder (bit 0) comes on as the stylus
 // passes each dot, and bit 7 as it reaches the paper.
 TEST_CASE("ZX Printer: its port", "[zx][zxprinter]") {
-  cores::zx::ZxPrinter p(69888);
+  devices::ZxPrinter p(69888);
   CHECK(p.read(0) == 0x3E);
-  CHECK(cores::zx::ZxPrinter::decodes(0x00FB));
-  CHECK(!cores::zx::ZxPrinter::decodes(0x00FE));
+  CHECK(devices::ZxPrinter::decodes(0x00FB));
+  CHECK(!devices::ZxPrinter::decodes(0x00FE));
   p.write(0x00, 1000);  // the motor on, fast; the stylus off
   CHECK(p.running());
   CHECK((p.read(1000) & 0x80) == 0);           // at dot time -64: not at the paper yet
@@ -89,7 +89,7 @@ TEST_CASE("ZX Printer: its port", "[zx][zxprinter]") {
   p.write(0x00, 1000 + 220 * 72);              // and off from dot 8
   p.write(0x04, 1000 + 220 * 80);              // stopped: the line printed
   CHECK(!p.running());
-  REQUIRE(p.printed().size() == cores::zx::ZxPrinter::kRowBytes);
+  REQUIRE(p.printed().size() == devices::ZxPrinter::kRowBytes);
   CHECK(p.printed()[0] == 0xFF);
   CHECK(p.printed()[1] == 0x00);
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Nathan Woods, R. Belmont
-// Derived from: MAME src/mame/apple/apple3.cpp and apple3_m.cpp (BSD-3-Clause)
+// Derived from: MAME @ db241df3f0 src/mame/apple/apple3.cpp and apple3_m.cpp (BSD-3-Clause)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The Apple III of 1980 and the III Plus of 1983: a 6502 whose memory is in banks of 32K, a picture with characters in

@@ -234,3 +234,38 @@ TEST_CASE("80186 peripherals: a state comes back as it was", "[i80186_peripheral
   CHECK(other.interrupt_request());
   CHECK(other.read(Chip::kTimer0) == chip.read(Chip::kTimer0));
 }
+
+TEST_CASE("80186 peripherals: the poll cycle acknowledges an edge request once", "[i80186_peripherals]") {
+  Chip chip = fresh_chip();
+  chip.write(Chip::kInt0Control, 0x0000);
+  chip.set_interrupt_pin(0, true);
+  REQUIRE(chip.interrupt_request());
+  CHECK(chip.read(Chip::kPollStatus) == 0x800C);
+  CHECK(chip.read(Chip::kPoll) == 0x800C);
+  CHECK_FALSE(chip.interrupt_request());
+  CHECK(chip.read(Chip::kPollStatus) == 0);
+}
+
+TEST_CASE("80186 peripherals: DMA priority selects a channel and equal channels take turns", "[i80186_peripherals]") {
+  Chip chip = fresh_chip();
+  Bus bus;
+  bus.ports[0x40] = 0x11;
+  bus.ports[0x41] = 0x22;
+  for (const std::size_t channel : {std::size_t{0}, std::size_t{1}}) {
+    const std::uint16_t base = channel == 0 ? Chip::kDma0 : Chip::kDma1;
+    chip.write(base + 0x0, static_cast<std::uint16_t>(channel == 0 ? 0x0040 : 0x0041));
+    chip.write(base + 0x4, static_cast<std::uint16_t>(channel == 0 ? 0x1000 : 0x1001));
+    chip.write(base + 0x8, 1);
+    chip.write(base + 0xA, Chip::kDmaDestinationMemory | Chip::kDmaDestinationUp | Chip::kDmaStopAtZero |
+                               Chip::kDmaChange | Chip::kDmaStart | (channel == 1 ? Chip::kDmaPriority : 0));
+  }
+  chip.set_dma_request(0, true);
+  chip.set_dma_request(1, true);
+  REQUIRE(chip.dma_due());
+  CHECK(chip.transfer(bus) == 8);
+  CHECK(bus.memory[0x1001] == 0x22);
+  REQUIRE(chip.dma_due());
+  CHECK(chip.transfer(bus) == 8);
+  CHECK(bus.memory[0x1000] == 0x11);
+  CHECK_FALSE(chip.dma_due());
+}

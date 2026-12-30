@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Curt Coder
 //
-// Derived from: MAME src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its HD6303: the commands, their parameters and return
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its HD6303: the commands, their parameters and return
 //               codes, and the display.
 
 #include "cores/px8/slave.h"

@@ -16,6 +16,7 @@
 
 #include "cores/nabu/nabu.h"
 
+#include "cores/nabu/hard_disk_card.h"
 #include "cores/nabu/keyboard.h"
 #include "cores/nabu/network_adapter.h"
 #include "cores/shared/bus_domain.h"
@@ -85,6 +86,8 @@ constexpr int kSingleDensity = 0x01;
 constexpr int kDriveA = 0x02;
 constexpr int kDriveB = 0x04;
 
+constexpr int kHardDiskSlot = 0xD0; // the second option slot's ports
+
 FluxStationSetup disk_setup() {
   FluxStationSetup setup;
   setup.clock_hz = kClockHz;
@@ -148,7 +151,7 @@ std::vector<std::uint8_t> find_keyboard_rom(const CoreCreateParams& params) {
   return std::move(*rom);
 }
 
-class NabuPc final : public MachineBase, private OnScreenKeyboard {
+class NabuPc final : public MachineBase, private OnScreenKeyboard, private DriveLight {
   friend struct Link;
 
 public:
@@ -184,6 +187,7 @@ public:
 
     bay_.attach(network_slot_);
     disks_.attach(bay_);
+    bay_.attach(hard_disk_.slot());
 
     add_domain(ram_domain_);
     add_domain(picture_domain_);
@@ -191,7 +195,7 @@ public:
     add_domain(rom_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
-    offer<DriveLight>(disks_);
+    offer<DriveLight>(*this);
     offer<DriveActivity>(disks_);
     offer<DiskInfo>(disks_);
     offer<Printer>(printer_);
@@ -246,7 +250,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("nabu", 1, [&] {
+    archive.section("nabu", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("control", control_);
       archive.sync("disk_rom", disk_rom_in_);
@@ -262,6 +266,9 @@ public:
       adapter_.sync_state(archive);
       disks_.sync_state(archive);
       printer_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        hard_disk_.sync_state(archive);
+      }
     });
     if (archive.is_reading()) {
       next_picture_event_ = vdp_.next_event();
@@ -293,14 +300,15 @@ private:
     disks_.catch_up(clock_);
     disks_.controller().reset();
     select_drives(0);
+    hard_disk_.reset();
     control_ = kPrinterStrobe; // the strobe at rest, so that no byte is printed
     printer_.strobe(false);
     choose_rom();
     update_interrupts();
   }
 
-  // With a disk in the first drive, a ROM that can start from it.
-  void choose_rom() { disk_rom_in_ = !disk_rom_.empty() && disks_.disk(0) != nullptr; }
+  // With a disk in the first drive or a hard disk, a ROM that can start from it.
+  void choose_rom() { disk_rom_in_ = !disk_rom_.empty() && (disks_.disk(0) != nullptr || hard_disk_.fitted()); }
   [[nodiscard]] const std::vector<std::uint8_t>& rom() const { return disk_rom_in_ ? disk_rom_ : rom_; }
 
   // ---- time ----
@@ -330,6 +338,9 @@ private:
     }
     if (disks_.controller().busy()) {
       disks_.catch_up(clock_);
+    }
+    if (hard_disk_.busy()) {
+      hard_disk_.run_to(clock_);
     }
     update_interrupts();
   }
@@ -406,6 +417,9 @@ private:
       value = kDiskCard;
       break;
     default:
+      if ((port & 0xF0) == kHardDiskSlot) {
+        value = hard_disk_.read(port & 0x0F, clock_);
+      }
       break;
     }
     return value;
@@ -461,6 +475,9 @@ private:
       select_drives(value);
       break;
     default:
+      if ((port & 0xF0) == kHardDiskSlot) {
+        hard_disk_.write(port & 0x0F, value, clock_);
+      }
       break;
     }
   }
@@ -478,6 +495,10 @@ private:
       disks_.drive(index).motor_on = drive >= 0;
     }
   }
+
+  // ---- emu::DriveLight ----
+  [[nodiscard]] bool light_on() const override { return disks_.light_on() || hard_disk_.busy(); }
+  [[nodiscard]] std::string light_label() const override { return "Disk"; }
 
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
@@ -498,6 +519,7 @@ private:
   nabu::Keyboard keyboard_;
   NetworkAdapter adapter_;
   FluxStation disks_;
+  nabu::HardDiskCard hard_disk_{kClockHz};
   ParallelPrinter printer_;
   ImageSlot network_slot_;
   SlotBay bay_;
@@ -535,22 +557,24 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"nabu",
-                                "",
-                                "NABU PC",
-                                "NABU Personal Computer",
-                                "Vitrine contributors",
-                                "Ottawa's home computer on the end of a cable TV network, which sent it its games and "
-                                "programs. Here they come from files, and CP/M from its floppy unit.",
-                                "NABU",
-                                1982};
+    static const CoreInfo kInfo{
+        "nabu",
+        "",
+        "NABU PC",
+        "NABU Personal Computer",
+        "Vitrine contributors",
+        "A Canadian home computer that downloaded its games and programs over a cable TV "
+        "network. Vitrine loads them from files, and can run CP/M from the floppy unit or a hard disk.",
+        "NABU",
+        1982};
     return kInfo;
   }
 
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Zilog Z80A, 3.58 MHz; Motorola MC6803 in the keyboard", "TMS9918A, 256x192, 15 colours, 32 sprites",
-         "General Instrument AY-3-8910", "64K + 16K video, 4K ROM", "Cable network, 5.25-inch disks"},
+         "General Instrument AY-3-8910", "64K + 16K video, 4K ROM",
+         "Cable network, 5.25-inch disks, hard disk (WD1000)"},
     };
     return kParts;
   }
@@ -562,7 +586,7 @@ public:
       schema.add_enum(
           "rom", "ROM",
           "Automatic: the first ROM, which starts from the network at once, or version 14 when drive A has a "
-          "disk at power-on or reset. The later ones ask where to load from.",
+          "disk, or there is a hard disk, at power-on or reset. The later ones ask where to load from.",
           "auto",
           {{"auto", "Automatic"},
            {"reva", "Revision A (network only)"},

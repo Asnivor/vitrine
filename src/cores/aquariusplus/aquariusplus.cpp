@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) 2024 Frank van den Hoef
-// Derived from: aquarius-plus System/fpga_cores/aqplus/src/aqp_top.v, System/emulator/fpga_cores/aqplus/AqpEmuState.cpp
+// Derived from: aquarius-plus @ d6e72df81b
+//               System/fpga_cores/aqplus/src/aqp_top.v, System/emulator/fpga_cores/aqplus/AqpEmuState.cpp
 //               and System/emulator/esp32/FpgaCores/AquariusPlus/CoreAquariusPlus.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -777,16 +778,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "aquariusplus",
-        "",
-        "Aquarius+",
-        "Aquarius+",
-        "Frank van den Hoef (MIT) and Vitrine contributors",
-        "What Mattel's Aquarius might have become: 512K, sprites, tiles and bitmaps, six voices "
-        "and an SD card.",
-        "Frank van den Hoef",
-        2023};
+    static const CoreInfo kInfo{"aquariusplus",
+                                "",
+                                "Aquarius+",
+                                "Aquarius+",
+                                "Frank van den Hoef (MIT) and Vitrine contributors",
+                                "A modern expanded version of Mattel's Aquarius, with 512K of memory, sprites, tiles, "
+                                "bitmap graphics, six sound channels and an SD card.",
+                                "Frank van den Hoef",
+                                2023};
     return kInfo;
   }
 

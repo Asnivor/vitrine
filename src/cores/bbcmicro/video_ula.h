@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2), src/beeb/src/VideoULA.cpp and
+// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2) @ 2cd8e53a8a, src/beeb/src/VideoULA.cpp and
 //               src/beeb/include/beeb/VideoULA.h, GPL-3.0
 
 #pragma once

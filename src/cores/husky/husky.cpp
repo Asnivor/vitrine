@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Nigel Barnes, Barry Rodewald
-// Derived from: MAME src/mame/husky/husky.cpp and hunter2.cpp (the memory's banks, the ports and the first display)
+// Derived from: MAME @ db241df3f0
+//               src/mame/husky/husky.cpp and hunter2.cpp (the memory's banks, the ports and the first display)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Husky (1981), a computer for work out of doors in a sealed metal case, and its successors, the Husky Hunters of
@@ -665,11 +666,13 @@ public:
 
   [[nodiscard]] std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model"); }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "NSC800 (a Z80), 4 MHz", "HD61830, 240 x 64, 8 lines of 40 characters", "beeper", "208K",
          "files from a computer on the serial port"},
-        {"HUSKY", "NSC800 (a Z80), 1 MHz", "4 lines of 32 characters", "", "48K", ""},
+        {"HUSKY", "NSC800 (a Z80), 1 MHz", "LCD, 4 lines of 32 characters", "", "48K", ""},
         {"HUNTER2", "", "", "", "352K", ""},
     };
     return kParts;

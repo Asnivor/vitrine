@@ -137,6 +137,23 @@ TEST_CASE("Amiga: the borders are those outside the view, not the window the sys
   CHECK((std::abs(used.h - 400) <= 4 || std::abs(used.h - 512) <= 4));
 }
 
+TEST_CASE("Amiga 500: an NTSC picture has its own 243 lines, on the same screen as PAL's 287 (local)",
+          "[amiga][amigaboot]") {
+  for (const char* video : {"pal", "ntsc"}) {
+    auto session = boot({{"video", video}});
+    const int rows = std::string_view(video) == "ntsc" ? 486 : 574;
+    CHECK(session->core().video().height == rows);
+    run(*session, 400);
+    const auto picture = session->core().video();
+    REQUIRE(picture.height == rows);
+    CHECK(picture.virtual_height == 576);
+    // Kickstart's screen is white to the edges, but for the last line, which a short frame hasn't
+    for (const int row : {0, rows / 2, rows - 3}) {
+      CHECK(picture.pixels[row * picture.pitch] == 0xFFFFFFFF);
+    }
+  }
+}
+
 TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigaboot]") {
   for (const auto& [model, kickstart] : std::map<std::string, std::string>{{"a500", "1.2"},
                                                                            {"a2000", "1.3"},
@@ -231,7 +248,7 @@ TEST_CASE("Amiga keyboard: every key has a raw code, a place on the on-screen ke
   }
   CHECK(placed == names);
   for (const auto& [control, host] : cores::amiga::default_bindings()) {
-    CHECK(names.contains(control));
+    CHECK((names.contains(control) || control.starts_with("P1 Mouse ") || control.starts_with("P2 ")));
   }
 }
 
@@ -899,6 +916,52 @@ TEST_CASE("Amiga 500: the four-player adapter's sticks reach the CIAs as the CPU
   session->run_frame(input, {true, true});
   CHECK(bus->peek(0x100) == 0x7E);          // P3's up on bit 0, P4's right on bit 7
   CHECK((bus->peek(0x101) & 0x05) == 0x01); // P3's fire pulls SEL low, BUSY stays high
+}
+
+// The CDTV's own CD player, with a disc of a silent track and a loud one.
+TEST_CASE("Amiga CDTV: the remote control plays an audio CD (local)", "[amiga][amigacdtv]") {
+  auto session = boot({{"model", "cdtv"}});
+  constexpr std::size_t kTrack = 2352 * 75 * 30;
+  std::vector<std::uint8_t> sound(kTrack * 2);
+  for (std::size_t i = kTrack; i < sound.size(); i += 2) { // a square wave
+    sound[i + 1] = (i / 400) % 2 != 0 ? 0x30 : 0xD0;
+  }
+  constexpr std::string_view kCue = "FILE \"a.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n"
+                                    "  TRACK 02 AUDIO\n    INDEX 01 00:30:00\n";
+  const std::vector<std::uint8_t> cue(kCue.begin(), kCue.end());
+  const std::vector<emu::NamedFile> files{{"disc.cue", cue}, {"a.bin", sound}};
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const std::size_t cd = slot(*bay, "cd");
+  auto bundle = bay->merge_files(cd, files);
+  REQUIRE(bundle.has_value());
+  session->insert_media(cd, std::move(*bundle), "disc");
+  run(*session, 1000);
+  const auto press = [&](const char* control) {
+    auto input = session->make_input();
+    input.set_pressed(*session->controller().find_button(control), true);
+    for (int frame = 0; frame < 5; ++frame) {
+      session->run_frame(input, {true, true});
+    }
+    run(*session, 100);
+  };
+  const auto loud = [&] {
+    const auto samples = session->core().audio().samples;
+    return std::ranges::any_of(samples, [](std::int16_t sample) { return sample > 2000; });
+  };
+  press("Remote Play");
+  CHECK_FALSE(loud());
+  press("Remote Forward");
+  CHECK(loud());
+  press("Remote Play"); // pause
+  CHECK_FALSE(loud());
+  press("Remote Play");
+  CHECK(loud());
+  press("Remote Stop");
+  CHECK_FALSE(loud());
+  press("Key Keypad 2"); // the remote's number keys are the keypad's
+  press("Key Keypad Enter");
+  CHECK(loud());
 }
 
 TEST_CASE("Amiga CDTV: Turrican boots from its CHD to the title screen (local)", "[amiga][amigacdtv][.slow]") {

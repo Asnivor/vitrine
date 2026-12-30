@@ -1,187 +1,208 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
+//
+// The Videoton TV-Computer's keyboard. The matrix's places are those of the firmware's own tables of ten lines by eight
+// bits (at 17BF of the TVC 64's ROM and the Russian one's, 0D28 of the 64+'s), whose last two lines are the sticks. The
+// keys' places on the machine are from a photograph of it; the Russian clone's keys sit in the same places with other
+// legends.
 
 #include "cores/tvc/keyboard.h"
 
-#include <array>
+#include <initializer_list>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace vitrine::cores::tvc {
 
 namespace {
 
-// Keys for a matrix position (row, bit): control name, main legend, shift legend, width and flags.
-struct Cell {
-  int row;
-  int bit;
-  const char* name;
-  const char* legend;
-  const char* alt;
-  float width;
-  bool modifier;
-};
-
 // clang-format off
-const std::array<Cell, 78> kCells{{
-    // row 0: the left part of the number row and the three accented keys on its right
-    {0, 6, "Key 1", "1", "'", 1.0f, false},
-    {0, 2, "Key 2", "2", "\"", 1.0f, false},
-    {0, 1, "Key 3", "3", "+", 1.0f, false},
-    {0, 7, "Key 4", "4", "!", 1.0f, false},
+const std::vector<KeyDef> kHungarian{
     {0, 0, "Key 5", "5", "%", 1.0f, false},
+    {0, 1, "Key 3", "3", "+", 1.0f, false},
+    {0, 2, "Key 2", "2", "\"", 1.0f, false},
+    {0, 3, "Key 0", "0", "&", 1.0f, false},
     {0, 4, "Key 6", "6", "/", 1.0f, false},
-    {1, 7, "Key 7", "7", "=", 1.0f, false},
+    {0, 5, "Key I Acute", "Í", "", 1.0f, false},
+    {0, 6, "Key 1", "1", "'", 1.0f, false},
+    {0, 7, "Key 4", "4", "!", 1.0f, false},
+    {1, 0, "Key Caret", "^", "~", 1.0f, false},
     {1, 1, "Key 8", "8", "(", 1.0f, false},
     {1, 2, "Key 9", "9", ")", 1.0f, false},
-    {0, 3, "Key 0", "0", "&", 1.0f, false},
-    {0, 5, "Key I Acute", "í", "Í", 1.0f, false},
-    {1, 5, "Key O Acute", "ó", "Ó", 1.0f, false},
-    {1, 6, "Key O Diaeresis", "ö", "Ö", 1.0f, false},
-    {1, 3, "Key U Diaeresis", "ü", "Ü", 1.0f, false},
-    {5, 6, "Key E Acute", "é", "É", 1.0f, false},
-    {5, 5, "Key U Double Acute", "ű", "Ű", 1.0f, false},
-    {5, 3, "Key A Acute", "á", "Á", 1.0f, false},
-    {3, 3, "Key O Double Acute", "ő", "Ő", 1.0f, false},
-    {3, 5, "Key U Acute", "ú", "Ú", 1.0f, false},
-    // letters, Hungarian QWERTZ
-    {2, 6, "Key Q", "q", "Q", 1.0f, false},
-    {2, 2, "Key W", "w", "W", 1.0f, false},
-    {2, 1, "Key E", "e", "E", 1.0f, false},
-    {2, 7, "Key R", "r", "R", 1.0f, false},
-    {2, 0, "Key T", "t", "T", 1.0f, false},
-    {2, 4, "Key Z", "z", "Z", 1.0f, false},
-    {3, 7, "Key U", "u", "U", 1.0f, false},
-    {3, 1, "Key I", "i", "I", 1.0f, false},
-    {3, 2, "Key O", "o", "O", 1.0f, false},
-    {3, 6, "Key P", "p", "P", 1.0f, false},
-    {4, 6, "Key A", "a", "A", 1.0f, false},
-    {4, 2, "Key S", "s", "S", 1.0f, false},
-    {4, 1, "Key D", "d", "D", 1.0f, false},
-    {4, 7, "Key F", "f", "F", 1.0f, false},
-    {4, 0, "Key G", "g", "G", 1.0f, false},
-    {4, 4, "Key H", "h", "H", 1.0f, false},
-    {5, 7, "Key J", "j", "J", 1.0f, false},
-    {5, 1, "Key K", "k", "K", 1.0f, false},
-    {5, 2, "Key L", "l", "L", 1.0f, false},
-    {6, 6, "Key Y", "y", "Y", 1.0f, false},
-    {6, 2, "Key X", "x", "X", 1.0f, false},
-    {6, 1, "Key C", "c", "C", 1.0f, false},
-    {6, 7, "Key V", "v", "V", 1.0f, false},
-    {6, 0, "Key B", "b", "B", 1.0f, false},
-    {6, 4, "Key N", "n", "N", 1.0f, false},
-    {7, 7, "Key M", "m", "M", 1.0f, false},
-    // punctuation and symbols
+    {1, 3, "Key U Diaeresis", "Ü", "", 1.0f, false},
+    {1, 4, "Key Asterisk", "*", "#", 1.0f, false},
+    {1, 5, "Key O Acute", "Ó", "", 1.0f, false},
+    {1, 6, "Key O Diaeresis", "Ö", "", 1.0f, false},
+    {1, 7, "Key 7", "7", "=", 1.0f, false},
+    {2, 0, "Key T", "T", "", 1.0f, false},
+    {2, 1, "Key E", "E", "", 1.0f, false},
+    {2, 2, "Key W", "W", "", 1.0f, false},
+    {2, 3, "Key Semicolon", ";", "$", 1.0f, false},
+    {2, 4, "Key Z", "Z", "", 1.0f, false},
+    {2, 5, "Key At", "@", "`", 1.0f, false},
+    {2, 6, "Key Q", "Q", "", 1.0f, false},
+    {2, 7, "Key R", "R", "", 1.0f, false},
+    {3, 0, "Key Bracket Right", "]", "}", 1.0f, false},
+    {3, 1, "Key I", "I", "", 1.0f, false},
+    {3, 2, "Key O", "O", "", 1.0f, false},
+    {3, 3, "Key O Double Acute", "Ő", "", 1.0f, false},
+    {3, 4, "Key Bracket Left", "[", "{", 1.0f, false},
+    {3, 5, "Key U Acute", "Ú", "", 1.0f, false},
+    {3, 6, "Key P", "P", "", 1.0f, false},
+    {3, 7, "Key U", "U", "", 1.0f, false},
+    {4, 0, "Key G", "G", "", 1.0f, false},
+    {4, 1, "Key D", "D", "", 1.0f, false},
+    {4, 2, "Key S", "S", "", 1.0f, false},
+    {4, 3, "Key Backslash", "\\", "|", 1.0f, false},
+    {4, 4, "Key H", "H", "", 1.0f, false},
+    {4, 5, "Key Less", "<", ">", 1.0f, false},
+    {4, 6, "Key A", "A", "", 1.0f, false},
+    {4, 7, "Key F", "F", "", 1.0f, false},
+    {5, 0, "Key Delete", "DEL", "", 1.0f, true},
+    {5, 1, "Key K", "K", "", 1.0f, false},
+    {5, 2, "Key L", "L", "", 1.0f, false},
+    {5, 3, "Key A Acute", "Á", "", 1.0f, false},
+    {5, 4, "Key Return", "RETURN", "", 1.4f, true},
+    {5, 5, "Key U Double Acute", "Ű", "", 1.0f, false},
+    {5, 6, "Key E Acute", "É", "", 1.0f, false},
+    {5, 7, "Key J", "J", "", 1.0f, false},
+    {6, 0, "Key B", "B", "", 1.0f, false},
+    {6, 1, "Key C", "C", "", 1.0f, false},
+    {6, 2, "Key X", "X", "", 1.0f, false},
+    {6, 3, "Key Shift", "SHIFT", "", 1.4f, true},
+    {6, 4, "Key N", "N", "", 1.0f, false},
+    {6, 5, "Key Shift Lock", "LOCK", "", 1.0f, true},
+    {6, 6, "Key Y", "Y", "", 1.0f, false},
+    {6, 7, "Key V", "V", "", 1.0f, false},
+    {7, 0, "Key Alt", "ALT", "", 1.4f, true},
     {7, 1, "Key Comma", ",", "?", 1.0f, false},
     {7, 2, "Key Period", ".", ":", 1.0f, false},
+    {7, 3, "Key Escape", "ESC", "", 1.0f, true},
+    {7, 4, "Key Control", "CTRL", "", 1.4f, true},
+    {7, 5, "Key Space", "SPACE", "", 7.8f, false},
     {7, 6, "Key Minus", "-", "_", 1.0f, false},
-    {1, 0, "Key Caret", "^", "~", 1.0f, false},
-    {2, 5, "Key At", "@", "`", 1.0f, false},
-    {2, 3, "Key Semicolon", ";", "$", 1.0f, false},
-    {4, 5, "Key Less", "<", ">", 1.0f, false},
-    {4, 3, "Key Backslash", "\\", "|", 1.0f, false},
-    {3, 4, "Key Bracket Left", "[", "{", 1.0f, false},
-    {3, 0, "Key Bracket Right", "]", "}", 1.0f, false},
-    {1, 4, "Key Asterisk", "*", "#", 1.0f, false},
-    {7, 5, "Key Space", "SPACE", "", 6.0f, false},
-    {5, 4, "Key Return", "RETURN", "", 1.5f, false},
-    {5, 0, "Key Delete", "DEL", "", 1.0f, false},
-    {7, 3, "Key Escape", "ESC", "", 1.0f, false},
-    // modifiers and cursor/editing/function keys
-    {6, 3, "Key Shift", "SHIFT", "", 1.5f, true},
-    {7, 4, "Key Control", "CTRL", "", 1.0f, true},
-    {7, 0, "Key Alt", "ALT", "", 1.0f, true},
+    {7, 7, "Key M", "M", "", 1.0f, false},
+    {8, 0, "Key Insert", "INS", "", 1.0f, true},
+    {8, 1, "Key Up", "↑", "", 1.0f, true},
+    {8, 2, "Key Down", "↓", "", 1.0f, true},
+    {8, 5, "Key Right", "→", "", 1.0f, true},
+    {8, 6, "Key Left", "←", "", 1.0f, true},
+};
+
+const std::vector<KeyDef> kRussian{
+    {0, 0, "Key 4", "4", "$", 1.0f, false},
+    {0, 1, "Key 2", "2", "\"", 1.0f, false},
+    {0, 2, "Key 1", "1", "!", 1.0f, false},
+    {0, 3, "Key Delete Line", "DL", "", 1.0f, true},
+    {0, 4, "Key 5", "5", "%", 1.0f, false},
+    {0, 5, "Key Delete Character", "DC", "", 1.0f, true},
+    {0, 6, "Key Semicolon", ";", "+", 1.0f, false},
+    {0, 7, "Key 3", "3", "#", 1.0f, false},
+    {1, 0, "Key Insert Line", "IL", "", 1.0f, true},
+    {1, 1, "Key 7", "7", "'", 1.0f, false},
+    {1, 2, "Key 8", "8", "(", 1.0f, false},
+    {1, 3, "Key 0", "0", "", 1.0f, false},
+    {1, 4, "Key Underscore", "_", "", 1.0f, false},
+    {1, 5, "Key Minus", "-", "=", 1.0f, false},
+    {1, 6, "Key 9", "9", ")", 1.0f, false},
+    {1, 7, "Key 6", "6", "&", 1.0f, false},
+    {2, 0, "Key E", "E", "", 1.0f, false},
+    {2, 1, "Key U", "U", "", 1.0f, false},
+    {2, 2, "Key C", "C", "", 1.0f, false},
+    {2, 3, "Key Down", "↓", "", 1.0f, true},
+    {2, 4, "Key N", "N", "", 1.0f, false},
+    {2, 5, "Key Up", "↑", "", 1.0f, true},
+    {2, 6, "Key J", "J", "", 1.0f, false},
+    {2, 7, "Key K", "K", "", 1.0f, false},
+    {3, 0, "Key Insert Character", "IC", "", 1.0f, true},
+    {3, 1, "Key Bracket Left", "[", "{", 1.0f, false},
+    {3, 2, "Key Bracket Right", "]", "}", 1.0f, false},
+    {3, 3, "Key H", "H", "", 1.0f, false},
+    {3, 4, "Key Comma", ",", "<", 1.0f, false},
+    {3, 5, "Key Colon", ":", "*", 1.0f, false},
+    {3, 6, "Key Z", "Z", "", 1.0f, false},
+    {3, 7, "Key G", "G", "", 1.0f, false},
+    {4, 0, "Key P", "P", "", 1.0f, false},
+    {4, 1, "Key W", "W", "", 1.0f, false},
+    {4, 2, "Key Y", "Y", "", 1.0f, false},
+    {4, 3, "Key Right", "→", "", 1.0f, true},
+    {4, 4, "Key R", "R", "", 1.0f, false},
+    {4, 5, "Key Left", "←", "", 1.0f, true},
+    {4, 6, "Key F", "F", "", 1.0f, false},
+    {4, 7, "Key A", "A", "", 1.0f, false},
+    {5, 0, "Key Delete", "DEL", "", 1.0f, true},
+    {5, 1, "Key L", "L", "", 1.0f, false},
+    {5, 2, "Key D", "D", "", 1.0f, false},
+    {5, 3, "Key Backslash", "\\", "|", 1.0f, false},
+    {5, 4, "Key Return", "RETURN", "", 1.4f, true},
+    {5, 5, "Key Period", ".", ">", 1.0f, false},
+    {5, 6, "Key V", "V", "", 1.0f, false},
+    {5, 7, "Key O", "O", "", 1.0f, false},
+    {6, 0, "Key I", "I", "", 1.0f, false},
+    {6, 1, "Key S", "S", "", 1.0f, false},
+    {6, 2, "Key Caret", "^", "~", 1.0f, false},
+    {6, 3, "Key Shift", "SHIFT", "", 1.4f, true},
+    {6, 4, "Key T", "T", "", 1.0f, false},
     {6, 5, "Key Shift Lock", "LOCK", "", 1.0f, true},
-    {8, 6, "Key Up", "UP", "", 1.0f, false},
-    {8, 5, "Key Down", "DOWN", "", 1.0f, false},
-    {8, 1, "Key Left", "LEFT", "", 1.0f, false},
-    {8, 2, "Key Right", "RIGHT", "", 1.0f, false},
-    {8, 0, "Key Insert", "INS", "", 1.0f, false},
-    {8, 3, "Key Home", "HOME", "", 1.0f, false},
-    {8, 4, "Key Clear", "CLR", "", 1.0f, false},
-    {9, 1, "Key F1", "F1", "", 1.0f, false},
-    {9, 2, "Key F2", "F2", "", 1.0f, false},
-    {9, 3, "Key F3", "F3", "", 1.0f, false},
-    {9, 4, "Key F4", "F4", "", 1.0f, false},
-    {9, 5, "Key F5", "F5", "", 1.0f, false},
-    {9, 6, "Key F6", "F6", "", 1.0f, false},
-    {9, 0, "Key Extra", "C", "", 1.0f, false},
-}};
+    {6, 6, "Key Q", "Q", "", 1.0f, false},
+    {6, 7, "Key M", "M", "", 1.0f, false},
+    {7, 0, "Key Alt", "ALT", "", 1.4f, true},
+    {7, 1, "Key B", "B", "", 1.0f, false},
+    {7, 2, "Key At", "@", "`", 1.0f, false},
+    {7, 3, "Key Escape", "ESC", "", 1.0f, true},
+    {7, 4, "Key Control", "CTRL", "", 1.4f, true},
+    {7, 5, "Key Space", "SPACE", "", 7.8f, false},
+    {7, 6, "Key Slash", "/", "?", 1.0f, false},
+    {7, 7, "Key X", "X", "", 1.0f, false},
+    {8, 0, "Key Insert", "INS", "", 1.0f, true},
+};
+
+// The machine's five rows, as places in the matrix: the line in the upper digit, the bit in the lower.
+const std::vector<std::vector<int>> kRows{
+    {0x05, 0x03, 0x06, 0x02, 0x01, 0x07, 0x00, 0x04, 0x17, 0x11, 0x12, 0x16, 0x13, 0x15, 0x14, 0x10, 0x80, 0x73},
+    {0x25, 0x23, 0x26, 0x22, 0x21, 0x27, 0x20, 0x24, 0x37, 0x31, 0x32, 0x36, 0x33, 0x35, 0x34, 0x30, 0x50},
+    {0x45, 0x43, 0x46, 0x42, 0x41, 0x47, 0x40, 0x44, 0x57, 0x51, 0x52, 0x56, 0x53, 0x55, 0x54},
+    {0x65, 0x63, 0x66, 0x62, 0x61, 0x67, 0x60, 0x64, 0x77, 0x71, 0x72, 0x76, 0x63},
+    {0x74, 0x75, 0x70},
+};
 // clang-format on
-
-const Cell* find(std::string_view control) {
-  for (const auto& c : kCells) {
-    if (control == c.name) {
-      return &c;
-    }
-  }
-  return nullptr;
-}
-
-emu::KeyCap cap(const char* control) {
-  emu::KeyCap k;
-  k.control = control;
-  if (const Cell* c = find(control)) {
-    k.label = c->legend;
-    k.alt = c->alt;
-    k.width = c->width;
-    k.modifier = c->modifier;
-    k.sticky = c->modifier && std::string_view(control) == "Key Shift";
-  }
-  return k;
-}
 
 } // namespace
 
-const std::vector<KeyDef>& matrix() {
-  static const std::vector<KeyDef> keys = [] {
-    std::vector<KeyDef> out;
-    out.reserve(kCells.size());
-    for (const auto& c : kCells) {
-      KeyDef k;
-      k.row = c.row;
-      k.bit = c.bit;
-      k.control = c.name;
-      k.legend = c.legend;
-      k.alt = c.alt;
-      k.width = c.width;
-      k.modifier = c.modifier;
-      k.sticky = c.modifier && std::string_view(c.name) == "Key Shift";
-      out.push_back(k);
-    }
-    return out;
-  }();
-  return keys;
-}
+const std::vector<KeyDef>& matrix(bool russian) { return russian ? kRussian : kHungarian; }
 
-std::vector<emu::KeyboardRow> keyboard_rows() {
-  // The TVC's physical keyboard: number row with the Hungarian accented keys, QWERTZ rows,
-  // the cursor/editing cluster and the function keys.
-  using Row = emu::KeyboardRow;
-  std::vector<Row> rows;
-  auto add = [&](std::initializer_list<const char*> controls, float indent = 0.0f) {
-    Row r;
-    r.indent = indent;
-    for (const char* c : controls) {
-      r.keys.push_back(cap(c));
+std::vector<emu::KeyboardRow> keyboard_rows(bool russian) {
+  const auto cap = [&](int row, int bit) {
+    emu::KeyCap k;
+    for (const auto& key : matrix(russian)) {
+      if (key.row == row && key.bit == bit) {
+        k.control = key.control;
+        k.label = key.legend;
+        k.alt = key.alt;
+        k.width = key.width;
+        k.modifier = key.modifier;
+        k.sticky = std::string_view(key.control) == "Key Shift";
+      }
     }
-    rows.push_back(std::move(r));
+    return k;
   };
-  add({"Key Escape", "Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key 6", "Key 7", "Key 8", "Key 9", "Key 0",
-       "Key O Diaeresis", "Key U Diaeresis", "Key O Acute", "Key Delete"});
-  add({"Key F1", "Key F2", "Key F3", "Key F4", "Key F5", "Key F6", "Key Caret", "Key At", "Key Bracket Left",
-       "Key Bracket Right", "Key Less", "Key Semicolon", "Key Backslash", "Key Asterisk"});
-  add({"Key Q", "Key W", "Key E", "Key R", "Key T", "Key Z", "Key U", "Key I", "Key O", "Key P", "Key O Double Acute",
-       "Key U Acute"},
-      1.0f);
-  add({"Key A", "Key S", "Key D", "Key F", "Key G", "Key H", "Key J", "Key K", "Key L", "Key E Acute", "Key A Acute",
-       "Key Return"},
-      1.25f);
-  add({"Key Shift", "Key U Double Acute", "Key I Acute", "Key Y", "Key X", "Key C", "Key V", "Key B", "Key N", "Key M",
-       "Key Comma", "Key Period", "Key Minus", "Key Up"},
-      1.0f);
-  add({"Key Control", "Key Alt", "Key Shift Lock", "Key Space", "Key Left", "Key Down", "Key Right", "Key Insert",
-       "Key Home", "Key Clear"},
-      0.5f);
+  static constexpr float kIndent[5] = {0.0f, 0.4f, 0.6f, 0.5f, 2.4f};
+  std::vector<emu::KeyboardRow> rows;
+  for (std::size_t r = 0; r < kRows.size(); ++r) {
+    emu::KeyboardRow row;
+    row.indent = kIndent[r];
+    for (const int place : kRows[r]) {
+      row.keys.push_back(cap(place >> 4, place & 15));
+    }
+    rows.push_back(std::move(row));
+  }
+  if (!russian) { // the stick at the keyboard's right
+    rows[3].keys.push_back(cap(8, 1));
+    for (const int bit : {6, 2, 5}) {
+      rows[4].keys.push_back(cap(8, bit));
+    }
+  }
   return rows;
 }
 

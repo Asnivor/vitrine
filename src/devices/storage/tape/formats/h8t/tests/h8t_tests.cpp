@@ -57,3 +57,65 @@ TEST_CASE("H8T: the signal has the image's characters at 300 baud", "[h8t][tape]
   }
   CHECK(heard == image);
 }
+
+TEST_CASE("H8T: every prefix through the file end is bounded", "[h8t][tape][damage]") {
+  const auto image = tape();
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    if (is_h8t(cut)) {
+      try {
+        const auto blocks = read_h8t(cut);
+        CHECK_FALSE(blocks.empty());
+      } catch (const TapeFormatError&) {
+      } catch (...) {
+        FAIL("H8T reading a prefix raised an exception other than TapeFormatError");
+      }
+    } else {
+      CHECK_THROWS_AS(read_h8t(cut), TapeFormatError);
+    }
+  }
+}
+
+TEST_CASE("H8T: too few sync characters are not a tape", "[h8t][tape][damage]") {
+  std::vector<std::uint8_t> image(9, 0x16);
+  image.push_back(0x02);
+  CHECK_FALSE(is_h8t(image));
+  CHECK_THROWS_AS(read_h8t(image), TapeFormatError);
+
+  image.insert(image.begin(), 0x16);
+  CHECK(is_h8t(image));
+  CHECK_NOTHROW(read_h8t(image));
+}
+
+TEST_CASE("H8T: an empty image and constant bytes are rejected", "[h8t][tape][damage]") {
+  CHECK_FALSE(is_h8t(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(read_h8t(std::vector<std::uint8_t>{}), TapeFormatError);
+
+  CHECK_FALSE(is_h8t(std::vector<std::uint8_t>(300, 0x00)));
+  CHECK_FALSE(is_h8t(std::vector<std::uint8_t>(300, 0xFF)));
+  CHECK_THROWS_AS(read_h8t(std::vector<std::uint8_t>(300, 0x00)), TapeFormatError);
+  CHECK_THROWS_AS(read_h8t(std::vector<std::uint8_t>(300, 0xFF)), TapeFormatError);
+}
+
+TEST_CASE("H8T: a damaged start character is rejected", "[h8t][tape][damage]") {
+  auto image = tape();
+  image[32] = 0x03;
+  CHECK_FALSE(is_h8t(image));
+  CHECK_THROWS_AS(read_h8t(image), TapeFormatError);
+
+  for (std::uint8_t value : {std::uint8_t{0x00}, std::uint8_t{0x16}, std::uint8_t{0xFF}}) {
+    image = tape();
+    image[32] = value;
+    CHECK_FALSE(is_h8t(image));
+  }
+}
+
+TEST_CASE("H8T: a sync run of the largest ordinary size remains readable", "[h8t][tape][damage]") {
+  std::vector<std::uint8_t> image(255, 0x16);
+  image.insert(image.end(), {0x02, 0x81, 0x00});
+  CHECK(is_h8t(image));
+  const auto blocks = read_h8t(image);
+  REQUIRE(blocks.size() == 1);
+  CHECK(blocks.front().periods.size() == blocks.front().levels.size());
+  CHECK_FALSE(blocks.front().periods.empty());
+}

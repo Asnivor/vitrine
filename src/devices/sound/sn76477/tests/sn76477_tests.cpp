@@ -80,3 +80,14 @@ TEST_CASE("SN76477 state round trip continues the same signal", "[sn76477]") {
   restored.generate(actual.data(), static_cast<int>(actual.size()));
   CHECK(actual == expected);
 }
+
+TEST_CASE("SN76477 reset starts at the centre output level", "[sn76477]") {
+  vitrine::devices::Sn76477 chip(48000);
+  chip.reset();
+  std::array<std::int16_t, 4800> samples{};
+  chip.generate(samples.data(), static_cast<int>(samples.size()));
+  for (const auto sample : samples) {
+    // The power-on pin and component values select no resistor or capacitor source.
+    CHECK(sample == 0);
+  }
+}

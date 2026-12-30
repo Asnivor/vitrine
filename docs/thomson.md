@@ -1,8 +1,7 @@
 # Thomson TO and MO computers
 
 The `thomson` core covers the TO7, TO7/70, MO5 and MO5E, the TO8, TO8D, TO9, TO9+, MO6 and MO5 NR,
-and the Olivetti Prodest PC 128. The default is TO7. See the [first generation log](thomson-progress.md)
-and [second generation log](thomson2-progress.md) for checks and open questions.
+and the Olivetti Prodest PC 128. The default is TO7.
 
 ## Status
 
@@ -140,7 +139,8 @@ media, not firmware: MAME's `to7_cart` list's `basic` (16K, "mb 90.001.bin").
 
 - **cartridge**: `.m7` / `.m5` (by family) and `.bin`.
 - **tape**: `.k7`, `.k5`, WAV, CSW, with Play, Stop, RTZ, Next and Previous block.
-- **drive_1**, **drive_2** (with the CD 90-640): `.fd` (a 320K image is taken as two 40-track sides) and `.sap`
+- **drive_1**, **drive_2** (with the CD 90-640): `.fd` (a 320K image is taken as two 40-track sides), dumps of a disk's
+  tracks ([flux-formats.md](flux-formats.md)) and `.sap`
   (its geometry and checksums), written back in their own formats.
 
 ## Settings
@@ -181,7 +181,7 @@ From MAME, all BSD-3-Clause, each with its notice, a `Derived from:` line and a 
 `licenses/` file: `thomson.cpp` and `thomson_m.cpp` (the machines, memory maps, PIAs, keyboard matrices; Antoine
 Miné), `to_video.cpp` (the video), `mc6846.cpp` (the new shared device `src/devices/io/mc6846/`), `thom_cas.cpp`
 (`.k7`), `thom_dsk.cpp` and `sap_dsk.cpp` (the disk formats), `cd90_640.cpp` (the controller). Behaviour was checked
-against the TO7/TO7-70 and MO5 technical manuals (Thomson, in French; local in the worker references).
+against the TO7/TO7-70 and MO5 technical manuals (Thomson, in French).
 
 ## Tests
 
@@ -203,20 +203,4 @@ The TO9 produced 576000 stereo sample frames at 48 kHz over 600 video frames.
 
 ## Open items
 
-- Light-pen games remain untested.
-- ~~**The TO7's own recording does not load back yet.** `SAVE` on the TO7 records the MC6846's CTO, and the
-  recording has the TO7's two tones (6.3 kHz cycles, of uneven 68 and 91 us halves, and 4.5 kHz halves of about
-  113 us), but a fresh TO7 does not load it. The uneven halves (the timer's output, or how this core clocks it) and
-  the waveform loader's half-period test are the places to look. The MO5's recording loads back (tested).~~
-  Fixed 2026-12-21: the waveform loader's sliding window over CSW/WAV periods counted the period starting at the
-  window's start as one of the thirteen crossings, so the 4.5 kHz zero tone crossed the threshold mid-bit and the
-  TO7 monitor read wrong bits. It now counts only the crossings inside the window (MAME's `to7_get_cassette`);
-  the TO7 and TO7/70 reload their own recordings in the test.
-- The on-screen keyboards' spacing and legends are provisional: check them against photographs.
-- The CQ 90-028 Quick Disk (an MC6852 and the shared Quick Disk drive) and the CD 90-015 (MC6843) are not built.
-- The nanoréseau, speech, MIDI and RS-232 extensions.
-- THMFC1 supports standard MFM sectors. Raw track formatting, FM, unusual sync and cell timings,
-  copy protection and Quick Disk remain open.
-- Classic cartridges support up to four 16 KiB banks. The 2 MiB Goldorak cartridge needs a different mapper.
-- Mouse applications and second-generation light-pen calibration need further hardware comparison.
-- Copy-protected cassettes (Infogrames, Loriciels) that MAME notes as failing are untried.
+In the issue tracker, under [`core: thomson`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+thomson%22).

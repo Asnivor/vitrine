@@ -4,6 +4,7 @@
 #pragma once
 
 #include "cores/c64/cartridge.h"
+#include "cores/c64/control_ports.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6510_port.h"
 #include "devices/cpu/z80/z80.h"
@@ -62,6 +63,7 @@ public:
   [[nodiscard]] std::uint8_t peek(std::uint16_t address);
   void poke(std::uint16_t address, std::uint8_t value);
   void inputs_changed();
+  void set_pots(std::size_t port, std::uint8_t x, std::uint8_t y);
   void set_disk(std::shared_ptr<devices::GcrDisk> disk);
   void tape_play(bool on);
   void tape_press_record();
@@ -129,6 +131,7 @@ private:
   void serial();
   void tick_8502();
   void clock_sid();
+  void advance_pots() { pots_.advance(cycles, cia1_.port_a() >> 6); }
   void tape_cycle();
   [[nodiscard]] std::int64_t total_cycles() const override { return static_cast<std::int64_t>(cycles); }
 
@@ -136,6 +139,7 @@ private:
   devices::M6510Port port_{{0x57, 0x20, 0x80, 1'500'000}};
   devices::Cia6526 cia1_, cia2_;
   devices::Sid sid_;
+  c64::PotMeter pots_;
   std::array<std::uint8_t, 12> mmu_{};
   std::array<std::uint8_t, 2> mmu_page_latch_{};
   std::array<std::uint8_t, 2048> color_{};

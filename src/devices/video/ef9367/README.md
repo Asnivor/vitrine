@@ -2,7 +2,7 @@
 
 # Thomson EF9367
 
-A graphic display processor that draws lines and characters in a bitmap of its own, used by the Iskra Delta Partner.
+A graphic display processor that draws lines and characters in a bitmap of its own, used by the Iskra Delta Partner and LJN's Video Art.
 
 ## Where it comes from
 
@@ -14,8 +14,8 @@ each one that showing the picture leaves free.
 
 ## The model
 
-- **Time:** a line has 96 clocks and a frame 312 lines. The picture takes 64 clocks of 256 lines, unless the high-speed mode
-  turns it off.
+- **Time:** a line has 96 clocks and a frame 312 lines, of which 256 show, or 262 and 208 at 60 Hz. The picture takes 64 clocks
+  of each that shows, unless the high-speed mode turns it off.
 - **Commands:** the pen, the clears and the fill, lines by the registers or in the command itself, characters in 256 sizes,
   upright or on their side, straight or tilted.
 - **Interrupts and status:** vertical blanking, ready and the pen outside the picture.

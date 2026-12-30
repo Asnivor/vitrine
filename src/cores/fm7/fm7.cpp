@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Barry Rodewald
-// Derived from: MAME src/mame/fujitsu/fm7.cpp and fm7.h (memory maps, interrupts and I/O)
-// Derived from: MAME src/mame/fujitsu/fm7_v.cpp (display CPU handshake and monitor switching)
+// Derived from: MAME @ db241df3f0 src/mame/fujitsu/fm7.cpp and fm7.h (memory maps, interrupts and I/O)
+// Derived from: MAME @ db241df3f0 src/mame/fujitsu/fm7_v.cpp (display CPU handshake and monitor switching)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/fm7/fm7.h"
@@ -15,7 +15,8 @@
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/ymopn/ymopn.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
@@ -165,7 +166,11 @@ public:
     }
     main_bus_.machine_ = sub_bus_.machine_ = tape_link_.machine_ = this;
     sub_bus_.sub_ = true;
-    fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+    fdc_.set_1793(true);
+    fdc_.set_drive_ready(true);
+    fdc_.set_type1_commit_us(32);
+    fdc_.set_external_motor(true);
+    fdc_.drives = {&drives_[0], &drives_[1]};
     fdc_.configure_timing(kClock);
     synth_.set_rates(av_ ? kSoundClock : kClock, kAudioSampleRate);
     beeper_.set_volume(30);
@@ -238,6 +243,7 @@ public:
       for (int tick = 0; tick < kLineCycles; ++tick) {
         clock();
       }
+      flush_fdc();
       if (sound_) {
         flush_sound();
       }
@@ -344,9 +350,7 @@ private:
       phase_ = !phase_;
       speaker();
     }
-    if (fdc_.active()) {
-      fdc_.clock(1);
-    }
+    ++fdc_pending_;
     if (!reset_held_) {
       // FM-8 divides its 4.9152 MHz crystal by four. The sub CPU
       // still takes all 128 E cycles per line (MAME fm8 configuration).
@@ -495,6 +499,9 @@ private:
   }
 
   std::uint8_t input(int port, bool effects) {
+    if (effects && port >= kStatus && port <= kRequests) {
+      flush_fdc();
+    }
     if (port >= kPalette && port < kPalette + 8) {
       return video_.pens_[port - kPalette];
     }
@@ -549,19 +556,19 @@ private:
     case kFmStatus:
       return static_cast<std::uint8_t>(~(pending_ & kFmIrq));
     case kStatus:
-      return effects ? fdc_.read_status() : 255;
+      return effects ? fdc_.read(0) : 255;
     case kTrack:
-      return fdc_.read_track();
+      return effects ? fdc_.read(1) : fdc_.peek(1);
     case kSector:
-      return fdc_.read_sector();
+      return effects ? fdc_.read(2) : fdc_.peek(2);
     case kData:
-      return effects ? fdc_.read_data() : 255;
+      return effects ? fdc_.read(3) : 255;
     case kSide:
       return side_ | 0xFE;
     case kDrive:
       return drive_;
     case kRequests:
-      return (fdc_.int_request() ? kIntrq : 0) | (fdc_.data_request() ? kDrq : 0);
+      return (fdc_.intrq() ? kIntrq : 0) | (fdc_.drq() ? kDrq : 0);
     case kKanjiLeft:
     case kKanjiRight:
       return kanji_[kanji_address_ * 2 + port - kKanjiLeft];
@@ -573,6 +580,9 @@ private:
   }
 
   void output(int port, std::uint8_t value) {
+    if (port >= kStatus && port <= kDrive) {
+      flush_fdc();
+    }
     if (port >= kPalette && port < kPalette + 8) {
       video_.pens_[port - kPalette] = value & 7;
     }
@@ -617,16 +627,16 @@ private:
     // MAME fdc_w and the split boot ROM at FF62 use the WD command
     // bytes directly. The external bus polarity is transparent here.
     case kStatus:
-      fdc_.write_command(value);
+      fdc_.write(0, value);
       break;
     case kTrack:
-      fdc_.write_track(value);
+      fdc_.write(1, value);
       break;
     case kSector:
-      fdc_.write_sector(value);
+      fdc_.write(2, value);
       break;
     case kData:
-      fdc_.write_data(value);
+      fdc_.write(3, value);
       break;
     case kSide:
     case kDrive:
@@ -635,7 +645,7 @@ private:
       } else {
         side_ = value & 1;
       }
-      fdc_.set_system(drive_ & 1, side_, true);
+      fdc_.select(drive_ & 1, side_, true);
       drives_[drive_ & 1].motor_on = (drive_ & kDiskMotor) != 0;
       break;
     case kKanjiHigh:
@@ -777,7 +787,8 @@ private:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("fm7", 1, [&] {
+    archive.section("fm7", 2, [&] {
+      const bool current = archive.section_version() >= 2; // (1: another model of the disk controller)
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("extended", std::span(extended_));
       archive.sync_array("work", std::span(work_));
@@ -828,7 +839,13 @@ private:
       } else {
         psg_.sync_state(archive);
       }
-      fdc_.sync_state(archive);
+      devices::sync_1793_state(fdc_, archive, current);
+      if (archive.is_reading()) {
+        fdc_pending_ = 0; // the debugger loads a state in the middle of a line
+      }
+      if (!current) {
+        fdc_.select(drive_ & 1, side_, true);
+      }
       for (auto& drive : drives_) {
         drive.sync_state(archive);
       }
@@ -1089,7 +1106,7 @@ private:
     return BlankTape{devices::write_csw({}), "csw"};
   }
 
-  [[nodiscard]] bool floppy_active() const { return fdc_.active() || drives_[0].motor_on || drives_[1].motor_on; }
+  [[nodiscard]] bool floppy_active() const { return fdc_.busy() || drives_[0].motor_on || drives_[1].motor_on; }
   bool light_on() const override { return deck_.playing() || deck_.recording() || floppy_active(); }
   std::string light_label() const override { return floppy_active() ? "Disk" : "Tape"; }
 
@@ -1284,9 +1301,19 @@ private:
   std::vector<MediaSlot> slots_{{"tape", "Cassette", {"t77", "wav", "csw"}},
                                 {"drive_0", "Drive 0", devices::with_flux_extensions({"d77", "d88", "td0"})},
                                 {"drive_1", "Drive 1", devices::with_flux_extensions({"d77", "d88", "td0"})}};
-  devices::Wd1793 fdc_;
-  std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
-                                              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};
+  // The controller and its drives run on when a program looks at them, and at the end of each line.
+  void flush_fdc() {
+    if (fdc_pending_ > 0) {
+      fdc_.clock(fdc_pending_);
+      fdc_pending_ = 0;
+    }
+  }
+  devices::Wd1772 fdc_; // as a WD1793
+  int fdc_pending_ = 0;
+  // 5.25" drives that are at speed within 0.4 seconds: the boot ROM (at &FEDE) gives a drive under half a second to be
+  // ready after starting its motor, and takes it for absent after that.
+  static constexpr devices::FloppyDriveProfile kDriveProfile{80, 2, 300, 400, 6, 15};
+  std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(kDriveProfile), devices::FloppyDrive(kDriveProfile)};
   std::vector<std::size_t> tape_buttons_;
   std::array<std::uint8_t, 6> tape_held_{};
   std::array<std::size_t, 2> disk_slot_{1, 2};

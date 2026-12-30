@@ -5,7 +5,7 @@ MS-DOS (and CP/M-86) but aren't IBM's machine: a PC's programs that use its hard
 
 ## 1. Status
 
-Written (2026-12-23); see [dos8088-progress.md](dos8088-progress.md) for what has been checked.
+Written (2026-12-23).
 
 ## 2. The machines
 
@@ -76,12 +76,9 @@ Our own test ROMs (`tests/roms/apricot`) need nobody's. `apricot.asm` is the PC'
 others'. They test RAM and the display's memory, show a picture and text, count loops between two interrupts, play tones and show
 the keys; the PC's also has the 8089 write a byte and reads the keyboard's clock.
 
-## 6. Not known, or not done
+## 6. Open items
 
-- How long the F1's keyboard waits before it repeats a key; its mouse's messages.
-- The RS-232 ports have nothing connected. The printer is always ready, and what is printed is kept.
-- The Portable's colour adaptor, voice processor and contrast; what its display and DMA cost the processor.
-- The Xi's floppy and hard disk times are typical, not measured.
+In the issue tracker, under [`core: apricot`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apricot%22).
 
 ## 7. Sources
 

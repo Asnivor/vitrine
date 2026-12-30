@@ -244,7 +244,7 @@ public:
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
         media_slots_.push_back({d == 0 ? "drive_0" : "drive_1",
                                 d == 0 ? "Drive A" : "Drive B",
-                                {"dsk", "hfe", "scp", "ipf", "td0", "hxcstream", "raw"}});
+                                {"dsk", "hfe", "scp", "mfi", "ipf", "td0", "hxcstream", "raw"}});
       }
     }
     tape_slot_ = media_slots_.size();
@@ -274,6 +274,15 @@ public:
       typing_.pos = 0;
       typing_.tick = 0;
       typing_.phase = kTyping;
+    } else if (typing_.phase == kAwaitLoaded) {
+      constexpr std::uint32_t kLoading = 50; // frames without BASIC waiting: the tape is being read
+      if (!m.basic_waiting) {
+        ++typing_.tick;
+      } else if (typing_.tick < kLoading) {
+        typing_.tick = 0;
+      } else {
+        typing_ = {.phase = kTyping, .text = "RUN\r"};
+      }
     }
     if (flags.render_video && clean_mode_) {
       render_clean();
@@ -541,7 +550,7 @@ private:
 
   // ---- typing a command in (autostart): each key held three frames and let go for three, on the matrix ----
 
-  static constexpr int kIdle = 0, kAwaitBasic = 1, kTyping = 2, kAwaitJasmin = 3;
+  static constexpr int kIdle = 0, kAwaitBasic = 1, kTyping = 2, kAwaitJasmin = 3, kAwaitLoaded = 4;
   struct Typing {
     int phase = kIdle;
     std::string text;
@@ -561,7 +570,7 @@ private:
       return;
     }
     if (typing_.pos >= typing_.text.size()) {
-      typing_ = {};
+      typing_ = {.phase = needs_run_ && typing_.text.starts_with("CLOAD") ? kAwaitLoaded : kIdle};
       return;
     }
     if (typing_.tick < 3) {
@@ -744,6 +753,8 @@ private:
     if (!tapes_.current()) {
       select(slot, index);
       slow_tape_ = slow;
+      const auto files = devices::parse_oric_tap(image); // (none in a recording)
+      needs_run_ = !files.empty() && files.front().type == 0 && files.front().autorun == 0;
       if (autostart_ && typing_.phase == kIdle) {
         typing_.phase = kAwaitBasic; // CLOAD"" once BASIC waits for a command
       }
@@ -1075,6 +1086,7 @@ private:
 
   std::vector<std::size_t> tape_buttons_;
   std::vector<MediaSlot> media_slots_;
+  bool needs_run_ = false; // the tape's first program is BASIC's and doesn't start itself
   bool slow_tape_ = false; // the tape is in the slow format: CLOAD"",S (is_slow_recording)
   std::size_t tape_slot_ = 0;
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;

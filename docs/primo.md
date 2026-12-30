@@ -112,6 +112,7 @@ On the B-64 unless it says otherwise.
 |---|---|
 | Centipede | Plays from the second joystick in all directions, with fire and sound |
 | Armageddon | Plays from the first joystick |
+| Hammm... | Plays from the first joystick (`J`). It shows its demonstration, with ghosts and no player, until a key is pressed |
 | Turbo Jack, Vili a bányász, Astro Blaster | Play, with sound; Vili on the A-64 (its text is scrambled on a B) |
 | 338 recordings (`.ptp`, or `.pri` where there is no `.ptp`) | 336 load and start |
 | `Angol.pri`, `Vegyes.pri` | Refused as not a `.pri` program. They are parts of a set; not looked into |
@@ -129,12 +130,9 @@ colour adapter's rows, the joysticks' order, BASIC calculating on every model, t
 timing and waits, loads in both speeds, a program saved and loaded back on tape and disk, a game from tape and from a
 snapshot, states and replay for every model.
 
-## 9. Not done
+## 9. Open items
 
-- **The add-on disk interface** of the A series, and MAME's port &FD memory expansion: no description of either.
-- **The printer** and the serial input.
-- **Hammm.** Its player wasn't seen to move with the joystick; not explained.
-- **What the colour adapter's own program shows** in the two cases of §3.
+In the issue tracker, under [`core: primo`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+primo%22).
 
 ## 10. References
 

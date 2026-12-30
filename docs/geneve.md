@@ -79,14 +79,9 @@ It runs at about eight times the real speed.
 - The Myarc card has its registers at odd addresses. The TI-99/4A's sixteen-bit read has to touch the odd byte too, or the
   controller's data request never goes away.
 
-## 8. Not done
+## 8. Open items
 
-- Myarc's HFDC and SCSI cards, so no hard disks; the Horizon RAM disk; the PFM (a boot ROM that can be rewritten); the Memex card on
-  an unchanged Geneve.
-- The SNUG BwG card: no boot ROM known here drives it.
-- MDOS's single step.
-- `DEL` and `FORMAT` were not confirmed.
-- The left button of the mouse draws nothing in MY-ART that could be seen, while the right one hides the palette.
+In the issue tracker, under [`core: geneve`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+geneve%22).
 
 ## 9. References
 
@@ -94,5 +89,4 @@ It runs at about eight times the real speed.
   the gate array were ported from these; `THIRD-PARTY-NOTICES.md`.
 - Ninerpedia: [wait states](https://ninerpedia.org/wiki/Geneve_wait_state_generation),
   [CRU](https://ninerpedia.org/wiki/Geneve_CRU_definitions), [memory map](https://ninerpedia.org/wiki/Geneve_logical_memory_map).
-- [WHTech's Geneve archive](https://ftp.whtech.com/Geneve/): the systems, programs and manuals.
 - National Semiconductor, *MM58274C*; Texas Instruments, *TMS9995* and *TMS9901* data manuals; Yamaha, *V9938 Technical Data Book*.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/video/dl1416.cpp (BSD-3-Clause, Dirk Best and Vas Crabb)
+// Derived from: MAME @ db241df3f0 src/devices/video/dl1416.cpp (BSD-3-Clause, Dirk Best and Vas Crabb)
 // Modifications: see dl1416.h
 
 #include "devices/video/dl1416/dl1416.h"
@@ -42,13 +42,14 @@ void Dl1416::set_pins(std::uint8_t address, std::uint8_t data, bool select, bool
   write_ = write;
 }
 
+std::uint16_t Dl1416::segments_of(std::uint8_t code) {
+  return code < kFirst || code >= kFirst + kSegments.size() ? std::uint16_t{0} : kSegments[code - kFirst];
+}
+
 std::uint16_t Dl1416::segments(std::size_t character) const {
   const std::size_t place = kCharacters - 1 - character;
-  const std::uint8_t code = codes_[place];
-  if (code < kFirst || code >= kFirst + kSegments.size()) {
-    return 0;
-  }
-  return cursors_[place] ? kCursor : kSegments[code - kFirst];
+  const std::uint16_t shown = segments_of(codes_[place]);
+  return cursors_[place] && codes_[place] >= kFirst && codes_[place] < kFirst + kSegments.size() ? kCursor : shown;
 }
 
 void Dl1416::sync_state(emu::StateArchive& archive, const char* name) {

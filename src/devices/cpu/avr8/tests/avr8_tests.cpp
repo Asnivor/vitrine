@@ -5,8 +5,12 @@
 // word zero and leaves the stack, registers and peripheral clocks running.
 
 #include "devices/cpu/avr8/avr8.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <cstddef>
+#include <vector>
 
 namespace {
 
@@ -324,4 +328,129 @@ TEST_CASE_METHOD(Fixture, "AVR8 self programming and watchdog", "[avr8]") {
   }
   CHECK(elapsed >= kWatchdogClocks - ((1 << kWatchdogPhaseBits) - 1));
   CHECK(elapsed <= kWatchdogClocks);
+}
+
+TEST_CASE_METHOD(Fixture, "AVR8 reset restores I/O but keeps nonvolatile memory", "[avr8]") {
+  cpu_.write(kTccr1b, kCsDirect);
+  cpu_.write(kTcnt1h, 0xAB);
+  cpu_.write(kTcnt1, 0xCD);
+  cpu_.write(kSpcr, kSpe | kMstr | kSpie);
+  cpu_.write(kWdtcsr, kWde | kWdie);
+  cpu_.data_bus()[kSramBase] = 0x77;
+  cpu_.flash()[0] = 0x12;
+  cpu_.eeprom()[0] = 0x34;
+
+  cpu_.reset();
+
+  CHECK(cpu_.pc() == 0);
+  CHECK(cpu_.word_register(kSp) == kRamEnd);
+  CHECK(cpu_.read(kTccr1b) == 0);
+  CHECK(cpu_.read(kTcnt1h) == 0);
+  CHECK(cpu_.read(kTcnt1) == 0);
+  CHECK(cpu_.read(kSpcr) == 0);
+  CHECK(cpu_.read(kWdtcsr) == 0);
+  CHECK(cpu_.read(kSramBase) == 0x77);
+  CHECK(cpu_.flash()[0] == 0x12);
+  CHECK(cpu_.eeprom()[0] == 0x34);
+}
+
+TEST_CASE_METHOD(Fixture, "AVR8 timer 1 wraps at sixteen bits and latches the high byte", "[avr8]") {
+  cpu_.write(kTccr1b, kCsDirect);
+  // 0xFFFE increments to 0xFFFF, then wraps to 0, independent of prescaling.
+  cpu_.write(kTcnt1h, 0xFF);
+  cpu_.write(kTcnt1, 0xFE);
+  CHECK(cpu_.read(kTcnt1) == 0xFE);
+  CHECK(cpu_.read(kTcnt1h) == 0xFF);
+
+  CHECK(run(0) == 1);
+  CHECK(cpu_.read(kTcnt1) == 0xFF);
+  CHECK(cpu_.read(kTcnt1h) == 0xFF);
+  CHECK(run(0) == 1);
+  CHECK(cpu_.read(kTcnt1) == 0);
+  CHECK(cpu_.read(kTcnt1h) == 0);
+
+  cpu_.write(kTcnt1h, 0x12);
+  cpu_.write(kTcnt1, 0x34);
+  CHECK(cpu_.read(kTcnt1) == 0x34);
+  CHECK(cpu_.read(kTcnt1h) == 0x12);
+}
+
+TEST_CASE_METHOD(Fixture, "AVR8 SPI collision leaves the first byte and acknowledges SPIF", "[avr8]") {
+  constexpr int kSpiClocks = 16;
+  cpu_.write(kSpcr, kSpe | kMstr);
+  cpu_.write(kSpsr, kSpi2x);
+  cpu_.write(kSpdr, 0x2A);
+
+  CHECK(run(0) == 1);
+  CHECK((cpu_.read(kSpsr) & kSpif) == 0);
+  cpu_.write(kSpdr, 0x55);
+  CHECK((cpu_.read(kSpsr) & kWcol) == kWcol);
+
+  for (int clock = 2; clock <= kSpiClocks; ++clock) {
+    CHECK(run(0) == 1);
+  }
+  CHECK((cpu_.read(kSpsr) & kSpif) == kSpif);
+  // The board complements 0x2A: 0x2A xor 0xFF is 0xD5.
+  CHECK(cpu_.read(kSpdr) == 0xD5);
+
+  CHECK((cpu_.read(kSpsr) & kSpif) == 0);
+  CHECK((cpu_.read(kSpsr) & kWcol) == 0);
+}
+
+TEST_CASE_METHOD(Fixture, "AVR8 EEPROM EEMPE lasts only four clocks and write modes are ordered", "[avr8]") {
+  // EEMPE is opened for clocks 0 through 4; EEPE at clock 3 is allowed.
+  cpu_.write(kEedr, 0xA5);
+  cpu_.write(kEecr, kEempe);
+  CHECK(run(0) == 1);
+  CHECK(run(0) == 1);
+  CHECK(run(0) == 1);
+  cpu_.write(kEecr, kEepe);
+  CHECK(cpu_.read(kEecr) == 0);
+  CHECK(run(0) == 1);
+
+  cpu_.write(kEedr, 0);
+  cpu_.write(kEecr, kEere);
+  CHECK(cpu_.read(kEedr) == 0xA5);
+
+  cpu_.write(kEedr, 0xF0);
+  cpu_.write(kEecr, kEempe);
+  for (int clock = 0; clock < 5; ++clock) {
+    CHECK(run(0) == 1);
+  }
+  cpu_.write(kEecr, kEepe);
+  cpu_.write(kEecr, kEere);
+  CHECK(cpu_.read(kEedr) == 0xA5);
+}
+
+TEST_CASE_METHOD(Fixture, "AVR8 timer savestate continues one half of a period alike", "[avr8]") {
+  Bus first_bus;
+  Bus second_bus;
+  vitrine::devices::Avr8<Bus> first(first_bus);
+  vitrine::devices::Avr8<Bus> second(second_bus);
+
+  first.write(kTccr1b, kCsDirect);
+  first.write(kTcnt1h, 0xFF);
+  first.write(kTcnt1, 0xFC);
+  first.flash()[0] = 0;
+  CHECK(first.step() == 1);
+  CHECK(first.step() == 1);
+  CHECK(first.read(kTcnt1) == 0xFE);
+
+  // 65534 is saved before the next two increments reach 65536 and wrap to zero.
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  first.sync_state(writer);
+
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  second.sync_state(reader);
+  reader.finish();
+  CHECK(second.read(kTcnt1) == 0xFE);
+
+  for (int step = 0; step < 3; ++step) {
+    CHECK(first.step() == 1);
+    CHECK(second.step() == 1);
+  }
+  CHECK(first.read(kTcnt1) == 1);
+  CHECK(second.read(kTcnt1) == 1);
+  CHECK(first.clocks() == second.clocks());
 }

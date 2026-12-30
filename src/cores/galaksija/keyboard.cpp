@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Krzysztof Strzecha, Miodrag Milanovic
-// Derived from: MAME galaxy.cpp and src/lib/formats/gtp_cas.cpp
+// Derived from: MAME @ db241df3f0 galaxy.cpp and src/lib/formats/gtp_cas.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/galaksija/keyboard.h"
@@ -76,75 +76,49 @@ void Keyboard::sample(const emu::InputFrame& input) {
 }
 
 std::vector<emu::KeyboardRow> Keyboard::layout() const {
-  // The physical rows, left to right as on the machine: the four rows of the main block (with the
-  // one SHIFT at the left of the bottom one) and the special keys along the lowest row. The
-  // keyboard is the machine's small 53-key one; the arrow keys sit with the editing keys.
+  // The rows as a photograph of the machine has them (Wikimedia Commons, "Desktop computer GALAKSIJA, 1983.jpg"). The
+  // two shift keys, whose caps are blank, close the same contact.
+  const auto add = [](emu::KeyboardRow& row, std::size_t contact) {
+    const Contact& c = kContacts[contact];
+    row.keys.push_back(key(c.name, c.label, c.alt));
+  };
+  constexpr std::size_t kContactA = 1, kContact0 = 32, kSemicolon = 42, kColon = 43, kComma = 44, kEquals = 45,
+                        kStop = 46, kSlash = 47;
+  const auto letters = [&](emu::KeyboardRow& row, std::string_view keys) {
+    for (const char letter : keys) {
+      add(row, kContactA + static_cast<std::size_t>(letter - 'A'));
+    }
+  };
   std::vector<emu::KeyboardRow> rows(5);
-  // Row 0: 1 2 3 4 5 6 7 8 9 0
-  for (int digit = 1; digit <= 9; ++digit) {
-    const Contact& c = kContacts[static_cast<std::size_t>(32 + digit)]; // contacts 33..41: 1..9
-    rows[0].keys.push_back(key(c.name, c.label, c.alt));
+  rows[0].indent = 0.5f;
+  for (std::size_t digit = 1; digit <= 9; ++digit) {
+    add(rows[0], kContact0 + digit);
   }
-  rows[0].keys.push_back(key(kContacts[32].name, kContacts[32].label, kContacts[32].alt)); // 0
-  // Row 1: Q W E R T Y U I O P
-  for (char letter : std::string("QWERTYUIOP")) {
-    const char* name = nullptr;
-    const char* label = nullptr;
-    for (const auto& c : kContacts) {
-      if (c.name[0] != '\0' && c.name[4] == letter && c.name[3] == ' ') {
-        name = c.name;
-        label = c.label;
-        break;
-      }
-    }
-    rows[1].keys.push_back(key(name, label, ""));
-  }
-  // Row 2: A S D F G H J K L ; :
-  for (char letter : std::string("ASDFGHJKL")) {
-    const char* name = nullptr;
-    const char* label = nullptr;
-    for (const auto& c : kContacts) {
-      if (c.name[0] != '\0' && c.name[4] == letter && c.name[3] == ' ') {
-        name = c.name;
-        label = c.label;
-        break;
-      }
-    }
-    rows[2].keys.push_back(key(name, label, ""));
-  }
-  for (int contact : {42, 43}) { // ; and :
-    const Contact& c = kContacts[contact];
-    rows[2].keys.push_back(key(c.name, c.label, c.alt));
-  }
-  // Row 3: SHIFT Z X C V B N M , = . /
-  rows[3].keys.push_back(special("Key Shift", "SHIFT", 1.5f, true));
-  for (char letter : std::string("ZXCVBNM")) {
-    const char* name = nullptr;
-    const char* label = nullptr;
-    for (const auto& c : kContacts) {
-      if (c.name[0] != '\0' && c.name[4] == letter && c.name[3] == ' ') {
-        name = c.name;
-        label = c.label;
-        break;
-      }
-    }
-    rows[3].keys.push_back(key(name, label, ""));
-  }
-  for (int contact : {44, 45, 46, 47}) { // , = . /
-    const Contact& c = kContacts[contact];
-    rows[3].keys.push_back(key(c.name, c.label, c.alt));
-  }
-  // Row 4: the special keys: LIST, SPACE, DELETE, REPEAT, BREAK, ENTER and the arrows.
-  rows[4].keys.push_back(special("Key List", "LIST", 1.4f));
-  rows[4].keys.push_back(key("Key Space", "SPACE", "", 4.5f));
-  rows[4].keys.push_back(special("Key Delete", "DELETE", 1.4f));
-  rows[4].keys.push_back(special("Key Repeat", "REPEAT", 1.4f));
-  rows[4].keys.push_back(special("Key Break", "BREAK", 1.4f));
-  rows[4].keys.push_back(special("Key Enter", "ENTER", 1.8f));
-  rows[4].keys.push_back(key("Key Left", "LEFT", ""));
-  rows[4].keys.push_back(key("Key Up", "UP", ""));
-  rows[4].keys.push_back(key("Key Down", "DOWN", ""));
-  rows[4].keys.push_back(key("Key Right", "RIGHT", ""));
+  add(rows[0], kContact0);
+  add(rows[0], kColon);
+  add(rows[0], kEquals);
+  rows[0].keys.push_back(special("Key Break", "BRK", 1.0f));
+  rows[1].keys.push_back(key("Key Up", "UP", ""));
+  letters(rows[1], "QWERTYUIOP");
+  rows[1].keys.push_back(key("Key Left", "LEFT", ""));
+  rows[1].keys.push_back(key("Key Right", "RIGHT", ""));
+  rows[1].keys.push_back(special("Key Delete", "DEL", 1.0f));
+  rows[2].indent = 0.25f;
+  rows[2].keys.push_back(key("Key Down", "DOWN", ""));
+  letters(rows[2], "ASDFGHJKL");
+  add(rows[2], kSemicolon);
+  rows[2].keys.push_back(special("Key Enter", "ENTER", 2.0f));
+  rows[2].keys.push_back(special("Key List", "STOP LIST", 1.0f));
+  rows[3].indent = 0.75f;
+  rows[3].keys.push_back(special("Key Shift", "SHIFT", 1.0f, true));
+  letters(rows[3], "ZXCVBNM");
+  add(rows[3], kComma);
+  add(rows[3], kStop);
+  add(rows[3], kSlash);
+  rows[3].keys.push_back(special("Key Repeat", "REPT", 1.0f));
+  rows[3].keys.push_back(special("Key Shift", "SHIFT", 1.0f, true));
+  rows[4].indent = 3.25f;
+  rows[4].keys.push_back(key("Key Space", "SPACE", "", 8.0f));
   return rows;
 }
 

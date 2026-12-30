@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:F. Ulivi
-// Derived from: MAME src/lib/formats/hti_tape.cpp (the file's layout, the lengths of the bits, the places of the
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/hti_tape.cpp (the file's layout, the lengths of the bits, the places of the
 // holes, and how words are written over others)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew for Vitrine: see hti_tape.h.
 

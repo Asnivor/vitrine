@@ -4,8 +4,8 @@
 to `A>` with its status line; `DIR`, `REN` and `STAT` work and a renamed file is in the written disk image; UniBasic
 runs from the disk and its colour demonstration draws sixteen bars. The keyboard runs its own 8048 and types,
 with the function keys (F1 gives `DIR A:`) and repeating keys. About 12 times real time. Our own test ROM passes with
-its digests pinned. Not there: the three processor cards and with them the Apple, Z80 and IBM programs; the high
-resolution graphics. No card: no free photograph was looked for with success.
+its digests pinned. Its bitmap graphics work in
+colour and in black and white. Not there: the three processor cards and with them the Apple, Z80 and IBM programs. No card: no free photograph was looked for with success.
 
 ## The machine
 
@@ -19,7 +19,7 @@ PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
 - ROMs (MAME's `dim68k` set): the boot ROM's two halves (`mc104`, `mc103e`), the character ROM (`mc105e`), and the
   small PROMs of the board and of the three cards (`mc101`, `mc102`, `mc106` to `mc113`). The cards' own processors'
   programs are not in the set: the cards are run from the 68000's side by programs on the "emulator" disks. The
-  keyboard's 8048 program and its EPROM are in a set of their own (`dim68k_kbd`), which the main session fetched.
+  keyboard's 8048 program and its EPROM are in a set of their own (`dim68k_kbd`).
 - Disks (MAME's list, nine titles, all IMD of 40 tracks, two sides, ten sectors of 512 bytes numbered from 0):
   CP/M-68K 1.02, 1.03, 1.04, 1.21 and 1.24 (system, utilities, assembler, C, emulator disks), the burn-in test, Fortran
   68K, the IBM program copier and the IBM emulator.
@@ -45,7 +45,11 @@ PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
 | `FFDC00` | takes the ROM out of the first 64K |
 
 - **The picture** is drawn a frame at once from the main memory at the 6845's address: text from the character ROM (a
-  character with bit 7 set reversed), or blocks of two of sixteen colours a byte when the video control's bit 7 is 0.
+  character with bit 7 set reversed), or, when the video control's bit 7 is 0, a bitmap of 640 or 320 x 240 dots.
+  A byte is eight dots, and the lines of a row (four at the most) are 16K apart. With bit 0 set the dots make a
+  television's colours: four dots at 14 MHz are one wave of the colour carrier, so a byte can hold two blocks of sixteen
+  colours, the left one first, as the ROM's plotting routine writes them. The colour stops at the address in the 6845's
+  cursor registers, for lines of white text below a picture. The registers draw no cursor: the ROM reverses a character.
   279 lines of 448 processor cycles: 57.3 pictures a second, as the ROM sets the 6845.
 - **The keyboard** (`keyboard.h`) is the machine's own 84 keys in their rows, with its 8048 running its own program
   at 4.752 MHz and the EPROM of codes beside it: eleven rows of eight keys, the row latched by the PROG strobe, the
@@ -69,12 +73,14 @@ Decisions and assumptions:
   read the disk's cylinder 4 (seen at the ROM's seek, `FF0CC8`). `DiskMechanism::two_steps_for_40_tracks`.
 - The drives' register: bit 0 is taken as the motors (the ROM sets it to read and clears it when done, `FF0EAE`);
   MAME reads the bits otherwise.
-- The cards, the emulator trap, the high resolution graphics and the game port are not there.
+- The cards, the emulator trap, the interlaced modes and the game port are not there.
 
 ## References
 
 - MAME `src/mame/microcraft/dim68k.cpp` (BSD-3-Clause, R. Belmont), `licenses/MAME-dim68k-BSD-3-Clause.txt`.
 - The boot ROM, read as a program.
+- Micro Craft, *Dimension 68000 System Reference Manual*, version 0.00, 1983 (Bitsavers): the video registers on page
+  E-4 to E-6, the ROM's functions and its table for the 6845 in appendix F.
 
 ## Firmware
 
@@ -98,7 +104,7 @@ CP/M-68K system disk in the first drive starts by itself.
 ## Tests
 
 `src/cores/dim68k/tests/dim68k_tests.cpp` (`[dim68k]`, local firmware and disks): the ROM's welcome; CP/M-68K's banner,
-a typed `DIR *.SUB`, a rename and the written image; UniBasic and the colour demonstration (by the number of colours
+a typed `DIR *.SUB`, a rename and the written image; UniBasic and the colour demonstration, and ROSE's 640 dots in white (by the colours
 in the picture); a replay from a state. Our own test ROM, `tests/roms/dim68k/` (512K with four keys, 256K, 2M), with
 a keyboard program of our own for the 8048; the DUART's tests (`[mc68681]`).
 
@@ -108,19 +114,8 @@ Looked at: the test ROM's pictures; CP/M's banner and status line; a directory o
 ## Using it
 
 A CP/M-68K system disk in the first drive starts by itself. `BASIC` starts UniBasic; `RUN COLORDEM.BAS` there (in
-capitals: Caps Lock) is Micro Craft's demonstration. The function keys are Alt and a digit.
+capitals: Caps Lock) is Micro Craft's demonstration. `COLPAL.BAS`, `LOGO.BAS` and `ROSE.BAS` draw in dots. The function keys are Alt and a digit.
 
-## Open
+## Open items
 
-- **The processor cards** (6512, Z80, 8086) and the emulator trap at `FFD400`: none is emulated, so the "emulator"
-  disks' Apple II, Kaypro and IBM PC programs don't run. Their PROMs are in the set; their wiring isn't in MAME.
-- **High resolution graphics** (the 24K at `FF2000`): the memory is there, nothing is drawn from it. MAME hasn't it
-  either.
-- **Mixed mode** (the video control's bit 0): the last four rows are drawn as text, by the Apple II's rule; the
-  number of rows is assumed, and was not seen yet (it is in the source after the last build).
-- The blocks of colour are two to a byte side by side, as MAME draws them; whether the real ones are one above the
-  other, as an Apple II's, is not known.
-- The keyboard's option pins are assumed (above). The cursor keys send their codes; what CP/M does with them at its
-  prompt is nothing visible.
-- The game port, the serial port's other end, the DUART's interrupt (nothing has asked for it).
-- The other eight titles of the list were not run one by one.
+In the issue tracker, under [`core: dim68k`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dim68k%22).

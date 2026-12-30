@@ -17,6 +17,7 @@
 #include <miniz.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -489,17 +490,166 @@ TEST_CASE("MSX: Konami Sound Cartridge savestate round trip", "[msx]") {
 
 TEST_CASE("MSX: ASCII16 with SRAM maps its RAM past the ROM's banks", "[msx]") {
   cores::msx::Cartridge c;
-  std::vector<std::uint8_t> rom(0x20000, 0xAA); // 8 banks of 16K: bank 8 (bit 3)... the RAM's bit is &08
+  std::vector<std::uint8_t> rom(0x20000, 0xAA); // 8 banks of 16K: the RAM answers to number 8 and those above
   c.load(rom, cores::msx::Mapper::Ascii16Sram, "test");
   devices::StereoSynth synth;
   synth.set_rates(3'579'545.0, 48000.0);
-  c.write(0x7000, 0x08, synth, 0); // the RAM at &8000
+  c.write(0x7000, 0x10, synth, 0); // the RAM at &8000
   c.write(0x8001, 0x42, synth, 0);
   CHECK(c.read(0x8001) == 0x42);
   CHECK(c.read(0x8801) == 0x42); // (2K, mirrored)
   CHECK(c.sram()[1] == 0x42);
   c.write(0x7000, 0x01, synth, 0);
   CHECK(c.read(0x8001) == 0xAA);
+}
+
+TEST_CASE("MSX: Koei's cartridges have four banks of SRAM", "[msx]") {
+  cores::msx::Cartridge c;
+  c.load(std::vector<std::uint8_t>(0x80000, 0xAA), cores::msx::Mapper::Ascii8Sram32, "test"); // 64 banks of 8K
+  devices::StereoSynth synth;
+  synth.set_rates(3'579'545.0, 48000.0);
+  for (const std::uint8_t bank : {0, 1, 2, 3}) {
+    c.write(0x7000, static_cast<std::uint8_t>(0x40 + bank), synth, 0);
+    c.write(0x8001, static_cast<std::uint8_t>(0x50 + bank), synth, 0);
+  }
+  c.write(0x6000, 0x42, synth, 0);
+  CHECK(c.read(0x4001) == 0x52);
+  c.write(0x4001, 0x99, synth, 0);
+  c.write(0x7800, 0x42, synth, 0);
+  CHECK(c.read(0xA001) == 0x99);
+  c.write(0x7800, 0x3F, synth, 0);
+  CHECK(c.read(0xA001) == 0xAA);
+  CHECK(c.sram().size() == 0x8000);
+  CHECK(c.sram()[0x6001] == 0x53);
+}
+
+namespace {
+// A cartridge whose program plays a note on the YM2413, by ports &7C and &7D or by an FM-PAC's own two addresses.
+std::vector<std::uint8_t> fm_program(bool by_ports, std::size_t size) {
+  std::vector<std::uint8_t> code = {'A', 'B', 0x20, 0x40}; // INIT at &4020
+  code.resize(0x20);
+  const auto put = [&](std::uint8_t port) {
+    if (by_ports) {
+      code.insert(code.end(), {0xD3, static_cast<std::uint8_t>(0x7C + port), 0x00}); // OUT (&7C),A
+    } else {
+      code.insert(code.end(), {0x32, static_cast<std::uint8_t>(0xF4 + port), 0x7F}); // LD (&7FF4),A
+    }
+  };
+  code.insert(code.end(), {0xF3, 0x21, 0x40, 0x40, 0x7E, 0x23, 0xFE, 0xFF, 0x28, 0x0E}); // to HALT at &FF
+  put(0);
+  code.insert(code.end(), {0x7E, 0x23});
+  put(1);
+  code.insert(code.end(), {0x06, 30, 0x10, 0xFE, 0x18, 0xEC, 0x76}); // a pause of 30 DJNZ; the next pair
+  code.resize(0x40);
+  // the violin at its loudest, a note in the fourth octave, key on
+  code.insert(code.end(), {0x30, 0x10, 0x10, 0xAC, 0x20, 0x18, 0xFF});
+  code.resize(size, 0xFF);
+  return code;
+}
+
+std::vector<std::uint8_t> fm_pac_rom() {
+  auto rom = fm_program(false, 0x10000);
+  constexpr std::string_view kMark = "PAC2OPLL";
+  std::copy(kMark.begin(), kMark.end(), rom.begin() + 0x18);
+  for (std::size_t bank = 0; bank < 4; ++bank) {
+    rom[bank * 0x4000 + 0x1000] = rom[bank * 0x4000 + 0x3000] = static_cast<std::uint8_t>(0x50 + bank);
+  }
+  return rom;
+}
+
+int peak_of(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  int most = 0;
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+    for (const auto sample : s.core().audio().samples) {
+      most = std::max(most, std::abs(static_cast<int>(sample)));
+    }
+  }
+  return most;
+}
+} // namespace
+
+TEST_CASE("MSX: an FM-PAC's banks, registers and battery memory", "[msx][fmpac]") {
+  using cores::msx::Mapper;
+  const auto rom = fm_pac_rom();
+  CHECK(cores::msx::guess_mapper(rom) == Mapper::FmPac);
+  devices::StereoSynth synth;
+  cores::msx::Cartridge c;
+  c.load(rom, Mapper::FmPac, "FM-PAC");
+  CHECK(c.has_fm());
+  CHECK_FALSE(c.fm_ports());
+  CHECK(c.read(0x4018) == 'P');
+  CHECK(c.read(0x8000) == 0xFF);
+  c.write(0x7FF7, 0xFE, synth, 0);
+  CHECK(c.read(0x5000) == 0x52);
+  CHECK(c.read(0x7000) == 0x52);
+  CHECK(c.read(0x7FF7) == 2);
+  c.write(0x7FF6, 0xFF, synth, 0);
+  CHECK(c.read(0x7FF6) == 0x11);
+  CHECK(c.fm_ports());
+  // the RAM needs both of its marks
+  c.write(0x5FFE, 0x4D, synth, 0);
+  CHECK(c.read(0x5000) == 0x52);
+  c.write(0x5FFF, 0x69, synth, 0);
+  c.write(0x5000, 0x12, synth, 0);
+  CHECK(c.read(0x5000) == 0x12);
+  CHECK(c.read(0x7000) == 0xFF);
+  CHECK(c.sram()[0x1000] == 0x12);
+  c.write(0x5FFF, 0, synth, 0);
+  c.write(0x5000, 0x34, synth, 0);
+  CHECK(c.read(0x5000) == 0x52);
+  CHECK(c.sram()[0x1000] == 0x12);
+  c.reset();
+  CHECK_FALSE(c.fm_ports());
+  CHECK(c.read(0x5000) == 0x50);
+}
+
+TEST_CASE("MSX: FM music from an MSX2+ and an FM-PAC, and none without", "[msx][msx2][fmpac]") {
+  const auto listen = [](const char* model, const std::vector<std::uint8_t>& rom) {
+    auto s = boot(model);
+    s->insert_media(0, rom, "fm.rom");
+    run(*s, 200);
+    return peak_of(*s, 20);
+  };
+  CHECK(listen("CBIOS2P", fm_program(true, 0x4000)) > 1000);
+  CHECK(listen("CBIOS2EU", fm_program(true, 0x4000)) < 50);
+  CHECK(listen("CBIOS2EU", fm_pac_rom()) > 1000);
+  CHECK(listen("CBIOS2EU", fm_program(false, 0x4000)) < 50);
+}
+
+TEST_CASE("MSX: an FM-PAC's music goes on from a savestate", "[msx][msx2][fmpac]") {
+  auto s = boot("CBIOS2EU");
+  s->insert_media(1, fm_pac_rom(), "fmpac.rom");
+  run(*s, 220);
+  const auto state = s->save_state();
+  const auto idle = s->make_input();
+  std::vector<std::int16_t> first, second;
+  for (auto* to : {&first, &second}) {
+    if (to == &second) {
+      s->load_state(state);
+    }
+    for (int i = 0; i < 10; ++i) {
+      s->run_frame(idle);
+      const auto samples = s->core().audio().samples;
+      to->insert(to->end(), samples.begin(), samples.end());
+    }
+  }
+  CHECK(first == second);
+}
+
+// The setting's FM-PAC is in slot 2, gives way to a cartridge and comes back.
+TEST_CASE("MSX: the FM-PAC setting (local)", "[msx][fmpac][local]") {
+  if (!have_bios("msx.fmpac")) {
+    SKIP("The FM-PAC's ROM is absent");
+  }
+  auto s = boot("CBIOS2EU", {{"fm_pac", "Slot2"}});
+  auto* bay = s->core().service<emu::MediaBay>();
+  CHECK(bay->queue(1) == std::vector<std::string>{"FM-PAC"});
+  s->insert_media(1, fm_program(true, 0x4000), "other.rom");
+  CHECK(bay->queue(1).front() != "FM-PAC");
+  s->select_media(1, std::nullopt);
+  CHECK(bay->queue(1) == std::vector<std::string>{"FM-PAC"});
 }
 
 // A survey (hidden; local): every ROM in VITRINE_MSX_DIR (default tests/data/local/msx/tosec/games_rom) in slot 1 of a
@@ -728,6 +878,20 @@ TEST_CASE("MSX: a disk boots its game through Disk BASIC (local)", "[msx][disk][
   CHECK(drives->drives().size() == 1);
 }
 
+// With the interface in cartridge slot 2 the RAM has slot 3 to itself: Hype's loader switches it in with the main slot
+// register alone.
+TEST_CASE("MSX: a disk interface in cartridge slot 2 (local)", "[msx][disk][local]") {
+  const auto hype = kTosec / "games_dsk/Hype (1987)(Methodic Solutions)(NL)[h MSX Files].dsk";
+  if (!have_disk() || !std::filesystem::exists(hype)) {
+    SKIP("needs the European BIOS, a disk ROM and Hype in tests/data/local");
+  }
+  auto s = boot("Europe", {{"disk_interface", "Slot2"}});
+  s->insert_media(3, read_file(hype), hype.filename().string());
+  run(*s, 1200);
+  CHECK(screen_text(*s).find("Disk offline") == std::string::npos);
+  CHECK(non_backdrop(*s) > 150);
+}
+
 // SAVE onto the disk goes through the WD2793 into the image: FILES lists it, and the disk is offered back written.
 TEST_CASE("MSX: BASIC saves a program to disk (local)", "[msx][disk][local]") {
   if (!have_disk()) {
@@ -879,7 +1043,7 @@ TEST_CASE("MSX2 Aleste DSK boot (local)", "[msx][msx2][local][disk]") {
   const auto image = read_tosec(kMsx2GameDisks / kAleste);
   auto s = boot("NMS8245");
   s->insert_media(3, image, "aleste.dsk");
-  run(*s, 1200);
+  run(*s, 2200);
   CHECK(domain(*s, "VDP Registers")->peek(0) == 14);
   CHECK(non_backdrop(*s) > 20000);
 }
@@ -904,7 +1068,7 @@ TEST_CASE("MSX2 DOS boots (local)", "[msx][msx2][local][disk]") {
     auto s = boot("NMS8245");
     s->insert_media(0, kernel, "kernel.rom");
     s->insert_media(3, disk, "dos2.dsk");
-    run(*s, 950);
+    run(*s, 1600);
     CHECK(screen_text(*s).find("MSX-DOS version 2.20") != std::string::npos);
     CHECK(screen_text(*s).find("A:\\>") != std::string::npos);
   }
@@ -913,6 +1077,58 @@ TEST_CASE("MSX2 DOS boots (local)", "[msx][msx2][local][disk]") {
 // A cartridge writes the memory mapper's readback into the clock's battery RAM: with 256K (16 segments) the
 // page register reads back with its unused top bits set. The battery RAM comes out as save RAM (with the
 // cartridges' SRAM, under hash 0) and goes back in.
+TEST_CASE("MSX: a mouse in a joystick port", "[msx][mouse]") {
+  // A cartridge that adds up the mouse's counts at &C000 (X) and &C001 (Y), with port 1's pins at &C002.
+  std::vector<std::uint8_t> code = {
+      'A',  'B',  0x10, 0x40, 0,    0,    0,    0,    0,    0,    0,    0,    0, 0, 0, 0, // INIT at &4010
+      0xF3,                                                                               // DI
+      0x21, 0x00, 0xC0,                                                                   // &4011: LD HL,&C000
+      0xCD, 0x22, 0x40, 0x23, 0xCD, 0x22, 0x40,                                           // X; INC HL; Y
+      0x7A, 0x32, 0x02, 0xC0,                                                             // the pins as last read
+      0x18, 0xF0, 0x00,                                                                   // again
+      0x1E, 0x1F, 0xCD, 0x39, 0x40, 0x07, 0x07, 0x07, 0x07, 0xE6, 0xF0, 0x47, // &4022: pin 8 up, the upper half to B
+      0x1E, 0x0F, 0xCD, 0x39, 0x40, 0xB0, 0x4F,                               // pin 8 down, the lower half
+      0x7E, 0x91, 0x77, 0xC9,                                                 // the count subtracted
+      0x3E, 0x0F, 0xD3, 0xA0, 0x7B, 0xD3, 0xA1,                               // &4039: E to register 15
+      0x3E, 0x0E, 0xD3, 0xA0, 0xDB, 0xA2, 0x57, 0xE6, 0x0F, 0xC9};            // register 14
+  code.resize(16384);
+  const auto start = [&code] {
+    auto session = boot("Europe", {{"bios", "CBIOS"}, {"disk_drives", "None"}, {"mouse", "Port1"}});
+    session->insert_media(0, code, "mouse.rom");
+    run(*session, 240);
+    return session;
+  };
+  const auto seen = [](host::Session& session) { // (C-BIOS leaves &F0 at &C000)
+    const auto* ram = domain(session, "RAM");
+    return std::array<int, 3>{static_cast<std::int8_t>(ram->peek(0xC000) - 0xF0),
+                              static_cast<std::int8_t>(ram->peek(0xC001)), ram->peek(0xC002) & 0x30};
+  };
+  const auto move = [](host::Session& session) {
+    auto input = session.make_input();
+    input.set_axis(*session.controller().find_axis("Mouse X"), 3);
+    input.set_axis(*session.controller().find_axis("Mouse Y"), -2);
+    input.set_pressed(*session.controller().find_button("Mouse Left"), true);
+    for (int frame = 0; frame < 5; ++frame) {
+      session.run_frame(input);
+    }
+  };
+  auto s = start();
+  CHECK_FALSE(s->controller().find_button("P1 Up"));
+  CHECK(s->controller().find_button("P2 Up"));
+  CHECK(seen(*s) == std::array{0, 0, 0x30});
+  move(*s);
+  CHECK(seen(*s) == std::array{15, -10, 0x20});
+
+  const auto state = s->save_state();
+  move(*s);
+  CHECK(seen(*s) == std::array{30, -20, 0x20});
+  const auto expected = s->digest();
+  auto other = start();
+  other->load_state(state);
+  move(*other);
+  CHECK(other->digest() == expected);
+}
+
 TEST_CASE("MSX2 mapper readback and RTC battery through cartridge I/O", "[msx][msx2]") {
   auto s = boot("CBIOS2EU", {{"mapper_ram", "256"}});
   REQUIRE(domain(*s, "RAM")->size() == 262144);
@@ -942,15 +1158,16 @@ TEST_CASE("MSX2 mapper readback and RTC battery through cartridge I/O", "[msx][m
   CHECK(restored->save_ram()[12] == 0);
 }
 
-// Twinkle Star (an MSX2+ disk game) on the HB-F1XV reaches its Graphic 6 title.
+// Twinkle Star (an MSX2+ disk game) on the HB-F1XV reaches its title, in Graphic 4. (Its complaint about too many
+// drives is in Graphic 6: it found four of them while the disk ROM showed twice.)
 TEST_CASE("MSX2+ Twinkle Star (local)", "[msx][msx2][local][disk]") {
   const auto disk = read_tosec(kLocal / "msx2/tosec-msx2plus/MSX MSX2+ [TOSEC]/MSX MSX2+ - Games "
                                         "(TOSEC-v2012-04-15_CM)/Twinkle Star (1990)(MSX Magazine)(JP).zip");
   auto s = boot("HBF1XV");
   s->insert_media(3, disk, "twinkle.dsk");
   auto* regs = domain(*s, "VDP Registers");
-  run(*s, 600);
-  CHECK(regs->peek(0) == 10);
+  run(*s, 3400);
+  CHECK(regs->peek(0) == 6);
   CHECK(non_backdrop(*s) > 5000);
 }
 

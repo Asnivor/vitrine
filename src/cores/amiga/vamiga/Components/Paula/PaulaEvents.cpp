@@ -46,7 +46,7 @@ Paula::serviceIplEvent()
     assert(agnus.id[SLOT_IPL] == IPL_CHANGE);
 
     // Update the value on the CPU's IPL pin
-    cpu.setIPL((iplPipe >> 24) & 0xFF);
+    cpu.setIPL(vitrineIpl()); // Vitrine: or a cartridge's level 7
     
     // Shift the pipe
     iplPipe = (iplPipe & 0x00FF'FFFF'FFFF'FFFF) << 8 | (iplPipe & 0xFF);

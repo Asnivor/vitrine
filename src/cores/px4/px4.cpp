@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Dirk Best
 //
-// Derived from: MAME src/mame/epson/px4.cpp (GPL-2.0-or-later): the gate arrays' registers, the interrupts, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px4.cpp (GPL-2.0-or-later): the gate arrays' registers, the interrupts, the
 // capsules'
 //               place in memory, the PX-4+'s RAM disk, the DIP switches, the display's colours and the known ROMs.
 
@@ -722,19 +723,21 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"px4",
-                                "",
-                                "Epson PX-4",
-                                "Epson PX-4 and PX-4+",
-                                "Vitrine contributors",
-                                "The PX-8's small brother: CP/M in ROM on a display of 40 columns that folds up, two "
-                                "ROM capsules, a connector for "
-                                "a cassette recorder and files in memory that a battery keeps.",
-                                "Epson",
-                                1985};
+    static const CoreInfo kInfo{
+        "px4",
+        "",
+        "Epson PX-4",
+        "Epson PX-4 and PX-4+",
+        "Vitrine contributors",
+        "A smaller version of Epson's PX-8 with a 40-column display that folds up. It runs CP/M from ROM and has two "
+        "ROM capsule slots, a cassette connector and battery-backed memory for files.",
+        "Epson",
+        1985};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"PX4", "Z80 (CMOS), 3.6864 MHz; uPD7508", "240x64 LCD, 40x8 characters", "one-bit loudspeaker", "64K",

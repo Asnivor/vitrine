@@ -174,7 +174,7 @@ void Wd1002::buffer_ready(std::int64_t time) {
   }
 }
 
-std::int64_t Wd1002::sector_time() const { return kRevolution / shape_.sectors; }
+std::int64_t Wd1002::sector_time() const { return kRevolution / std::max(shape_.sectors, 1); }
 
 std::int64_t Wd1002::seek_time(int target) {
   const int distance = std::abs(target - at_cylinder_);

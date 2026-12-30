@@ -692,13 +692,14 @@ public:
                                 "AIM 65",
                                 "AIM 65",
                                 "Vitrine contributors",
-                                "A 6502 board with a typewriter keyboard, twenty characters of display and a printer, "
-                                "for engineers and laboratories.",
+                                "A 6502 board with a full keyboard, a twenty-character display and a printer, made for "
+                                "engineers and laboratories.",
                                 "Rockwell",
                                 1977};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "MOS 6502 (Rockwell R6502), 1 MHz", "twenty 16-segment characters, 20-column printer", "none", "1K to 32K",

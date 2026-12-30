@@ -17,5 +17,5 @@ under GPL-3.0-or-later. Vitrine's keyboard wrapper and remaining files name no o
 | `video.cpp/.h` | MAME-derived text, PCG and graphics drawing. |
 | `tests/` | Catch2 boot, disk/tape and determinism tests. |
 
-The core uses Z80, i8253, 8255 PPI, Z80 PIO, RP5C15, YM2203, tape/deck formats, WD1793 disk controllers,
+The core uses Z80, i8253, 8255 PPI, Z80 PIO, RP5C15, YM2203, tape/deck formats, Wd1772 (as a WD1793) disk controllers,
 floppy media/formats and the beeper/synth from `src/devices/`.

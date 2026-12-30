@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Curt Coder
-// Derived from: MAME src/mame/vidbrain/uv201.cpp, uv201.h
+// Derived from: MAME @ db241df3f0 src/mame/vidbrain/uv201.cpp, uv201.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A C++ class template over its machine, with a beam of its own instead of MAME's screen and timers. The picture is
 //   one field, which the next draws over.

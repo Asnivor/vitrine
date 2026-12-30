@@ -7,10 +7,12 @@
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/binding.h"
+#include "host/media/media_files.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -63,7 +65,10 @@ public:
           std::make_unique<host::Session>(*factory, values, emu::SettingsValues(factory->settings_schema()), options);
     } catch (const std::exception& error) {
       const std::string message = error.what();
-      if (message.find("firmware") != std::string::npos) {
+      const bool missing = std::ranges::any_of(factory->firmware(), [&](const emu::FirmwareRequirement& wanted) {
+        return !options.firmware(wanted.id).has_value();
+      });
+      if (missing || message.find("firmware") != std::string::npos) {
         SKIP("Local firmware is missing: " << message);
       }
       throw;
@@ -146,6 +151,11 @@ public:
   void insert_file(std::string_view slot_id, const std::filesystem::path& path) {
     if (!std::filesystem::exists(path)) {
       SKIP("Local software is missing: " << path.string());
+    }
+    if (path.extension() == ".cue") { // with the files that it names
+      auto& bay = *session_->core().service<emu::MediaBay>();
+      session_->insert_media(slot(slot_id), std::move(host::read_media_files(path, bay, slot(slot_id)).at(0)));
+      return;
     }
     insert(slot_id, read_file(path), path.filename().string());
   }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/multitech/mpf1.cpp (BSD-3-Clause, Wilbert Pol, Curt Coder) and
+// Derived from: MAME @ db241df3f0 src/mame/multitech/mpf1.cpp (BSD-3-Clause, Wilbert Pol, Curt Coder) and
 // src/devices/bus/multitech/mpf1/{prt,sgb,ssb}.cpp (BSD-3-Clause, Nigel Barnes), for the ports', the keys' and the
 // add-on boards' wiring
 // Modifications: written anew as a machine of Vitrine's
@@ -705,17 +705,19 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"mpf1",
-                                "",
-                                "Micro-Professor MPF-I",
-                                "MPF-I",
-                                "Vitrine contributors",
-                                "A Z80 board in a book, to learn machine code on, from the company that became Acer.",
-                                "Multitech",
-                                1981};
+    static const CoreInfo kInfo{
+        "mpf1",
+        "",
+        "Micro-Professor MPF-I",
+        "MPF-I",
+        "Vitrine contributors",
+        "A Z80 trainer in a book-shaped case, for learning machine code, made by the company that became Acer.",
+        "Multitech",
+        1981};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Zilog Z80, 1.79 MHz", "six 7-segment digits, red",

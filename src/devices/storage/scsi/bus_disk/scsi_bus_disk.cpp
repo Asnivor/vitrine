@@ -4,6 +4,8 @@
 #include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
 
 #include <algorithm>
+#include <array>
+#include <span>
 #include <string_view>
 
 namespace vitrine::devices {
@@ -31,16 +33,9 @@ enum Opcode : std::uint8_t {
   kVerify10 = 0x2f
 };
 
-constexpr std::uint8_t kGood = 0x00;
-constexpr std::uint8_t kCheckCondition = 0x02;
-
 constexpr std::uint8_t kMediumError = 0x03;
-constexpr std::uint8_t kIllegalRequest = 0x05;
 constexpr std::uint8_t kDataProtect = 0x07;
 constexpr std::uint8_t kWriteFault = 0x03;
-constexpr std::uint8_t kBadOpcode = 0x20;
-constexpr std::uint8_t kBadAddress = 0x21;
-constexpr std::uint8_t kBadField = 0x24;
 constexpr std::uint8_t kWriteProtected = 0x27;
 
 constexpr std::uint32_t kSectorBytes = AtaImage::kSectorSize;
@@ -53,15 +48,11 @@ constexpr std::string_view kRevision = "1.00";
 // The page with which Apple's own drives say they are Apple's (as MAME nscsi/hd.cpp has it).
 constexpr std::string_view kApplePage = "APPLE COMPUTER, INC   ";
 
-std::uint32_t command_length(std::uint8_t opcode) { return opcode < 0x20 ? 6 : 10; }
-
 } // namespace
 
 void ScsiBusDisk::attach(AtaImage* image) {
   image_ = image;
-  state_ = State::kFree;
-  lines_ = {};
-  head_ = 0;
+  set_attached(image != nullptr);
 }
 
 // The head's movement and the turn of the disk, roughly: a sector that follows on is there in a couple of
@@ -69,185 +60,19 @@ void ScsiBusDisk::attach(AtaImage* image) {
 std::uint64_t ScsiBusDisk::seek_time(std::uint32_t lba) const {
   constexpr std::uint32_t kNear = 1024;
   constexpr std::uint32_t kThousand = 1000;
-  const std::uint32_t distance = lba > head_ ? lba - head_ : head_ - lba;
+  const std::uint32_t distance = lba > head() ? lba - head() : head() - lba;
   const std::uint32_t milliseconds = distance == 0 ? 2 : (distance < kNear ? 10 : 30);
-  return std::uint64_t{clock_} * milliseconds / kThousand;
+  return std::uint64_t{clock()} * milliseconds / kThousand;
 }
 
-void ScsiBusDisk::enter(State state, std::uint64_t now, std::uint64_t delay) {
-  state_ = state;
-  position_ = 0;
-  ready_time_ = now + delay;
-  lines_ = {};
-  lines_.busy = state != State::kFree;
-  lines_.message = state == State::kMessageOut || state == State::kMessageIn;
-  lines_.command = lines_.message || state == State::kCommand || state == State::kStatus;
-  lines_.input = state == State::kDataIn || state == State::kStatus || state == State::kMessageIn;
+void ScsiBusDisk::read_block(std::uint32_t lba) {
+  image_->read(lba, std::span(buffer_).first<AtaImage::kSectorSize>());
 }
 
-// The byte for the initiator, with REQ or before it.
-void ScsiBusDisk::present() {
-  switch (state_) {
-  case State::kDataIn: {
-    const std::uint32_t offset = position_ % kSectorBytes;
-    if (sectors_ && offset == 0) {
-      image_->read(lba_ + position_ / kSectorBytes, buffer_);
-      ++accesses_;
-    }
-    lines_.data = buffer_[offset];
-    break;
+void ScsiBusDisk::write_block(std::uint32_t lba) {
+  if (!image_->write(lba, std::span(buffer_).first<AtaImage::kSectorSize>())) {
+    set_sense(kMediumError, kWriteFault);
   }
-  case State::kStatus:
-    lines_.data = status_;
-    break;
-  default:
-    lines_.data = 0; // (a message in is always "command complete")
-    break;
-  }
-}
-
-void ScsiBusDisk::update(const ScsiInitiatorLines& bus, std::uint64_t now) {
-  if (image_ == nullptr) {
-    return;
-  }
-  if (bus.reset) {
-    enter(State::kFree, now);
-    acknowledged_ = false;
-    return;
-  }
-  if (state_ == State::kFree) {
-    if (bus.select && !bus.busy && ((bus.data >> id_) & 1) != 0) {
-      enter(State::kSelected, now);
-      acknowledged_ = false;
-    }
-    return;
-  }
-  if (state_ == State::kSelected) {
-    if (!bus.select) {
-      enter(bus.attention ? State::kMessageOut : State::kCommand, now);
-      length_ = kSectorBytes;
-    }
-  }
-  if (state_ == State::kSelected) {
-    return;
-  }
-
-  if (bus.acknowledge != acknowledged_) {
-    acknowledged_ = bus.acknowledge;
-    if (acknowledged_ && lines_.request) {
-      lines_.request = false;
-      if (lines_.input) {
-        byte_taken(now);
-      } else {
-        byte_given(bus.data, now);
-      }
-    }
-  }
-  if (!lines_.request && !acknowledged_ && now >= ready_time_ && state_ != State::kFree) {
-    // the phase under way is over once its last byte has been acknowledged and ACK has gone again
-    if (position_ == length_) {
-      switch (state_) {
-      case State::kMessageOut:
-        enter(State::kCommand, now);
-        length_ = kSectorBytes;
-        break;
-      case State::kCommand:
-        run_command(now);
-        break;
-      case State::kDataIn:
-        finish(now);
-        break;
-      case State::kDataOut:
-        data_received(now);
-        break;
-      case State::kStatus:
-        enter(State::kMessageIn, now);
-        length_ = 1;
-        break;
-      default:
-        enter(State::kFree, now);
-        break;
-      }
-      if (state_ == State::kFree || now < ready_time_) {
-        return;
-      }
-    }
-    present();
-    lines_.request = true;
-  }
-}
-
-void ScsiBusDisk::byte_taken(std::uint64_t /*now*/) { ++position_; }
-
-void ScsiBusDisk::byte_given(std::uint8_t value, std::uint64_t /*now*/) {
-  switch (state_) {
-  case State::kMessageOut:
-    // an IDENTIFY or an ABORT: one byte, which nothing here depends on
-    ++position_;
-    length_ = position_;
-    break;
-  case State::kCommand:
-    if (position_ == 0) {
-      length_ = command_length(value);
-    }
-    if (position_ < command_.size()) {
-      command_[position_] = value;
-    }
-    ++position_;
-    break;
-  case State::kDataOut: {
-    const std::uint32_t offset = position_ % kSectorBytes;
-    buffer_[offset] = value;
-    ++position_;
-    if (sectors_ && offset == kSectorBytes - 1) {
-      ++accesses_;
-      if (!image_->write(lba_ + position_ / kSectorBytes - 1, buffer_)) {
-        sense_key_ = kMediumError;
-        sense_code_ = kWriteFault;
-      }
-    }
-    break;
-  }
-  default:
-    break;
-  }
-}
-
-void ScsiBusDisk::finish(std::uint64_t now) {
-  if (sectors_) {
-    head_ = lba_ + length_ / kSectorBytes;
-  }
-  status_ = kGood;
-  enter(State::kStatus, now);
-  length_ = 1;
-}
-
-void ScsiBusDisk::fail(std::uint8_t key, std::uint8_t code, std::uint64_t now) {
-  sense_key_ = key;
-  sense_code_ = code;
-  status_ = kCheckCondition;
-  enter(State::kStatus, now);
-  length_ = 1;
-}
-
-void ScsiBusDisk::data_received(std::uint64_t now) {
-  if (sectors_ && sense_key_ != 0) {
-    fail(sense_key_, sense_code_, now);
-  } else {
-    finish(now);
-  }
-}
-
-void ScsiBusDisk::reply(std::span<const std::uint8_t> bytes, std::size_t limit, std::uint64_t now) {
-  const std::size_t count = std::min({bytes.size(), limit, buffer_.size()});
-  sectors_ = false;
-  if (count == 0) {
-    finish(now);
-    return;
-  }
-  std::copy_n(bytes.begin(), count, buffer_.begin());
-  enter(State::kDataIn, now);
-  length_ = static_cast<std::uint32_t>(count);
 }
 
 void ScsiBusDisk::start_transfer(bool write, std::uint32_t lba, std::uint32_t blocks, std::uint64_t now) {
@@ -259,15 +84,11 @@ void ScsiBusDisk::start_transfer(bool write, std::uint32_t lba, std::uint32_t bl
     fail(kDataProtect, kWriteProtected, now);
     return;
   }
-  sectors_ = true;
-  lba_ = lba;
-  if (blocks == 0) {
-    finish(now);
-    return;
+  if (write) {
+    take_blocks(lba, blocks, now, seek_time(lba));
+  } else {
+    send_blocks(lba, blocks, now, seek_time(lba));
   }
-  const std::uint64_t delay = seek_time(lba);
-  enter(write ? State::kDataOut : State::kDataIn, now, delay);
-  length_ = blocks * kSectorBytes;
 }
 
 void ScsiBusDisk::inquiry(std::uint64_t now) {
@@ -278,10 +99,10 @@ void ScsiBusDisk::inquiry(std::uint64_t now) {
   std::ranges::copy(kVendor, data.begin() + 8);
   std::ranges::copy(kProduct, data.begin() + 16);
   std::ranges::copy(kRevision, data.begin() + 32);
-  if ((command_[1] >> 5) != 0) {
+  if ((command()[1] >> 5) != 0) {
     data[0] = 0x7f; // no such unit
   }
-  reply(data, command_[4], now);
+  reply(data, command()[4], now);
 }
 
 void ScsiBusDisk::mode_sense(std::uint64_t now) {
@@ -304,7 +125,7 @@ void ScsiBusDisk::mode_sense(std::uint64_t now) {
   constexpr int kFormatPage = 0x03;
   constexpr int kGeometry = 0x04;
   constexpr int kApple = 0x30; // the maker's own page: Apple's drives name Apple in it, and its disk setup asks
-  const int page = command_[2] & 0x3f;
+  const int page = command()[2] & 0x3f;
   const auto wanted = [&](int number) { return page == number || page == kEveryPage; };
   if (wanted(kErrorRecovery)) {
     put(0x0106, 2);
@@ -339,37 +160,21 @@ void ScsiBusDisk::mode_sense(std::uint64_t now) {
     return;
   }
   data[0] = static_cast<std::uint8_t>(size - 1);
-  reply(std::span(data).first(size), command_[4], now);
+  reply(std::span(data).first(size), command()[4], now);
 }
 
 void ScsiBusDisk::run_command(std::uint64_t now) {
-  const std::uint8_t opcode = command_[0];
-  const std::uint32_t lba6 =
-      ((command_[1] & 0x1fu) << 16) | (static_cast<std::uint32_t>(command_[2]) << 8) | command_[3];
-  const std::uint32_t lba10 = (static_cast<std::uint32_t>(command_[2]) << 24) |
-                              (static_cast<std::uint32_t>(command_[3]) << 16) |
-                              (static_cast<std::uint32_t>(command_[4]) << 8) | command_[5];
-  const std::uint32_t blocks6 = command_[4] == 0 ? 256u : command_[4];
-  const std::uint32_t blocks10 = (static_cast<std::uint32_t>(command_[7]) << 8) | command_[8];
-
+  const std::uint8_t opcode = command()[0];
   if (opcode == kRequestSense) {
-    std::array<std::uint8_t, 18> data{};
-    data[0] = 0x70;
-    data[2] = sense_key_;
-    data[7] = static_cast<std::uint8_t>(data.size() - 8);
-    data[12] = sense_code_;
-    sense_key_ = sense_code_ = 0;
-    reply(data, command_[4] == 0 ? 4u : command_[4], now);
+    request_sense(now);
     return;
   }
-  sense_key_ = sense_code_ = 0;
-  sectors_ = false;
+  set_sense(0, 0);
   if (opcode == kInquiry) {
     inquiry(now);
     return;
   }
-  if ((command_[1] >> 5) != 0) {
-    constexpr std::uint8_t kNoSuchUnit = 0x25;
+  if ((command()[1] >> 5) != 0) {
     fail(kIllegalRequest, kNoSuchUnit, now);
     return;
   }
@@ -387,28 +192,23 @@ void ScsiBusDisk::run_command(std::uint64_t now) {
     finish(now);
     break;
   case kRead6:
-    start_transfer(false, lba6, blocks6, now);
+    start_transfer(false, lba6(), blocks6(), now);
     break;
   case kWrite6:
-    start_transfer(true, lba6, blocks6, now);
+    start_transfer(true, lba6(), blocks6(), now);
     break;
   case kRead10:
-    start_transfer(false, lba10, blocks10, now);
+    start_transfer(false, lba10(), blocks10(), now);
     break;
   case kWrite10:
-    start_transfer(true, lba10, blocks10, now);
+    start_transfer(true, lba10(), blocks10(), now);
     break;
   case kModeSense:
     mode_sense(now);
     break;
   case kModeSelect:
     // the parameters are taken, and change nothing
-    if (command_[4] == 0) {
-      finish(now);
-    } else {
-      enter(State::kDataOut, now);
-      length_ = command_[4];
-    }
+    receive(command()[4], now);
     break;
   case kReadCapacity: {
     const std::uint32_t last = image_->sectors() - 1;
@@ -430,27 +230,7 @@ void ScsiBusDisk::run_command(std::uint64_t now) {
 }
 
 void ScsiBusDisk::sync_state(emu::StateArchive& archive) {
-  archive.section("ScsiBusDisk", 1, [&] {
-    archive.sync("State", state_);
-    archive.sync("Busy", lines_.busy);
-    archive.sync("Request", lines_.request);
-    archive.sync("Message", lines_.message);
-    archive.sync("Command", lines_.command);
-    archive.sync("Input", lines_.input);
-    archive.sync("Data", lines_.data);
-    archive.sync("Acknowledged", acknowledged_);
-    archive.sync("ReadyTime", ready_time_);
-    archive.sync_array("CommandBlock", std::span(command_));
-    archive.sync_array("Buffer", std::span(buffer_));
-    archive.sync("Position", position_);
-    archive.sync("Length", length_);
-    archive.sync("Sectors", sectors_);
-    archive.sync("Lba", lba_);
-    archive.sync("Head", head_);
-    archive.sync("Status", status_);
-    archive.sync("SenseKey", sense_key_);
-    archive.sync("SenseCode", sense_code_);
-  });
+  archive.section("ScsiBusDisk", 2, [&] { sync_target(archive); });
 }
 
 } // namespace vitrine::devices

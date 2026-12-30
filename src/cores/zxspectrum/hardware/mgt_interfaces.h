@@ -117,7 +117,7 @@ public:
       return false;
     }
     if (kind_ == Kind::PlusD) {
-      if (!paged_ && (addr == 0x0008 || addr == 0x003A || addr == 0x0066)) {
+      if (!paged_ && (addr == 0x0008 || (addr == 0x003A && !no_irq_paging_) || addr == 0x0066)) {
         paged_ = true;
         return true;
       }
@@ -206,6 +206,16 @@ public:
   [[nodiscard]] std::span<std::uint8_t> rom() { return rom_; }
   void clear_printed() { printed_.clear(); }
 
+  // The +D as a snapshot keeps it, and put back from one.
+  struct PlusDRegisters {
+    bool paged = false;
+    std::uint8_t control = 0, track = 0, sector = 0, data = 0;
+  };
+  [[nodiscard]] PlusDRegisters plus_d_registers();
+  void restore_plus_d(const PlusDRegisters& registers, std::span<const std::uint8_t> ram);
+  // While some of Spectaculator's recordings play: the +D doesn't page in at &003A, as it didn't there.
+  void set_no_irq_paging(bool on) { no_irq_paging_ = on; }
+
   void sync_state(emu::StateArchive& ar);
 
 private:
@@ -227,6 +237,7 @@ private:
   std::uint8_t control_ = 0;
   bool boot_ = false;              // DISCiPLE: RAM at &0000, ROM at &2000
   bool inhibit_button_ = false;
+  bool no_irq_paging_ = false;     // +D: a recording made without its paging at &003A plays
   bool after_reset_ = true;        // DISCiPLE: the fetch from &0001 that follows a reset
   std::uint8_t pending_ = 0;       // Opus: 1 page in, 2 page out, once the fetch under way has read
   devices::Mc6821 pia_;            // Opus: drives, side, density, printer

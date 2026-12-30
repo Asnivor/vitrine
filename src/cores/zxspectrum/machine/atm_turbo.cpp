@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Miodrag Milanovic
-// Derived from: MAME src/mame/sinclair/atm.cpp, atm.h (ports, memory manager, video modes and palette of the Turbo 2)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sinclair/atm.cpp, atm.h (ports, memory manager, video modes and palette of the Turbo 2)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/zxspectrum/machine/atm_turbo.h"

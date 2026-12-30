@@ -20,6 +20,7 @@
 #include "cores/gigatron/gigatron.h"
 
 #include "cores/shared/ascii_keyboard.h"
+#include "cores/shared/gigatron_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/slot_bay.h"
@@ -136,7 +137,7 @@ std::vector<std::uint8_t> load_rom(const CoreCreateParams& params) {
 class Gigatron final : public MachineBase, private OnScreenKeyboard {
 public:
   explicit Gigatron(const CoreCreateParams& params)
-      : MachineBase("Gigatron", kClockHz, kFrameCycles), rom_(load_rom(params)), cpu_(rom_, ram_),
+      : MachineBase("Gigatron", kClockHz, kFrameCycles), rom_(load_rom(params)), cpu_(rom_, ram_), debug_(cpu_, rom_),
         keyboard_(controller_, keyboard_rows()), ascii_(keyboard_, kAsciiLine) {
     add_power_buttons();
     bay_.attach(program_slot_);
@@ -145,6 +146,7 @@ public:
     add_domain(lamps_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
   }
@@ -169,7 +171,12 @@ public:
     while (frame_cycle_ < kFrameCycles) {
       const std::uint8_t before = cpu_.out();
       if (!reset_held_) {
+        debug_.instruction(cpu_.pc(), false);
+        if (const auto access = cpu_.next_access()) {
+          debug_.ram_access(access->address, access->write);
+        }
         cpu_.step(in);
+        debug_.add_cycles(1);
       }
       const std::uint8_t out = cpu_.out();
       advance_clock(1);
@@ -287,6 +294,7 @@ private:
   std::vector<std::uint8_t> rom_;
   std::array<std::uint8_t, devices::GigatronCpu::kRamSize> ram_{};
   devices::GigatronCpu cpu_;
+  GigatronDebug<devices::GigatronCpu> debug_;
   MatrixKeyboard keyboard_;
   AsciiKeyboard ascii_;
   SlotBay bay_;

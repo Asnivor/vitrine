@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-only AND GPL-3.0-or-later
 // Copyright (c) Vitamin/CAIG (ZXTune)
-// Derived from: ZXTune src/formats/chiptune/aym/protracker3_compiled.cpp, protracker3_detail.h,
+// Derived from: ZXTune @ 427aaa958b src/formats/chiptune/aym/protracker3_compiled.cpp, protracker3_detail.h,
 //               src/module/players/aym/vortex.cpp, aym_base_track.cpp, freq_tables.cpp
 //               (https://github.com/vitamin-caig/zxtune, LGPL-3.0)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later

@@ -1,0 +1,617 @@
+{
+  "core": "aquarius",
+  "firmware": {
+    "aquarius.rom": {
+      "file": "aquarius.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "aquarius.rom_s2": {
+      "file": "aquarius.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "aquarius.aq2_2": {
+      "file": "aquarius.bin",
+      "offset": 8192,
+      "size": 4096
+    },
+    "aquarius.char": {
+      "file": "aquarius.bin",
+      "offset": 12288,
+      "size": 2048
+    },
+    "aquarius.aqdos": {
+      "file": "aquarius.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "the Aquarius with the Mini Expander, each key pressed once",
+      "sync": {
+        "accelerate_loaders": "false"
+      },
+      "frames": 402,
+      "keys": [
+        {
+          "from": 118,
+          "to": 120,
+          "press": [
+            "Key Equals"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "Key Semicolon"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 180,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 184,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 188,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 192,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 194,
+          "to": 196,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 200,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 204,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 208,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 212,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 216,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 220,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 224,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 228,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 236,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 238,
+          "to": 240,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 244,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 246,
+          "to": 248,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 252,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 256,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 260,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 262,
+          "to": 264,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 272,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 276,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 284,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 286,
+          "to": 288,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 294,
+          "to": 296,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 300,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 308,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 320,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "P1 Button 1"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "P1 Button 3"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "P1 Button 4"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "P1 Button 5"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "P2 Button 1"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "P2 Button 2"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "P2 Button 3"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "P2 Button 4"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "P2 Button 5"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "P2 Button 6"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "DONE",
+          "40 PAGES GOOD",
+          "SCRAMBLER GOODGOOD",
+          "SOUND GOOD",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "a766ef7755cd7b41",
+        "audio": "2278b1d30131f417",
+        "memory": "1cc8ddb766d7d4f8",
+        "lag_frames": 107
+      }
+    },
+    {
+      "name": "a PAL Aquarius alone",
+      "sync": {
+        "model": "PAL",
+        "ram_cart": "None",
+        "mini_expander": "false"
+      },
+      "frames": 46,
+      "keys": [
+        {
+          "from": 26,
+          "to": 28,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 30,
+          "to": 32,
+          "press": [
+            "Key Shift"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "DONE",
+          "00 PAGES",
+          "OF THE SPEAKER"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b0c92d99b8033d27",
+        "audio": "e27720364878c424",
+        "memory": "d1bbcdec32503cc8",
+        "lag_frames": 14
+      }
+    },
+    {
+      "name": "the Aquarius II with 32K and the Quick Disk",
+      "sync": {
+        "model": "II",
+        "ram_cart": "32K",
+        "quick_disk": "true"
+      },
+      "frames": 172,
+      "keys": [
+        {
+          "from": 156,
+          "to": 158,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "DONE",
+          "80 PAGES GOOD",
+          "SECOND ROM THERE",
+          "DISK THERE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "761b77a8448fb457",
+        "audio": "fde8cb50e6302440",
+        "memory": "5dc4bd71252c2f2a",
+        "lag_frames": 145
+      }
+    }
+  ]
+}

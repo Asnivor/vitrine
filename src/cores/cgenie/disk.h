@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
@@ -25,7 +25,7 @@ namespace vitrine::cores::cgenie {
 //   &x0 read the interrupt status (bit 7 the 25 ms timer, bit 6 the FDC's INTRQ; reading clears the
 //       timer) and write the drive/side select (bits 0-3 drive 0-3, bit 4 side; a selected drive's
 //       motor runs);
-//   &xC the WD2793's status (read) and command (write; &FE/&FF set the density instead);
+//   &xC the WD2793's status (read) and command (write; &FE/&FF set single or double density instead);
 //   &xD the track register; &xE the sector register; &xF the data register.
 class Disk {
 public:
@@ -47,7 +47,7 @@ public:
     return drives_[static_cast<std::size_t>(drive & 1)];
   }
   [[nodiscard]] int drive_count() const { return drive_count_; }
-  [[nodiscard]] bool busy() const { return fdc_.active(); }
+  [[nodiscard]] bool busy() const { return fdc_.busy(); }
 
   void sync_state(emu::StateArchive& ar);
   // The controller's IRQ line (the timer or the FDC's INTRQ), the CPU's /INT.
@@ -64,7 +64,7 @@ private:
   [[nodiscard]] bool ours(std::uint16_t address) const;
 
   Host host_;
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_; // as a WD1793
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};
   std::int64_t cpu_hz_ = 2'216'808;

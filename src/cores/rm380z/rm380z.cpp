@@ -137,7 +137,7 @@ using Cpu = devices::Z80<Link>;
 FluxStationSetup disk_setup() {
   FluxStationSetup setup;
   setup.clock_hz = kClockHz;
-  setup.extensions = {"img", "dsk", "imd", "td0", "hfe", "scp", "com"};
+  setup.extensions = {"img", "dsk", "imd", "td0", "hfe", "scp", "mfi", "com"};
   setup.load = [](std::span<const std::uint8_t> image, std::string_view name) {
     return devices::load_cpm_disk(image, name, "rm380z", "rm380z-sd");
   };
@@ -636,8 +636,7 @@ public:
                                 "380Z",
                                 "Research Machines 380Z",
                                 "Vitrine contributors",
-                                "The black case in the corner of a British classroom: CP/M and BASIC from floppy disks, and "
-                                "a front panel on the screen.",
+                                "Research Machines' computer for British schools, with CP/M and BASIC on floppy disks.",
                                 "Research Machines",
                                 1978};
     return kInfo;

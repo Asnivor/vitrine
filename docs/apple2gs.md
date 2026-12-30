@@ -2,7 +2,7 @@
 # Apple IIGS
 
 Core id `apple2gs`, in `src/cores/apple2gs/`. All three models start, run GS/OS or ProDOS from every medium, take
-typed and mouse input, and play the software in the table below. What is missing is under [Left out](#left-out).
+typed and mouse input, and play the software in the table below. What is missing is under [Left out](#open-items).
 
 ## Models
 
@@ -185,13 +185,10 @@ same port would otherwise be written over the disk.
 `[applertc]`, `[z8530]`, `[iwm]` and `[apple-disk]`. Those marked "(local)" need the firmware, and some the TOSEC disks in
 `tests/data/local/apple2gs/`.
 
-## Left out
+## Notes
 
-- Cards in the slots: a slot set to "Your Card" is empty. No SCSI card, no accelerator (TransWarp, ZipGS), no Mockingboard.
-- The serial ports have nothing plugged in; no printer, no modem, no AppleTalk, no MIDI interface.
-- The RAM disk's battery-backed cards and the ROM disk.
-- A2R flux images. `.woz` images with FLUX tracks.
-- 1.44 MB SuperDrives, which need Apple's own card.
-- The composite output: the picture is always the RGB monitor's.
-- The video overlay card and the sampler input of the sound chip (its converter reads the middle of its range).
 - The prototypes (the Mark Twain, the pre-release ROMs).
+
+## Open items
+
+In the issue tracker, under [`core: apple2gs`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple2gs%22).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Curt Coder (MAME)
-// Derived from: MAME src/mame/enterprise/dave.cpp (Curt Coder), BSD-3-Clause: the interrupt controller, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/enterprise/dave.cpp (Curt Coder), BSD-3-Clause: the interrupt controller, the
 // paging and the ports
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -301,12 +302,12 @@ void Dave::set_key(int row, int column, bool down) {
   bits = static_cast<std::uint8_t>(down ? bits & ~mask : bits | mask);
 }
 
-void Dave::set_joystick(int port, int bit, bool down) {
-  if (port != 0 || bit < 0 || bit > 2) {
+void Dave::set_joystick(int row, bool down) {
+  if (row < 0 || row >= 10) {
     return;
   }
-  const auto mask = static_cast<std::uint8_t>(1u << bit);
-  joy_ = static_cast<std::uint8_t>(down ? joy_ | mask : joy_ & ~mask);
+  const auto mask = static_cast<std::uint16_t>(1u << row);
+  joy_ = static_cast<std::uint16_t>(down ? joy_ | mask : joy_ & ~mask);
 }
 
 std::uint8_t Dave::read_port(std::uint8_t port) {
@@ -323,8 +324,8 @@ std::uint8_t Dave::read_port(std::uint8_t port) {
     return row < keys_.size() ? keys_[row] : 0xFF;
   }
   case 0xB6: {
-    // the external joystick's three lines (active low), the tape input on bits 6 and 7
-    auto v = static_cast<std::uint8_t>(~joy_ & 0x07);
+    // the joysticks' three lines (active low, only the first of them wired here), the tape input on bits 6 and 7
+    std::uint8_t v = ((joy_ >> (b5_ & 0x0F)) & 1) != 0 ? 0x06 : 0x07;
     if (tape_ear_) {
       v |= 0xC0;
     }
@@ -370,7 +371,7 @@ void Dave::write_port(std::uint8_t port, std::uint8_t value) {
 }
 
 void Dave::sync_state(emu::StateArchive& ar) {
-  ar.section("Dave", 3, [&] {
+  ar.section("Dave", 4, [&] {
     ar.sync_array("Page", std::span(page_));
     ar.sync("IrqStatus", irq_status_);
     ar.sync("IrqEnable", irq_enable_);

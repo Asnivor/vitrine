@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert, Nigel Barnes
-// Derived from: MAME src/mame/camputers/camplynx.cpp (the banking tables, the ports, the video layout)
+// Derived from: MAME @ db241df3f0 src/mame/camputers/camplynx.cpp (the banking tables, the ports, the video layout)
 //               and src/lib/formats/camplynx_cas.cpp, camplynx_dsk.cpp (the tape and disk formats)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -65,7 +65,6 @@ struct Setup {
   bool is_128k = false;
   int cpu_hz = 4'000'000;
   int crtc_step_num = 16, crtc_step_den = 3;  // CPU cycles a character takes (16/3 = 4 MHz / 750 kHz)
-  int fdc_hz = 1'000'000;
   bool has_disk = false;
 };
 
@@ -227,15 +226,16 @@ class Lynx final : public Core,
 
 public:
   explicit Lynx(const CoreCreateParams& params)
-      : setup_(make_setup(params)), cpu_(Link{this}), controller_def_("Camputers Lynx Controller"),
-        deck_(tape_link_, static_cast<double>(setup_.cpu_hz) / 3'500'000.0) {
+      : setup_(make_setup(params)), cpu_(Link{this}),
+        deck_(tape_link_, static_cast<double>(setup_.cpu_hz) / 3'500'000.0),
+        controller_def_("Camputers Lynx Controller") {
     const auto& sync = params.sync_settings;
     ram_.assign(setup_.is_128k ? 320u * 1024u : 256u * 1024u, 0);
     auto_tape_ = sync.get_bool("auto_tape");
     accelerate_ = sync.get_bool("accelerate_loaders");
     media_slots_.assign({{"tape", "Tape", {"tap", "wav", "csw", "tzx"}}});
     if (setup_.has_disk) {
-      disk_ = std::make_unique<lynx::Disk>(setup_.fdc_hz);
+      disk_ = std::make_unique<lynx::Disk>(setup_.cpu_hz);
       disk_->set_drive_count(2);
       media_slots_.push_back({"disk1", "Disk drive 1", devices::with_flux_extensions({"ldf"})});
       media_slots_.push_back({"disk2", "Disk drive 2", devices::with_flux_extensions({"ldf"})});

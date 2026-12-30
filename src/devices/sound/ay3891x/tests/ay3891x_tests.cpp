@@ -141,6 +141,59 @@ TEST_CASE("AY tone A period follows clock divided by sixteen times period", "[ay
   }
 }
 
+TEST_CASE("AY channels B and C follow the same tone rule, and Stereo pan splits them", "[ay3891x]") {
+  // The Gamate's wiring: A hard left, B hard right, C at half in both. Each channel also gets the tone A test's
+  // frequency check on the side it is heard.
+  struct Measured {
+    int left = 0;
+    int right = 0;
+    int left_crossings = 0;
+    int right_crossings = 0;
+  };
+  const auto measure = [](int channel) {
+    constexpr int kPeriod = 200;
+    Ay3891x ay;
+    ay.set_variant(Ay3891x::Variant::AY_3_8912);
+    ay.set_pan(Ay3891x::Pan::Stereo);
+    ay.init(kHostClock, kHostClock, kFrame);
+    StereoSynth synth = make_synth();
+    write(ay, channel * 2, kPeriod & 0xFF);
+    write(ay, channel * 2 + 1, (kPeriod >> 8) & 0x0F);
+    const std::array<int, 3> kMixer{0x3E, 0x3D, 0x3B}; // only A, only B, only C
+    write(ay, 7, kMixer.at(static_cast<std::size_t>(channel)));
+    write(ay, 8 + channel, 0x0F);
+    const auto samples = tail(run(ay, synth, kFrame, 2000));
+    Measured measured;
+    for (std::size_t i = 0; i + 3 < samples.size(); i += 2) {
+      measured.left = std::max(measured.left, std::abs(static_cast<int>(samples[i])));
+      measured.right = std::max(measured.right, std::abs(static_cast<int>(samples[i + 1])));
+      if (samples[i] < 0 && samples[i + 2] >= 0) {
+        ++measured.left_crossings;
+      }
+      if (samples[i + 1] < 0 && samples[i + 3] >= 0) {
+        ++measured.right_crossings;
+      }
+    }
+    return measured;
+  };
+  const double expected = kHostClock / (16.0 * 200);
+  const Measured a = measure(0);
+  const Measured b = measure(1);
+  const Measured c = measure(2);
+  CHECK(a.left > 500);
+  CHECK(a.right * 8 < a.left);
+  CHECK(std::abs(a.left_crossings - expected) <= expected * 0.01);
+  CHECK(b.right > 500);
+  CHECK(b.left * 8 < b.right);
+  CHECK(std::abs(b.right_crossings - expected) <= expected * 0.01);
+  CHECK(c.left > 250);
+  CHECK(c.right > 250);
+  CHECK(std::abs(c.left - c.right) < c.left / 4);
+  CHECK(std::abs(c.left * 2 - a.left) < a.left / 4);
+  CHECK(std::abs(c.left_crossings - expected) <= expected * 0.01);
+  CHECK(std::abs(c.right_crossings - expected) <= expected * 0.01);
+}
+
 TEST_CASE("AY tone period 0 behaves as period 1", "[ay3891x]") {
   const auto tone = [](int period) {
     Ay3891x ay = make_ay();
@@ -338,4 +391,31 @@ TEST_CASE("AY output disconnected is silent, and the generators run on", "[ay389
   const auto expected = tail(run(always, always_synth, kFrame, 400));
   CHECK(left_peak(heard) > 1000.0);
   CHECK(std::abs(rising_crossings(heard) - rising_crossings(expected)) <= 1);
+}
+
+TEST_CASE("AY-3-8914: its order of the registers, and the envelope by halves", "[ay3891x]") {
+  std::array<bool, 16> seen{};
+  for (int address = 0; address < 16; ++address) {
+    seen[static_cast<std::size_t>(Ay3891x::ay8914_register(address))] = true;
+  }
+  CHECK(std::ranges::all_of(seen, [](bool one) { return one; }));
+  CHECK(Ay3891x::ay8914_register(4) == 1);
+  CHECK(Ay3891x::ay8914_register(8) == 7);
+
+  // An envelope that stays at its top, through each of the three
+  const auto peak = [](int part) {
+    Ay3891x ay = make_ay();
+    ay.set_variant(Ay3891x::Variant::AY_3_8914);
+    StereoSynth synth = make_synth();
+    write(ay, 0, 50);
+    write(ay, 7, 0x3E);
+    write(ay, 11, 1);
+    write(ay, 13, 0x0D);
+    write(ay, 8, part << 4);
+    CHECK(ay.read() == part << 4);
+    return left_peak(tail(run(ay, synth, kFrame, 400)));
+  };
+  CHECK(peak(3) > peak(2));
+  CHECK(peak(2) > peak(1));
+  CHECK(peak(1) > 0.0);
 }

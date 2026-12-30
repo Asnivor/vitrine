@@ -7,6 +7,8 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
+#include "host/shelf/start_game.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -289,21 +291,19 @@ TEST_CASE("KC 85 keyboard: its own legends, the real rows and default bindings",
   const auto* osk = session->core().service<emu::OnScreenKeyboard>();
   REQUIRE(osk != nullptr);
   const auto rows = osk->keyboard_layout();
-  REQUIRE(rows.size() == 5);
-  CHECK(rows[0].keys.size() == 14);
-  CHECK(rows[0].keys.front().control == "Key BRK");
-  CHECK(rows[0].keys.back().control == "Key CLR");
-  CHECK(rows[1].keys.front().control == "Key Q");
-  CHECK(rows[2].keys.front().control == "Key STOP");
-  CHECK(rows[2].keys.back().control == "Key ENTER");
-  CHECK(rows[2].keys.back().width >= 2.0f);
-  CHECK(rows[3].keys.front().control == "Key SHIFT");
-  CHECK(rows[3].keys.front().width >= 2.0f);
-  CHECK(rows[3].keys.front().sticky);
-  const auto space = std::find_if(rows[4].keys.begin(), rows[4].keys.end(),
-                                  [](const emu::KeyCap& k) { return k.control == "Key SPACE"; });
-  REQUIRE(space != rows[4].keys.end());
-  CHECK(space->width >= 5.0f);
+  REQUIRE(rows.size() == 6);
+  CHECK(rows[0].keys.size() == 12);
+  CHECK(rows[0].keys.front().control == "Key F1");
+  CHECK(rows[0].keys.back().control == "Key HOME");
+  CHECK(rows[1].keys.front().control == "Key 1");
+  CHECK(rows[2].keys.front().control == "Key Q");
+  CHECK(rows[2].keys.back().control == "Key RIGHT");
+  CHECK(rows[3].keys.front().control == "Key SHIFT LOCK");
+  CHECK(rows[4].keys.front().control == "Key SHIFT");
+  CHECK(rows[4].keys.front().sticky);
+  CHECK(rows[5].keys.front().control == "Key SPACE");
+  CHECK(rows[5].keys.front().width >= 5.0f);
+  CHECK(rows[5].keys.back().control == "Key ENTER");
   for (const auto& row : rows) {
     for (const auto& key : row.keys) {
       if (!key.control.empty()) {
@@ -589,4 +589,35 @@ TEST_CASE("KC 85/3 loads a TOSEC KCC collection and starts its menu (local)", "[
   INFO("yellow pixels " << yellow << ", green pixels " << green);
   CHECK(yellow > 1000);
   CHECK(green > 100);
+}
+
+TEST_CASE("KC 85 with the D004: MicroDOS starts from its disk and copies a file (local)", "[kc85][kc85disk]") {
+  const std::vector<std::filesystem::path> files{kLocal / "kc85/mame-sl/kc_flop/kc_flop/mdos.zip"};
+  if (!std::filesystem::exists(files[0])) {
+    SKIP("The local MicroDOS disk isn't here");
+  }
+  auto session = boot("kc85_4", {{"expansion", "d004"}});
+  host::insert_game(*session, files);
+  const auto type_in = [&](const std::string& script, int frames) {
+    host::Typist typist(session->core(), "kc85");
+    typist.type(script);
+    auto input = session->make_input();
+    for (int frame = 0; frame < frames; ++frame) {
+      typist.fill(input);
+      session->run_frame(input);
+    }
+  };
+  type_in(host::game_loading(*session, files), 1700);
+  type_in("PIP NEU.TXT=INITIAL.SUB\n", 500);
+  const auto middle = session->save_state();
+  type_in("~1", 400);
+  const auto digest = session->digest();
+  session->load_state(middle);
+  type_in("~1", 400);
+  CHECK(session->digest() == digest);
+  constexpr std::size_t kDrive = 2;
+  const auto written = session->core().service<emu::MediaBay>()->written(kDrive, 0);
+  REQUIRE(written);
+  constexpr std::string_view kName = "NEU     TXT";
+  CHECK_FALSE(std::ranges::search(written->image, kName).empty());
 }

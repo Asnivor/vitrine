@@ -56,6 +56,17 @@ All local only: no permission to redistribute has been found. The ids, sizes and
 [firmware.md](firmware.md); Monitor 2 is required, the others are needed when their set is chosen. ROM disks are media: the
 machine starts without one, in its monitor.
 
+The monitors differ in how they start the ROM disk:
+
+| Monitor | At power-on |
+|---|---|
+| 2, 3.1, 3.2, 3.4, Peterburg, and the MS 7007 ones | Starts the ROM disk's ORDOS |
+| 2.2 | Shows its prompt `=>`. Type `R` and Enter for the ROM disk |
+| 3.3, 3.5 | Starts the system on the disk in drive A, and shows its prompt without one. They have no command for the ROM disk |
+
+The machine "Orion-128 with a Z80 card, starting from disk" is the one with monitor 3.5. The game shelf chooses it for a disk
+with OS-DOS 3 or ACP/M.
+
 ## 5. Controls
 
 "Key ..." buttons carry the keyboard's legends. On the host: F1 to F5 are the keypad's 1 to 5, ↖ Home, СТР PageUp, АР2
@@ -92,6 +103,10 @@ At 3.5 MHz only `A` works, as the constant is made for 2.5.)
 **From disk,** with the same ROM disk: `ALT33¤` lists a disk of ORDOS files, and Enter copies one to drive B. Wait for the
 copy to end, press Reset and start it from there. `DOS¤` and `BOOT¤` start the system on a disk that has one.
 
+**From a system disk,** without a ROM disk: monitors 3.3 and 3.5 start OS-DOS 3 (60K) and ACP/M, and with them the disk's
+commander. OS-DOS 2 (48K) comes to its prompt there too, but shows nothing: it runs in memory page 1 and prints through the
+monitor, which then draws in that page, while the picture is always page 0's. It wants `DOS¤`.
+
 ## 8. Checked with
 
 | Program | From | Result |
@@ -104,7 +119,7 @@ copy to end, press Reset and start it from there. `DOS¤` and `BOOT¤` start the
 | OS-DOS48 2.3 and 2.41 (`disk1`, `disk4`) | disk, DOS and BOOT | Reach their prompt; `DIR` lists. On the Z80 card the keyboard runs one key behind there: DOS looks for a break as soon as it has shown a key, finds it still down, and waits in the ROM for the next. Press Enter twice |
 | `game1715`, `rebus` | disk, DOS | CP/M starts its commander, on both CPUs |
 | `osdos370`, `cpm370` | disk, DOS, Z80 card | Start their commander or Bridge Panels; on the 8080 they stop, as Z80 systems |
-| `games10`, `games13`; `disk1`, `disk24` of error404; `altdos` | disk, `DOS¤`, `BOOT¤` and the Orion-Pro's loader | Don't start. The first two are a 60K CP/M that these loaders put in the picture's own page, where its first clearing of the screen wipes it; they probably want another loader. The others were not looked into |
+| All 114 `.odi` files | disk, Z80 card with monitor 3.5 | 62 start: ACP/M and OS-DOS 3 with Bridge Panels, another commander or their prompt, and AltDOS asks for the time. `games10`, `games13`, `disk24` of error404 and `altdos`, which `DOS¤` and `BOOT¤` can't start, are among them. The others are OS-DOS 2 and disks of files |
 | `sexshop` | disk, Orion-Pro's loader | OS-DOS48 starts |
 | AYTST 1.10 | program, 8080; Z80 with its type byte set | Finds the AY, tests three channels and an effect |
 | Orion-Pro BIOS | ROM | Menu, monitor, CP/M from ROM, Orion-128 mode with the ROM disk, tests |
@@ -114,12 +129,9 @@ AYTST takes the Z80 card for an Orion-Pro unless the byte at its fourth address 
 Tests: `[orion128]` (`src/cores/orion128/tests/`), all with the firmware: every ROM set boots and types, processor speeds,
 colour modes, tapes in both speeds, a game, the AY, disks booted and written, states and replay for every model.
 
-## 9. Not done
+## 9. Open items
 
-- **The monitors with hard disk support** (3.5 for IDE), their interface, the clock at &F760 and the mouse on a serial port.
-- **Programs for the Orion-Pro** were not found, so only its ROMs have been run; its bit-plane modes are untested.
-- **The user's port** has nothing plugged in.
-- **Monitor 2.2, 3.3 and 3.5** stop at their own prompts instead of starting the ROM disk; not looked into.
+In the issue tracker, under [`core: orion128`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+orion128%22).
 
 ## 10. References
 

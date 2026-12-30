@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ti/ti74.cpp and src/devices/cpu/tms7000/tms7000.cpp (BSD-3-Clause, hap), for the
+// Derived from: MAME @ db241df3f0
+//               src/mame/ti/ti74.cpp and src/devices/cpu/tms7000/tms7000.cpp (BSD-3-Clause, hap), for the
 // memory map, the TMS70C46's own registers, the keys' wiring and the displays' layouts
 // Modifications: written anew as a machine of Vitrine's
 
@@ -32,6 +33,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/tms7000_debug.h"
 #include "devices/cpu/tms7000/tms7000.h"
 #include "devices/video/hd44780/hd44780.h"
 
@@ -150,7 +152,7 @@ std::vector<MatrixRow> keyboard_rows_95() {
         key("Key HELP", "HELP", "", 0, 4, "Page Up", 1.0f, kModifier),
         key("Key ALPHA", "ALPHA", "", 1, 4, "Left Alt", 1.0f, kModifier),
         key("Key LEARN", "LEARN", "", 2, 4, "Left Ctrl", 1.0f, kModifier),
-        key("Key OLD", "OLD", "", 3, 4, "Home", 1.0f, kModifier),
+        key("Key OLD", "OLD", "", 3, 4, "Insert", 1.0f, kModifier),
         key("Key RUN", "RUN", "SPACE", 4, 4, "Space", 1.0f, kModifier),
         key("Key Left", "←", "", 5, 4, "Left, Backspace", 1.0f, kModifier),
         key("Key Right", "→", "", 6, 4, "Right", 1.0f, kModifier),
@@ -209,7 +211,8 @@ public:
         system_rom_(rom_of(params, ti95_ ? "ti74.system95" : "ti74.system", kSystemRomSize)),
         // the device's Tms7040 has the Exelvision's speech chip wired to it; the plain one has the same peripherals
         cpu_(*this, devices::Tms7000Variant::Tms7020, kCpuDivider), lcd_(kClockHz),
-        keyboard_(controller_, keyboard_rows(ti95_)), on_key_(keyboard_.key_index("Key ON")) {
+        keyboard_(controller_, keyboard_rows(ti95_)), on_key_(keyboard_.key_index("Key ON")),
+        debug_(cpu_, [this](std::uint16_t address) { return address >= kRam ? read(address) : std::uint8_t{0xFF}; }) {
     lcd_.set_font(rom_of(params, "ti74.lcd_font", devices::Hd44780::kFontSize));
     add_power_buttons();
     bay_.attach(cartridge_slot_);
@@ -218,6 +221,7 @@ public:
     add_domain(text_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
   }
@@ -345,6 +349,7 @@ private:
     return static_cast<std::uint8_t>(rows);
   }
   void port_out(int port, std::uint8_t value) {
+    debug_.port_write(static_cast<std::uint32_t>(port), value);
     if (port != 1) {
       return;
     }
@@ -353,8 +358,8 @@ private:
       powered_ = false; // until ON
     }
   }
-  void instruction_start(std::uint16_t /*pc*/, std::uint8_t /*sp*/, bool /*interrupt*/) {}
-  void data_access(std::uint16_t /*address*/, bool /*write*/) {}
+  void instruction_start(std::uint16_t pc, std::uint8_t /*sp*/, bool interrupt) { debug_.instruction(pc, interrupt); }
+  void data_access(std::uint16_t address, bool write) { debug_.ram_access(address, write); }
 
   // ---- the display ----
   void fill(int x, int y, int width, int height, std::uint32_t colour) {
@@ -445,6 +450,7 @@ private:
   std::vector<std::uint8_t> cartridge_;
   std::array<std::uint8_t, kRamSize> ram_{};
   Cpu cpu_;
+  Tms7000Debug<Cpu> debug_;
   devices::Hd44780 lcd_;
   MatrixKeyboard keyboard_;
   SlotBay bay_;
@@ -495,6 +501,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"ti74", "TI TMS70C46, 4 MHz", "liquid crystal: one line of 31 characters (HD44780)", "none", "8K",

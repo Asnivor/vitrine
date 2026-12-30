@@ -1,6 +1,6 @@
 # Killer features Vitrine does not have yet
 
-**Status (2026-12-22):** ideas, not decisions. A subagent researched and ranked them at the user's request; its links
+**Status (2026-12-22):** ideas, not decisions. The links
 weren't all checked again. Nothing here is approved for building.
 
 **How to read this**
@@ -8,7 +8,7 @@ weren't all checked again. Nothing here is approved for building.
 - "Opened" means I read the linked page. "Search only" means I saw a search summary of it, so treat it as weaker evidence.
 - Sizes are relative judgements, not time estimates.
 - The ranking is my judgement: visible appeal, fit with accurate play and longplays, and how much already exists. I found little direct evidence of what users ask for.
-- **One conflict to settle:** the plan's non-goals (`docs/implementation-plan.md` section 1) rule out network play and cheats. Idea 14 would need that decision changed.
+- **One conflict to settle:** the plan's non-goals rule out network play and cheats. Idea 14 would need that decision changed.
 
 ## 1. The ranked list
 
@@ -114,7 +114,7 @@ weren't all checked again. Nothing here is approved for building.
 - **What the user sees:** Turn on "instant response" and the game reacts sooner, because Vitrine works a frame or two ahead in the background.
 - **Why and for whom:** action players who say emulators feel sluggish.
 - **Who has it:** RetroArch calls it run-ahead. It needs fast, clean states and the right frame count for each game ([guide, opened](https://docs.libretro.com/guides/runahead/)). Vitrine could measure that number itself, which would be the improvement.
-- **To build on:** quick states. `docs/implementation-plan.md` section 5.4 mentions a run-ahead path, but I found none in the code.
+- **To build on:** quick states. The first plan mentions a run-ahead path, but I found none in the code.
 - **Missing:** the feature and the automatic measurement.
 - **Movies:** record only the real frame and its input. Printing, MIDI and disk writes from the discarded frames must be suppressed.
 - **Size:** medium.

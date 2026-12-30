@@ -257,4 +257,40 @@ TEST_CASE("The UltraSound goes on from its saved state", "[gf1]") {
   CHECK(bench.read_word(0x8B) == other.read_word(0x8B));
 }
 
+TEST_CASE("A GF1 reset stops every voice and restores fourteen active voices", "[gf1]") {
+  Bench bench;
+  bench.write(0x0E, 31); // thirty-two voices would be selected
+  CHECK(bench.read(0x8E) == 0xDF);
+  bench.write(0x4C, 0); // stopped: running, converter and master interrupt all clear
+  CHECK(bench.card.interrupt() == false);
+  CHECK(bench.read(0x8E) == 0xCD); // (14 - 1), with C0h and the read-back bits
+  bench.write(0x4C, 7);            // running, converter and master interrupt
+  CHECK(bench.card.interrupt() == false);
+}
+
+TEST_CASE("A GF1 timer that counts from zero wraps after 256 periods", "[gf1]") {
+  Bench bench;
+  bench.start();
+  bench.write(0x46, 0); // 256 * 80 microseconds for timer one
+  bench.write(0x45, 0x04);
+  bench.card.write(0x08, 0x04, bench.time);
+  bench.card.write(0x09, 0x01, bench.time);
+  bench.run(20 * kMillisecond);
+  CHECK(bench.card.interrupt() == false);
+  bench.run(480 * kMillisecond / 1000);
+  CHECK(bench.card.interrupt());
+  CHECK((bench.card.read(0x08, bench.time) & 0xC4) == 0xC4);
+  bench.write(0x45, 0x00);
+  CHECK(bench.card.read(0x08, bench.time) == 0xC0);
+}
+
+TEST_CASE("A GF1 MIDI byte is held until the PC board takes it", "[gf1]") {
+  Bench bench;
+  bench.card.write(0x101, 0xA5, bench.time);
+  std::uint8_t value = 0;
+  CHECK(bench.card.take_midi(value));
+  CHECK(value == 0xA5);
+  CHECK(bench.card.take_midi(value) == false);
+}
+
 } // namespace vitrine::devices

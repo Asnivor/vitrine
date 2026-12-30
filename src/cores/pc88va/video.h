@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/nec/pc88va_v.cpp (the registers, the screen tables and the processors' commands)
+// Derived from: MAME @ db241df3f0
+//               src/mame/nec/pc88va_v.cpp (the registers, the screen tables and the processors' commands)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

@@ -189,7 +189,7 @@ std::optional<Storage::Written> Storage::written(std::size_t slot, std::size_t i
 
 std::vector<Storage::Drive> Storage::drives() const {
   if (!has_twiggy()) {
-    return {{"3.5inch", drive_.motor_on(), drive_.disk() != nullptr, drive_.steps_taken(), 3}};
+    return {{"3.5inch", drive_.motor_on(), drive_.disk() != nullptr, drive_.steps_taken(), 3, 0, drive_.cylinder()}};
   }
   std::vector<Drive> result;
   for (const devices::TwiggyDrive& drive : twiggy_) {

@@ -85,7 +85,7 @@ Local MAME split sets, checked with sha1sum. No ROM is bundled.
 | mz2200_mz2200ipl.bin | MZ-2200 IPL | `6b1f0620945c5492475ea1694bd09a3fcf88549d` |
 | mz2000_font.bin | Both later models, hand-made BAD_DUMP | `6adcdab9e4647429dd8deb73146264746b5eccda` |
 
-## Tests and limits
+## Notes
 
 `[mz80b]` exercises Ascend and replay, a short IPL load with acceleration
 on and off, BASIC typing and SAVE to CSW followed by NEW, LOAD and RUN.
@@ -95,13 +95,12 @@ This does not make 2000 graphics software compatible with the 80B.
 The core does not change inserted software. All three 600-frame WAVs
 contained 480000 stereo frames at 48 kHz.
 
-The optional disk controller and colour expansion for the 80B are absent.
-Transport winding is approximated with block changes. APSS, mechanical
-delays, exact raster timing and full MTW game compatibility remain open.
+## Open items
+
+In the issue tracker, under [`core: mz80b`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mz80b%22).
 
 ## References
 
 MAME src/mame/sharp/mz2000.cpp, BSD-3-Clause, Angelo Salese with thanks
 to Tomasz Slanina, and src/lib/formats/mz_cas.cpp, BSD-3-Clause,
-Nathan Woods. See [notices](../THIRD-PARTY-NOTICES.md) and the
-[work log](sharp-progress.md).
+Nathan Woods. See [notices](../THIRD-PARTY-NOTICES.md).

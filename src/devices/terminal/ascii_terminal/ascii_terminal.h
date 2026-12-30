@@ -15,7 +15,7 @@
 namespace vitrine::devices {
 
 // A video terminal of 24 lines of 80 characters, as sold beside computers without a screen of their own. It isn't one
-// maker's circuit: it acts on the characters it is sent as one of three families did, and has a font of our own.
+// maker's circuit: it acts on the characters it is sent as one of four families did, and has a font of our own.
 //
 // The computer's side is receive() and take(). What a key sends is the machine's to say: it calls send().
 class AsciiTerminal {
@@ -24,6 +24,7 @@ public:
     kAdm3a,     // Lear Siegler's ADM-3A: control characters and ESC = row column
     kTelevideo, // TeleVideo's 912 and 920, which add clearing, inserting and dim characters to that
     kVt52,      // Digital's VT52, with the additions of the terminals that followed it (Heath's H19)
+    kAnsi,      // ECMA-48 / DEC VT100 (xterm and RomWBW): CSI cursor addressing, SGR, scroll regions and answers
   };
 
   static constexpr int kColumns = 80;
@@ -36,11 +37,16 @@ public:
   // What a cell of the screen can have beside its character.
   static constexpr std::uint8_t kDim = 0x01;
   static constexpr std::uint8_t kReverse = 0x02;
+  static constexpr std::uint8_t kBold = 0x04; // the ANSI terminal's bright intensity
+  // A cell's colour, or the terminal's own foreground and background (kAnsi only).
+  static constexpr std::uint8_t kDefaultColour = 8;
 
   enum class Arrow : std::uint8_t { kUp, kDown, kRight, kLeft };
 
   // The dark, dim and bright colours of a picture.
   using Inks = std::array<std::uint32_t, 3>;
+  // The eight colours of an ANSI terminal's SGR 30-37 and 40-47.
+  using Colours = std::array<std::uint32_t, 8>;
 
   explicit AsciiTerminal(Type type) : type_(type) { reset(); }
 
@@ -62,10 +68,14 @@ public:
   [[nodiscard]] bool take_bell();
 
   // ---- the screen ----
-  // The picture, kWidth by kHeight dots, into rows that are `stride` dots apart.
-  void draw(std::uint32_t* pixels, std::ptrdiff_t stride, const Inks& inks, bool cursor_shown) const;
+  // The picture, kWidth by kHeight dots, into rows that are `stride` dots apart. `ansi` gives the eight colours of
+  // the kAnsi cells (null: a coloured cell falls back on the inks).
+  void draw(std::uint32_t* pixels, std::ptrdiff_t stride, const Inks& inks, bool cursor_shown,
+            const Colours* ansi = nullptr) const;
   [[nodiscard]] char character(int row, int column) const { return static_cast<char>(cell(row, column).character); }
   [[nodiscard]] std::uint8_t attributes(int row, int column) const { return cell(row, column).attributes; }
+  [[nodiscard]] std::uint8_t foreground(int row, int column) const { return cell(row, column).foreground; }
+  [[nodiscard]] std::uint8_t background(int row, int column) const { return cell(row, column).background; }
   [[nodiscard]] int row() const { return row_; }
   [[nodiscard]] int column() const { return column_; }
 
@@ -75,9 +85,11 @@ private:
   struct Cell {
     std::uint8_t character = ' ';
     std::uint8_t attributes = 0;
+    std::uint8_t foreground = kDefaultColour;
+    std::uint8_t background = kDefaultColour;
   };
   // What the next character is part of.
-  enum class Expect : std::uint8_t { kText, kCommand, kRow, kColumn, kIgnored };
+  enum class Expect : std::uint8_t { kText, kCommand, kRow, kColumn, kIgnored, kCsi, kOsc };
 
   static constexpr std::size_t kQueueSize = 32;
 
@@ -88,9 +100,24 @@ private:
   void command(std::uint8_t code);
   void command_televideo(std::uint8_t code);
   void command_vt52(std::uint8_t code);
+  void command_ansi(std::uint8_t code);
+  void csi(std::uint8_t code);
+  void sgr();
+  void erase_display(int how);
+  void erase_line(int how);
+  void scroll_region(int top, int bottom, int count); // count > 0: up; < 0: down
+  void insert_lines(int count);
+  void delete_lines(int count);
+  [[nodiscard]] int param(std::size_t index, int fallback) const;
+  void reset_scroll_region() {
+    scroll_top_ = 0;
+    scroll_bottom_ = kRows - 1;
+  }
   void put(std::uint8_t character);
   void line_feed();
   void reverse_line_feed();
+  void line_feed_ansi();
+  void reverse_line_feed_ansi();
   void home() { row_ = column_ = 0; }
   // Clears the cells from one place up to, not with, another.
   void clear(std::size_t from, std::size_t to);
@@ -107,9 +134,22 @@ private:
   int row_ = 0;
   int column_ = 0;
   std::uint8_t attributes_ = 0; // of the characters to come
+  std::uint8_t foreground_ = kDefaultColour;
+  std::uint8_t background_ = kDefaultColour;
+  int scroll_top_ = 0;
+  int scroll_bottom_ = kRows - 1;
+  int saved_row_ = 0;
+  int saved_column_ = 0;
   Expect expect_ = Expect::kText;
   int new_row_ = 0;
   bool bell_ = false;
+  // of the ANSI terminal's sequence under way
+  std::array<int, 8> params_{};
+  int param_count_ = 0;
+  bool private_ = false;
+  bool in_param_ = false;
+  bool osc_escape_ = false;
+  bool wrap_ = false; // the ANSI terminal's last column is full, and the next character starts a new line
   std::array<std::uint8_t, kQueueSize> queue_{};
   std::uint32_t first_ = 0;
   std::uint32_t queued_ = 0;

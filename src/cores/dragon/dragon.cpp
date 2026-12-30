@@ -1070,13 +1070,18 @@ public:
   }
 
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"dragon", "Dragon", "Dragon", "Dragon", "Vitrine contributors",
-                                "The Dragon 32 and Dragon 64, Wales's 6809 home computers, and the Tandy Color Computer 2 "
-                                "and 3 they were built from: the CoCo 3 in its NTSC and PAL versions, with the GIME's "
-                                "memory manager, palette, 640-pixel graphics and 80-column text. With the Dragon's "
-                                "relatives (the Spanish Dragon 200s, America's Tano Dragon and the Professional, or "
-                                "Alpha, prototype) and the Color Computers of Brazil and Mexico.",
-                                "Dragon Data", 1982};
+    static const CoreInfo kInfo{
+        "dragon",
+        "Dragon",
+        "Dragon",
+        "Dragon",
+        "Vitrine contributors",
+        "The Dragon 32 and 64, made in Wales, and the Tandy Color Computer 2 and 3, which have a similar 6809 design. "
+        "The CoCo 3 comes in NTSC and PAL versions with 640-pixel graphics and 80-column text. Also the Spanish Dragon "
+        "200s, the American Tano Dragon, the Dragon Professional (Alpha) prototype, and Color Computers from Brazil "
+        "and Mexico.",
+        "Dragon Data",
+        1982};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {

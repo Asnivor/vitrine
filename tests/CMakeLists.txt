@@ -13,9 +13,11 @@ add_executable(vitrine_tests
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp
   unit/common/hash_tests.cpp
+  unit/common/legal_tests.cpp
   unit/common/xz_tests.cpp
   unit/common/long_path_tests.cpp
   unit/common/rational_tests.cpp
+  unit/common/version_tests.cpp
   unit/frontend/bezel_tests.cpp
   unit/frontend/cassette_tests.cpp
   unit/frontend/drive_sounds_tests.cpp
@@ -38,12 +40,20 @@ add_executable(vitrine_tests
   unit/host/av_dump_tests.cpp
   unit/host/dump_writers_tests.cpp
   unit/host/config_tests.cpp
+  unit/host/catalogue_tests.cpp
+  unit/licences/sources_tests.cpp
   unit/host/core_settings_tests.cpp
   unit/host/startup_screen_tests.cpp
   unit/host/beam_tests.cpp
+  unit/host/roland_module_tests.cpp
   unit/host/shelf_tests.cpp
   unit/host/typing_tests.cpp
   unit/media/adfs_tests.cpp
+  unit/media/adam_eos_edit_tests.cpp
+  unit/media/adfs_edit_tests.cpp
+  unit/media/opus_dos_edit_tests.cpp
+  unit/media/ti99_dos_edit_tests.cpp
+  unit/media/ucsd_pascal_edit_tests.cpp
   unit/media/archive_tests.cpp
   unit/media/rom_tests.cpp
   unit/media/small_tape_tests.cpp
@@ -57,6 +67,10 @@ add_executable(vitrine_tests
   unit/media/tape_convert_tests.cpp
   unit/media/media_tests.cpp
   unit/media/check_tests.cpp
+  unit/media/hdos_check_tests.cpp
+  unit/media/sega_dos_check_tests.cpp
+  unit/media/lynx_dos_check_tests.cpp
+  unit/media/pcos_check_tests.cpp
   unit/media/edit_steps_tests.cpp
   unit/media/hard_disk_tests.cpp
   unit/media/look_tests.cpp
@@ -64,7 +78,53 @@ add_executable(vitrine_tests
   unit/media/tape_sound_tests.cpp
   unit/media/transfer_tests.cpp
   unit/media/tape_edit_tests.cpp
+  unit/media/abc_dos_damage_tests.cpp
+  unit/media/acorn_dfs_damage_tests.cpp
+  unit/media/adam_eos_damage_tests.cpp
+  unit/media/adfs_damage_tests.cpp
+  unit/media/amiga_dos_damage_tests.cpp
+  unit/media/apple_dos_damage_tests.cpp
+  unit/media/atari_dos_damage_tests.cpp
+  unit/media/cbm_dos_damage_tests.cpp
+  unit/media/cpm_damage_tests.cpp
+  unit/media/disk_basic_damage_tests.cpp
+  unit/media/dragon_dos_damage_tests.cpp
+  unit/media/fat_damage_tests.cpp
+  unit/media/flex_damage_tests.cpp
+  unit/media/hdos_damage_tests.cpp
+  unit/media/hp_lif_damage_tests.cpp
+  unit/media/iso9660_damage_tests.cpp
+  unit/media/lynx_dos_damage_tests.cpp
+  unit/media/mac_damage_tests.cpp
+  unit/media/mdos_damage_tests.cpp
+  unit/media/mgt_damage_tests.cpp
+  unit/media/microdrive_damage_tests.cpp
+  unit/media/north_star_dos_damage_tests.cpp
+  unit/media/opus_dos_damage_tests.cpp
+  unit/media/os9_rbf_damage_tests.cpp
+  unit/media/pcos_damage_tests.cpp
+  unit/media/pfs3_damage_tests.cpp
+  unit/media/prodos_damage_tests.cpp
+  unit/media/qdos_damage_tests.cpp
+  unit/media/rt11_damage_tests.cpp
+  unit/media/sedoric_damage_tests.cpp
+  unit/media/sedoric_edit_tests.cpp
+  unit/media/recorded_edit_tests.cpp
+  unit/media/single_piece_edit_tests.cpp
+  unit/media/sega_dos_damage_tests.cpp
+  unit/media/sparta_dos_damage_tests.cpp
+  unit/media/ti99_dos_damage_tests.cpp
+  unit/media/trdos_damage_tests.cpp
+  unit/media/trs_dos_damage_tests.cpp
+  unit/media/ucsd_pascal_damage_tests.cpp
+  unit/media/vz_dos_damage_tests.cpp
   unit/media/ipf_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/oric/tests/oric_formats_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sam/tests/sam_formats_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/vtech/tests/vtech_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/x68000/tests/x68000_formats_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atari8/tests/disk_image_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/jvc_vdk/tests/jvc_vdk_tests.cpp
   unit/media/local_media_tests.cpp
   unit/media/small_dos_tests.cpp
   unit/host/timeline_tests.cpp
@@ -77,6 +137,8 @@ add_executable(vitrine_tests
   unit/jukebox/vgm_recorder_tests.cpp
   unit/host/firmware_tests.cpp
   unit/host/image_changes_tests.cpp
+  unit/host/default_bindings_tests.cpp
+  unit/host/drives_tests.cpp
   unit/host/input_tests.cpp
   unit/host/folder_job_tests.cpp
   unit/host/media_desk_tests.cpp
@@ -146,9 +208,14 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/microbee/tests/microbee_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_expansion_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/brazil_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/lambda8300_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/d88/tests/d88_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/hxc_stream/tests/hxc_stream_format_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/mfi/tests/mfi_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/scp/tests/scp_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/td0/tests/td0_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/imd/tests/imd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/x68000_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc98/tests/pc98_formats_tests.cpp
@@ -161,6 +228,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mz2500/tests/mz2500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kc85/tests/kc85_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/action_replay_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/amiga_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/akiko_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/cdtv_tests.cpp
@@ -170,6 +238,14 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/lmc1992/tests/lmc1992_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/ace/tests/ace_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/galaksija/tests/galaksija_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/microtan/tests/microtan_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/nascom/tests/nas_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/primo/tests/primo_program_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/sorcerer/tests/sorcerer_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/spg/tests/spg_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/nex/tests/nex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/atari030_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/table_walk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_scsi_tests.cpp
@@ -181,6 +257,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pc98_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pegc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/video_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc88va/tests/pc88va_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/fmtowns/tests/fmtowns_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x68000/tests/x68000_tests.cpp
@@ -204,6 +281,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/nvram/nmc93c46/tests/nmc93c46_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/hard_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/at_fixed_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/hd63463/tests/hd63463_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/wd1002/tests/wd1002_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc/tests/pc_formats_tests.cpp
 
@@ -241,6 +319,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8536/tests/z8536_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm32_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm7tdmi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/ins8154/tests/ins8154_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/ps2_mouse/tests/ps2_mouse_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/acornsys/tests/acornsys_tests.cpp
@@ -250,6 +329,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/cd_image/tests/cd_image_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc88_tape/tests/pc88_tape_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/upd1771/tests/upd1771_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/tc8802/tests/tc8802_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/upd7752/tests/upd7752_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc6001_tape/tests/pc6001_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/t77/tests/t77_tests.cpp
@@ -292,6 +373,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/videobrain/tests/videobrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/specnext/tests/file_calls_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specnext/tests/specnext_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tiki100/tests/tiki100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/alphatronic/tests/alphatronic_tests.cpp
@@ -302,7 +384,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/rm480z/tests/rm480z_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/exeldos/tests/exeldos_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/fd5_dos/tests/fd5_dos_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/nas_dos/tests/nas_dos_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/poly_mini/tests/poly_mini_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rc2014/tests/rc2014_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/horizon/tests/horizon_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sage2/tests/sage2_tests.cpp
@@ -311,14 +398,108 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/abc1600/tests/abc1600_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/abc1600/tests/hard_disk_card_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ti74/tests/ti74_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamate/tests/gamate_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/board_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/cdrom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/dma_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/gte_capture_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/mdec_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/ports_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/program_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/timers_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pcengine/tests/pcengine_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pcengine/tests/cd_unit_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uzebox/tests/uzebox_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/odyssey/tests/odyssey_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mps7600/tests/mps7600_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mm57100/tests/mm57100_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/channelf/tests/channelf_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/studio2/tests/studio2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/sv8000/tests/sv8000_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari2600/tests/atari2600_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vc4000/tests/vc4000_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/arcadia/tests/arcadia_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/coleco/tests/coleco_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari5200/tests/atari5200_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vectrex/tests/vectrex_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/myvision/tests/myvision_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pv1000/tests/pv1000_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/scv/tests/scv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ctvboy/tests/ctvboy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamepock/tests/gamepock_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/bbcbc/tests/bbcbc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/sms/tests/sms_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari7800/tests/atari7800_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/videoart/tests/videoart_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/socrates/tests/socrates_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/nes/tests/nes_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/megadrive_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/laser_player_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/mega_32x_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/mega_cd_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pico/tests/pico_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/jaguar/tests/jaguar_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cassvisn/tests/cassvisn_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lk3000/tests/lk3000_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vis/tests/vis_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/threedo/tests/threedo_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gameboy/tests/gameboy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gba/tests/gba_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atarilynx/tests/atarilynx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamemaster/tests/gamemaster_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/megaduck/tests/megaduck_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/neogeo/tests/neogeo_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cpschanger/tests/cpschanger_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vboy/tests/vboy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pcfx/tests/pcfx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pippin/tests/pippin_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/saturn/tests/saturn_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/wonderswan/tests/wonderswan_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ngp/tests/ngp_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamecom/tests/gamecom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mangajuku/tests/mangajuku_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vmu/tests/vmu_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pockstat/tests/pockstat_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/loopy/tests/loopy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/supracan/tests/supracan_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/neogeocd/tests/neogeocd_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/snes/tests/snes_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cdi/tests/cdi_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/champion2711/tests/champion2711_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/intellivision/tests/intellivision_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamemachine/tests/gamemachine_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/handhelds/tests/handheld_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tms1000/tests/tms1000_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/b6000/tests/b6000_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ucom4/tests/ucom4_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cop400/tests/cop400_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pic165x/tests/pic165x_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mm5799/tests/mm5799_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mn1400/tests/mn1400_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amis2000/tests/amis2000_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mb8841/tests/mb8841_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/gamewatch_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/lcdgames_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/rzone_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vfdgames/tests/vfdgames_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/microvision/tests/microvision_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/selectagame/tests/selectagame_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/advision/tests/advision_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/k28/tests/k28_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/k28o/tests/k28o_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gigatron/tests/gigatron_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pong/tests/pong_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cromemco/tests/cromemco_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly88/tests/poly88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pyldin/tests/pyldin_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/hp85/tests/hp85_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/hp150/tests/hp150_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rc759/tests/rc759_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/video/i82730/tests/i82730_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/swtpc/tests/swtpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr100/tests/jr100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/homelab/tests/homelab_tests.cpp
@@ -332,6 +513,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/jr200/tests/jr200_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/basicmaster/tests/basicmaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cartridge_batteries_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp
@@ -344,6 +526,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vip/tests/vip_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/elf2/tests/elf2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/panel_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/start_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/kim1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/sym1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/aim65_tests.cpp
@@ -387,6 +570,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mc1000/tests/mc1000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/laser500/tests/laser500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/excalibur64/tests/excalibur64_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/advantage/tests/advantage_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/p2000c/tests/p2000c_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/wren/tests/wren_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sc3000/tests/sc3000_tests.cpp
@@ -400,6 +586,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/genie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/lnw80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/ct80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/genie3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/max80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/cp500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/meritum_tests.cpp
@@ -418,6 +605,11 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/program/apple1/tests/apple1_program_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/apple2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple3/tests/apple3_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/agon/tests/agon_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/agon/tests/vdp_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/neo6502/tests/neo6502_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/neo6502/tests/parts_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cerberus/tests/cerberus_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x16/tests/x16_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/clones_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/laser128_tests.cpp
@@ -429,6 +621,11 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/m20/tests/m20_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sorcerer/tests/sorcerer_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/ppi8255/tests/ppi8255_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/lh5810/tests/lh5810_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/upd7002/tests/upd7002_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/mos6702/tests/mos6702_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/logic/pal16l8/tests/pal16l8_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80sio/tests/z80sio_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/archive/lha/tests/lha_tests.cpp
@@ -445,11 +642,16 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/fm11/tests/fm11_raw_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6854/tests/mc6854_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/tms9909/tests/tms9909_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cortex_dsk/tests/cortex_dsk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/cortex_dsk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/flex_dsk/tests/flex_dsk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/flex_dsk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/kr2376/tests/kr2376_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/sff96364/tests/sff96364_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/quickdisk/tests/quickdisk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/super80_ql/tests/super80_ql_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/atom_atm/tests/atom_atm_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/mtx_run/tests/mtx_run_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6850/tests/mc6850_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mos6551/tests/mos6551_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/mc146818/tests/mc146818_tests.cpp
@@ -464,6 +666,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/rp5c01/tests/rp5c01_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/macrtc/tests/macrtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/adb/tests/adb_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/apple_cd/tests/apple_cd_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/bus_target/tests/scsi_bus_target_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/bus_disk/tests/scsi_bus_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/cdrom/tests/scsi_cdrom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/chain/tests/scsi_chain_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/nec_cd/tests/nec_cd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/ncr5380/tests/ncr5380_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/mac/tests/mac_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/drives/sony35/tests/sony35_tests.cpp
@@ -490,7 +698,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/sol20/tests/sol20_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sorcerer/tests/sorcerer_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/super80/tests/super80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/nascom/tests/disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/nascom/tests/nascom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/z80ne/tests/z80ne_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_boot_tests.cpp
@@ -547,7 +757,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/fdc_suite_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/mgt_interface_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/centronics_tests.cpp
-  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_tests.cpp)
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/svision/tests/svision_tests.cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
 target_compile_definitions(vitrine_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 # tests/support: helpers shared by the tests (#include "support/...")

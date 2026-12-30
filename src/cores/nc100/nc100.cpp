@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Wilbert Pol, Kevin Thacker, Dirk Best
 //
-// Derived from: MAME src/mame/amstrad/nc.cpp (GPL-2.0-or-later): the NC200's ports, its interrupts' bits and the known
+// Derived from: MAME @ db241df3f0
+//               src/mame/amstrad/nc.cpp (GPL-2.0-or-later): the NC200's ports, its interrupts' bits and the known
 //               ROMs. The rest was written from Cliff Lawson's I/O specification of the NC100.
 
 // The Amstrad Notepad computers: the NC100 (1992), the NC150 with twice its memory, sold in France and Italy, and the
@@ -898,13 +899,16 @@ public:
         "NC100, NC200",
         "Amstrad NC100, NC150 and NC200",
         "Vitrine contributors",
-        "Alan Sugar's Notepad computers: Protext, a calculator, a diary and BBC BASIC behind coloured keys. Yellow and "
-        "red is the word processor. The On/Off button turns them on and off, and their batteries keep the files.",
+        "Amstrad's Notepad portable computers, with the Protext word processor, a calculator, a diary and BBC BASIC. "
+        "Press the yellow and red keys together to start the word processor. Files are kept in battery-backed memory, "
+        "and the On/Off button turns the machine on and off.",
         "Amstrad",
         1992};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"NC100", "Z80 (CMOS), 4.6 MHz", "480x64 LCD", "two tone channels", "64K, memory cards to 1M",

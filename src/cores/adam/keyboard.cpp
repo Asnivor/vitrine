@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/devices/bus/adamnet/kb.cpp (the keyboard matrix's Y lines and X bits and the key legends)
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/adamnet/kb.cpp (the keyboard matrix's Y lines and X bits and the key legends)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/adam/keyboard.h"

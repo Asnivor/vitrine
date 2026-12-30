@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Tests.Emulation.Cores/Floppy/Wd1793FdcTests.cs
+// Derived from: BizHawk (not upstream) src/BizHawk.Tests.Emulation.Cores/Floppy/Wd1793FdcTests.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The WD1793 (Beta 128 / Pentagon) through its registers, on a disk made in code: Type I seeks, Read
@@ -404,6 +404,42 @@ TEST_CASE("WD1793: paced reads bring a sector's bytes a byte time apart", "[flop
   const double per_byte = static_cast<double>(at.back() - at.front()) / (kSecSize - 1);
   CHECK(per_byte > 112.0);
   CHECK(per_byte < 115.0);
+}
+
+TEST_CASE("WD1793: Read Track gives the track's own bytes, CRCs and all", "[floppy][wd1793]") {
+  for (const bool paced : {false, true}) {
+    CAPTURE(paced);
+    Rig rig(make_raw());
+    rig.fdc.paced_reads = paced;
+    std::vector<std::uint8_t> got;
+    rig.fdc.write_command(0xE4);
+    for (int i = 0; i < 4'000'000 && (rig.fdc.read_status() & kBusy) != 0; ++i) {
+      if (rig.fdc.data_request()) {
+        got.push_back(rig.fdc.read_data());
+      }
+      rig.fdc.clock(4);
+    }
+    CHECK(got.size() > 6000);
+    // (the first of the three A1s, after zeros, has a C2's cells across it and reads as one)
+    const auto crc = mfm_format::id_field_crc(0, 0, 5, 1);
+    const std::vector<std::uint8_t> id = {
+        0xA1, 0xA1, 0xFE, 0, 0, 5, 1, static_cast<std::uint8_t>(crc >> 8), static_cast<std::uint8_t>(crc), 0x4E};
+    CHECK(std::search(got.begin(), got.end(), id.begin(), id.end()) != got.end());
+  }
+}
+
+TEST_CASE("WD1793: a paced Read Track nobody reads ends at the next index pulse", "[floppy][wd1793]") {
+  Rig rig(make_raw());
+  rig.fdc.paced_reads = true;
+  rig.fdc.write_command(0xE4);
+  int cycles = 0;
+  while ((rig.fdc.read_status() & kBusy) != 0 && cycles < 4'000'000) {
+    rig.fdc.clock(4);
+    cycles += 4;
+  }
+  // two turns at the most, after the head has settled
+  CHECK(cycles < 3'546'900 / 5 * 2 + 3'546'900 / 20);
+  CHECK((rig.fdc.read_status() & kLostData) != 0);
 }
 
 TEST_CASE("WD1793: a paced Read Address gives the next ID to pass the head", "[floppy][wd1793]") {

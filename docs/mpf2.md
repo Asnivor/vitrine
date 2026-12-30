@@ -90,14 +90,13 @@ Local only; the SHA-1s are in [firmware.md](firmware.md). The disk card's two RO
 A tape's leader ends with a half wave of 456 µs, close to the limit by which the same ROM tells long from short. The accelerated
 loader therefore has to count the ROM's loop to the cycle: 13, as its branch crosses a page.
 
-## 8. Not done
+## 8. Notes
 
-- The TK2000's REPEAT key does nothing: neither the manual nor the ROM says what it is wired to. On the real machine both RESET keys
-  must be pressed together; here one is enough.
-- PAL-M's slightly different hues.
-- Motor B, which would run a second recorder.
-- The MPF-II's Chinese character card, which the ROM looks for, and other cartridges.
 - A disk image `TK2048_AUTO_BRUN.dsk` says NAO HA ARQUIVO: its catalogue is empty.
+
+## Open items
+
+In the issue tracker, under [`core: mpf2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mpf2%22).
 
 ## 9. References
 

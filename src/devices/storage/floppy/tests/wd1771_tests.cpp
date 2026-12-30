@@ -118,7 +118,7 @@ TEST_CASE("FD1771: single density only, and a double-density track's marks are n
   fm.until_idle();
   fm.fdc.write(1, 0);
   fm.fdc.write(2, 0);
-  fm.fdc.write(0, 0x80); // read sector, no side bit in it
+  fm.fdc.write(0, 0x88); // read sector
   const auto took = fm.until_idle();
   CHECK((fm.fdc.read(0) & kRnf) == 0);
   CHECK((fm.fdc.read(0) & kDrq) != 0);
@@ -127,7 +127,7 @@ TEST_CASE("FD1771: single density only, and a double-density track's marks are n
   Rig mfm(mfm_disk());
   mfm.fdc.write(1, 0);
   mfm.fdc.write(2, 1);
-  mfm.fdc.write(0, 0x80);
+  mfm.fdc.write(0, 0x88);
   mfm.until_idle();
   CHECK((mfm.fdc.read(0) & kRnf) != 0);
 }
@@ -142,6 +142,33 @@ TEST_CASE("FD1771: Type II's bit 3 does not select a side", "[floppy][wd1771]") 
   CHECK((rig.fdc.read(0) & kRnf) == 0);
 }
 
+TEST_CASE("FD1771: without the b flag a sector's length counts groups of 16 bytes", "[floppy][wd1771]") {
+  const auto length = [](std::uint8_t code) {
+    auto disk = std::make_shared<FluxDisk>();
+    auto sector = make_sector(0, 0, 1, code == 0 ? 4096 : 16 * code);
+    sector.n = code;
+    sector.data_size_override = static_cast<int>(sector.data.size());
+    disk->set_track(0, 0, fm_format::build_standard_track({sector}, 21));
+    disk->declare_geometry(40, 1);
+    Rig rig(disk);
+    rig.fdc.write(1, 0);
+    rig.fdc.write(2, 1);
+    rig.fdc.write(0, 0x80);
+    int bytes = 0;
+    while ((rig.fdc.read(0) & kBusy) != 0) {
+      if ((rig.fdc.read(0) & kDrq) != 0) {
+        (void)rig.fdc.read(3);
+        ++bytes;
+      }
+      rig.run(61);
+    }
+    CHECK((rig.fdc.read(0) & 0x5C) == 0); // no record not found, sum error or lost data
+    return bytes;
+  };
+  CHECK(length(1) == 16);
+  CHECK(length(10) == 160);
+}
+
 TEST_CASE("FD1771: tells the four data marks apart, and writes them", "[floppy][wd1771]") {
   auto disk = std::make_shared<FluxDisk>();
   std::vector<TrackSector> sectors;
@@ -154,7 +181,7 @@ TEST_CASE("FD1771: tells the four data marks apart, and writes them", "[floppy][
   Rig rig(disk);
   const auto kind = [&](int sector) { // what bits 6 and 5 say of a sector just read
     rig.fdc.write(2, static_cast<std::uint8_t>(sector));
-    rig.fdc.write(0, 0x80);
+    rig.fdc.write(0, 0x88);
     rig.until_idle();
     return (rig.fdc.read(0) & 0x60) >> 5;
   };
@@ -164,7 +191,7 @@ TEST_CASE("FD1771: tells the four data marks apart, and writes them", "[floppy][
   }
   for (int mark = 0; mark < 4; ++mark) {
     rig.fdc.write(2, 0);
-    rig.fdc.write(0, static_cast<std::uint8_t>(0xA0 | mark));
+    rig.fdc.write(0, static_cast<std::uint8_t>(0xA8 | mark));
     while ((rig.fdc.read(0) & kBusy) != 0) {
       if ((rig.fdc.read(0) & kDrq) != 0) {
         rig.fdc.write(3, 0x55);

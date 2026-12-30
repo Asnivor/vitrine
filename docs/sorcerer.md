@@ -232,7 +232,7 @@ per track, 36K free and the 36 files (`DISKCOPY.COM`, `PIP.COM`, `MAZE.COM`, `MB
 `vitrine-cli run --sync disk=Micropolis --setting display=Clean --dump` booted CP/M, typed `MAZE` and `0`, and the
 final PNG showed the maze.
 
-## Open items
+## Notes
 
 - ~~**The local tape's CRC.**~~ **Done 2026-12-21: the recording was not damaged.** The fault was the core's
   decoder: it expected MAME's bit-aligned waveform (a half-cycle of 8 ticks for a 1 and 16 for a 0, with a change
@@ -244,16 +244,10 @@ final PNG showed the maze.
   (0 differences), the 16-byte header's checksum, and all 26 data blocks' checksums (length &1980 = 6,528 bytes:
   twenty-five 256-byte blocks and a final 128-byte block; the stored checksum is -(sum of bytes + count) mod 256). The core now models that PLL and encodes
   recordings the same way; the CLOAD/LIST test is no longer hidden and reads the loaded machine-code banner.
-- A test that accelerated and real-time loads leave the same memory.
-- **The video/disk unit's own disks**: its FD1793 ports, control port and boot ROM are fitted, but MAME's own
-  emulation of the unit is guesswork (it locks up after the sign-on), no image for its drives is in the local set,
-  and its single-density/drive-select wiring has not been tested against real software. The Micropolis controller
-  and CP/M are the working path.
-- Sorcerer II monitor variants (EXMON 1.2, DWMON, DDMON, ADSMON, TVI-MON) as extra firmware dumps or models.
-- The Word Processor as a ROM-PAC test; its image is 8,193 bytes (a header byte).
-- A second cassette deck, the RS232 port, and printer strobe/status detail.
-- The video is drawn a scanline at a time from the screen RAM as it is at the line's start (no mid-line changes
-  or snow); the CRT profile is a generic monochrome one, not measured from an Exidy monitor.
+
+## Open items
+
+In the issue tracker, under [`core: sorcerer`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+sorcerer%22).
 
 ## Decisions
 

@@ -84,8 +84,11 @@ ROM's other dump (`cgenie_fdc_cgdos_a.c` + `.d`) is MAME's second BIOS; this cor
   `Key Down`, `Key Left`, `Key Right`, `Key Mod Sel`, `Key Rpt`, `Key F1`-`Key F4`, `Key L.P.`.
   The on-screen keyboard (`.osk.cgenie`) has the machine's six rows.
 - **Joysticks** (`joysticks`): `P1 Up/Down/Left/Right/Fire`, `P1 Keypad 0`-`9`, `*`, `#`, and `P2...`.
-  They are read through the AY's ports as MAME's joystick.cpp: port A writes the 6-bit compare value,
-  port B reads the keypad columns (bits 0-3, low when pressed) and four comparators (bits 4-7).
+  They are read through the AY's ports, as the BASIC ROM's `JOY` and `KEYPAD` routines (3A5E, 3A87) do:
+  port A (register 14) writes the 6-bit compare value, whose bits also select the keypads' columns
+  (low; bits 0-2 the first pad's, 3-5 the second's), and port B (register 15) reads the four rows
+  (bits 0-3, low when pressed) and four comparators (bits 4-7). Fire presses the keypad's 0, which
+  *Galactic Attack* fires with; *Lunar Lander* takes any key.
 - **Tape:** Play Tape, Stop Tape, RTZ Tape, Next Tape Block, Prev Tape Block, Record Tape.
 - **Power:** Reset, Power.
 
@@ -151,43 +154,15 @@ magenta "JUMP!" title with "by Steffen Gehring", the player sprite and the instr
 ("This is you =>", "@" objects, snakes, "PRESS <RETURN>") — the disk read, BASIC load and both text
 and graphics display in one picture. The sound is 5.996 s for 300 frames (50.036 Hz).
 
+## Notes
+
+5. **Joysticks: settled 2026-12-27.** The select value was taken from the AY's register 7 instead of
+   port A, so no program could read the sticks; the second keypad's columns and the keys' order were
+   wrong too. Both now follow the BASIC ROM's routines and its table at 3AE4.
+
 ## Open items
 
-1. **Disks: real images work single-sided; double-sided `.cgd` images do not yet.** The local TOSEC
-   `.cgd` (single-sided, 40/41 tracks) and `.td0` (41 tracks) disks boot, list, load and run. The
-   `.cgd` reader also parses the four double-sided files (header 80/81 tracks, 2 sides), laying
-   their sectors out cylinder by cylinder, but the DOS's default drive 0 parameter table is the
-   18-sector single-sided 40-track format, so `CMD "I"` gives "DISK: 17 Error": whether CGDOS needs
-   a different drive format or the files use another track/side layout should be checked. The
-   controller is still a WD1793 standing in for MAME's WD2793 (the same command set, the 2797's
-   READY and head load); the WD2793's exact data-separator timing should be compared.
-2. **The video wait states and the cassette's speed are a compromise.** MAME's TODO suggests one wait
-   cycle in five; with that and the tape at MAME's 2400 samples/s the ROM's fixed delays miss the bit
-   cells, so the tape is played 6/5 slower than its nominal rate when the waits are on (see
-   Decisions). A real machine's cassette timing should settle which is right.
-3. **The graphics mode's visible height.** The ROM's graphics table (R4 = 126, R6 = 102, R9 = 1)
-   describes a 204-line display of 102 rows; the advertised resolution is 160 x 96. MAME draws a
-   byte's four pixels on both scanlines of the character row, which is followed here, so the picture
-   is 160 x 102 with the last rows normally off the useful area. Games that draw in graphics mode
-   should be checked against photographs.
-4. **The on-screen keyboard's row layout** follows two photographs (checked at review, 2026-12-14):
-   F1-F4 in a column at the right, the up and down arrows before Q and A, @ and the left and right
-   arrows after P, `; :` and a wide RETURN after L, MOD SEL beside the space bar. The photographs are
-   too small to read the keys at the row ends, so the places of RPT, CTRL, CLEAR and BREAK are
-   inferred, and two small keys at the left of the A and Z rows are left out as unknown. A sharp
-   photograph or the manual's keyboard diagram should settle them.
-5. **The joystick keypads' select encoding** is MAME's for the first player (bits 0-2 a column); bit
-   3 is used here to choose the second player's keypad (MAME's own `pb_r` reads only the first three
-   columns and never the second keypad). No game tests the joysticks locally.
-6. **Not modelled:** the RS-232 port (its RX/DCD read idle), the printer/parallel port beyond the
-   joystick interface (port A reads &FF), the light pen, the EG2000's cartridge space, and the exact
-   `.cas` recorder (a recorded tape is written as CSW, as the shared deck does).
-7. **The 6845's counters are not clocked.** The register file drives the display; the chip's own
-   counter state is not used because the machine's field is the fixed 312-line PAL one (and clocking
-   the shared device's engine costs a third of the frame). A game that changes R0-R9 mid-frame would
-   see its new values only at the next frame.
-8. **Packaging:** `win-msvc-release`, `dist/` and `build/output/` were not refreshed (the worker
-   cannot rebuild the release package within the task's time).
+In the issue tracker, under [`core: cgenie`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cgenie%22).
 
 ## Decisions
 
@@ -216,7 +191,10 @@ and graphics display in one picture. The sound is 5.996 s for 300 frames (50.036
   names; the joysticks and keypads are the EG2013's, read through the AY's ports.
 - **The display through `CrtMonitor`:** a TV profile with the machine's own sync and picture, one
   buffer row a scanline (the monitor's second row of each pair is dropped, so a PNG is square).
-- **The disk controller** uses Vitrine's WD1793 in place of a WD2793 (the nearest shared part); the
+- **The disk controller** is the shared `Wd1772` model set to be a WD1793 (a WD2793 takes the same
+  commands). It reads at the drive's own speed, and a disk's FM tracks as well as its MFM ones. &FE
+  written to the command register is single density and &FF double: the DOS writes &FE with bit 0 of
+  its drive table's flags, which its own table sets for 18 sectors a track and clears for 10. The
   DOS ROM is ideal as `cgdos.rom` and the typed-in v2 as an acceptable alternative.
 - **`.cgd` images** are read directly in the core. The format's 80-byte header gives tracks, sides,
   18 sectors of 256 bytes; four reserved sectors precede track 0; sectors follow cylinder by

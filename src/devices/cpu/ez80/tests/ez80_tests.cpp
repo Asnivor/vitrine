@@ -4,6 +4,7 @@
 #include "devices/cpu/ez80/ez80.h"
 #include "devices/cpu/ez80/ez80_disassembler.h"
 #include "devices/cpu/z80/z80.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -578,4 +579,61 @@ TEST_CASE("the eZ80 in Z80 mode does what a Z80 does", "[ez80]") {
     UNSCOPED_INFO(failure);
   }
   CHECK(failures.empty());
+}
+
+TEST_CASE("the eZ80 LDIR continues alike after a half-operation savestate", "[ez80]") {
+  Fixture first(true, 0, 0x001000, {0xED, 0xB0});
+  first.cpu.set_pair(Cpu::kHl, 0x020000);
+  first.cpu.set_pair(Cpu::kDe, 0x030000);
+  first.cpu.set_pair(Cpu::kBc, 3);
+  first.load(0x020000, {0x11, 0x22, 0x33});
+
+  first.cpu.step();
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  first.cpu.sync_state(writer);
+
+  Fixture second(true, 0, 0x001000, {0xED, 0xB0});
+  second.cpu.set_pair(Cpu::kHl, 0x020000);
+  second.cpu.set_pair(Cpu::kDe, 0x030000);
+  second.cpu.set_pair(Cpu::kBc, 3);
+  second.load(0x020000, {0x11, 0x22, 0x33});
+  second.cpu.step();
+
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  second.cpu.sync_state(reader);
+  reader.finish();
+
+  while (first.cpu.pc() == 0x001000) {
+    first.cpu.step();
+  }
+  while (second.cpu.pc() == 0x001000) {
+    second.cpu.step();
+  }
+
+  CHECK(first.cpu.pair(Cpu::kBc) == 0);
+  CHECK(second.cpu.pair(Cpu::kBc) == 0);
+  CHECK(first.cpu.pair(Cpu::kHl) == 0x020003);
+  CHECK(second.cpu.pair(Cpu::kHl) == 0x020003);
+  CHECK(first.cpu.pair(Cpu::kDe) == 0x030003);
+  CHECK(second.cpu.pair(Cpu::kDe) == 0x030003);
+  CHECK(first.bus.read(0x030000) == 0x11);
+  CHECK(second.bus.read(0x030000) == 0x11);
+  CHECK(first.bus.read(0x030001) == 0x22);
+  CHECK(second.bus.read(0x030001) == 0x22);
+  CHECK(first.bus.read(0x030002) == 0x33);
+  CHECK(second.bus.read(0x030002) == 0x33);
+}
+
+TEST_CASE("the eZ80 leaves HALT and returns an interrupt NMI to 66h", "[ez80]") {
+  Fixture fixture(false, 0x12, 0x120100, {0x76}); // HALT
+  fixture.cpu.request_nmi();
+
+  fixture.cpu.step();
+
+  // An accepted NMI is one instruction action: it returns the processor to fixed address 0066h in the page.
+  CHECK_FALSE(fixture.cpu.halted());
+  CHECK(fixture.cpu.pc() == 0x120066);
+  CHECK(fixture.cpu.accepts_interrupt() == false);
 }

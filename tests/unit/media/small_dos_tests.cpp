@@ -12,12 +12,13 @@
 #include <vector>
 
 // Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000, the Korvet, the Lynx, the Agat, the
-// PDP-11 and the Dragon, built by hand.
+// PDP-11, the Dragon, the TI-99, the Oric, the Adam, FLEX, the p-System, North Star and HP, built by hand.
 
 namespace vitrine {
 namespace {
 
 using Bytes = std::vector<std::uint8_t>;
+using std::string_view_literals::operator""sv;
 
 void put(Bytes& d, std::size_t at, std::initializer_list<unsigned> bytes) {
   for (const auto b : bytes) {
@@ -37,8 +38,430 @@ Bytes numbers(std::size_t n) {
 void put(Bytes& d, std::size_t at, const Bytes& bytes) {
   std::ranges::copy(bytes, d.begin() + static_cast<std::ptrdiff_t>(at));
 }
+void word(Bytes& d, std::size_t at, unsigned value) {
+  d[at] = static_cast<std::uint8_t>(value);
+  d[at + 1] = static_cast<std::uint8_t>(value >> 8);
+}
+void word32(Bytes& d, std::size_t at, std::uint32_t value) {
+  word(d, at, value & 0xFFFF);
+  word(d, at + 2, value >> 16);
+}
 
 } // namespace
+
+TEST_CASE("Media: a TI-99 DOS disk gives files and sector clusters", "[media]") {
+  constexpr std::size_t kSector = 256, kTracks = 40, kTrackSectors = 9, kSides = 2,
+                        kSectors = kTracks * kTrackSectors * kSides;
+  Bytes d(kSectors * kSector, 0xE5);
+  put(d, 0, "VITRINE   ");
+  put(d, 10, {kSectors >> 8, kSectors & 0xFF});
+  d[12] = kTrackSectors;
+  put(d, 13, "DSK");
+  d[16] = ' ';
+  d[17] = kTracks;
+  d[18] = kSides;
+  d[19] = 2;
+  put(d, 56, Bytes(200, 0));
+  put(d, kSector, {0, 10, 0, 11, 0, 0});
+  put(d, 10 * kSector, "HELLO     ");
+  put(d, 10 * kSector + 12, {1});
+  d[10 * kSector + 13] = 1;
+  put(d, 10 * kSector + 14, {0, 2});
+  d[10 * kSector + 16] = 44;
+  d[10 * kSector + 17] = 80;
+  put(d, 10 * kSector + 28, {100, 0x10, 0, 0, 0, 0});
+  put(d, 11 * kSector, "NOTES     ");
+  put(d, 11 * kSector + 12, {0x82});
+  d[11 * kSector + 13] = 1;
+  put(d, 11 * kSector + 14, {0, 1});
+  d[11 * kSector + 16] = 0;
+  d[11 * kSector + 17] = 254;
+  put(d, 11 * kSector + 28, {200, 0, 0, 0, 0, 0});
+  for (const std::size_t sector : {0, 1, 10, 11, 100, 101, 200}) {
+    d[56 + sector / 8] |= static_cast<std::uint8_t>(1u << (sector & 7));
+  }
+  const auto all = numbers(300);
+  put(d, 100 * kSector, Bytes(all.begin(), all.begin() + 256));
+  put(d, 101 * kSector, Bytes(all.begin() + 256, all.end()));
+  put(d, 200 * kSector, "HELLO NOTES");
+  const auto m = media::open_medium(d, "a.dsk");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "TI-99 DOS");
+  CHECK(files.label() == "VITRINE");
+  CHECK(files.free_bytes() == (kSectors - 7) * kSector);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "HELLO");
+  CHECK(list[0].kind == "PROGRAM");
+  CHECK(list[0].size == 300);
+  CHECK(files.read(list[0]).bytes == all);
+  CHECK(list[1].name == "NOTES");
+  CHECK(list[1].kind == "INT/VAR 254");
+  Bytes notes(256, 0xE5);
+  put(notes, 0, "HELLO NOTES");
+  CHECK(files.read(list[1]).bytes == notes);
+
+  d[10 * kSector + 28] = kSectors & 0xFF;
+  d[10 * kSector + 29] = kSectors >> 8;
+  const auto damaged = media::open_medium(d, "a.dsk");
+  CHECK((damaged.volumes.empty() || !damaged.volumes[0].files));
+}
+
+TEST_CASE("Media: a FLEX disk gives files through track and sector chains", "[media]") {
+  constexpr std::size_t kSector = 256, kTracks = 39, kTrackSectors = 39;
+  Bytes d(kTracks * kTrackSectors * kSector, 0);
+  const auto sector = [](std::size_t track, std::size_t number) {
+    return (track * kTrackSectors + number - 1) * kSector;
+  };
+  put(d, sector(0, 3) + 16, "FLEXDISK");
+  d[sector(0, 3) + 27] = 1;
+  d[sector(0, 3) + 28] = 7;
+  put(d, sector(0, 3) + 29, {0, 5, 38, 39});
+  d[sector(0, 3) + 33] = 0;
+  d[sector(0, 3) + 34] = 10;
+  d[sector(0, 3) + 38] = kTracks - 1;
+  d[sector(0, 3) + 39] = kTrackSectors;
+
+  const auto directory = sector(0, 5);
+  put(d, directory + 16, "GAME");
+  put(d, directory + 24, "TXT");
+  d[directory + 27] = 0; // attributes
+  d[directory + 29] = 2;
+  d[directory + 30] = 5;
+  d[directory + 31] = 2;
+  d[directory + 32] = 6;
+  put(d, directory + 33, {0, 2});
+  d[directory + 40] = 1;
+  put(d, directory + 40, "NOTES");
+  put(d, directory + 48, "DAT");
+  d[directory + 53] = 2;
+  d[directory + 54] = 5;
+  d[directory + 55] = 2;
+  d[directory + 56] = 5;
+  put(d, directory + 57, {0, 1});
+
+  const auto all = numbers(504);
+  put(d, sector(2, 5), {2, 6, 0, 1});
+  put(d, sector(2, 5) + 4, Bytes(all.begin(), all.begin() + 252));
+  put(d, sector(2, 6), {0, 0, 0, 2});
+  put(d, sector(2, 6) + 4, Bytes(all.begin() + 252, all.end()));
+  put(d, sector(3, 5), {0, 0, 0, 1});
+  put(d, sector(3, 5) + 4, "HELLO FLEX");
+
+  const auto m = media::open_medium(d, "a.dsk");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "FLEX");
+  CHECK(files.label() == "FLEXDISK");
+  CHECK(files.free_bytes() == 10 * kSector);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "GAME.TXT");
+  CHECK(list[0].size == 504);
+  CHECK(files.read(list[0]).bytes == all);
+  CHECK(list[1].name == "NOTES.DAT");
+  CHECK(list[1].size == 252);
+
+  d[sector(2, 5)] = 2;
+  d[sector(2, 5) + 1] = 5;
+  const auto damaged = media::open_medium(d, "a.dsk");
+  REQUIRE(damaged.volumes.size() == 1);
+  REQUIRE(damaged.volumes[0].files);
+  const auto damaged_files = damaged.volumes[0].files->list();
+  REQUIRE(damaged_files.size() == 2);
+  const auto read = damaged.volumes[0].files->read(damaged_files[0]);
+  CHECK_FALSE(read.whole());
+  CHECK(read.problem == "the chain of blocks loops");
+}
+
+TEST_CASE("Media: a UCSD p-System disk lists its ordered files", "[media]") {
+  Bytes d(120 * 512, 0);
+  const std::size_t directory = 2 * 512;
+  word(d, directory, 0);
+  word(d, directory + 2, 6);
+  word(d, directory + 4, 0);
+  d[directory + 6] = 5;
+  put(d, directory + 7, "VOLUM");
+  word(d, directory + 14, 100);
+  word(d, directory + 16, 2);
+
+  const std::size_t text_entry = directory + 26;
+  word(d, text_entry, 6);
+  word(d, text_entry + 2, 9);
+  word(d, text_entry + 4, 3);
+  d[text_entry + 6] = 4;
+  put(d, text_entry + 7, "TEXT");
+  word(d, text_entry + 22, 100);
+
+  const std::size_t code_entry = directory + 52;
+  word(d, code_entry, 9);
+  word(d, code_entry + 2, 11);
+  word(d, code_entry + 4, 2);
+  d[code_entry + 6] = 4;
+  put(d, code_entry + 7, "CODE");
+  word(d, code_entry + 22, 20);
+  word(d, code_entry + 24, (26 << 9) | (28 << 4) | 12);
+
+  const auto text = numbers(1124);
+  put(d, 6 * 512, text);
+  const auto code = numbers(532);
+  put(d, 9 * 512, code);
+
+  const auto m = media::open_medium(d, "a.pascal");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "UCSD p-System");
+  CHECK(files.label() == "VOLUM");
+  CHECK(files.free_bytes() == 89 * 512);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "TEXT");
+  CHECK(list[0].kind == "text");
+  CHECK(list[0].size == 1124);
+  CHECK(files.read(list[0]).bytes == text);
+  CHECK(list[1].name == "CODE");
+  CHECK(list[1].kind == "code");
+  CHECK(list[1].date == "2026-12-28");
+  CHECK(files.read(list[1]).bytes == code);
+
+  word(d, text_entry + 2, 121);
+  const auto damaged = media::open_medium(d, "a.pascal");
+  CHECK((damaged.volumes.empty() || !damaged.volumes[0].files));
+}
+
+TEST_CASE("Media: an Adam EOS disk lists files and its last free-entry block count", "[media]") {
+  Bytes d(200 * 1024, 0);
+  const std::size_t directory = 1024;
+  put(d, directory, "ADAM");
+  d[directory + 4] = 0x03;
+  d[directory + 12] = 1;
+  d[directory + 13] = 0x55;
+  d[directory + 14] = 0xAA;
+  d[directory + 15] = 0;
+  d[directory + 16] = 0xFF;
+  word(d, directory + 17, 200);
+
+  const std::size_t free_entry = directory + 104;
+  put(d, directory + 26, "BOOT\x03");
+  put(d, directory + 38, {0x88, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0});
+  put(d, free_entry, "BLOCKS LEFT");
+  d[free_entry + 11] = 0x03;
+  d[free_entry + 12] = 1;
+  word(d, free_entry + 17, 50);
+
+  const std::size_t game_entry = directory + 52; // after the boot block's
+  put(d, game_entry, "GAMEA");
+  d[game_entry + 5] = 0x03;
+  d[game_entry + 12] = 0x40;
+  word32(d, game_entry + 13, 20);
+  word(d, game_entry + 17, 4);
+  word(d, game_entry + 19, 3);
+  word(d, game_entry + 21, 123);
+  d[game_entry + 23] = 26;
+  d[game_entry + 24] = 12;
+  d[game_entry + 25] = 28;
+
+  const std::size_t note_entry = directory + 78;
+  put(d, note_entry, "NOTEH");
+  d[note_entry + 5] = 0x03;
+  word32(d, note_entry + 13, 23);
+  word(d, note_entry + 17, 1);
+  word(d, note_entry + 19, 1);
+  word(d, note_entry + 21, 5);
+
+  put(d, 20 * 1024, numbers(2171));
+  put(d, 23 * 1024, "HELLO");
+
+  const auto m = media::open_medium(d, "a.ddp");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "Adam EOS");
+  CHECK(files.label() == "ADAM");
+  CHECK(files.free_bytes() == 50 * 1024);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "GAME");
+  CHECK(list[0].kind == "BASIC");
+  CHECK(list[0].size == 2171);
+  CHECK(list[0].attributes == "write-protected");
+  CHECK(list[0].date == "2026-12-28");
+  CHECK(files.read(list[0]).bytes == numbers(2171));
+  CHECK(list[1].name == "NOTE");
+  CHECK(list[1].kind == "binary");
+  CHECK(files.read(list[1]).bytes == Bytes{'H', 'E', 'L', 'L', 'O'});
+
+  word32(d, game_entry + 13, 500);
+  const auto damaged = media::open_medium(d, "a.ddp");
+  CHECK((damaged.volumes.empty() || !damaged.volumes[0].files));
+}
+
+TEST_CASE("Media: North Star DOS disks list and read their files", "[media]") {
+  Bytes d(350 * 256, ' ');
+  put(d, 0, "MY DISK \0\0\4\0\0"sv);
+  put(d, 16, "DOS     ");
+  put(d, 24, {4, 0, 2, 0, 1, 0, 0x34, 0x12});
+  put(d, 32, "NOTES   ");
+  put(d, 40, {6, 0, 1, 0, 2, 0, 0, 0});
+  put(d, 4 * 256, Bytes(512, 0x31));
+  put(d, 6 * 256, Bytes(256, 0x32));
+
+  const auto m = media::open_medium(d, "a.nst");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "North Star DOS");
+  CHECK(files.label() == "MY DISK");
+  CHECK(files.free_bytes() == 350 * 256 - 4 * 256 - 3 * 256);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "DOS");
+  CHECK(list[0].kind == "machine code 3400");
+  CHECK(files.read(list[0]).bytes == Bytes(512, 0x31));
+  CHECK(list[1].name == "NOTES");
+  CHECK(list[1].kind == "BASIC");
+  CHECK(files.read(list[1]).bytes == Bytes(256, 0x32));
+
+  put(d, 40, {2, 0, 1, 0, 0, 0, 0, 0}); // in the directory
+  const auto damaged = media::open_medium(d, "a.nst");
+  CHECK((damaged.volumes.empty() || !damaged.volumes[0].files));
+
+  Bytes dd(350 * 512, ' ');
+  put(dd, 0, "DOS     ");
+  put(dd, 8, {8, 0, 2, 0, 0x81, 0, 0, 0});
+  put(dd, 8 * 512, Bytes(1024, 0x33));
+  const auto double_density = media::open_medium(dd, "a.nsd");
+  REQUIRE(double_density.volumes.size() == 1);
+  REQUIRE(double_density.volumes[0].files);
+  const auto double_list = double_density.volumes[0].files->list();
+  REQUIRE(double_list.size() == 1);
+  CHECK(double_list[0].size == 1024);
+  CHECK(double_density.volumes[0].files->read(double_list[0]).bytes == Bytes(1024, 0x33));
+}
+
+TEST_CASE("Media: HP LIF disks list names, kinds, dates and free sectors", "[media]") {
+  Bytes d(100 * 256, 0xE5);
+  put(d, 0, {0x80, 0});
+  put(d, 2, "VITRI ");
+  put(d, 8, {0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1});
+  put(d, 12, {0x10, 0, 0, 0});
+  put(d, 16, {0, 0, 0, 1});
+  put(d, 2 * 256, "GAME      ");
+  put(d, 2 * 256 + 10, {0, 1});
+  put(d, 2 * 256 + 12, {0, 0, 0, 10});
+  put(d, 2 * 256 + 16, {0, 0, 0, 2});
+  put(d, 2 * 256 + 20, {0x26, 0x12, 0x23, 0x12, 0x34, 0x56});
+  put(d, 2 * 256 + 26, {0x80, 1});
+  put(d, 2 * 256 + 32, "DATA      ");
+  put(d, 2 * 256 + 42, {0xE0, 0x10});
+  put(d, 2 * 256 + 44, {0, 0, 0, 12});
+  put(d, 2 * 256 + 48, {0, 0, 0, 1});
+  put(d, 2 * 256 + 52, {0, 0, 0, 0, 0, 0});
+  put(d, 2 * 256 + 58, {0x80, 1});
+  put(d, 2 * 256 + 60, {0, 1, 0, 1}); // 256 bytes, in records of 256
+  put(d, 2 * 256 + 74, {0xFF, 0xFF});
+  put(d, 10 * 256, Bytes(512, 0x41));
+  put(d, 12 * 256, Bytes(256, 0x42));
+
+  const auto m = media::open_medium(d, "a.lif");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "HP LIF");
+  CHECK(files.label() == "VITRI");
+  CHECK(files.free_bytes() == 94 * 256);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "GAME");
+  CHECK(list[0].kind == "text (LIF 1)");
+  CHECK(list[0].date == "2026-12-23 12:34:56");
+  CHECK(files.read(list[0]).bytes == Bytes(512, 0x41));
+  CHECK(list[1].name == "DATA");
+  CHECK(list[1].kind == "HP-80 data, records of 256");
+  CHECK(files.read(list[1]).bytes == Bytes(256, 0x42));
+
+  put(d, 2 * 256 + 26, {0, 0});
+  const auto damaged = media::open_medium(d, "a.lif");
+  CHECK((damaged.volumes.empty() || !damaged.volumes[0].files));
+}
+
+TEST_CASE("Media: a Sedoric disk lists and reads its chained files", "[media]") {
+  constexpr std::size_t kSector = 256, kTrack = 17 * kSector;
+  Bytes d(41 * kTrack, 0xE5);
+  const auto sector = [&](std::size_t track, std::size_t number) { return track * kTrack + (number - 1) * kSector; };
+
+  put(d, sector(20, 1) + 9, "SEDORIC TEST         ");
+  put(d, sector(20, 1) + 30, "RUN\"GAME\"                                                   ");
+  put(d, sector(20, 2), {0xFF, 0, 2, 0, 2, 0, 41, 17, 1, 0x29});
+
+  put(d, sector(20, 4), Bytes(256, 0));
+  put(d, sector(20, 4) + 16, "HELLO    BAS");
+  put(d, sector(20, 4) + 28, {21, 1, 123, 0x40});
+  put(d, sector(20, 4) + 32, "BYTES    BIN");
+  put(d, sector(20, 4) + 44, {21, 4, 4, 0x40});
+
+  put(d, sector(21, 1), {21, 2, 0xFF, 0x80, 0, 0, 0x2B, 0x01, 0, 0, 123, 0});
+  for (unsigned n = 0; n < 122; ++n) {
+    const unsigned track = 22 + n / 17;
+    const unsigned number = 1 + n % 17;
+    put(d, sector(21, 1) + 12 + n * 2, {track, number});
+  }
+  put(d, sector(21, 2), {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 123, 0});
+  put(d, sector(21, 2) + 2, {21, 3});
+
+  put(d, sector(21, 4), {0, 0, 0xFF, 0x40, 0, 0x10, 3, 0x10, 0, 0, 1, 0});
+  put(d, sector(21, 4) + 12, {30, 2});
+  put(d, sector(30, 2), Bytes(256, 0x5A));
+
+  put(d, sector(21, 3), Bytes(256, 0x33));
+  for (unsigned n = 0; n < 122; ++n) {
+    const unsigned track = 22 + n / 17;
+    const unsigned number = 1 + n % 17;
+    put(d, sector(track, number), Bytes(256, static_cast<std::uint8_t>(n)));
+  }
+
+  const auto m = media::open_medium(d, "a.dsk");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "Sedoric");
+  CHECK(files.label() == "SEDORIC TEST");
+  CHECK(files.startup_command() == "RUN\"GAME\"");
+  CHECK(files.free_bytes() == 2 * kSector);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "HELLO.BAS");
+  CHECK(list[0].kind == "BASIC");
+  CHECK(list[0].size == 300);
+  const auto first = files.read(list[0]);
+  CHECK(first.whole());
+  REQUIRE(first.bytes.size() == 300);
+  CHECK(first.bytes[0] == 0);
+  CHECK(first.bytes[255] == 0);
+  CHECK(first.bytes[299] == 1);
+
+  CHECK(list[1].name == "BYTES.BIN");
+  CHECK(list[1].kind == "machine code 1000");
+  CHECK(list[1].size == 4);
+  CHECK(files.read(list[1]).bytes == Bytes{'Z', 'Z', 'Z', 'Z'});
+
+  put(d, sector(21, 4) + 12, {30, 2, 30, 2});
+  put(d, sector(21, 4) + 10, {2, 0});
+  put(d, sector(21, 5), {21, 5, 0xFF, 0x40, 0, 0x10, 3, 0x10, 0, 0, 2, 0});
+  put(d, sector(21, 5) + 12, {30, 2});
+  const auto looped = media::open_medium(d, "a.dsk");
+  REQUIRE(looped.volumes.size() == 1);
+  REQUIRE(looped.volumes[0].files);
+  const auto loop_files = looped.volumes[0].files->list();
+  REQUIRE(loop_files.size() == 2);
+  const auto damaged = looped.volumes[0].files->read(loop_files[1]);
+  CHECK(damaged.problem.find("loops") != std::string::npos);
+  CHECK(damaged.bytes.size() <= loop_files[1].size);
+}
 
 TEST_CASE("Media: an Opus Discovery disk lists its files", "[media]") {
   Bytes d(40 * 18 * 256, 0xE5);
@@ -67,6 +490,28 @@ TEST_CASE("Media: an Opus Discovery disk lists its files", "[media]") {
   CHECK(files.read(list[0]).bytes == numbers(293));
   CHECK(list[1].size == 10);
   CHECK(files.read(list[1]).bytes == Bytes{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'});
+}
+
+TEST_CASE("Media: an Opus Discovery disk says which programs start by themselves", "[media]") {
+  Bytes d(40 * 18 * 256, 0xE5);
+  put(d, 256, {0xFF, 0, 0, 0, 6, 0});
+  put(d, 262, "TESTDISK  ");
+  put(d, 272, {15, 0, 7, 0, 7, 0}); // as the machine saved 10 REM hi
+  put(d, 278, "plain     ");
+  put(d, 288, {15, 0, 8, 0, 8, 0}); // and with LINE 10
+  put(d, 294, "starts    ");
+  put(d, 304, {0xFF, 0, 0xCF, 2, 0xFF, 0xFF});
+  put(d, 310, "TESTDISK  ");
+  put(d, 8 * 256, {0, 9, 0, 0, 0x80, 9, 0, 0, 10, 5, 0, 0xEA, 0x20, 0x68, 0x69, 0x0D});
+  put(d, 9 * 256, {0, 9, 0, 10, 0, 9, 0, 0, 10, 5, 0, 0xEA, 0x20, 0x68, 0x69, 0x0D});
+  const auto m = media::open_medium(d, "a.opd");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].kind == "BASIC");
+  CHECK(list[0].size == 9);
+  CHECK(list[1].kind == "BASIC LINE 10");
 }
 
 TEST_CASE("Media: a TRSDOS disk gives its files, in as many parts as they have", "[media]") {
@@ -684,6 +1129,66 @@ TEST_CASE("Media: a SpartaDOS disk has folders, dates and files with gaps", "[me
   REQUIRE(inside.size() == 1);
   CHECK(inside[0].name == "EMPTY");
   CHECK(files.read(inside[0]).whole());
+}
+
+TEST_CASE("Media: a VZ DOS disk gives files through their chains and reports damage", "[media]") {
+  constexpr std::size_t kTrack = 16 * 128, kSector = 128;
+  Bytes d(40 * kTrack, 0);
+  put(d, 0, {'T', ':'});
+  put(d, 2, "HELLO   ");
+  put(d, 10, {2, 3, 0x00, 0x00, 0x2C, 0x01}); // track 2 sector 3, 0x0000 to 0x012C
+  put(d, 16, {'B', ':'});
+  put(d, 18, "CODE    ");
+  put(d, 26, {5, 4, 0x00, 0x10, 0xFC, 0x10}); // track 5 sector 4, 0x1000 to 0x10FC
+
+  const auto sector = [&](std::size_t track, std::size_t number) { return track * kTrack + number * kSector; };
+  put(d, sector(2, 3), Bytes(126, 0x11));
+  put(d, sector(2, 3) + 126, {2, 7});
+  put(d, sector(2, 7), Bytes(126, 0x22));
+  put(d, sector(2, 7) + 126, {3, 2});
+  put(d, sector(3, 2), Bytes(48, 0x33));
+  put(d, sector(3, 2) + 126, {0, 0});
+  put(d, sector(5, 4), Bytes(126, 0x44));
+  put(d, sector(5, 4) + 126, {5, 8});
+  put(d, sector(5, 8), Bytes(126, 0x55));
+  put(d, sector(5, 8) + 126, {0, 0});
+
+  for (const std::size_t n : {19, 27, 34, 68, 69}) {
+    d[15 * kSector + n / 8] |= static_cast<std::uint8_t>(1u << (n % 8));
+  }
+
+  const auto source = std::make_shared<media::MemorySource>(d);
+  const auto files = media::open_vz_dos(source);
+  REQUIRE(files);
+  CHECK(files->name() == "VZ DOS");
+  CHECK(files->free_bytes() == 619 * kSector); // five sectors in use
+  const auto list = files->list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "HELLO");
+  CHECK(list[0].kind == "BASIC");
+  CHECK(list[0].size == 300);
+  const auto hello = files->read(list[0]);
+  Bytes want(126, 0x11);
+  want.insert(want.end(), 126, 0x22);
+  want.insert(want.end(), 48, 0x33);
+  CHECK(hello.whole());
+  CHECK(hello.bytes == want);
+
+  put(d, sector(2, 7) + 126, {2, 3}); // a loop
+  const auto looped = media::open_vz_dos(std::make_shared<media::MemorySource>(d));
+  REQUIRE(looped);
+  const auto loop_list = looped->list();
+  REQUIRE(loop_list.size() == 2);
+  const auto loop = looped->read(loop_list[0]);
+  CHECK_FALSE(loop.whole());
+  CHECK(loop.problem == "the chain of blocks loops");
+
+  put(d, sector(2, 7) + 126, {40, 0}); // a link beyond the disk
+  const auto outside = media::open_vz_dos(std::make_shared<media::MemorySource>(d));
+  REQUIRE(outside);
+  const auto outside_read = outside->read(outside->list()[0]);
+  CHECK_FALSE(outside_read.whole());
+  CHECK(outside_read.problem == "its chain leaves the disk");
 }
 
 TEST_CASE("Media: a PCOS disk gives its files, whose numbers leave the directory's track out", "[media]") {

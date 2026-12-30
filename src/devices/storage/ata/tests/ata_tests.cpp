@@ -177,3 +177,116 @@ TEST_CASE("ATA: the overlay and the device's registers survive a state round tri
   CHECK(s[0] == 0x5A);
   CHECK(d2.read(Block::Command, 0) == 1);  // the read goes on where it was
 }
+
+TEST_CASE("ATA: reset restores its signature and hard reset drops 8-bit default", "[ata]") {
+  auto img = AtaImage::open(raw_image(2048));
+  REQUIRE(img);
+  AtaDevice d;
+  d.attach(&*img);
+  CHECK(d.read(Block::Command, 2) == 1);
+  CHECK(d.read(Block::Command, 3) == 1);
+  CHECK(d.read(Block::Command, 4) == 0);
+  CHECK(d.read(Block::Command, 5) == 0);
+  CHECK(d.read(Block::Command, 7) == (0x40 | 0x10));
+
+  eight_bit(d);
+  d.write(Block::Command, 1, 0x66);
+  d.write(Block::Command, 7, 0xEF);
+  d.write(Block::Control, 6, 0x04); // the 16-bit host form is cleared by a soft reset
+  d.write(Block::Control, 6, 0);
+  lba(d, 300, 1);
+  d.write(Block::Command, 7, 0x20);
+  CHECK(d.read(Block::Command, 0) == 0x2C); // 300 is &12C, and one 8-bit byte is moved
+  // A hard reset clears both the current 8-bit feature and its saved value.
+  d.reset(false);
+  lba(d, 300, 1);
+  d.write(Block::Command, 7, 0x20);
+  CHECK(d.read(Block::Command, 0) == 0x012C); // the 16-bit read pairs byte 1 with byte 0
+  CHECK(d.read(Block::Command, 1) == 0);
+}
+
+TEST_CASE("ATA: an unknown command aborts and sets DRQ clear", "[ata]") {
+  auto img = AtaImage::open(raw_image(2048));
+  REQUIRE(img);
+  AtaDevice d;
+  d.attach(&*img);
+  d.write(Block::Command, 7, 0xAB);
+  CHECK((d.read(Block::Command, 7) & 0x09) == 0x01); // ERR is set and DRQ is not
+  CHECK(d.read(Block::Command, 1) == 0x04);          // ABRT
+}
+
+TEST_CASE("ATA: READ VERIFY stops at the end of the image", "[ata]") {
+  auto img = AtaImage::open(raw_image(16));
+  REQUIRE(img);
+  AtaDevice d;
+  d.attach(&*img);
+  lba(d, 15, 1);
+  d.write(Block::Command, 7, 0x40);
+  CHECK((d.read(Block::Command, 7) & 0x09) == 0); // a verify has no data request
+  lba(d, 16, 1);
+  d.write(Block::Command, 7, 0x40);
+  CHECK((d.read(Block::Command, 7) & 0x09) == 0x01);
+  CHECK(d.read(Block::Command, 1) == 0x10); // IDNF means the sector address is not found
+}
+
+TEST_CASE("ATA: CHS addressing crosses a sector and head boundary", "[ata]") {
+  auto img = AtaImage::open(hdf_image(128));
+  REQUIRE(img);
+  AtaDevice d;
+  d.attach(&*img);
+  eight_bit(d);
+  d.write(Block::Command, 2, 2);
+  d.write(Block::Command, 3, 16);
+  d.write(Block::Command, 4, 0);
+  d.write(Block::Command, 5, 0);
+  d.write(Block::Command, 6, 0xA1);
+  d.write(Block::Command, 7, 0x20);
+  CHECK(d.read(Block::Command, 0) == 31); // LBA 31 is cylinder 0, head 1, sector 16
+  for (int i = 1; i < 512; ++i) {
+    d.read(Block::Command, 0);
+  }
+  CHECK(d.read(Block::Command, 0) == 32); // the next sector is LBA 32: cylinder 1, head 0, sector 1
+  CHECK(d.read(Block::Command, 3) == 1);
+  CHECK(d.read(Block::Command, 4) == 1);
+  CHECK(d.read(Block::Command, 5) == 0);
+  CHECK(d.read(Block::Command, 6) == 0xA0); // head 0 and the register's fixed &A0 bits
+}
+
+TEST_CASE("ATA: a write half-way through a sector resumes from state", "[ata]") {
+  auto img = AtaImage::open(raw_image(256));
+  REQUIRE(img);
+  AtaDevice d;
+  d.attach(&*img);
+  eight_bit(d);
+  lba(d, 7, 1);
+  d.write(Block::Command, 7, 0x30);
+  for (int i = 0; i < 137; ++i) {
+    d.write(Block::Command, 0, static_cast<std::uint8_t>(i));
+  }
+
+  std::vector<std::byte> blob;
+  auto ar = vitrine::emu::StateArchive::writer(blob);
+  img->sync_state(ar);
+  d.sync_state(ar);
+
+  auto img2 = AtaImage::open(raw_image(256));
+  REQUIRE(img2);
+  AtaDevice d2;
+  d2.attach(&*img2);
+  auto restore = vitrine::emu::StateArchive::reader(blob);
+  img2->sync_state(restore);
+  d2.sync_state(restore);
+  restore.finish();
+
+  for (int i = 137; i < 512; ++i) {
+    d.write(Block::Command, 0, static_cast<std::uint8_t>(i));
+    d2.write(Block::Command, 0, static_cast<std::uint8_t>(i));
+  }
+  std::array<std::uint8_t, 512> first{}, second{};
+  REQUIRE(img->read(7, first));
+  REQUIRE(img2->read(7, second));
+  CHECK(first == second);
+  CHECK(first[136] == 136);
+  CHECK(first[137] == 137);
+  CHECK(first[511] == 255);
+}

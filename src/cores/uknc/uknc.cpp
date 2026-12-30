@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (C) UKNCBTL contributors
-// Derived from: UKNCBTL emulator/emubase/Board.cpp and Memory.cpp (the memory maps, the registers and what they do)
+// Derived from: UKNCBTL @ 0c3e44a468
+//               emulator/emubase/Board.cpp and Memory.cpp (the memory maps, the registers and what they do)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The UKNC, Elektronika MS 0511 (УКНЦ, Электроника МС 0511, 1987), the Soviet school computer with two processors. Both

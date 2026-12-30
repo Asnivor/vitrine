@@ -478,4 +478,23 @@ TEST_CASE("TZX unknown and truncated blocks are safe", "[tzx]") {
     tzx.push_back(0);
     CHECK_THROWS_AS(read_tzx(tzx), TapeFormatError);
   }
+
+  SECTION("a huge CSW pulse count is refused") {
+    auto tzx = tzx_header();
+    tzx.push_back(0x18);
+    put32(tzx, 10);
+    put16(tzx, 10);
+    put24(tzx, 44100);
+    tzx.push_back(1);
+    put32(tzx, 0xFFFFFFFFu);
+    CHECK_THROWS_AS(read_tzx(tzx), TapeFormatError);
+  }
+
+  SECTION("a negative custom-info length is refused") {
+    auto tzx = tzx_header();
+    tzx.push_back(0x35);
+    tzx.insert(tzx.end(), 16, 0);
+    put32(tzx, 0xFFFFFFFFu);
+    CHECK_THROWS_AS(read_tzx(tzx), TapeFormatError);
+  }
 }

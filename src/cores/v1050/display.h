@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/visual/v1050_v.cpp and v1050.cpp (BSD-3-Clause, copyright-holders Curt Coder)
+// Derived from: MAME @ db241df3f0
+//               src/mame/visual/v1050_v.cpp and v1050.cpp (BSD-3-Clause, copyright-holders Curt Coder)
 
 #pragma once
 

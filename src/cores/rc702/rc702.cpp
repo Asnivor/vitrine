@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/regnecentralen/rc702.cpp (BSD-3-Clause, copyright-holders Robbbert, Thorbjørn Ravn
+// Derived from: MAME @ db241df3f0
+//               src/mame/regnecentralen/rc702.cpp (BSD-3-Clause, copyright-holders Robbbert, Thorbjørn Ravn
 // Andersen)
 
 // Regnecentralen's RC702 Piccolo of 1979 and RC703 of 1982, Danish computers for CP/M and for schools. docs/rc702.md
@@ -109,7 +110,7 @@ public:
     const auto graphics = required_rom(params, "rc702.graphics");
     font_.insert(font_.end(), graphics.begin(), graphics.end());
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "bin", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "bin", "img", "hfe", "scp", "mfi", "com"});
     const auto& printer = params.sync_settings.get_string("printer");
     printer_channel_ = printer == "printer" ? 1 : printer == "terminal" ? 0 : -1;
     has_printer_ = printer_channel_ >= 0;

@@ -12,10 +12,13 @@ service request and notice when two of them answer at once.
   packet of its own.
 - `AdbGsMouse` sends its movement and button, up to 63 counts each way at a time.
 
+- `AdbPippinPad` is the Bandai Pippin's pad: a mouse of two buttons (its shoulder buttons), and with handler 46h four bytes
+  with all thirteen buttons.
+
 Time is in microseconds. The bus calls `line_changed()` on every edge and `run_to()` at `next_event()`.
 
 **Ported from** MAME's `src/devices/bus/adb/adbhle.cpp`, `adbhlekeyboard.cpp` and `adbhlemouse.cpp` (BSD-3-Clause,
-R. Belmont and Olivier Galibert).
+R. Belmont and Olivier Galibert). The pad is from its `adbhlepippin.cpp`.
 
 **Different from MAME:** a report's first byte is the older transition, as Apple's description of register 0 has it.
 

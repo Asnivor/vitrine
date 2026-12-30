@@ -27,7 +27,8 @@ Built (2026-12-14):
 - **Keyboard.** The 56-contact scanner at &2000–&2037 (mirrored through &27FF), named for the key
   legends, with an on-screen keyboard in the machine's rows (`.osk.galaksija`), a default PC
   binding, and `Reset` and `Power` controls.
-- **Tape.** `.gtp` (MAME's `gtp_cas.cpp` waveform) plus WAV and CSW on the shared `TapeDeck`, with
+- **Tape.** `.gtp` (MAME's `gtp_cas.cpp` waveform; its turbo blocks as ROM C's `QSAVE` writes them, for the Plus's
+  `QLOAD`) plus WAV and CSW on the shared `TapeDeck`, with
   Play/Stop/Rewind/Next/Previous/Record buttons. `OLD` loads TOSEC programs and `SAVE` writes to a
   blank CSW recording. Loader acceleration is a sync
   setting on by default: the ROM's byte reader at &0EDD takes the GTP payload bytes (the 100-byte
@@ -91,11 +92,10 @@ The video circuit reads the byte at refresh address `(I << 8) | R | (~latch & 0x
   decomposing the linear framebuffer address `(top-0x1A00)+0x20 + y*32 + x/8` into the Z80's R
   low 7 bits, the latch's bit 7 (address bit 7) and I (the page, carrying when the row crosses 256).
 
-A cell counter samples the counters and latch every 4 T-states (with the byte read from the
-video RAM), places the 48 cells of a line across the 384 pixels and the 208 visible lines, with the
-32-character field centred (8-cell borders left and right) and the 192 text lines from the top
-(16 blank lines at the bottom; the Plus bitmap uses all 208 lines). The first duplicate cell at a
-text row's start is suppressed, as MAME's `gal_video` does.
+Each refresh cycle loads eight dots into the shift register, which sends two a cycle, so a byte appears where its
+refresh falls in the line and nothing does where an instruction is longer than its fetch: the ROMs' routines have
+exactly 32 refreshes a line between their two writes to the latch. The picture is 384 dots by 208 lines, with the 32
+columns in the middle, the 192 text lines from the top and 16 empty lines below them; the Plus's bitmap uses all 208.
 
 The MAME driver's TODO questions its graphics hack (`m_start_addr` and a linear read of the bitmap
 without using I/R). It is not needed and is not used: modelling the refresh address and latch
@@ -162,9 +162,9 @@ SHA-1s were computed with `sha1sum` and match MAME's `ROM_START (galaxy)` and `R
   `Key .`, `Key /`, `Key Up`, `Key Down`, `Key Left`, `Key Right`, `Key Space`, `Key Enter`,
   `Key Break`, `Key Repeat`, `Key Delete`, `Key List`, `Key Shift` — named for the legends on the
   machine's key caps. `*` is Shift + `Key :`; the controller exposes the keys, not characters.
-- **On-screen keyboard:** `.osk.galaksija` in the real rows: the number row; QWERTYUIOP;
-  ASDFGHJKL and `;` `:`; SHIFT ZXCVBNM `,` `=` `.` `/`; LIST, a wide SPACE, DELETE, REPEAT, BREAK,
-  ENTER and the four arrows. Special keys use the modifier colour and SPACE/ENTER/SHIFT are wide.
+- **On-screen keyboard:** `.osk.galaksija` in the rows of a photograph of the machine (Wikimedia Commons,
+  *Desktop computer GALAKSIJA, 1983.jpg*): BRK ends the number row, the up and down arrows are left of Q and A, DEL and
+  STOP/LIST are at the right, a SHIFT is at either end of the lowest row of letters, and the space bar is alone.
 - **Tape:** `Play Tape`, `Stop Tape`, `Rewind Tape`, `Next Tape Block`, `Prev Tape Block`.
 - **Power:** `Reset` and `Power`.
 - **Default PC bindings:** Return is Enter, Space is Space, Left/Right Shift are Shift, Backspace
@@ -212,24 +212,17 @@ Checked by hand with `vitrine-cli run --dump` and the GUI capture:
   Highres demo renders its curved image; the Plus GRAPH/PLOT bitmap and the Svetleci Bicikli Plus
   title prompt render in the hi-res mode; a loaded Tetris `.gal` shows its BASIC listing.
 
-## Open items
+## Notes
 
-- **Keyboard physical row order.** The matrix is MAME's (the wiring and key contacts are exact);
-  the on-screen keyboard's assignment of the special keys (LIST, DELETE, REPEAT, BREAK, ENTER and
-  the arrows) to the bottom row is a reconstruction, since no photograph of the real case is local.
-- **Pac Man Plus (Plus TOSEC)** loads and shows its `SCORE`/`LIVES` line, but its playfield was not
-  seen (its runtime may use a display path not yet understood, or be waiting on input). Other Plus
-  software (`Svetleci Bicikli Plus`) runs in hi-res.
-- **Tetris Plus (Plus TOSEC)** has a nonstandard first 16-byte block (`type 0` payload containing a
-  name) and a `type 1` data block; the GTP reader treats both data types as standard waveforms, but
-  its malformed first block would need a specific workaround.
-- Tape recording (`Record Tape`) writes CSW and reloads the recorded BASIC program with `OLD`.
-  Loader acceleration covers GTP blocks only; WAV/CSW play real time.
 - The .gal snapshot loader does not restore the CPU's HALT flag or the latch/video state (MAME's
   snapshot format does not carry them either); after loading, the screen refreshes from the next
   interrupt.
 - The 12 vs 13 glyph rows question: the ROM displays row bits 1..12 (12 scanlines a text row); the
   character ROM's row 13 is not scanned, as in MAME.
+
+## Open items
+
+In the issue tracker, under [`core: galaksija`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+galaksija%22).
 
 ## Decisions
 

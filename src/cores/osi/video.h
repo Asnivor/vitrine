@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osi/osi_v.cpp (the character display modes, colour RAM and palette)
+// Derived from: MAME @ db241df3f0 src/mame/osi/osi_v.cpp (the character display modes, colour RAM and palette)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once
@@ -28,8 +28,9 @@ public:
   static constexpr int kFieldLines = 288;
   static constexpr int kActiveLeft = 32;
   static constexpr int kActiveTop = 16;
-  static constexpr int kSyncStart = kLineDots - 76;
-  static constexpr int kSyncEnd = kLineDots - 12;
+  // in the right border: the beam is off during the pulse, so it must not begin before the 64th column ends
+  static constexpr int kSyncStart = kLineDots - 28;
+  static constexpr int kSyncEnd = kLineDots - 4;
 
   explicit Video(int refresh_hz);
 

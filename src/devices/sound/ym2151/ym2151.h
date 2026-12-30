@@ -37,6 +37,8 @@ public:
 
   // The gain, in 256ths, from ymfm's 16-bit samples to the synth.
   void set_gain(int gain);
+  // For a board that adds the two sides up.
+  void set_mono(bool mono);
 
   void sync_state(emu::StateArchive& archive);
 

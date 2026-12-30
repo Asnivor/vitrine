@@ -75,3 +75,7 @@ program's name to run it. Lat/Cyr is the host's Alt.
 
 MAME's `src/mame/pyldin/pyl601.cpp` (BSD-3-Clause) for the memory map, the ports and the keys' wiring; the software
 list `pyl601` for the disks.
+
+## Open items
+
+In the issue tracker, under [`core: pyldin`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pyldin%22).

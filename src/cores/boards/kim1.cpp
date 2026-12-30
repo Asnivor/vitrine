@@ -519,18 +519,19 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"kim1",
-                                "",
-                                "KIM-1",
-                                "KIM-1",
-                                "Vitrine contributors",
-                                "The 6502's first computer: a board with six digits and a keypad, programmed in "
-                                "hexadecimal.",
-                                "MOS Technology",
-                                1976};
+    static const CoreInfo kInfo{
+        "kim1",
+        "",
+        "KIM-1",
+        "KIM-1",
+        "Vitrine contributors",
+        "MOS Technology's board for the 6502, with a six-digit display and a keypad, programmed in hexadecimal.",
+        "MOS Technology",
+        1976};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "MOS 6502, 1 MHz", "six 7-segment digits", "one-bit, on a port", "1K, up to 57K",

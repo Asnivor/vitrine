@@ -53,10 +53,7 @@ See [firmware.md](firmware.md). Version 4 of the boot ROM (SHA-1 `2fb31bee2b74bf
 
 ## Open items
 
-- The Model 16's 68000, its memory board and Xenix, which needs the 8-inch hard disk too.
-- The hard disk controller (ports C0 to CF): the boot ROM looks for it, finds nothing and goes on.
-- The waits when the processor reads or writes the picture.
-- Drives 2 and 3, the expansion bay.
+In the issue tracker, under [`core: trs80m2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+trs80m2%22).
 
 ## Sources
 

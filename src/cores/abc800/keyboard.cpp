@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/mame/luxor/abc800kb.cpp, abc77.cpp (the matrices, the processors' wiring and clocks)
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/abckb/abc800kb.cpp, abc77.cpp (the matrices, the processors' wiring and clocks)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The rows and legends are those of photographs of the ABC 800 and of the ABC 77.

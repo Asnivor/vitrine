@@ -75,8 +75,37 @@
       "digests": {
         "video": "72e75ccd32ff8ada",
         "audio": "106e4858ebafdc39",
-        "memory": "1c1f32b772f8fc7a",
+        "memory": "14f1bc1484f22a3f",
         "lag_frames": 91
+      }
+    },
+    {
+      "name": "512K: F1 twice gives the picture in dots",
+      "sync": {
+        "model": "dim68k"
+      },
+      "frames": 360,
+      "keys": [
+        {
+          "from": 260,
+          "to": 264,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 284,
+          "press": [
+            "Key F1"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "c636e158525c264c",
+        "audio": "e77fa12649847b3b",
+        "memory": "9ee924f2a0e36015",
+        "lag_frames": 169
       }
     },
     {
@@ -105,7 +134,7 @@
       "digests": {
         "video": "7186e8d2d7bffe1c",
         "audio": "0fe3fe879cb87cef",
-        "memory": "b45345717fbd395b",
+        "memory": "563bc5256e1867ca",
         "lag_frames": 48
       }
     },
@@ -135,7 +164,7 @@
       "digests": {
         "video": "241478ba2ec7393c",
         "audio": "3cd9bfa1dd2d7c0a",
-        "memory": "b21b05f72bfeb1c2",
+        "memory": "3c01521fb2fe9e33",
         "lag_frames": 349
       }
     }

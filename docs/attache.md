@@ -31,7 +31,10 @@ adds an 8086; it isn't modelled.
 - **The clock:** the ROM and the BIOS try which of two clock chips is fitted, whose read and write are on opposite lines.
   Ours is the MSM5832 of the schematics.
 - **The disks:** a uPD765A with a DMA controller, whose interrupt is the CTC's fourth channel.
-- **The keyboard:** its data line says that a key waits, and nine pulses of a clock read its number.
+- **The keyboard:** its data line says that a key waits, and nine pulses of a clock read its number. A key that is
+  held is told of again after half a second and then about eight times a second. The keyboard's counter (a 4040) sets these
+  two times in a ratio of 4 to 1; a knob at the back sets both, and ours stands where the manuals' half second comes out.
+  While a key is down the scan stands still, so a second one waits until the first is let go.
 - **The picture's brightness** (five bits of the latch) isn't modelled, nor the attributes' two spare bits.
 
 ## 4. Controls
@@ -69,10 +72,10 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#otrona-attache-attache).
 - MAME `src/mame/otrona/attache.cpp` (BSD-3-Clause, Barry Rodewald). Notices in `THIRD-PARTY-NOTICES.md`.
 - The listing of the start-up ROM, which we disassembled.
 
-## 9. Open items
+## 9. Notes
 
-- The Attache 8:16: its 8086 board, high-resolution display and other character ROM (all dumped; no disk for it found).
-- The cursor is a reversed block, which is a guess, as is what it does beside the attributes.
-- The keyboard doesn't repeat a key that is held.
 - `SQ.COM` on MAME's system disk is blank in the dump.
-- A drawn front, a card (no free photograph was found).
+
+## Open items
+
+In the issue tracker, under [`core: attache`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+attache%22).

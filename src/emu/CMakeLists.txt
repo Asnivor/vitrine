@@ -7,6 +7,8 @@ add_library(vitrine_emu STATIC
   controller.cpp
   controller.h
   core.h
+  midi_module.cpp
+  midi_module.h
   services.h
   settings.cpp
   settings.h

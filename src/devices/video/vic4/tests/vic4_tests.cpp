@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -59,6 +60,15 @@ TEST_CASE("VIC-IV: the hot registers follow $D018, $D031 and the video bank", "[
   bench.vic.write(0x5D, 0x00);  // HOTREG off: the VIC-IV's own registers stay
   bench.vic.write(0x18, 0x24);
   CHECK(bench.vic.screen_address() == 0x4400);
+}
+
+TEST_CASE("VIC-IV: $D07B is the last row of text, of any number", "[mega65][vic4]") {
+  Bench bench;
+  CHECK(bench.vic.peek(0x7B) == 24);
+  bench.vic.write(0x7B, 59);
+  CHECK(bench.vic.text_rows() == 60);
+  bench.vic.write(0x31, 0xE8); // V400, by the hot registers
+  CHECK(bench.vic.peek(0x7B) == 49);
 }
 
 TEST_CASE("VIC-IV: the key at $D02F chooses the registers that show", "[mega65][vic4]") {
@@ -203,4 +213,65 @@ TEST_CASE("VIC-IV: a bitplane's dots choose the colour", "[mega65][vic4]") {
   const auto line = bench.vic.row(kTextRowPal);
   CHECK(line[kTextLeft] == 0xFFFEFFFFu);      // colour 1
   CHECK(line[kTextLeft + 1] == 0xFF000000u);  // colour 0
+}
+
+TEST_CASE("VIC-IV: PAL and NTSC both wrap rasters after their frame", "[mega65][vic4]") {
+  Bench pal(true);
+  int pal_calls = 0;
+  while (!pal.vic.end_raster()) {
+    ++pal_calls;
+  }
+  // The PAL frame has 624 physical rasters, numbered 0 through 623.
+  CHECK(pal_calls == 623);
+  CHECK(pal.vic.raster() == 0);
+
+  Bench ntsc(false);
+  int ntsc_calls = 0;
+  while (!ntsc.vic.end_raster()) {
+    ++ntsc_calls;
+  }
+  // The NTSC frame has 526 physical rasters, numbered 0 through 525.
+  CHECK(ntsc_calls == 525);
+  CHECK(ntsc.vic.raster() == 0);
+}
+
+TEST_CASE("VIC-IV: sprite and data collision flags clear as registers are read", "[mega65][vic4]") {
+  Bench bench;
+  bench.vic.write(0x30, 0x00);
+  bench.chip[0x0E00] = 0xFF;
+  bench.chip[0x0FF8] = 0x38;
+  bench.vic.write(0x00, 100);
+  bench.vic.write(0x01, 50);
+  bench.vic.write(0x27, 2);
+  bench.vic.write(0x15, 0x01);
+  for (std::size_t row = 0; row < 8; ++row) {
+    bench.characters[8 + row] = 0xFF;
+  }
+  bench.chip[0x0800 + 20] = 1;
+  bench.colour[20] = 1;
+  bench.vic.write(0x1A, 0x02);
+  bench.frame();
+
+  // A sprite dot and a foreground text dot set the data-collision latch.
+  CHECK(bench.vic.read(0x1F) == 0x01);
+  CHECK(bench.vic.read(0x1F) == 0x00);
+  CHECK(bench.vic.read(0x1E) == 0x00);
+}
+
+TEST_CASE("VIC-IV: a physical raster compare reaches 623 and is acknowledged", "[mega65][vic4]") {
+  Bench bench;
+  bench.vic.write(0x19, 0xFF);
+  bench.vic.write(0x1A, 0x01);
+  bench.vic.write(0x79, 0x6F); // 623 = $26F; $79 holds the low eight bits.
+  bench.vic.write(0x7A, 0x02); // $7A bit 7 is clear, so the compare uses physical rasters.
+  while (bench.vic.raster() < 622) {
+    static_cast<void>(bench.vic.end_raster());
+  }
+  CHECK_FALSE(bench.vic.irq());
+  static_cast<void>(bench.vic.end_raster());
+  CHECK(bench.vic.raster() == 623);
+  CHECK(bench.vic.irq());
+  CHECK((bench.vic.peek(0x19) & 0x81) == 0x81);
+  bench.vic.write(0x19, 0x01);
+  CHECK_FALSE(bench.vic.irq());
 }

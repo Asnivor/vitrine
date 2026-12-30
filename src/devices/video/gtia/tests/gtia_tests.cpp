@@ -8,6 +8,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
+#include <vector>
+
 using namespace vitrine::devices;
 
 namespace {
@@ -117,4 +120,52 @@ TEST_CASE("GTIA: high resolution takes PF2's hue and PF1's luminance; mode 9's 1
   CHECK(pixel(g, 60) == 0x69);
   CHECK(pixel(g, 61) == 0x69);
   CHECK(pixel(g, 62) == 0x60);
+}
+
+TEST_CASE("GTIA: reset clears registers, colours and sprite state", "[gtia]") {
+  Gtia g;
+  g.write(0x12, 0x46, 0);
+  g.write(0x00, 100, 0);
+  g.write(0x0D, 0xFF, 0);
+  g.reset();
+  CHECK(g.reg(0x12) == 0);
+  CHECK(g.reg(0x00) == 0);
+  CHECK(g.reg(0x0D) == 0);
+  g.begin_line(kLine, false, false);
+  g.render_to(228);
+  CHECK(pixel(g, 100) == 0);
+  CHECK(g.peek(0x04) == 0);
+  CHECK(g.speaker() == false);
+}
+
+TEST_CASE("GTIA: console lines and the joystick trigger latch", "[gtia]") {
+  Gtia g;
+  g.set_console(0x05);
+  g.set_trigger(0, true);
+  g.write(0x1D, 0x04, 0); // GRACTL: latch triggers on reads
+  g.end_line();
+  g.begin_line(kLine, false, false);
+  CHECK(g.peek(0x10) == 0);
+  g.set_trigger(0, false);
+  g.write(0x1D, 0x00, 0);
+  g.write(0x1D, 0x04, 0);
+  CHECK(g.peek(0x10) == 1);
+  g.write(0x1F, 0x09, 0);
+  CHECK(g.console_out() == 0x09);
+  CHECK(g.peek(0x1F) == 0x02);
+  CHECK(g.speaker());
+}
+
+TEST_CASE("GTIA: player and player collision registers show the overlapping sprites", "[gtia]") {
+  Gtia g;
+  g.begin_line(kLine - 1, false, false);
+  g.write(0x00, 70, 0);
+  g.write(0x01, 70, 0);
+  g.write(0x0D, 0xFF, 0);
+  g.write(0x0E, 0xFF, 0);
+  g.end_line();
+  line(g);
+  g.render_to(228);
+  CHECK(g.peek(0x0C) == 2);
+  CHECK(g.peek(0x0D) == 1);
 }

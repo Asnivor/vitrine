@@ -23,20 +23,26 @@ namespace vitrine::cores {
 // Host provides:
 //   std::uint16_t vdg_data(unsigned address, unsigned text_row);  // bits 0-7 data, 8 INV, 9 A/S, 10 INT/EXT
 //   void vdg_field_sync(bool level);                              // FS, low in the vertical blanking
-template <class Host>
+//
+// The chip may be AMI's S68047, which makes its dots with a clock of its own: 256 of them take 41 us of a line, where
+// Motorola's take 35.8, so a television shows fewer of the border's.
+template <class Host, devices::VdgKind kKind = devices::VdgKind::Mc6847>
 class VdgScreen {
+  static constexpr bool kAmi = kKind == devices::VdgKind::S68047;
+
 public:
-  using Chip = devices::Mc6847<VdgScreen>;
-  using Colours = std::array<std::uint32_t, devices::kVdgColours>;
+  using Chip = devices::Mc6847<VdgScreen, kKind>;
+  using Colours = std::array<std::uint32_t, kAmi ? devices::kS68047Colours : devices::kVdgColours>;
 
   static constexpr int kClockHz = 14'318'180;
-  static constexpr int kLineTicks = devices::vdg::kLineDuration;
+  static constexpr int kLineTicks = Chip::kLineTicks;
   static constexpr int kFrameTicks = kLineTicks * devices::vdg::kFrameDuration;
   // What a television shows of the picture and its border.
-  static constexpr int kWidth = 720;
+  static constexpr int kWidth = kAmi ? 656 : 720;
   static constexpr int kHeight = 240;
-  static constexpr int kVirtualWidth = 617; // 720 half dots at 14.31818 MHz, on an NTSC line of square dots
-  static constexpr int kLeft = devices::vdg::kLeftBorderStart + 8;
+  // The half dots, of 14.31818 MHz or AMI's 12.5, on an NTSC line of square dots.
+  static constexpr int kVirtualWidth = kAmi ? 645 : 617;
+  static constexpr int kLeft = kAmi ? devices::vdg::kActiveLineStart - 72 : devices::vdg::kLeftBorderStart + 8;
   static constexpr int kTop = 14;
 
   explicit VdgScreen(Host& host) : host_(host), chip_(*this) { picture_.fill(kBlackPixel); }
@@ -127,18 +133,21 @@ private:
   static constexpr std::uint32_t kBlackPixel = 0xFF000000u;
 
   [[nodiscard]] unsigned lines_a_row() const {
-    static constexpr std::array<unsigned, 8> kGraphicsLines = {3, 3, 3, 2, 2, 1, 1, 1};
+    static constexpr std::array<unsigned, 8> kGraphicsLines = {3, 3, 3, 2, 2, kAmi ? 2u : 1u, 1, 1};
     return graphics_ ? kGraphicsLines[graphics_mode_] : 12;
   }
   [[nodiscard]] unsigned bytes_a_row() const {
     // CG1 and the resolution graphics modes but the last fetch 16 bytes a line
-    const bool narrow = graphics_ && (graphics_mode_ == 0 || ((graphics_mode_ & 1) != 0 && graphics_mode_ != 7));
+    const bool narrow =
+        graphics_ &&
+        (graphics_mode_ == 0 || ((graphics_mode_ & 1) != 0 && graphics_mode_ != 7 && !(kAmi && graphics_mode_ == 5)));
     return narrow ? 16 : 32;
   }
 
   Host& host_;
   Chip chip_;
   // The data sheet's typical outputs taken to RGB, as the Dragon's core does it (cores/dragon/machine.cpp).
+  // A machine with AMI's chip brings its own.
   Colours colours_ = {0xFF45D545u, 0xFFFFFFA2u, 0xFF413491u, 0xFF911F41u, 0xFFFFFFFFu, 0xFF45C395u,
                       0xFFF15BF1u, 0xFFF17B45u, 0xFF000000u, 0xFF004400u, 0xFF5A0500u, 0xFFFFE1A2u};
   std::int64_t next_ = 0; // the chip's next event

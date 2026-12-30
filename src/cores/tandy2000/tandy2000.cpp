@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Curt Coder
-// Derived from: MAME src/mame/trs/tandy2k.cpp (the ports, the interrupt and DMA wiring, the keyboard's and the
+// Derived from: MAME @ db241df3f0
+//               src/mame/trs/tandy2k.cpp (the ports, the interrupt and DMA wiring, the keyboard's and the
 //               clock's ports as programs see them)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

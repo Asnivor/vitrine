@@ -952,15 +952,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"newbrain",
-                                "",
-                                "Grundy NewBrain",
-                                "Grundy NewBrain",
-                                "Vitrine contributors",
-                                "The British computer that was to be the BBC's: a BASIC compiler, 80 columns, graphics "
-                                "of 640 dots, and on the model AD a line of text in its own case.",
-                                "Grundy",
-                                1982};
+    static const CoreInfo kInfo{
+        "newbrain",
+        "",
+        "Grundy NewBrain",
+        "Grundy NewBrain",
+        "Vitrine contributors",
+        "A British computer that was considered for the BBC's computer project. It has a BASIC compiler, an 80-column "
+        "display and 640-dot graphics, and the model AD has a one-line display built into its case.",
+        "Grundy",
+        1982};
     return kInfo;
   }
 

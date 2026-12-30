@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder, Sylvain Glaize
-// Derived from: MAME src/mame/sinclair/zx8302.cpp and zx8302.h
+// Derived from: MAME @ db241df3f0 src/mame/sinclair/zx8302.cpp and zx8302.h
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/ql/zx8302.h"

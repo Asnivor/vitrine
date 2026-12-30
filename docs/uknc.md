@@ -69,12 +69,9 @@ No source settles these:
 - 312 lines in a frame, and the frame interrupt at its start.
 - The ROM's bus time, and the times of RTS, RTI, MARK, JSR and the traps.
 
-## 8. Open
+## 8. Open items
 
-- A tape loads in real time. The ROM's loop that waits for an edge goes round only a few times in a pulse, so taking its
-  passes out, as other cores do, would save little.
-- The IDE hard disk, the AY, the Covox, the mouse and `.rtd` images.
-- The Russian manuals are DjVu scans and were not read.
+In the issue tracker, under [`core: uknc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+uknc%22).
 
 ## 9. Compatibility
 

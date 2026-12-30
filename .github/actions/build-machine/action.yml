@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+name: Build machine
+description: >-
+  Makes one of GitHub's machines (Windows, Linux or macOS) ready to build Vitrine: compiler, Ninja, vcpkg at the manifest's
+  baseline and ccache, with what earlier runs left of vcpkg's packages and of compiled files. The workflow saves both again
+  (steps "Save ..." in release.yml), because only it knows when.
+
+inputs:
+  kind:
+    description: Whose compiled files to keep apart from others of the same system (tests-gcc, say)
+    default: package
+
+outputs:
+  packages-key:
+    description: The key to save vcpkg's packages under
+    value: ${{ steps.keys.outputs.packages }}
+  packages-hit:
+    description: "true if exactly these packages were there"
+    value: ${{ steps.packages.outputs.cache-hit }}
+  objects-key:
+    description: The key to save the compiled files under
+    value: ${{ steps.keys.outputs.objects }}
+
+runs:
+  using: composite
+  steps:
+    # what SDL is built against (its docs/README-linux.md), and what vcpkg's ports build with
+    - name: Development packages (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends ccache ninja-build autoconf autoconf-archive automake libtool \
+          libltdl-dev pkg-config nasm libasound2-dev libpulse-dev libpipewire-0.3-dev libjack-dev libsndio-dev libx11-dev \
+          libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev \
+          libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
+          libthai-dev libwayland-dev libdecor-0-dev liburing-dev
+
+    - name: Development packages (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: brew install --quiet ccache ninja autoconf autoconf-archive automake libtool nasm pkgconf
+
+    - name: Development packages (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: choco install ccache ninja --yes --no-progress --limit-output
+
+    - name: MSVC environment
+      if: runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+
+    - name: vcpkg, ccache
+      id: keys
+      shell: bash
+      env:
+        KIND: ${{ inputs.kind }}
+        PACKAGES: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+      run: |
+        set -euo pipefail
+        temp="${RUNNER_TEMP//\\//}"
+        root="$temp/vcpkg"
+        # Without its older files, which git gets when vcpkg asks for them. Not on Windows: vcpkg gives git an environment
+        # there in which it can't reach the network ("Could not resolve host").
+        filter=(--filter=tree:0)
+        if [ "$RUNNER_OS" = Windows ]; then filter=(); fi
+        git clone -q "${filter[@]}" https://github.com/microsoft/vcpkg.git "$root"
+        git -C "$root" checkout -q "$(jq -r '."builtin-baseline"' vcpkg.json)"
+        if [ "$RUNNER_OS" = Windows ]; then "$root/bootstrap-vcpkg.bat" -disableMetrics; else "$root/bootstrap-vcpkg.sh" -disableMetrics; fi
+        mkdir -p "$temp/packages" "$temp/objects"
+        {
+          echo "VCPKG_ROOT=$root"
+          echo "VCPKG_DISABLE_METRICS=1"
+          echo "VCPKG_BINARY_SOURCES=clear;files,$temp/packages,readwrite"
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          echo "CCACHE_DIR=$temp/objects"
+          echo "CCACHE_MAXSIZE=1500M"
+          echo "CCACHE_COMPILERCHECK=content"  # a newer compiler on the machine must not meet the older one's files
+        } >> "$GITHUB_ENV"
+        echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
+        echo "objects=ccache-$RUNNER_OS-$KIND-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+    - name: Earlier vcpkg packages
+      id: packages
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/packages
+        key: ${{ steps.keys.outputs.packages }}
+        restore-keys: vcpkg-${{ runner.os }}-
+
+    # the key is this run's own, so the newest earlier one is taken
+    - name: Earlier compiled files
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/objects
+        key: ${{ steps.keys.outputs.objects }}
+        restore-keys: |
+          ccache-${{ runner.os }}-${{ inputs.kind }}-
+          ccache-${{ runner.os }}-

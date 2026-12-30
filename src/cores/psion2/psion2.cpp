@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/mame/psion/psion.cpp (the Organiser I's address map, the banks and the display's layout)
+// Derived from: MAME @ db241df3f0
+//               src/mame/psion/psion.cpp (the Organiser I's address map, the banks and the display's layout)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Psion Organisers: the first (1984) and the Organiser II (1986 to 1989), pocket computers with a line or a few of
@@ -630,9 +631,8 @@ public:
         "Organiser",
         "Psion Organiser",
         "Vitrine contributors",
-        "The pocket computers that became a habit: the Organiser of 1984 and the Organiser II in its CM, XP, LA, LZ "
-        "and LZ64 models, with a diary, a calculator, the language OPL and Datapaks of programs. ON/CLEAR "
-        "turns them on.",
+        "Psion's first pocket computers: the Organiser of 1984 and the Organiser II (CM, XP, LA, LZ and LZ64), with a "
+        "diary, a calculator, the OPL language and Datapaks for programs. Press ON/CLEAR to turn them on.",
         "Psion",
         1984};
     return kInfo;
@@ -650,6 +650,8 @@ public:
     return presets;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "HD6303X (a 6801), 0.92 MHz", "HD44780, 2 lines of 16 characters", "piezo buzzer", "32K",

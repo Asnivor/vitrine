@@ -1,12 +1,13 @@
 # 6502 family
 
-A cycle-stepped 6502, `M6502<Link>`, in four variants:
-- **`Nmos6502`**: the NMOS 6502/6502A (the BBC Model A, B and B+; later the C64's 6510 and the
-  NES's 2A03), its undocumented opcodes included;
+A cycle-stepped 6502, `M6502<Link>`, in six variants:
+- **`Nmos6502`**: the NMOS 6502/6502A (the BBC Model A, B and B+; the C64's 6510), its undocumented opcodes included;
 - **`Cmos65C12`**: the 65C12 of the BBC Master (the 65SC02's instruction set: no Rockwell bit
   instructions, no WAI/STP);
 - **`Wdc65C02`**: WDC's W65C02S (the Commander X16): the 65C12 with RMB, SMB, BBR, BBS, WAI and STP, which `step_wdc()`
   in `m6502.h` runs;
+- **`Rockwell65C02`**: the 65C12 with RMB, SMB, BBR and BBS but without WAI and STP (the Atari Lynx II);
+- **`Ricoh2A03`**: the processor in the Famicom's 2A03 and 2A07: the NMOS part without decimal mode, though the flag is there;
 - **`Nmos6509`**: the CBM-II's, below.
 
 ## Origin
@@ -118,5 +119,6 @@ Neither touches anything but RAM on the BBC.
 (execution bank) and `$0001` (bank for the `(zp),Y` loads and stores, `$B1`/`$91`), selecting one of 16
 64 KiB banks on a 20-bit bus. Its Link type provides `read20(std::uint32_t)` and
 `write20(std::uint32_t, std::uint8_t)` instead of the 16-bit `read`/`write`; ordinary cores' Links are
-unchanged. The bank registers reset to `$0F`. The implementation follows MAME's `m6509.cpp` and its
+unchanged. The bank registers reset to `$0F` and read with zeros above
+their four bits. The implementation follows MAME's `m6509.cpp` and its
 opcode list (`om6509.lst`/`dm6509.lst`); tests are in `tests/m6509_tests.cpp` (`[m6509]`).

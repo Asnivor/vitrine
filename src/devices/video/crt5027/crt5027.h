@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Aaron Giles
-// Derived from: MAME src/devices/video/tms9927.cpp, tms9927.h
+// Derived from: MAME @ db241df3f0 src/devices/video/tms9927.cpp, tms9927.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   The registers and what they mean; the machine draws the lines, and no screen or timer of the host is involved. The
 //   last row shown is kept as one counter, which the scroll command advances, instead of being derived again from its

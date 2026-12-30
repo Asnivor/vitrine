@@ -1,0 +1,776 @@
+{
+  "core": "triton",
+  "firmware": {
+    "triton.vducontrol": {
+      "file": "proms.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "triton.characters": {
+      "file": "proms.bin",
+      "offset": 512,
+      "size": 512
+    },
+    "triton.graphics": {
+      "file": "proms.bin",
+      "offset": 1536,
+      "size": 512
+    },
+    "triton.lowercase": {
+      "file": "proms.bin",
+      "offset": 2048,
+      "size": 512
+    },
+    "triton.monitor41": {
+      "file": "triton.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "triton.humbug51a": {
+      "file": "triton.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "triton.humbug52a": {
+      "file": "triton.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "triton.basic41a": {
+      "file": "triton.bin",
+      "offset": 1024,
+      "size": 1024
+    },
+    "triton.basic51a": {
+      "file": "triton.bin",
+      "offset": 1024,
+      "size": 1024
+    },
+    "triton.basic41b": {
+      "file": "start72.bin",
+      "offset": 1024,
+      "size": 1024
+    },
+    "triton.basic51b": {
+      "file": "start72.bin",
+      "offset": 1024,
+      "size": 1024
+    },
+    "triton.humbug51b": {
+      "file": "start72.bin",
+      "offset": 1025,
+      "size": 1024
+    },
+    "triton.humbug52b": {
+      "file": "start72.bin",
+      "offset": 1025,
+      "size": 1024
+    },
+    "triton.monitor72b": {
+      "file": "start72.bin",
+      "offset": 1025,
+      "size": 1024
+    },
+    "triton.monitor72a": {
+      "file": "start72.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "triton.trap21a": {
+      "file": "start72.bin",
+      "offset": 1026,
+      "size": 1024
+    },
+    "triton.basic72a": {
+      "file": "triton72.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "triton.trap21b": {
+      "file": "start72.bin",
+      "offset": 1027,
+      "size": 1024
+    },
+    "triton.basic72b": {
+      "file": "triton72.bin",
+      "offset": 1024,
+      "size": 1024
+    },
+    "triton.trap21c": {
+      "file": "start72.bin",
+      "offset": 1028,
+      "size": 1024
+    },
+    "triton.basic72c": {
+      "file": "start72.bin",
+      "offset": 1034,
+      "size": 1024
+    },
+    "triton.trap21d": {
+      "file": "start72.bin",
+      "offset": 1029,
+      "size": 1024
+    },
+    "triton.basic72d": {
+      "file": "start72.bin",
+      "offset": 1035,
+      "size": 1024
+    },
+    "triton.trap21e": {
+      "file": "start72.bin",
+      "offset": 1030,
+      "size": 1024
+    },
+    "triton.basic72e": {
+      "file": "start72.bin",
+      "offset": 1036,
+      "size": 1024
+    },
+    "triton.trap21f": {
+      "file": "start72.bin",
+      "offset": 1031,
+      "size": 1024
+    },
+    "triton.basic72f": {
+      "file": "start72.bin",
+      "offset": 1037,
+      "size": 1024
+    },
+    "triton.trap21g": {
+      "file": "start72.bin",
+      "offset": 1032,
+      "size": 1024
+    },
+    "triton.basic72g": {
+      "file": "start72.bin",
+      "offset": 1038,
+      "size": 1024
+    },
+    "triton.trap21h": {
+      "file": "start72.bin",
+      "offset": 1033,
+      "size": 1024
+    },
+    "triton.basic72h": {
+      "file": "start72.bin",
+      "offset": 1039,
+      "size": 1024
+    }
+  },
+  "cases": [
+    {
+      "name": "level 7.2 with every RAM card, each key pressed once",
+      "sync": {
+        "model": "l7.2"
+      },
+      "frames": 721,
+      "keys": [
+        {
+          "from": 157,
+          "to": 160,
+          "press": [
+            "Key Clear Screen"
+          ]
+        },
+        {
+          "from": 165,
+          "to": 168,
+          "press": [
+            "Key Initialise"
+          ]
+        },
+        {
+          "from": 173,
+          "to": 176,
+          "press": [
+            "Key Menu"
+          ]
+        },
+        {
+          "from": 181,
+          "to": 184,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 189,
+          "to": 192,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 197,
+          "to": 200,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 205,
+          "to": 208,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 213,
+          "to": 216,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 221,
+          "to": 224,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 229,
+          "to": 232,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 237,
+          "to": 240,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 245,
+          "to": 248,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 253,
+          "to": 256,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 261,
+          "to": 264,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 269,
+          "to": 272,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 277,
+          "to": 280,
+          "press": [
+            "Key ~"
+          ]
+        },
+        {
+          "from": 285,
+          "to": 288,
+          "press": [
+            "Key |"
+          ]
+        },
+        {
+          "from": 293,
+          "to": 296,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 301,
+          "to": 304,
+          "press": [
+            "Key Keypad 7"
+          ]
+        },
+        {
+          "from": 309,
+          "to": 312,
+          "press": [
+            "Key Keypad 8"
+          ]
+        },
+        {
+          "from": 317,
+          "to": 320,
+          "press": [
+            "Key Keypad 9"
+          ]
+        },
+        {
+          "from": 325,
+          "to": 328,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 333,
+          "to": 336,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 341,
+          "to": 344,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 349,
+          "to": 352,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 357,
+          "to": 360,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 365,
+          "to": 368,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 373,
+          "to": 376,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 381,
+          "to": 384,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 389,
+          "to": 392,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 397,
+          "to": 400,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 405,
+          "to": 408,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 413,
+          "to": 416,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 421,
+          "to": 424,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 429,
+          "to": 432,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 437,
+          "to": 440,
+          "press": [
+            "Key Keypad 4"
+          ]
+        },
+        {
+          "from": 445,
+          "to": 448,
+          "press": [
+            "Key Keypad 5"
+          ]
+        },
+        {
+          "from": 453,
+          "to": 456,
+          "press": [
+            "Key Keypad 6"
+          ]
+        },
+        {
+          "from": 461,
+          "to": 464,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 469,
+          "to": 472,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 477,
+          "to": 480,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 485,
+          "to": 488,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 493,
+          "to": 496,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 501,
+          "to": 504,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 509,
+          "to": 512,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 517,
+          "to": 520,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 525,
+          "to": 528,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 533,
+          "to": 536,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 541,
+          "to": 544,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 549,
+          "to": 552,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 557,
+          "to": 560,
+          "press": [
+            "Key Keypad 1"
+          ]
+        },
+        {
+          "from": 565,
+          "to": 568,
+          "press": [
+            "Key Keypad 2"
+          ]
+        },
+        {
+          "from": 573,
+          "to": 576,
+          "press": [
+            "Key Keypad 3"
+          ]
+        },
+        {
+          "from": 581,
+          "to": 584,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 589,
+          "to": 592,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 597,
+          "to": 600,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 605,
+          "to": 608,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 613,
+          "to": 616,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 621,
+          "to": 624,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 629,
+          "to": 632,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 637,
+          "to": 640,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 645,
+          "to": 648,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 653,
+          "to": 656,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 661,
+          "to": 664,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 669,
+          "to": 672,
+          "press": [
+            "Key Shift",
+            "Key A"
+          ]
+        },
+        {
+          "from": 677,
+          "to": 680,
+          "press": [
+            "Key Ctrl",
+            "Key A"
+          ]
+        },
+        {
+          "from": 685,
+          "to": 688,
+          "press": [
+            "Key Shift Lock"
+          ]
+        },
+        {
+          "from": 693,
+          "to": 696,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TRITON PICTURE GOOD",
+          "DONE",
+          "RAM TO C0 GOOD",
+          "ROMS FF 04 11 12 13 14 15 16 17 18",
+          "23 24 25 26 27 28"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "94ae832c44602ee4",
+        "audio": "cab7799299bb8073",
+        "memory": "c7bf55a33820a9b9",
+        "lag_frames": 159
+      }
+    },
+    {
+      "name": "level 5.2 without RAM cards",
+      "sync": {
+        "model": "l5.2",
+        "ram_cards": "0"
+      },
+      "frames": 63,
+      "keys": [
+        {
+          "from": 35,
+          "to": 38,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TRITON PICTURE GOOD",
+          "DONE",
+          "RAM TO 20 GOOD",
+          "ROMS 03 04 11 12 13 14 15 16 17 18 FF FF",
+          "DONE 61"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f190ca8ffa0b5731",
+        "audio": "03c3b9bb91807a92",
+        "memory": "29870a6655714e01",
+        "lag_frames": 24
+      }
+    },
+    {
+      "name": "level 5.1 at 0.8 MHz with one RAM card",
+      "sync": {
+        "model": "l5.1",
+        "ram_cards": "1"
+      },
+      "frames": 158,
+      "keys": [
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TRITON PICTURE GOOD",
+          "DONE",
+          "RAM TO 40 GOOD",
+          "ROMS 03 04 FF",
+          "DONE 61"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "13c04aad06af4c40",
+        "audio": "4e45a103911291e3",
+        "memory": "c0f03050a780523f",
+        "lag_frames": 119
+      }
+    },
+    {
+      "name": "level 4.1",
+      "sync": {
+        "model": "l4.1",
+        "ram_cards": "0"
+      },
+      "frames": 96,
+      "keys": [
+        {
+          "from": 68,
+          "to": 71,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TRITON PICTURE GOOD",
+          "DONE",
+          "RAM TO 20 GOOD",
+          "ROMS 03 FF FF",
+          "DONE 61"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "633b22d4d1ac98e3",
+        "audio": "d6a5d3011949fbb4",
+        "memory": "1caf9a733ad4014e",
+        "lag_frames": 57
+      }
+    }
+  ]
+}

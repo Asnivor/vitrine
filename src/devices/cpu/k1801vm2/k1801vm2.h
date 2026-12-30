@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (C) UKNCBTL contributors
-// Derived from: UKNCBTL emulator/emubase/Processor.cpp and Processor.h (the HALT mode, its instructions, the copies of
+// Derived from: UKNCBTL @ 0c3e44a468
+//               emulator/emubase/Processor.cpp and Processor.h (the HALT mode, its instructions, the copies of
 // PC and PSW, and the order of the interrupts)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

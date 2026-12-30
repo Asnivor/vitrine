@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2008-2016 David Etherton, Eric Anderton, Alec Bourque (Uze), Filipe Rinaldi,
 // Sandor Zsuga (Jubatian), Matt Pandina (Artcfox)
-// Derived from: uzem tools/uzem/avr8.cpp
+// Derived from: uzem @ ec485800f8 tools/uzem/avr8.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Standard-capacity SD in SPI mode, following the command responses in

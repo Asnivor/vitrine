@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/tangerine/microtan.cpp (the ROM blocks of mt65, micron and spinveti) and
-//   src/mame/tangerine/bus/tanbus/tanex.cpp (the TANEX and extension ROMs); copyright-holders Juergen
+// Derived from: MAME @ db241df3f0 src/mame/tangerine/microtan.cpp (the ROM blocks of mt65, micron and spinveti) and
+//   src/devices/bus/tanbus/tanex.cpp (the TANEX and extension ROMs); copyright-holders Juergen
 //   Buchmueller and Nigel Barnes. The firmware is declared here, never compiled in.
 
 #include "cores/microtan/firmware.h"

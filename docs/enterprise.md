@@ -4,8 +4,7 @@
 
 **Status first (2026-12-14).** Both machines boot EXOS: the RAM test ("EXOS 2.1  TESTING", a second a 16 KB
 page), the ENTERPRISE logo with "(c) 1985 Intelligent Software Ltd", and a key opens the built-in Enterprise Word
-Processor, which takes typed text (tested on the 64 and the 128). The worker built the core, its media slots and
-debug services; the main session took it over and replaced Nick with a scanline renderer ported from MAME and Dave's
+Processor, which takes typed text (tested on the 64 and the 128). Nick is a scanline renderer ported from MAME and Dave's
 interrupt controller and ports with MAME's (the keyboard row was read from the wrong bits and the interrupt register
 was invented, so EXOS never reached its keyboard loop; Nick drew characters from a built-in font). A frame is now
 the display list's (312 lines, 50.08 Hz) and the picture is the 800 x 280 a TV shows. Dave's sound is complete:
@@ -18,7 +17,7 @@ IS-DOS); without a disk, F8 in the Word Processor, the device name `EXDOS` and R
 interpreter. IS-DOS 1.0 boots from the MAME set's `isdos.zip`, `:DIR` lists its 12 files, `CHKDSK` loads and runs,
 and `COPY EXDOS.INI TEST.INI` saves a file that survives a reset and comes out through `MediaBay::written`. The
 Reset button now warm-starts EXOS (from the Word Processor it resumes the WP, from IS-DOS it returns to `A>`).
-Open: the key matrix's labels, wait states, the tape loader's acceleration and program-file media (below).
+Program files (`.com`, `.bas`) load from a disk made in memory (2026-12-27).
 
 ## The machines
 
@@ -62,10 +61,9 @@ its ROM).
 - **Tape.** A deck through EXOS's EAR input (B6 bit 7), playing the standard formats the shared tape
   formats layer reads (`.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`); auto-play when a program reads the
   EAR. Dave's B7 tape output is recorded at each level change while B5's REMOTE 1 motor bit is on;
-  stopping the deck finishes the CSW recording. Loader acceleration is a setting but is not implemented
-  yet (open item).
+  stopping the deck finishes the CSW recording. Loader acceleration is not built (open item).
 - **Cartridges.** A 16 KB cartridge slot (BASIC or another EXOS extension ROM), mapped at extension
-  page 05.
+  page 04.
 
 ## References and licences
 
@@ -88,21 +86,24 @@ Local only, never committed. The firmware manager resolves each by SHA-1.
 | `enterprise.exdos13` (optional) | `ep64_exdos13.rom` (Disk Controller v1.3, TOSEC 2025; the 32 KB card ROM MAME uses) | 32768 | `31c8be089526aa8aa019c380cdf51ddd3ee76454` |
 | `enterprise.exdos` (optional) | `ep64_exdos.rom` (EX-DOS EPROM, TOSEC) | 16384 | `05ba161aa8796c04f227eb2d52496943ada814f2` |
 
-The machine boots to EXOS's built-in word processor without the BASIC cartridge, which is correct.
+The IS-BASIC cartridge that came with the machine is in the slot (`basic=false` takes it out) unless another cartridge
+is. Without one the machine starts EXOS's own word processor. Its test ROM is `tests/roms/enterprise`.
 
 ## Controls
 
-The keyboard is the real 10 x 8 matrix, named by its legends: `Key A`-`Key Z`, `Key 0`-`Key 9`,
-`Key Return`, `Key Space`, `Key Tab`, `Key Esc`, `Key Shift`, `Key Stop`, `Key Hold`, `Key Erase`,
-`Key F1`-`Key F8`, the cursor keys and the editing keys. The numeric keypad doubles as the built-in
-joystick: `P1 Up/Down/Left/Right/Fire` (8/2/4/6/5). Tape controls `Play Tape`, `Stop Tape`, `RTZ
+The keyboard is the real 10 x 8 matrix, as EXOS's own table has it, named by its legends: `Key A`-`Key Z`,
+`Key 0`-`Key 9`, `Key F1`-`Key F8`, `Key Return` (ENTER), `Key Space`, `Key Tab`, `Key Esc`, `Key Left Shift`,
+`Key Right Shift`, `Key Ctrl`, `Key Lock`, `Key Alt`, `Key Stop`, `Key Hold`, `Key Erase`, `Key Delete`, `Key Insert`.
+The machine has no cursor keys: `Key Up/Down/Left/Right` are the built-in joystick's directions, which share the matrix.
+`P1 Up/Down/Left/Right/Fire` is that joystick (its fire is the space bar), or one in the CONTROL 1 socket with
+`joystick=Control1`; `P2 ...` is one in CONTROL 2. EXOS reads the sockets' joysticks at bit 0 of port B6, a switch for
+each row in B5 (0-4 for CONTROL 1: fire, up, down, left, right; 5-9 for CONTROL 2). Tape controls `Play Tape`, `Stop Tape`, `RTZ
 Tape`, `Next Tape Block`, `Prev Tape Block`, `Record Tape`; `Reset` and `Power`. `default_bindings()` maps the PC
 keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 
 ## Settings
 
-- `model` (Ep64, Ep128), `ram` (64K-4M), `exdos` (bool), `auto_tape` (bool),
-  `accelerate_loaders` (bool, not implemented yet).
+- `model` (Ep64, Ep128), `ram` (64K-4M), `basic` (bool, on), `exdos` (bool), `joystick` (BuiltIn, Control1), `auto_tape` (bool).
 - Cosmetic: `dave_volume`.
 
 ## Media
@@ -110,12 +111,16 @@ keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 - Disk: `.img` and `.dsk` (720K raw, 80 x 2 x 9 x 512), written back in the same 80 x 2 x 9 x 512 layout
   through `MediaBay::written`. EXDOS starts at the EXOS logo with a bootable disk (a key) or, without one, from
   the Word Processor's F8 prompt by typing `EXDOS`; IS-DOS's `:DIR` lists `A:`.
+- Programs: `.com` and `.bas` files with EXOS's header (0, then 4 for a BASIC program or 5 for machine code, then the
+  length), alone or in a zip with their other files. They go on a 720K MS-DOS disk made in memory (`program_disk.h`),
+  the program also as `START`, which IS-BASIC's START key (F1) loads and runs. Of several programs the one with the
+  game's whole title is the first, as TOSEC names them; else the only `.com`, else the only `.bas`. Such a disk can be
+  written to and saved like any other. EXDOS is fitted by itself when such a file is opened.
 - Tape: `.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`, `.cdt` through the shared formats/deck. Record Tape writes a
   CSW from Dave's left-hand D/A output (register 7 bit 3, the level in register 8) while REMOTE 1 is active.
 - Cartridge: `.rom`/`.bin`, a 16 KB EXOS extension ROM (BASIC 2.1 is the familiar one).
 
-The TOSEC set's enterprise games are `.com`, `.bas`, `.dtf`, `.img` and ZX Spectrum conversions; the
-`.img` files are the 720K EXDOS images and are the ones the disk slot takes.
+Of the TOSEC set's zips about 1,640 hold such programs; its `.img` files are 720K EXDOS disks.
 
 ## Tests and results
 
@@ -143,36 +148,20 @@ interrupt time bases, a tone; the colour format/bias, a pixel-mode LPT line, the
 `[dave]` also covers the sound's polynomial counters, distortion, the counter swap, every filter and
 ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 
-## Open items
+## Notes
 
-1. **The key matrix's labels** (found 2026-12-13): some positions do not do what their names say. The control at
-   row 7, column 4 ("Key Shift") acts as HOLD (it freezes output, as MAME's matrix has it there), and row 0, column 7
-   ("Key Space 2") as a shift; yet row 7, column 3 types 0 and row 5, column 4 deletes, as our table says and MAME's
-   does not. The on-screen keyboard is laid out as the machine's, with "Key Space 2" shown as the left SHIFT; the
-   table should be checked position by position against EXOS's own key table (its decode in segment 0).
-2. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
-   access costs a fixed two cycles rather than waiting for Nick's slot.
+1. ~~**The key matrix's labels**~~ (done 2026-12-27): rows 5 and 7 to 9 had wrong names, Ctrl, Lock and Alt were
+   missing, and the joystick pressed number keys. The matrix now follows EXOS 2.1's table (0x2F25: a column's ten rows
+   together, from column 7 to column 0), checked by pressing every key at IS-DOS's prompt. What is left: the
+   joysticks' second and third lines (B6 bits 1 and 2), for which no program is known.
 3. ~~**The BASIC cartridge with EXDOS**~~ (done 2026-12-19): with EXDOS fitted the cartridge is media slot 2 (disk 0,
    tape 1). The IS-DOS disk boots IS-DOS (date and time prompts), its `BASIC` command starts the cartridge, and
    `SAVE "T.BAS"` writes the program to the disk (written back), which `LOAD "T.BAS"` reads after a reset and `RUN`s
    to 42; a savestate then replays (test).
-4. **Tape loader acceleration** for EXOS's tape loader: not built. No real recorded Enterprise tape exists locally,
-   so tape playback has not been checked against a capture. ~~**The SAVE round trip does not load yet**~~ (done
-   2026-12-21, its test now `[enterprise]`). What was wrong: Dave's selectable interrupt clocked by a tone channel
-   latched only on the rising edge of B4 bit 0, so it came every second tone-0 overflow. EXOS drives its tape output
-   and times its tape input with that interrupt (and HALTs on it): the recorded half-pulses were twice the hardware
-   length (leader ~424 us instead of ~212 us; bit half-pulses ~343 us and ~504 us instead of ~172 us and ~252 us)
-   and the reader's HALT timing ran at half rate too. Dave now latches on every overflow, as Dave's documentation (A7 bits
-   5-6: every underflow toggles bit 0 and sets bit 1) and MAME's `dave_device::update_tone_channel` have it; the
-   recorded leader half-pulses are 212 us (EXOS's table: 34h leader, 2Ah bit 1, 3Eh bit 0, 56h sync). The tape
-   output is Dave's left-hand output, as MAME's `dave_lh_w` wires it (the cassette level is whether the left D/A is
-   non-zero; followed here for the left channel's D/A mode, register 7 bit 3 with the level in register 8),
-   recorded while REMOTE 1 runs; B7 carries only the serial lines. IS-BASIC's `SAVE "T"` to a blank CSW now loads
-   back on a fresh machine and `RUN`s to 42. The test also found that IS-BASIC drops the first keys after it starts
-   (a Return first fixes it), and that the keys named `Key 1` and `Key 0` do not type 1 and 0 (item 1).
-5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
-   the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
-   EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.
+
+## Open items
+
+In the issue tracker, under [`core: enterprise`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+enterprise%22).
 
 ## Decisions
 
@@ -191,7 +180,7 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
   the cross-coupled filters and ring modulators are evaluated once per 250 kHz tick on the previous
   tick's levels, so the feedback paths settle deterministically (see `src/devices/sound/dave/README.md`).
 - **EXDOS stays off by default** (rechecked 2026-12-14): the card was an optional expansion the machine did not
-  ship with, and its ROM is optional local firmware; the common brief's rule is off unless shipped, and a missing
+  ship with, and its ROM is optional local firmware; it is off, as for every machine that didn't ship with one, and a missing
   ROM would otherwise warn at every start. Tests and the media slot specs turn it on with `exdos=true`.
 - **EXDOS 1.3 is preferred over the 16 KB EX-DOS 1.0 EPROM**: both boot IS-DOS and pass the tests, but 1.3 is the
   32 KB ROM MAME's EXDOS card uses (`exdos13.rom`, pages &20-&21) and TOSEC 2025 has it; the 16 KB EPROM stays

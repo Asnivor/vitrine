@@ -5,11 +5,11 @@
 
 An MFM floppy-disc controller implementing WD1793 positioning, read, write and track-format
 commands, with separate track, sector and data registers and host-polled DRQ/IRQ signalling.
-It is used for the Beta Disk interface and shares the MFM track, drive and CRC machinery in
+It shares the MFM track, drive and CRC machinery in
 `src/devices/storage/floppy`.
 
-Used by the MSX, Microbee, Sharp X1, Sanyo MBC-55x, DEC Rainbow, Poisk and ZX Spectrum cores, and also wired into the
-Colour Genie, Lynx, MTX and Spectravideo disk hardware. It has no third-party origin in
+Used by the Sharp X1, Hector, TVC, Sanyo MBC-55x, DEC Rainbow, Poisk, FM Towns and other cores; the older ones have moved to
+`../wd1772/` (as a WD1793), which works at the disk's own speed in both densities. It has no third-party origin in
 this folder; Vitrine writes it against the Western Digital controller behaviour.
 
 `ready_tied` (off by default) is for machines whose drives' READY line is tied true, as the Sharp X1's is: a fitted
@@ -21,7 +21,9 @@ when the sector reaches the head (from the drive's rotation, past its ID field),
 have passed, at the track's own timing when a flux image recorded one (`MfmTrack::timing`), else 32 us a byte in
 double density. A byte the host hasn't read when the next arrives sets Lost Data, and the command ends two byte times
 after the last, once the CRC has passed. Without it, bytes move as fast as the host reads them, which the other
-cores' timing was written against; each can turn it on once its tests pass with it.
+cores' timing was written against; each can turn it on once its tests pass with it. Read Track gives the track's own
+bytes, gaps and CRCs too, from the index pulse; paced, it ends at the next one even if nobody read them. MichTron's games
+for the Sanyo MBC-550 look for the CRCs of their odd track 1 that way.
 
 `set_rates` is for machines that change the chip's clock (1 or 2 MHz) and the data rate for high-density disks, as the FM
 Towns does, and `unreadable` for a disk that was recorded at another density than the machine has set: the drive is ready,

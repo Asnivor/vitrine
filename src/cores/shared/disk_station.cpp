@@ -20,6 +20,8 @@ namespace {
 
 constexpr int kStepMilliseconds = 6;
 
+} // namespace
+
 std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const devices::DiskGeometry& geometry) {
   const auto sector_size = static_cast<std::size_t>(geometry.sector_size);
   const auto sectors = static_cast<std::size_t>(geometry.sectors_per_track);
@@ -50,8 +52,6 @@ std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const dev
   return raw;
 }
 
-} // namespace
-
 // ---- DiskSlot ----
 
 std::size_t DiskSlot::add(std::vector<std::uint8_t> image, std::string name) {
@@ -74,6 +74,9 @@ std::optional<emu::MediaBay::Written> DiskSlot::written(std::size_t index) const
     return captured;
   }
   const std::string& extension = slot_.extensions.front();
+  if (extension == "edsk") {
+    return emu::MediaBay::Written{devices::edsk_from_flux(disk), extension};
+  }
   return emu::MediaBay::Written{extension == "d88" ? devices::d88_from_flux(disk) : raw_from_flux(disk, geometry_),
                                 extension};
 }

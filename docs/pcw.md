@@ -195,12 +195,24 @@ Sync settings:
 - `model`;
 - `ram` (Automatic, 256K, 512K);
 - `drive_b` (Automatic, None, Fitted);
-- `joystick` (None, Kempston on &9F, Spectravideo on &E0).
+- `joystick` (None, Kempston on &9F, Spectravideo or Cascade on &E0, dk'tronics on &A9 to &AB with its sound chip).
 
 Settings (cosmetic):
 - `display` (Monitor, Clean);
 - `brightness`;
-- `beep_volume`.
+- `beep_volume`;
+- `sound_volume` (the dk'tronics board's chip).
+
+## The dk'tronics sound board and the joysticks (2026-12-29)
+
+The ports and the joysticks' bits are from John Elliott's PCW hardware document (`hardware.pdf`, with JOYCE):
+- The board has an AY-3-8912: &AA selects a register, &AB writes it and &A9 reads it. The joystick is on the chip's port,
+  register 14: bit 6 fire, 5 up, 4 down, 3 right, 2 left, low when pressed.
+- Cascade's is at &E0, as Spectravideo's is, with other bits: 7 fire, 4 up, 2 down, 1 right, 0 left, low when pressed.
+
+No document gives the chip's clock. It is 1 MHz here, because the note tables of *Spirits*, *Bounder*, *Head over Heels*,
+*Hero Quest*, *Pac-Mania* and *Knight Lore* are in tune at that (3822 or a part of it for a C). *Spirits* and *Hero Quest*
+play as they start, *Pac-Mania* and *Knight Lore* once a key has been pressed.
 
 ## Media
 
@@ -229,19 +241,15 @@ Results (2026-12-13, win-msvc-debug): `[pcw]` 9 test cases, 87 assertions, all p
 32 assertions. `[allcores]`, `[osk]`, `[debugger]`, `[firmware]` and `[upd765]` (38 cases, 316,316 assertions) pass.
 The full ctest run passes: 1159 of 1159 (3387 s, -j 3).
 
+## Notes
+
+5. *Bounder*, *Loopz* and *Fruity Frank* have code that writes the dk'tronics board's ports, or bytes that look like it,
+   but played nothing there in a minute (2026-12-29).
+8. "2 disc drives" is reported on an 8256 too. This is probably what CP/M says, since it can't tell; unchecked.
+
 ## Open items
 
-1. A real single-sided 9512 system disc: the 180K 9512 discs locally are single-sided dumps of double-sided
-   discs, whose loader reads side 1.
-2. A test that boots CP/M, changes disc and runs a game from a non-boot disc (Blagger, Guardian).
-3. LocoScript: no disc locally.
-4. The 9512's Centronics port and its daisywheel printer's interface; a printout from the 8256's printer (the
-   pins are fired already).
-5. The DKTronics sound and joystick interface (an AY-3-8912) is not emulated.
-6. The video wait states: MAME's 47 cycles a line, as a block at the line's start. The gate array's real pattern
-   is unknown.
-7. The frame layout (the flyback's lines, where the 300 Hz ticks fall in the frame) is a reasoned guess.
-8. "2 disc drives" is reported on an 8256 too. This is probably what CP/M says, since it can't tell; unchecked.
+In the issue tracker, under [`core: pcw`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pcw%22).
 
 ## Decisions
 

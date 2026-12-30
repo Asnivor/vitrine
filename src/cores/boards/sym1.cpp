@@ -92,15 +92,15 @@ std::vector<MatrixRow> keyboard_rows() {
   constexpr auto kAccent = MatrixKey::kAccent;
   return {
       {{pad("Key LD 2", "LD 2", "LD 1", 0, 6, "L", kModifier), pad("Key SAV 2", "SAV 2", "SAV 1", 1, 6, "V", kModifier),
-        pad("Key DEBUG ON", "DBG ON", "", -1, 0, "O", kModifier),
-        pad("Key DEBUG OFF", "DBG OFF", "", -1, 0, "I", kModifier)},
+        pad("Key RST", "RST", "", -1, 0, "T", kAccent), pad("Key DEBUG ON", "DBG ON", "", -1, 0, "O", kModifier)},
        0.0f},
       {{pad("Key GO", "GO", "LD P", 0, 5, "G", kModifier), pad("Key REG", "REG", "SAV P", 1, 5, "R", kModifier),
-        pad("Key MEM", "MEM", "WP", 2, 5, "M", kModifier), pad("Key RST", "RST", "", -1, 0, "T", kAccent)},
+        pad("Key MEM", "MEM", "WP", 2, 5, "M", kModifier),
+        pad("Key DEBUG OFF", "DBG OFF", "", -1, 0, "I", kModifier)},
        0.0f},
       {{pad("Key CR", "CR", "S DBL", 0, 4, "Return, Keypad Enter", kModifier),
         pad("Key -", "-", "+", 1, 4, "-, Keypad -, Up", kModifier),
-        pad("Key >", "~", "BACK", 2, 4, "Right, Space, Left", kModifier),
+        pad("Key >", "→", "←", 2, 4, "Right, Space, Left", kModifier),
         pad("Key SHIFT", "SHIFT", "", 3, 4, "Left Shift, Right Shift", kAccent | MatrixKey::kSticky)},
        0.0f},
       {{pad("Key C", "C", "CALC", 0, 3, "C"), pad("Key D", "D", "DEP", 1, 3, "D"), pad("Key E", "E", "EXEC", 2, 3, "E"),
@@ -557,18 +557,19 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"sym1",
-                                "",
-                                "SYM-1",
-                                "SYM-1",
-                                "Vitrine contributors",
-                                "Synertek's answer to the KIM-1: the same idea with a bigger monitor, more ports and "
-                                "room for BASIC.",
-                                "Synertek",
-                                1978};
+    static const CoreInfo kInfo{
+        "sym1",
+        "",
+        "SYM-1",
+        "SYM-1",
+        "Vitrine contributors",
+        "Synertek's board, similar to the KIM-1 but with a larger monitor program, more ports and room for BASIC.",
+        "Synertek",
+        1978};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "MOS 6502, 1 MHz", "six 7-segment digits", "beeper", "1K to 32K", "cassette, three 6522s, 6532"},

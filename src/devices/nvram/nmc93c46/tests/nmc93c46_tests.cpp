@@ -5,6 +5,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <utility>
+
 namespace vitrine::devices {
 namespace {
 
@@ -71,6 +73,25 @@ TEST_CASE("The 93C46 reads a zero, its word and then the next", "[nmc93c46]") {
   CHECK(read_word(chip) == 0x8001);
   CHECK(read_word(chip) == 0x5A3C);
   CHECK(read_word(chip) == 0x0F0F);
+}
+
+TEST_CASE("The 93C46 wired as bytes has 128 of them", "[nmc93c46]") {
+  Nmc93c46 chip(Nmc93c46::Organisation::kBytes);
+  send(chip, 4, 3); // writing on
+  send(chip, 0x60, 7);
+  deselect(chip);
+  for (const auto& [address, value] : {std::pair{0x7FU, 0x12U}, {0x00U, 0x34U}, {0x01U, 0x56U}}) {
+    send(chip, 5, 3);
+    send(chip, address, 7);
+    send(chip, value, 8);
+    deselect(chip);
+  }
+  CHECK(chip.words()[63] == 0xFF12);
+  CHECK(chip.words()[0] == 0x3456);
+
+  send(chip, 6, 3);
+  send(chip, 0x7F, 7);
+  CHECK(read_word(chip) == 0x1234); // two bytes, one after the other
 }
 
 } // namespace vitrine::devices

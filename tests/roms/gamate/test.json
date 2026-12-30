@@ -1,0 +1,119 @@
+{
+  "core": "gamate",
+  "firmware": {
+    "gamate.bios": {
+      "file": "gamate.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "greys, scrolling, channels, timer and each control",
+      "frames": 700,
+      "media": {
+        "cartridge": "cart.bin"
+      },
+      "keys": [
+        {
+          "from": 60,
+          "to": 70,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 90,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 110,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 130,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 150,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 170,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 190,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 210,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK",
+          "CARD OK",
+          "IRQ ",
+          "KEYS 00",
+          "SEEN FF",
+          "ALL KEYS",
+          "SOUND "
+        ],
+        "unwanted": [
+          "RAM BAD",
+          "CARD NO"
+        ]
+      },
+      "digests": {
+        "video": "055043399d3eaf0a",
+        "audio": "519dee9f65db4480",
+        "memory": "9e913bd000793c3d",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "without a card",
+      "frames": 80,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK",
+          "CARD NO",
+          "IRQ "
+        ],
+        "unwanted": [
+          "RAM BAD",
+          "CARD OK"
+        ]
+      },
+      "digests": {
+        "video": "3bddf70c1bfb88a4",
+        "audio": "e79a401db07f74af",
+        "memory": "cee19e625169d8b9",
+        "lag_frames": 4
+      }
+    }
+  ]
+}

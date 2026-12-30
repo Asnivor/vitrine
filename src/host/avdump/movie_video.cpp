@@ -24,7 +24,7 @@ bool MovieVideo::run(std::chrono::nanoseconds time) {
     session_.run_frame(input_); // (the movie supplies the input)
     const auto whole = session_.core().video();
     const auto video = crop_ ? crop_view(whole, *crop_) : whole;
-    dumper_->add(film_ ? film_(video) : video, session_.core().audio(), session_.core().refresh_rate(),
+    dumper_->add(film_ ? film_(video) : video, session_.audio(), session_.core().refresh_rate(),
                  session_.core().counters().frame);
     ++frames_;
     if (std::chrono::steady_clock::now() >= until) {

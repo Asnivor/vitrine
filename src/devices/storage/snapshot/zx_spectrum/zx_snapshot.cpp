@@ -284,6 +284,10 @@ Snapshot read_z80(std::span<const std::uint8_t> d) {
 //           custom ROM's size and bytes (none here)
 //   MFCE:   the Multiface: model (0 the One, 1 the 128), flags (1 paged, 2 the RAM zlib-compressed, 4 software
 //           lockout, 8 the red button disabled, 16 switched off, 32 16K of RAM), its RAM (8K, or 16K)
+//   PLSD:   the +D: flags (32-bit; 1 paged, 2 the RAM zlib-compressed, 4 the last step was outwards), the sizes of
+//           the RAM and of a ROM of the user's as stored (32-bit each), the ROM's type (0 G+DOS, 1 UNI-DOS, 2 the
+//           user's), the control port, the drives' count, the controller's track, sector, data and status, the RAM,
+//           the ROM (left: the machine's own is fitted)
 //   SCLD:   the Timex ports &F4 and &FF
 //   PLTT:   ULAplus: flags (1: the 64-colour palette on), the selected register, the 64 entries
 //           (then, from zx-state 1.5, Timex port &FF, not used)
@@ -397,6 +401,31 @@ Snapshot read_szx(std::span<const std::uint8_t> d) {
       if ((flags & 0x10) == 0) {
         s.multiface = m;  // (switched off: as if not fitted)
       }
+    } else if (id == "PLSD" && size >= 19) {
+      Snapshot::PlusD p;
+      const auto flags = le32(at);
+      const std::size_t stored = le32(at + 4);
+      if (stored > size - 19) {
+        throw SnapshotError("the snapshot is truncated");
+      }
+      p.paged = (flags & 0x01) != 0;
+      p.control = b[13];
+      p.track = b[15];
+      p.sector = b[16];
+      p.data = b[17];
+      const auto ram = b.subspan(19, stored);
+      if ((flags & 0x02) != 0) {
+        const auto out = zlib_inflate_into(ram, p.ram);
+        if (!out || *out != p.ram.size()) {
+          throw SnapshotError("the +D's RAM in the snapshot will not decompress");
+        }
+      } else {
+        if (stored < p.ram.size()) {
+          throw SnapshotError("the snapshot is truncated");
+        }
+        std::copy_n(ram.begin(), p.ram.size(), p.ram.begin());
+      }
+      s.plus_d = p;
     } else if (id == "SCLD" && size >= 2) {
       s.timex_horizontal_select = b[0];
       s.timex_display_control = b[1];
@@ -495,6 +524,19 @@ std::vector<std::uint8_t> write_szx(const Snapshot& s) {
                                                              (m.red_disabled ? 0x08 : 0))};
     mfce.insert(mfce.end(), m.ram.begin(), m.ram.end());  // (uncompressed)
     block("MFCE", mfce);
+  }
+  if (s.plus_d) {
+    const auto& p = *s.plus_d;
+    std::vector<std::uint8_t> plsd(19, 0);
+    plsd[0] = p.paged ? 0x01 : 0;
+    plsd[5] = static_cast<std::uint8_t>(p.ram.size() >> 8); // (uncompressed)
+    plsd[13] = p.control;
+    plsd[14] = 2; // drives
+    plsd[15] = p.track;
+    plsd[16] = p.sector;
+    plsd[17] = p.data;
+    plsd.insert(plsd.end(), p.ram.begin(), p.ram.end());
+    block("PLSD", plsd);
   }
   if (s.ulaplus) {
     std::vector<std::uint8_t> pltt{static_cast<std::uint8_t>(s.ulaplus->on ? 1 : 0), s.ulaplus->reg};

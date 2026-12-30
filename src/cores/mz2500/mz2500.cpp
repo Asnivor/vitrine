@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese, Curt Coder, Olivier Galibert
-// Derived from: MAME src/mame/sharp/mz2500.cpp and mz2500.h (memory banking, I/O map, video and keyboard)
-// Derived from: MAME src/devices/machine/rp5c15.cpp (the clock model behind src/devices/io/rp5c15)
-// Derived from: MAME src/devices/machine/wd_fdc.cpp (the MB8876's inverted bus)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sharp/mz2500.cpp and mz2500.h (memory banking, I/O map, video and keyboard)
+// Derived from: MAME @ db241df3f0 src/devices/machine/rp5c15.cpp (the clock model behind src/devices/io/rp5c15)
+// Derived from: MAME @ db241df3f0 src/devices/machine/wd_fdc.cpp (the MB8876's inverted bus)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/mz2500/mz2500.h"
@@ -21,7 +22,8 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/ymopn/ymopn.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -52,8 +54,7 @@ constexpr int kLines = 480;
 constexpr int kPitEdgeCycles = kClock / 31'250; // the 8253's counter 0 clock: 24 MHz / 768
 constexpr int kFdcSlice = 32;
 constexpr int kIplResetDelay = kClock / 100; // MAME's ipl reset timer: 100 Hz
-constexpr int kBootRam = 0x40000;
-constexpr int kCgram = 0x20000;
+constexpr int kCgramBase = 0x40000;          // the work RAM ends there
 constexpr int kRmwBase = 0x60000;
 constexpr int kIplBase = 0x68000;
 constexpr int kTvramBase = 0x70000;
@@ -73,7 +74,6 @@ constexpr int kStop = 0x08;
 constexpr int kPlay = 0x04;
 constexpr int kForward = 0x02;
 constexpr int kRewind = 0x01;
-constexpr int kReverse = 0x10;
 
 constexpr std::uint8_t kIplBanks[8] = {0x34, 0x35, 0x36, 0x37, 0x04, 0x05, 0x06, 0x07};
 constexpr std::uint8_t kWramBanks[8] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -274,7 +274,7 @@ private:
   devices::YmOpn sound_{1};
   devices::OneBitBeeper beeper_{"MZ-2500"};
   devices::StereoSynth synth_;
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_; // as a WD1793
   std::array<devices::FloppyDrive, 2> floppy_drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                                      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   struct TapeLink final : devices::TapeHost {
@@ -392,7 +392,11 @@ Mz2500::Mz2500(const CoreCreateParams& params)
       image && image->size() == 0x4000) {
     std::copy(image->begin(), image->end(), phone_.begin());
   }
-  fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1], nullptr, nullptr};
+  fdc_.set_1793(true);
+  fdc_.set_drive_ready(true);
+  fdc_.set_type1_commit_us(32);
+  fdc_.set_external_motor(true);
+  fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1]};
   fdc_.configure_timing(kClock);
   pio_.in_pa = [this] {
     polled_ = true;
@@ -592,11 +596,11 @@ void Mz2500::reset_banks(const std::uint8_t (&values)[8]) {
 std::uint8_t Mz2500::peek_bus(std::uint16_t address) const {
   const int slot = address >> 13;
   const int offset = (static_cast<int>(bank_val_[static_cast<std::size_t>(slot)]) << 13) | (address & 0x1FFF);
-  if (offset < kBootRam) {
+  if (offset < kCgramBase) {
     return wram_[static_cast<std::size_t>(offset)];
   }
-  if (offset < kCgram) {
-    return video_.cgram_read(offset - kBootRam);
+  if (offset < kRmwBase) {
+    return video_.cgram_read(offset - kCgramBase);
   }
   if (offset < kIplBase) {
     return video_.rmw_read(offset - kRmwBase);
@@ -624,10 +628,10 @@ std::uint8_t Mz2500::peek_bus(std::uint16_t address) const {
 void Mz2500::write_bus(std::uint16_t address, std::uint8_t value) {
   const int slot = address >> 13;
   const int offset = (static_cast<int>(bank_val_[static_cast<std::size_t>(slot)]) << 13) | (address & 0x1FFF);
-  if (offset < kBootRam) {
+  if (offset < kCgramBase) {
     wram_[static_cast<std::size_t>(offset)] = value;
-  } else if (offset < kCgram) {
-    video_.cgram_write(offset - kBootRam, value);
+  } else if (offset < kRmwBase) {
+    video_.cgram_write(offset - kCgramBase, value);
   } else if (offset < kIplBase) {
     video_.rmw_write(offset - kRmwBase, value);
   } else if (offset < kTvramBase) {
@@ -804,7 +808,7 @@ void Mz2500::flush_fdc() {
 
 void Mz2500::update_fdc_system() {
   flush_fdc();
-  fdc_.set_system(selected_drive_, side_, dden_);
+  fdc_.select(selected_drive_, side_, dden_);
   for (std::size_t i = 0; i < floppy_drives_.size(); ++i) {
     floppy_drives_[i].motor_on = motor_[i];
   }
@@ -824,7 +828,7 @@ void Mz2500::floppy_side_write(std::uint8_t value) {
 }
 
 void Mz2500::floppy_dden_write(std::uint8_t value) {
-  dden_ = (value & 1) != 0;
+  dden_ = (value & 1) == 0; // (the chip's DDEN* line)
   update_fdc_system();
 }
 
@@ -905,16 +909,16 @@ std::uint8_t Mz2500::in(int port) {
     std::uint8_t value = 0xFF;
     switch (low - kFdc) {
     case 0:
-      value = fdc_.read_status();
+      value = fdc_.read(0);
       break;
     case 1:
-      value = fdc_.read_track();
+      value = fdc_.read(1);
       break;
     case 2:
-      value = fdc_.read_sector();
+      value = fdc_.read(2);
       break;
     default:
-      value = fdc_.read_data();
+      value = fdc_.read(3);
       break;
     }
     return static_cast<std::uint8_t>(~value); // MB8876: the data bus is inverted
@@ -981,16 +985,16 @@ void Mz2500::out(int port, std::uint8_t value) {
     flush_fdc();
     switch (low - kFdc) {
     case 0:
-      fdc_.write_command(static_cast<std::uint8_t>(~value));
+      fdc_.write(0, static_cast<std::uint8_t>(~value));
       break;
     case 1:
-      fdc_.write_track(static_cast<std::uint8_t>(~value));
+      fdc_.write(1, static_cast<std::uint8_t>(~value));
       break;
     case 2:
-      fdc_.write_sector(static_cast<std::uint8_t>(~value));
+      fdc_.write(2, static_cast<std::uint8_t>(~value));
       break;
     default:
-      fdc_.write_data(static_cast<std::uint8_t>(~value));
+      fdc_.write(3, static_cast<std::uint8_t>(~value));
       break;
     }
     return;
@@ -1076,7 +1080,8 @@ void Mz2500::out(int port, std::uint8_t value) {
 }
 
 void Mz2500::sync_state(StateArchive& archive) {
-  archive.section("mz2500", 1, [&] {
+  archive.section("mz2500", 2, [&] {
+    const bool current = archive.section_version() >= 2; // (1: another model of the disk controller)
     archive.sync_array("ram", std::span(wram_));
     archive.sync_array("bank_val", std::span(bank_val_));
     archive.sync("bank_addr", bank_addr_);
@@ -1127,7 +1132,11 @@ void Mz2500::sync_state(StateArchive& archive) {
     sound_.sync_state(archive);
     synth_.sync_state(archive);
     beeper_.sync_state(archive);
-    fdc_.sync_state(archive);
+    devices::sync_1793_state(fdc_, archive, current);
+    if (!current) {
+      dden_ = !dden_; // (it was held the other way round)
+      fdc_.select(selected_drive_, side_, dden_);
+    }
     for (auto& drive : floppy_drives_) {
       drive.sync_state(archive);
     }
@@ -1346,7 +1355,7 @@ std::optional<std::size_t> Mz2500::position(std::size_t slot) const {
              : std::nullopt;
 }
 
-bool Mz2500::floppy_active() const { return fdc_.active() || floppy_drives_[0].motor_on || floppy_drives_[1].motor_on; }
+bool Mz2500::floppy_active() const { return fdc_.busy() || floppy_drives_[0].motor_on || floppy_drives_[1].motor_on; }
 bool Mz2500::light_on() const { return deck_.playing() || deck_.recording() || floppy_active(); }
 std::string Mz2500::light_label() const { return floppy_active() ? "Disk" : "Tape"; }
 

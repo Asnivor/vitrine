@@ -207,8 +207,9 @@ bool has_codes(const std::vector<std::uint8_t>& codes, std::initializer_list<int
 // O and k are &2F and &4B).
 std::vector<std::uint8_t> svi_codes(std::string_view text) {
   std::vector<std::uint8_t> out;
-  for (const char c : text) {
-    out.push_back(static_cast<std::uint8_t>(c >= 0x20 && c < 0x80 ? c - 0x20 : 0));
+  for (const char letter : text) {
+    const auto c = static_cast<std::uint8_t>(letter);
+    out.push_back(c >= 0x20 && c < 0x80 ? static_cast<std::uint8_t>(c - 0x20) : std::uint8_t{0});
   }
   return out;
 }
@@ -488,8 +489,8 @@ std::vector<std::uint8_t> disk_probe() {
   Asm a;
   a.bytes({0xF3});                 // di
   a.bytes({0x31, 0x00, 0xFF});     // ld sp,&FF00
-  a.bytes({0xAF});                 // xor a
-  a.out(0x38);                     // density: double, side 0
+  a.bytes({0x3E, 0x01});           // ld a,1
+  a.out(0x38);                     // density: single, as track 0 is; side 0
   a.bytes({0x3E, 0x05});           // ld a,5
   a.out(0x34);                     // drive 0, its motor on
   a.bytes({0xAF});
@@ -691,6 +692,16 @@ TEST_CASE("SVI: a CAS tape loads in real time and accelerated (local)", "[svi][t
 
 // ---- the SV-801 with real software (local media) ----
 
+// The drive reads at its own speed, so what a program does with a disk takes as long as it takes: runs until `text` is
+// on the screen, or for a minute, and on to the prompt after it.
+bool shows(host::Session& s, const std::string& text) {
+  for (int i = 0; i < 60 && !screen_has(s, text); ++i) {
+    run(s, 50);
+  }
+  run(s, 150);
+  return screen_has(s, text);
+}
+
 TEST_CASE("SVI: Disk BASIC boots, lists files, runs DEMO1 and saves a file (local)", "[svi][disk][local]") {
   if (!have_bios()) {
     SKIP("no SVI BIOS in tests/data/local/firmware");
@@ -702,17 +713,15 @@ TEST_CASE("SVI: Disk BASIC boots, lists files, runs DEMO1 and saves a file (loca
   REQUIRE(image.size() == 346112);
   auto s = boot("328", {{"disk_drives", "1"}});
   s->insert_media(2, image, "diskbasic10.dsk");
-  run(*s, 400);
+  CHECK(shows(*s, "Disk version 1.0"));
   INFO(screen_text(*s));
-  CHECK(screen_has(*s, "Disk version 1.0"));
 
   type(*s, "files\n");
-  run(*s, 200);
+  CHECK(shows(*s, "sysgen.bas"));
   INFO(screen_text(*s));
-  CHECK(screen_has(*s, "sysgen.bas"));
 
   type(*s, "save \"1:test\"\n");
-  run(*s, 300);
+  run(*s, 2000);
   type(*s, "files\n");
   run(*s, 200);
   INFO(screen_text(*s));
@@ -733,14 +742,13 @@ TEST_CASE("SVI: Disk BASIC boots, lists files, runs DEMO1 and saves a file (loca
   run(*s, 4);
   run(*s, 400);
   type(*s, "files\n");
-  run(*s, 200);
+  CHECK(shows(*s, "test"));
   INFO(screen_text(*s));
-  CHECK(screen_has(*s, "test"));
   CHECK(screen_has(*s, "sysgen.bas"));
 
   // A program loads and runs: DEMO1 switches the VDP out of the text mode and draws its picture.
   type(*s, "load \"1:demo1\"\n");
-  run(*s, 200);
+  run(*s, 2000);
   type(*s, "run\n");
   run(*s, 300);
   auto* regs = domain(*s, "VDP Registers");
@@ -760,15 +768,14 @@ TEST_CASE("SVI: Disk BASIC formats a disk, saves a program and loads it back (lo
   REQUIRE(image.size() == 346112);
   auto source = boot("328", {{"disk_drives", "1"}});
   source->insert_media(2, image, "diskbasic10.dsk");
-  run(*source, 400);
-  REQUIRE(screen_has(*source, "Disk version 1.0"));
+  REQUIRE(shows(*source, "Disk version 1.0"));
 
   type(*source, "dskfmt\n");
   run(*source, 1000);
   type(*source, "10 print 42\n");
   run(*source, 100);
   type(*source, "save \"1:test\"\n");
-  run(*source, 500);
+  run(*source, 2000);
 
   auto* bay = source->core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
@@ -779,14 +786,12 @@ TEST_CASE("SVI: Disk BASIC formats a disk, saves a program and loads it back (lo
 
   auto destination = boot("328", {{"disk_drives", "1"}});
   destination->insert_media(2, written->image, "formatted.dsk");
-  run(*destination, 400);
-  REQUIRE(screen_has(*destination, "Disk version 1.0"));
+  REQUIRE(shows(*destination, "Disk version 1.0"));
   type(*destination, "load \"1:test\"\n");
-  run(*destination, 500);
+  run(*destination, 2000);
   type(*destination, "run\n");
-  run(*destination, 300);
+  CHECK(shows(*destination, "42"));
   INFO(screen_text(*destination));
-  CHECK(screen_has(*destination, "42"));
 }
 
 TEST_CASE("SVI: CP/M boots, runs STAT, saves a file and reads it back (local)", "[svi][disk][local]") {
@@ -800,26 +805,22 @@ TEST_CASE("SVI: CP/M boots, runs STAT, saves a file and reads it back (local)", 
   REQUIRE(image.size() == 172032);
   auto s = boot("328", {{"disk_drives", "1"}});
   s->insert_media(2, image, "cpmss.dsk");
-  run(*s, 500);
+  CHECK(shows(*s, "CP/M-80"));
   INFO(screen_text(*s));
-  CHECK(screen_has(*s, "CP/M-80"));
 
   type(*s, "dir\n");
-  run(*s, 200);
+  CHECK(shows(*s, "ASM"));
   INFO(screen_text(*s));
-  CHECK(screen_has(*s, "ASM"));
 
   type(*s, "stat\n");
-  run(*s, 400);
+  CHECK(shows(*s, "R/W"));
   INFO(screen_text(*s));
-  CHECK(screen_has(*s, "R/W"));
 
   type(*s, "save 1 test.com\n");
-  run(*s, 500);
+  run(*s, 2000);
   type(*s, "dir\n");
-  run(*s, 200);
+  CHECK(shows(*s, "TEST"));
   INFO(screen_text(*s));
-  CHECK(screen_has(*s, "TEST"));
 
   const auto saved = s->written_media();
   REQUIRE_FALSE(saved.empty());
@@ -830,11 +831,34 @@ TEST_CASE("SVI: CP/M boots, runs STAT, saves a file and reads it back (local)", 
   // The changed image comes out through written() and boots with the file in it.
   auto t = boot("328", {{"disk_drives", "1"}});
   t->insert_media(2, saved.front().image, "cpmss.dsk");
-  run(*t, 500);
+  CHECK(shows(*t, "CP/M-80"));
   type(*t, "dir\n");
-  run(*t, 200);
+  CHECK(shows(*t, "TEST"));
   INFO(screen_text(*t));
-  CHECK(screen_has(*t, "TEST"));
+}
+
+TEST_CASE("SVI: ZCPR3 and CP/M use the 80-column card (local)", "[svi][disk][local]") {
+  if (!have_bios() || !std::filesystem::exists(kLocal / "firmware/svi/sv806.ic27")) {
+    SKIP("no SVI BIOS or SV-806 character ROM in tests/data/local/firmware");
+  }
+  if (!std::filesystem::exists(kFloppyDir / "zcpr3.zip") || !std::filesystem::exists(kFloppyDir / "cpm222ss.zip")) {
+    SKIP("no SVI disk images in tests/data/local/svi");
+  }
+  for (const auto& [zip, entry, greeting] :
+       {std::tuple{"zcpr3.zip", "zcpr3.dsk", "Z-CPR3"}, std::tuple{"cpm222ss.zip", "cpmss.dsk", "Revision 2.22"}}) {
+    INFO(zip);
+    auto s = boot("328", {{"disk_drives", "1"}, {"text_card", "English"}});
+    s->insert_media(2, disk_image(zip, entry), entry);
+    run(*s, 700);
+    auto* memory = s->core().service<emu::MemoryDomains>()->find("80-column RAM");
+    REQUIRE(memory != nullptr);
+    std::string text;
+    for (std::uint64_t a = 0; a < memory->size(); ++a) {
+      text += static_cast<char>((memory->peek(a) & 0x7F) + 0x20); // the card's codes begin with the space
+    }
+    CHECK(text.find(greeting) != std::string::npos);
+    CHECK(s->core().video().width == 704);
+  }
 }
 
 TEST_CASE("SVI: CP/M 2.24 boots from the double-sided .dsk and the .imd image (local)", "[svi][disk][local]") {
@@ -852,11 +876,9 @@ TEST_CASE("SVI: CP/M 2.24 boots from the double-sided .dsk and the .imd image (l
     REQUIRE(image.size() == size);
     auto s = boot("328", {{"disk_drives", "1"}});
     s->insert_media(2, image, entry);
-    run(*s, 500);
+    CHECK(shows(*s, "2.24"));
     INFO(screen_text(*s));
-    CHECK(screen_has(*s, "2.24"));
     type(*s, "dir\n");
-    run(*s, 200);
-    CHECK(screen_has(*s, "ASM"));
+    CHECK(shows(*s, "ASM"));
   }
 }

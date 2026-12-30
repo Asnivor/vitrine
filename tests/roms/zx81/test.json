@@ -354,10 +354,10 @@
         "add": 32
       },
       "digests": {
-        "video": "cc70f3ea8ffffca9",
-        "audio": "a016c964f9a3ce95",
-        "memory": "e154392ef6422fdf",
-        "lag_frames": 91
+        "video": "293dca86352e3ec0",
+        "audio": "7060c4668d63f156",
+        "memory": "402375a13cc68962",
+        "lag_frames": 111
       }
     },
     {
@@ -395,10 +395,10 @@
         "add": 32
       },
       "digests": {
-        "video": "75a11bad757b7ac5",
-        "audio": "c10b658648529255",
-        "memory": "6540fb4943328184",
-        "lag_frames": 49
+        "video": "631bd8ec224ee943",
+        "audio": "aa82358e068faebe",
+        "memory": "44daf4dbb5b57b64",
+        "lag_frames": 59
       }
     },
     {
@@ -430,10 +430,10 @@
         "add": 32
       },
       "digests": {
-        "video": "7fdc486e6d02cc69",
-        "audio": "5001cdf2f0f3b2ac",
-        "memory": "db92d2fdd37dbc78",
-        "lag_frames": 147
+        "video": "4284fec9542bffc6",
+        "audio": "6f03e61ec53360ea",
+        "memory": "1c490ec878d1d8f1",
+        "lag_frames": 153
       }
     },
     {
@@ -463,10 +463,10 @@
         "add": 32
       },
       "digests": {
-        "video": "2fb5654fbc72f794",
-        "audio": "187aac6624306655",
-        "memory": "0d53e7b529642453",
-        "lag_frames": 84
+        "video": "2679a4ce6c6a1b0e",
+        "audio": "7f9f21618898a0d5",
+        "memory": "45aa5f691cce4aac",
+        "lag_frames": 95
       }
     },
     {
@@ -497,10 +497,10 @@
         "add": 32
       },
       "digests": {
-        "video": "b2c326f6b27f6765",
+        "video": "9cc118737d492ada",
         "audio": "ed0fde60d5f2a45d",
-        "memory": "9a39c894b5129e28",
-        "lag_frames": 61
+        "memory": "8d2b74dcd9eabcc6",
+        "lag_frames": 66
       }
     },
     {
@@ -532,10 +532,10 @@
         "add": 32
       },
       "digests": {
-        "video": "64e3b9e663517679",
+        "video": "88c653421728aab7",
         "audio": "ed0fde60d5f2a45d",
-        "memory": "a618adf370c7cc5c",
-        "lag_frames": 133
+        "memory": "f0375b0abd728511",
+        "lag_frames": 145
       }
     },
     {
@@ -840,10 +840,10 @@
         "add": 32
       },
       "digests": {
-        "video": "a9700e0b265d23f1",
-        "audio": "31932055eea09661",
-        "memory": "9bc61a32718954fa",
-        "lag_frames": 108
+        "video": "6709785d607ceddb",
+        "audio": "36b83b0039f0f8d9",
+        "memory": "e72aba414b491141",
+        "lag_frames": 122
       }
     },
     {
@@ -922,10 +922,10 @@
         "add": 32
       },
       "digests": {
-        "video": "eebf055b77d190a6",
+        "video": "e41b6bfe890dd7c2",
         "audio": "3824e8c34acf2b85",
-        "memory": "9b8e7532f298b9cb",
-        "lag_frames": 100
+        "memory": "8bd201be75cda31c",
+        "lag_frames": 110
       }
     },
     {
@@ -1231,10 +1231,10 @@
         "add": 32
       },
       "digests": {
-        "video": "9afc50b516b8ce01",
-        "audio": "ffce57e89cd09d22",
-        "memory": "ebdd6a4b4bd9d3e4",
-        "lag_frames": 73
+        "video": "90aacc6f73c07edb",
+        "audio": "fb3493ddff9da181",
+        "memory": "440dd27deb0d8486",
+        "lag_frames": 84
       }
     },
     {
@@ -1294,10 +1294,74 @@
         "add": 32
       },
       "digests": {
-        "video": "07c7a45658ad277b",
-        "audio": "efa93472e6a27875",
-        "memory": "b29ce74e5b4b191d",
-        "lag_frames": 91
+        "video": "a48341096d391b2b",
+        "audio": "baaf164adda63df1",
+        "memory": "a1db1f409bb0c423",
+        "lag_frames": 99
+      }
+    },
+    {
+      "name": "the ZX81 with Chroma 81, the Character Board, 8K at 8192 and the ZX Printer",
+      "sync": {
+        "model": "zx81",
+        "chroma": "true",
+        "character_board": "true",
+        "low_ram": "128",
+        "zx_printer": "true"
+      },
+      "frames": 540,
+      "keys": [
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "P1 Up",
+            "P1 Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "2000 8K OF RAM GOOD, CHARACTERS",
+          "PRINTER"
+        ],
+        "unwanted": [
+          "FAULT"
+        ],
+        "add": 32
+      },
+      "digests": {
+        "video": "4c0d5d37e43f8fc4",
+        "audio": "66cd2746f853562d",
+        "memory": "710d0033f6e0bd25",
+        "lag_frames": 135
+      }
+    },
+    {
+      "name": "the ZX81 with 64 characters at 8192, and Sinclair's own pack",
+      "sync": {
+        "model": "zx81",
+        "low_ram": "64",
+        "high_resolution": "false"
+      },
+      "frames": 440,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "2000 8K OF RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ],
+        "add": 32
+      },
+      "digests": {
+        "video": "18a123d5019a9af4",
+        "audio": "b53f75d85d979915",
+        "memory": "2c911a505558727d",
+        "lag_frames": 90
       }
     }
   ]

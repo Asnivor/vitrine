@@ -9,8 +9,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <array>
+#include <cctype>
 #include <set>
 #include <string>
+#include <string_view>
 
 using namespace vitrine;
 
@@ -46,6 +50,43 @@ TEST_CASE("Every core's presets apply and are recognised", "[presets]") {
         CHECK(sync.get(key) == value); // nothing the preset set was undone by fitting the model
       }
       CHECK(host::matching_preset(*f, sync) == preset.id);
+    }
+  }
+}
+
+TEST_CASE("A model whose parts name a flat display has a flat screen, and draws no tube", "[presets]") {
+  for (const auto* f : cores::all_cores()) {
+    const auto* models = host::model_field(*f);
+    std::set<std::string> names;
+    if (models == nullptr) {
+      names.insert("");
+    } else {
+      for (const auto& model : models->options) {
+        names.insert(model.value);
+      }
+    }
+    for (const auto& name : names) {
+      std::string video(host::model_parts(*f, name).video);
+      std::ranges::transform(video, video.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      const auto says = [&video](std::string_view word) { return video.find(word) != std::string::npos; };
+      const auto word = [&video](std::string_view wanted) {
+        const auto letter = [&video](std::size_t at) { return at < video.size() && std::isalpha(video[at]) != 0; };
+        std::size_t at = video.find(wanted);
+        while (at != std::string::npos && ((at > 0 && letter(at - 1)) || letter(at + wanted.size()))) {
+          at = video.find(wanted, at + 1);
+        }
+        return at != std::string::npos;
+      };
+      const bool flat = says("lcd") || says("liquid crystal") || says("thin-film") || says("led display") || says("hd44780") ||
+                        says("hd61830") || says("-segment") || says("panel") || says("fluorescent") ||
+                        says("vector tube") || std::ranges::any_of(std::array{"led", "leds", "lamps", "lights"}, word);
+      const bool tube_too = says("ttl"); // a NewBrain's one line stands beside its monitor
+      if (video == "none") {
+        continue; // nothing is drawn but the machine itself
+      }
+      INFO(f->info().id << " " << name << ": " << video);
+      CHECK(f->flat_screen(name) == (flat && !tube_too));
+      CHECK((f->lcd_dots(name) == emu::LcdDots::None || f->flat_screen(name))); // a tube has no dots
     }
   }
 }

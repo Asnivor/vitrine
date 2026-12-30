@@ -1,0 +1,444 @@
+{
+  "core": "intellivision",
+  "firmware": {
+    "intv.exec": {
+      "file": "intellivision.bin"
+    },
+    "intv.exec_sears": {
+      "file": "intellivision.bin"
+    },
+    "intv.grom": {
+      "file": "graphics.bin"
+    },
+    "intv.voice": {
+      "file": "../common/speech0256.bin"
+    },
+    "intv.ecs20": {
+      "file": "computer.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "intv.ecs70": {
+      "file": "computer.bin",
+      "offset": 2,
+      "size": 8192
+    },
+    "intv.ecse0": {
+      "file": "computer.bin",
+      "offset": 4,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "the console: memories, picture, objects, sound, a cartridge and both controllers",
+      "sync": {
+        "model": "intv"
+      },
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "P1 1"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 131,
+          "press": [
+            "P1 5"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 139,
+          "press": [
+            "P1 9"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "P1 Clear"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 155,
+          "press": [
+            "P1 0"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "P1 Top Action"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 127,
+          "press": [
+            "P2 2"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 135,
+          "press": [
+            "P2 4"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 143,
+          "press": [
+            "P2 6"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 151,
+          "press": [
+            "P2 8"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 159,
+          "press": [
+            "P2 Left Action"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 167,
+          "press": [
+            "P2 Right Action"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "8-bit RAM",
+        "wanted": [
+          "RAM GOOD    GRAM GOOD",
+          "STIC GOOD   TIME GOOD",
+          "HITS GOOD",
+          "CART GOOD",
+          "81 42 24 88 48 A0",
+          "41 82 22 44 60 C0"
+        ],
+        "unwanted": [
+          "FAULT",
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "2f1d10befa3cdf54",
+        "audio": "31de9908cb83cddf",
+        "memory": "09c37ab96ecfb5bb",
+        "lag_frames": 75
+      }
+    },
+    {
+      "name": "the Super Video Arcade: the disc's directions, and the other colours",
+      "sync": {
+        "model": "sears"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 131,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 139,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 155,
+          "press": [
+            "P1 3"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "P1 Enter"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 127,
+          "press": [
+            "P2 7"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 135,
+          "press": [
+            "P2 Enter"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "8-bit RAM",
+        "wanted": [
+          "RAM GOOD    GRAM GOOD",
+          "STIC GOOD   TIME GOOD",
+          "HITS GOOD",
+          "04 02 01 08 21 28"
+        ],
+        "unwanted": [
+          "FAULT",
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "08527582282f127f",
+        "audio": "1768c936b7332bc8",
+        "memory": "693961171bae26be",
+        "lag_frames": 75
+      }
+    },
+    {
+      "name": "the Intellivoice",
+      "sync": {
+        "model": "intv",
+        "intellivoice": "true"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 170,
+          "to": 173,
+          "press": [
+            "P1 7"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "8-bit RAM",
+        "wanted": [
+          "RAM GOOD    GRAM GOOD",
+          "STIC GOOD   TIME GOOD",
+          "HITS GOOD",
+          "VOICE GOOD",
+          "84"
+        ],
+        "unwanted": [
+          "FAULT",
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "6e1622f11a3f04ea",
+        "audio": "d57ab21d3225015d",
+        "memory": "267cde0df73486f4",
+        "lag_frames": 75
+      }
+    },
+    {
+      "name": "the computer: its pages, RAM and keyboard",
+      "sync": {
+        "model": "ecs",
+        "intellivoice": "true"
+      },
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "Key Escape"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 131,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 139,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 155,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "Key Shift"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "8-bit RAM",
+        "wanted": [
+          "RAM GOOD    GRAM GOOD",
+          "STIC GOOD   TIME GOOD",
+          "HITS GOOD",
+          "VOICE GOOD",
+          "ECS GOOD",
+          "CART GOOD"
+        ],
+        "unwanted": [
+          "FAULT",
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "6d22b96986409146",
+        "audio": "c225048476ccf906",
+        "memory": "be106b99c0d7ef41",
+        "lag_frames": 75
+      }
+    },
+    {
+      "name": "the computer with four hand controllers",
+      "sync": {
+        "model": "ecs",
+        "ecs_socket": "controllers"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "P3 1"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 131,
+          "press": [
+            "P4 1"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 139,
+          "press": [
+            "P1 2"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "P2 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "8-bit RAM",
+        "wanted": [
+          "RAM GOOD    GRAM GOOD",
+          "STIC GOOD   TIME GOOD",
+          "HITS GOOD",
+          "ECS GOOD",
+          "41",
+          "21"
+        ],
+        "unwanted": [
+          "FAULT",
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "4e805f3b283a4523",
+        "audio": "c4dedf6810e6c43e",
+        "memory": "3d03c1e4ff571dd4",
+        "lag_frames": 75
+      }
+    },
+    {
+      "name": "the computer with the synthesizer",
+      "sync": {
+        "model": "ecs",
+        "ecs_socket": "synthesizer"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "P1 1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "8-bit RAM",
+        "wanted": [
+          "RAM GOOD    GRAM GOOD",
+          "STIC GOOD   TIME GOOD",
+          "HITS GOOD",
+          "ECS GOOD",
+          "81"
+        ],
+        "unwanted": [
+          "FAULT",
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "793453dbc368ff1b",
+        "audio": "c4dedf6810e6c43e",
+        "memory": "7de3de1e8d95e2e4",
+        "lag_frames": 75
+      }
+    }
+  ]
+}

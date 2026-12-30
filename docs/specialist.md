@@ -108,12 +108,9 @@ Tests: `[specialist]` (`src/cores/specialist/tests/`), all with the firmware: ea
 tapes in both speeds, a recording read back, programs in colour, a game run from disk and a file deleted on it, states and
 replay for every model.
 
-## 9. Not done
+## 9. Open items
 
-- **The Specialist's ROM disk** on the user's port: the ROM set that reads one is there, no dump of a ROM disk was found.
-- **The MX's other disks** and its later controllers and the MX2: no software or dumps here.
-- **The Lik's own photograph and rows.** Its keyboard is shown as the Specialist's.
-- **Sound chips** added by later builders.
+In the issue tracker, under [`core: specialist`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+specialist%22).
 
 ## 10. References
 

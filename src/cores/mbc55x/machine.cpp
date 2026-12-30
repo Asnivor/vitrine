@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Phill Harvey-Smith
-// Derived from: MAME src/mame/sanyo/mbc55x.cpp and mbc55x_v.cpp (the memory, the ports, the planes, the game port)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sanyo/mbc55x.cpp and mbc55x_v.cpp (the memory, the ports, the planes, the game port)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Sanyo MBC-550 family (1983): an 8088 whose picture is three planes of dots, one of them in its main memory, and

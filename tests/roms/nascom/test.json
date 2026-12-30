@@ -1,0 +1,1020 @@
+{
+  "core": "nascom",
+  "firmware": {
+    "nascom.nassys3": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.nassys1": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.nassys3a": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.nassys3n": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.nasbugt4": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.bbug": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.nasbugt1": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "nascom.nasbugt2": {
+      "file": "nascom.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "nascom.chars": {
+      "file": "roms.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.graphics": {
+      "file": "roms.bin",
+      "offset": 2048,
+      "size": 2048
+    },
+    "nascom.basic": {
+      "file": "roms.bin",
+      "offset": 4096,
+      "size": 8192
+    },
+    "nascom.cpm32": {
+      "file": "cpm.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "nascom.cpm21": {
+      "file": "cpm.bin",
+      "offset": 0,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "the Nascom 2 with 48K, each key pressed once",
+      "frames": 406,
+      "keys": [
+        {
+          "from": 124,
+          "to": 127,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 129,
+          "to": 132,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 137,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 139,
+          "to": 142,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 149,
+          "to": 152,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 157,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 159,
+          "to": 162,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 167,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 169,
+          "to": 172,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 177,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 179,
+          "to": 182,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 187,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 189,
+          "to": 192,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 194,
+          "to": 197,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 199,
+          "to": 202,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 207,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 209,
+          "to": 212,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 217,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 219,
+          "to": 222,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 227,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 229,
+          "to": 232,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 237,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 239,
+          "to": 242,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 247,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 249,
+          "to": 252,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 257,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 259,
+          "to": 262,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 267,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 269,
+          "to": 272,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 277,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 279,
+          "to": 282,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 287,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 289,
+          "to": 292,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 294,
+          "to": 297,
+          "press": [
+            "Key Semicolon"
+          ]
+        },
+        {
+          "from": 299,
+          "to": 302,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 307,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 309,
+          "to": 312,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 317,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 319,
+          "to": 322,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 327,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 329,
+          "to": 332,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 337,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 339,
+          "to": 342,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 347,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 349,
+          "to": 352,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 357,
+          "press": [
+            "Key Left Bracket"
+          ]
+        },
+        {
+          "from": 359,
+          "to": 362,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 367,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 369,
+          "to": 372,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 377,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 379,
+          "to": 382,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 387,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 389,
+          "to": 392,
+          "press": [
+            "Key Right Bracket"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - NASCOM PICTURE GOOD",
+          "PIO GOOD",
+          "DONE",
+          "RAM TO D0 GOOD",
+          "BASIC GOOD",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e87d8aea8dc531a4",
+        "audio": "8249ec53a64b819d",
+        "memory": "bdb146a774bf0df4",
+        "lag_frames": 113
+      }
+    },
+    {
+      "name": "the Nascom 2 with 8K, its tape at 1200 baud",
+      "sync": {
+        "ram": "8",
+        "baud": "1200",
+        "monitor": "Nas-Sys 1"
+      },
+      "frames": 52,
+      "keys": [
+        {
+          "from": 35,
+          "to": 38,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - NASCOM PICTURE GOOD",
+          "PIO GOOD",
+          "DONE",
+          "RAM TO 30 GOOD",
+          "BASIC GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "de16e639a6eb411d",
+        "audio": "7f37bc5b4c03e1b9",
+        "memory": "98c39a1376916e03",
+        "lag_frames": 24
+      }
+    },
+    {
+      "name": "the Nascom 1 with 48K, each key pressed once",
+      "sync": {
+        "model": "Nascom 1",
+        "monitor": "NasBug T4"
+      },
+      "frames": 462,
+      "keys": [
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 203,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 205,
+          "to": 208,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 218,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 223,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 235,
+          "to": 238,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 243,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 245,
+          "to": 248,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 253,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 255,
+          "to": 258,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 263,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 265,
+          "to": 268,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 273,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 275,
+          "to": 278,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 283,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 285,
+          "to": 288,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 293,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 295,
+          "to": 298,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 303,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 305,
+          "to": 308,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 313,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 315,
+          "to": 318,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 323,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 325,
+          "to": 328,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 333,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 335,
+          "to": 338,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 343,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 345,
+          "to": 348,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 353,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 355,
+          "to": 358,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 363,
+          "press": [
+            "Key Semicolon"
+          ]
+        },
+        {
+          "from": 365,
+          "to": 368,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 373,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 375,
+          "to": 378,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 383,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 385,
+          "to": 388,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 393,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 395,
+          "to": 398,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 403,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 405,
+          "to": 408,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 413,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 415,
+          "to": 418,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 423,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 425,
+          "to": 428,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 435,
+          "to": 438,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 443,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 445,
+          "to": 448,
+          "press": [
+            "Key R"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - NASCOM PICTURE GOOD",
+          "PIO GOOD",
+          "DONE",
+          "RAM TO D0 GOOD",
+          "BASIC NONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "74b902aee6d51b7d",
+        "audio": "ca0d8b4ae11baa85",
+        "memory": "c43a3ce0688f81ee",
+        "lag_frames": 183
+      }
+    },
+    {
+      "name": "the Nascom 1 with 16K and a monitor of 1K",
+      "sync": {
+        "model": "Nascom 1",
+        "monitor": "NasBug T1",
+        "ram": "16"
+      },
+      "frames": 97,
+      "keys": [
+        {
+          "from": 80,
+          "to": 83,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - NASCOM PICTURE GOOD",
+          "PIO GOOD",
+          "DONE",
+          "RAM TO 50 GOOD",
+          "BASIC NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0fdc23b178ff0803",
+        "audio": "507a308f4b497c62",
+        "memory": "07b698ff9a8d7707",
+        "lag_frames": 69
+      }
+    },
+    {
+      "name": "the Nascom 2 for CP/M, its disk controller without a disk",
+      "sync": {
+        "model": "Nascom 2 CP/M",
+        "monitor": "CP/M 3.2"
+      },
+      "frames": 200,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - NASCOM CP/M RAM GOOD",
+          "DISKS GOOD GOOD",
+          "DONE",
+          "CARD NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f86bab97bddbbed0",
+        "audio": "a7da4f8c88496f1d",
+        "memory": "e2106531ec315f67",
+        "lag_frames": 131
+      }
+    },
+    {
+      "name": "the same with the Advanced Video Card, its own picture",
+      "sync": {
+        "model": "Nascom 2 CP/M",
+        "monitor": "CP/M 3.2",
+        "video_card": "true"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - NASCOM CP/M RAM GOOD",
+          "DISKS GOOD GOOD",
+          "DONE",
+          "CARD GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "25e347ff14c8d1b0",
+        "audio": "e920236779d95397",
+        "memory": "7de7ad55b5f1bb5d",
+        "lag_frames": 257
+      }
+    },
+    {
+      "name": "and in its finer dots",
+      "sync": {
+        "model": "Nascom 2 CP/M",
+        "monitor": "CP/M 3.2",
+        "video_card": "true"
+      },
+      "frames": 800,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - NASCOM CP/M RAM GOOD",
+          "DISKS GOOD GOOD",
+          "DONE",
+          "CARD GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c36e4c4d86577979",
+        "audio": "6b5e3e26e2d0d56f",
+        "memory": "9078ffab7e099fa0",
+        "lag_frames": 257
+      }
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -160,4 +162,191 @@ TEST_CASE("KC cassette images in the Z 9001's flavour", "[kc_cas]") {
   CHECK(std::string(header.begin() + 8, header.begin() + 11) == "COM");
   CHECK((header[17] == 0x00 && header[18] == 0x03 && header[19] == 0xC7 && header[21] == 0x10));
   CHECK(made[1].data[0] == 0x7F);
+}
+
+TEST_CASE("KC cassette TAP joins a second file after the 0xFF record", "[kc_cas]") {
+  std::vector<std::uint8_t> tap(16, 0);
+  const char* signature = "KC-TAPE by AF";
+  for (std::size_t i = 0; signature[i] != 0; ++i) {
+    tap[1 + i] = static_cast<std::uint8_t>(signature[i]);
+  }
+  tap.push_back(0xFF);
+  tap.insert(tap.end(), 128, 0x20);
+  tap.insert(tap.end(), 16, 0);
+  tap[145] = 0xC3; // The next file's header begins with C3.
+  tap.push_back(0x01);
+  tap.insert(tap.end(), 128, 0x40);
+
+  const auto blocks = read_kc_cas(tap, "two.tap");
+  REQUIRE(blocks.size() == 2);
+  CHECK(blocks[0].data.front() == 0x20);
+  CHECK(blocks[1].data.front() == 0x40);
+  for (const auto& [kind, text] : blocks[0].info) {
+    if (kind == TapeInfo::BlockId) {
+      CHECK(text == "255");
+    }
+  }
+  for (const auto& [kind, text] : blocks[1].info) {
+    if (kind == TapeInfo::BlockId) {
+      CHECK(text == "1");
+    }
+  }
+}
+
+TEST_CASE("KC cassette raw KCC partial records pad with zeros and end at 0xFF", "[kc_cas]") {
+  const auto data = blob(30, 0x10);
+  const auto blocks = read_kc_cas(data, "partial.kcc");
+  REQUIRE(blocks.size() == 1);
+  CHECK(blocks[0].data.size() == 128);
+  CHECK(blocks[0].data.front() == 0x10);
+  CHECK(blocks[0].data.back() == 0);
+  for (const auto& [kind, text] : blocks[0].info) {
+    if (kind == TapeInfo::BlockId) {
+      CHECK(text == "255");
+    }
+  }
+  const auto contents = kc_cas_contents(data, "partial.kcc");
+  REQUIRE(contents.size() == 128);
+  CHECK(contents.front() == 0x10);
+  CHECK(contents.back() == 0);
+}
+
+TEST_CASE("KC cassette TP2 uses its stored checksum without changing the 128-byte payload", "[kc_cas]") {
+  std::vector<std::uint8_t> tp2(16, 0);
+  tp2[0] = 'K';
+  tp2[1] = 'C';
+  tp2[2] = '8';
+  tp2[3] = '5';
+  tp2.push_back(0x03);
+  tp2.insert(tp2.end(), 128, 0x33);
+  // 128 copies of 0x33 sum to 0x80; the stored 0xA5 differs.
+  tp2.push_back(0xA5);
+
+  const auto blocks = read_kc_cas(tp2, "stored.tp2");
+  REQUIRE(blocks.size() == 1);
+  CHECK(blocks[0].data.size() == 128);
+  CHECK(blocks[0].data.front() == 0x33);
+  CHECK(blocks[0].data.back() == 0x33);
+  for (const auto& [kind, text] : blocks[0].info) {
+    if (kind == TapeInfo::BlockId) {
+      CHECK(text == "3");
+    }
+  }
+}
+
+TEST_CASE("KC cassette malformed TAP headers are rejected", "[kc_cas]") {
+  std::vector<std::uint8_t> tap(16, 0);
+  CHECK_FALSE(is_kc_cas(tap, "empty.tap"));
+  CHECK_THROWS_AS(read_kc_cas(tap, "empty.tap"), TapeFormatError);
+}
+
+class KcTapeHost final : public TapeHost {
+public:
+  std::int64_t total_cycles() const override { return cycles; }
+
+  std::int64_t cycles = 0;
+};
+
+TEST_CASE("KC cassette tape playback state restores a deck into a second object", "[kc_cas]") {
+  const auto data = blob(256, 0x01);
+  auto blocks = read_kc_cas(data, "game.kcc");
+  REQUIRE(blocks.size() == 2);
+
+  KcTapeHost first_host;
+  KcTapeHost second_host;
+  TapeDeck first(first_host, 1.0);
+  TapeDeck second(second_host, 1.0);
+  first.load(read_kc_cas(data, "game.kcc"));
+  second.load(read_kc_cas(data, "game.kcc"));
+  first.play();
+  first_host.cycles += 5000;
+  first.ear_bit(first_host.cycles);
+
+  std::vector<std::byte> state;
+  {
+    auto archive = vitrine::emu::StateArchive::writer(state);
+    first.sync_state(archive);
+  }
+  second_host.cycles = first_host.cycles;
+  {
+    auto archive = vitrine::emu::StateArchive::reader(state);
+    second.sync_state(archive);
+  }
+
+  first_host.cycles += 5000;
+  second_host.cycles += 5000;
+  const bool first_level = first.ear_bit(first_host.cycles);
+  const bool second_level = second.ear_bit(second_host.cycles);
+  CHECK(first_level == second_level);
+  CHECK(first.position() == second.position());
+  CHECK(first.current_block() == second.current_block());
+  CHECK(first.playing() == second.playing());
+}
+
+TEST_CASE("KC cassette raw KCC is safe for every cut prefix", "[kc_cas][damage]") {
+  const auto data = blob(300, 0x10);
+  for (std::size_t length = 0; length <= data.size(); ++length) {
+    std::vector<std::uint8_t> prefix(data.begin(), data.begin() + static_cast<std::ptrdiff_t>(length));
+    if (length == 0) {
+      CHECK_FALSE(is_kc_cas(prefix, "game.kcc"));
+      CHECK_THROWS_AS(read_kc_cas(prefix, "game.kcc"), TapeFormatError);
+    } else {
+      CHECK(is_kc_cas(prefix, "game.kcc"));
+      CHECK_NOTHROW(read_kc_cas(prefix, "game.kcc"));
+    }
+  }
+}
+
+TEST_CASE("KC cassette every FF byte and every zero byte remain usable", "[kc_cas][damage]") {
+  CHECK_THROWS_AS(read_kc_cas({}, "game.kcc"), TapeFormatError);
+
+  const std::vector<std::uint8_t> ff(300, 0xFF);
+  REQUIRE(is_kc_cas(ff, "game.kcc"));
+  const auto ff_blocks = read_kc_cas(ff, "game.kcc");
+  REQUIRE(ff_blocks.size() == 3);
+  CHECK(ff_blocks[0].data.front() == 0xFF);
+  CHECK(ff_blocks[2].data.back() == 0);
+
+  const std::vector<std::uint8_t> zeroes(300, 0);
+  REQUIRE(is_kc_cas(zeroes, "game.kcc"));
+  const auto zero_blocks = read_kc_cas(zeroes, "game.kcc");
+  REQUIRE(zero_blocks.size() == 3);
+  CHECK(zero_blocks[0].data.front() == 0);
+  CHECK(zero_blocks[2].data.back() == 0);
+}
+
+TEST_CASE("KC cassette truncated TAP and TP2 headers throw only TapeFormatError", "[kc_cas][damage]") {
+  for (std::size_t length = 0; length < 16; ++length) {
+    std::vector<std::uint8_t> tap(length, 0);
+    CHECK_THROWS_AS(read_kc_cas(tap, "game.tap"), TapeFormatError);
+  }
+
+  std::vector<std::uint8_t> tp2(16, 0);
+  tp2[0] = 'K';
+  tp2[1] = 'C';
+  tp2[2] = '8';
+  tp2[3] = '5';
+  CHECK_THROWS_AS(read_kc_cas(tp2, "game.tp2"), TapeFormatError);
+  CHECK_THROWS_AS(read_kc_cas(std::vector<std::uint8_t>(16, 0), "game.tap"), TapeFormatError);
+}
+
+TEST_CASE("KC cassette zero and negative flavour timings remain usable", "[kc_cas][damage]") {
+  const std::vector<std::uint8_t> data(128, 0x55);
+  KcCasFlavour zero{};
+  zero.bit1_half = 0;
+  zero.bit0_half = 0;
+  zero.separator_half = 0;
+  zero.first_leader = 0;
+  zero.leader = 0;
+  const auto zero_blocks = read_kc_cas(data, "game.kcc", zero);
+  REQUIRE(zero_blocks.size() == 1);
+  CHECK(zero_blocks[0].periods.size() == zero_blocks[0].levels.size());
+
+  KcCasFlavour negative = zero;
+  negative.bit1_half = -1;
+  negative.bit0_half = -1;
+  negative.separator_half = -1;
+  negative.first_leader = -1;
+  negative.leader = -1;
+  CHECK_NOTHROW(read_kc_cas(data, "game.kcc", negative));
 }

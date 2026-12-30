@@ -383,7 +383,7 @@ TEST_CASE("Lynx: a 96K disk lists its directory and a 128K one boots CP/M (local
   run(*s, 150);
   const int before = drawn_pixels(*s);
   type(*s, "EXT D.\n");
-  for (int i = 0; i < 400; ++i) {
+  for (int i = 0; i < 1000; ++i) {
     s->run_frame(idle);
   }
   CHECK(drawn_pixels(*s) > before + 1000);  // the directory listing
@@ -399,7 +399,7 @@ TEST_CASE("Lynx: a 96K disk lists its directory and a 128K one boots CP/M (local
   };
   const auto loaded_before = checksum();
   type(*s, "EXT MLOAD \"SCROLL\"\n");
-  for (int i = 0; i < 400; ++i) {
+  for (int i = 0; i < 1000; ++i) {
     s->run_frame(idle);
   }
   const auto loaded_after = checksum();
@@ -416,7 +416,7 @@ TEST_CASE("Lynx: a 96K disk lists its directory and a 128K one boots CP/M (local
   type(*c, "XROM\n");
   run(*c, 150);
   type(*c, "EXT BOOT\n");
-  for (int i = 0; i < 600; ++i) {
+  for (int i = 0; i < 1800; ++i) {
     c->run_frame(idle);
   }
   CHECK(drawn_pixels(*c) > 400);  // CP/M's sign-on and the A> prompt

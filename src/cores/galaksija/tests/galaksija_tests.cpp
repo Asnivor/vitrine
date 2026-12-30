@@ -84,6 +84,8 @@ void type(host::Session& session, const std::string& text) {
       press(session, {"Key Space"});
     } else if (c == '*') {
       press(session, {"Key Shift", "Key :"});
+    } else if (c == '"') {
+      press(session, {"Key Shift", "Key 2"});
     } else if (c >= 'a' && c <= 'z') {
       press(session, {std::string("Key ") + static_cast<char>(c - 'a' + 'A')});
     } else {
@@ -269,6 +271,64 @@ TEST_CASE("Galaksija records BASIC SAVE and reloads it with OLD (local)",
   CHECK(screen.find("42") != std::string::npos);
 }
 
+TEST_CASE("Galaksija Plus records QSAVE and reloads it with QLOAD (local)", "[galaksija][galaksijatape]") {
+  auto session = boot("Galaksija Plus");
+  run(*session, 150);
+  const auto blank = session->core().service<emu::TapeDeckStatus>()->blank_tape();
+  REQUIRE(blank.has_value());
+  const auto slot = slot_of(*session, "tape");
+  session->insert_media(slot, blank->image, "blank.csw");
+  press(*session, {"Record Tape"}, 6);
+  type(*session, "10 PRINT 6*7\n");
+  run(*session, 100);
+  type(*session, "QSAVE \"T\"\n");
+  run(*session, 1200);
+  press(*session, {"Stop Tape"}, 6);
+  auto* bay = session->core().service<emu::MediaBay>();
+  const auto written = bay->written(slot, bay->current(slot).value_or(0));
+  REQUIRE(written.has_value());
+
+  auto fresh = boot("Galaksija Plus");
+  run(*fresh, 150);
+  fresh->insert_media(slot, written->image, "saved.csw");
+  type(*fresh, "QLOAD\n");
+  run(*fresh, 20);
+  press(*fresh, {"Play Tape"}, 6);
+  run(*fresh, 1300);
+  type(*fresh, "RUN\n");
+  run(*fresh, 100);
+  CHECK(screen_text(*fresh).find("42") != std::string::npos);
+}
+
+TEST_CASE("Galaksija Plus QLOAD reads a fast tape, at once or as it plays (local)", "[galaksija][galaksijatape]") {
+  const auto path = kLocal / "galaksija/tosec-2025/Galaksija/Galaksija Plus/Games/[GTP]/"
+                             "Tetris (1988-07-21)(Obradovic, Dragoljub)(YU)(en)/"
+                             "Tetris (1988-07-21)(Obradovic, Dragoljub)(YU)(en).gtp";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Missing local Galaksija Plus tape");
+  }
+  const auto blocks = cores::galaksija::read_gtp(read_file(path));
+  REQUIRE(blocks.size() == 2);
+  const auto& program = blocks[1].data; // A5h, the block's number, the bytes and a checksum
+  for (const bool at_once : {true, false}) {
+    INFO(at_once);
+    auto session = boot("Galaksija Plus", {{"accelerate", at_once ? "true" : "false"}});
+    insert_tape(*session, path);
+    run(*session, 150);
+    type(*session, "QLOAD\n");
+    run(*session, 20);
+    press_button(*session, "Play Tape", 6);
+    auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+    const auto loaded = [&] { return bus->peek(0x36A9) == program[2 + 0x36A9 - 0x2C36]; };
+    int frame = 0;
+    for (; frame < 2500 && !loaded(); ++frame) {
+      run(*session, 1);
+    }
+    CHECK(loaded());
+    CHECK((at_once ? frame < 700 : frame > 700));
+  }
+}
+
 TEST_CASE("Galaksija OLD loads a TOSEC program (local)", "[galaksija]") {
   const auto path = kLocal / "galaksija/tosec-2025/Galaksija/Galaksija/Games/[GTP]/"
                               "Tetris (1988-07-21)(Obradovic, Dragoljub)(YU)(en)/"
@@ -441,7 +501,7 @@ TEST_CASE("Galaksija on-screen keyboard has the machine's rows and legends", "[g
   CHECK(osk->keyboard_style().shape == "galaksija");
   const auto rows = osk->keyboard_layout();
   REQUIRE(rows.size() == 5);
-  REQUIRE(rows[0].keys.size() == 10);
+  REQUIRE(rows[0].keys.size() == 13);
   CHECK(rows[0].keys[0].label == "1");
   CHECK(rows[0].keys[8].label == "9");
   CHECK(rows[0].keys[9].label == "0");

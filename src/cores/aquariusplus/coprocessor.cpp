@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) 2024 Frank van den Hoef
-// Derived from: aquarius-plus System/emulator/esp32/UartProtocol.cpp, VFS/VFS.cpp, VFS/EspVFS.cpp and
+// Derived from: aquarius-plus @ d6e72df81b System/emulator/esp32/UartProtocol.cpp, VFS/VFS.cpp, VFS/EspVFS.cpp and
 //               FpgaCores/AquariusPlus/CoreAquariusPlus.cpp, System/esp32/main/VFS/SDCardVFS.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

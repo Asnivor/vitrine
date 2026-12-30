@@ -8,7 +8,7 @@ Core id `sym1`: a KIM-1 grown up, sold from 1978, first as the VIM-1.
 - **Programs.** Files straight into memory; cassettes in the KIM-1's format and the SYM's faster one, through SUPERMON.
 
 The picture is the board, drawn by `src/cores/boards`: its digits are as bright as the time the program lights them for, and
-its keys can be clicked. The memory domain `Display` holds what each place shows, from the left.
+its keys can be clicked. Their places and signs are after a photograph of an original board (parhamdata.com/Sym1). The memory domain `Display` holds what each place shows, from the left.
 
 ## 2. The hardware as emulated
 
@@ -49,10 +49,9 @@ All local only: no permission to redistribute them has been found. The ids, size
 
 Tests `[sym1]`: both monitors: keying in, running, files, states and replay. Our own test ROM: `tests/roms/sym1`.
 
-## 8. Not done
+## 8. Open items
 
-- A terminal on the serial lines, which BASIC and RAE-1 need, and the oscilloscope output.
-- The pad's order of rows was taken from drawings: the one free photograph shows the board without its pad.
+In the issue tracker, under [`core: sym1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+sym1%22).
 
 ## 9. References
 

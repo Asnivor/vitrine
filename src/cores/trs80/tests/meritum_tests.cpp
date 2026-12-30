@@ -12,6 +12,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -232,6 +233,22 @@ TEST_CASE("Meritum: CLOAD reads a tape, and a tape of its own", "[trs80][meritum
       second.run(900);
       second.type("RUN\n");
       wait_for(second, "TASMA");
+    }
+  }
+}
+
+TEST_CASE("Meritum: programs saved by a real one load (local)", "[trs80][meritum][local]") {
+  const auto folder = cores::testing::kLocalData / "meritum/mcbx";
+  constexpr std::array<const char*, 2> kPrograms = {"FIGURY/04 - FIGURY.wav", "RUCH/02 - RUCH.wav"};
+  for (const char* const file : kPrograms) {
+    DYNAMIC_SECTION(file) {
+      TestMachine machine("trs80", "MeritumI");
+      to_basic(machine, "MeritumI");
+      machine.insert_file("tape", folder / file);
+      machine.type("CLOAD\n");
+      machine.run(1800);
+      machine.type("RUN\n");
+      wait_for(machine, "N A C I S N I J"); // in wide letters, with a gap after each
     }
   }
 }

@@ -1,0 +1,2400 @@
+{
+  "core": "fmtowns",
+  "firmware": {
+    "fmtowns.system": {
+      "file": "fmtowns.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "fmtowns.system-ux": {
+      "file": "fmtowns.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "fmtowns.system-hr": {
+      "file": "fmtowns.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "fmtowns.dos": [
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      }
+    ],
+    "fmtowns.dos-ux": [
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      }
+    ],
+    "fmtowns.dictionary": [
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      }
+    ],
+    "fmtowns.dictionary-2": [
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      }
+    ],
+    "fmtowns.font": [
+      {
+        "file": "characters.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 244
+      },
+      {
+        "file": "characters.bin",
+        "offset": 1024,
+        "size": 6144,
+        "times": 1
+      },
+      {
+        "file": "characters.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 6
+      }
+    ],
+    "fmtowns.font-2": [
+      {
+        "file": "characters.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 244
+      },
+      {
+        "file": "characters.bin",
+        "offset": 1024,
+        "size": 6144,
+        "times": 1
+      },
+      {
+        "file": "characters.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 6
+      }
+    ],
+    "fmtowns.marty-1": [
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      }
+    ],
+    "fmtowns.marty-2": [
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2048,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2304,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2560,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 2816,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3072,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3328,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3584,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "banks.bin",
+        "offset": 3840,
+        "size": 256,
+        "times": 128
+      },
+      {
+        "file": "characters.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 244
+      },
+      {
+        "file": "characters.bin",
+        "offset": 1024,
+        "size": 6144,
+        "times": 1
+      },
+      {
+        "file": "characters.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 6
+      },
+      {
+        "file": "fmtowns.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 32
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the first model, each key",
+      "sync": {
+        "model": "towns"
+      },
+      "frames": 1579,
+      "keys": [
+        {
+          "from": 805,
+          "to": 807,
+          "press": [
+            "Key BREAK"
+          ]
+        },
+        {
+          "from": 811,
+          "to": 813,
+          "press": [
+            "Key COPY"
+          ]
+        },
+        {
+          "from": 817,
+          "to": 819,
+          "press": [
+            "Key PF1"
+          ]
+        },
+        {
+          "from": 823,
+          "to": 825,
+          "press": [
+            "Key PF2"
+          ]
+        },
+        {
+          "from": 829,
+          "to": 831,
+          "press": [
+            "Key PF3"
+          ]
+        },
+        {
+          "from": 835,
+          "to": 837,
+          "press": [
+            "Key PF4"
+          ]
+        },
+        {
+          "from": 841,
+          "to": 843,
+          "press": [
+            "Key PF5"
+          ]
+        },
+        {
+          "from": 847,
+          "to": 849,
+          "press": [
+            "Key PF6"
+          ]
+        },
+        {
+          "from": 853,
+          "to": 855,
+          "press": [
+            "Key PF7"
+          ]
+        },
+        {
+          "from": 859,
+          "to": 861,
+          "press": [
+            "Key PF8"
+          ]
+        },
+        {
+          "from": 865,
+          "to": 867,
+          "press": [
+            "Key PF9"
+          ]
+        },
+        {
+          "from": 871,
+          "to": 873,
+          "press": [
+            "Key PF10"
+          ]
+        },
+        {
+          "from": 877,
+          "to": 879,
+          "press": [
+            "Key PF11"
+          ]
+        },
+        {
+          "from": 883,
+          "to": 885,
+          "press": [
+            "Key PF12"
+          ]
+        },
+        {
+          "from": 889,
+          "to": 891,
+          "press": [
+            "Key Kanji Dictionary"
+          ]
+        },
+        {
+          "from": 895,
+          "to": 897,
+          "press": [
+            "Key Erase Word"
+          ]
+        },
+        {
+          "from": 901,
+          "to": 903,
+          "press": [
+            "Key Add Word"
+          ]
+        },
+        {
+          "from": 907,
+          "to": 909,
+          "press": [
+            "Key PF13"
+          ]
+        },
+        {
+          "from": 913,
+          "to": 915,
+          "press": [
+            "Key PF14"
+          ]
+        },
+        {
+          "from": 919,
+          "to": 921,
+          "press": [
+            "Key PF15"
+          ]
+        },
+        {
+          "from": 925,
+          "to": 927,
+          "press": [
+            "Key PF16"
+          ]
+        },
+        {
+          "from": 931,
+          "to": 933,
+          "press": [
+            "Key ESC"
+          ]
+        },
+        {
+          "from": 937,
+          "to": 939,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 943,
+          "to": 945,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 949,
+          "to": 951,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 955,
+          "to": 957,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 961,
+          "to": 963,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 967,
+          "to": 969,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 973,
+          "to": 975,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 979,
+          "to": 981,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 985,
+          "to": 987,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 991,
+          "to": 993,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 997,
+          "to": 999,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 1003,
+          "to": 1005,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 1009,
+          "to": 1011,
+          "press": [
+            "Key Yen"
+          ]
+        },
+        {
+          "from": 1015,
+          "to": 1017,
+          "press": [
+            "Key BS"
+          ]
+        },
+        {
+          "from": 1021,
+          "to": 1023,
+          "press": [
+            "Key Previous Line"
+          ]
+        },
+        {
+          "from": 1027,
+          "to": 1029,
+          "press": [
+            "Key HOME"
+          ]
+        },
+        {
+          "from": 1033,
+          "to": 1035,
+          "press": [
+            "Key Next Line"
+          ]
+        },
+        {
+          "from": 1039,
+          "to": 1041,
+          "press": [
+            "Key PF17"
+          ]
+        },
+        {
+          "from": 1045,
+          "to": 1047,
+          "press": [
+            "Key PF18"
+          ]
+        },
+        {
+          "from": 1051,
+          "to": 1053,
+          "press": [
+            "Key PF19"
+          ]
+        },
+        {
+          "from": 1057,
+          "to": 1059,
+          "press": [
+            "Key PF20"
+          ]
+        },
+        {
+          "from": 1063,
+          "to": 1065,
+          "press": [
+            "Key TAB"
+          ]
+        },
+        {
+          "from": 1069,
+          "to": 1071,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 1075,
+          "to": 1077,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 1081,
+          "to": 1083,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 1087,
+          "to": 1089,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 1093,
+          "to": 1095,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 1099,
+          "to": 1101,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 1105,
+          "to": 1107,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 1111,
+          "to": 1113,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 1117,
+          "to": 1119,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 1123,
+          "to": 1125,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 1129,
+          "to": 1131,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 1135,
+          "to": 1137,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 1141,
+          "to": 1143,
+          "press": [
+            "Key RETURN"
+          ]
+        },
+        {
+          "from": 1147,
+          "to": 1149,
+          "press": [
+            "Key Half Width"
+          ]
+        },
+        {
+          "from": 1153,
+          "to": 1155,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 1159,
+          "to": 1161,
+          "press": [
+            "Key Insert"
+          ]
+        },
+        {
+          "from": 1165,
+          "to": 1167,
+          "press": [
+            "Key Keypad *"
+          ]
+        },
+        {
+          "from": 1171,
+          "to": 1173,
+          "press": [
+            "Key Keypad /"
+          ]
+        },
+        {
+          "from": 1177,
+          "to": 1179,
+          "press": [
+            "Key Keypad +"
+          ]
+        },
+        {
+          "from": 1183,
+          "to": 1185,
+          "press": [
+            "Key Keypad -"
+          ]
+        },
+        {
+          "from": 1189,
+          "to": 1191,
+          "press": [
+            "Key CTRL"
+          ]
+        },
+        {
+          "from": 1195,
+          "to": 1197,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 1201,
+          "to": 1203,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 1207,
+          "to": 1209,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 1213,
+          "to": 1215,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 1219,
+          "to": 1221,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 1225,
+          "to": 1227,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 1231,
+          "to": 1233,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 1237,
+          "to": 1239,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 1243,
+          "to": 1245,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 1249,
+          "to": 1251,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 1255,
+          "to": 1257,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 1261,
+          "to": 1263,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 1267,
+          "to": 1269,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 1273,
+          "to": 1275,
+          "press": [
+            "Key Keypad 7"
+          ]
+        },
+        {
+          "from": 1279,
+          "to": 1281,
+          "press": [
+            "Key Keypad 8"
+          ]
+        },
+        {
+          "from": 1285,
+          "to": 1287,
+          "press": [
+            "Key Keypad 9"
+          ]
+        },
+        {
+          "from": 1291,
+          "to": 1293,
+          "press": [
+            "Key Keypad ="
+          ]
+        },
+        {
+          "from": 1297,
+          "to": 1299,
+          "press": [
+            "Key SHIFT"
+          ]
+        },
+        {
+          "from": 1303,
+          "to": 1305,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 1309,
+          "to": 1311,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 1315,
+          "to": 1317,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 1321,
+          "to": 1323,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 1327,
+          "to": 1329,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 1333,
+          "to": 1335,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 1339,
+          "to": 1341,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 1345,
+          "to": 1347,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 1351,
+          "to": 1353,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 1357,
+          "to": 1359,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 1363,
+          "to": 1365,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 1369,
+          "to": 1371,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 1375,
+          "to": 1377,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 1381,
+          "to": 1383,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 1387,
+          "to": 1389,
+          "press": [
+            "Key Keypad 4"
+          ]
+        },
+        {
+          "from": 1393,
+          "to": 1395,
+          "press": [
+            "Key Keypad 5"
+          ]
+        },
+        {
+          "from": 1399,
+          "to": 1401,
+          "press": [
+            "Key Keypad 6"
+          ]
+        },
+        {
+          "from": 1405,
+          "to": 1407,
+          "press": [
+            "Key Keypad ."
+          ]
+        },
+        {
+          "from": 1411,
+          "to": 1413,
+          "press": [
+            "Key Hiragana"
+          ]
+        },
+        {
+          "from": 1417,
+          "to": 1419,
+          "press": [
+            "Key CAP"
+          ]
+        },
+        {
+          "from": 1423,
+          "to": 1425,
+          "press": [
+            "Key ALT"
+          ]
+        },
+        {
+          "from": 1429,
+          "to": 1431,
+          "press": [
+            "Key SPACE"
+          ]
+        },
+        {
+          "from": 1435,
+          "to": 1437,
+          "press": [
+            "Key Kana Kanji"
+          ]
+        },
+        {
+          "from": 1441,
+          "to": 1443,
+          "press": [
+            "Key Katakana"
+          ]
+        },
+        {
+          "from": 1447,
+          "to": 1449,
+          "press": [
+            "Key Cancel"
+          ]
+        },
+        {
+          "from": 1453,
+          "to": 1455,
+          "press": [
+            "Key Execute"
+          ]
+        },
+        {
+          "from": 1459,
+          "to": 1461,
+          "press": [
+            "Key Keypad 1"
+          ]
+        },
+        {
+          "from": 1465,
+          "to": 1467,
+          "press": [
+            "Key Keypad 2"
+          ]
+        },
+        {
+          "from": 1471,
+          "to": 1473,
+          "press": [
+            "Key Keypad 3"
+          ]
+        },
+        {
+          "from": 1477,
+          "to": 1479,
+          "press": [
+            "Key Keypad RETURN"
+          ]
+        },
+        {
+          "from": 1483,
+          "to": 1485,
+          "press": [
+            "Key No Convert"
+          ]
+        },
+        {
+          "from": 1489,
+          "to": 1491,
+          "press": [
+            "Key Convert"
+          ]
+        },
+        {
+          "from": 1495,
+          "to": 1497,
+          "press": [
+            "Key Keypad 0"
+          ]
+        },
+        {
+          "from": 1501,
+          "to": 1503,
+          "press": [
+            "Key Keypad 000"
+          ]
+        },
+        {
+          "from": 1507,
+          "to": 1509,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 1513,
+          "to": 1515,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 1519,
+          "to": 1521,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 1525,
+          "to": 1527,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 1531,
+          "to": 1533,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 1537,
+          "to": 1539,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 1543,
+          "to": 1545,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 1549,
+          "to": 1551,
+          "press": [
+            "P1 Run"
+          ]
+        },
+        {
+          "from": 1555,
+          "to": 1557,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 1561,
+          "to": 1563,
+          "press": [
+            "Mouse Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "RAM 960K GOOD",
+          "VIDEO MEMORY GOOD",
+          "SPRITE MEMORY GOOD",
+          "WAYS TO WRITE GOOD",
+          "ROM BANKS GOOD",
+          "CMOS RAM GOOD",
+          "KANJI GOOD",
+          "DMA GOOD",
+          "SERIAL GOOD",
+          "SPRITES GOOD",
+          "SOUND GOOD",
+          "MEGABYTES 00002 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "a50d98e721fd3337",
+        "audio": "35430dc6baf0e0eb",
+        "memory": "b4fc8bd136cb62f1",
+        "lag_frames": 794
+      }
+    },
+    {
+      "name": "the first model with 6 MB and a pad of six buttons",
+      "sync": {
+        "ram": "6",
+        "port1": "six_button",
+        "port2": "none",
+        "model": "towns"
+      },
+      "frames": 1071,
+      "keys": [
+        {
+          "from": 1041,
+          "to": 1043,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 1047,
+          "to": 1049,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 1053,
+          "to": 1055,
+          "press": [
+            "P1 X"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "RAM 960K GOOD",
+          "VIDEO MEMORY GOOD",
+          "SPRITE MEMORY GOOD",
+          "WAYS TO WRITE GOOD",
+          "ROM BANKS GOOD",
+          "CMOS RAM GOOD",
+          "KANJI GOOD",
+          "DMA GOOD",
+          "SERIAL GOOD",
+          "SPRITES GOOD",
+          "SOUND GOOD",
+          "MEGABYTES 00006 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ac02b167b5246261",
+        "audio": "d00ad3343cf2fc1b",
+        "memory": "f5a61071d4434e4d",
+        "lag_frames": 1030
+      }
+    },
+    {
+      "name": "the UX",
+      "sync": {
+        "model": "ux"
+      },
+      "frames": 561,
+      "keys": [
+        {
+          "from": 525,
+          "to": 527,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 531,
+          "to": 533,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 537,
+          "to": 539,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 543,
+          "to": 545,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "RAM 960K GOOD",
+          "VIDEO MEMORY GOOD",
+          "SPRITE MEMORY GOOD",
+          "WAYS TO WRITE GOOD",
+          "ROM BANKS GOOD",
+          "CMOS RAM GOOD",
+          "KANJI GOOD",
+          "DMA GOOD",
+          "SERIAL GOOD",
+          "SPRITES GOOD",
+          "SOUND GOOD",
+          "MEGABYTES 00002 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f89053baca4c7d2c",
+        "audio": "1cbf82c29b28ae1e",
+        "memory": "c30e426a0ebdf749",
+        "lag_frames": 514
+      }
+    },
+    {
+      "name": "the UX with 4 MB in its compatible mode",
+      "sync": {
+        "ram": "4",
+        "speed": "compatible",
+        "model": "ux"
+      },
+      "frames": 1193,
+      "keys": [
+        {
+          "from": 1157,
+          "to": 1159,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 1163,
+          "to": 1165,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 1169,
+          "to": 1171,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 1175,
+          "to": 1177,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "RAM 960K GOOD",
+          "VIDEO MEMORY GOOD",
+          "SPRITE MEMORY GOOD",
+          "WAYS TO WRITE GOOD",
+          "ROM BANKS GOOD",
+          "CMOS RAM GOOD",
+          "KANJI GOOD",
+          "DMA GOOD",
+          "SERIAL GOOD",
+          "SPRITES GOOD",
+          "SOUND GOOD",
+          "MEGABYTES 00004 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "da91b2c075c9b54e",
+        "audio": "b12b88e990c65e00",
+        "memory": "76027a9c46850224",
+        "lag_frames": 1146
+      }
+    },
+    {
+      "name": "the Marty",
+      "sync": {
+        "model": "marty"
+      },
+      "frames": 561,
+      "keys": [
+        {
+          "from": 525,
+          "to": 527,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 531,
+          "to": 533,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 537,
+          "to": 539,
+          "press": [
+            "P1 Zoom"
+          ]
+        },
+        {
+          "from": 543,
+          "to": 545,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "RAM 960K GOOD",
+          "VIDEO MEMORY GOOD",
+          "SPRITE MEMORY GOOD",
+          "WAYS TO WRITE GOOD",
+          "ROM BANKS GOOD",
+          "CMOS RAM GOOD",
+          "KANJI GOOD",
+          "DMA GOOD",
+          "SERIAL GOOD",
+          "SPRITES GOOD",
+          "SOUND GOOD",
+          "MEGABYTES 00002 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3ff7f58addb31f3c",
+        "audio": "1cbf82c29b28ae1e",
+        "memory": "43966def353c6af1",
+        "lag_frames": 514
+      }
+    },
+    {
+      "name": "the HR",
+      "sync": {
+        "model": "hr"
+      },
+      "frames": 416,
+      "keys": [
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 400,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "RAM 960K GOOD",
+          "VIDEO MEMORY GOOD",
+          "SPRITE MEMORY GOOD",
+          "WAYS TO WRITE GOOD",
+          "ROM BANKS GOOD",
+          "CMOS RAM GOOD",
+          "KANJI GOOD",
+          "DMA GOOD",
+          "SERIAL GOOD",
+          "SPRITES GOOD",
+          "SOUND GOOD",
+          "MEGABYTES 00004 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "98b4457ec070d250",
+        "audio": "61cd0a9b6c0c9ee2",
+        "memory": "593e5e33377add87",
+        "lag_frames": 367
+      }
+    }
+  ]
+}

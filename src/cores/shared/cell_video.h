@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND BSD-3-Clause
 // copyright-holders:Dirk Best (the Apricot), Curt Coder (the Victor 9000)
-// Derived from: MAME src/mame/act/apricot.cpp and src/mame/act/victor9k.cpp (the displays' cells and attributes)
+// Derived from: MAME @ db241df3f0
+//               src/mame/act/apricot.cpp and src/mame/act/victor9k.cpp (the displays' cells and attributes)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

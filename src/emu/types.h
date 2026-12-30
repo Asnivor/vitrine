@@ -24,7 +24,7 @@ struct FrameResult {
   std::uint64_t cycles = 0;     // machine cycles executed this frame
 };
 
-// Part of every core's state (see CLAUDE.md determinism rules).
+// Part of every core's state (see docs/development.md determinism rules).
 struct FrameCounters {
   std::uint64_t frame = 0;
   std::uint64_t lag_count = 0;
@@ -61,6 +61,13 @@ struct AudioView {
   std::span<const std::int16_t> samples;
 
   [[nodiscard]] std::size_t frames() const { return samples.size() / kAudioChannels; }
+};
+
+// The dots of a liquid crystal panel, as gaps between them show them.
+enum class LcdDots : std::uint8_t {
+  None,  // no such panel, or the picture's pixels are smaller than its dots
+  Light, // dark dots on a light ground, which shows between them
+  Dark,  // colour dots with black between them
 };
 
 } // namespace vitrine::emu

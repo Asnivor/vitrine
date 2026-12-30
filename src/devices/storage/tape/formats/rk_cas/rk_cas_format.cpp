@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Miodrag Milanovic
-// Derived from: MAME src/lib/formats/rk_cas.cpp (the RK, RKR, GAM waveforms: the 256-byte header, the
+// Derived from: MAME @ db241df3f0 src/lib/formats/rk_cas.cpp (the RK, RKR, GAM waveforms: the 256-byte header, the
 //   &E6 sync byte and the 20/22/60-sample half-bits at 44 kHz)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A Vitrine tape format: the 44 kHz sample runs become pulse periods in 3.5 MHz T-states (the shared

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later AND GPL-3.0-or-later
 // copyright-holders:Michael Zapf
-// Derived from: MAME src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp (what the TMS9901's pins
+// Derived from: MAME @ db241df3f0
+//               src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp (what the TMS9901's pins
 //   are, both address maps, the waits, the serial bus's switches)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

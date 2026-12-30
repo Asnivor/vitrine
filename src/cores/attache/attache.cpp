@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/otrona/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
+// Derived from: MAME @ db241df3f0 src/mame/skeleton/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
 
 // The Otrona Attache, a portable computer for CP/M of 1982 with a 5.5-inch tube and two drives. docs/attache.md has the
 // details.
@@ -103,7 +103,7 @@ public:
         font_(required_rom(params, "attache.font", 0x1000)), rows_(required_rom(params, "attache.attributes", 0x100)),
         keyboard_(controller_def_) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     const auto& printer = params.sync_settings.get_string("printer");
     printer_channel_ = printer == "comm" ? 0 : printer == "printer" ? 1 : -1;
     has_printer_ = printer_channel_ >= 0;

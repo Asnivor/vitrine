@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // copyright-holders:Raphael Nabet
-// Derived from: MAME src/mame/tomy/tutor.cpp (the memory map, the cartridge's banks and the ports)
+// Derived from: MAME @ db241df3f0 src/mame/tomy/tutor.cpp (the memory map, the cartridge's banks and the ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Tomy's Pyuuta (1982), Pyuuta Jr (1983) and Tutor (1983): a TMS9995 with no RAM but its own 256 bytes, a TMS9918A with
@@ -136,6 +136,9 @@ public:
     }
     printed_.reserve(kPrintedRoom);
     sound_.set_variant(0x0009, 16, false); // an SN76489A
+    // The ROM copies its letters with the picture on, a byte every 17 cycles, sooner than a TMS9918A can always take
+    // them. How the board held the processor isn't known, so the chip answers at once here.
+    video_.set_ideal_timing(true);
 
     bay_.attach(cartridge_slot_);
     cassette_.add_buttons(controller_);
@@ -460,8 +463,8 @@ public:
         "Tomy Tutor",
         "Tomy Tutor",
         "Vitrine contributors",
-        "A toymaker's home computer with a 16-bit processor: drawing and animation in ROM, BASIC on the Tutor, and "
-        "arcade games on cartridge. With the Japanese Pyuuta and Pyuuta Jr.",
+        "The Tomy Tutor, a home computer with a 16-bit processor, a drawing and animation program and BASIC in ROM, "
+        "and games on cartridge. Also the Japanese Pyuuta and Pyuuta Jr.",
         "Tomy",
         1982};
     return kInfo;

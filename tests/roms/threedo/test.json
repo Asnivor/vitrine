@@ -1,0 +1,87 @@
+{
+  "core": "threedo",
+  "firmware": {
+    "threedo.fz1": {
+      "file": "threedo.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "threedo.fz10": {
+      "file": "threedo.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "threedo.goldstar": {
+      "file": "threedo.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "threedo.try": {
+      "file": "threedo.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "with a disc and a pad",
+      "sync": {
+        "model": "fz1"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 240,
+      "keys": [
+        {
+          "from": 200,
+          "to": 300,
+          "press": [
+            "P1 A",
+            "P1 Play",
+            "P2 Down"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "DRAM",
+        "wanted": [
+          "MEMORY 3 MB",
+          "TRAPS GOOD",
+          "MATRIX GOOD",
+          "KEPT GOOD",
+          "DISC VITRINE TEST DISC",
+          "PADS 81209000 FFFFFFFF"
+        ]
+      },
+      "digests": {
+        "video": "32b85cbca9e11c60",
+        "audio": "1056ab89493c31f8",
+        "memory": "e519bbcefd33bb05",
+        "lag_frames": 15
+      }
+    },
+    {
+      "name": "the TRY with four pads, without a disc",
+      "sync": {
+        "model": "try",
+        "pads": "4"
+      },
+      "media": {},
+      "frames": 200,
+      "text": {
+        "domain": "DRAM",
+        "wanted": [
+          "DISC NONE",
+          "PADS 80008000 80008000"
+        ]
+      },
+      "digests": {
+        "video": "6e6cdb8cfe3c3585",
+        "audio": "c436bbff75a76cfb",
+        "memory": "c3cb81eb51aec445",
+        "lag_frames": 14
+      }
+    }
+  ]
+}

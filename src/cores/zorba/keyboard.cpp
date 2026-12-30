@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/telcon/zorbakbd.cpp (BSD-3-Clause, copyright-holders Vas Crabb)
+// Derived from: MAME @ db241df3f0 src/mame/skeleton/zorbakbd.cpp (BSD-3-Clause, copyright-holders Vas Crabb)
 
 #include "cores/zorba/keyboard.h"
 

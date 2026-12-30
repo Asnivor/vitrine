@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/lib/formats/vg5k_cas.cpp (the .k7 cassette waveform: its sample rate, silence,
+// Derived from: MAME @ db241df3f0 src/lib/formats/vg5k_cas.cpp (the .k7 cassette waveform: its sample rate, silence,
 //               synchronisation, short and long cycles, and end-of-byte cycle)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors. The
 //               waveform is emitted as periods in 3.5 MHz T-states for Vitrine's shared tape deck, one block

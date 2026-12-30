@@ -211,6 +211,41 @@ TEST_CASE("HD6303X: an interrupt pin needs its enable, and wakes it from sleep",
   CHECK(bus.last_vector == 0xFFEA);
 }
 
+TEST_CASE("MC6801U4: its memory and its second and third compare", "[m6801][ctvboy]") {
+  Bus bus;
+  // LDAA #55 : STAA <40 : LDD #0040 : STD <1A : LDD #0060 : STD <1C : LDAA #30 : STAA <18 : CLI : BRA *
+  constexpr std::array<std::uint8_t, 21> kProgram = {0x86, 0x55, 0x97, 0x40, 0xCC, 0x00, 0x40, 0xDD, 0x1A, 0xCC, 0x00,
+                                                     0x60, 0xDD, 0x1C, 0x86, 0x30, 0x97, 0x18, 0x0E, 0x20, 0xFE};
+  std::copy(kProgram.begin(), kProgram.end(), bus.mem.begin() + 0x1000);
+  // the interrupt: LDAB <19 : LDAA #FF : STAA <1A : LDAA <19 : RTI
+  constexpr std::array<std::uint8_t, 9> kInterrupt = {0xD6, 0x19, 0x86, 0xFF, 0x97, 0x1A, 0x96, 0x19, 0x3B};
+  std::copy(kInterrupt.begin(), kInterrupt.end(), bus.mem.begin() + 0x6000);
+  Mc6801u4<Bus> cpu(bus);
+  cpu.power_on();
+  cpu.S = 0x01FF;
+  const auto run_to_interrupt = [&] {
+    const int before = bus.interrupts;
+    for (int count = 0; count < 200 && bus.interrupts == before; ++count) {
+      cpu.step();
+    }
+    return cpu.cycles();
+  };
+  const auto first = run_to_interrupt();
+  CHECK(bus.last_vector == 0xFFF4);
+  CHECK((first >= 0x40 && first < 0x40 + 16));
+  cpu.step();
+  CHECK(cpu.B == 0x13); // the second compare's flag, and the two bits that read as 1
+  for (int count = 0; count < 3; ++count) {
+    cpu.step();
+  }
+  CHECK((cpu.A & 0x10) == 0); // which a write after the look has cleared
+  const auto second = run_to_interrupt();
+  CHECK((second >= 0x60 && second < 0x60 + 32));
+  std::uint8_t value = 0;
+  CHECK((cpu.peek_internal(0x40, value) && value == 0x55));
+  CHECK((cpu.peek_internal(0x18, value) && value == 0x33));
+}
+
 TEST_CASE("HD6301 bit operations, exchange and sleep", "[m6801][atarist]") {
   Bus bus;
   M6801<Bus, true> cpu(bus);
@@ -597,6 +632,49 @@ TEST_CASE("M6803: internal RAM, ports and DDR", "[m6801]") {
   r.run_one();
   CHECK(r.bus.port_out_value[1] == 0x1F);
   CHECK(r.bus.port_out_ddr[1] == 0x01);
+}
+
+// A sender with a clock of its own, whose bits change only between instructions, as a machine that runs the chip an
+// instruction at a time has them.
+struct SerialBus : Bus {
+  static constexpr bool kStartBitSync = true;
+  std::int64_t start = 0;
+  std::uint8_t byte = 0;
+  std::int64_t now = 0;
+  std::uint8_t port_in(int port) {
+    if (port != 1) {
+      return 0xff;
+    }
+    constexpr int kBit = 128;
+    const auto bit = now < start ? 9 : (now - start) / kBit;
+    const bool high = bit == 0 ? false : bit > 8 || ((byte >> (bit - 1)) & 1) != 0;
+    return high ? 0xff : 0xf7;
+  }
+};
+
+TEST_CASE("HD6301: a byte is received whole wherever its bits fall against the chip's clock", "[m6801][atarist]") {
+  for (int offset = 0; offset < 128; ++offset) {
+    SerialBus bus;
+    M6801<SerialBus, true> cpu(bus);
+    const std::uint8_t program[] = {0x86, 0x05, 0x97, 0x10, 0x86, 0x08, 0x97, 0x11}; // 128 cycles a bit; receive
+    std::copy(std::begin(program), std::end(program), bus.mem.begin() + 0x1000);
+    const auto loop = bus.mem.begin() + 0x1000 + std::size(program);
+    const std::uint8_t kLoop[] = {0x01, 0x3d, 0x01, 0x01, 0x20, 0xfa}; // instructions of one, seven and three cycles
+    std::copy(std::begin(kLoop), std::end(kLoop), loop);
+    cpu.power_on();
+    bus.start = 1000 + offset;
+    bus.byte = 0x35;
+    while (bus.now < bus.start + 1300) {
+      bus.now += cpu.step();
+    }
+    INFO("offset " << offset);
+    std::uint8_t status = 0;
+    std::uint8_t received = 0;
+    CHECK(cpu.peek_internal(0x11, status));
+    CHECK(cpu.peek_internal(0x12, received));
+    CHECK((status & 0xc0) == 0x80); // a byte, and neither an overrun nor a bad stop bit
+    CHECK(received == 0x35);
+  }
 }
 
 TEST_CASE("M6803: the free-running timer, output compare, overflow and input capture", "[m6801]") {
@@ -1046,8 +1124,73 @@ TEST_CASE("MB8861: ADX", "[m6800][mb8861]") {
   CHECK((rig.cpu.CC & (N | Z | V | C)) == (Z | C));
 }
 
+TEST_CASE("M6803: reset gives the documented zeroed I/O starting values", "[m6801]") {
+  Bus bus;
+  Cpu cpu(bus);
+  cpu.power_on();
+
+  std::uint8_t value = 0;
+  REQUIRE(cpu.peek_internal(0x08, value));
+  CHECK(value == 0x00); // timer control and flags all clear
+  REQUIRE(cpu.peek_internal(0x09, value));
+  CHECK(value == 0x00); // reset counter is zero
+  REQUIRE(cpu.peek_internal(0x0A, value));
+  CHECK(value == 0x00);
+  REQUIRE(cpu.peek_internal(0x11, value));
+  CHECK(value == 0x20); // TDRE is set; receiver and transmitter are otherwise idle
+  REQUIRE(cpu.peek_internal(0x14, value));
+  CHECK(value == 0x7F); // RAM control reset keep-out bits plus enabled RAM
+  CHECK(cpu.PC == 0x1000);
+}
+
 TEST_CASE("MB8861: the MC6800's instructions are as they were", "[m6800][mb8861]") {
   Rig8861 rig{0x86, 0x41, 0x4C, 0x71}; // LDA A #41h, INC A
   CHECK(rig.run(2) == 4);
   CHECK(rig.cpu.A == 0x42);
+}
+
+TEST_CASE("M6803: reset clears I/O but keeps internal RAM", "[m6801]") {
+  Rig rig;
+  rig.cpu.power_on();
+  CHECK(rig.cpu.poke_internal(0x0090, 0x5A));
+  rig.cpu.PC = 0x1000;
+  rig.bus.mem[0x1000] = 0x86;
+  rig.bus.mem[0x1001] = 0xFF;
+  rig.bus.mem[0x1002] = 0x97;
+  rig.bus.mem[0x1003] = 0x00;
+  rig.bus.mem[0x1004] = 0x86;
+  rig.bus.mem[0x1005] = 0x02;
+  rig.bus.mem[0x1006] = 0x97;
+  rig.bus.mem[0x1007] = 0x11;
+  for (int count = 0; count < 4; ++count) {
+    rig.run_one();
+  }
+
+  rig.cpu.reset();
+  std::uint8_t value = 0;
+  REQUIRE(rig.cpu.peek_internal(0x0090, value));
+  CHECK(value == 0x5A);
+  REQUIRE(rig.cpu.peek_internal(0x0008, value));
+  CHECK(value == 0);
+  REQUIRE(rig.cpu.peek_internal(0x0011, value));
+  CHECK(value == 0x20); // TDRE is set after reset
+  CHECK(rig.cpu.PC == 0x1000);
+}
+
+TEST_CASE("M6803: serial reset status and transmit register are set in the right registers", "[m6801]") {
+  Rig rig;
+  rig.cpu.power_on();
+  rig.cpu.PC = 0x1000;
+  const std::uint8_t program[] = {0x86, 0x04, 0x97, 0x10, 0x86, 0x02, 0x97, 0x11, 0x86, 0x55, 0x97, 0x13};
+  std::copy(std::begin(program), std::end(program), rig.bus.mem.begin() + 0x1000);
+  for (std::size_t count = 0; count < 6; ++count) {
+    rig.run_one();
+  }
+
+  std::uint8_t rmcr = 0;
+  std::uint8_t trcsr = 0;
+  REQUIRE(rig.cpu.peek_internal(0x0010, rmcr));
+  REQUIRE(rig.cpu.peek_internal(0x0011, trcsr));
+  CHECK(rmcr == 0x04);
+  CHECK(trcsr == 0x22); // TDRE and transmit-enable
 }

@@ -7,6 +7,7 @@
 #include "devices/cpu/x86/x86_trace.h"
 #include "emu/services.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -16,8 +17,8 @@
 
 namespace vitrine::cores {
 
-// The debugger's services for a machine with an 8086, 8088, V20 or V30. `Cpu` is its I808x or NecV30; `peek` reads a
-// linear address without side effects.
+// The debugger's services for a machine with an 8086, 8088, V20 or V30, or an 80286. `Cpu` is its I808x, NecV30 or
+// X86Core; `peek` reads a linear address without side effects.
 template <class Cpu>
 class X86Debug final : public emu::Debuggable, public emu::Disassembler, public emu::Tracer, public emu::ExecHooks {
 public:
@@ -43,8 +44,7 @@ public:
       exec_hook_(address);
     }
     if (step_hook_) {
-      const std::uint32_t stack = (static_cast<std::uint32_t>(cpu_.segments[Cpu::kSs]) << 4) + cpu_.regs[Cpu::kSp];
-      step_hook_({address, stack, interrupt});
+      step_hook_({address, segment_base(Cpu::kSs) + cpu_.regs[Cpu::kSp], interrupt});
     }
   }
   void port_write(std::uint16_t port, std::uint8_t value) {
@@ -92,7 +92,14 @@ public:
   }
 
 private:
-  [[nodiscard]] std::uint32_t code_base() const { return static_cast<std::uint32_t>(cpu_.segments[Cpu::kCs]) << 4; }
+  [[nodiscard]] std::uint32_t segment_base(int index) const {
+    if constexpr (requires(const Cpu& cpu) { cpu.segment(0).base; }) {
+      return cpu_.segment(index).base;
+    } else {
+      return static_cast<std::uint32_t>(cpu_.segments[static_cast<std::size_t>(index)]) << 4;
+    }
+  }
+  [[nodiscard]] std::uint32_t code_base() const { return segment_base(Cpu::kCs); }
   [[nodiscard]] std::function<std::uint8_t(std::uint32_t)> code_reader() const {
     return [this, base = code_base()](std::uint32_t offset) { return peek_(base + offset); };
   }

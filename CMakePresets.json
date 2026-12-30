@@ -38,7 +38,7 @@
     { "name": "win-msvc-debug",      "displayName": "Windows MSVC Debug",   "inherits": ["windows", "debug"] },
     { "name": "win-msvc-release",    "displayName": "Windows MSVC Release", "inherits": ["windows", "release"], "cacheVariables": { "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF" } },
     { "name": "linux-gcc-debug",     "displayName": "Linux GCC Debug",      "inherits": ["linux", "debug"],   "cacheVariables": { "CMAKE_C_COMPILER": "gcc",   "CMAKE_CXX_COMPILER": "g++" } },
-    { "name": "linux-gcc-release",   "displayName": "Linux GCC Release",    "inherits": ["linux", "release"], "cacheVariables": { "CMAKE_C_COMPILER": "gcc",   "CMAKE_CXX_COMPILER": "g++" } },
+    { "name": "linux-gcc-release",   "displayName": "Linux GCC Release",    "inherits": ["linux", "release"], "cacheVariables": { "CMAKE_C_COMPILER": "gcc",   "CMAKE_CXX_COMPILER": "g++", "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF" } },
     { "name": "linux-clang-debug",   "displayName": "Linux Clang Debug",    "inherits": ["linux", "debug"],   "cacheVariables": { "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++" } },
     { "name": "linux-clang-release", "displayName": "Linux Clang Release",  "inherits": ["linux", "release"], "cacheVariables": { "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++" } },
     { "name": "macos-release",       "displayName": "macOS Release",        "inherits": ["macos", "release"] }

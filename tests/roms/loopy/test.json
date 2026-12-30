@@ -1,0 +1,127 @@
+{
+  "core": "loopy",
+  "firmware": {
+    "loopy.bios": {
+      "file": "loopy.rom.bin"
+    },
+    "loopy.sound": {
+      "file": "../../../firmware/loopy/gloopy_soundbank.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "Loopy",
+      "sync": {},
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 160,
+          "to": 167,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 179,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 191,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 203,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 215,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 227,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 239,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 251,
+          "press": [
+            "P1 D"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 263,
+          "press": [
+            "P1 L"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 275,
+          "press": [
+            "P1 R"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 287,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE LOOPY TEST",
+          "RAM GOOD",
+          "CARTRIDGE RAM, NARROW BUS GOOD",
+          "SUMS GOOD",
+          "AN SH-1, TRAPS GOOD",
+          "TEN FRAMES, TEN MATCHES",
+          "FRAME TIME GOOD",
+          "DMA GOOD",
+          "CONVERTER GOOD",
+          "CARTRIDGE RUNS",
+          "THREE NOTES",
+          "ALL KEYS SEEN",
+          "STICKER PRINTED"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "1efffb667e3562e0",
+        "audio": "4c219845134b1ba4",
+        "memory": "e17387a47ac8a706",
+        "lag_frames": 166
+      }
+    }
+  ]
+}

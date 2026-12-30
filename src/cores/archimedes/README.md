@@ -21,8 +21,9 @@ references; no code is ported, so the files carry no `Derived from:` line. The d
 | `cmos.cpp/.h` | The PCF8583 CMOS RAM and clock on I2C. |
 | `keyboard.cpp/.h` | The keyboard and mouse at protocol level, the controls and the on-screen keyboard. |
 | `floppy.cpp/.h` | The drive with the WD1772 and its latches, or the 82C710/711's uPD765 with DMA; media slots. |
+| `storage.cpp/.h` | The slots: the floppy, and the hard disk on the HD63463 or on IDE. The Risc PC uses it too, with its CD-ROM. |
 | `firmware.inc` | The ROM and CMOS dumps by OS and byte (or 16-bit) lane. |
 | `tests/` | Catch2 chip tests and local-firmware machine tests. |
 
 Shared devices used: `devices/cpu/arm` (the ARM2, ARM3 and ARM250), `devices/storage/floppy` (the WD1772, the uPD765,
-the drive, ADF/JFD/APD, SCP and IPF).
+the drive, ADF/JFD/APD, SCP and IPF), `devices/storage/hard_disk/hd63463` and `devices/storage/ide`.

@@ -37,6 +37,8 @@ give the same pulses (see the C64 plan, docs/c64.md).
 
 ## Tests
 
+`src/devices/storage/floppy/formats/p64/tests/p64_tests.cpp`: header flags, half-track and side values, a rotation
+wrap, duplicate and weak pulses, and damaged input.
 `src/devices/storage/floppy/tests/p64_tests.cpp`: pulses (runs of equal spacing, changing strengths, a wrap, a pulse
 put twice) written and read back; a damaged image refused; a D64's disk to pulses and back through the read logic
 gives every sector, on both sides of a D71's. `src/cores/c64/tests/c64_disk_tests.cpp`: a P64 in a C64's 1541

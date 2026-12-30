@@ -96,3 +96,50 @@ TEST_CASE("Luxor 55 21046 needs an 8K ROM", "[abc80][abc800][luxor_55_21046]") {
   CHECK_THROWS_AS(Luxor5521046(Luxor5521046::Unit::Abc838, std::vector<std::uint8_t>(0x1000), kHostHz),
                   std::invalid_argument);
 }
+
+TEST_CASE("Luxor 55 21046 status NMI sets only its data bits", "[abc80][abc800][luxor_55_21046]") {
+  Luxor5521046 card(Luxor5521046::Unit::Abc832, echo_rom(), kHostHz);
+  constexpr std::uint8_t kAddressOf832 = 44;
+  card.run_to(1000);
+  card.bus_select(kAddressOf832);
+
+  // The status latch accepts 0xCE as data and busy is inactive in this echo ROM state.
+  card.bus_command1();
+  card.run_to(2000);
+  CHECK((card.bus_status() & kIdle) != 0);
+  card.run_to(3000);
+  CHECK(card.bus_status() == 0x8F); // 0x41 is masked to 0x40, and 0x30 present is inverted
+}
+
+TEST_CASE("Luxor 55 21046 bus output and input keep the busy latch until the card reads",
+          "[abc80][abc800][luxor_55_21046]") {
+  Luxor5521046 card(Luxor5521046::Unit::Abc830, echo_rom(), kHostHz);
+  card.bus_select(kAddressOf830);
+
+  card.bus_output(0x5A);
+  CHECK(card.bus_status() == 0xCE); // present, status release cleared, and busy set
+  CHECK(card.bus_input() == 0x00);
+  CHECK(card.bus_status() == 0xCE);
+}
+
+TEST_CASE("Luxor 55 21046 restoration continues an in-flight echo", "[abc80][abc800][luxor_55_21046]") {
+  Luxor5521046 card(Luxor5521046::Unit::Abc830, echo_rom(), kHostHz);
+  constexpr std::uint8_t kAddressOf830 = 45;
+  card.bus_select(kAddressOf830);
+  card.bus_output(0x33);
+  card.run_to(777);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  card.sync_state(writer);
+
+  Luxor5521046 other(Luxor5521046::Unit::Abc830, echo_rom(), kHostHz);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  other.sync_state(reader);
+
+  card.run_to(2000);
+  other.run_to(2000);
+  CHECK(card.bus_input() == 0xCC);
+  CHECK(other.bus_input() == 0xCC);
+  CHECK(card.program_counter() == other.program_counter());
+}

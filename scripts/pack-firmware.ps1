@@ -61,6 +61,17 @@ if ($missing.Count -gt 0) {
   $manifest += "# not found on this machine:"
   $manifest += ($missing | ForEach-Object { "#   $_" })
 }
+# The subchannel files of copy-protected PlayStation discs, which no core declares: found by the disc's serial number.
+$subcode = @(Get-ChildItem -LiteralPath $local -Recurse -File -Include *.sbi, *.lsd)
+foreach ($file in $subcode) {
+  $dest = Join-Path $stage (Get-PathBelow $local $file.FullName)
+  New-Item -ItemType Directory -Force (Split-Path -Parent $dest) | Out-Null
+  Copy-Item -LiteralPath $file.FullName -Destination $dest -Force
+}
+if ($subcode.Count) {
+  $manifest += ""
+  $manifest += "# and $($subcode.Count) subchannel files of protected PlayStation discs in psx/sbi"
+}
 # The system media of tests/media/system-media.txt: cards and disks a machine can't start properly without.
 $mediaList = Join-Path $root "tests/media/system-media.txt"
 $mediaRoot = [System.IO.Path]::GetFullPath((Join-Path $root "tests/data/local"))

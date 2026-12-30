@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "emu/services.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -26,5 +28,8 @@ private:
   int width_ = 0;
   std::vector<std::uint8_t> dots_;
 };
+
+// A whole picture that a machine has printed (emu::Printer::printed_picture), as a PNG.
+[[nodiscard]] std::vector<std::byte> printed_png(const emu::Printer::PrintedPicture& picture);
 
 } // namespace vitrine::host

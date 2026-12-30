@@ -19,16 +19,18 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 
 2. **Borrowed or ported code keeps its original notice.** Leave the upstream copyright and SPDX
    identifier in the file. Add a `Derived from:` line naming the project, file and commit or
-   version. Then add Vitrine's line underneath.
+   version. The commit is not optional: a project may change its licence later, and the version that we took keeps the one it
+   had. The commit goes into [`../licenses/sources.json`](../licenses/sources.json) too, with its date and licence; the
+   `[licences]` test checks both. Then add Vitrine's line underneath.
 
    ```cpp
    // SPDX-License-Identifier: MIT
    // Copyright (c) BizHawk team
-   // Derived from: BizHawk src/BizHawk.Emulation.Cores/CPUs/Z80A/*.cs @ <commit>
+   // Derived from: BizHawk @ <commit> src/BizHawk.Emulation.Cores/CPUs/Z80A/*.cs
    // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
    ```
 
-   For MIT sources (BizHawk/AIHawk) the licence's one condition, keeping the notice with
+   For MIT sources (BizHawk) the licence's one condition, keeping the notice with
    "substantial portions", is met by the full text in `licenses/` plus the entry in
    THIRD-PARTY-NOTICES. The per-file SPDX/`Derived from` lines are a convenience for tooling and
    for tracing provenance; keep them short. Code the user wrote themselves (ZXHawk, CPCHawk) is
@@ -73,9 +75,9 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 
 | Source | Licence | Status |
 |---|---|---|
-| AIHawk / BizHawk `src/**` (C# — includes ZXHawk, CPCHawk, managed `Z80A`, Floppy, Tapes, Sound) | MIT | **Usable.** This is the primary porting source. Keep the MIT notice on ported files. Asnivor's own ZXHawk/CPCHawk work may also be relicensed directly. |
-| AIHawk / BizHawk **outside `src/`** (`libHawk/`, `waterbox/`, submodules) | Mixed / unclear. BizHawk's README says it is "not ours" | **Not assumed usable.** Check file by file. |
-| `libHawk/MSXHawk/Z80A.cpp` | Unclear | **Not used.** Vitrine writes its own Z80, ported from AIHawk's managed `Z80A` with its accuracy fixes. |
+| BizHawk `src/**` (C# — includes ZXHawk, CPCHawk, managed `Z80A`, Floppy, Tapes, Sound) | MIT | **Usable.** This is the primary porting source. Keep the MIT notice on ported files. Asnivor's own ZXHawk/CPCHawk work may also be relicensed directly. |
+| BizHawk **outside `src/`** (`libHawk/`, `waterbox/`, submodules) | Mixed / unclear. BizHawk's README says it is "not ours" | **Not assumed usable.** Check file by file. |
+| `libHawk/MSXHawk/Z80A.cpp` | Unclear | **Not used.** Vitrine writes its own Z80, ported from BizHawk's managed `Z80A` with its accuracy fixes. |
 | `blip_buf` (Shay Green) | LGPL-2.1-or-later | Usable. |
 | FUSE | GPL-2.0-or-later | Usable as a reference/test source. |
 | MAME | GPL-2.0-or-later (project); many files BSD-3 | Usable; check the file header. |
@@ -87,6 +89,14 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 | Moira (Dirk W. Hoffmann) | MIT | **Usable.** The 68000 (`src/devices/cpu/m68000/`). |
 | WinUAE / UAE, FS-UAE, libretro-uae; Hatari's `cpu/` (from WinUAE) | GPL-2.0: the files name no version, the repositories ship GPL v2 | **Not usable** for porting. A binary may be run as a behavioural reference. |
 | Hatari (its own files) | GPL-2.0-or-later (stated per file) | Usable; check each file's header. |
+| 86Box | GPL-2.0-or-later (its README says so for the whole; the newer files name no licence themselves) | Usable; check the file's header for another one. |
 | Arculator | GPL-2.0 only ("Licensed under GPL v2.0") | **Not usable.** |
 | ArcEm: `armemu.c`, `arminit.c`, `armsupp.c`, `armcopro.c` (ARM's ARMulator) | GPL-2.0-or-later | Usable. ArcEm's own `arch/` files name no version and point to a GPL v2 COPYING: **not usable**. |
 | vAmigaTS | GPL-3.0 | Test data only (local, not committed). |
+
+## In the programs
+
+The GPL (section 5(d)) asks a program with an interface to show its copyright, that it has no warranty, that it may be passed on and how to
+read the licence. The About window (`src/window/about_window`, shared by `vitrine` and `vitrine-media`) and `vitrine-cli --version` show
+that from `src/common/legal`. The window also shows `LICENSE` and every row of `THIRD-PARTY-NOTICES.md`, read from the files beside the
+program, so a new row needs nothing more.

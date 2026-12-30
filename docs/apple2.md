@@ -34,6 +34,7 @@ BASIC program through the Disk II bitstream.
 | Ivel Ultra | NMOS 6502 | 64K | Ivasim's, with its own keyboard processor |
 | CEC-I, E, G, M and 2000 | NMOS 6502 | 64K | 64K of ROM with a Chinese screen and 256K of characters |
 | TK3000 //e | 65C02 | 128K | Microdigital's, in Portuguese, with its own keyboard processor |
+| Multitech MPF-III | NMOS 6502 | 128K | Multitech's MOS 1.3 or 1.1, with its own keyboard processor and an AY-3-8912 |
 | Franklin Ace 2200, Ace 500 | 65C02 | 128K | Franklin's (ACE 2X00 V6.0, ACE 500 V1.0) |
 
 The NTSC clock is 157,500,000/11 Hz. Each line has 64 CPU cycles of 14 master
@@ -116,8 +117,10 @@ The Bulgarian Pravetz 82 (1982) and 8M are II+ machines with Cyrillic ROMs, char
 - **Keyboard.** The 82's plain keys give Cyrillic; its ЛАТ keys, or their lock, give Latin. The 8M's plain keys give Latin
   and its КИР keys Cyrillic. `Key Shift` is that key and `Key Shift Lock` the lock. The machines start in Latin, which
   BASIC needs: the 82 with its lock down and the 8M with it up. МК is Ctrl. The 82 repeats a key only while RPT is held.
-- **Character generator.** Neither machine's own chip is in the local set. Until `pravetz82_chr.bin` or `pravetz8m_chr.bin`
-  is there, the core puts the later Pravetz 8C's Cyrillic letters into the II's set, and says so in a message.
+- **Character generator.** `pravetz82_chr.bin` (2K) and `pravetz8m_chr.bin` (8K). The 8M's has four sets: Cyrillic, Latin,
+  Cyrillic again, and Latin capitals with Cyrillic ones, which is how the 82's is laid out. The core uses the last. How the
+  machine changes between them isn't known. Without the chips it puts the later Pravetz 8C's Cyrillic letters into
+  the II's set, and says so in a message.
 - **Not built.** The 8M's Z80 board for CP/M: no description of its address decoding was found. The Pravetz 8C is an
   enhanced IIe with PAL timing, a keyboard processor whose ROM is missing and a soft switch at $C060; this core is
   NTSC only.
@@ -140,6 +143,10 @@ Machines by other makers that run the Apple's software. `clones.h` has their mem
   place of auxiliary RAM, the IIe's switches bring in ROM: more programs, and 256K of Chinese characters chosen by a register
   at $C0B0. CN goes to the Chinese screen (as `PR#3` does) and EN back; F1 to F5 choose how to type, F2 by sound: type
   `ZHONG` and a space and pick from 中盅忠钟衷终. The CEC-M has no disk controller: it is a cassette machine.
+- **Multitech MPF-III** (Taiwan, 1983): a IIe with 128K and Multitech's own ROM in two versions (1.3 and 1.1), a keyboard with an 8035
+  of its own that sends each character down a serial line, a keypad, function keys and `Alt` + a letter for whole words of
+  BASIC (`Alt` + `P` types `PRINT`), an AY-3-8912 at C075h to C077h and a printer port. `Num Lock` turns the keypad from cursor
+  keys to digits.
 - **Microdigital TK3000 //e** (Brazil): a IIe whose keyboard has a Z80. Mode chooses between Portuguese and English
   characters, Prog records keys, and the accents are composed. It starts in small letters: press Caps Lock for BASIC. The dump
   of the keyboard's ROM has its address lines out of order; `in_order()` puts them right. The computer interrupts the Z80
@@ -151,8 +158,7 @@ Tried by eye: DOS 3.3's `CATALOG` on eight of them, Apple II Desktop on the TK30
 tapes on the Unitron, TK3000, CEC-I and CEC-M, and 16 Chinese disks of MAME's `cecflop` list on the CEC-I: CEC-DOS, a stock
 market adviser, a circuit designer, a card printer, two word processors, *Conan*, *Kung-Fu Master* and *Another Bow* among them.
 
-Not done: the Ace 2200's and 500's memory beyond 128K, slots and modem port, and the CECs' printer. The Multitech MPF-III was built too, but its ROM is known in three parts of which only one
-is to be found, so it is left out.
+Not done: the Ace 2200's and 500's memory beyond 128K, slots and modem port, and the CECs' printer.
 
 ## Firmware
 
@@ -173,7 +179,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | Keyboard | `apple2e_342-0132-c.e12` (same dump on IIc) and `apple2e_apple2ee_341-0132-d.e12`. Declared for reference. Named keys supply the keyboard encoder's ASCII. |
 | Laser 128 | `laser 128 *.bin` (860801, 860915, 2.9, 3.0, 3.3, 4.1, 4.2, 4.3), `laser 128ex v4.5 880301.bin`, `laser 128ex v6.0 890214.bin`, `laser 128ex2 rom version 6.1.bin`, the character ROM `laser 128 video rom vt27-0706-0.bin` and the keyboard's 8048, `p8048ah-1114_27-0703-00-00.bin` |
 | IIc Plus | `341-0625-a.256`, with the 0265 character image |
-| Franklin Ace, Unitron, Ivel Ultra, CEC, TK3000 | as listed in [firmware.md](firmware.md), from MAME's sets of the same names |
+| Franklin Ace, Unitron, Ivel Ultra, CEC, TK3000, MPF-III | as listed in [firmware.md](firmware.md), from MAME's sets of the same names |
 | Disk II | `a2diskii_341-0027-a.p5` (optional slot 6 card), and `a2diskii_341-0028-a.rom`, the logic state sequencer PROM. The sequencer is optional: without it the controller keeps its approximate bit model and warns once. The IIc's IWM is out of scope. |
 | Programmer's Aid #1 | `apple2_341-0016-00.d0` (optional on the original II) |
 
@@ -181,7 +187,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 
 | Setting | Choices |
 | --- | --- |
-| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc, IIc Plus, Laser 128, Laser 128EX, Laser 128EX/2, Franklin Ace 100, 1000, 2200 and 500, Unitron, Ivel Ultra, CEC-I, CEC-E, CEC-G, CEC-M, CEC-2000, TK3000 |
+| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc, IIc Plus, Laser 128, Laser 128EX, Laser 128EX/2, Franklin Ace 100, 1000, 2200 and 500, Unitron, Ivel Ultra, CEC-I, CEC-E, CEC-G, CEC-M, CEC-2000, TK3000, MPF-III |
 | Language, CEC-I ROM, Character set | The Unitron's, the CEC-I's and the later Aces' |
 | Memory | Automatic, 16K/32K/48K/64K on the II and II+, or 64K/128K on the IIe. The 64K IIe has the standard 1K 80-column card. The IIc uses 128K. |
 | IIc ROM revision | 255 (default), 0, 3, 4 |
@@ -189,6 +195,14 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | Character set, Keyboard layout | The Laser 128's: American or French; Standard or Alternate (Dvorak) |
 | Printer | The Laser 128's: Parallel or Serial |
 | Memory expansion | None, 256K to 1024K: IIc with ROM 3 or 4, IIc Plus, Laser 128 from ROM 4.1 |
+| Mockingboard | On by default, in slot 4 of the II to the IIe and their compatibles (not the CECs): two 6522s and two AY-3-8913s, one heard on each side ([its README](../src/devices/bus/apple2/mockingboard/README.md)). Games that look for the card play their music on it. |
+| Printer card | On by default, in slot 1 of the same machines but the Ace 2200, which has a port of its own: Apple's Parallel Printer Interface Card with a printer ([its README](../src/devices/bus/apple2/parallel_card/README.md)). `PR#1` prints; the host keeps the pages in a file. |
+| Mouse card | Off by default: Apple's mouse card with its own microcontroller, in slot 4, or 5 beside a Mockingboard ([its README](../src/devices/bus/apple2/mouse_card/README.md)). |
+| Hard disk card | On by default, in slot 7 of the II to the IIe and their compatibles: two hard disks for ProDOS, `.hdv`, `.2mg` or `.po` up to 32 MB, with firmware of our own ([its README](../src/devices/bus/apple2/block_card/README.md)). It can't be seen until there is a disk in it. Tried: *Total Replay* 6.1 and a game from it on the II+ and IIe, *Bad Apple*, *SIM-8800*. |
+| SoftCard | On by default, in slot 2 of the same machines but the Ace 2200: Microsoft's Z80 card, with which CP/M disks start ([its README](../src/devices/bus/apple2/softcard/README.md)). Tried: CP/M 2.20, 2.20B at 44K and 56K and 2.23B at 63K, in 80 columns on the IIe; MBASIC, GBASIC, WordStar 3.0, SuperCalc, Turbo Pascal 3. |
+| 80-column card | On by default, in slot 3 of the II, II+, Franklin Ace 100 and 1000 and Unitron: the Videx Videoterm ([its README](../src/devices/bus/apple2/videoterm/README.md)). `PR#3` starts it, and CP/M uses it by itself. The monitor shows the card while annunciator 0 is on and the machine is in text mode, as with the Videx Soft Switch. Tried: BASIC, CP/M 2.20, WordStar 3.0. |
+| Clock card | On by default, in slot 5 (a mouse card there takes its place): a clock that ProDOS finds by itself, with firmware of our own ([its README](../src/devices/bus/apple2/clock_card/README.md)). |
+| Clock start | 1987-06-15 10:00:00. The card keeps no year; ProDOS works it out from the weekday, for a few years only: 1986 to 1991 or 1993 to 1998 in the versions tried. |
 | Disk II card | On by default. The IIc uses its internal controller. |
 | Programmer's Aid #1 | Off by default. Optional $D000 ROM on the original II. |
 | Colour | NTSC, Green, Amber, White. Cosmetic. |
@@ -211,6 +225,23 @@ tab, format, drive activity and head cylinder.
 The II, II+ and IIe accept WAV and CSW through the cassette input. Start the ROM
 loader and press Play Tape. Record Tape captures the $C020 output as a new CSW
 recording, which plays at once and can be exported through the media panel.
+
+Tapes load by themselves (`src/host/typing/apple2_tapes.cpp`). The records on the recording are read first
+(`src/devices/storage/tape/formats/apple2_tape/`): a first record of two bytes is an Integer BASIC program, one of three
+bytes an Applesoft program, and any other is a part of the memory. BASIC programs are loaded with `LOAD` and `RUN`, parts of
+the memory with the monitor's `R` at an address that is worked out from the bytes, or taken from a short table for the tapes
+that don't show it. The game shelf gives Integer BASIC and memory tapes the first Apple II, and Applesoft's the IIe. A tape
+is read eight times as fast (`accelerate`), while the picture and the sound keep their pace.
+
+Most recordings hold their program twice, and some have lost a part of the first copy, where the ROM says `ERR`. The first
+copy that is whole is loaded: RETURN is pressed during its tone. A WAV of a worn tape is read in three ways, and the one that gives the
+most whole records is taken (its README says how). Of MAME's 248 recordings (`apple2_cass`), 214 have a script. The
+others are sound only, are too damaged, or hold a part of the memory whose address isn't known. Of 21 tried, 18
+loaded. *Andromeda Conquest* and *Hires Playground* are damaged in every copy, and *Gammon Gambler* wants an Apple II+ in
+high resolution before it loads. Ten commercial cassettes recorded by Brutal Deluxe
+all start: *Gunfight*, *Apple Invaders*, *Adventure 1*, *Planetoids*, *Typing Tutor*, *Escape*, *Tank War*, *Bridge
+Challenger*, *Checker King* and *MicroChess 2.0*.
+
 The IIc, IIc Plus and Ivel Ultra have no cassette slot. Savestates record device timing and require the
 matching source media.
 
@@ -289,27 +320,16 @@ AppleWin source was incorporated. The Pravetz keyboards are from photographs on 
   no specific 65C12 versus Apple 65C02 timing difference. An Apple CPU timing
   comparison remains open.
 
-## Open items
+## Notes
 
 - Compare blanking addresses and double-resolution output
   against hardware. Expand mid-line switch and timing-sensitive software tests.
-- The Disk II's logic state sequencer and weak bits now follow the 341-0028 PROM
-  and the MC3470 amplifier, and the protected WOZ originals boot through it. Not
-  exact yet: head settling time (the phase lines still move the head instantly),
-  writing back to WOZ tracks (their recorded cell time is not the sequencer's bit
-  time), and WOZ FLUX chunks, which are rejected. Extend filesystem reporting and
-  IIc disk-boot coverage.
-- The IIc and Laser 128: nothing is connected to the modem port. Not built: 3.5-inch drives (SmartPort, the EX/2's own),
-  the Laser's expansion slot, the first Laser hardware's keyboard. Choplifter's original on the Laser 128.
-- Compare the hardware
-  keyboard encoder's punctuation and repeat behaviour. Verify WAV and CSW
-  playback with commercial tapes. The shared cassette deck allocates a block
-  description when a tape starts or changes block.
-- The Pravetz character generators (`pravetz82_chr.bin`, `pravetz8m_chr.bin`), the 8M's Z80 board and the Pravetz 8C.
-- For the II to the IIe: Mockingboard, mouse card, serial and Super Serial Card, printers, ProDOS clocks,
-  CP/M cards and Videx 80-column card.
 
-## Review notes (main session, 2026-12-12)
+## Open items
+
+In the issue tracker, under [`core: apple2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple2%22).
+
+## Review notes (2026-12-12)
 
 - **The II/II+'s text was mirrored.** The II/II+'s character generator (`a2.chr`) holds each row with its leftmost
   dot in bit 6. The IIe's video ROMs hold it in bit 0, which the video draws first. The II/II+ font's seven dots

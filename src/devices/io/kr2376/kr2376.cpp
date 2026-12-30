@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/machine/kr2376.cpp, BSD-3-Clause, Copyright Roberto Lavarone
+// Derived from: MAME @ db241df3f0 src/devices/machine/kr2376.cpp, BSD-3-Clause, Copyright Roberto Lavarone
 
 #include "devices/io/kr2376/kr2376.h"
 
@@ -9,7 +9,7 @@
 namespace vitrine::devices {
 namespace {
 
-using Codes = std::array<std::array<std::uint8_t, Kr2376::kContacts>, Kr2376::kLines>;
+using Codes = Kr2376::Codes;
 
 // The -12.
 constexpr Codes kPlain = {{
@@ -75,18 +75,12 @@ constexpr Codes kStandardControl = {{
     {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1E, 0x1C},
 }};
 
-const Codes& codes_for(Kr2376::Variant variant, bool shift, bool control) {
-  const bool standard = variant == Kr2376::Variant::Standard;
-  if (control) {
-    return standard ? kStandardControl : kControl;
-  }
-  if (shift) {
-    return standard ? kStandardShifted : kShifted;
-  }
-  return standard ? kStandardPlain : kPlain;
-}
+constexpr Kr2376::Mask kTwelveMask{kPlain, kShifted, kControl};
+constexpr Kr2376::Mask kStandardMask{kStandardPlain, kStandardShifted, kStandardControl};
 
 } // namespace
+
+Kr2376::Kr2376(Variant variant) : mask_(variant == Variant::Standard ? kStandardMask : kTwelveMask) {}
 
 void Kr2376::reset() {
   held_.fill(0);
@@ -104,7 +98,7 @@ void Kr2376::scan(std::span<const std::uint32_t, kLines> lines, bool shift, bool
     for (int contact = 0; contact < kContacts; ++contact) {
       if ((pressed >> contact & 1) != 0) {
         key_ = line * kContacts + contact;
-        code_ = codes_for(variant_, shift, control)[row][static_cast<std::size_t>(contact)];
+        code_ = (control ? mask_.control : shift ? mask_.shifted : mask_.plain)[row][static_cast<std::size_t>(contact)];
         ready_ = now + gap;
       }
     }

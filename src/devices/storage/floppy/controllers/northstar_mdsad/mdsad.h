@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: SIMH AltairZ80/s100_mdsad.c (MIT licence, Copyright (c) 2007-2022 Howard M. Harte), for the registers,
+// Derived from: SIMH @ 990b388103
+//               AltairZ80/s100_mdsad.c (MIT licence, Copyright (c) 2007-2022 Howard M. Harte), for the registers,
 // the orders and commands, the checksum and the image's order of sides
 // Modifications: written anew as a device of Vitrine's; the sectors pass in time and not by counting questions
 
@@ -93,6 +94,9 @@ private:
 // An .nsi image: the sectors in order, a second side after the first with its tracks from the innermost outwards. Its
 // size says which of the three kinds of disk it is.
 [[nodiscard]] HardSectorDisk read_nsi(std::span<const std::uint8_t> image);
+// Whether an image, or its first 3K, has a system for the Advantage: that machine's PROM only starts a fifth sector
+// that begins with a page in its RAM and has a jump in its eleventh byte.
+[[nodiscard]] bool starts_advantage(std::span<const std::uint8_t> image);
 [[nodiscard]] std::vector<std::uint8_t> write_nsi(const HardSectorDisk& disk);
 
 } // namespace vitrine::devices

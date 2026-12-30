@@ -99,6 +99,23 @@ TEST_CASE("Lua event callbacks keep a finished script alive and cannot yield", "
   bad.start_source("event.onframeend(function() emu.frameadvance() end)");
   rig.run_script(bad, 3);
   CHECK(bad.exit_code() == 1);  // yielding from a callback is an error
+
+  // but a callback may end the script, and that is no error
+  rig.log.clear();
+  automation::LuaHost ends(rig.api, [&](std::string_view l) { rig.log.emplace_back(l); });
+  ends.start_source(R"(
+    local n = 0
+    event.onframestart(function() event.unregisterbyname("once") end, "once")
+    event.onframestart(function()
+      n = n + 1
+      if n == 4 then client.exit(7) end
+    end)
+    while true do emu.frameadvance() end
+  )");
+  rig.run_script(ends, 100);
+  CHECK(ends.exit_code() == 7);
+  CHECK_FALSE(ends.running());
+  CHECK(rig.log.empty());
 }
 
 TEST_CASE("Lua errors stop the script with a message", "[automation][lua]") {

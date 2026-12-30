@@ -31,6 +31,11 @@ public:
   std::array<FloppyDrive, 2> drives_{FloppyDrive(FloppyDriveProfile::kFloppy525),
                                      FloppyDrive(FloppyDriveProfile::kFloppy525)};
 
+  // Port F4: each drive's speed, and the controller's clock. The PC-88VA's processor takes the drives over as this has
+  // them, and gives them back.
+  [[nodiscard]] std::uint8_t drive_mode() const { return mode_; }
+  void drive_mode(std::uint8_t value);
+
 private:
   struct Cable {
     Cable* peer_ = nullptr;
@@ -63,7 +68,6 @@ private:
   std::array<std::uint8_t, 16384> ram_{};
   std::uint8_t vector_ = 0;
   int elapsed_ = 0;
-  void drive_mode(std::uint8_t value);
   std::uint8_t mode_ = 0;
   bool installed_ = false, high_density_ = false;
 };

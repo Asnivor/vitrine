@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/epson_qx/qx_gdc_cards.cpp (BSD-3-Clause, copyright-holders Mariusz Wojcieszek,
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/epson_qx/video/qx_gdc_cards.cpp (BSD-3-Clause, copyright-holders Mariusz Wojcieszek,
 //               Angelo Salese, Brian Johnson)
 
 #include "cores/qx10/graphics.h"

@@ -495,6 +495,8 @@ TEST_CASE("Media: Macintosh disks, flat and with folders, and both forks", "[med
     CHECK(files.read(list[0]).bytes == file);
     CHECK(list[1].kind == "resource fork");
     CHECK(files.read(list[1]).bytes == resource);
+    CHECK(media::resource_fork(list, list[0]) == &list[1]);
+    CHECK(media::resource_fork(list, list[1]) == nullptr);
   }
   SECTION("HFS") {
     Bytes d(819200);
@@ -1041,11 +1043,27 @@ TEST_CASE("Media: a blank disk reads back empty, with its machine's free space",
       {"plusd", 1560 * 510, ""},
       {"bbc", 798 * 256, "MY DISK"},
       {"bbc-ds", 798 * 256, "MY DISK"},
+      {"adfs-m", 1273 * 256, "MY DISK"},
+      {"adfs-l", 2553 * 256, "MY DISK"},
+      {"adfs-d", 3188 * 256, "MY DISK"},
       {"dragon", 684 * 256, ""},
       {"dragon-ds", 2844 * 256, ""},
       {"os9", 1414 * 256, "My disk"},
       {"prodos", 273 * 512, "MY.DISK"},
       {"prodos-800", 1593 * 512, "MY.DISK"},
+      {"mdr", 254 * 512, "MY DISK"},
+      {"opd", 712 * 256, "MY DISK"},
+      {"d80", 1426 * 512, "MY DISK"},
+      {"ql", 1434 * 512, "MY DISK"},
+      {"coco", 68 * 9 * 256, ""},
+      {"sparta", 713 * 128, "MY DISK"},
+      {"ti99", 358 * 256, "MY DISK"},
+      {"ti99-ds", 718 * 256, "MY DISK"},
+      {"adam", 158 * 1024, "MY DISK"},
+      {"adam-ddp", 254 * 1024, "MY DISK"},
+      {"ucsd", 274 * 512, "MYDISK"},
+      {"flex", 390 * 256, "MY DISK"},
+      {"northstar", 346 * 512, ""},
   };
   for (const auto& e : expected) {
     INFO(e.id);
@@ -1060,6 +1078,11 @@ TEST_CASE("Media: a blank disk reads back empty, with its machine's free space",
     CHECK(files.list().empty());
     CHECK(files.free_bytes().value_or(0) == e.free);
     CHECK(files.label() == e.label);
+    if (e.id == "adfs-m" || e.id == "adfs-l") {
+      CHECK(files.name() == "ADFS");
+    } else if (e.id == "adfs-d") {
+      CHECK(files.name() == "ADFS (D)");
+    }
   }
   for (const auto& blank : media::blanks()) { // every one can be made, and has a name of its own
     INFO(blank.id);
@@ -1254,11 +1277,13 @@ TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it 
         edit.remove(volume, f);
       }
       CHECK(edit.medium().volumes[volume].files->list().empty());
-      CHECK(free() == all_free);
+      // SpartaDOS's and the QL's directories are files like others, which got longer and stay so
+      const auto grown = blank.id == "sparta" ? 256u : blank.id == "ql" ? 3 * 512u : blank.id == "ql-mdv" ? 512u : 0u;
+      CHECK(*free() == *all_free - grown);
       (void)edit.image();
     }
   }
-  CHECK(kinds == 33);
+  CHECK(kinds == 50);
 }
 
 TEST_CASE("Media: a BBC disc's image that stops after its last file grows when one is added", "[media][edit]") {
@@ -1280,7 +1305,8 @@ TEST_CASE("Media: a BBC disc's image that stops after its last file grows when o
 }
 
 TEST_CASE("Media: folders are made, filled and deleted", "[media][edit]") {
-  for (const auto* id : {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800", "os9"}) {
+  for (const auto* id :
+       {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800", "os9", "sparta"}) {
     INFO(id);
     const auto* blank = vitrine::media::find_blank(id);
     REQUIRE(blank != nullptr);

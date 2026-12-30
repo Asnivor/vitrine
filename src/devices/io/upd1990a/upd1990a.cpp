@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, hap
-// Derived from: MAME src/devices/machine/upd1990a.cpp (serial protocol)
+// Derived from: MAME @ db241df3f0 src/devices/machine/upd1990a.cpp (serial protocol)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/upd1990a/upd1990a.h"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace vitrine::devices {
 namespace {
@@ -42,6 +43,13 @@ void Upd1990a::advance(int cycles, int frequency) {
         break;
       }
     }
+  }
+}
+
+void Upd1990a::start(const StartTime& time) {
+  calendar_ = static_cast<std::uint64_t>(time.month << 4 | time.weekday);
+  for (const int part : {time.day, time.hour, time.minute, time.second}) {
+    calendar_ = calendar_ << 8 | static_cast<std::uint64_t>(part / 10 << 4 | part % 10);
   }
 }
 

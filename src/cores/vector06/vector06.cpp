@@ -868,8 +868,8 @@ public:
                                 "Vector-06C",
                                 "Vector-06C",
                                 "Vitrine contributors",
-                                "The Vector-06C, the most colourful of the Soviet home computers: an 8080 with sixteen "
-                                "colours out of 256 and three voices of a timer.",
+                                "The Vector-06C, a Soviet home computer with an 8080 processor, 16 colours from a "
+                                "palette of 256, and three-voice sound.",
                                 "USSR",
                                 1987};
     return kInfo;

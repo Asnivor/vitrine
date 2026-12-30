@@ -4,6 +4,7 @@
 #include "cores/ti99/ti99.h"
 
 #include "cores/ti99/console.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <format>
 
@@ -14,14 +15,25 @@ using ti99::Console;
 
 // Column selection P2..P4, followed by INT3..INT10 in CRU order.
 // Both physical SHIFT keys close the same contact.
-constexpr const char* kContacts[8][8] = {{"=", "Space", "Enter", "", "FCTN", "Shift", "CTRL", ""},
-                                         {".", "L", "O", "9", "2", "S", "W", "X"},
-                                         {",", "K", "I", "8", "3", "D", "E", "C"},
-                                         {"M", "J", "U", "7", "4", "F", "R", "V"},
-                                         {"N", "H", "Y", "6", "5", "G", "T", "B"},
-                                         {"/", ";", "P", "0", "1", "A", "Q", "Z"},
-                                         {"P1 Fire", "P1 Left", "P1 Right", "P1 Down", "P1 Up", "", "", ""},
-                                         {"P2 Fire", "P2 Left", "P2 Right", "P2 Down", "P2 Up", "", "", ""}};
+using Contacts = const char* [8][8];
+constexpr Contacts kContacts = {{"=", "Space", "Enter", "", "FCTN", "Shift", "CTRL", ""},
+                                {".", "L", "O", "9", "2", "S", "W", "X"},
+                                {",", "K", "I", "8", "3", "D", "E", "C"},
+                                {"M", "J", "U", "7", "4", "F", "R", "V"},
+                                {"N", "H", "Y", "6", "5", "G", "T", "B"},
+                                {"/", ";", "P", "0", "1", "A", "Q", "Z"},
+                                {"P1 Fire", "P1 Left", "P1 Right", "P1 Down", "P1 Up", "", "", ""},
+                                {"P2 Fire", "P2 Left", "P2 Right", "P2 Down", "P2 Up", "", "", ""}};
+
+// The first TI-99/4's 41 keys, after MAME's src/mame/ti/ti99_4x.cpp. Its two SPACE keys close the same contact.
+constexpr Contacts kFirstContacts = {{"Enter", "L", "P", "0", "Shift", "Space", "Q", "1"},
+                                     {".", "K", "O", "9", "Z", "A", "W", "2"},
+                                     {"M", "J", "I", "8", "X", "S", "E", "3"},
+                                     {"N", "H", "U", "7", "C", "D", "R", "4"},
+                                     {"B", "G", "Y", "6", "V", "F", "T", "5"},
+                                     {"P1 Fire", "P1 Left", "P1 Right", "P1 Down", "P1 Up", "", "", ""},
+                                     {"P2 Fire", "P2 Left", "P2 Right", "P2 Down", "P2 Up", "", "", ""},
+                                     {"", "", "", "", "", "", "", ""}};
 
 // The 4A's frame boundary follows the VDP. Carry an instruction crossing
 // that boundary into the next frame without rounding the clock ratio.
@@ -37,10 +49,22 @@ class Ti99 final : public Core,
                    public SaveRam,
                    public OnScreenKeyboard {
 public:
-  explicit Ti99(const CoreCreateParams& params) : board_(params) {
+  explicit Ti99(const CoreCreateParams& params)
+      : first_(params.sync_settings.get_string("model") == "TI994"), contacts_(first_ ? kFirstContacts : kContacts),
+        board_(params) {
+    if (first_) {
+      left_space_ = controls_.add_button("Key Left Space", "Keyboard");
+    } else {
+      right_shift_ = controls_.add_button("Key Right Shift", "Keyboard");
+    }
+    reset_ = controls_.add_button("Reset");
+    power_ = controls_.add_button("Power");
+    if (!first_) {
+      alpha_ = controls_.add_button("Key Alpha Lock", "Keyboard");
+    }
     if (board_.disk_) {
       for (int i = 1; i <= board_.disk_->drive_count(); ++i) {
-        slots_.push_back({std::format("dsk{}", i), std::format("Disk drive DSK{}", i), {"dsk"}});
+        slots_.push_back({std::format("dsk{}", i), std::format("Disk drive DSK{}", i), ti99::disk_extensions()});
       }
     }
     tape_slot_ = slots_.size();
@@ -48,17 +72,50 @@ public:
     slots_.push_back({"cs1", "Cassette recorder CS1", {"wav", "csw"}});
     for (int column = 0; column < 8; ++column) {
       for (int row = 0; row < 8; ++row) {
-        const std::string key = kContacts[column][row];
+        const std::string key = contacts_[column][row];
         if (!key.empty()) {
-          buttons_[column][row] =
-              column < 6 ? controls_.add_button("Key " + key, "Keyboard") : controls_.add_button(key, "Joysticks");
+          buttons_[column][row] = key.starts_with("P1 ") || key.starts_with("P2 ")
+                                      ? controls_.add_button(key, "Joysticks")
+                                      : controls_.add_button("Key " + key, "Keyboard");
         }
       }
     }
   }
   const ControllerDefinition& controller() const override { return controls_; }
-  KeyboardStyle keyboard_style() const override { return {"ti99"}; }
+  KeyboardStyle keyboard_style() const override { return {first_ ? "ti994" : "ti99"}; }
+  // After photographs of the keyboard; the words are above the keys, on the case.
+  static std::vector<KeyboardRow> first_layout() {
+    std::vector<KeyboardRow> layout(5);
+    const auto add = [&](int row, std::string_view keys, const std::vector<std::string>& shifted,
+                         const std::vector<std::string>& words) {
+      for (std::size_t i = 0; i < keys.size(); ++i) {
+        KeyCap cap{std::string("Key ") + keys[i], std::string(1, keys[i]), shifted[i]};
+        cap.legends = {{KeyLegend::Place::Top, shifted[i]}, {KeyLegend::Place::Main, cap.label}};
+        if (!words.empty() && !words[i].empty()) {
+          cap.legends.push_back({KeyLegend::Place::Above, words[i]});
+        }
+        layout[row].keys.push_back(cap);
+      }
+    };
+    add(0, "1234567890", {"!", "@", "#", "$", "%", "'", "&", "*", "(", ")"}, {});
+    add(1, "QWERTYUIOP", {"", "", "↑", "", "", ">", "_", "-", "+", "\""},
+        {"QUIT", "BEGIN", "UP", "REDO", "ERASE", "", "", "", "", ""});
+    layout[1].indent = 0.5f;
+    layout[2].keys.push_back({"Key Left Space", "SPACE"});
+    add(2, "ASDFGHJKL", {"", "←", "→", "", "", "<", "^", "/", "="},
+        {"AID", "LEFT", "RIGHT", "DEL", "INS", "", "", "", ""});
+    layout[3].indent = 0.5f;
+    layout[3].keys.push_back({"Key Shift", "SHIFT", "", 1, true, {}, false, true});
+    add(3, "ZXCVBNM.", {"", "↓", "", "", "?", ":", ";", ","}, {"BACK", "DOWN", "CLEAR", "PROC'D", "", "", "", ""});
+    layout[3].keys.push_back({"Key Enter", "ENTER", "", 1, false, {}, false, true});
+    layout[4].indent = 2.5f;
+    layout[4].keys.push_back({"Key Space", "", "", 5});
+    return layout;
+  }
   std::vector<KeyboardRow> keyboard_layout() const override {
+    if (first_) {
+      return first_layout();
+    }
     std::vector<KeyboardRow> layout(5);
     const char* rows[] = {"1234567890=", "QWERTYUIOP", "ASDFGHJKL;", "ZXCVBNM,./"};
     const char* functions[] = {"DEL", "INS", "ERASE", "CLEAR", "BEGIN", "PROC'D", "AID", "REDO", "BACK", "", "QUIT"};
@@ -94,16 +151,19 @@ public:
     }
     power_held_ = power;
     reset_held_ = reset;
-    board_.alpha_lock_ = input.pressed(alpha_);
+    board_.alpha_lock_ = !first_ && input.pressed(alpha_);
     board_.rows_.fill(0);
     for (int column = 0; column < 8; ++column) {
       for (int row = 0; row < 8; ++row) {
-        if (kContacts[column][row][0] != 0 && input.pressed(buttons_[column][row])) {
+        if (contacts_[column][row][0] != 0 && input.pressed(buttons_[column][row])) {
           board_.rows_[column] |= static_cast<std::uint8_t>(1 << row);
         }
       }
     }
-    if (input.pressed(right_shift_)) {
+    if (first_ && input.pressed(left_space_)) {
+      board_.rows_[0] |= 0x20;
+    }
+    if (!first_ && input.pressed(right_shift_)) {
       board_.rows_[0] |= 0x20; // INT8, shared with left SHIFT
     }
     board_.polled_ = false;
@@ -234,10 +294,10 @@ public:
   std::span<const MediaSlot> slots() const override { return slots_; }
   std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                        std::span<const NamedFile> files) const override {
-    if (slot != 0) {
-      return std::nullopt;
+    if (slot == 0) {
+      return ti99::Cartridge::merge(files);
     }
-    return ti99::Cartridge::merge(files);
+    return slot == tape_slot_ ? std::nullopt : devices::merge_flux_streams(files);
   }
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot == tape_slot_) {
@@ -322,7 +382,8 @@ public:
         if (static_cast<int>(result.size()) >= board_.disk_->drive_count()) {
           break;
         }
-        result.push_back({"5.25inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken});
+        result.push_back(
+            {"5.25inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken, 6, 0, drive.current_cylinder()});
       }
     }
     return result;
@@ -410,13 +471,13 @@ private:
   std::vector<MediaSlot> slots_{{"cart", "Command module", {"c", "d", "g", "rpk"}}};
   MediaQueue<ti99::Cartridge> modules_;
   std::array<std::uint8_t, 4096> battery_{};
+  bool first_;
+  const Contacts& contacts_;
   Console board_;
   std::size_t tape_slot_ = 0;
   FrameCounters counters_{};
   ControllerDefinition controls_{"TI-99/4A"};
-  std::size_t right_shift_ = controls_.add_button("Key Right Shift", "Keyboard");
-  std::size_t reset_ = controls_.add_button("Reset"), power_ = controls_.add_button("Power"),
-              alpha_ = controls_.add_button("Key Alpha Lock", "Keyboard");
+  std::size_t right_shift_ = 0, reset_ = 0, power_ = 0, alpha_ = 0, left_space_ = 0;
   bool reset_held_ = false, power_held_ = false;
   std::size_t buttons_[8][8]{};
   std::span<const std::int16_t> audio_;
@@ -440,13 +501,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"ti99",
-                                "TI99",
-                                "TI-99/4A",
-                                "TI-99/4A",
-                                "Vitrine contributors",
-                                "The TI-99/4A with TI BASIC, including the European and QI consoles.",
-                                "Texas Instruments", 1981};
+    static const CoreInfo kInfo{
+        "ti99",
+        "TI99",
+        "TI-99/4A",
+        "TI-99/4A",
+        "Vitrine contributors",
+        "The TI-99/4A with TI BASIC, including the European and QI consoles, and the first TI-99/4.",
+        "Texas Instruments",
+        1981};
     return kInfo;
   }
   const SettingsSchema& settings_schema() const override {
@@ -458,15 +521,18 @@ public:
         {"", "Texas Instruments TMS9900, 3 MHz", "Texas Instruments TMS9918A",
          "Texas Instruments SN76489, TMS5200 speech", "16K", "cassette, cartridge, 5.25-inch disk"},
         {"PAL", "", "Texas Instruments TMS9929A", "Texas Instruments SN76489, TMS5200 speech", "", ""},
+        {"TI994", "", "Texas Instruments TMS9918", "", "", ""},
     };
     return kParts;
   }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum(
-          "model", "Model", "Choose the console and its video standard.", "NTSC",
-          {{"NTSC", "TI-99/4A (60 Hz)"}, {"PAL", "European TI-99/4A (50 Hz)"}, {"QI", "TI-99/4A QI (60 Hz)"}});
+      schema.add_enum("model", "Model", "Choose the console and its video standard.", "NTSC",
+                      {{"NTSC", "TI-99/4A (60 Hz)"},
+                       {"PAL", "European TI-99/4A (50 Hz)"},
+                       {"QI", "TI-99/4A QI (60 Hz)"},
+                       {"TI994", "TI-99/4 (1979)"}});
       schema.add_bool("ram32", "32K memory expansion", "Fit the 32K RAM card in the peripheral expansion box.", true);
       schema.add_bool("disk", "Disk controller",
                       "Connect the peripheral expansion box's disk card with its drives. Its DSR ROMs are required.",
@@ -515,6 +581,26 @@ public:
          "TI-99/4A QI GPL monitor",
          false,
          {{"95dcf5b7350ade65297eadd2d680c27561cc975c", 6144, "QI GPL monitor"}}},
+        {"ti99.4high",
+         "TI-99/4 Console ROM high byte",
+         false,
+         {{"d085213c64701d429ae535f9a4ac8a50427a8343", 4096, "994_rom_hb.u610"}}},
+        {"ti99.4low",
+         "TI-99/4 Console ROM low byte",
+         false,
+         {{"7741ae9294c51a44a78033d1b77c01568a6bbfb9", 4096, "994_rom_lb.u611"}}},
+        {"ti99.4grom0",
+         "TI-99/4 GPL monitor",
+         false,
+         {{"4658d3d01c0131c283a30cebd12e76754d41a84a", 6144, "994_grom0.u500"}}},
+        {"ti99.4grom1",
+         "TI-99/4 TI BASIC first GROM",
+         false,
+         {{"6d849a76011273a069a98ed0c3feaf13831c942f", 6144, "994_grom1.u501"}}},
+        {"ti99.4grom2",
+         "TI-99/4 TI BASIC second GROM",
+         false,
+         {{"725e3f26f8c819f356e4bb405b4102b5ae1e0e70", 6144, "994_grom2.u502"}}},
         {"ti99.speech1",
          "TI-99/4A Speech Synthesizer first vocabulary ROM",
          false,

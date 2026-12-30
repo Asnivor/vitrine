@@ -19,6 +19,9 @@ MAME's sources are BSD-3-Clause, by Andrei I. Holub (`licenses/MAME-specnext-BSD
 From `src/devices`: the Z80 with the Z80N's instructions, the Z80 DMA with the Next's additions, the Z80 CTC, three
 AY-3-8910/YM2149, two stereo DACs, the beeper, the SD card and the `.nex` reader.
 
+`file_calls.*` and `program_card.*` (a program's files, without NextZXOS) are our own, from the system's published
+description of its calls.
+
 ## What to know before changing it
 
 - The clock counts 28 MHz. A cycle of the CPU is `step_` of them: 8, 4, 2 or 1.

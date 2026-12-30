@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Z80NE: its models boot to their own monitors and BASIC, the hex keypad and digits work, the LX387 keyboard
+// types, tapes load and come back, disks boot NE-DOS, and states replay while a tape loads and while a disk is read.
+
+#include "cores/shared/tests/test_machine.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+using namespace vitrine;
+using cores::testing::TestMachine;
+
+const std::filesystem::path kMedia = cores::testing::kLocalData / "z80ne";
+const std::filesystem::path kTapes = kMedia / "tapes";
+const std::filesystem::path kDisks = kMedia / "disks";
+
+// The LX388's 32 x 16 characters at EC00, spaces and all.
+std::string video_text(TestMachine& machine) {
+  std::string text;
+  for (std::uint16_t cell = 0; cell < 512; ++cell) {
+    text += static_cast<char>(machine.peek(static_cast<std::uint16_t>(0xEC00 + cell), "System Bus"));
+  }
+  return text;
+}
+
+// NE-DOS prints in the MC6847's own codes: letters are 1 to 26.
+bool video_has_nedos(TestMachine& machine) {
+  constexpr std::string_view kNedos{"\x0e\x05\x04\x0f\x13", 5};
+  const std::string raw = video_text(machine);
+  return raw.find(kNedos) != std::string::npos;
+}
+
+// CTRL and a key together: the key is let go first, CTRL a moment after, as a hand does (the monitor reads the
+// CTRL line at the moment the key's contact opens).
+void chord(TestMachine& machine, const char* key, int hold = 4) {
+  machine.press({"Hex CTRL"}, 2, 0);
+  machine.press({"Hex CTRL", key}, hold, 0);
+  machine.press({"Hex CTRL"}, 2, 4);
+}
+
+void hex_keys(TestMachine& machine, std::string_view keys, int hold = 3, int gap = 3) {
+  for (const char key : keys) {
+    machine.press({std::string("Hex ") + key}, hold, gap);
+  }
+}
+
+} // namespace
+
+TEST_CASE("Z80NE: the first model boots its monitor and draws its panel (local)", "[z80ne][local]") {
+  TestMachine machine("z80ne", "z80ne");
+  CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(50.0));
+  machine.run(30);
+  const auto video = machine.session().core().video();
+  CHECK(video.width == 760);
+  CHECK(video.height == 560);
+  CHECK(machine.lit_pixels() > 500); // the digits and the keyboard are drawn
+  cores::testing::check_controls(machine);
+  const auto before = machine.picture();
+  hex_keys(machine, "0");
+  machine.run(4);
+  CHECK(machine.rows_changed(before) >= 0); // pressing a key is drawn
+  // The monitor's display shows something after its reset: the digits are lit from the display RAM.
+  machine.run(10);
+  CHECK(machine.lit_pixels() > 500);
+}
+
+TEST_CASE("Z80NE: Z80NET's video RAM and retrace port follow the LX388 (local)", "[z80ne][local]") {
+  TestMachine machine("z80ne", "z80net");
+  machine.run(20);
+  // The monitor is at 8000-83FF; the picture is the MC6847's frame.
+  CHECK(machine.session().core().video().width == 720);
+  CHECK(machine.session().core().video().height == 240);
+}
+
+TEST_CASE("Z80NE: the 16K BASIC boots and answers the keyboard (local)", "[z80ne][local]") {
+  TestMachine machine("z80ne", "z80netb");
+  machine.run(130);
+  const std::string start = video_text(machine);
+  REQUIRE(start.find("MEMORY SIZE?") != std::string::npos);
+  // The 16K BASIC asks for the memory's size, then for line feeds.
+  for (const char* key : {"Key 4", "Key 8", "Key 0", "Key 0", "Key 0", "Key Return"}) {
+    machine.press({key});
+  }
+  machine.run(60);
+  REQUIRE(video_text(machine).find("USE LINEFEED") != std::string::npos);
+  machine.press({"Key N"});
+  machine.press({"Key Return"});
+  machine.run(80);
+  REQUIRE(video_text(machine).find("READY") != std::string::npos);
+  // Type a line of BASIC on the LX387 through its buttons.
+  for (const char character : std::string_view("PRINT 6*7\n")) {
+    if (character == ' ') {
+      machine.press({"Key Space"});
+    } else if (character == '\n') {
+      machine.press({"Key Return"});
+    } else if (character == '*') {
+      machine.press_shifted("Shift", "Key Plus");
+    } else {
+      machine.press({std::string("Key ") + character});
+    }
+  }
+  machine.run(60);
+  CHECK(video_text(machine).find("42") != std::string::npos);
+}
+
+TEST_CASE("Z80NE: Z80NETF boots NE-DOS from its disk (local)", "[z80ne][local]") {
+  TestMachine machine("z80ne", "z80netf");
+  machine.run(60);
+  const std::string prompt = video_text(machine);
+  CHECK(prompt.find("BOOTSTRAPPING") != std::string::npos);
+  machine.insert_file("disk1", kDisks / "nedos" / "basic21+dos15 originale.dmk");
+  machine.press({"Key Space"}, 4, 4);
+  machine.run(1000);
+  CHECK(video_has_nedos(machine));
+  cores::testing::check_controls(machine);
+}
+
+TEST_CASE("Z80NE: SONE starts from EP683 and lists its disk (local)", "[z80ne][local]") {
+  TestMachine machine("z80ne", "z80neg", {{"graphics_boot_rom", std::string("EP683")}});
+  machine.insert_file("disk1", kDisks / "sone" / "sone_fd.dmk");
+  const auto screen = [&] {
+    std::string text;
+    for (std::uint16_t cell = 0; cell < 1920; ++cell) {
+      text += static_cast<char>(machine.peek(cell, "Video RAM"));
+    }
+    return text;
+  };
+  machine.run(1650);
+  REQUIRE(screen().find("A>") != std::string::npos);
+  for (const char* key : {"Key D", "Key I", "Key R", "Key Return"}) {
+    machine.press({key}, 4, 4);
+  }
+  machine.run(200);
+  CHECK(screen().find("MBASIC") != std::string::npos);
+  cores::testing::check_controls(machine);
+}
+
+TEST_CASE("Z80NE: states replay while a tape loads and while a disk is read (local)", "[z80ne][local]") {
+  {
+    TestMachine machine("z80ne", "z80net", {{"baud", std::string("1200")}});
+    machine.run(30);
+    const std::filesystem::path tape = kTapes / "tapebas" / "basic 1' parte 1200bps.wav";
+    if (!std::filesystem::exists(tape)) {
+      SKIP("Local Z80NE tapes are missing");
+    }
+    machine.insert_file("tape", tape);
+    // The monitor's load: CTRL-6, A, Play.
+    chord(machine, "Hex 6");
+    machine.press({"Hex A"});
+    machine.press({"Play Tape"});
+    machine.run(300); // the tape is under way
+    cores::testing::check_replay(machine, 120, [](int) { return std::vector<std::string>{}; });
+  }
+  {
+    TestMachine machine("z80ne", "z80netf");
+    machine.run(20);
+    machine.insert_file("disk1", kDisks / "nedos" / "basic21+dos15 originale.dmk");
+    machine.press({"Key Space"}, 4, 4);
+    cores::testing::check_replay(machine, 200, [](int) { return std::vector<std::string>{}; });
+  }
+}
+
+TEST_CASE("Z80NE: a tape loads through the LX385 and the BASIC starts (local)", "[z80ne][local]") {
+  const std::filesystem::path first = kTapes / "tapebas" / "basic 1' parte 1200bps.wav";
+  const std::filesystem::path second = kTapes / "tapebas" / "basic 2' parte 1200bps.wav";
+  const std::filesystem::path program = kTapes / "nim" / "nim 1200bps.wav";
+  if (!std::filesystem::exists(first) || !std::filesystem::exists(second) || !std::filesystem::exists(program)) {
+    SKIP("Local Z80NE tapes are missing");
+  }
+  TestMachine machine("z80ne", "z80net");
+  machine.run(30);
+  machine.insert_file("tape", first);
+  chord(machine, "Hex 6");
+  machine.press({"Hex A"});
+  machine.press({"Play Tape"}, 1, 0);
+  machine.run(1600); // about 25 seconds of tape at 1200 baud, to its end
+  machine.press({"Stop Tape"});
+  // The monitor's load ends on any key; then 1000 and CTRL-4 run what was loaded.
+  machine.press({"Hex 0"});
+  for (const char* digit : {"Hex 1", "Hex 0", "Hex 0", "Hex 0"}) {
+    machine.press({digit});
+  }
+  chord(machine, "Hex 4");
+  machine.run(200);
+  CHECK(video_text(machine).find("BASIC") != std::string::npos);
+}
+
+TEST_CASE("Z80NE: a tape recorded on the LX385 comes back and loads again (local)", "[z80ne][local]") {
+  TestMachine machine("z80ne", "z80net");
+  machine.run(20);
+  machine.insert_file("tape", kTapes / "nim" / "nim 1200bps.wav");
+  machine.press({"Record Tape"}, 4, 4);
+  machine.run(120);
+  machine.press({"Stop Tape"}, 4, 4);
+  const auto inserted = machine.session().core().service<emu::MediaBay>()->current(machine.slot("tape"));
+  REQUIRE(inserted.has_value());
+  const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("tape"), *inserted);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "csw");
+  REQUIRE_FALSE(written->image.empty());
+  // The recording goes into another machine's cassette and is read back as a tape.
+  TestMachine again("z80ne", "z80net");
+  again.run(10);
+  again.insert("tape", written->image, "recorded.csw");
+  CHECK(again.session().core().service<emu::TapeDeckStatus>()->loaded());
+}

@@ -8,6 +8,15 @@
 
 namespace vitrine::cores::boards {
 
+namespace {
+
+// The drawing's signs for the arrows, whose labels are the on-screen keyboard's.
+std::string drawn(std::string_view label) {
+  return label == "→" ? "~" : label == "←" ? "`" : std::string(label);
+}
+
+} // namespace
+
 void add_pad(BoardPanel& panel, std::span<const MatrixRow> rows, const PadLook& look) {
   for (std::size_t row = 0; row < rows.size(); ++row) {
     double x = look.left + rows[row].indent * look.pitch_x;
@@ -15,8 +24,8 @@ void add_pad(BoardPanel& panel, std::span<const MatrixRow> rows, const PadLook& 
       // The on-screen keyboard's widths don't matter here: every place is one key wide.
       BoardPanel::Key key;
       key.control = source.control;
-      key.label = source.label;
-      key.second = source.shifted;
+      key.label = drawn(source.label);
+      key.second = drawn(source.shifted);
       key.x = x;
       key.y = look.top + static_cast<double>(row) * look.pitch_y;
       key.width = look.width;

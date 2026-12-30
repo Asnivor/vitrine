@@ -468,3 +468,56 @@ TEST_CASE("HX-20: a run replays from a savestate", "[hx20][local]") {
     }
   }
 }
+
+TEST_CASE("HX-20: Disk BASIC from the TF-20 (local)", "[hx20][tf20][local]") {
+  const auto disk = cores::testing::kLocalData / "hx20/tf20/HX20BOOT.IMD";
+  if (!std::filesystem::exists(disk)) {
+    SKIP("the disk isn't in tests/data/local");
+  }
+  constexpr std::size_t kDiskSize = 40 * 2 * 16 * 256;
+  TestMachine machine("hx20", "HX20", {{"drives", std::string("tf20")}});
+  machine.insert_file("disk1", disk);
+  machine.insert("disk2", std::vector<std::uint8_t>(kDiskSize, 0), "blank.img");
+  set_up(machine);
+  machine.press({"Key 2"}, kHold, kHold);
+  const bool disk_basic = machine.run_until([&] { return shows(machine, "DISK BASIC V-1.0"); }, 600);
+  INFO(screen(machine));
+  REQUIRE(disk_basic);
+  machine.run(120);
+  type_line(machine, "FILES");
+  CHECK(machine.run_until([&] { return shows(machine, "PROTECT  BIN"); }, 600));
+  machine.run(60);
+
+  type_line(machine, "FRMAT\"B:\"");
+  machine.run(120);
+  type_line(machine, "Y");
+  machine.run(3000);
+  CHECK_FALSE(shows(machine, "Error"));
+  type_line(machine, "10 PRINT 6*7");
+  type_line(machine, "SAVE\"B:SUM\"");
+  machine.run(600);
+  CHECK_FALSE(shows(machine, "Error"));
+  type_line(machine, "NEW");
+  machine.run(60);
+  type_line(machine, "LOAD\"B:SUM\",R");
+  machine.run(600);
+  INFO(screen(machine));
+  CHECK(shows(machine, ",R        42 "));
+  const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("disk2"), 0);
+  REQUIRE(written);
+  REQUIRE(written->image.size() == kDiskSize);
+  // the directory, after four tracks for the system
+  constexpr std::size_t kDirectory = 4 * 2 * 16 * 256;
+  CHECK(std::string(written->image.begin() + kDirectory + 1, written->image.begin() + kDirectory + 12) ==
+        "SUM        ");
+
+  type_line(machine, "NEW");
+  cores::testing::check_replay(machine, 400, [](int frame) -> std::vector<std::string> {
+    constexpr std::string_view kText = "FILES";
+    const auto letter = static_cast<std::size_t>(frame / 10);
+    if (frame % 10 >= 5 || letter > kText.size()) {
+      return {};
+    }
+    return {letter == kText.size() ? "Key Return" : "Key " + std::string(1, kText[letter])};
+  });
+}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Couriersud
-// Derived from: MAME src/devices/machine/z80dma.cpp (register decode and transfer counters)
+// Derived from: MAME @ db241df3f0 src/devices/machine/z80dma.cpp (register decode and transfer counters)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/z80dma/z80dma.h"

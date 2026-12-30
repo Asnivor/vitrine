@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/controllers/kmd/kmd.h"
-
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -127,4 +127,87 @@ TEST_CASE("The KMD reports a drive without a disk, a bad sector and a protected 
   machine->units[0].disk->write_protected = true;
   machine->command(1, 0, 0, 0, 1, 256);
   CHECK((machine->kmd.read_data() & Kmd::kDataError) != 0);
+}
+
+TEST_CASE("The KMD reset leaves done set and enable raises and acknowledges the interrupt", "[kmd]") {
+  auto machine = std::make_unique<Machine>();
+  machine->kmd.write_control(Kmd::kReset);
+
+  CHECK((machine->kmd.read_control() & Kmd::kDone) != 0);
+  CHECK((machine->kmd.read_control() & Kmd::kError) == 0);
+  CHECK((machine->kmd.read_control() & Kmd::kTransfer) == 0);
+  CHECK_FALSE(machine->kmd.interrupt());
+
+  machine->kmd.write_control(Kmd::kEnable);
+  CHECK(machine->kmd.interrupt()); // enabling an already-done controller raises the request
+  machine->kmd.take_interrupt();
+  CHECK_FALSE(machine->kmd.interrupt());
+
+  machine->kmd.write_control(0);
+  CHECK_FALSE(machine->kmd.interrupt());
+}
+
+TEST_CASE("The KMD rejects cylinders at and beyond 80 and sectors outside 1 to 10", "[kmd]") {
+  auto machine = std::make_unique<Machine>();
+  machine->command(0, 0, 0, 80, 1, 256);
+  CHECK((machine->kmd.read_control() & Kmd::kError) != 0);
+  CHECK((machine->kmd.read_data() & Kmd::kCylinderError) != 0);
+
+  machine->command(0, 0, 0, 0, 0, 256);
+  CHECK((machine->kmd.read_control() & Kmd::kError) != 0);
+  CHECK((machine->kmd.read_data() & Kmd::kNoSector) != 0);
+
+  machine->command(0, 0, 0, 0, 11, 256);
+  CHECK((machine->kmd.read_control() & Kmd::kError) != 0);
+  CHECK((machine->kmd.read_data() & Kmd::kNoSector) != 0);
+}
+
+TEST_CASE("The KMD continues a read alike after restoring the controller state", "[kmd]") {
+  auto first = std::make_unique<Machine>();
+  auto second = std::make_unique<Machine>();
+  const auto start_read = [](Machine& machine) {
+    machine.memory[kBlock / 2] = 0;
+    machine.memory[kBlock / 2 + 1] = kData;
+    machine.memory[kBlock / 2 + 2] = static_cast<std::uint16_t>((3 << 8) | 9);
+    machine.memory[kBlock / 2 + 3] = 512;
+    machine.kmd.write_control((0 << 1) | Kmd::kGo | Kmd::kEnable);
+    REQUIRE((machine.kmd.read_control() & Kmd::kTransfer) != 0);
+    machine.kmd.write_data(kBlock);
+  };
+  start_read(*first);
+  start_read(*second);
+
+  constexpr int kStep = 1000;
+  constexpr int kHalfwayMilliseconds = 100;
+  first->kmd.clock(kClockHz / 1000 * kHalfwayMilliseconds);
+  second->kmd.clock(kClockHz / 1000 * kHalfwayMilliseconds);
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first->kmd.sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second->kmd.sync_state(reader);
+  reader.finish();
+
+  constexpr int kLongest = 20'000;
+  for (int step = 0; step < kLongest &&
+                     ((first->kmd.read_control() & Kmd::kDone) == 0 || (second->kmd.read_control() & Kmd::kDone) == 0);
+       ++step) {
+    first->kmd.clock(kStep);
+    second->kmd.clock(kStep);
+  }
+
+  CHECK((first->kmd.read_control() & Kmd::kDone) != 0);
+  CHECK((second->kmd.read_control() & Kmd::kDone) != 0);
+  CHECK((first->kmd.read_control() & Kmd::kError) == 0);
+  CHECK((second->kmd.read_control() & Kmd::kError) == 0);
+  for (int word = 0; word < 512; ++word) {
+    CHECK(first->memory[static_cast<std::size_t>(kData / 2 + word)] ==
+          second->memory[static_cast<std::size_t>(kData / 2 + word)]);
+  }
+  constexpr std::uint16_t kFirstSector = 68; // cylinder 3, side 0, sector 9: (3 * 2) * 10 + 8
+  CHECK(first->memory[kData / 2] == kFirstSector);
+  CHECK(first->memory[kData / 2 + 256] == kFirstSector + 1); // sector 10 follows on the same side
+  CHECK(first->kmd.interrupt());
+  CHECK(first->kmd.interrupt() == second->kmd.interrupt());
 }

@@ -9,7 +9,7 @@ border and the video interrupt.
 ## Where it comes from
 
 Ported from MAME's `nick.cpp` (Curt Coder, BSD-3-Clause; `licenses/MAME-enterprise-BSD-3-Clause.txt`), a scanline at
-a time: the main session replaced the worker's own frame-at-once renderer (2026-12-13), which drew the character
+a time. It replaced a frame-at-once renderer (2026-12-13), which drew the character
 modes with a built-in font, so EXOS's own characters and its logo never showed.
 
 ## The model

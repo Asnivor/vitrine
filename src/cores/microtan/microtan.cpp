@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders: Juergen Buchmueller, Nigel Barnes
-// Derived from: MAME src/mame/tangerine/microtan.cpp, microtan.h, microtan_m.cpp and microtan_v.cpp
+// Derived from: MAME @ db241df3f0 src/mame/tangerine/microtan.cpp, microtan.h, microtan_m.cpp and microtan_v.cpp
 //   (the memory map, video RAM and chunky graphics, TANBUG, the BFFx keyboard/NMI/single-step latch and
 //   the .m65/.dmp snapshot and Intel/Zillion .hex loaders), and
 //   src/mame/tangerine/bus/tanbus/{tanbus,tanex,tanram,bullsnd}.cpp (the Microtan bus, the TANEX board,

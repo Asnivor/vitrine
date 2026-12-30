@@ -31,8 +31,10 @@ Built (2026-12-12):
 - **Cartridges** (two slots), their mapper guessed from the ROM or chosen as a setting:
   - plain ROMs up to 64K, placed where their header says;
   - Konami, Konami with SCC (the SCC heard), Konami Sound Cartridge (Snatcher or SD Snatcher), ASCII 8K and 16K;
-  - ASCII 8K/16K with battery RAM (kept per game, in one file by the ROM's hash);
+  - ASCII 8K/16K with battery RAM (kept per game, in one file by the ROM's hash). Forty-two known ROMs get it by
+    themselves (`sram_roms.inc`): *Hydlide II*, *Xanadu*, *Wizardry*, the Koei games with their 32K and others;
   - R-Type, Cross Blaim, Harry Fox;
+  - Panasoft's FM-PAC (section 12);
   - a SHA-1 table for the ROMs the guess gets wrong.
 
   Putting a cartridge in or taking it out powers the machine on again.
@@ -197,6 +199,8 @@ Shipped: C-BIOS (`firmware/msx`, see its README). Local only (`tests/data/local/
   "Key Tab", "Key Stop", "Key BS", "Key Select", "Key Return", "Key Space", "Key Home", "Key Ins", "Key Del", the
   arrows, and the keypad ("Key Pad 0".."Key Pad 9", "Key Pad *", "+", "/", "-", ",", ".").
 - **Joysticks:** "P1 Up/Down/Left/Right/B1/B2", "P2 ..." (BizHawk's MSXHawk's names).
+- **Mouse** (2026-12-28, the setting `mouse`: port 1 or 2, in the joystick's place): "Mouse X", "Mouse Y", "Mouse Left",
+  "Mouse Right". It is `devices/io/msx_mouse`. *EASE*, *Cheese 2*, *Pencil* and the FS-A1GT's MSX-View all follow it.
 - **Tape:** Play, Stop, RTZ, Next/Prev Block, Record.
 - **Power:** Reset, Power.
 
@@ -207,8 +211,8 @@ are left to the host's hotkeys, and are on the on-screen keyboard.
 
 - **Sync:** model, BIOS (Automatic/Original/C-BIOS), memory, video standard, sound chip, each cartridge slot's
   mapper, VDP access timing, auto tape, loader acceleration, flash loading, disk drives (None/1/2, default 1),
-  printer.
-- **Cosmetic:** palette, signal (clean or composite), PSG, SCC and click volumes.
+  printer, FM-PAC.
+- **Cosmetic:** palette, signal (clean or composite), PSG, SCC, FM and click volumes.
 
 ## 8. Media
 
@@ -229,7 +233,7 @@ are left to the host's hotkeys, and are on the on-screen keyboard.
 - The mapper guess.
 - A Konami SCC cartridge's banks and SCC.
 - Konami Sound Cartridges bank 64K of RAM, switch between SCC and SCC+, and round-trip their state.
-- ASCII16 with SRAM.
+- ASCII16 with SRAM, and Koei's four banks of it.
 - A CAS tape loads in real time, accelerated and flash-loaded, to the same bytes (local).
 - A disk boots its game (local).
 - BASIC saves to disk (local).
@@ -253,7 +257,7 @@ are left to the host's hotkeys, and are on the on-screen keyboard.
 **Lesson.** Konami's 16K games (Yie Ar Kung-Fu, Road Fighter) have a blank moment between their logo and their
 title, and the European BIOS's 3.6-second banner moved it onto the survey's one sample. Hence the sampling.
 
-## 10. Open items
+## 10. Notes
 
 Konami's 64K Sound Cartridges are selected in each cartridge-slot mapper setting:
 **Konami Sound Cartridge (Snatcher)** for banks 0-7, or **Konami Sound Cartridge (SD Snatcher)** for banks 8-15.
@@ -263,25 +267,24 @@ The mode register (&BFFE-&BFFF, as MAME's `msx_cart_konami_sound_device`) makes 
 bits 0 and 1 banks 0 and 1, bit 2 bank 2 only with bit 5) and selects SCC+ mode (bit 5): the SCC at &9800 while bank 2
 holds &3F in SCC mode, the SCC+ at &B800 while bank 3 has bit 7 set in SCC+ mode. A bank number outside the
 cartridge's range maps nothing.
+- Aleste's disk works on every model since 2026-12-27: the disk ROM showed at &8000 as well as at &4000, so the BIOS
+  started it twice and it took twice the memory. At &8000 only the controller's registers show now.
+- *007 - A View to a Kill* restarted in a loop: with one drive the disk ROM also keeps memory for a pretend second
+  one, and the game's files load over it. On a real machine Ctrl is held at power-on to drop it, and Vitrine's own disk
+  start does that since 2026-12-28 (400 frames: 250 is too short on every model). *Demonia* and *007* start with it, and so
+  does a disk that asks for Ctrl on its screen.
 
-- ~~A tape the MSX records loads back with a byte wrong~~ (fixed 2026-12-21: CSW files played 0.46% fast; backlog 34).
-- **More mappers:** Game Master 2, Zemina's, Panasoft, the Konami
-  synthesiser's DAC.
-- **Cartridges still failing** (good dumps): Harry Fox MSX Special, Ski Command [a2] and Soukoban (no header), Scope
-  On.
-- **Disks that crash** back to the banner: Hype, Demonia, Pacman 84 (of the sample).
-- **Other disk interfaces:** National/Panasonic's at &7FB8, Spectravideo's SVI-738, Toshiba's. A DMK image format.
-- **Loader acceleration's other loops:** the header search at &1B34 and the level waits that check STOP. Today's
-  acceleration covers the two timing loops.
-- **The printer port:** no character set translation.
-- **More on-screen keyboard layouts:** per maker (the Spectravideo's joystick-shaped cursor keys, the Philips's
-  separate cursor block).
+## Open items
+
+In the issue tracker, under [`core: msx`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+msx%22).
 
 ## 11. Decisions
 
 - **MSX1 regions.** MSX1 models select a region. An MSX1's differences are its BIOS and slot layout, and the
   firmware ids take each region's machines' dumps.
 - **A disk drive by default.** Disk drives default to one (the disk ROM in 3-3, the RAM in 3-2), as most disk software expects.
+- **The disk interface can be a cartridge** (`disk_interface`, the MSX1 models): in slot 2, as with a drive bought separately,
+  with the RAM alone in slot 3. *Hype* by The MSX Files needs it.
   "None" gives the full 28815 bytes for tape software.
 - **Cartridges power-cycle.** A cartridge change powers the machine on again: a cartridge changed with the power on
   would crash a real MSX.
@@ -300,7 +303,7 @@ slots and PSG. Primary slot 0 contains the BIOS, and 3 is expanded. The table li
 | FSA1 | Panasonic FS-A1 | V9938 NTSC | 0 | 1 | None |
 | CBIOS2EU, CBIOS2JP | C-BIOS MSX2 | V9938 PAL, NTSC | 2 | 0 | None |
 | FSA1WX | Panasonic FS-A1WX | V9958 NTSC | 0 | 1 | 2 TC8566AF |
-| HBF1XV | Sony HB-F1XV | V9958 NTSC | 3 | 0 | 0 WD2793 |
+| HBF1XV | Sony HB-F1XV | V9958 NTSC | 0 | 1 | 2 WD2793 |
 | CBIOS2P | C-BIOS MSX2+ international | V9958 NTSC | 2 | 0 | None |
 
 C-BIOS boots cartridges with the shipped files. For BASIC, select the manufacturer's model and install
@@ -309,6 +312,28 @@ Use Original to require the selected machine. The FS-A1 combined ROM supplies BA
 The NMS 8245 combined ROM also supplies the disk ROM. The HB-F1XV and FS-A1WX have identical
 16K sub-ROMs. Both load Kanji BASIC in 3-1 and read a two-level font through D8-DB.
 Their F4 cold-start latch has opposite polarity.
+
+### MSX-MUSIC and the FM-PAC
+
+Since 28 December 2026 the MSX2+ machines have their YM2413 (ports &7C and &7D) and its ROM, FM BASIC with the music
+BIOS (`msx.fmbasic`, the same 16K in both): in slot 0-2 on the FS-A1WX, in 3-3 on the HB-F1XV. C-BIOS's MSX2+ has its own
+(`cbios_music.rom`, shipped) in 3-3. The HB-F1XV had been given the HB-F1XD's slots; it has its memory in 3-0, the sub-ROM
+and Kanji BASIC in 3-1 and the disk in 3-2 (MAME's `msx2p.cpp`).
+
+The FM-PAC is a cartridge: its 64K ROM can be put in either slot (it is recognised by its "PAC2OPLL"), or the `fm_pac`
+setting keeps it in slot 2 while nothing else is there (`msx.fmpac`). From MAME's `bus/msx/cart/fmpac.cpp`:
+
+| Address | What it does |
+|---|---|
+| &4000-&7FFF | One of the ROM's four 16K banks |
+| &5FFE, &5FFF | &4D and &69 show the 8K of battery memory at &4000-&5FFF |
+| &7FF4, &7FF5 | The YM2413's register and data |
+| &7FF6 | Bit 0: the chip answers ports &7C and &7D too |
+| &7FF7 | The ROM's bank |
+
+A machine with both a built-in chip and an FM-PAC has one YM2413 here, which both write: programs look for the ROMs and play
+on the one that they find first. 138 of TOSEC's Japanese MSX2 disk games carry the check for either. Of twelve tried, all
+play on FM with the FM-PAC in and none without (*Aleste*, *Aleste 2*, *Fire Hawk*, *Lulba 2* and *Fray* among them).
 
 ### Memory and clock
 
@@ -344,23 +369,12 @@ The MSX1 DSK formats and write-back apply. For DOS 2 insert the kernel cartridge
 - Driver Loader v1.00 reached the DOS 1 prompt on all four disk machines. MSX-DOS 2.20 reached its
   prompt on the Philips with the 64K ASCII kernel (bank selection at 6000).
 - Aleste ROM on FS-A1 entered gameplay after Space. The DSK conversion reached its intro on NMS 8245.
-  Twinkle Star from MSX2+ TOSEC reached Graphic 6 on HB-F1XV.
+  Twinkle Star from MSX2+ TOSEC reaches its title on HB-F1XV.
 - `[v9938]` checks the display modes, transfers, logical operations, timing, fields, sprite attributes and
   V9958 features. `[rp5c01]` covers leap day and replay.
 
 Final Windows debug verification passed 19 MSX tests, 9 V9938 tests, 11 TMS9918 tests and the all-cores
-contract test. Full CTest had 1173 passes and one unrelated FFmpeg skip. See [the progress log](msx2-progress.md)
-for commands, diagnosis and individual results.
-
-### Open items
-
-- Raster changes are line-granular. CPU VRAM wait lengths are estimates. Video standard is fixed at startup.
-  Sprite collision timing, mixed modes and command edge cases need hardware comparison.
-  Light pen, mouse, expansion VRAM and external video are absent.
-- RTC alarm and 12-hour operation, bundled productivity suites, the MSX2+ machines' MSX-MUSIC (the turbo R has it) and FM-PAC
-  remain open.
-- Aleste's DSK loader on FS-A1WX reaches the game but its stack overlaps the disk timer workspace.
-  F-1 Spirit 3D Special's opening disk stalled on both MSX2+ models. Further TOSEC testing is needed.
+contract test. Full CTest had 1173 passes and one unrelated FFmpeg skip.
 
 ### MSX2 firmware
 

@@ -2,7 +2,8 @@
 // Copyright (C) 2005, 2007-2017 Gergely Szasz
 // Copyright (C) 2017-2021 Fredrick Meunier
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Fuse peripherals/multiface.c (the Multiface One, 128 and 3: paging, ports and the red button),
+// Derived from: Fuse @ be08653c4b
+//               peripherals/multiface.c (the Multiface One, 128 and 3: paging, ports and the red button),
 // GPL-2.0-or-later
 
 #include "cores/zxspectrum/hardware/multiface.h"

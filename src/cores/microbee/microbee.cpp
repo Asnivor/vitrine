@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/mame/ausnz/mbee.cpp, mbee.h, mbee_m.cpp, mbee_v.cpp and src/lib/formats/mbee_cas.cpp
+// Derived from: MAME @ db241df3f0
+//               src/mame/ausnz/mbee.cpp, mbee.h, mbee_m.cpp, mbee_v.cpp and src/lib/formats/mbee_cas.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Applied Technology / Microbee Systems Microbee range: the 16K Standard, 32K IC, PC85, the
@@ -21,7 +22,8 @@
 #include "devices/rtc/mc146818/mc146818.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
@@ -249,6 +251,7 @@ private:
   [[nodiscard]] std::uint8_t pio_port_b_read();
   void set_speaker(bool level);
   void tick_rtc();
+  void watch_pio_b7();
 
   // ---- memory banking (the 128K) ----
   void setup_banks(std::uint8_t data, bool first_time, std::uint8_t bank_mask);
@@ -367,7 +370,8 @@ private:
   ControllerDefinition controller_def_;
   Model model_ = Model::Mbee;
   ModelInfo info_ = info_of(Model::Mbee);
-  std::string pio_b7_setting_ = "VS";
+  enum class PioB7 : std::uint8_t { Vsync, Rtc, High, Low };
+  PioB7 pio_b7_link_ = PioB7::Vsync;
   bool accelerate_ = true;
   bool quickload_autorun_ = true;
   bool printer_fitted_ = false;
@@ -379,7 +383,7 @@ private:
   Crtc crtc_;
   devices::StereoSynth synth_;
   devices::Mc146818 rtc_;
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_; // as a WD1793
   std::array<devices::FloppyDrive, 2> floppy_;
   TapeLink tape_link_;
   devices::TapeDeck deck_;
@@ -401,7 +405,7 @@ private:
   std::uint8_t m_0a_ = 0;
   bool m_0b_ = false;
   std::uint8_t m_1c_ = 0;
-  bool pio_b7_vsync_ = false;
+  bool pio_b7_vsync_ = false; // the levels the PIO last saw
   bool pio_b7_rtc_ = false;
 
   std::array<Page, 16> read_pages_{};
@@ -517,7 +521,11 @@ Microbee::Microbee(const CoreCreateParams& params)
   const auto& sync = params.sync_settings;
   model_ = model_from_string(sync.get_string("model"));
   info_ = info_of(model_);
-  pio_b7_setting_ = sync.get_string("pio_b7");
+  const std::string& link = sync.get_string("pio_b7");
+  pio_b7_link_ = link == "VS"          ? PioB7::Vsync
+                 : link == "RTC"       ? PioB7::Rtc
+                 : link == "Tied high" ? PioB7::High
+                                       : PioB7::Low;
   accelerate_ = sync.get_bool("accelerate_loaders");
   quickload_autorun_ = sync.get_bool("quickload_autorun");
   printer_fitted_ = sync.get_bool("printer");
@@ -566,8 +574,10 @@ Microbee::Microbee(const CoreCreateParams& params)
     floppy_[0].set_profile(devices::FloppyDriveProfile::kFloppy35);
     floppy_[1].set_profile(devices::FloppyDriveProfile::kFloppy35);
     fdc_.drives = {&floppy_[0], &floppy_[1]};
-    fdc_.host = nullptr;
-    fdc_.set_read_address_four_bytes(true);
+    fdc_.set_1793(true);
+    fdc_.set_drive_ready(true);
+    fdc_.set_type1_commit_us(32);
+    fdc_.set_external_motor(true);
     fdc_.configure_timing(info_.cpu_hz);
   }
   synth_.set_rates(static_cast<double>(info_.cpu_hz), static_cast<double>(kAudioSampleRate));
@@ -1015,10 +1025,14 @@ std::uint8_t Microbee::read_port(std::uint16_t port) {
       return 0xFF;
     }
     switch (low & 0x03) {
-    case 0: return fdc_.read_status();
-    case 1: return fdc_.read_track();
-    case 2: return fdc_.read_sector();
-    default: return fdc_.read_data();
+    case 0:
+      return fdc_.read(0);
+    case 1:
+      return fdc_.read(1);
+    case 2:
+      return fdc_.read(2);
+    default:
+      return fdc_.read(3);
     }
   case 0x48: case 0x49: case 0x4A: case 0x4B:
   case 0x4C: case 0x4D: case 0x4E: case 0x4F:
@@ -1097,10 +1111,18 @@ void Microbee::write_port(std::uint16_t port, std::uint8_t value) {
   case 0x44: case 0x45: case 0x46: case 0x47:
     if (info_.has_fdc) {
       switch (low & 0x03) {
-      case 0: fdc_.write_command(value); break;
-      case 1: fdc_.write_track(value); break;
-      case 2: fdc_.write_sector(value); break;
-      default: fdc_.write_data(value); break;
+      case 0:
+        fdc_.write(0, value);
+        break;
+      case 1:
+        fdc_.write(1, value);
+        break;
+      case 2:
+        fdc_.write(2, value);
+        break;
+      default:
+        fdc_.write(3, value);
+        break;
       }
     }
     break;
@@ -1333,18 +1355,20 @@ std::uint8_t Microbee::pio_port_b_read() {
     data = static_cast<std::uint8_t>(data | 0x01);
   }
   data = static_cast<std::uint8_t>(data | 0x08);  // CTS held high
-  if (pio_b7_setting_ == "VS") {
-    if (crtc_.vsync()) {
-      data = static_cast<std::uint8_t>(data | 0x80);
-    }
-  } else if (pio_b7_setting_ == "RTC") {
-    if (pio_b7_rtc_) {
-      data = static_cast<std::uint8_t>(data | 0x80);
-    }
-  } else if (pio_b7_setting_ == "Tied high") {
-    data = static_cast<std::uint8_t>(data | 0x80);
+  const bool high = (pio_b7_link_ == PioB7::Vsync && crtc_.vsync()) ||
+                    (pio_b7_link_ == PioB7::Rtc && info_.rtc && rtc_.irq()) || pio_b7_link_ == PioB7::High;
+  return static_cast<std::uint8_t>(data | (high ? 0x80 : 0));
+}
+
+// The PIO can interrupt as B7 changes: Telcom's clock counts the vertical syncs so.
+void Microbee::watch_pio_b7() {
+  const bool vsync = pio_b7_link_ == PioB7::Vsync && crtc_.vsync();
+  const bool rtc = pio_b7_link_ == PioB7::Rtc && info_.rtc && rtc_.irq();
+  if (vsync != pio_b7_vsync_ || rtc != pio_b7_rtc_) {
+    pio_b7_vsync_ = vsync;
+    pio_b7_rtc_ = rtc;
+    pio_.port_b_write(pio_port_b_read());
   }
-  return data;
 }
 
 void Microbee::pio_port_b_output(std::uint8_t value) {
@@ -1664,13 +1688,9 @@ TapeDeckStatus::Controls Microbee::controls() const {
 
 // ---- DriveLight ----
 
-bool Microbee::light_on() const {
-  return tape_playing() || (info_.has_fdc && fdc_.active());
-}
+bool Microbee::light_on() const { return tape_playing() || (info_.has_fdc && fdc_.busy()); }
 
-std::string Microbee::light_label() const {
-  return info_.has_fdc && fdc_.active() ? "Disk" : "Tape";
-}
+std::string Microbee::light_label() const { return info_.has_fdc && fdc_.busy() ? "Disk" : "Tape"; }
 
 // ---- disks ----
 
@@ -1686,12 +1706,10 @@ void Microbee::fdc_motor_write(std::uint8_t value) {
   const int drive = (value & 0x03) == 0x01 ? 1 : 0;
   const int side = (value >> 2) & 1;
   const bool double_density = (value & 0x08) != 0;
-  fdc_.set_system(drive, side, double_density);
+  fdc_.select(drive, side, double_density);
 }
 
-std::uint8_t Microbee::fdc_status_read() const {
-  return (fdc_.int_request() || fdc_.data_request()) ? 0xFF : 0x7F;
-}
+std::uint8_t Microbee::fdc_status_read() const { return (fdc_.intrq() || fdc_.drq()) ? 0xFF : 0x7F; }
 
 std::vector<DriveActivity::Drive> Microbee::drives() const {
   std::vector<DriveActivity::Drive> out;
@@ -1905,7 +1923,8 @@ std::span<MemoryDomain* const> Microbee::domains() {
 // ---- state ----
 
 void Microbee::sync_state(StateArchive& archive) {
-  archive.section("microbee", 1, [&] {
+  archive.section("microbee", 2, [&] {
+    const bool current = archive.section_version() >= 2; // (1: another model of the disk controller)
     archive.section("counters", 1, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
@@ -1957,7 +1976,7 @@ void Microbee::sync_state(StateArchive& archive) {
     pio_.sync_state(archive);
     crtc_.sync_state(archive);
     if (info_.has_fdc) {
-      fdc_.sync_state(archive);
+      devices::sync_1793_state(fdc_, archive, current);
       for (auto& drive : floppy_) {
         drive.sync_state(archive);
       }
@@ -2044,6 +2063,7 @@ FrameResult Microbee::run_frame(const InputFrame& input, RunFlags flags) {
     if (info_.rtc) {
       tick_rtc();
     }
+    watch_pio_b7();
     cpu_.FlagI = pio_.interrupt_request();
   }
   if (deck_.playing()) {

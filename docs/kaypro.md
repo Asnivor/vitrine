@@ -99,8 +99,7 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#kaypro-kaypro). MAME's s
 
 ## 9. Open items
 
-- The serial ports have no cable: nothing is sent or received.
-- The modem of the later boards.
+In the issue tracker, under [`core: kaypro`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+kaypro%22).
 
 ## 10. Decisions
 

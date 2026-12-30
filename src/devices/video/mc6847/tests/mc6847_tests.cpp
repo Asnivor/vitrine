@@ -8,7 +8,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace {
@@ -116,4 +119,126 @@ TEST_CASE("MC6847: the graphics modes: CG and RG colours, bytes a line, the bord
   CHECK(pixel_at(h2, 4) == static_cast<std::uint8_t>(C::Yellow));
   CHECK(pixel_at(h2, 8) == static_cast<std::uint8_t>(C::Blue));
   CHECK(pixel_at(h2, 12) == static_cast<std::uint8_t>(C::Red));
+}
+
+TEST_CASE("MC6847: reset starts with the text row at line zero", "[mc6847]") {
+  Host h;
+  Vdg v(h);
+
+  CHECK(v.scanline() == 0);
+  CHECK(v.row == 0);
+  CHECK_FALSE(v.paused());
+  CHECK(v.next_event() == vdg::kLineDuration);
+  h.data[0] = 0x41; // 'A', with A/S low: ordinary alphanumeric text
+  run_to(v, h, 912LL * (vdg::kActiveAreaStart + 1));
+  CHECK(v.row == 1);
+  CHECK(h.last_line[static_cast<std::size_t>(vdg::kRightBorderStart)] == static_cast<std::uint8_t>(C::Black));
+}
+
+TEST_CASE("MC6847: pause stops both line events and unpause restarts them", "[mc6847]") {
+  Host h;
+  Vdg v(h);
+
+  v.pause();
+  CHECK(v.paused());
+  CHECK(v.next_event() == Vdg::kNever);
+  CHECK(h.hs.empty());
+
+  v.unpause(500);
+  CHECK_FALSE(v.paused());
+  CHECK(v.next_event() == 564); // 500 plus 64 clocks to HS's rising edge
+  run_to(v, h, 564);
+  REQUIRE(h.hs.size() == 1);
+  CHECK(h.hs[0] == std::pair<std::int64_t, bool>{564, true});
+  CHECK(v.next_event() == 1412); // 500 plus one 912-clock line
+}
+
+TEST_CASE("MC6847: SG6 uses the CSS colour and external semigraphics bits", "[mc6847]") {
+  Host h;
+  Vdg v(h);
+  h.data[0] = 0x200 | 0x400 | 0xF5; // A/S and EXT set; 1111 in both upper and lower two-by-three groups
+  run_to(v, h, 912LL * (vdg::kActiveAreaStart + 1));
+
+  // Every two-by-three block is lit; CSS 0 gives Green as the colour base, plus 3 gives Red.
+  CHECK(pixel_at(h, 0) == static_cast<std::uint8_t>(C::Red));
+  CHECK(pixel_at(h, 4) == static_cast<std::uint8_t>(C::Red));
+  CHECK(pixel_at(h, 8) == static_cast<std::uint8_t>(C::Red));
+  CHECK(h.last_line[static_cast<std::size_t>(vdg::kRightBorderStart)] == static_cast<std::uint8_t>(C::Black));
+}
+
+TEST_CASE("MC6847: text and RG6 fetch their 32-byte line data", "[mc6847]") {
+  Host h;
+  Vdg v(h);
+  h.data[0] = 0x41;
+  run_to(v, h, 912LL * (vdg::kActiveAreaStart + 1));
+  CHECK(h.fetched >= 32);
+
+  Host h2;
+  Vdg v2(h2);
+  v2.set_mode(0x80 | (7 << 4), 0); // A/G on; GM 7; RG6
+  h2.data[0] = 0x80;
+  run_to(v2, h2, 912LL * (vdg::kActiveAreaStart + 1));
+  CHECK(h2.fetched >= 42);
+}
+
+TEST_CASE("MC6847: a state halfway through a graphics line continues alike", "[mc6847]") {
+  Host h;
+  Vdg v(h);
+  v.set_mode(0x80 | (7 << 4) | 0x08, 0); // A/G on; GM 7; CSS on
+  h.data[0] = 0xA5;
+  run_to(v, h, 912LL * vdg::kActiveAreaStart + vdg::kActiveLineStart + 128);
+
+  std::vector<std::byte> bytes;
+  auto writer = vitrine::emu::StateArchive::writer(bytes);
+  v.sync_state(writer);
+
+  Host h2;
+  h2.data = h.data;
+  h2.now = h.now;
+  Vdg v2(h2);
+  auto reader = vitrine::emu::StateArchive::reader(bytes);
+  v2.sync_state(reader);
+
+  const std::int64_t target = h.now + 912LL * 3;
+  run_to(v, h, target);
+  run_to(v2, h2, target);
+  CHECK(v2.scanline() == v.scanline());
+  CHECK(v2.row == v.row);
+  CHECK(h2.last_line == h.last_line);
+}
+
+namespace {
+
+// AMI's S68047 on 32 bytes of 55h.
+struct AmiHost {
+  int fetched = 0;
+  std::array<std::uint8_t, vdg::kLineDuration> line{};
+  void vdg_hs(bool /*level*/) { fetched = 0; }
+  void vdg_fs(bool /*level*/) {}
+  void vdg_fetch(int count, std::uint16_t* data) {
+    std::fill_n(data, count, std::uint16_t{0x55});
+    fetched += count;
+  }
+  void vdg_render_line(unsigned, const std::uint8_t* colours) {
+    std::copy(colours, colours + vdg::kLineDuration, line.begin());
+  }
+};
+using Ami = Mc6847<AmiHost, VdgKind::S68047>;
+
+} // namespace
+
+TEST_CASE("S68047: Graphics 5 has 256 dots, in the second set's cyan-blue with a border of the same", "[mc6847]") {
+  AmiHost host;
+  Ami chip(host);
+  chip.reset(0);
+  chip.set_mode(0x80 | (5 << 4) | 0x08, 0);
+  STATIC_REQUIRE(Ami::kLineTicks == 910);
+  while (chip.scanline() < static_cast<unsigned>(vdg::kActiveAreaStart) + 2) {
+    chip.run_event(chip.next_event());
+  }
+  const auto at = [&host](int x) { return static_cast<S68047Colour>(host.line[static_cast<std::size_t>(x)]); };
+  CHECK(at(vdg::kActiveLineStart - 2) == S68047Colour::DotCyanBlue);
+  CHECK(at(vdg::kActiveLineStart) == S68047Colour::GroundCyanBlue);
+  CHECK(at(vdg::kActiveLineStart + 2) == S68047Colour::DotCyanBlue);
+  CHECK(at(vdg::kActiveLineStart + 510) == S68047Colour::DotCyanBlue);
 }

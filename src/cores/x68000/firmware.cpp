@@ -3,6 +3,8 @@
 
 #include "cores/x68000/firmware.h"
 
+#include "emu/midi_module.h"
+
 #include <stdexcept>
 #include <string>
 
@@ -31,7 +33,7 @@ Model model_from(std::string_view name) {
 
 std::span<const emu::FirmwareRequirement> firmware_files() {
   // The hashes are MAME's (src/mame/sharp/x68k.cpp).
-  static const std::vector<emu::FirmwareRequirement> kFiles{
+  static const auto kFiles = emu::with_midi_module_firmware({
       {"x68000.characters",
        "character generator ROM (cgrom.dat)",
        true,
@@ -56,13 +58,13 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "X68030's IPL ROM 1.3 (iplrom30.dat)",
        false,
        {{"239e9124568c862c31d9ec0605e32373ea74b86a", 131072, "iplrom30.dat"}}},
-      // The lower half of the machine's ROM, read from an X68030 and an X68030 Compact, which agree. MAME's scsiinrom.dat
-      // isn't a dump: an emulator made it.
+      // The lower half of the machine's ROM, read from an X68030 and an X68030 Compact, which agree. MAME's
+      // scsiinrom.dat isn't a dump: an emulator made it.
       {"x68000.rom-x68030",
        "X68030's SCSI and Human68k ROM (rom30.dat)",
        false,
        {{"80419ca72ff027fab29f0760f38b05905dd2fcae", 131072, "rom30.dat"}}},
-  };
+  });
   return kFiles;
 }
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ausnz/super80.cpp, super80.h, super80_m.cpp and super80_v.cpp
+// Derived from: MAME @ db241df3f0 src/mame/ausnz/super80.cpp, super80.h, super80_m.cpp and super80_v.cpp
 //               (copyright-holders Robbbert; BSD-3-Clause)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //
@@ -19,7 +19,9 @@
 #include "cores/super80/super80.h"
 
 #include "common/hash.h"
+#include "cores/super80/disks.h"
 #include "cores/super80/keyboard.h"
+#include "cores/super80/start_disk.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/z80pio/z80pio.h"
@@ -368,12 +370,22 @@ public:
     for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
       tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
     }
+    if (is_6845(setup_.model)) {
+      btn_start_disk_ = controller_def_.add_button("Start Disk", "Disk Drives");
+    }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
 
     media_slots_.push_back({"tape", "Tape", {"wav", "csw"}});
     quickload_slot_ = media_slots_.size();
     media_slots_.push_back({"quickload", "Quickload", {"ql", "bin"}, false});
+    if (is_6845(setup_.model)) {
+      disks_.emplace(kCpuHz);
+      disks_->attach(disk_bay_);
+      for (const MediaSlot& slot : disk_bay_.slots()) {
+        media_slots_.push_back(slot);
+      }
+    }
 
     synth_.set_rates(static_cast<double>(kCpuHz), kAudioSampleRate);
     put_settings(params.settings);
@@ -400,6 +412,14 @@ public:
       }
       tape_held_[b] = down;
     }
+    if (disks_) {
+      const bool down = input.pressed(btn_start_disk_);
+      if (down && !start_disk_held_) {
+        std::copy(super80::kStartDisk.begin(), super80::kStartDisk.end(), ram_.begin());
+        cpu_.set_reg16(Cpu::PCl, Cpu::PCh, 0);
+      }
+      start_disk_held_ = down;
+    }
     read_controls(input);
     polled_ = false;
     apply_due_quickload();
@@ -412,6 +432,10 @@ public:
       }
       if (steal_cycles() && screen_on() && before >= frame_cycles_ / 2) {
         advance_time(frame_cycles_ - before);
+        continue;
+      }
+      if (disks_ && dma_cycle()) {
+        advance_time(1);
         continue;
       }
       cpu_.ExecuteOne();
@@ -459,7 +483,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("super80", 1, [&] {
+    ar.section("super80", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -508,6 +532,11 @@ public:
         ar.sync("quickload_pending", quickload_pending_);
         ar.sync("quickload_apply_at", quickload_apply_at_);
       });
+      if (disks_ && ar.section_version() >= 2) {
+        disks_->sync_state(ar);
+        ar.sync("dma_wait", dma_wait_);
+        ar.sync("start_disk_held", start_disk_held_);
+      }
       if (ar.is_reading()) {
         std::fill(original_pixels_.begin(), original_pixels_.end(), 0xFF000000u);
         std::fill(crtc_pixels_.begin(), crtc_pixels_.end(), 0xFF000000u);
@@ -621,6 +650,9 @@ public:
       crtc_.read_port(0x0300, value);
       return static_cast<std::uint8_t>(value);
     }
+    if (disks_ && super80::DiskBoard::decodes(low)) {
+      return disks_->read(low, now());
+    }
     if (low == 0xDC || (setup_.model == Model::ElGraphix && low == 0xBC)) {
       return 0xFF; // centronics status: no printer fitted
     }
@@ -648,6 +680,10 @@ public:
       crtc_.write_port(0x0100, v);
       return;
     }
+    if (disks_ && super80::DiskBoard::decodes(low)) {
+      disks_->write(low, v, now());
+      return;
+    }
     if (low == 0xDC || (setup_.model == Model::ElGraphix && low == 0xBC)) {
       return; // centronics data/strobe (no printer)
     }
@@ -664,6 +700,28 @@ public:
       pio_.write_alt(low & 3, v);
       cpu_.FlagI = pio_.interrupt_request();
     }
+  }
+
+  // The DMA controller: true for a T-state in which it has the bus.
+  bool dma_cycle() {
+    if (dma_wait_ > 0) {
+      --dma_wait_;
+      return true;
+    }
+    if (!disks_->dma_due(now())) {
+      return false;
+    }
+    devices::Z80Dma& dma = disks_->dma();
+    const std::uint8_t value = dma.source_io() ? in(dma.source()) : read(dma.source());
+    if (dma.transfers()) {
+      if (dma.destination_io()) {
+        out(dma.destination(), value);
+      } else {
+        write(dma.destination(), value);
+      }
+    }
+    dma_wait_ = dma.complete(value) - 1;
+    return true;
   }
 
   // ---- the keyboard and PIO ----
@@ -1028,6 +1086,10 @@ public:
       crtc_.hard_reset();
     }
     synth_.clear();
+    dma_wait_ = 0;
+    if (disks_) {
+      disks_->reset(now());
+    }
   }
 
   // ---- tape and quickload media ----
@@ -1132,7 +1194,7 @@ public:
       }
       return index;
     }
-    throw std::runtime_error("Unknown Super-80 media slot");
+    return disk_bay_.add(slot - kDiskSlots, std::move(image), std::move(name));
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
@@ -1152,7 +1214,9 @@ public:
         quickload_pending_ = false;
         quickload_apply_at_ = -1;
       }
+      return;
     }
+    disk_bay_.select(slot - kDiskSlots, index);
   }
 
   void remove(std::size_t slot, std::size_t index) override {
@@ -1169,20 +1233,22 @@ public:
         select(slot, std::nullopt);
       }
       quickloads_.remove(index);
+      return;
     }
+    disk_bay_.remove(slot - kDiskSlots, index);
   }
 
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
     if (slot == 0) {
       return tapes_.names();
     }
-    return slot == quickload_slot_ ? quickloads_.names() : std::vector<std::string>{};
+    return slot == quickload_slot_ ? quickloads_.names() : disk_bay_.queue(slot - kDiskSlots);
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot == 0) {
       return tapes_.current();
     }
-    return slot == quickload_slot_ ? quickloads_.current() : std::nullopt;
+    return slot == quickload_slot_ ? quickloads_.current() : disk_bay_.current(slot - kDiskSlots);
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != 0 || position >= deck_.blocks().size()) {
@@ -1202,7 +1268,17 @@ public:
     if (slot == 0 && tapes_.current() == index && deck_.has_recordings()) {
       return Written{devices::write_csw(deck_.blocks()), "csw"};
     }
-    return std::nullopt;
+    return slot >= kDiskSlots ? disk_bay_.written(slot - kDiskSlots, index) : std::nullopt;
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    return slot >= kDiskSlots ? disk_bay_.write_protected(slot - kDiskSlots) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    return slot >= kDiskSlots && disk_bay_.set_write_protected(slot - kDiskSlots, on);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot >= kDiskSlots ? disk_bay_.merge_files(slot - kDiskSlots, files) : std::nullopt;
   }
 
   // ---- TapeDeckStatus and DriveLight ----
@@ -1231,8 +1307,9 @@ public:
   [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
     return BlankTape{devices::write_csw({}), "csw"};
   }
-  [[nodiscard]] bool light_on() const override { return deck_.playing() || deck_.recording(); }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  [[nodiscard]] bool light_on() const override { return disk_light() || deck_.playing() || deck_.recording(); }
+  [[nodiscard]] std::string light_label() const override { return disk_light() ? "Disk" : "Tape"; }
+  [[nodiscard]] bool disk_light() const { return disks_ && disks_->station().light_on(); }
 
   // ---- OnScreenKeyboard ----
 
@@ -1412,6 +1489,10 @@ protected:
       return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return disks_ ? static_cast<DriveActivity*>(&disks_->station()) : nullptr;
+    case ServiceId::DiskInfo:
+      return disks_ ? static_cast<DiskInfo*>(&disks_->station()) : nullptr;
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
     case ServiceId::Debuggable:
@@ -1517,6 +1598,10 @@ private:
   std::int64_t quickload_apply_at_ = -1;
   std::size_t quickload_slot_ = 1;
   std::vector<MediaSlot> media_slots_;
+  static constexpr std::size_t kDiskSlots = 2; // after the tape and the quickload
+  std::optional<super80::DiskBoard> disks_;    // the R and the V have it
+  SlotBay disk_bay_;
+  int dma_wait_ = 0;
 
   // memory
   std::vector<std::uint8_t> ram_;
@@ -1527,10 +1612,10 @@ private:
   // controls
   std::vector<std::size_t> key_index_;
   std::vector<std::size_t> tape_buttons_;
-  std::size_t btn_reset_ = 0, btn_power_ = 0;
+  std::size_t btn_reset_ = 0, btn_power_ = 0, btn_start_disk_ = 0;
   std::array<std::uint8_t, 8> matrix_rows_{};
   std::array<bool, 6> tape_held_{};
-  bool power_held_ = false, reset_held_ = false;
+  bool power_held_ = false, reset_held_ = false, start_disk_held_ = false;
 
   // machine state
   std::int64_t frame_base_ = 0;
@@ -1630,7 +1715,7 @@ public:
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Zilog Z80, 2 MHz", "discrete logic", "beeper", "48K", "cassette"},
-        {"super80r|super80v", "", "Motorola 6845 CRTC", "", "", ""},
+        {"super80r|super80v", "", "Motorola 6845 CRTC", "", "", "5.25-inch disks, cassette"},
     };
     return kParts;
   }

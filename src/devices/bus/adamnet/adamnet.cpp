@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/coleco/adam.cpp, adam.h and src/devices/bus/adamnet/{adamnet,kb,ddp,fdc,printer}.cpp
+// Derived from: MAME @ db241df3f0
+//               src/mame/coleco/adam.cpp, adam.h and src/devices/bus/adamnet/{adamnet,kb,ddp,fdc,printer}.cpp
 // (the ADAMnet bus, the master 6801's DMA into the Z80's RAM, the keyboard matrix, the Digital Data Pack, the
 // floppy controller and the printer)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
@@ -304,7 +305,18 @@ void AdamNet::pulse_reset() {
   fdc1_.cpu.reset();
   fdc2_.cpu.reset();
   printer_.reset();
+  // A 6801 that is reset lets go of the line, whatever it was sending.
+  tx_rings_[1].push(keyboard_executed_, true);
+  tx_rings_[2].push(ddp_executed_, true);
+  tx_rings_[3].push(fdc1_.executed, true);
+  tx_rings_[4].push(fdc2_.executed, true);
+  tx_rings_[5].push(printer_executed_, true);
   bus_reset_ = false;
+}
+
+void AdamNet::reset_master() {
+  master_.reset();
+  tx_rings_[0].push(master_executed_, true);
 }
 
 void AdamNet::run_to(std::int64_t target_cycles) {
@@ -485,12 +497,14 @@ void AdamNet::master_port_out(int port, std::uint8_t value) {
 }
 
 void AdamNet::master_os3(bool level) {
-  if (!level || dma_ != 0) {
+  if (dma_ != 0) {
     return;
   }
   if (bwr_ == 0) {
-    main_ram_[ba_] = data_in_; // the master writes the Z80's RAM
-  } else {
+    if (!level) {
+      main_ram_[ba_] = data_in_; // the master writes the Z80's RAM: as the strobe ends, when a byte it goes with is out
+    }
+  } else if (level) {
     data_out_ = main_ram_[ba_]; // a read latches the byte on port 3 through IS3
     master_.set_is3(true);
     master_.set_is3(false);

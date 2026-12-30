@@ -16,6 +16,8 @@
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "devices/storage/floppy/formats/atarist/stx.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
+#include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
@@ -30,6 +32,7 @@
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/microdrive/microdrive.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
+#include "devices/storage/optical/laserdisc/laser_disc.h"
 
 #include <algorithm>
 #include <array>
@@ -80,6 +83,17 @@ std::vector<std::uint8_t> unpack_dms(std::span<const std::uint8_t> packed, std::
   }
   return disk;
 }
+
+// The file itself, for what reads a disc's image piece by piece.
+class WholeFile final : public devices::optical::DiscFile {
+public:
+  explicit WholeFile(std::shared_ptr<const Source> source) : source_(std::move(source)) {}
+  [[nodiscard]] std::uint64_t size() const override { return source_->size(); }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override { return source_->read(offset, out); }
+
+private:
+  std::shared_ptr<const Source> source_;
+};
 
 // A CD's data sectors, each at its own address; silence reads as unreadable.
 class CdSource : public Source {
@@ -143,11 +157,38 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
     }
   }
   // the surest marks first; DFS has the least of one
-  for (const auto open :
-       {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
-        open_opus_dos, open_lynx_dos, open_pcos, open_rt11, open_sega_dos, open_trdos,
-        +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
-        open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
+  constexpr std::array kSystems = {open_iso9660,
+                                   open_mac,
+                                   open_amiga_dos,
+                                   open_pfs3,
+                                   open_adfs,
+                                   open_qdos,
+                                   open_ucsd_pascal,
+                                   open_adam_eos,
+                                   open_prodos,
+                                   open_apple_dos,
+                                   open_mdos,
+                                   open_opus_dos,
+                                   open_sedoric,
+                                   open_north_star_dos,
+                                   open_polymorphic,
+                                   open_hp_lif,
+                                   open_vz_dos,
+                                   open_lynx_dos,
+                                   open_pcos,
+                                   open_rt11,
+                                   open_sega_dos,
+                                   open_nas_dos,
+                                   open_fd5_dos,
+                                   open_exeldos,
+                                   open_trdos,
+                                   open_ti99_dos,
+                                   open_flex,
+                                   +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
+                                   open_cbm_dos,
+                                   open_fat,
+                                   +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }};
+  for (const auto open : kSystems) {
     if (open == static_cast<decltype(open)>(open_trdos)) { // its table is a surer mark than those from here on
       if (auto files = open_disk_basic(source, layout)) {
         return files;
@@ -520,13 +561,14 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 20> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 21> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
          {"Atari DOS", "xfd"},
          {"SpartaDOS", "xfd"},
          {"Opus", "opd"},
+         {"Sedoric", "dsk"},
          {"MDOS", "d40"},
          {"TR-DOS", "trd"},
          {"+D", "mgt"},
@@ -671,6 +713,15 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       }
       m.disc = std::make_shared<const devices::optical::CdImage>(devices::optical::CdImage::from_chd(
           data != nullptr ? *data : whole->bytes(0, static_cast<std::size_t>(whole->size()))));
+    } else if (f->id == "mmi") { // the first side's digital tracks
+      const auto laser =
+          std::make_shared<const devices::optical::LaserDisc>(std::make_shared<const WholeFile>(whole));
+      m.facts.push_back({"System", laser->system()});
+      for (const auto& side : laser->sides()) {
+        m.facts.push_back({side.name(), std::format("{} pictures{}", side.frames(),
+                                                    side.has_digital() ? "" : ", no digital tracks")});
+      }
+      m.disc = std::shared_ptr<const devices::optical::CdImage>(laser, &laser->sides().front().sectors());
     } else if (f->id == "cue" && data != nullptr && !folder.empty()) {
       m.disc = std::make_shared<const devices::optical::CdImage>(devices::optical::CdImage::from_cue(
           std::string_view(reinterpret_cast<const char*>(data->data()), data->size()),
@@ -685,7 +736,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
     } else if (is_one_of(f->id,
-                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "anadisk", "copyqm", "d88",    "pc98fdi", "nfd",
+                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "mfi", "ipf", "ctraw", "udi", "fdi", "td0", "anadisk", "copyqm", "d88",    "pc98fdi", "nfd",
                           "scl",  "trd", "g64", "g71", "p64", "oric",  "msa", "stx", "imd",    "woz",     "nib",
                           "dim",  "apd", "jfd", "dmk", "jv3", "jv1",   "sad", "sdf", "sbt", "c64nib", "nbz"})) {
       if (data != nullptr) {
@@ -798,6 +849,14 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       if (f->id == "ldf") {
         const bool large = whole->size() == 819200;
         m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
+      } else if (f->id == "nasdos") {
+        m.layout = FluxLayout{80, whole->size() > devices::NasDos::kSide ? 2 : 1, 16, 256, 1, 0};
+      } else if (f->id == "fd5") {
+        m.layout = FluxLayout{40, 1, 16, 256, 1, 0};
+      } else if (f->id == "exeldos") {
+        m.layout = FluxLayout{80, whole->size() > devices::ExelDos::kSide ? 2 : 1, 16, 256, 0, 0};
+      } else if (f->id == "pm") {
+        m.layout = FluxLayout{static_cast<int>((whole->size() + 2559) / 2560), 1, 10, 256, 0, 0};
       } else if (f->id == "kdi") {
         m.layout = FluxLayout{80, 2, 5, 1024, 1, 0};
       } else if (f->id == "apfdsk") {
@@ -859,6 +918,12 @@ void find_volumes(Medium& m, std::size_t atari) {
     }
     v.source = v.offset == 0 && v.size == m.sectors->size() ? m.sectors
                                                             : std::make_shared<PartSource>(m.sectors, v.offset, v.size);
+    if (v.source == m.sectors) {
+      if (auto view = open_fat_geometry(m.sectors)) {
+        v.size = view->size();
+        v.source = std::move(view);
+      }
+    }
     if (atari != 0) {
       v.files = open_sparta_dos(v.source, atari);
       if (v.files == nullptr) {
@@ -1005,6 +1070,12 @@ std::optional<FileEntry> find_file(const FilingSystem& files, std::string_view p
     at = *it;
     path.remove_prefix(slash + 1);
   }
+}
+
+const FileEntry* resource_fork(std::span<const FileEntry> folder, const FileEntry& file) {
+  const auto it = std::ranges::find_if(
+      folder, [&](const FileEntry& e) { return e.kind == "resource fork" && e.name == file.name + ".rsrc"; });
+  return it != folder.end() && !file.folder ? &*it : nullptr;
 }
 
 std::string safe_file_name(std::string_view name) {

@@ -214,6 +214,9 @@ missing.
   frames at 48 kHz (10.013 s), peak above silence.
 - Determinism: `verify_determinism` (90 frames, seeded input) passes; a state saved with a disk and cartridge in,
   reloaded mid-run and replayed gives the same digest, and save/load/save is byte-identical.
+- `tests/roms/adam` is our own set of ROMs, for the Z80 and all five 6801s, and runs with no firmware. It found two faults in
+  the network: a byte the master wrote with the port's own strobe landed one late (Coleco's ROM strobes with a read, so never
+  showed it), and a device reset in the middle of a low bit held the line down for good.
 - Shared device tests: `src/devices/bus/adamnet/tests/adamnet_tests.cpp` (tag `[adamnet]`) checks the DDP waveform
   layout, headers, checksums, sync run, track mapping and lengths; `[m6801]` adds IS3 latch/flag/IRQ2 masking, OS3
   strobes and the timestamped serial hooks.
@@ -241,23 +244,10 @@ Commands and results (2026-12-18):
   `devices/storage/floppy` (WD1793, `FloppyDrive`, `FluxDisk`, analysis).
 - Vitrine's own code is GPL-3.0-or-later.
 
-## 10. Open items and decisions
+## 10. Notes
 
-Open items:
-- **DDP write-back/recording** is not modelled. Reading `.ddp` images (its use in SmartBASIC and games) works; the
-  drive's write path and a tape image written back by the core are not implemented (MAME's format is read-only as
-  well). `MediaBay::written` therefore returns nothing for DDP slots.
-- **Printer mechanics** are stubbed: the 6801 firmware answers on ADAMnet and its status lines read ready; no
-  print mechanism or paper output device is modelled.
-- **SPI** (the Adam's optional serial interface) is not fitted.
-- **Larger disk boards** (`320K`, `720K`, `720K FastPack`, `1.44M`): formats load and their controller ROM ids are
-  declared, but no local test disk exercises them; only the 160K board is tested end to end.
-- **Non-MAME `.dsk` files** (164352-byte files with a 512-byte header, 262144/278528-byte odd sizes) are rejected,
-  matching MAME's exact-size check.
 - The **`wp_r80`** combined ROM is marked a bad dump in MAME; the ALF+EOS split files are declared as the
   alternative, and both boot paths are implemented but only the wp_r80 path has local files here.
-
-Decisions:
 - The ADAMnet devices live in one shared folder `src/devices/bus/adamnet/` (`adamnet.h/.cpp`, `ddp_image.h/.cpp`)
   with a README and their own `[adamnet]` tests, because the master, keyboard, DDP, FDC pair and printer are one
   bus and share the serial line and timing.
@@ -269,3 +259,7 @@ Decisions:
 - The on-screen keyboard uses the Adam's real six physical rows (not a generic 4-row layout), with the wide SPACE,
   RETURN and SHIFT keys, and its controls are MAME's names so the same button ids work in tests, movies and the
   on-screen keyboard.
+
+## Open items
+
+In the issue tracker, under [`core: adam`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+adam%22).

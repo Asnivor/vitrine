@@ -96,6 +96,9 @@ MediaApp::MediaApp(Options options) : options_(std::move(options)) {
     desk_->open_last();
   }
   desk_->act_all(options_.steps);
+  if (!options_.about.empty()) {
+    tool_->open_about(options_.about);
+  }
 }
 
 MediaApp::~MediaApp() {

@@ -1,0 +1,84 @@
+{
+  "core": "ctvboy",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "each control",
+      "media": {
+        "cartridge": "ctvboy.bin"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 350,
+          "to": 353,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 359,
+          "press": [
+            "P1 Start/B"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 365,
+          "press": [
+            "P1 Pause"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 371,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 377,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 383,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 389,
+          "press": [
+            "P1 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "RAM IN THE PROCESSOR GOOD",
+          "INTERRUPTS 11",
+          "SOUND DONE",
+          "SEEN    ABPUDLR",
+          "ALL CONTROLS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ad277a6317b152d6",
+        "audio": "6a6e1c0ea80b552a",
+        "memory": "decf695397f655cd",
+        "lag_frames": 157
+      }
+    }
+  ]
+}

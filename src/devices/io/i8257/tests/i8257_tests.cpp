@@ -195,3 +195,99 @@ TEST_CASE("8257: state round-trips", "[i8257]") {
   CHECK(copy.status() == dma.status());
   CHECK(copy.state() == dma.state());
 }
+
+TEST_CASE("8257: reset clears all channels, mode and status", "[i8257]") {
+  Host host;
+  I8257 dma(host);
+  host.dma = &dma;
+  dma.set_reverse_rw_mode(true);
+  write_channel(dma, 1, 0x4321, 0x1234, 2);
+  dma.write(8, 0x92);
+  dma.set_dreq(1, true);
+  dma.reset();
+
+  // Reset clears every channel and the shared low/high toggle. The four channel counts become 0000h.
+  for (int channel = 0; channel < 4; ++channel) {
+    CHECK(dma.channel_address(channel) == 0x0000);
+    CHECK(dma.channel_count(channel) == 0x0000);
+    CHECK(dma.channel_mode(channel) == 0);
+  }
+  CHECK(dma.transfer_mode() == 0);
+  CHECK(dma.status() == 0);
+  CHECK_FALSE(dma.active());
+  CHECK_FALSE(dma.hrq());
+  CHECK_FALSE(dma.tc());
+  CHECK_FALSE(host.hrq);
+  CHECK_FALSE(host.tc);
+  CHECK(dma.read(8) == 0);
+  CHECK(dma.read(2) == 0);
+  CHECK(dma.read(2) == 0);
+}
+
+TEST_CASE("8257: a saved wait state continues from the same transfer", "[i8257]") {
+  struct StateHost final : I8257Host {
+    std::array<std::uint8_t, 0x10000> memory{};
+    int io_writes = 0;
+    I8257* dma = nullptr;
+    std::uint8_t dma_memory_read(std::uint16_t address) override { return memory[address]; }
+    void dma_memory_write(std::uint16_t address, std::uint8_t value) override { memory[address] = value; }
+    std::uint8_t dma_io_read(int, std::uint16_t) override { return 0x6D; }
+    void dma_io_write(int channel, std::uint16_t /*address*/, std::uint8_t) override {
+      ++io_writes;
+      if (io_writes == 4 && dma != nullptr) {
+        dma->set_dreq(channel, false);
+      }
+    }
+    void dma_verify(int, std::uint16_t) override {}
+    void dma_hrq(bool asserted) override {
+      if (dma != nullptr) {
+        dma->set_hlda(asserted);
+      }
+    }
+    void dma_tc(bool) override {}
+    void dma_dack(int, bool) override {}
+  };
+  StateHost host;
+  I8257 dma(host);
+  host.dma = &dma;
+  host.memory[0x5000] = 0x11;
+  write_channel(dma, 0, 0x5000, 3, 2);
+  dma.write(8, 0x01);
+  dma.set_dreq(0, true);
+  dma.set_ready(false);
+  dma.clock();
+  dma.clock();
+  dma.clock();
+  dma.clock();
+  dma.clock();
+  REQUIRE(dma.state() == I8257::State::Sw);
+
+  std::vector<std::byte> bytes;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(bytes);
+    dma.sync_state(writer);
+  }
+  StateHost other_host;
+  I8257 copy(other_host);
+  other_host.dma = &copy;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(bytes);
+    copy.sync_state(reader);
+    reader.finish();
+  }
+
+  dma.set_ready(true);
+  copy.set_ready(true);
+  for (int i = 0; i < 40 && (dma.active() || copy.active()); ++i) {
+    if (dma.active()) {
+      dma.clock();
+    }
+    if (copy.active()) {
+      copy.clock();
+    }
+  }
+  CHECK(dma.channel_address(0) == copy.channel_address(0));
+  CHECK(dma.channel_count(0) == copy.channel_count(0));
+  CHECK(dma.status() == copy.status());
+  CHECK(dma.state() == copy.state());
+}

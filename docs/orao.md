@@ -60,9 +60,9 @@ answered with Enter.
 
 A test ROM of our own (`tests/roms/orao`).
 
-## 8. Not done
+## 8. Open items
 
-- The printer and the disk interface.
+In the issue tracker, under [`core: orao`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+orao%22).
 
 ## 9. References
 

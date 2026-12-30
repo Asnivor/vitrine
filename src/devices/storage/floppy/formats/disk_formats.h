@@ -36,6 +36,7 @@ struct DiskGeometry {
   // For a machine whose tracks have no index mark: the gap before the first sector. 0: IBM's layout, with the mark.
   int index_gap = 0;
   bool fm = false; // single density: `gap3` and `index_gap` are its own (IBM 3740)
+  int first_cylinder_id = 0; // what the first cylinder's sectors say they are on (the P2000's say 1)
 
   static DiskGeometry plus3() { return {40, 1, 9, 512, 1, 78}; }
   static DiskGeometry trdos() { return {80, 2, 16, 256, 1, 78}; }
@@ -151,6 +152,9 @@ using DiskReader = std::function<FluxDisk(std::span<const std::uint8_t>)>;
 // The disk as an HFE v1, for a Gotek or another tool: its cells as they are, weak ones as a run with no flux. Measured
 // timing is lost, and two sides of a cylinder whose tracks differ in length have the shorter's gap made longer.
 [[nodiscard]] std::vector<std::uint8_t> hfe_from_flux(const FluxDisk& disk);
+// MAME's own images (.mfi).
+[[nodiscard]] bool is_mfi(std::span<const std::uint8_t> d);
+[[nodiscard]] FluxDisk flux_from_mfi(std::span<const std::uint8_t> d);
 [[nodiscard]] bool is_scp(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_scp(std::span<const std::uint8_t> d);
 // One track's stream file each; a whole disk comes as a flux stream set (formats/flux/flux_tools.h).

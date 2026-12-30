@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/mc6847/mc6847.c and src/mc6847/mc6847.h (XRoar, a Dragon/Tandy CoCo emulator,
+// Derived from: XRoar @ 0b5fe36a src/mc6847/mc6847.c and src/mc6847/mc6847.h (XRoar, a Dragon/Tandy CoCo emulator,
 // GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A class template over its host (no
 // delegates or event queue: the host runs the VDG's two line events), savestates in Vitrine's archive.
@@ -21,6 +21,15 @@ enum class Vdg6847Colour : std::uint8_t {
   Green, Yellow, Blue, Red, White, Cyan, Magenta, Orange, Black, DarkGreen, DarkOrange, BrightOrange
 };
 inline constexpr int kVdgColours = 12;
+
+// Who made the chip: Motorola, or AMI, whose S68047 has another 256-dot mode and other colours (README.md).
+enum class VdgKind : std::uint8_t { Mc6847, S68047 };
+// The S68047's colours. The first eight are its two sets of four. What two-colour pictures and text are made of has
+// numbers of its own, because a machine may give the chip's black a tint by its CSS line.
+enum class S68047Colour : std::uint8_t {
+  Green, Yellow, Cyan, Red, Blue, CyanBlue, Magenta, Orange, Black, DotGreen, DotCyanBlue, GroundGreen, GroundCyanBlue
+};
+inline constexpr int kS68047Colours = 13;
 
 // Timing, in quarters of the VDG's clock (14.31818 MHz ticks, half-pixels), relative to HS's falling edge.
 namespace vdg {
@@ -53,9 +62,11 @@ inline constexpr int kFrameDuration = 262;
 //
 // A machine whose CSS pin comes from the byte fetched declares `static constexpr bool kFetchesCss = true;` in its host,
 // and gives CSS with each byte, in bit 11 (the APF M-1000).
-template <class Host>
+template <class Host, VdgKind kKind = VdgKind::Mc6847>
 class Mc6847 {
 public:
+  // AMI's divides the colour clock by 227.5 for a line, where Motorola's takes 228.
+  static constexpr int kLineTicks = vdg::kLineDuration - (kKind == VdgKind::S68047 ? 2 : 0);
   static constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
 
   explicit Mc6847(Host& host) : host_(host) { reset(0); }
@@ -69,7 +80,7 @@ public:
     scanline_ = 0;
     row = 0;
     scanline_start_ = now;
-    hs_fall_at_ = now + vdg::kLineDuration;
+    hs_fall_at_ = now + kLineTicks;
     hs_rise_at_ = kNever;
     paused_ = false;
     set_mode(0, now);
@@ -100,7 +111,7 @@ public:
   void unpause(std::int64_t now) {
     scanline_start_ = now;
     hs_rise_at_ = now + vdg::kHsRisingEdge;
-    hs_fall_at_ = now + vdg::kLineDuration;
+    hs_fall_at_ = now + kLineTicks;
     paused_ = false;
   }
   [[nodiscard]] bool paused() const { return paused_; }
@@ -128,24 +139,24 @@ public:
         render_mode_ = RenderMode::RG;
         if (nA_S_) {
           vram_g_data_ = 0x3F;
-          fg_colour_ = colour(Vdg6847Colour::Green);
-          bg_colour_ = colour(Vdg6847Colour::DarkGreen);
+          fg_colour_ = text_colour(false);
+          bg_colour_ = ground_colour(false);
         } else {
-          fg_colour_ = !CSSb_ ? colour(Vdg6847Colour::Green) : colour(Vdg6847Colour::BrightOrange);
-          bg_colour_ = !CSSb_ ? colour(Vdg6847Colour::DarkGreen) : colour(Vdg6847Colour::DarkOrange);
+          fg_colour_ = text_colour(CSSb_);
+          bg_colour_ = ground_colour(CSSb_);
         }
       }
-      border_colour_ = colour(Vdg6847Colour::Black);
+      border_colour_ = border(false);
     } else {
       if (!nA_G_) {
-        border_colour_ = cg_colours_;
-        fg_colour_ = !CSSb_ ? colour(Vdg6847Colour::Green) : colour(Vdg6847Colour::White);
-        bg_colour_ = !CSSb_ ? colour(Vdg6847Colour::DarkGreen) : colour(Vdg6847Colour::Black);
+        border_colour_ = border(true);
+        fg_colour_ = dot_colour(CSSb_);
+        bg_colour_ = space_colour(CSSb_);
       }
       render_mode_ = GM0_ ? RenderMode::RG : RenderMode::CG;
     }
     nA_G_ = new_nA_G;
-    is_32byte_ = !nA_G_ || !(GM_ == 0 || (GM0_ && GM_ != 7));
+    is_32byte_ = !nA_G_ || !(GM_ == 0 || (GM0_ && GM_ != 7)) || (kKind == VdgKind::S68047 && GM_ == 5);
   }
   [[nodiscard]] unsigned scanline() const { return scanline_; }
 
@@ -196,6 +207,36 @@ public:
 private:
   enum class RenderMode : std::uint8_t { SG, CG, RG };
   static constexpr std::uint8_t colour(Vdg6847Colour c) { return static_cast<std::uint8_t>(c); }
+  static constexpr std::uint8_t ami(S68047Colour c) { return static_cast<std::uint8_t>(c); }
+
+  // Text, what it stands on, and the same for pictures of two colours.
+  static constexpr std::uint8_t text_colour(bool css) {
+    if constexpr (kKind == VdgKind::S68047) {
+      return ami(css ? S68047Colour::DotCyanBlue : S68047Colour::DotGreen);
+    } else {
+      return colour(css ? Vdg6847Colour::BrightOrange : Vdg6847Colour::Green);
+    }
+  }
+  static constexpr std::uint8_t ground_colour(bool css) {
+    if constexpr (kKind == VdgKind::S68047) {
+      return ami(css ? S68047Colour::GroundCyanBlue : S68047Colour::GroundGreen);
+    } else {
+      return colour(css ? Vdg6847Colour::DarkOrange : Vdg6847Colour::DarkGreen);
+    }
+  }
+  static constexpr std::uint8_t dot_colour(bool css) {
+    return kKind == VdgKind::S68047 ? text_colour(css) : colour(css ? Vdg6847Colour::White : Vdg6847Colour::Green);
+  }
+  static constexpr std::uint8_t space_colour(bool css) {
+    return kKind == VdgKind::S68047 ? ground_colour(css) : colour(css ? Vdg6847Colour::Black : Vdg6847Colour::DarkGreen);
+  }
+  [[nodiscard]] std::uint8_t border(bool graphics) const {
+    if constexpr (kKind == VdgKind::S68047) {
+      return graphics ? dot_colour(CSSb_) : ground_colour(CSS_);
+    } else {
+      return graphics ? cg_colours_ : colour(Vdg6847Colour::Black);
+    }
+  }
 
   void do_hs_fall(std::int64_t at) {
     // finish the line before
@@ -217,7 +258,7 @@ private:
 
     scanline_start_ = at;
     hs_rise_at_ = scanline_start_ + vdg::kHsRisingEdge;
-    hs_fall_at_ = scanline_start_ + vdg::kLineDuration;
+    hs_fall_at_ = scanline_start_ + kLineTicks;
     scanline_ = (scanline_ + 1) % vdg::kFrameDuration;
 
     host_.vdg_hs(false);
@@ -324,12 +365,12 @@ private:
         }
         if (!nA_G_) {
           render_mode_ = !nA_S_ ? RenderMode::RG : RenderMode::SG;
-          fg_colour_ = !CSSb_ ? colour(Vdg6847Colour::Green) : colour(Vdg6847Colour::BrightOrange);
-          bg_colour_ = !CSSb_ ? colour(Vdg6847Colour::DarkGreen) : colour(Vdg6847Colour::DarkOrange);
+          fg_colour_ = text_colour(CSSb_);
+          bg_colour_ = ground_colour(CSSb_);
         } else {
           render_mode_ = GM0_ ? RenderMode::RG : RenderMode::CG;
-          fg_colour_ = !CSSb_ ? colour(Vdg6847Colour::Green) : colour(Vdg6847Colour::White);
-          bg_colour_ = !CSSb_ ? colour(Vdg6847Colour::DarkGreen) : colour(Vdg6847Colour::Black);
+          fg_colour_ = dot_colour(CSSb_);
+          bg_colour_ = space_colour(CSSb_);
         }
       }
 
@@ -374,7 +415,7 @@ private:
       if (beam_pos_ == static_cast<unsigned>(vdg::kRightBorderStart)) {
         CSSb_ = CSSa_;
       }
-      border_colour_ = nA_G_ ? cg_colours_ : colour(Vdg6847Colour::Black);
+      border_colour_ = border(nA_G_);
       *pixel++ = border_colour_;
       *pixel++ = border_colour_;
       beam_pos_ += 2;

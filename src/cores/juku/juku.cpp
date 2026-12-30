@@ -174,7 +174,7 @@ public:
         printer_ppi_(printer_lines_), keyboard_(controller_), mouse_(controller_),
         monitor_(load_rom(params, monitor_rom(params.sync_settings.get_string("monitor")))),
         disk_place_(monitor_rom(params.sync_settings.get_string("monitor")).disk),
-        disks_(kDiskGeometry, {"juk", "imd", "td0", "hfe", "scp"}, kClockHz), light_(disks_),
+        disks_(kDiskGeometry, {"juk", "imd", "td0", "hfe", "scp", "mfi"}, kClockHz), light_(disks_),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { ram_[address] = value; }) {

@@ -31,6 +31,7 @@
       <div class="button small secondary" data-if="!busy" data-event-click="act('whole_folder')">Whole folder…</div>
       <div class="button small secondary" data-if="!busy &amp;&amp; tabs.size > 0 &amp;&amp; page == 'files'" data-class-on="split" data-event-click="act('split')">Side by side</div>
       <div class="button small secondary" data-if="has_settings &amp;&amp; !busy &amp;&amp; page != 'settings'" data-event-click="act('settings')">Settings</div>
+      <div class="button small secondary" data-if="alone" data-event-click="about()">About</div>
       <div class="tape-close" data-if="!alone" data-event-click="close()">×</div>
     </div>
 

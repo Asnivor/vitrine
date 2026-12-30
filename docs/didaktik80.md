@@ -63,8 +63,9 @@ code is Vitrine's own.
   - Steps at 6, 12, 20 or 30 ms; e waits 30 ms.
   - It has no motor line, and its READY is tied high, as in Fuse.
   - h loads the head (Type I's status bit 5).
-  - It picks the side from a Type II or III command's U bit (its SSO output), and a Type II compares
-    the ID's side with it.
+  - It picks the side from a Type II or III command's U bit (its SSO output). The
+    side in an ID is not compared: MDOS's FORMAT writes 2 there on the second side, the value of the U bit, and
+    then reads those sectors.
   - Type II's L bit chooses the sector length codes: 0 gives 256, 512, 1024, 128; 1 the IBM order.
 - **The snapshot button** (the "Snapshot Button" control, under "Disk Interface"): it holds the NMI.
   - With MDOS paged out, the Spectrum ROM's NMI fetch at &0066 then reads `RST 0`, as Fuse does it.

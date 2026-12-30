@@ -286,6 +286,25 @@ TEST_CASE("X1 extended writes end on any input and the ROM slot has a 24-bit lat
   CHECK(gram->peek(0x8042) == 0xA5);
 }
 
+TEST_CASE("X1 turbo banks lie in the lower half of its memory", "[x1][x1bus]") {
+  auto session = machine({0xC3, 0x00, 0x90}, true);
+  auto* domains = session->core().service<emu::MemoryDomains>();
+  auto* memory = domains->main_memory();
+  constexpr std::uint8_t program[] = {0x01, 0x00, 0x0B, 0x3E, 0x03, 0xED, 0x79,             // bank 3
+                                      0x3E, 0xA5, 0x32, 0xFF, 0x7F, 0x32, 0x00, 0x80,       // into it, and above it
+                                      0x3E, 0x04, 0xED, 0x79, 0x3A, 0xFF, 0x7F, 0x32, 0x01, // bank 4 is another
+                                      0x80, 0x3E, 0x03, 0xED, 0x79, 0x3A, 0xFF, 0x7F, 0x32, // and 3 kept it
+                                      0x02, 0x80, 0x76};
+  for (std::size_t index = 0; index < std::size(program); ++index) {
+    memory->poke(0x9000 + index, program[index]);
+  }
+  run(*session, 1);
+  CHECK(memory->peek(0x7FFF) == 0);
+  CHECK(memory->peek(0x8000) == 0xA5);
+  CHECK(memory->peek(0x8001) == 0);
+  CHECK(memory->peek(0x8002) == 0xA5);
+}
+
 TEST_CASE("X1 MB8877 sector writes survive export", "[x1][x1write]") {
   for (const bool container : {false, true}) {
     auto session = machine({0x01, 0xFC, 0x0F, 0x3E, 0x80, 0xED, 0x79,                         // drive zero, motor on

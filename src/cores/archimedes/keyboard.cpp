@@ -4,6 +4,7 @@
 #include "cores/archimedes/keyboard.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace vitrine::cores::archimedes {
 namespace {
@@ -13,10 +14,10 @@ constexpr std::string_view kKeys[] = {
     "Escape",      "F1",         "F2",       "F3",        "F4",         "F5",        "F6",          "F7",
     "F8",          "F9",         "F10",      "F11",       "F12",        "Print",     "Scroll Lock", "Break",
     "`",           "1",          "2",        "3",         "4",          "5",         "6",           "7",
-    "8",           "9",          "0",        "-",         "=",          "\\",        "Backspace",   "Insert",
+    "8",           "9",          "0",        "-",         "=",          "Pound",     "Backspace",   "Insert",
     "Home",        "Page Up",    "Num Lock", "KP /",      "KP *",       "KP #",      "Tab",         "Q",
     "W",           "E",          "R",        "T",         "Y",          "U",         "I",           "O",
-    "P",           "[",          "]",        "#",         "Delete",     "Copy",      "Page Down",   "KP 7",
+    "P",           "[",          "]",        "\\",        "Delete",     "Copy",      "Page Down",   "KP 7",
     "KP 8",        "KP 9",       "KP -",     "Left Ctrl", "A",          "S",         "D",           "F",
     "G",           "H",          "J",        "K",         "L",          ";",         "'",           "Return",
     "KP 4",        "KP 5",       "KP 6",     "KP +",      "Left Shift", "",          "Z",           "X",
@@ -32,6 +33,12 @@ constexpr int kRequestId = 0x20;
 constexpr int kMouseRequest = 0x22;
 constexpr int kDown = 0xc0;
 constexpr int kUp = 0xd0;
+
+// What Shift gives, by the legends printed on the UK keyboard.
+constexpr std::pair<std::string_view, std::string_view> kShifted[] = {
+    {"`", "~"}, {"1", "!"},  {"2", "@"}, {"3", "#"}, {"4", "$"}, {"5", "%"},           {"6", "^"}, {"7", "&"},
+    {"8", "*"}, {"9", "("},  {"0", ")"}, {"-", "_"}, {"=", "+"}, {"[", "{"},           {"]", "}"}, {"\\", "|"},
+    {";", ":"}, {"'", "\""}, {",", "<"}, {".", ">"}, {"/", "?"}, {"Pound", "\xC2\xA4"}};
 
 std::string control(unsigned code) { return "Key " + std::string(kKeys[code]); }
 } // namespace
@@ -207,13 +214,17 @@ std::vector<emu::KeyboardRow> Keyboard::keyboard_layout() const {
       }
       const bool modifier = name.starts_with("Left ") || name.starts_with("Right ");
       auto label = modifier ? name.substr(name.find(' ') + 1) : name.starts_with("KP ") ? name.substr(3) : name;
+      if (name == "Pound") {
+        label = "\xC2\xA3";
+      }
+      const auto* shifted = std::ranges::find(kShifted, name, [](const auto& key) { return key.first; });
       keys.push_back({control(code),
                       std::string(label),
-                      "",
+                      std::string(shifted != std::end(kShifted) ? shifted->second : ""),
                       width,
                       modifier,
                       {},
-                      modifier || name.size() > 1,
+                      modifier || (name.size() > 1 && name != "Pound"),
                       code >= 1 && code <= 12});
     }
   }
@@ -239,6 +250,7 @@ std::map<std::string, std::string> Keyboard::bindings() {
       result[control(i)] = name.starts_with("KP ") ? "Keypad " + std::string(name.substr(3)) : std::string(name);
     }
   }
+  result["Key Pound"] = "#";
   result["Key Copy"] = "End";
   result["Key Print"] = "PrintScreen";
   result["Key Break"] = "Pause";

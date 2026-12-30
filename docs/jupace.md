@@ -247,20 +247,12 @@ in the input buffer at the bottom, an all-`A` screen filling the 32 x 24 window,
 Flutterer game running after `go`, all in a black border on a 4:3 raster. For the disk interface, a scripted
 `vitrine-cli` run typed XFORMAT, defined and DSAVED `hi`, CATed the disk, reset, DLOADed and ran `hi`: a
 screenshot of the CAT shows `cat / hi 0013 dict / 012800 bytes free / OK`, and the CLI's PNG dump from the
-saved state shows `hi 42 OK` with the cursor in the input buffer on the black border. The CLI's PNG dumps of a
-CRT-monitor core are twice as tall as they should be (the dump does not apply `rows_per_line`; the GUI does),
-so the pictures were reviewed with the duplicate rows removed; see the open items.
+saved state shows `hi 42 OK` with the cursor in the input buffer on the black border.
 
-## Open items
+## Notes
 
-- **The speech add-on is untested against real speech software.** It constructs, clocks and its status line
-  works; no Ace speech program was found in the local media to check the sound against (the archive's speech
-  software is thin). The allophone's volume is the chip's own; there is no per-add-on volume setting.
 - **The `.ace` register area's heuristics** are MAME's: a game with rubbish there boots the ROM normally and
   only the memory is replaced. Some archives may need a different memory-size word.
-- **The CLI's PNG dump** is two rows for one scanline for every CRT-monitor core: `av_dump` does not apply
-  `VideoView::rows_per_line`. The picture is right in the GUI and in the ffmpeg dumps (which carry the SAR); the
-  PNGs are squashed. Fixing it is in `src/host/avdump`, shared by every core, so it was left alone.
 - **A 60 Hz model**: the Ace was British and there is none in MAME or the manual.
 - **The tape recorder's motor**: the Ace has no motor control line, so the deck is started by hand (Play Tape),
   as the manual tells the user to start the recorder.
@@ -277,13 +269,17 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
   - the recording is modelled at the ACIA's 8 us serial bits (25,000 per revolution), not the 4 us flux cells,
     because `.dti` stores decoded bytes; flux-level images are not read.
 
+## Open items
+
+In the issue tracker, under [`core: jupace`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+jupace%22).
+
 ## Decisions
 
 1. **Video RAM is readable, character RAM is not.** Chapter 24 of the manual says the character RAM can only be
    written, and says nothing of the kind about the video RAM; the FORTH input buffer ("the pad") lives in the
-   video RAM and the ROM reads it, so a write-only video RAM would not run FORTH at all. The brief's "which the
+   video RAM and the ROM reads it, so a write-only video RAM would not run FORTH at all. The plan's "which the
    CPU can only write" is taken to mean the character RAM. Tested.
-2. **No CPU wait on the video RAM.** MAME's driver has none (the ULA fetches between cycles), and the brief
+2. **No CPU wait on the video RAM.** MAME's driver has none (the ULA fetches between cycles), and the plan
    asks for MAME's behaviour; the two doors differ in which port the ULA's timing favours, which does not stall
    the CPU in this model.
 3. **The picture is drawn a scanline at a time.** The ULA's fetches happen as each line is displayed, so a write
@@ -300,7 +296,7 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
 8. **The loader acceleration keeps the ROM's counts.** The tape is moved on and B is given the polls it would
    have done, so the ROM's own threshold decides every bit; nothing is decoded by the emulator. Off, the tape
    plays in real time.
-9. **The `.tap` reader is MAME's waveform.** The brief names `ace_tap.cpp`; its blocks and periods are ported
+9. **The `.tap` reader is MAME's waveform.** The plan named `ace_tap.cpp`; its blocks and periods are ported
    with MAME's notice, and the (undocumented) checksum byte of a data block is kept in the block's payload.
 
 10. **The Deep Thought disk is its own device, not a shared floppy controller.** The board has no FDC: it is an

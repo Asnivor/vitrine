@@ -91,6 +91,30 @@ TEST_CASE("Attache: CP/M starts, and the keys' characters reach the screen (loca
   }
 }
 
+TEST_CASE("Attache: a key that is held repeats after half a second (local)", "[attache][disk][local]") {
+  if (!ready()) {
+    SKIP("the Attache's ROMs or its disk are not in tests/data/local");
+  }
+  const auto session = start();
+  const auto hold = [&](std::initializer_list<const char*> keys, int frames) {
+    for (int frame = 0; frame < frames; ++frame) {
+      auto input = session->make_input();
+      for (const char* key : keys) {
+        input.set_pressed(*session->core().controller().find_button(key), true);
+      }
+      session->run_frame(input);
+    }
+    run(*session, 20);
+  };
+  hold({"Key X"}, 28);
+  CHECK(shows(*session, "A>x "));
+  hold({"Key X"}, 60); // once at first, and at 31, 39, 47 and 54 frames
+  INFO(screen(*session));
+  CHECK(shows(*session, "A>xxxxxx "));
+  hold({"Key X", "Key B"}, 20); // only the first that the scan finds
+  CHECK(shows(*session, "A>xxxxxxb "));
+}
+
 TEST_CASE("Attache: what CP/M prints goes to the printer (local)", "[attache][local]") {
   if (!ready()) {
     SKIP("the Attache's ROMs or its disk are not in tests/data/local");

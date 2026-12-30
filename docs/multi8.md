@@ -68,7 +68,7 @@ monitor's with `3A` and an address.
 | Machine code (Ruptus) | `MON`, `R`, Play, then `G8000`, the address the file starts with |
 | A loader and its program (Cross Chase) | `MON`, `R`, Play, then Ctrl+B and `DEFUSR=&HC000:MOTOR:A=USR(0)` |
 
-Vitrine types this itself, by what is in the file; for a recording (`.wav`, `.csw`), which doesn't say, you type it.
+Vitrine types this itself, by what is on the tape. It reads a recording (`.wav`, `.csw`) first, to find the same.
 
 ## 8. Checked with
 
@@ -85,12 +85,9 @@ BASIC's first screen and the colours agree with photographs of a real machine's.
 
 Tests: `[multi8]` (`src/cores/multi8/tests/`), those marked "(local)" with the firmware.
 
-## 9. Not done
+## 9. Open items
 
-- **Disks.** The ROM of the disk interface isn't dumped.
-- **The RS-232C** plug and the option ROM cartridge.
-- **The keyboard's own behaviour** beyond what the ROM asks of it.
-- **A model card.** Commons has no photograph of the machine.
+In the issue tracker, under [`core: multi8`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+multi8%22).
 
 ## 10. References
 

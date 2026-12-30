@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/nec/pc88va.cpp (the floppy interface's ports)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc88va.cpp (the floppy interface's ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once
@@ -104,6 +104,7 @@ private:
   void put_in(std::size_t drive, const std::shared_ptr<Floppy>& floppy);
   void load(std::size_t drive);
   void set_speeds();
+  void hand_over(bool to_processor);
   void write_control(std::uint8_t value, std::int64_t time);
 
   std::array<emu::MediaQueue<std::shared_ptr<Floppy>>, kDrives> queues_;
@@ -111,6 +112,7 @@ private:
   devices::Upd765 controller_;
   devices::Pc80s31 unit_;
   bool unit_fitted_ = false;
+  bool unit_knows_handover_ = false; // it has the VA's own ROM
   std::vector<emu::MediaSlot> slots_;
   std::int64_t time_ = 0;      // the controller's clock has run to here
   std::int64_t unit_time_ = 0; // and the disk unit's to here

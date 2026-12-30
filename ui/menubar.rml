@@ -33,6 +33,7 @@
         <div class="item" data-event-click="power_cycle()">Power off and on</div>
         <div class="sep"/>
         <div class="item" data-event-click="open_media_tool()">Media tool…</div>
+        <div class="item" data-event-click="open_about()">About Vitrine…</div>
         <div class="sep"/>
         <div class="item" data-event-click="launcher()">Quit to launcher</div>
         <div class="item danger" data-event-click="quit()">Exit Vitrine</div>

@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <numeric>
 #include <string>
 #include <vector>
 
@@ -36,6 +38,26 @@ void write(const std::filesystem::path& path, std::span<const std::byte> data) {
 }
 
 } // namespace
+
+TEST_CASE("PlayStation shelf uses the licence before the filename", "[shelf][psx]") {
+  std::vector<std::uint8_t> image(17 * 2048);
+  const std::string volume = "CD001  PLAYSTATION";
+  std::copy(volume.begin(), volume.end(), image.begin() + 16 * 2048 + 1);
+  const std::string licence = "Sony Computer Entertainment Euro pe";
+  std::copy(licence.begin(), licence.end(), image.begin() + 4 * 2048);
+  const auto european = recognise("g/a.iso", "Game (USA).iso", image, image.size());
+  REQUIRE(european.known());
+  CHECK(european.machines.front().core == "psx");
+  CHECK(european.machines.front().preset == "scph5502");
+  // no licence text at all: homebrew, which a plain console refuses
+  std::fill_n(image.begin() + 4 * 2048, licence.size(), std::uint8_t{0});
+  const auto homebrew = recognise("g/a.iso", "Demo.iso", image, image.size());
+  REQUIRE(homebrew.known());
+  CHECK(homebrew.machines.front().preset == "modchip");
+  const auto japanese = recognise("PSX/game.chd", "Game (Japan).chd", {}, 0);
+  REQUIRE(japanese.known());
+  CHECK(japanese.machines.front().preset == "scph5500");
+}
 
 TEST_CASE("What the shelf's own tables don't know, the media tool's formats tell", "[shelf]") {
   // an Exidy Sorcerer's tape: a leader, a 1, the header "GALX", its check
@@ -62,6 +84,14 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.adf", bytes("DOS")) == "amiga");
   CHECK(first("g/kickstart.adf", bytes("KICKSUP0")) == "amiga"); // the A3000's SuperKickstart disk
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
+  // an Apple II's hard disk, and one with GS/OS
+  auto volume = bytes("", 4096);
+  volume[0x404] = 0xF6;
+  constexpr std::uint64_t kHardDisk = 32'000'000;
+  CHECK(recognise("g/x.hdv", "x.hdv", volume, kHardDisk).machines.front().core == "apple2");
+  CHECK(recognise("g/x.hdv", "x.hdv", volume, kHardDisk).machines.front().preset == "enhanced iie");
+  std::ranges::copy(std::string_view("\xD6SYSTEM"), volume.begin() + 0x404 + 39);
+  CHECK(recognise("g/x.hdv", "x.hdv", volume, kHardDisk).machines.front().core == "apple2gs");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.msa", bytes("\x0E\x0F")) == "atarist");
   // the TT's and the Falcon's disks are an ST's by all but the name or the folder
@@ -155,6 +185,33 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   boot[1] = 0xFE;
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
+  // disks and tapes that say what they are
+  CHECK(first("g/x.dsk", bytes("MFM_DISK")) == "oric");
+  CHECK(first("g/x.dsk", bytes("BLORP!    12\x09"
+                               "DSK (")) == "ti99");
+  CHECK(first("g/x.tap", bytes("\x02\x75\xCD\x72\x1C\x44\x51\x26")) == "enterprise");
+  // a VIC-20's memory, by where its programs go
+  const auto vic = [](const std::string& name, unsigned start, std::size_t length) {
+    std::vector<std::uint8_t> program(length + 2);
+    program[0] = static_cast<std::uint8_t>(start);
+    program[1] = static_cast<std::uint8_t>(start >> 8);
+    return recognise("VIC-20/" + name, name, program, program.size()).machines.front().preset;
+  };
+  CHECK(vic("x.prg", 0x1001, 3000).empty());
+  CHECK(vic("x.prg", 0x0401, 3000) == "vic-3k");
+  CHECK(vic("x.prg", 0x1201, 3000) == "vic-8k");
+  CHECK(vic("x.prg", 0x1001, 8000) == "vic-8k");
+  CHECK(vic("x.prg", 0x1201, 12000) == "vic-35k");
+  CHECK(vic("x [16k].prg", 0x1201, 3000) == "vic-35k");
+  CHECK(vic("x.prg", 0xA000, 8192).empty()); // a cartridge
+  // a Japanese game's kana are a Japanese machine's
+  const auto msx = [](const std::filesystem::path& path) {
+    const std::vector<std::uint8_t> cartridge{'A', 'B', 0x10, 0x40};
+    return recognise(path, path.filename().string(), cartridge, 32768).machines.front().preset;
+  };
+  CHECK(msx("MSX/Game (1986)(Enix)(JP).rom") == "japan");
+  CHECK(msx("MSX2/Game (1986)(Enix)(JP).rom") == "hbf1xd");
+  CHECK(msx("MSX2/Game (1986)(Enix).rom") == "nms8245");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
   // MS-DOS machines that aren't PCs: by their images' header or size, or by the folder
   CHECK(first("g/x.dsk", bytes("ACT Apricot disk image\x1A\x04")) == "apricot");
@@ -232,6 +289,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(agat.machines.front().core == "agat");
   CHECK(agat.machines.front().preset == "agat9");
   CHECK(first("USSR/Agat-7/x.dsk", bytes("")) == "agat");
+  const auto preset = [&](const char* path, const char* name, std::uint64_t size) {
+    return recognise(path, name, bytes(""), size).machines.front().preset;
+  };
+  CHECK(preset("g/x.aim", "x.aim", 2'068'480) == "agat9");
+  CHECK(preset("g/x.nib", "x.nib", 947'520) == "agat9");
+  CHECK(preset("g/x[a7].dsk", "x[a7].dsk", 860'160) == "agat7");
+  CHECK(preset("USSR/Agat-7/x.dsk", "x.dsk", 860'160) == "agat7");
+  CHECK(preset("USSR/Agat-9/x.dsk", "x.dsk", 143'360) == "agat9");
   CHECK(first("USSR/UKNC/x.dsk", bytes("")) == "uknc");
   auto rt11 = bytes("\xA0", 819200); // NOP and a branch, at the start of a boot block
   rt11[2] = 0x0D;
@@ -289,6 +354,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Heathkit/ET-3400/x.hex", bytes("")) == "et3400");
   CHECK(first("Science of Cambridge/MK14/x.bin", bytes("")) == "mk14");
   CHECK(first("g/x.pgm", bytes("\xC5")) == "instructor50");
+  CHECK(first("g/x.pgm", bytes("\x1F\x09")) == "tvgc");
+  CHECK(first("g/x.tvc", bytes("")) == "tvgc");
   CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
   CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");
@@ -306,6 +373,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Otrona Attache/x.imd", bytes("")) == "attache");
   CHECK(first("Visual 1050/x.imd", bytes("")) == "v1050");
   CHECK(first("RC702 Piccolo/x.imd", bytes("")) == "rc702");
+  CHECK(first("Philips P2000C/x.imd", bytes("")) == "p2000c");
   CHECK(first("Iskra Delta Partner/x.imd", bytes("")) == "idpartner");
   CHECK(first("Ampro Little Board/x.imd", bytes("")) == "ampro");
   CHECK(first("Amstrad PcW16/x.dsk", bytes("")) == "pcw16");
@@ -323,6 +391,50 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(fm11(0x20, 0x20).core == "fm11");
   CHECK(fm11(0x20, 0x20).preset == "ad2");
   CHECK(fm11(0x00, 0xEB).preset == "ex-2d");
+  // a BBC Micro disc that uses the commands of Watford's DFS
+  const auto bbc = [](std::string_view program) {
+    std::vector<std::uint8_t> disc(2560);
+    std::ranges::copy(program, disc.begin() + 0x200);
+    return host::preset_of("bbcmicro", "a.ssd", "a.ssd", disc, disc.size());
+  };
+  CHECK(bbc("*KEY0 * MLOAD \"GAME\"|M") == "b-watford");
+  CHECK(bbc("*mrun CLASSIC\r") == "b-watford");
+  CHECK(bbc("*KEY0 PAGE=&E00|MRUN|M") == "");
+  // a Spectravideo disk whose system knows only the 80-column card
+  const auto svi = [](std::string_view command) {
+    std::vector<std::uint8_t> disk(172032);
+    std::ranges::copy(command, disk.begin() + 0x6F6);
+    return host::preset_of("svi", "a.dsk", "a.dsk", disk, disk.size());
+  };
+  CHECK(svi("LDR SYS.ENV;ZEX INIT") == "328-disk-80");
+  CHECK(svi("") == "");
+  // an Orion-128 disk with a system that monitor 3.5 starts, by the first sector's code or name
+  const auto orion = [](std::vector<std::uint8_t> code, std::string_view system) {
+    std::vector<std::uint8_t> disk(819200);
+    disk[0] = 0xC3;
+    disk[1] = 0x30;
+    std::ranges::copy(system, disk.begin() + 0x20);
+    std::ranges::copy(code, disk.begin() + 0x30);
+    return host::preset_of("orion128", "a.odi", "a.odi", disk, disk.size());
+  };
+  CHECK(orion({0x31, 0x00, 0x01}, "OS-DOS 60K") == "z80-card-2-disk");
+  CHECK(orion({0x21, 0x00, 0xCB}, "") == "z80-card-2-disk");
+  CHECK(orion({0x31, 0x00, 0x01}, "") == "");
+  // a Z80NE's disk by the first instructions of its system, which a DMK has twice over
+  const auto z80ne = [](std::vector<std::uint8_t> code) {
+    std::vector<std::uint8_t> image(0x1000);
+    image[1] = 40;
+    image[3] = 0x0D;
+    for (std::size_t i = 0; i < code.size(); ++i) {
+      image[0x200 + 2 * i] = image[0x201 + 2 * i] = code[i];
+    }
+    return recognise("g/x.dmk", "x.dmk", image, 16 + 40 * 0x0D00).machines.front();
+  };
+  CHECK(z80ne({0x31, 0xFC, 0x41, 0x21, 0xDC, 0x42}).core == "z80ne");
+  CHECK(z80ne({0x31, 0xFC, 0x41, 0x21, 0xDC, 0x42}).preset == "z80netf");
+  CHECK(z80ne({0x31, 0xFC, 0x41, 0xCD, 0xDA, 0x42}).preset == "z80neg");
+  CHECK(z80ne({0xC3, 0x21, 0x10, 'I', 'P', 'L'}).preset == "z80neg-sone");
+  CHECK(z80ne({0x31, 0xE0, 0x41}).core == "trs80");
   CHECK(recognise("g/x.img", "x.img", bytes(" 7"), 1'021'696).machines.front().core == "fm11");
   // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
   CHECK(first("g/x.fdd", bytes("")) == "vector06");
@@ -346,8 +458,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.juk", bytes("")) == "juku");
   // the Commander X16 shares two extensions with the Commodores
   CHECK(first("g/x.cx16", bytes("")) == "x16");
+  CHECK(first("g/x.bin", bytes(std::string(0x40, '\0') + std::string("MOS\0\1", 5))) == "agon");
+  CHECK(first("Agon Light/x.bas", bytes("10 PRINT\r\n")) == "agon");
+  CHECK(first("Agon Light/sdcard.img", bytes("")) == "agon");
+  CHECK(first("g/x.neo", bytes("\x03NEO")) == "neo6502");
+  CHECK(first("Neo6502/x.bas", bytes("")) == "neo6502");
+  CHECK(first("Neo6502/stick.img", bytes("")) == "neo6502");
   CHECK(first("g/AUTOBOOT.X16", bytes("")) == "x16");
   CHECK(first("Commander X16/x.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("g/petaxian_cx16.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("g/cx16-maze.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("g/max16.prg", bytes("\x01\x08")) == "c64?");
+  CHECK(first("Commander X16/x.bas", bytes("10 PRINT")) == "x16");
   CHECK(first("Commander X16/sdcard.img", bytes("")) == "x16");
   CHECK(first("g/x.crt", bytes("CX16 CARTRIDGE\r\n")) == "x16");
   CHECK(first("g/x.crt", bytes("C64 CARTRIDGE   ")) == "c64");
@@ -432,9 +554,115 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.prg", bytes("10 i\r20 t\"HELLO\"\r")) == "astrocade");
   CHECK(first("g/x.prg", bytes("\x01\x08")) == "c64?");
   CHECK(first("Bally Professional Arcade & Astrocade - Games/x.prg", bytes("i\r")) == "astrocade");
+  CHECK(first("g/game.pce", bytes("")) == "pcengine");
+  CHECK(first("g/game.sgx", bytes("")) == "pcengine");
+  CHECK(first("PC Engine/board/game.bin", bytes("")) == "pcengine");
   // the cartridges of three consoles, by their folders alone
   CHECK(first("astrocde/muncher/muncher.bin", bytes("")) == "astrocade");
   CHECK(first("vidbrain/tennis/tennis.bin", bytes("")) == "videobrain");
+  CHECK(first("channelf/robotwar/robotwar.bin", bytes("")) == "channelf");
+  CHECK(first("studio2/tennis/tennis.bin", bytes("")) == "studio2");
+  CHECK(first("sv8000/pacpac/pacpac.bin", bytes("")) == "sv8000");
+  CHECK(first("a2600/combat/combat.bin", bytes("")) == "atari2600");
+  CHECK(first("vc4000/boxing/boxing.bin", bytes("")) == "vc4000");
+  CHECK(first("arcadia 2001/escape/escape.bin", bytes("")) == "arcadia");
+  CHECK(first("ColecoVision/zaxxon.bin", bytes("")) == "coleco");
+  CHECK(first("zaxxon.col", bytes("")) == "coleco?");
+  CHECK(first("Atari 5200/qix.bin", bytes("")) == "atari5200");
+  CHECK(first("qix.a52", bytes("")) == "atari5200");
+  CHECK(first("Vectrex/x.bin", bytes("")) == "vectrex");
+  CHECK(first("My Vision/x.bin", bytes("")) == "myvision");
+  CHECK(first("PV-1000/x.bin", bytes("")) == "pv1000");
+  CHECK(first("SCV/x.bin", bytes("")) == "scv");
+  CHECK(first("CTVBoy/x.bin", bytes("")) == "ctvboy");
+  CHECK(first("Gamepock/x.bin", bytes("")) == "gamepock");
+  CHECK(first("BBCBC/x.bin", bytes("")) == "bbcbc");
+  CHECK(first("SMS/x.bin", bytes("")) == "sms");
+  CHECK(first("g/x.sms", bytes("")) == "sms");
+  CHECK(first("g/x.gg", bytes("")) == "sms");
+  CHECK(recognise("g/x.gg", "x.gg", bytes(""), 0x8000).machines.front().preset == "gg");
+  CHECK(recognise("g/x (Japan).gg", "x (Japan).gg", bytes(""), 0x8000).machines.front().preset == "gg-jp");
+  CHECK(recognise("Game Gear/x.bin", "x.bin", bytes(""), 0x8000).machines.front().preset == "gg");
+  CHECK(first("Atari 7800/x.bin", bytes("")) == "atari7800");
+  CHECK(first("g/x.a78", bytes("")) == "atari7800");
+  CHECK(first("Video Art/x.bin", bytes("")) == "videoart");
+  CHECK(first("Socrates/x.bin", bytes("")) == "socrates");
+  CHECK(first("x.nes", bytes("NES\x1A")) == "nes");
+  CHECK(first("Mega Drive/x.bin", bytes("")) == "megadrive");
+  CHECK(first("x.smd", bytes("")) == "megadrive");
+  CHECK(first("x.sfc", bytes("")) == "snes");
+  CHECK(first("x.st", bytes("BANDAI SFC-ADX")) == "snes");
+  CHECK(first("x.bs", bytes("")) == "snes");
+  CHECK(first("Super Nintendo/x.bin", bytes("")) == "snes");
+  CHECK(recognise("g/x (Japan).sfc", "x (Japan).sfc", bytes(""), 0x8000).machines.front().preset == "sfc");
+  CHECK(recognise("g/x (Europe).smc", "x (Europe).smc", bytes(""), 0x8000).machines.front().preset == "snes-pal");
+  CHECK(first("x.gbc", bytes("")) == "gameboy");
+  CHECK(first("x.j64", bytes("")) == "jaguar");
+  CHECK(first("lk3000/x.bin", bytes("")) == "lk3000");
+  CHECK(first("x.bin", bytes("\x01\x02", 5072)) == "cassvisn");
+  CHECK(first("Atari Jaguar/x.bin", bytes("")) == "jaguar");
+  CHECK(first("Game Master/x.bin", bytes("")) == "gamemaster");
+  CHECK(first("Mega Duck/x.bin", bytes("")) == "megaduck");
+  CHECK(first("x.neo", bytes("NEO\x01")) == "neogeo");
+  const std::vector<std::string> set = {"201-c1.c1", "201-c2.c2", "201-m1.m1", "201-p1.p1"};
+  REQUIRE(host::recognise_set(set).known());
+  CHECK(host::recognise_set(set).machines.front().core == "neogeo");
+  CHECK_FALSE(host::recognise_set(std::span(set).first(2)).known());
+  const std::vector<std::string> board = {"tk2=ch=_23.8f", "TK2_QA.5K", "tk2_gfx1.rom"};
+  REQUIRE(host::recognise_set(board).known());
+  CHECK(host::recognise_set(board).machines.front().core == "cpschanger");
+  CHECK(first("x.cps", bytes("VCPS\x01")) == "cpschanger");
+  CHECK(first("x.vb", bytes("")) == "vboy");
+  CHECK(first("Virtual Boy/x.bin", bytes("")) == "vboy");
+  CHECK(first("x.ws", bytes("")) == "wonderswan");
+  CHECK(first("x.wsc", bytes("")) == "wonderswan");
+  CHECK(first("x.ngp", bytes("")) == "ngp");
+  CHECK(first("x.ngc", bytes("")) == "ngp");
+  CHECK(first("x.tgc", bytes("")) == "gamecom");
+  CHECK(first("Denshi Mangajuku/x.bin", bytes("")) == "mangajuku");
+  CHECK(first("x.vms", bytes("")) == "vmu");
+  CHECK(first("x.gme", bytes("")) == "pockstat");
+  CHECK(first("Casio Loopy/x.bin", bytes("")) == "loopy");
+  CHECK(first("x.gba", bytes("")) == "gba");
+  CHECK(first("Nintendo - Game Boy Advance/x.bin", bytes("")) == "gba");
+  CHECK(first("Super A'Can/x.bin", bytes("")) == "supracan");
+  CHECK(first("x.lnx", bytes("LYNX")) == "atarilynx");
+  CHECK(first("Atari Lynx/x.bin", bytes("")) == "atarilynx");
+  CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");
+  CHECK(first("Game Boy/x.bin", bytes("")) == "gameboy");
+  CHECK(first("g/x.bin", bytes(std::string(0x100, '\0') + "SEGA GENESIS", 4096)) == "megadrive");
+  CHECK(first("g/x.md", bytes(std::string(0x100, '\0') + "SEGATOYS PICO", 4096)) == "pico");
+  CHECK(first("Sega Pico/x.bin", bytes("")) == "pico");
+  CHECK(first("Copera/x.bin", bytes("")) == "pico");
+  CHECK(first("Tandy VIS/x.iso", bytes("")) == "vis");
+  CHECK(first("3DO/x.iso", bytes("")) == "threedo");
+  CHECK(first("Neo Geo CD/x.chd", bytes("")) == "neogeocd");
+  CHECK(first("Jaguar CD/x.cue", bytes("")) == "jaguar");
+  CHECK(recognise("Jaguar CD/x.cue", "x.cue", bytes(""), 1).machines.front().preset == "cd-ntsc");
+  CHECK(first("Super NES/x.bin", bytes("")) == "snes");
+  CHECK(first("x.iso", bytes("\x01ZZZZZ\x01")) == "threedo");
+  CHECK(first("g/x.iso", bytes("SEGADISCSYSTEM  ")) == "megadrive");
+  CHECK(first("Sega CD/x.chd", bytes("")) == "megadrive");
+  CHECK(first("x.32x", bytes("")) == "megadrive");
+  CHECK(recognise("g/x (Europe).32x", "x (Europe).32x", bytes(""), 0x8000).machines.front().preset == "megadrive-32x");
+  CHECK(
+      recognise("g/x.bin", "x.bin", bytes(std::string(0x100, '\0') + "SEGA 32X", 4096), 4096).machines.front().preset ==
+      "genesis-32x");
+  CHECK(first("x.fds", bytes("\x01*NINTENDO-HVC*")) == "nes");
+  CHECK(first("g/x.bin", bytes("\x03"
+                               "ATARI7800",
+                               4096)) == "atari7800");
+  CHECK(first("g/x.bin", bytes("H\x04\xD2\xFF", 8192)) == "scv");
+  CHECK(first("g/x.vec", bytes("")) == "vectrex");
+  CHECK(first("g/x.bin", bytes("g GCE 1983\x80", 4096)) == "vectrex");
+  CHECK(first("g/x.car", bytes(std::string_view("CART\0\0\0\6", 8), 16)) == "atari5200");
+  CHECK(first("videopac/rally/rally.bin", bytes("")) == "odyssey2");
+  CHECK(first("unichamp/pac_02/pac-02.bin", bytes("")) == "champion2711");
+  CHECK(first("intellivision/astrosmash.bin", bytes("")) == "intellivision");
+  CHECK(first("astrosmash.int", bytes("")) == "intellivision");
+  CHECK(first("odyssey2/kcmunch/kcmunch.bin", bytes("")) == "odyssey2");
+  CHECK(first("g/x.a26", bytes("")) == "atari2600");
+  CHECK(first("g/x.st2", bytes("RCA2")) == "studio2");
   CHECK(first("muncher/muncher.bin", bytes("")).empty());
   const auto console = recognise("APF M-1000 - Games/x.bin", "x.bin", {}, 0);
   REQUIRE_FALSE(console.machines.empty());
@@ -468,8 +696,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.tap", kc_tape) == "kc85?");
   CHECK(first("Robotron/KC 87/x.tap", kc_tape) == "kc87");
   CHECK(first("Robotron KC 85-3/x.kcc", bytes("")) == "kc85");
+  CHECK(first("g/x.img", bytes("SYSL\xAF", 819200)) == "kc85"); // MicroDOS on the D004's disk
   CHECK(first("VEB Robotron Z9001/x.sss", bytes("")) == "kc87");
-  CHECK(first("g/x.com", bytes("\xCD\x20" "B:")) == "kc87");
+  CHECK(first("g/x.com", bytes("\xCD\x20"
+                               "B:")) == "kc87");
   CHECK(first("g/x.com", bytes("\xE9\x10\x01")).empty());
   // a Model 100's programs, and a Tandy 200's
   CHECK(first("g/x.ba", bytes("10 REM")) == "m100");
@@ -578,6 +808,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(coco.machines.front().core == "dragon");
   CHECK(coco.machines.front().preset == "coco");
   CHECK(coco.sure);
+  CHECK(recognise("Dragon Data Dragon/x.cas", "x.cas", {}, 0).machines.front().preset == "dragon32-tape");
   for (const auto& [folder, preset] : std::vector<std::pair<std::string, std::string>>{
            {"Dragon Data Dragon Alpha - Demos (TOSEC-v2018-03-08)", "dragonpro"},
            {"Eurohard Dragon 200-E", "dragon200e"},
@@ -589,6 +820,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
     CHECK(relative.machines.front().core == "dragon");
     CHECK(relative.machines.front().preset == preset);
   }
+}
+
+TEST_CASE("The shelf knows a Nascom's disks by their directory, their size or the mark of CP/M's", "[shelf]") {
+  const auto preset = [](const std::vector<std::uint8_t>& disk) {
+    const auto r = recognise("g/x.dsk", "x.dsk", disk, disk.size());
+    return r.known() && r.machines.front().core == "nascom" ? r.machines.front().preset : "";
+  };
+  auto nas_dos = std::vector<std::uint8_t>(655'360, 0xFF);
+  std::ranges::copy(bytes("GAMES   "), nas_dos.begin() + 0x100);
+  CHECK(preset(nas_dos) == "nascom2-nasdos");
+  CHECK(preset(std::vector<std::uint8_t>(394'240, 0xE5)) == "nascom-2-cp-m");
+  CHECK(preset(bytes("NCB", 788'480)) == "nascom-2-cp-m");
 }
 
 TEST_CASE("The shelf tells a Dragon Beta's disk by its folder", "[shelf]") {
@@ -621,6 +864,7 @@ TEST_CASE("The shelf tells the machines that share DMK images by the disk's shap
   CHECK(preset("Tandy TRS-80 Model III", dmk(40, 0x1900)) == "modeliii");
   CHECK(preset("Aster CT-80", dmk(80, 0x1900)) == "ct80");
   CHECK(preset("Lobo MAX-80", dmk(77, 0x2940)) == "max80");
+  CHECK(preset("EACA Genie III", dmk(80, 0x1900)) == "genieiii");
   CHECK(preset("Prologica CP-500", dmk(40, 0x1900)) == "cp500");
   CHECK(preset("Mera-Elzab Meritum II", dmk(40, 0x1900)) == "meritumii");
 }
@@ -649,6 +893,7 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Alice 32/a.k7", "a.k7"},
       {"Aster CT-80/a.dmk", "a.dmk"},
       {"Lobo MAX-80/a.dmk", "a.dmk"},
+      {"EACA Genie III/a.dmk", "a.dmk"},
       {"Tandy TRS-80 Model II/a.dmk", "a.dmk"},
       {"Tandy TRS-80 Model III/a.dmk", "a.dmk"},
       {"Tandy TRS-80 Model 12/a.dmk", "a.dmk"},
@@ -672,6 +917,10 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Thomson/TO7/a.k7", "a.k7"},
       {"Thomson/TO9/a.fd", "a.fd"},
       {"Thomson/MO6/a.k7", "a.k7"},
+      {"Mega-CD/a.chd", "a.chd"},
+      {"Mega-CD/a (USA).chd", "a (USA).chd"},
+      {"Mega-CD/a (Japan).chd", "a (Japan).chd"},
+      {"Mega-CD/a (Europe).chd", "a (Europe).chd"},
       {"Acorn A7000/a.adf", "a.adf"},
       {"Risc PC/a.adf", "a.adf"},
   };
@@ -689,17 +938,34 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
   }
 }
 
+TEST_CASE("A ZX81 program that uses a board for its picture gets the machine with it", "[shelf]") {
+  const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-zx81.p";
+  const auto preset = [&](std::string_view code) {
+    const std::string program = std::string(200, '\0') + std::string(code) + std::string(50, '\0');
+    write(file, std::as_bytes(std::span(program)));
+    return recognise(file, "game.p", {}, program.size()).machines.front().preset;
+  };
+  CHECK(preset("").empty());
+  CHECK(preset(std::string_view("\x01\xEF\x7F\xED\x78", 5)) == "zx81-chroma");     // LD BC,&7FEF : IN A,(C)
+  CHECK(preset(std::string_view("\x21\0\x1E\x11\0\x84\x01\0\2", 9)) == "zx81-qs"); // LD HL,&1E00 : LD DE,&8400
+  CHECK(preset(std::string_view("\x21\0\x1E\x11\0\x40", 6)).empty());
+  std::filesystem::remove(file);
+}
+
 TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
   const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-companion.wav";
   std::vector<std::uint8_t> wav(44 + 8000, 0x80); // a second of silence, 8 bits at 8 kHz
-  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
-                    wav.begin());
+  std::ranges::copy(
+      std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0",
+                       44),
+      wav.begin());
   write(file, std::as_bytes(std::span(wav)));
   const auto& factory = *cores::find_core("m5");
   const auto start = [&](bool have) {
     SessionOptions options;
     options.firmware = [have](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
-      return id == "m5.fd5" || (id == "m5.basic_i" && !have) ? std::nullopt : std::optional(std::vector<std::uint8_t>(8192));
+      return id == "m5.fd5" || (id == "m5.basic_i" && !have) ? std::nullopt
+                                                             : std::optional(std::vector<std::uint8_t>(8192));
     };
     Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
                     options);
@@ -714,6 +980,45 @@ TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
   std::filesystem::remove(file);
 }
 
+TEST_CASE("A Sord M5's tape has the BASIC put in that it was written for", "[shelf]") {
+  const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-m5.cas";
+  const auto& factory = *cores::find_core("m5");
+  SessionOptions options;
+  options.firmware = [](std::string_view id) {
+    return std::optional(std::vector<std::uint8_t>(id == "m5.basic_g" ? 0x4000 : id == "m5.basic_f" ? 0x5000 : 0x2000));
+  };
+  const auto put_in = [&](std::uint8_t type) {
+    auto tape = bytes(std::string("SORDM5") + std::string(10, '\0') + "\x48\x1F" + static_cast<char>(type));
+    tape.resize(16 + 34);
+    write(file, std::as_bytes(std::span(tape)));
+    Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
+                    options);
+    return insert_game(session, std::span(&file, 1)).companion + " " +
+           recognise("g/x.cas", "x.cas", tape, tape.size()).machines.front().preset;
+  };
+  CHECK(put_in(0x20) == "BASIC-I ");
+  CHECK(put_in(0x03) == "BASIC-I "); // machine code
+  CHECK(put_in(0x60) == "BASIC-G m5-em5");
+  CHECK(put_in(0x82) == "BASIC-F m5-em5");
+  std::filesystem::remove(file);
+}
+
+TEST_CASE("A Sord M5's disk goes to the drive it is for", "[shelf]") {
+  std::vector<std::uint8_t> fd5(40 * 16 * 256);
+  const auto table =
+      bytes(std::string_view("\x28\0\0\1\0\x10\0\x80\2\0\x0D\0\0\x1D\0\0\x44\0\0\x08\0\0\x0C\0\0\x1E", 26));
+  std::ranges::copy(table, fd5.begin() + 0x1C);
+  const auto machine = [](std::span<const std::uint8_t> disk) {
+    const auto found = recognise("g/x.dsk", "x.dsk", disk, disk.size()).machines.front();
+    return found.core + "/" + found.preset;
+  };
+  CHECK(machine(fd5) == "m5/m5-fd5");
+  std::vector<std::uint8_t> brno(860'416);
+  std::ranges::copy(bytes("EXTENDED CPC DSK File\r\nDisk-Info\r\n"), brno.begin());
+  std::ranges::copy(bytes("SYR"), brno.begin() + 0x200);
+  CHECK(machine(brno) == "m5/m5-brno");
+}
+
 TEST_CASE("A Bally tape has the BASIC of its speed put in", "[shelf]") {
   const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-bally";
   std::filesystem::create_directories(dir);
@@ -723,8 +1028,10 @@ TEST_CASE("A Bally tape has the BASIC of its speed put in", "[shelf]") {
     return std::optional(std::vector<std::uint8_t>(id.ends_with("basic") ? 4096 : 8192));
   };
   std::vector<std::uint8_t> wav(44 + 8000, 0x80);
-  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
-                    wav.begin());
+  std::ranges::copy(
+      std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0",
+                       44),
+      wav.begin());
   const auto put_in = [&](const char* name, std::span<const std::uint8_t> data) {
     const auto file = dir / name;
     write(file, std::as_bytes(data));
@@ -819,6 +1126,103 @@ TEST_CASE("The shelf finds games in folders, keeps sets together and remembers w
   shelf.forget(shelf.games()[0]);
   CHECK_FALSE(GameShelf(file).choice(shelf.games()[0]).has_value());
   std::filesystem::remove_all(root);
+}
+
+TEST_CASE("The shelf knows an EXL 100's disk by ExelDOS's marks, and a Thomson's .fd from it", "[shelf]") {
+  auto disk = std::vector<std::uint8_t>(655'360);
+  std::ranges::copy(bytes(std::string_view("\xA5\x5A\x55\xAA\x00\xFF", 6)), disk.begin());
+  CHECK(recognise("g/x.fd", "x.fd", disk, disk.size()).machines.front().core == "thomson");
+  std::ranges::copy(bytes("\xD0\x0D"), disk.begin() + 512);
+  const auto r = recognise("g/x.fd", "x.fd", disk, disk.size());
+  REQUIRE(r.known());
+  CHECK((r.machines.front().core == "exl100" && r.machines.front().preset == "exl100-disk"));
+}
+
+TEST_CASE("The shelf knows a Color Computer's disk by its directory, or OS-9's first sector", "[shelf]") {
+  const auto folder = std::filesystem::temp_directory_path() / "vitrine_shelf_disk_basic";
+  constexpr std::size_t kTrack = 18 * 256;
+  std::vector<std::uint8_t> disk(35 * kTrack, 0xFF);
+  const std::size_t directory = 17 * kTrack + 512;
+  std::ranges::copy(std::string_view("GAME    BIN\x02\0\0\0\x10", 16),
+                    disk.begin() + static_cast<std::ptrdiff_t>(directory));
+  const auto machine = [&](std::string_view name) {
+    const auto path = folder / std::filesystem::path(name);
+    write(path, std::as_bytes(std::span(disk)));
+    const auto found = recognise_file(path);
+    return found && found->known() ? found->machines.front().core + ":" + found->machines.front().preset
+                                   : std::string();
+  };
+  CHECK(machine("game.dsk") == "dragon:coco");
+  CHECK(machine("game (Coco 3).dsk") == "dragon:coco3");
+  disk[1000] = 0xB7; // STA $FF99, the third model's video mode
+  disk[1001] = 0xFF;
+  disk[1002] = 0x99;
+  CHECK(machine("game.dsk") == "dragon:coco3");
+  const std::string fast("\0\x10\0\0\0\xA5\xFF\x36\x2C\xAB\x36\x01\0TETRIS\xFF\x3D\x01\0\0\0\0", 26);
+  for (const auto& [bytes, preset] : {std::pair{fast, "galaksija:galaksija-plus"},
+                                      std::pair{std::string("\0\x05\0\0\0\xA5\x36\x2C\xAE\x36", 10), "galaksija:"}}) {
+    const auto tape = folder / "tape.gtp";
+    write(tape, std::as_bytes(std::span(bytes)));
+    const auto found = recognise_file(tape);
+    REQUIRE((found && found->known()));
+    CHECK(found->machines.front().core + ":" + found->machines.front().preset == preset);
+  }
+  disk[directory + 2] = 0x01; // no name has this
+  CHECK(!machine("game.dsk").starts_with("dragon"));
+  std::ranges::copy(std::string_view("\0\x02\x76\x12", 4), disk.begin()); // 630 sectors
+  disk[0x11] = 0;
+  disk[0x12] = 18;
+  CHECK(machine("game.dsk") == "dragon:coco3");
+  std::filesystem::remove_all(folder);
+}
+
+TEST_CASE("A tape that names no machine still tells which model of the user's it wants", "[shelf][apple2]") {
+  // Integer BASIC, which only the first Apple II has: a record of two bytes, its length, and then the program
+  constexpr double kRate = 44100;
+  std::vector<std::uint8_t> sound;
+  bool high = false;
+  double end = 0;
+  const auto half = [&](double microseconds) {
+    end += microseconds * kRate / 1e6;
+    sound.resize(static_cast<std::size_t>(end), high ? 0xE0 : 0x20);
+    high = !high;
+  };
+  const auto record = [&](std::vector<std::uint8_t> data) {
+    for (int i = 0; i < 4000; ++i) {
+      half(650);
+    }
+    half(200);
+    half(250);
+    data.push_back(std::accumulate(data.begin(), data.end(), std::uint8_t{0xFF}, std::bit_xor<std::uint8_t>{}));
+    for (const auto byte : data) {
+      for (int bit = 7; bit >= 0; --bit) {
+        const double length = (byte >> bit & 1) != 0 ? 500 : 250;
+        half(length);
+        half(length);
+      }
+    }
+    half(650);
+  };
+  record({0x40, 0x00});
+  record(std::vector<std::uint8_t>(0x40, 0x11));
+  std::vector<std::uint8_t> wav(44);
+  std::ranges::copy(
+      std::string_view("RIFF\0\0\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x44\xAC\0\0\x44\xAC\0\0\1\0\x08\0data\0\0\0\0", 44),
+      wav.begin());
+  for (int i = 0; i < 4; ++i) {
+    wav[4 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((sound.size() + 36) >> (8 * i));
+    wav[40 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(sound.size() >> (8 * i));
+  }
+  wav.insert(wav.end(), sound.begin(), sound.end());
+
+  const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-named";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  write(dir / "tape.wav", std::as_bytes(std::span(wav)));
+  CHECK_FALSE(recognise_file(dir / "tape.wav", true));
+  CHECK(preset_of_file(dir / "tape.wav", "apple2") == "ii");
+  CHECK(preset_of_file(dir / "tape.wav", "jupace").empty());
+  std::filesystem::remove_all(dir);
 }
 
 } // namespace vitrine::host

@@ -345,6 +345,7 @@ body {
 .fw-dump.matched .fw-dump-info { color: #a9d9c0; }
 .fw-dump.bad .fw-dump-info { color: #c99a9a; }
 .fw-sha { color: #c8d1e0; }
+.fw-crc { margin-left: 8dp; }
 .fw-dump.matched .fw-sha { color: #80dbaf; font-weight: 600; }
 .fw-dump-match { margin-left: 8dp; font-size: 11dp; padding: 1dp 6dp; border-radius: 5dp; color: #80dbaf; background-color: #19362f; }
 .fw-check { width: 420dp; }
@@ -832,24 +833,33 @@ input.field {
 input.field:focus { border-color: #5b8cff; }
 input.field.invalid { border-color: #ff6b6b; }
 
-.bind {
+.bind, .bind-head {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 12dp 12dp;
+  padding: 4dp 4dp 4dp 12dp;
   margin-bottom: 4dp;
-  border-radius: 10dp;
-  background-color: #182030;
-  tab-index: auto;
-  nav: vertical;
-  cursor: pointer;
-  transition: background-color 0.12s linear-in-out;
 }
-.bind:hover, .bind:focus { background-color: #212b40; }
-.bind.capturing { background-color: #2a3a66; }
+.bind { border-radius: 10dp; background-color: #182030; }
+.bind-head { font-size: 12dp; color: #8390a8; }
 .bind-label { flex: 1; font-weight: 500; }
-.bind-value { font-size: 13dp; color: #aeb7c7; }
-.bind.capturing .bind-value { color: #ffffff; }
+.bind-head .bind-label { font-weight: 400; }
+.bind-title { width: 190dp; padding: 0 10dp; box-sizing: border-box; margin-left: 4dp; }
+.bind-value {
+  width: 190dp;
+  box-sizing: border-box;
+  margin-left: 4dp;
+  padding: 8dp 10dp;
+  border-radius: 7dp;
+  font-size: 13dp;
+  color: #aeb7c7;
+  background-color: #1d273a;
+  tab-index: auto;
+  nav: auto;
+  cursor: pointer;
+}
+.bind-value:hover, .bind-value:focus { background-color: #2a3650; }
+.bind-value.capturing { background-color: #2a3a66; color: #ffffff; }
 
 scrollbarvertical { width: 8dp; margin-left: 4dp; }
 scrollbarvertical slidertrack { background-color: transparent; }
@@ -1592,16 +1602,18 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.elwro .lg-main1.word { left: 0dp; right: 0dp; bottom: 12dp; font-size: 9dp; text-align: center; }
 .osk.elwro .lg-top1 { left: 0dp; right: 0dp; top: 3dp; font-size: 11dp; text-align: center; }
 
-/* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
+/* The Microbee: a dark grey case, cream keys with dark legends, the modifiers black with cream ones; the shifted
    symbol top left, the character below it, words small. */
-.osk.microbee { background-color: #b8a98ef2; border-color: #9b8d75; }
+.osk.microbee { background-color: #45474df2; border-color: #2c2e32; }
 .osk.microbee .osk-row { height: 48dp; }
 .osk.microbee .osk-key {
-  height: 44dp; border-radius: 4dp; color: #f4ecd8;
-  background-color: #38322c; border: 1dp #554d43; border-bottom-color: #1d1a17; border-right-color: #2a2621;
+  height: 44dp; border-radius: 4dp; color: #26241f;
+  background-color: #e4dcc4; border: 1dp #f0ead6; border-bottom-color: #a89f86; border-right-color: #c4bba2;
 }
-.osk.microbee .osk-key:hover { background-color: #484139; }
-.osk.microbee .osk-key.modifier { background-color: #2b2622; border-color: #403a33; border-bottom-color: #141210; }
+.osk.microbee .osk-key:hover { background-color: #f1ead5; }
+.osk.microbee .osk-key.modifier {
+  background-color: #222327; color: #ece2b8; border-color: #3b3c41; border-bottom-color: #0f1012;
+}
 .osk.microbee .osk-key.modifier:hover { background-color: #37312b; }
 .osk.microbee .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.microbee .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
@@ -2418,6 +2430,21 @@ body .dropdown-sheet {
 }
 .osk.ti99 .osk-key:hover { background-color: #46454a; }
 .osk.ti99 .osk-key.down { background-color: #a02721; border-color: #fa8778; color: #ffffff; }
+
+/* The first TI-99/4: small keys on black, the words above them on the case, SHIFT and ENTER in red. */
+.osk.ti994 { background-color: #1c1b1df5; border-color: #b0a59c; }
+.osk.ti994 .osk-row { height: 54dp; }
+.osk.ti994 .osk-key {
+  height: 36dp; margin-top: 14dp; border-radius: 4dp; color: #f4f0e8;
+  background-color: #2b2a2d; border: 1dp #57565a; border-bottom-color: #0b0b0c; border-right-color: #0b0b0c;
+}
+.osk.ti994 .osk-key:hover { background-color: #46454a; }
+.osk.ti994 .osk-key.accent { background-color: #d5492a; border-color: #ef7a5c; }
+.osk.ti994 .osk-key.accent:hover { background-color: #e65c3c; }
+.osk.ti994 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.ti994 .lg-main1 { left: 0; right: 0; bottom: 2dp; font-size: 14dp; text-align: center; }
+.osk.ti994 .lg-top1 { left: 0; right: 0; top: 2dp; font-size: 11dp; text-align: center; }
+.osk.ti994 .lg-above1 { left: -6dp; right: -6dp; bottom: 36dp; color: #d8d2c8; font-size: 9dp; text-align: center; }
 
 /* The Exelvision EXL 100 and Exeltel infrared keyboard: a light grey-beige case around dark charcoal
    keys with cream legends, the shifted symbol small at the top left, the modifier keys a lighter grey
@@ -5065,6 +5092,23 @@ body .dropdown-sheet {
 .osk.laser500 .osk-label, .osk.laser500 .lg-main1 { font-size: 13dp; }
 .osk.laser500 .osk-key.accent { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
 
+/* The Wren (cores/wren/keyboard.cpp): cream keys, the others brown. */
+.osk.wren { background-color: #d9d7b0f2; border-color: #a3a180; }
+.osk.wren .osk-row { height: 46dp; }
+.osk.wren .osk-key {
+  height: 42dp; border-radius: 4dp; color: #1f1e1b;
+  background-color: #b9b4a2; border: 1dp #cdc8b6; border-bottom-color: #878270; border-right-color: #878270;
+}
+.osk.wren .osk-key:hover { background-color: #cdc8b6; }
+.osk.wren .osk-key.modifier, .osk.wren .osk-key.shift { background-color: #6b5b4b; color: #f4f0e4; border-color: #8a7865; border-bottom-color: #463b30; border-right-color: #463b30; }
+.osk.wren .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.wren .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.wren .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.wren .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.wren .osk-label { color: #1f1e1b; font-size: 15dp; line-height: 14dp; }
+.osk.wren .osk-key.modifier .osk-label, .osk.wren .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f4f0e4; }
+.osk.wren .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Excalibur 64 (cores/excalibur64/keyboard.cpp): grey keys, the others cream. */
 .osk.excalibur64 { background-color: #d9d7b0f2; border-color: #a3a180; }
 .osk.excalibur64 .osk-row { height: 46dp; }
@@ -5637,3 +5681,23 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-note { margin-top: 10dp; font-size: 12dp; color: #c9d1e0; word-break: break-word; }
 .start-tool { margin-left: 16dp; color: #a3adbf; cursor: pointer; }
 .start-tool:hover { color: #ffffff; }
+.start-about { cursor: pointer; }
+.start-about:hover { color: #ffffff; }
+
+/* ---- the About window (about.rml) ------------------------------------------------------------------ */
+
+.about-window {
+  position: absolute; left: 50%; width: 760dp; max-width: 94%; margin-left: -380dp; top: 8%; bottom: 8%; box-sizing: border-box;
+  padding: 18dp 22dp; display: flex; flex-direction: column; border-radius: 12dp; background-color: #121620; border: 1dp #283044;
+}
+@media (max-width: 800dp) { .about-window { left: 3%; margin-left: 0; } }
+.about-window > div { flex: 0 0 auto; }
+.about-version { margin-top: 2dp; font-size: 12dp; color: #9aa3b5; }
+.about-tabs { display: flex; flex-direction: row; align-items: center; margin: 14dp 0 10dp 0; }
+.about-tabs .pill { margin: 0 8dp 0 0; }
+.about-space { flex: 1; }
+.about-window > #about-text { flex: 1 1 0; overflow-y: auto; }
+.about-row { padding: 7dp 14dp 7dp 0; }
+.about-row .group-heading { margin: 10dp 0 8dp 0; }
+.about-words { margin-top: 2dp; font-size: 13dp; line-height: 19dp; color: #a9b2c3; white-space: pre-wrap; word-break: break-word; }
+#about-text.licence .about-words { font-family: "JetBrains Mono"; font-size: 11dp; line-height: 16dp; }

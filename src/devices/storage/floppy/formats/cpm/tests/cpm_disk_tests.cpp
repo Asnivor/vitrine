@@ -11,6 +11,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <new>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -122,4 +125,89 @@ TEST_CASE("CP/M disks: what isn't one", "[cpm-disk]") {
   CHECK(room == 92'160);
   CHECK_NOTHROW(cpm_disk_with_file(cpm_disk_format("osborne-sd"), "FULL.COM", numbered(room)));
   CHECK_THROWS_AS(cpm_disk_with_file(cpm_disk_format("osborne-sd"), "OVER.COM", numbered(room + 1)), DiskFormatError);
+}
+
+TEST_CASE("CP/M disks: the Zorba's second side has its own sector numbers", "[cpm-disk]") {
+  const auto& format = cpm_disk_format("zorba");
+  const auto order = cpm_sector_order(format);
+  CHECK(format.second_side_first == 11);
+  CHECK(format.second_side_head_0);
+
+  // Each side has 10 sectors. Two reserved tracks put the data start at 10 KiB.
+  // Logical sector 10 is track 1, and sector 20 is track 2.
+  const std::size_t side_track = 5120;
+  CHECK(cpm_sector_place(format, order, 10) == 3 * side_track);
+  CHECK(cpm_sector_place(format, order, 20) == 4 * side_track);
+}
+
+TEST_CASE("CP/M disks: QX boot sectors keep their separate byte counts", "[cpm-disk]") {
+  const auto& qx10 = cpm_disk_format("qx10");
+  const auto& qx16 = cpm_disk_format("qx16");
+
+  // QX-10 has 2 boot cylinders by 2 sides, with 16 sectors of 256 bytes.
+  CHECK(qx10.boot_bytes() == 16'384);
+  CHECK(cpm_data_start(qx10) == 16'384);
+  // QX-16 has one boot track of 16 sectors of 256 bytes. The 4 reserved
+  // tracks leave 3 ordinary 5 KiB tracks between boot and the data area.
+  CHECK(qx16.boot_bytes() == 4'096);
+  CHECK(cpm_data_start(qx16) == 19'456);
+}
+
+TEST_CASE("CP/M disks: load COM puts the program in Kaypro data blocks", "[cpm-disk]") {
+  const auto program = numbered(1'500);
+  const auto disk = load_cpm_disk(program, "TEST.COM", "kaypro", "kaypro-2");
+  const auto image = cpm_sectors_from_flux(disk, cpm_disk_format("kaypro-2"));
+  REQUIRE(image.has_value());
+
+  const auto found = read_cpm_disk(disk);
+  REQUIRE(found.has_value());
+  CHECK(found->format->id == "kaypro-2");
+  const std::string name(found->data.begin() + 1, found->data.begin() + 12);
+  CHECK(name == "TEST    COM");
+
+  // Kaypro 2 keeps four 1 KiB directory blocks. The program starts at byte
+  // 4096 in the logical data area and the rest is 0x1A to the record boundary.
+  CHECK(found->data[4096] == program[0]);
+  CHECK(found->data[4096 + 1'499] == program[1'499]);
+  CHECK(found->data[4096 + 1'500] == 0x1A);
+}
+
+TEST_CASE("CP/M every short prefix gives padded sectors or a format error", "[cpm-disk][damage]") {
+  const auto& format = cpm_disk_format("kaypro-2");
+  const auto whole = numbered(format.image_bytes());
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const auto cut = std::span(whole).first(length);
+    try {
+      const FluxDisk disk = flux_from_cpm_sectors(cut, format);
+      CHECK(disk.cylinders() == format.cylinders);
+      CHECK(disk.sides() == format.sides);
+    } catch (const DiskFormatError&) {
+    } catch (...) {
+      FAIL("CP/M short data raised an exception other than DiskFormatError");
+    }
+  }
+
+  const auto cut = std::span(whole).first(61'440);
+  CHECK_NOTHROW(flux_from_cpm_sectors(cut, format));
+}
+
+TEST_CASE("CP/M empty, uniform zero and uniform FF images", "[cpm-disk][damage]") {
+  CHECK(identify_cpm_sectors(std::vector<std::uint8_t>{}) == nullptr);
+  CHECK_FALSE(
+      read_cpm_disk(flux_from_cpm_sectors(std::vector<std::uint8_t>{}, cpm_disk_format("kaypro-2"))).has_value());
+
+  for (const std::uint8_t fill : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    const auto& format = cpm_disk_format("kaypro-2");
+    const std::vector<std::uint8_t> uniform(format.image_bytes(), fill);
+    CHECK(identify_cpm_sectors(uniform) == nullptr);
+    CHECK_NOTHROW(flux_from_cpm_sectors(uniform, format));
+  }
+}
+
+TEST_CASE("CP/M zero skew does not advance the sector permutation", "[cpm-disk][damage]") {
+  CpmDiskFormat format = cpm_disk_format("kaypro-2");
+  format.sectors = 10;
+  format.skew = 0;
+  const auto order = cpm_sector_order(format);
+  CHECK(order.size() == 10);
 }

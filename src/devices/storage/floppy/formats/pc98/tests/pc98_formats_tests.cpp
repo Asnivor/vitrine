@@ -7,6 +7,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <new>
+#include <span>
+#include <stdexcept>
 #include <string_view>
 
 using namespace vitrine::devices;
@@ -185,3 +188,116 @@ TEST_CASE("A DCP image leaves out the tracks nobody used", "[devices][floppy][pc
   REQUIRE(empty.size() == 8);
   CHECK(empty[0].data == std::vector<std::uint8_t>(1024, 0xE5));
 }
+
+namespace vitrine::devices {
+namespace {
+
+void check_pc98_read(std::span<const std::uint8_t> image, std::string_view extension) {
+  try {
+    (void)read_pc98_disk(image, extension);
+  } catch (const DiskFormatError&) {
+  } catch (const std::bad_alloc&) {
+    FAIL("PC-98 disk damage allocated without limit");
+  } catch (const std::length_error&) {
+    FAIL("PC-98 disk damage threw std::length_error");
+  } catch (const std::out_of_range&) {
+    FAIL("PC-98 disk damage threw std::out_of_range");
+  } catch (const std::runtime_error&) {
+    FAIL("PC-98 disk damage threw a runtime exception other than DiskFormatError");
+  } catch (...) {
+    FAIL("PC-98 disk damage threw an unrecognised exception");
+  }
+}
+
+} // namespace
+
+TEST_CASE("PC-98 plain and FDI prefixes are contained or refused", "[devices][floppy][pc98][damage]") {
+  const std::vector<std::uint8_t> plain = numbered(737'280);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CAPTURE(length);
+    check_pc98_read(std::span<const std::uint8_t>(plain.data(), length), "hdm");
+  }
+
+  std::vector<std::uint8_t> fdi(4096);
+  put32(fdi, 4, 0x90);
+  put32(fdi, 8, 4096);
+  put32(fdi, 12, 1261568);
+  put32(fdi, 16, 1024);
+  put32(fdi, 20, 8);
+  put32(fdi, 24, 2);
+  put32(fdi, 28, 77);
+  const auto sectors = numbered(1261568);
+  fdi.insert(fdi.end(), sectors.begin(), sectors.end());
+  for (const std::size_t length : {31u, 32u, 33u, 4095u}) {
+    CAPTURE(length);
+    check_pc98_read(std::span<const std::uint8_t>(fdi.data(), length), "fdi");
+  }
+  CHECK_FALSE(is_pc98_fdi(std::vector<std::uint8_t>{}, 0));
+}
+
+TEST_CASE("PC-98 FDI header extremes do not describe a disk", "[devices][floppy][pc98][damage]") {
+  for (const std::uint32_t value : {std::uint32_t{0}, std::uint32_t{0xFFFFFFFF}}) {
+    std::vector<std::uint8_t> image(32, 0);
+    for (const std::size_t at : {4u, 8u, 16u, 20u, 24u, 28u}) {
+      put32(image, at, value);
+    }
+    CHECK_FALSE(is_pc98_fdi(image, image.size()));
+    check_pc98_read(image, "fdi");
+  }
+}
+
+TEST_CASE("PC-98 NFD hostile offsets and sector counts are refused", "[devices][floppy][pc98][damage]") {
+  std::vector<std::uint8_t> first(0x200);
+  std::copy(std::string_view("T98FDDIMAGE.R").begin(), std::string_view("T98FDDIMAGE.R").end(), first.begin());
+  first[std::string_view("T98FDDIMAGE.R").size()] = '0';
+  put32(first, 0x110, 0x200);
+  CHECK(is_nfd(first));
+  check_pc98_read(first, "nfd");
+
+  std::vector<std::uint8_t> second(0x240);
+  std::copy(std::string_view("T98FDDIMAGE.R").begin(), std::string_view("T98FDDIMAGE.R").end(), second.begin());
+  second[std::string_view("T98FDDIMAGE.R").size()] = '1';
+  put32(second, 0x110, 0x240);
+  put32(second, 0x120, 0x120);
+  put32(second, 0x120 + 4, 0);
+  for (const std::uint32_t head : {std::uint32_t{0}, std::uint32_t{0xFFFFFFFF}, std::uint32_t{0x120}}) {
+    put32(second, 0x120, head);
+    check_pc98_read(second, "nfd");
+  }
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CAPTURE(length);
+    check_pc98_read(std::span<const std::uint8_t>(second.data(), length), "nfd");
+  }
+}
+
+TEST_CASE("PC-98 DCP track counts and types stay in range", "[devices][floppy][pc98][damage]") {
+  for (const std::uint8_t type : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(162, 0);
+    image[0] = type;
+    image[0xA0] = 0xFF;
+    check_pc98_read(image, "dcp");
+  }
+  std::vector<std::uint8_t> image(162);
+  image[0] = 1;
+  image[161] = 1;
+  for (std::size_t length = 162; length <= 300; ++length) {
+    image.push_back(static_cast<std::uint8_t>(length));
+  }
+  check_pc98_read(image, "dcu");
+  CHECK_THROWS_AS(read_pc98_disk(std::vector<std::uint8_t>(161, 0), "dcp"), DiskFormatError);
+}
+
+TEST_CASE("Empty, all zero and all FF PC-98 files are contained", "[devices][floppy][pc98][damage]") {
+  check_pc98_read({}, "hdm");
+  for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(737'280, value);
+    (void)read_pc98_disk(image, "hdm");
+  }
+  for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(300, value);
+    check_pc98_read(image, "nfd");
+  }
+}
+
+} // namespace vitrine::devices

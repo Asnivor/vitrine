@@ -145,6 +145,20 @@ inline constexpr Rom kDisk{"disk2", "a2diskii_341-0027-a.p5", "d4181c9f046aafc3f
 inline constexpr Rom kSequencer{"disk2_sequencer", "a2diskii_341-0028-a.rom",
                                 "e5c38009b679757b410809bc09a85008ab83212b", 256};
 
+inline constexpr Rom kParallelCard{"parallel_card", "a2pic_341-0057.7b", "de8aa285dcac88b1cc80ec9128b092833f5174b6",
+                                   512};
+inline constexpr Rom kMouseCard[] = {
+    {"mouse_card", "a2mouse_341-0270-c.4b", "3a9d881a8a8d30f55b9719aceebbcf717f829d6f", 2048},
+    {"mouse_card_mcu", "a2mouse_341-0269.2b", "3a2baa6648efe4456d3ec3721216e57c64f7acfc", 2048},
+};
+// Version 2.4 for 60 Hz, from a copy of the card, and Videx's own for 50 Hz. Then the characters.
+inline constexpr Rom kVideotermProgram[] = {
+    {"videoterm", "a2vidtrm_6.ic6.bin", "19f69011ed7d2551c39d5c1cac1f5a2defc8f8fb", 2048},
+    {"videoterm_50hz", "a2vidtrm_videx videoterm rom 2.4.bin", "bb653836e84850ce3197f461d4e19355f738cfbf", 1024},
+};
+inline constexpr Rom kVideotermCharacters{"videoterm_characters", "a2vidtrm_videx videoterm character rom normal.bin",
+                                          "410b54f33d13c82e3857f1be906d93a8c5b8d321", 2048};
+
 inline std::string firmware_id(const Rom& rom) { return std::string("apple2.") + rom.id; }
 
 inline std::vector<std::uint8_t> load(const emu::CoreCreateParams& params, const Rom& rom, bool needed = true) {
@@ -260,6 +274,11 @@ struct Firmware {
         }
         character = pravetz_character_set(model, character, later);
       } else {
+        // The 8M's chip has four sets. The last one is laid out like the 82's, Latin capitals and then Cyrillic ones.
+        constexpr std::size_t kCharacterSet = 0x800;
+        if (own.size() > kCharacterSet) {
+          own.erase(own.begin(), own.end() - static_cast<std::ptrdiff_t>(kCharacterSet));
+        }
         turn_rows(own);
         character = std::move(own);
       }
@@ -285,10 +304,13 @@ private:
   }
 
   void load_clone(const emu::CoreCreateParams& params, Model model) {
-    const auto& choice = params.sync_settings.get_string(model == Model::Unitron ? "unitron_language" : "cec_rom");
+    const auto& choice = params.sync_settings.get_string(model == Model::Unitron ? "unitron_language"
+                                                         : model == Model::Mpf3  ? "mpf3_rom"
+                                                                                 : "cec_rom");
     system.assign(is_cec(model)             ? 0x10000
                   : model == Model::Ace500  ? 0x8000
                   : model == Model::Ace2200 ? 0x6000
+                  : model == Model::Mpf3    ? 0x6000
                                             : 0x4000,
                   0xFF);
     for (const auto& part : kCloneSystem) {
@@ -322,6 +344,7 @@ private:
     load_clone_characters(params, model);
     const auto* own = model == Model::Unitron     ? &kUnitronKeyboard
                       : model == Model::Tk3000    ? &kTk3000KeyboardRom
+                      : model == Model::Mpf3      ? &kMpf3KeyboardRom
                       : model == Model::IvelUltra ? &kIvelKeyboard
                                                   : nullptr;
     if (own != nullptr) {
@@ -339,6 +362,7 @@ private:
                              : model == Model::Unitron   ? kUnitronCharacter
                              : model == Model::IvelUltra ? kIvelCharacter
                              : model == Model::Tk3000    ? kTk3000Character
+                             : model == Model::Mpf3      ? kMpf3Character
                              : is_cec(model)             ? kCecCharacter
                                                          : kFranklinCharacter);
     if (is_early_ace(model)) {

@@ -1,0 +1,477 @@
+{
+  "core": "nes",
+  "firmware": {
+    "nes.disksystem": {
+      "file": "nes_disk.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 1
+    },
+    "nes.twinfamicom": {
+      "file": "nes_disk.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "Famicom",
+      "sync": {
+        "model": "famicom"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "70119b8b55fc0a9b",
+        "audio": "3d0bd70f463c7f26",
+        "memory": "3514e5bcc59e805a",
+        "lag_frames": 100
+      }
+    },
+    {
+      "name": "NES, Europe",
+      "sync": {
+        "model": "nes_pal"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "efc81331afe77e3f",
+        "audio": "bbbb42ad8fcd5144",
+        "memory": "389fe75a2c18b1ad",
+        "lag_frames": 97
+      }
+    },
+    {
+      "name": "Dendy",
+      "sync": {
+        "model": "dendy"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "8e63cd5b69d38ed0",
+        "audio": "27eb3a2de2faf5ae",
+        "memory": "3d6c2b036ef7fea1",
+        "lag_frames": 95
+      }
+    },
+    {
+      "name": "Titler's colours",
+      "sync": {
+        "model": "titler"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9c21ffb00efc1f94",
+        "audio": "3d0bd70f463c7f26",
+        "memory": "3514e5bcc59e805a",
+        "lag_frames": 100
+      }
+    },
+    {
+      "name": "Disk System",
+      "sync": {
+        "model": "famicom_disk"
+      },
+      "media": {
+        "disk": "nes_card.fds"
+      },
+      "frames": 1500,
+      "keys": [
+        {
+          "from": 900,
+          "to": 905,
+          "press": [
+            "Disk Side"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "*NINTENDO-HVC* VIT GOOD",
+          "A FILE FROM THE DISK GOOD",
+          "WRITTEN 5A GOOD",
+          "TURN IT 01 GOOD",
+          "VOICE DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b916962ca4e48700",
+        "audio": "fa2e0fde16fd7eba",
+        "memory": "4de7af251240354c",
+        "lag_frames": 1500
+      }
+    },
+    {
+      "name": "Twin Famicom",
+      "sync": {
+        "model": "twin"
+      },
+      "media": {
+        "disk": "nes_card.fds"
+      },
+      "frames": 1500,
+      "keys": [
+        {
+          "from": 900,
+          "to": 905,
+          "press": [
+            "Disk Side"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "*NINTENDO-HVC* VIT GOOD",
+          "A FILE FROM THE DISK GOOD",
+          "WRITTEN 5A GOOD",
+          "TURN IT 01 GOOD",
+          "VOICE DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b916962ca4e48700",
+        "audio": "fa2e0fde16fd7eba",
+        "memory": "4de7af251240354c",
+        "lag_frames": 1500
+      }
+    }
+  ]
+}

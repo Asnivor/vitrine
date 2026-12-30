@@ -23,12 +23,16 @@ constexpr std::uint8_t kLongTone = 0x20;
 // Between half a wave of 2400 Hz, 280 cycles, and one of 1200 Hz, 560: where the ROM's timer runs out.
 constexpr std::int64_t kLongHalfWave = 416;
 constexpr std::uint8_t kLevelBit = 0x80;
+// About how far into a half wave the ROM is when it has found the start bit. Its timer has run since the wave's edge.
+constexpr std::int64_t kSinceEdge = 100;
 
-// The next half wave: whether a one's tone is believed, or nothing if the tape ran out.
-std::optional<bool> half_wave(devices::TapeDeck& deck, std::int64_t clock, std::span<std::uint8_t> ram) {
+// The next half wave, of which so many cycles have gone: whether a one's tone is believed, or nothing if the tape ran
+// out.
+std::optional<bool> half_wave(devices::TapeDeck& deck, std::int64_t clock, std::span<std::uint8_t> ram,
+                              std::int64_t gone) {
   using Loader = TapeLoader;
   const bool level = deck.ear_bit(clock);
-  std::int64_t length = 0;
+  std::int64_t length = gone;
   do {
     const std::int64_t rest = deck.cycles_to_next_edge(clock);
     if (rest < 0) {
@@ -60,11 +64,12 @@ std::optional<bool> half_wave(devices::TapeDeck& deck, std::int64_t clock, std::
 }
 
 std::optional<bool> finish_bit(devices::TapeDeck& deck, std::int64_t clock, std::span<std::uint8_t> ram,
-                               std::uint8_t length) {
+                               std::uint8_t length, std::int64_t gone = 0) {
   ram[TapeLoader::kBitLeft] = length;
   std::optional<bool> one;
   do {
-    one = half_wave(deck, clock, ram);
+    one = half_wave(deck, clock, ram, gone);
+    gone = 0;
   } while (one && static_cast<std::int8_t>(ram[TapeLoader::kBitLeft]) > 0);
   return one;
 }
@@ -84,7 +89,8 @@ bool TapeLoader::read_byte(devices::TapeDeck& deck, std::int64_t clock, std::spa
                            std::uint8_t& value) const {
   int bits = 0;
   for (int number = 0; number < 8; ++number) {
-    const auto one = finish_bit(deck, clock, ram, ram[number == 0 ? kFirstBit : kBit]);
+    const auto one = number == 0 ? finish_bit(deck, clock, ram, ram[kFirstBit], kSinceEdge)
+                                 : finish_bit(deck, clock, ram, ram[kBit]);
     if (!one) {
       return false;
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/mc6883.c and src/mc6883.h (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later),
+// Derived from: XRoar @ 0b5fe36a src/mc6883.c and src/mc6883.h (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later),
 // whose VDG address counters reflect Stewart Orchard's research for the SAMx4 reproduction
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A class without delegates (the
 // owner renders the VDG before a display register changes: display_register()), savestates in Vitrine's archive.

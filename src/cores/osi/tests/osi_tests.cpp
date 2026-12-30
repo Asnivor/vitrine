@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/osi/firmware.h"
+#include "cores/osi/video.h"
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
@@ -481,6 +482,21 @@ TEST_CASE("OSI keyboard, on-screen layout and defaults (local)", "[osi]") {
       CHECK(bindings.at("Key Space") == "Space");
     }
   }
+}
+
+TEST_CASE("OSI: every column of the display is inside the picture", "[osi][osivideo]") {
+  cores::osi::Video video(60);
+  const std::vector<std::uint8_t> screen(1024, 0), font(2048, 0xFF);
+  for (int frame = 0; frame < 30; ++frame) {
+    video.render(cores::osi::Model::Superboard, false, false, screen, {}, font, true);
+    video.present(true);
+  }
+  const auto view = video.view();
+  const auto* row = view.pixels + (view.height / 2) * view.pitch;
+  CHECK(row[31] == 0xFF000000u);
+  CHECK(row[32] != 0xFF000000u);
+  CHECK(row[543] != 0xFF000000u);
+  CHECK(row[544] == 0xFF000000u);
 }
 
 TEST_CASE("OSI video has the machine's border, aspect and colour modes (local)", "[osi][osivideo]") {

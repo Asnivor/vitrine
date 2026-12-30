@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, dragonpro.c, coco.c, src/vdg_pal.c,
+// Derived from: XRoar @ 0b5fe36a src/dragon/dragon.c, dragon32.c, dragon64.c, dragonpro.c, coco.c, src/vdg_pal.c,
 // src/sound.c, src/dragondos.c, src/rsdos.c,
 // src/ram.c (the power-on pattern), src/vdg_palette.c (the Dragon 64's measured palette) and src/tape.c (its fast
 // loading: the ROM's BITIN and CBIN run outside the CPU) (XRoar, a Dragon/Tandy

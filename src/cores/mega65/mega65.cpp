@@ -13,6 +13,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "emu/media_queue.h"
 #include "emu/services.h"
@@ -68,6 +69,9 @@ constexpr const char* kOpenRomId = "mega65.rom.open";
 constexpr const char* kOpenRomSha1 = "0be99b0a499b52856c67caa8b6ad0f189edcfee3";
 constexpr const char* kOpenRomPxlSha1 = "bbdfca752a6e7b81fbbf70c5555444d82fad8af7";
 constexpr const char* kOpenRom2021Sha1 = "caee5a94479704b3aee6369f7f4469198a136df2";
+// The MEGA65's own ROM, release 0.97: its makers give out the changes that turn the C65's 910828 into it.
+constexpr const char* kOwnRomId = "mega65.rom.920413";
+constexpr const char* kOwnRomSha1 = "4214ba4615a6ad852ddfc48b51a1d0ceca34a622";
 
 // ---- a program put into memory ----
 
@@ -113,7 +117,8 @@ class Mega65Core final : public Core,
                          public DriveLight,
                          public DiskInfo {
 public:
-  Mega65Core(Config config, const SettingsValues& settings) : machine_(std::move(config)) {
+  Mega65Core(Config config, const SettingsValues& settings, const Calendar& start) : machine_(std::move(config)) {
+    machine_.calendar = start;
     for (const auto& key : c64::kKeys) {
       controller_.add_button(key.control, "Keyboard");
     }
@@ -127,9 +132,9 @@ public:
         controller_.add_button("P" + std::to_string(port) + " " + direction, "Joystick");
       }
     }
-    slots_ = {{"disk", "Internal drive (8)", {"d81"}},
+    slots_ = {{"disk", "Internal drive (8)", devices::disk_extensions_1581()},
               {"serial", machine_.drive1541 ? "Commodore 1541" : "Commodore 1581",
-               machine_.drive1541 ? std::vector<std::string>{"d64", "g64"} : std::vector<std::string>{"d81"}},
+               machine_.drive1541 ? std::vector<std::string>{"d64", "g64"} : devices::disk_extensions_1581()},
               {"program", "Quick-load program", {"prg", "p00"}}};
     domains_ = {&bus_, &chip_, &colour_, &attic_};
     pixels_.resize(static_cast<std::size_t>(kPictureWidth) * static_cast<std::size_t>(machine_.vic.rows()));
@@ -163,6 +168,7 @@ public:
     }
     const std::uint64_t before = machine_.cycles;
     machine_.frame();
+    count_clock();
     load_program();
     if (machine_.drive1541) {
       serial_steps_ += static_cast<std::uint64_t>(machine_.drive1541->take_steps());
@@ -197,7 +203,7 @@ public:
   void put_settings(const SettingsValues& settings) override { mono_ = settings.get_string("sound") == "mono"; }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("MEGA65", 1, [&] {
+    ar.section("MEGA65", 2, [&] {
       ar.sync("Frame", counters_.frame);
       ar.sync("Lag count", counters_.lag_count);
       ar.sync("Lag", counters_.is_lag);
@@ -220,6 +226,10 @@ public:
       programs_.sync_state(ar, slots_[Program].id);
       ar.sync("Program pending", program_pending_);
       ar.sync("Program keys", program_key_);
+      if (ar.section_version() >= 2) {
+        machine_.calendar.sync_state(ar);
+        ar.sync("Second", second_);
+      }
       machine_.sync_state(ar);
     });
     if (ar.is_reading()) {
@@ -433,6 +443,12 @@ public:
     return false;
   }
 
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot == InternalDisk || (slot == SerialDisk && !machine_.drive1541) ? devices::merge_flux_streams(files)
+                                                                               : std::nullopt;
+  }
+
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     const auto& media = slot == InternalDisk ? disks_ : serial_mfm_;
     if (slot == InternalDisk || (slot == SerialDisk && !machine_.drive1541)) {
@@ -440,7 +456,7 @@ public:
         return std::nullopt;
       }
       const devices::FluxDisk& disk = *media.entries()[index].value;
-      return devices::checked_disk(disk, devices::to_d81(disk), "d81", devices::load_d81);
+      return devices::written_1581_disk(disk, media.entries()[index].name);
     }
     if (slot == SerialDisk && index < serial_gcr_.size() && serial_gcr_.entries()[index].value->dirty) {
       return Written{devices::to_g64(*serial_gcr_.entries()[index].value), "g64"};
@@ -556,10 +572,7 @@ private:
 
   [[nodiscard]] static std::shared_ptr<devices::FluxDisk> mfm_disk(std::span<const std::uint8_t> image,
                                                                    const std::string& name) {
-    if (!devices::is_d81(image)) {
-      throw std::runtime_error(name + " is not a disk image this drive reads (D81)");
-    }
-    return std::make_shared<devices::FluxDisk>(devices::load_d81(image));
+    return std::make_shared<devices::FluxDisk>(devices::load_1581_disk(image, name));
   }
 
   [[nodiscard]] devices::FluxDisk* mfm_in(std::size_t slot) const {
@@ -596,6 +609,16 @@ private:
     media.sync_state(ar, slots_[slot].id);
     if (ar.is_reading() && before != hash()) {
       mount(slot);
+    }
+  }
+
+  // The clock at $FFD7110 goes on by the frame: it shows whole seconds.
+  void count_clock() {
+    const Rational rate = refresh_rate();
+    second_ += rate.den;
+    while (second_ >= rate.num) {
+      second_ -= rate.num;
+      machine_.calendar.count_second();
     }
   }
 
@@ -719,6 +742,7 @@ private:
   MediaQueue<c64::ProgramFile> programs_;
   bool program_pending_ = false;
   int program_key_ = 0;  // frames into the typing, or 0
+  std::uint64_t second_ = 0; // how far into the clock's second, in parts of refresh_rate()
   std::uint64_t serial_steps_ = 0, serial_bumps_ = 0;
 
   mutable const devices::FluxDisk* report_disk_ = nullptr;
@@ -739,6 +763,11 @@ class Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
     auto presets = model_presets(sync_schema(), "model", "");
+    presets.push_back(
+        {"mega65-basic65",
+         "MEGA65 (its own ROM)",
+         "BASIC 65, which the machine's games and disks need. The ROM is yours to supply.",
+         {{"rom", SettingValue(std::string("920413"))}, {"drive_unit", SettingValue(std::string("10"))}}});
     presets.push_back({"mega65-1581",
                        "MEGA65 (PAL) with a 1581",
                        "The MEGA65 with a Commodore 1581 on its serial bus, which the Open ROMs load from.",
@@ -752,8 +781,8 @@ public:
                                "MEGA65",
                                "MEGA65",
                                "Vitrine contributors",
-                               "The MEGA65 of 2022, the Commodore 65 finished thirty years on: a 45GS02 at 40 MHz, the "
-                               "VIC-IV, four SIDs, a built-in 3.5-inch drive and 8 MB of attic RAM.",
+                               "A modern version of the Commodore 65, released in 2022, with a 45GS02 processor at 40 "
+                               "MHz, the VIC-IV, four SIDs, a built-in 3.5-inch drive and 8 MB of extra memory.",
                                "MEGA",
                                2022};
     return info;
@@ -773,10 +802,13 @@ public:
             .add_enum("model", "Model", "The video standard that the machine is set to", "Mega65Pal",
                       {{"Mega65Pal", "MEGA65 (PAL)"}, {"Mega65Ntsc", "MEGA65 (NTSC)"}})
             .add_enum("rom", "System ROM", "The KERNAL and BASIC that the hypervisor loads", "open",
-                      {{"open", "Open ROMs"}})
+                      {{"open", "Open ROMs"}, {"920413", "MEGA65 ROM 920413 (BASIC 65)"}})
+            .add_string("clock", "Clock start", "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS)",
+                        "2023-01-01 12:00:00")
             .add_enum("drive", "Serial drive", "A drive on the serial bus, besides the built-in one", "none",
                       {{"none", "None"}, {"1541", "Commodore 1541-II"}, {"1581", "Commodore 1581"}})
-            .add_enum("drive_unit", "Serial drive's number", "The Open ROMs know no built-in drive, so 8 is free",
+            .add_enum("drive_unit", "Serial drive's number",
+                      "8 is free with the Open ROMs, which know no built-in drive. In BASIC 65 the built-in drive is 8",
                       "8", {{"8", "8"}, {"9", "9"}, {"10", "10"}});
     return schema;
   }
@@ -795,6 +827,7 @@ public:
          {{kOpenRomSha1, kRomSize, "mega65_orfont.rom"},
           {kOpenRomPxlSha1, kRomSize, "mega65.rom (PXLfont)"},
           {kOpenRom2021Sha1, kRomSize, "mega65.rom of 23.08.2021"}}},
+        {kOwnRomId, "MEGA65 ROM 920413", false, {{kOwnRomSha1, kRomSize, "920413.bin"}}},
         {"mega65.1541ii", "1541-II DOS ROM", false, {{"d3b78c3dbac55f5199f33f3fe0036439811f7fb3", 16384, "251968-03"}}},
         {"mega65.1581", "1581 DOS ROM", false, {{"01228eae6f066bd9b7b2b6a7fa3f667e41dad393", 32768, "318045-02"}}},
     };
@@ -835,7 +868,8 @@ public:
     };
     Config config;
     config.pal = params.sync_settings.get_string("model") != "Mega65Ntsc";
-    config.rom = firmware(kOpenRomId, kRomSize, "MEGA65's system ROM");
+    const bool open = params.sync_settings.get_string("rom") == "open";
+    config.rom = firmware(open ? kOpenRomId : kOwnRomId, kRomSize, "MEGA65's system ROM");
     const auto& drive = params.sync_settings.get_string("drive");
     if (drive == "1541") {
       config.dos1541 = firmware("mega65.1541ii", 16384, "1541-II's DOS ROM");
@@ -843,7 +877,11 @@ public:
       config.dos1581 = firmware("mega65.1581", 32768, "1581's DOS ROM");
     }
     config.drive_unit = std::stoi(params.sync_settings.get_string("drive_unit"));
-    return std::make_unique<Mega65Core>(std::move(config), params.settings);
+    const auto start = Calendar::from_text(params.sync_settings.get_string("clock"));
+    if (!start) {
+      throw std::runtime_error("The clock's start is a date and a time, as 2023-01-01 12:00:00.");
+    }
+    return std::make_unique<Mega65Core>(std::move(config), params.settings, *start);
   }
 };
 

@@ -1,0 +1,760 @@
+{
+  "core": "c16",
+  "firmware": {
+    "c16.kernal": [
+      {
+        "file": "c16.bin",
+        "offset": 0,
+        "size": 4096
+      },
+      {
+        "file": "c16.bin",
+        "offset": 0,
+        "size": 11008
+      },
+      {
+        "file": "c16.bin",
+        "offset": 11008,
+        "size": 256
+      },
+      {
+        "file": "c16.bin",
+        "offset": 11264,
+        "size": 1024
+      }
+    ],
+    "c16.kernal.ntsc": [
+      {
+        "file": "c16.bin",
+        "offset": 0,
+        "size": 4096
+      },
+      {
+        "file": "c16.bin",
+        "offset": 0,
+        "size": 11008
+      },
+      {
+        "file": "c16.bin",
+        "offset": 12288,
+        "size": 256
+      },
+      {
+        "file": "c16.bin",
+        "offset": 11264,
+        "size": 1024
+      }
+    ],
+    "c16.basic": {
+      "file": "c16.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "c16.3plus1.lo": {
+      "file": "c16.bin",
+      "offset": 4096,
+      "size": 4096,
+      "times": 4
+    },
+    "c16.3plus1.hi": {
+      "file": "c16.bin",
+      "offset": 4096,
+      "size": 4096,
+      "times": 4
+    },
+    "c16.1541ii": {
+      "file": "../common/drive1541.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 8
+    },
+    "c16.1551": {
+      "file": "../common/drive1551.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 8
+    }
+  },
+  "cases": [
+    {
+      "name": "the Plus/4 with a 1541, each key",
+      "frames": 494,
+      "keys": [
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 263,
+          "to": 265,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 269,
+          "to": 271,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 275,
+          "to": 277,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 281,
+          "to": 283,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 287,
+          "to": 289,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key Escape"
+          ]
+        },
+        {
+          "from": 293,
+          "to": 295,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 299,
+          "to": 301,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 305,
+          "to": 307,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 311,
+          "to": 313,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 317,
+          "to": 319,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 323,
+          "to": 325,
+          "press": [
+            "Key Plus"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 329,
+          "to": 331,
+          "press": [
+            "Key Equal"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key Clear/Home"
+          ]
+        },
+        {
+          "from": 335,
+          "to": 337,
+          "press": [
+            "Key Insert/Delete"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key Control"
+          ]
+        },
+        {
+          "from": 341,
+          "to": 343,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 347,
+          "to": 349,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 353,
+          "to": 355,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 359,
+          "to": 361,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 365,
+          "to": 367,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 371,
+          "to": 373,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key Pound"
+          ]
+        },
+        {
+          "from": 377,
+          "to": 379,
+          "press": [
+            "Key Asterisk"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key Run/Stop"
+          ]
+        },
+        {
+          "from": 383,
+          "to": 385,
+          "press": [
+            "Key Shift Lock"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 389,
+          "to": 391,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 395,
+          "to": 397,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 400,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 401,
+          "to": 403,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 407,
+          "to": 409,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 412,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 413,
+          "to": 415,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "Key Semicolon"
+          ]
+        },
+        {
+          "from": 419,
+          "to": 421,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 424,
+          "press": [
+            "Key Commodore"
+          ]
+        },
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 431,
+          "to": 433,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 436,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 437,
+          "to": 439,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 443,
+          "to": 445,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 448,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 449,
+          "to": 451,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 455,
+          "to": 457,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 460,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 461,
+          "to": 463,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 466,
+          "press": [
+            "Key Cursor Up"
+          ]
+        },
+        {
+          "from": 467,
+          "to": 469,
+          "press": [
+            "Key Cursor Down"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 472,
+          "press": [
+            "Key Cursor Left"
+          ]
+        },
+        {
+          "from": 473,
+          "to": 475,
+          "press": [
+            "Key Cursor Right"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 479,
+          "to": 481,
+          "press": [
+            "Key F2"
+          ]
+        },
+        {
+          "from": 482,
+          "to": 484,
+          "press": [
+            "Key F3"
+          ]
+        },
+        {
+          "from": 485,
+          "to": 487,
+          "press": [
+            "Key Help"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0000 TO 20 GOOD",
+          "BASIC GOOD",
+          "DONE",
+          "RAM 2000 TO 80 GOOD",
+          "8000 TO FD GOOD",
+          "3-PLUS-1 GOOD C000 GOOD",
+          "DRIVE: RAM GOOD VIA GOOD",
+          "6551: GOOD",
+          ", PAL"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "6979b9489028e84f",
+        "audio": "22130dfded4d4d50",
+        "memory": "e3c374a91acda524",
+        "lag_frames": 231
+      }
+    },
+    {
+      "name": "the C16 with a 1551",
+      "sync": {
+        "model": "C16",
+        "drive": "1551"
+      },
+      "frames": 272,
+      "keys": [
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 263,
+          "to": 265,
+          "press": [
+            "P1 Button"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0000 TO 20 GOOD",
+          "BASIC GOOD",
+          "DONE",
+          "RAM 2000 TO 40 GOOD",
+          "SAME 16K",
+          "3-PLUS-1 NONE",
+          "DRIVE: 1551 RAM GOOD TIA GOOD",
+          "6551: NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "15b881ebffbfc0db",
+        "audio": "c803a1acab498472",
+        "memory": "361ba492be128bfe",
+        "lag_frames": 121
+      }
+    },
+    {
+      "name": "the C16 on NTSC",
+      "sync": {
+        "model": "C16Ntsc",
+        "drive": "None"
+      },
+      "frames": 269,
+      "keys": [
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "P2 Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0000 TO 20 GOOD",
+          "BASIC GOOD",
+          "DONE",
+          ", NTSC",
+          "DRIVE: NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "87ee95abb20ede50",
+        "audio": "dd3434038f5a8fef",
+        "memory": "c9cf511c8ebbe1fe",
+        "lag_frames": 165
+      }
+    },
+    {
+      "name": "the C232",
+      "sync": {
+        "model": "C232",
+        "drive": "None"
+      },
+      "frames": 269,
+      "keys": [
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key Help"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "RAM 0000 TO 20 GOOD",
+          "BASIC GOOD",
+          "DONE",
+          "RAM 2000 TO 80 GOOD",
+          "SAME 32K"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "05f7d7283c49faa0",
+        "audio": "a6b21785c654a36b",
+        "memory": "6aa31183608a9782",
+        "lag_frames": 216
+      }
+    }
+  ]
+}

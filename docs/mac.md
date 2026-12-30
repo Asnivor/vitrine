@@ -8,7 +8,7 @@ the first in colour, with a 68020 or 68030. The later ones are in [their own par
 
 **Status:** all these seven models start to the Finder from floppy, the ones from the Plus on from a SCSI hard disk too. Typing,
 the mouse, sound, writing to disk and original protected disks work. What is missing is under
-[Left out](#left-out).
+[Left out](#open-items).
 
 | Model | RAM | ROM | Drives | Keyboard | SCSI |
 |---|---|---|---|---|---|
@@ -118,12 +118,22 @@ The ROM then measures the tachometer, as it does on the real machine. The 800K d
 |---|---|
 | `drive_a`, `drive_b` | `.dc42`, `.image` (DiskCopy 4.2), `.dsk`, `.img` (raw 400K, 800K; 720K and 1.44 MB in a SuperDrive), `.moof`, `.a2r` (Applesauce flux) |
 | `hard_disk` (Plus and later) | `.hda`, `.img`: a whole SCSI disk with its driver and partition map, at ID 0 |
+| `cdrom` (Plus and later) | `.iso`, `.toast`, `.cdr` (2048 or 2352 bytes a sector), `.cue` with its files, `.chd`: a disc in an AppleCD 150 at ID 3 |
 
 A disk leaves the drive when the Macintosh ejects it, as on the machine: there is no button. The host's eject is the
 paperclip, and the system won't have been told.
 
 `.dc42`, `.image`, `.dsk` and `.img` disks and hard disks are written back in their own format. A `.moof` or `.a2r` is an original
 and stays write-protected, as its file says.
+
+A CD needs Apple's CD-ROM extension in the system that starts the Macintosh, and appears on the desktop when it is put in.
+A Quadra 700 also starts from a system CD on its own. The drive is Apple's of the time, at single speed: a system on a CD
+takes four minutes to start, as it did. The Macintosh sends the disc out by the Trash, *Eject Disk* or *Restart*. Its sound
+is added to the machine's own; on the earlier models it came out of the drive.
+
+Tried: *System 7.5.3* (starts the Quadra; mounts under System 7.5 on the Quadra and the LC II) and *Myst* (on the LC II
+from its CD, as far as the book that begins the game, once its program and files are on the hard disk, as it asks). One hard disk's set of extensions, the *Marathon*
+demo's, runs out of stack when a startable CD is in at power-on; two others with the same CD don't.
 
 A blank hard disk image (any size a SCSI disk may have; 20 MB was used here) is initialised by Apple HD SC Setup, on
 the *Utilities* and *System Tools* disks.
@@ -324,17 +334,15 @@ program from the second drive; starting from a hard disk. The devices have their
 - **Everything follows the ROM's own programs** where a chip's behaviour was in doubt: the drive's lines, the Desktop
   Bus's clock.
 
-## Left out
+## Notes
 
-- The SE's external drive and its expansion slot.
-- LocalTalk, printers and modems: the SCC runs, with nothing on its ports.
-- The HD 20, the hard disk on the disk drive port.
-- More than one SCSI device, and a SCSI CD-ROM.
 - The Desktop Bus transceiver's own program (see `devices/io/adb/README.md`).
-- With the sound on and silent, the resting pulse train leaves a 440 Hz tone 62 dB below full scale (seen on the SE): its
-  41st harmonic, folded by the synthesiser's steps in time.
 - The picture is 512 by 342, with no blank border: a Macintosh's screen has only the black of its tube round it, which
   the bezel draws.
+
+## Open items
+
+In the issue tracker, under [`core: mac`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mac%22).
 
 ## Sources
 

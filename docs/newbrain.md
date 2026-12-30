@@ -105,12 +105,9 @@ To load and start a tape: wait for `READY`, about 9 seconds; `load`, New Line, P
 Line. With the expansion, New Line first. A program that runs past its last line without an `END` stops with `ERROR 3`,
 on the real machine too as far as can be told.
 
-## 9. Not done
+## 9. Open items
 
-- **The rest of the expansion interface**: its serial chip has nobody at the other end, and its timer, analogue inputs
-  and output, sound and parallel port do nothing. No program that uses them is known here.
-- **The serial line** as anything but a printer.
-- **The model A's keyboard.** One source has it with other chips than the AD's; it has the AD's here.
+In the issue tracker, under [`core: newbrain`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+newbrain%22).
 
 ## 10. References
 

@@ -8,3 +8,5 @@
 - **Time:** 150 sectors a second, reading on after the last one asked for; 200 ms for a seek to any other.
 - **Not modelled:** disconnection, 512-byte sectors, PLAY AUDIO TRACK/INDEX, more than one session.
 - **Tests:** `../controllers/wd33c93/tests/wd33c93_tests.cpp` drives it through the WD33C93.
+
+Direct tests: `tests/scsi_cdrom_tests.cpp`, tag `[cdrom]`.

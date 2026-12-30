@@ -261,3 +261,97 @@ TEST_CASE("TMS3556: 50/60 Hz frame lengths, mode off and savestates", "[tms3556]
     CHECK(vdp.address_reg(3) == 0x1000);
   }
 }
+
+TEST_CASE("TMS3556: reset clears the control state and power-on clears VRAM", "[tms3556]") {
+  Tms3556 vdp;
+  write_reg(vdp, 6, 0x40);
+  write_vram(vdp, 0x1234, {0x5a});
+
+  vdp.reset();
+  CHECK(vdp.control_reg(6) == 0x00);
+  CHECK(vdp.address_reg(0) == 0xffff);
+  CHECK(vdp.scanline() == 0);
+  CHECK(vdp.vram()[0x1234] == 0x5a);
+  CHECK(vdp.name_offset() == 0);
+
+  vdp.power_on();
+  CHECK(vdp.control_reg(6) == 0x00);
+  CHECK(vdp.vram()[0x1234] == 0x00);
+  CHECK(vdp.bg_color() == 0);
+}
+
+TEST_CASE("TMS3556: generator address registers use their two-byte offsets", "[tms3556]") {
+  Tms3556 vdp;
+
+  set_address_reg(vdp, 2, 0x0000); // BAPA uses COL/ROW plus 1.
+  set_address_reg(vdp, 3, 0x1000); // BAGC0: special pointer 11 uses COL/ROW plus 2.
+  set_address_reg(vdp, 6, 0x2000); // BAGC3: pointer 14 also uses plus 2.
+  set_address_reg(vdp, 7, 0x3000); // BAMTF uses COL/ROW plus 1.
+
+  // The low address is $1000 for BAGC0 and $2000 for BAGC3.
+  CHECK(vdp.address_reg(2) == 0x0000);
+  CHECK(vdp.address_reg(3) == 0x1000);
+  CHECK(vdp.address_reg(6) == 0x2000);
+  CHECK(vdp.address_reg(7) == 0x3000);
+}
+
+TEST_CASE("TMS3556: read DMA wraps from BAMTF back to BAMP", "[tms3556]") {
+  Tms3556 vdp;
+  set_address_reg(vdp, 1, 0x0100); // BAMP
+  set_address_reg(vdp, 7, 0x0102); // BAMTF
+  write_vram(vdp, 0x0100, {0x11, 0x22});
+
+  // P40 makes the first read use the COL/ROW address exactly.
+  CHECK(vdp.initptr_r() == 0xff);
+  write_reg(vdp, 1, 0x00);
+  write_reg(vdp, 2, 0x01);
+  CHECK(vdp.vram_r() == 0x11);
+  CHECK(vdp.vram_r() == 0x22);
+  CHECK(vdp.vram_r() == 0x11); // $0102 wraps to BAMP $0100.
+  CHECK(vdp.vram()[0x0100] == 0x11);
+  CHECK(vdp.vram()[0x0101] == 0x22);
+}
+
+TEST_CASE("TMS3556: a save in a text row continues identically in a second chip", "[tms3556]") {
+  Tms3556 first;
+  write_reg(first, 6, 0x40);
+  write_reg(first, 7, 0x80);
+  set_address_reg(first, 2, 0x0000);
+  set_address_reg(first, 3, 0x1000);
+  for (int cell = 0; cell < 40; ++cell) {
+    write_vram(first, static_cast<std::uint16_t>(cell * 2), {0xe0, 0x00});
+  }
+  write_vram(first, 0x14c1, {0x80});
+
+  prime_frame(first);
+  first.tick_line();
+  first.tick_line(); // scanline 1: row 0 has one character line left to draw.
+  CHECK(first.scanline() == 2);
+  CHECK(first.char_line_counter() == 9);
+
+  std::vector<std::byte> bytes;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(bytes);
+    first.sync_state(writer);
+  }
+
+  Tms3556 second;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(bytes);
+    second.sync_state(reader);
+    reader.finish();
+  }
+
+  for (int i = 0; i < 9; ++i) {
+    first.tick_line();
+    second.tick_line();
+  }
+
+  CHECK(second.scanline() == first.scanline());
+  CHECK(second.char_line_counter() == first.char_line_counter());
+  CHECK(second.name_offset() == first.name_offset());
+  CHECK(second.char_line_counter() == 0);
+  CHECK(second.name_offset() == 80);
+  CHECK(pixel(second, 8, 10) == pixel(first, 8, 10));
+  CHECK(pixel(second, 16, 10) == pixel(first, 16, 10));
+}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Barry Rodewald, Carl
-// Derived from: MAME src/mame/sharp/x68k.cpp (the wiring between the devices)
+// Derived from: MAME @ db241df3f0 src/mame/sharp/x68k.cpp (the wiring between the devices)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/x68000/x68000.h"
@@ -17,12 +17,14 @@
 #include "devices/io/mc68901/mc68901.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/io/rp5c15/rp5c15.h"
+#include "devices/io/ym3802/ym3802.h"
 #include "devices/io/z8530/z8530.h"
 #include "devices/sound/msm6258/msm6258.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/ym2151/ym2151.h"
 #include "devices/storage/scsi/controllers/mb89352/mb89352.h"
 #include "devices/video/multisync_monitor/multisync_monitor.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <format>
@@ -60,6 +62,7 @@ constexpr std::size_t kStaticRamDefaults = 92;
 constexpr std::size_t kStaticRamSize = 8;
 
 constexpr std::uint32_t kNoPage = 0xFFFFFFFF;
+constexpr std::size_t kMidiRoom = 4096;
 
 int clock_rate(Model model, const std::string& switch_setting) {
   switch (model) {
@@ -126,7 +129,8 @@ class Machine final : public emu::Core,
                       public Disassembler,
                       public Tracer,
                       public ExecHooks,
-                      public SaveRam {
+                      public SaveRam,
+                      public MidiOut {
 public:
   explicit Machine(const CoreCreateParams& params)
       : model_(model_from(params.sync_settings.get_string("model"))),
@@ -145,10 +149,13 @@ public:
     synth_.set_rates(kSoundClock, kAudioSampleRate);
     opm_.set_gain(kFmGain);
     adpcm_.set_output(true, true, kAdpcmGain);
+    midi_fitted_ = params.sync_settings.get_bool("midi");
+    put_settings(params.settings);
     // The clock keeps years from 1980.
     clock_.start("2010-01-01 09:00:00");
     clock_.write(13, 8);
     clock_.write(6, 1); // 1990-01-01, a Monday
+    midi_sent_.reserve(kMidiRoom);
     format_static_ram();
     restart();
   }
@@ -178,6 +185,7 @@ public:
     mouse_.reset();
     gamepads_.reset();
     ports_.reset();
+    midi_.reset(now_);
     ppi_port_c_output(0xFF, false, false);
     catch_up_sound();
     opm_.reset();
@@ -239,6 +247,9 @@ public:
           serial_.receive(devices::Z8530::kChannelB, static_cast<std::uint8_t>(value), serial_now());
         }
       }
+      if (midi_.next_event() <= now_) {
+        midi_.run_to(now_);
+      }
       serial_.advance(serial_now());
       schedule();
     }
@@ -256,8 +267,8 @@ public:
     scsi_event_ = scsi == INT64_MAX ? INT64_MAX : scsi * kScsiTicks;
     const auto serial = static_cast<std::int64_t>(std::min<std::uint64_t>(serial_.next_event(), INT64_MAX));
     next_event_ = std::min({video_.next_event(), mfp_event_, disks_.next_event(), sasi_.next_event(),
-                            adpcm == INT64_MAX ? INT64_MAX : adpcm * kSoundTicks, fm_event_, scsi_event_, keyboard_.next_event(),
-                            mouse_.next_event(), serial});
+                            adpcm == INT64_MAX ? INT64_MAX : adpcm * kSoundTicks, fm_event_, scsi_event_,
+                            keyboard_.next_event(), mouse_.next_event(), midi_.next_event(), serial});
   }
 
   void catch_up_mfp() {
@@ -358,12 +369,13 @@ public:
   }
 
   void update_irq() {
-    const int level = nmi_                                  ? 7
-                      : mfp_.irq()                          ? 6
-                      : serial_.irq()                       ? 5
-                      : dma_.irq()                          ? 3
+    const int level = nmi_                              ? 7
+                      : mfp_.irq()                      ? 6
+                      : serial_.irq()                   ? 5
+                      : midi_.interrupt()               ? 4
+                      : dma_.irq()                      ? 3
                       : io_source() >= 0 || scsi_.irq() ? 1
-                                                            : 0;
+                                                        : 0;
     if (level != irq_level_) {
       irq_level_ = level;
       cpu_.setIPL(static_cast<std::uint8_t>(level));
@@ -380,6 +392,9 @@ public:
       return IrqMode::AUTO;
     case 6: source = mfp_.acknowledge(); break;
     case 5: source = serial_.acknowledge(); break;
+    case 4:
+      source = midi_.interrupt() ? midi_.vector() : -1;
+      break;
     case 3: source = dma_.acknowledge(); break;
     case 1:
       source = io_source();
@@ -526,6 +541,10 @@ public:
 
   [[nodiscard]] bool extra_area_set(std::uint32_t address) const {
     return model_ == Model::X68030 && address >= kExtraAreaSet && address < kExtraAreaSet + 10;
+  }
+
+  [[nodiscard]] bool on_midi_card(std::uint32_t address) const {
+    return midi_fitted_ && address >= kMidiCard && address < kMidiCard + 16;
   }
 
   // Whether the area-set registers leave this RAM to supervisor programs.
@@ -678,6 +697,13 @@ public:
         value = static_cast<std::uint16_t>(static_ram_[offset] << 8 | static_ram_[offset + 1]);
         return true;
       }
+      if (on_midi_card(address)) {
+        if (low) {
+          byte = midi_.read(reg & 7, now_);
+          schedule();
+        }
+        break;
+      }
       return extra_area_set(address); // which can only be written
     }
     value = static_cast<std::uint16_t>(0xFF00 | byte);
@@ -721,6 +747,14 @@ public:
         if (low) {
           static_ram_[offset + 1] = byte;
         }
+      }
+      return true;
+    }
+    if (on_midi_card(address)) {
+      if (low) {
+        midi_.write(reg & 7, byte, now_);
+        schedule();
+        update_irq();
       }
       return true;
     }
@@ -1024,6 +1058,8 @@ public:
     const std::int64_t sound = now_ / kSoundTicks;
     audio_.samples = synth_.end_frame(static_cast<std::uint32_t>(sound - sound_start_));
     sound_start_ = sound;
+    midi_.run_to(now_);
+    take_midi();
     schedule();
     ++counters_.frame;
     counters_.is_lag = !polled_;
@@ -1045,10 +1081,25 @@ public:
   }
   FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
-  void put_settings(const SettingsValues&) override {}
+  void put_settings(const SettingsValues& settings) override { record_midi_ = settings.get_bool("record_midi"); }
+
+  // ---- the MIDI card ----
+
+  std::span<const Byte> midi_sent() const override { return midi_sent_; }
+  bool record_midi() const override { return record_midi_; }
+
+  void take_midi() {
+    midi_sent_.clear();
+    for (const auto& sent : midi_.sent()) {
+      if (midi_sent_.size() < kMidiRoom) {
+        midi_sent_.push_back({static_cast<std::uint64_t>(sent.clock / (kTicksPerSecond / 1'000'000)), sent.value});
+      }
+    }
+    midi_.sent().clear();
+  }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("X68000", 1, [&] {
+    archive.section("X68000", 2, [&] {
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
       archive.sync("frame", counters_.frame);
@@ -1092,6 +1143,7 @@ public:
       adpcm_.sync_state(archive);
       synth_.sync_state(archive);
       monitor_.sync_state(archive);
+      midi_.sync_state(archive);
     });
     if (archive.is_reading()) {
       schedule();
@@ -1192,6 +1244,8 @@ private:
     case ServiceId::DiskInfo: return static_cast<DiskInfo*>(&disks_);
     case ServiceId::DriveLight: return static_cast<DriveLight*>(&disks_);
     case ServiceId::SaveRam: return static_cast<SaveRam*>(this);
+    case ServiceId::MidiOut:
+      return midi_fitted_ ? static_cast<MidiOut*>(this) : nullptr;
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
     case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
@@ -1279,6 +1333,10 @@ private:
   devices::Mb89352 scsi_{scsi_disk_};
   devices::Ym2151 opm_;
   devices::Msm6258 adpcm_;
+  devices::Ym3802 midi_{kTicksPerSecond};
+  bool midi_fitted_ = false;
+  bool record_midi_ = false;
+  std::vector<Byte> midi_sent_;
   // Room for the longest frame.
   devices::StereoSynth synth_{8192};
   devices::MultisyncTimebase monitor_{monitor_scan()};
@@ -1419,6 +1477,11 @@ public:
           {"joystick", "Joystick"}, {"six-button", "Six-button pad (CPSF-MD)"}, {"none", "Nothing"}};
       schema.add_enum("port1", "Joystick port 1", "What is plugged in at the front.", "joystick", kPads);
       schema.add_enum("port2", "Joystick port 2", "What is plugged in at the back.", "joystick", kPads);
+      schema.add_bool(
+          "midi", "MIDI card",
+          "Sharp's CZ-6BM1, for games with music for an MT-32 or CM-32L. Vitrine plays it on the MIDI sound "
+          "module chosen in the machine's own settings, and can keep it as a MIDI file.",
+          false);
       return schema;
     }();
     return kSchema;
@@ -1430,7 +1493,13 @@ public:
     return bindings;
   }
   const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings;
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      emu::add_midi_module_settings(schema);
+      schema.add_bool("record_midi", "Record MIDI out",
+                      "Keep what the MIDI card sends as a MIDI file, in userdata/midi.", false);
+      return schema;
+    }();
     return kSettings;
   }
   std::span<const FirmwareRequirement> firmware() const override { return firmware_files(); }

@@ -258,6 +258,7 @@ private:
   std::uint64_t cycles_ = 0;
   std::uint64_t tod_acc_ = 0;
   bool todclk_ = false;
+  std::uint64_t refreshed_ = 0; // the cycle after the last one that the memory's refresh took
   std::uint64_t sid_cycles_ = 0;
   std::vector<std::int16_t> sid_audio_;
   std::vector<std::int16_t> audio_;

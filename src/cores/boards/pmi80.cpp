@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/tesla/pmi80.cpp (BSD-3-Clause, Robbbert), for the wiring of the keys
+// Derived from: MAME @ db241df3f0 src/mame/tesla/pmi80.cpp (BSD-3-Clause, Robbbert), for the wiring of the keys
 // Modifications: written anew as a machine of Vitrine's; the tape's receiver follows the monitor's listing
 
 // The Tesla PMI-80 (1982), the "školský mikropočítač" of Czechoslovak schools: an MHB8080A in a yellow box, with 1K of
 // monitor, 1K of RAM, nine digits of a pocket calculator's display and 25 keys.
 //
 //   0000-03FF  the monitor
-//   0400-07FF  an empty socket
+//   0400-07FF  a socket for a second ROM: empty, or a program file of a kilobyte
 //   1C00-1FFF  RAM; the monitor has its variables from 1FD9
 //
 //   F8-FB  the 8255 of the keys, the digits and the tape
@@ -59,6 +59,7 @@ constexpr int kFrameCycles = kClockHz / 50;
 constexpr std::size_t kRomSize = 0x400;
 constexpr std::size_t kRamSize = 0x400;
 constexpr std::uint16_t kDecoded = 0xDFFF; // A13 isn't connected
+constexpr std::uint16_t kSocket = 0x0400;  // a second ROM
 constexpr std::uint16_t kRam = 0x1C00;
 constexpr std::uint16_t kProgramCounter = 0x1FE2; // the monitor's, which EX shows first
 constexpr std::uint8_t kRestart7 = 0xFF;
@@ -285,8 +286,11 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_board(archive);
-    archive.section("pmi80", 1, [&] {
+    archive.section("pmi80", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
+      if (archive.section_version() >= 2) {
+        archive.sync_array("socket", std::span(socket_));
+      }
       cpu_.sync_state(archive);
       archive.section("ppi", 1, [&] { ppi_.sync_state(archive); });
       archive.section("user_ppi", 1, [&] { user_ppi_.sync_state(archive); });
@@ -299,12 +303,14 @@ public:
 
 private:
   static Program read_program(std::span<const std::uint8_t> image, std::string_view /*name*/) {
-    return program_or_bytes(image, kRam);
+    // The monitor keeps some of the RAM's kilobyte, so a program of a whole one is for the ROM socket.
+    return program_or_bytes(image, image.size() == kRomSize ? kSocket : kRam);
   }
 
   // ---- power and reset ----
   void power_on() override {
     ram_.fill(0);
+    socket_.fill(0xFF);
     last_edge_ = clock_ - kDetectorHold;
     restart_board();
     reset_line();
@@ -319,7 +325,12 @@ private:
   void put_program(const Program& program) override {
     for (const auto& block : program.blocks) {
       for (std::size_t index = 0; index < block.data.size(); ++index) {
-        poke(static_cast<std::uint16_t>(block.address + index), block.data[index]);
+        const auto address = static_cast<std::uint16_t>(block.address + index);
+        if (in_socket(address)) {
+          socket_[address & (kRomSize - 1)] = block.data[index];
+        } else {
+          poke(address, block.data[index]);
+        }
       }
     }
     const std::uint16_t start = program.start.value_or(program.blocks.front().address);
@@ -332,9 +343,13 @@ private:
     const std::uint16_t decoded = address & kDecoded;
     return decoded >= kRam && decoded < kRam + kRamSize;
   }
+  static bool in_socket(std::uint16_t address) { return (address & kDecoded & ~(kRomSize - 1)) == kSocket; }
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
     if (in_ram(address)) {
       return ram_[address & (kRamSize - 1)];
+    }
+    if (in_socket(address)) {
+      return socket_[address & (kRomSize - 1)];
     }
     const std::uint16_t decoded = address & kDecoded;
     return decoded < kRomSize ? rom_[decoded] : 0xFF;
@@ -392,6 +407,7 @@ private:
   }
 
   std::array<std::uint8_t, kRomSize> rom_{};
+  std::array<std::uint8_t, kRomSize> socket_{};
   std::array<std::uint8_t, kRamSize> ram_{};
   Link link_;
   Cpu cpu_;
@@ -439,12 +455,13 @@ public:
                                 "PMI-80",
                                 "PMI-80",
                                 "Vitrine contributors",
-                                "The yellow box that Czechoslovak schools taught the 8080 with.",
+                                "A trainer used in Czechoslovak schools to teach 8080 programming.",
                                 "Tesla",
                                 1982};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Intel 8080 (MHB8080A), 1.11 MHz", "nine 7-segment digits", "none", "1K", "cassette, two 8255s"},

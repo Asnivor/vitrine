@@ -27,14 +27,14 @@ Built in one session (2026-12-13). What works:
   `save "1:test"` writes a file that survives Reset and comes out through `MediaBay::written`); **CP/M 2.22**
   (`cpm222ss.zip`, single-sided: `dir` lists `A:`, `stat` runs, `save 1 test.com` writes TEST.COM, which a fresh
   boot from the written image lists) and **CP/M 2.24** (double-sided `cpm224ds.zip` and the `.imd`
-  `cpm224dd.zip`). A test reads a sector, writes one and reads the image back. `zcpr3.zip` (ZCPR3 CP/M) stays on a
-  black screen after its boot loader (open item).
+  `cpm224dd.zip`). A test reads a sector, writes one and reads the image back. `zcpr3.zip` (ZCPR3 CP/M) needs the
+  80-column card.
 - **Services.** Memory domains (RAM, System Bus, VRAM, BIOS, cartridge, VDP registers), disassembly, trace, exec and
   step hooks, port and RAM watchpoints, the tape panel, drive activity and disk info, the sound-chip log, savestates,
   and the determinism test.
 
-Not done: the SV-806 80-column card (its ROMs are declared but the card is not built), the SV-802 printer, the SV-805
-RS-232, the SV-601/602/603 expander boxes, and MFM/FM disk formatting through the WD1793 (see §10).
+Not done: the SV-802 printer, the SV-805
+RS-232 and the SV-601/602/603 expander boxes (see §10).
 
 ## 2. The machines
 
@@ -82,6 +82,14 @@ machine's power-on bank state (all lines low) runs the cartridge's &0000 (its `D
 boots a cartridge the same way: inserting one powers the machine on into it. The BIOS's own check of a cartridge
 (the `F3 31` signature at &0000, ROM &7B26) is not used: a cartridge's board makes it unnecessary.
 
+**The SV-806** (`text_card`, from MAME's `sv806.cpp`): a 6845 at 2 MHz with characters of 8 dots, 2K of picture memory
+that takes the RAM's place from &F000 while bit 0 of port &58 is set, and a 4K ROM of 256 characters by 16 lines: 96 of them ASCII
+less 32, the same in inverse from &60, and graphics from &C0. The
+cursor fills its lines. The card has a monitor socket of its own; Vitrine shows one of the two pictures (`screen`: by
+itself the card's once a program has set its 6845 up). CP/M 2.22 and 2.24 find the card and move to it, and ZCPR3
+writes to nothing else. The registers count once a frame: a program that changed them within one would not be shown
+rightly.
+
 ### Ports (the service manual's table)
 
 | Port | Read | Write |
@@ -90,7 +98,7 @@ boots a cartridge the same way: inserting one powers the machine on into it. The
 | &30-&33 | WD1793 status, track, sector, data | WD1793 command, track, sector, data |
 | &34 | bit 6 DRQ, bit 7 INTRQ | drive select and motor |
 | &38 | | density and side |
-| &50, &51, &58 | | SV-806's CRTC (not modelled) |
+| &50, &51, &58 | &51: the 6845's cursor registers | SV-806: the 6845's register and data; &58 bit 0, its memory on |
 | &80/&81 | | VDP data / control (mirrored at &A0/&A1) |
 | &84/&85 | VDP data / status (mirrored at &A4/&A5) | |
 | &88 | | PSG register select |
@@ -150,11 +158,10 @@ A WD1793 with one or two 5.25" 40-track drives, its registers at ports &30-&38 (
 the Disk BASIC master disk boots it through the SVI BIOS's disk boot (Disk BASIC 1.0 is on the disk, not in a
 cartridge; CP/M's boot sector does the same). The image format is MAME's `svi_dsk`: 40 tracks, single-sided (172032
 bytes) or double-sided (346112), track 0 side 0 with 18 sectors of 128 bytes and the rest 17 of 256. `.imd`
-(ImageDisk) images of the same geometry are converted sector by sector on insertion. Vitrine still lays every track
-down as MFM and the shared WD1793 decodes MFM regardless of the density bit, so a real SVI disk's FM track 0 (and
-`cpm224dd.imd`'s mode-2 track 0) is read from the same MFM tracks: Disk BASIC, CP/M 2.22 and CP/M 2.24 (`.dsk` and
-`.imd`) all boot, list and save. The density pin is latched by the SV-801 but not acted on; an FM implementation in
-the shared WD1793 is the open item. The machine's Reset also resets the controller now.
+(ImageDisk) images of the same geometry are converted sector by sector on insertion. The first track of side 0 is laid down in single density and the
+rest in double, and the controller reads each at the disk's own speed, as &38's density bit says: Disk BASIC, CP/M 2.22
+and CP/M 2.24 (`.dsk` and `.imd`) all boot, list and save. Dumps of a disk's tracks (HFE, SCP, KryoFlux and the
+others in [flux-formats.md](flux-formats.md)) go in as they are. The machine's Reset also resets the controller.
 
 ## 4. References and their licences
 
@@ -197,8 +204,10 @@ left to the host's hotkeys and are on the on-screen keyboard.
 
 ## 7. Settings
 
-- **Sync:** model, BIOS, RAM card, sound chip, auto tape, loader acceleration, disk drives.
-- **Cosmetic:** palette, signal (clean or composite), the set drawn (TV or monitor), PSG and key-click volumes.
+- **Sync:** model, BIOS, RAM card, sound chip, auto tape, loader acceleration, disk drives, 80-column card (English or
+  Swedish letters).
+- **Cosmetic:** palette, signal (clean or composite), the set drawn (TV or monitor), which screen is shown with an 80-column card, the
+  colour of that card's monitor, PSG and key-click volumes.
 
 ## 8. Media
 
@@ -225,6 +234,7 @@ Tests that use the local firmware or media skip when they are absent and say "(l
   `MediaBay::written` and survives Reset, and `load "1:demo1"`/`run` draw DEMO1's picture (local);
 - CP/M 2.22 boots, `dir` lists `A:`, `stat` runs, `save 1 test.com` writes back and the written image boots with
   `TEST` in its directory (local);
+- ZCPR3 and CP/M 2.22 greet on the 80-column card (local);
 - CP/M 2.24 boots from the double-sided `.dsk` and the `.imd` image and lists `A:` (local).
 
 `src/devices/storage/tape/formats/svi_cas/tests/svi_cas_tests.cpp`, tag `[svi_cas]` (3 cases): the markers and block
@@ -240,19 +250,7 @@ a game and draws nothing.
 
 ## 10. Open items
 
-- **The SV-806 80-column card.** Its two character ROMs are declared; the card (an MC6845, 2K of RAM at &F000 and the
-  ports &50/&51/&58) is not built, and the frontend has no second screen for it.
-- **Disk format details.** Real SVI disks have an FM (single-density) track 0 and MFM after it; Vitrine lays track 0
-  down as MFM and the shared WD1793 decodes MFM only (ignoring the density bit), which is why real `.dsk` and `.imd`
-  images boot: an FM reader/writer in the shared WD1793 is the remaining fidelity gap. Disk BASIC's `dskfmt`
-  command now has a local format/save/load round-trip test. Sector reads/writes are covered. `zcpr3.zip` (ZCPR3
-  CP/M) loads its boot code to &D500 but stays on a black screen; not yet diagnosed.
-- **The other cards:** the SV-802 Centronics printer, the SV-805 RS-232, the SV-601/602/603 expander boxes.
-- **Flash loading** of CAS blocks (the payload is parsed and kept, but the BIOS's byte reader is not answered from it).
-- **The composite television** decoder is the MSX's, reused unchanged; its PAL subcarrier against this crystal was not
-  checked against a photograph.
-- **The SVI-318's built-in cursor joystick** is the cursor keys only; its paddle input (PPI port A bits 0-3) is not
-  modelled.
+In the issue tracker, under [`core: svi`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+svi%22).
 
 ## 11. Decisions
 
@@ -265,9 +263,8 @@ a game and draws nothing.
   A-O at &21-&2F, the prompt "Ok" at &2F &4B), so the tests compare name-table codes.
 - **The tape motor is a level.** SV BASIC leaves the motor on between commands, so a stopped tape starts whenever the
   motor is on (not only on a transition) and stops when it goes off.
-- **MFM tracks for the SV-801's images**, for want of FM in the shared WD1793; see §10.
 - **`.imd` images are converted to the SVI sector layout on insertion** (2026-12-14): the ImageDisk records
   (track header, sector map, normal and compressed sectors) become a 172032/346112-byte `.dsk` in memory, written
   back as `.dsk`. The disk slot accepts `dsk` and `imd`.
 - **The SV-801 still needs `disk_drives` turned on** (None by default): it is an optional expansion card, like the
-  other SVI cards, and the brief's rule is off unless the machine shipped with it.
+  other SVI cards, and the plan's rule is off unless the machine shipped with it.

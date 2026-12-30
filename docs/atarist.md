@@ -6,7 +6,6 @@
 The 520 STFM is the default. Both STFM memory sizes, the Mega ST, both STEs and the Mega STE
 have local TOS boot and replay tests. A controller-driven mouse double-click opens
 drive A. Compatibility with protected discs and overscan demos is incomplete.
-See the [progress log](atarist-progress.md) for the individual checks.
 
 | Model | RAM | System ROM | Hardware |
 |---|---|---|---|
@@ -107,7 +106,11 @@ Moira is built privately with precise timing and address and bus errors. Bus
 transfers align to four CPU cycles. GLUE counts 512 clocks by 313 lines for PAL,
 508 by 263 for NTSC and 224 by 501 for monochrome. The display comparators
 use the STF WS1 positions from Hatari video.c. Palette writes can change colour
-during a group of plane words. Timer B sees display enable transitions. The
+during a group of plane words, and the Shifter looks a pixel's colour up 19
+cycles after the address counter says it was fetched, which is what Spectrum 512
+pictures need. The MMU's address counter takes the screen's base as the vertical
+sync starts (line 310 at 50 Hz, 260 at 60 Hz) and again at its end, and programs
+that open the top border wait for that. Timer B sees display enable transitions. The
 monitor timebase checks the signal and the virtual picture stays 4:3.
 
 The MFP prescalers use a fractional 2.4576 MHz clock. Timer D clocks the
@@ -165,11 +168,8 @@ hash. No firmware is embedded.
 | tos162uk.bin | uk | `70db24a7c252392755849f78940a41bfaebace71` |
 | keyboard.u1 | all | `1102f20d38f333234041c13687d82528b7cde2e1` |
 
-## Checks and known failures
+## Notes
 
-- The local `[atarist]` suite checks reset, RAM detection, desktop pixels,
-  controller input, replay, sector images, HD6301 operations, blitter transfers,
-  sample DMA and the LMC1992. The MFP has its own `[mc68901]` tests.
 - The five local `[atarist-hardware]` tests boot programs from Hatari's
   test directory. On the 1040 STFM, all 16 cyccheck timings and both
   buserr address lists match the supplied reports. The Mega ST matches
@@ -177,10 +177,6 @@ hash. No firmware is embedded.
   flixfull draws aligned bars across all four borders. The test checks
   the 32-pixel repeat and every row in the visible 768×480 crop. It
   does not compare the entire uncropped reference image.
-- Loading a PRG creates a read-only FAT12 disc with AUTO/START.PRG.
-  The hardware tests use writable ST copies to collect their reports.
-- A 1040 STFM with `#E 18 12` in DESKTOP.INF reached the medium-resolution
-  GEM desktop by frame 500 with $ff8260 set to 1.
 - TOS 1.04 with both drives empty showed the desktop by frame 3600.
   Empty-drive verification takes much longer than booting with a formatted
   disc. TOS 1.62 also waits on the absent ACSI device.
@@ -189,15 +185,32 @@ hash. No firmware is embedded.
   Dungeon Master STX reached its title. Later protection checks are unverified.
   Xenon 2 STX reached the title and request for the other disc by frame 4000
   on the 1040 STFM. Only the first disc was available.
-- The Cuddly Demos and Mindbomb showed their intros by frame 1800. Syntax
-  Terror stayed black at $02fc0b50 on the 1040 STFM. Full demo overscan
-  and Spectrum 512 remain unverified.
-- Grotesque requires OMEGA_92.PRG in AUTO on the 1 MB STE, as described in
-  OMEGA.TXT. A temporary copy with that layout showed the Omega graphic after
-  the XSINT fix. Its 600-frame WAV lasted 12.003 seconds with nonzero samples.
+- Some thirty demos of TOSEC's collection were run and looked at, the borderless ones of Dark Side of the Spoon,
+  Enchanted Land, the Overscan Demos and Nostalgic among them. No Cooper once took the ST for an STE, by a palette
+  register that kept a fourth bit. Spectrum 512 pictures come out clean at 50 Hz (a slideshow, on ST and STE) and at
+  60 Hz (Place to Be Again's title, STE).
+- **Programs on the desktop** (28 December 2026). TOS starts a boot sector or the AUTO folder; about one TOSEC demo disk
+  in thirteen has neither, only a program to be double-clicked. `src/host/typing/st_desktop.cpp` works out where that is
+  and moves the mouse there: from the disk's folder in the order the desktop sorts it, and its DESKTOP.INF's windows,
+  scroll bars, view and mode. Without a window it opens drive A, makes that window as large as the screen and scrolls it.
+  The places were measured on TOS 1.00, 1.02, 1.04, 1.62, 2.06 and EmuTOS, in colour and in monochrome. With several
+  programs it goes by the image's name, or by the one program that the disk's own window was made to show. A disk whose
+  only programs are in one folder has the folder opened first.
+- Two faults came to light on the way. The blitter started its word over whenever TOS set the busy bit again, so every
+  menu that closed on an STE or Mega ST smeared what was under it. And the HD6301 took serial bits where its own clock
+  happened to tick: at 3 of 128 alignments the ST's bytes came through spoilt and the mouse stayed dead.
+- **Demos:** the Cuddly Demos crash on an STE, as they are said to on a real one. (Delirious Demo III hung in its own
+  loader, because TOS looks at the other drive in the middle of a read when a program hasn't set `$43E`; Delirious IV's
+  picture without borders needs 230 bytes a line on an STE as on an ST.)
+- **Starglider** as a plain `.st` halts by design: it looks for a sector numbered 247 on track 79, which only an `.stx`
+  can hold.
 
 The launcher's model cards (`ui/models/atarist/`) are credited in `ui/models/README.md`. The SC1224 and
 SM124 bezels approximate the monitors' cases with existing panel shapes.
+
+## Open items
+
+In the issue tracker, under [`core: atarist`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atarist%22).
 
 ## Running without Atari's ROMs
 
@@ -206,7 +219,7 @@ hand stays missing), and `ikbd_protocol.cpp` for the keyboard's processor. Both 
 `keyboard` setting (`auto`, `rom`, `protocol`) picks the keyboard by hand.
 
 `IkbdProtocol` was written from Atari's document of the protocol and then compared with the ROM, command by command
-(`tests/ikbd_tests.cpp`). What the document leaves out and the ROM showed:
+(`src/cores/atarist/tests/ikbd_tests.cpp`). What the document leaves out and the ROM showed:
 
 - Commands 14 and 15 take port 0 and both buttons from the mouse; 08, 09 and 0A give them back; 12 gives them to nobody.
 - A pointer that turns round loses its first step.
@@ -247,7 +260,8 @@ counter as the key (Dark Side of the Spoon, Syntax Terror) crashed for want of t
 
 `ports.cpp`. **MIDI out** sends each byte in its own 320 microseconds and interrupts for the next; what goes out can be kept
 as a MIDI file (`record_midi` in the ST's own menu, or `vitrine-cli run --midi`). Until 23 December 2026 the ACIA never took a second
-byte unless it was written to, so a program that sends by interrupt stopped. Nothing can be plugged into MIDI in yet.
+byte unless it was written to, so a program that sends by interrupt stopped. A Roland MT-32 plays it
+([midi-module.md](midi-module.md)). Nothing can be plugged into MIDI in yet.
 
 The `parallel` setting puts a **printer** there (its text goes to a file) or the **four-player adapter** for Gauntlet II and
 Leatherneck: players 3 and 4 are on the printer's data lines, their buttons on BUSY and STROBE (Hatari's `psg.c` and
@@ -265,28 +279,6 @@ They found that nothing refused a program the memory it may not have. Now a user
 from $ff8000 on, and so does any write to the first eight bytes, which read as the ROM's.
 
 The floppy's DMA moves sixteen bytes at a time, as the chip does, and takes the bus for eight words when it does.
-
-## Open items
-
-- **The Mega STE:** its Z8530 has nothing plugged into it, its VME slot is empty, and no program written for it has been
-  tried.
-- **Hard disks:** no driver of ours for Atari's TOS, and no host folder as a drive.
-- **Vitrine's own keyboard** can't run programs loaded into the keyboard's processor, and a joystick in the mouse's port
-  doesn't move the pointer by the odd step that it does on the real one.
-- **Demos:** full overscan and Spectrum 512 pictures are unverified (Dark Side of the Spoon, Syntax Terror and the NICCC
-  demo run since the wait states went in).
-- **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
-  Pasti revision 0 variable rates need more work. Turrican's sectors, one hidden half a cell out of step inside the
-  other, are laid as they were, and the game runs from its original disk.
-- **Mega STE diagnostic:** Atari's cartridge (1.5) stops at one check of its own, a delay loop against timer A at 8 MHz.
-  By the processor's cycle counts the loop is about 33 cycles too long for it; what a real board does differently isn't
-  known. With that check skipped, its internal tests pass, but for the empty drives.
-- **The Ultimate Ripper** (1.2) shows nothing in the cartridge port; not looked into.
-- **Starglider** as a plain `.st` halts by design: it looks for a sector numbered 247 on track 79, which only an `.stx`
-  can hold.
-- **Bezels:** the SC1224 and SM124 are approximations.
-- **Peripherals** still to do: MIDI in and linked machines
-  ([research/atarist-peripherals.md](research/atarist-peripherals.md)).
 
 ## Sources and licences
 

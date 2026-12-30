@@ -29,7 +29,8 @@ private:
 };
 
 // THMFC1 in the TO8 family and the CD 90-351. At each 1 MHz E clock the
-// selected drive advances, feeding one MFM byte every 32 clocks at 300 rpm.
+// selected drive advances by half an MFM cell at 300 rpm. A sync mark sets where the bytes begin, as on a real
+// disk they fall anywhere, and one follows every 16 cells.
 // The 6809 polls STAT0 and consumes sync, mark, data and CRC through RDATA.
 class Thmfc1 {
 public:
@@ -44,6 +45,8 @@ private:
   void transfer(const devices::MfmTrack& track, int position);
   SectorWrites::Sector buffer_{};
   int written_ = 0;
+  int cell_ = -1;      // the cell last under the head
+  int until_byte_ = 0; // cells to the next byte; 0 while looking for a sync mark, -1 at the next 16th cell
   std::array<int, 2> coast_{};
   int selected_ = -1, remaining_ = 0, timeout_ = 0;
   std::uint8_t control_ = 0, format_ = 0, track_ = 0, sector_ = 0;

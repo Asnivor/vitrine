@@ -50,11 +50,19 @@
       </div>
 
       <div data-if="is_binding_tab">
-        <div class="bind" data-for="b : binds" data-class-capturing="b.capturing"
-             data-event-click="capture(b.name)">
-          <div class="bind-label">{{ b.label }}</div>
-          <div class="bind-value">{{ b.display }}</div>
+        <div class="bind-head">
+          <div class="bind-label">Esc cancels, Delete clears</div>
+          <div class="bind-title">Keyboard and mouse</div>
+          <div class="bind-title">Gamepad</div>
         </div>
+        <div class="bind" data-for="b : binds">
+          <div class="bind-label">{{ b.label }}</div>
+          <div class="bind-value" data-class-capturing="b.capturing_keys"
+               data-event-click="capture(b.name, false)">{{ b.keys }}</div>
+          <div class="bind-value" data-class-capturing="b.capturing_pad"
+               data-event-click="capture(b.name, true)">{{ b.pad }}</div>
+        </div>
+        <div class="button quiet" data-if="defaults_visible" data-event-click="restore_defaults">Restore the defaults</div>
       </div>
     </div>
   </div>

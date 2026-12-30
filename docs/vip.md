@@ -62,14 +62,16 @@ Tests `[vip]` (`src/cores/vip/tests/`), with the firmware: the operating system'
 Invaders played from the keypad, both keypads, the colour board and backgrounds, each sound board's pitch, Tiny BASIC,
 RCA's Floating Point BASIC, a tape saved and loaded in both speeds with the same memory, states and replay.
 
-## 8. Not done
+## 8. Notes
 
-- The VP-620 and VP-585 keypad interfaces, the VP-575 expansion board and the VP-560/565/570 memory boards as such; the
-  memory setting covers the last.
 - Super-CHIP and CHIP-48 programs: they are for other machines.
 - Two recordings of the time hold RCA's loader for Floating Point BASIC. `bootstrap.wav` doesn't decode cleanly (230 of
   240 bytes); `vipgendsthpall.wav` reads through the operating system, but its first bytes are damaged. Neither is a
   program to run.
+
+## Open items
+
+In the issue tracker, under [`core: vip`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vip%22).
 
 ## 9. References
 

@@ -37,7 +37,7 @@ TEST_CASE("MK14 keys, display and running a program", "[mk14]") {
     machine.insert("program", kCounter, "counter.bin");
     machine.run(5);
     press_keys(machine, "GO TERM", 10, 10);
-    CHECK(machine.peek(0xF80) != 0);
+    CHECK(cores::testing::counting(machine, 0xF80));
   }
 }
 

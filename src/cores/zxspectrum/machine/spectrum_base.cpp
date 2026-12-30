@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/SpectrumBase*.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/SpectrumBase*.cs,
 //               Machine/CPUMonitor.cs, Hardware/SoundOuput/AY38912.cs (port decoding)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -98,7 +98,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     speech_ = std::make_unique<CurrahSpeech>(config.currah_rom, config.sp0256_rom, ula_->clock_speed);
   }
   if (config.zx_printer) {
-    zxp_ = std::make_unique<ZxPrinter>(ula_->frame_length());
+    zxp_ = std::make_unique<devices::ZxPrinter>(ula_->frame_length());
   }
   interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr || speech_ != nullptr;
   fitted_interfaces_ = interfaces_;
@@ -836,6 +836,10 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
       mf_->reset();
     }
   }
+  if (mgt_ != nullptr && mgt_->kind() == MgtInterface::Kind::PlusD && s.plus_d) {
+    const auto& p = *s.plus_d;
+    mgt_->restore_plus_d({p.paged, p.control, p.track, p.sector, p.data}, p.ram);
+  }
   // the CPU: a clean fetch at the snapshot's PC. The cycle count runs on: the frame's timing is
   // measured in it (a snapshot applied mid-session, or an RZX file's next segment).
   const auto cycles = cpu_.TotalExecutedCycles;
@@ -918,6 +922,9 @@ void SpectrumBase::request_capture() {
     s.multiface = Snapshot::Multiface{};
     s.multiface->one = mf_->kind() == Multiface::Kind::One;
   }
+  if (mgt_ != nullptr && mgt_->kind() == MgtInterface::Kind::PlusD) {
+    s.plus_d = Snapshot::PlusD{};
+  }
   capture_ = std::move(s);
   capture_ready_ = false;
   capture_pending_ = true;
@@ -984,6 +991,9 @@ void SpectrumBase::end_rzx_playback() {
   rzx_carry = false;
   rzx_in = {};
   cpu_.Cmos = config_.cmos;  // the machine goes on as itself (a recording may have had the other kind)
+  if (mgt_ != nullptr) {
+    mgt_->set_no_irq_paging(false);
+  }
   rzx_mode = RzxMode::Off;
 }
 
@@ -1132,6 +1142,15 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
     s.multiface->red_disabled = !mf_->armed();
     std::ranges::copy(mf_->ram(), s.multiface->ram.begin());
   }
+  if (mgt_ != nullptr && s.plus_d) {
+    const auto registers = mgt_->plus_d_registers();
+    s.plus_d->paged = registers.paged;
+    s.plus_d->control = registers.control;
+    s.plus_d->track = registers.track;
+    s.plus_d->sector = registers.sector;
+    s.plus_d->data = registers.data;
+    std::ranges::copy(mgt_->ram(), s.plus_d->ram.begin());
+  }
   if (ula_->ulaplus && s.ulaplus) {
     s.ulaplus->palette = ula_->ulaplus_palette();
     s.ulaplus->reg = ula_->ulaplus_register();
@@ -1161,7 +1180,7 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
 // ---- state ----
 
 void SpectrumBase::sync_state(emu::StateArchive& ar) {
-  ar.section("ZXMachine", 6, [&] {
+  ar.section("ZXMachine", 7, [&] {
     ar.sync("overflow", overflow_);
     ar.sync("frame_count", frame_count);
     ar.sync("input_read", input_read_);
@@ -1185,6 +1204,10 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     if (ar.section_version() >= 6) {
       covox_dac_[0].sync_state(ar);
       covox_dac_[1].sync_state(ar);
+    }
+    if (ar.section_version() >= 7) { // a frame can end inside an instruction
+      ar.sync("exec_fetch", exec_fetch_);
+      ar.sync("fetch_count_seen", fetch_count_seen_);
     }
     if (ar.section_version() >= 3) {
       ar.sync("mouse_x", mouse_x_);

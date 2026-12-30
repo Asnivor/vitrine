@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osi/osi_v.cpp (the character display modes, colour RAM and palette)
+// Derived from: MAME @ db241df3f0 src/mame/osi/osi_v.cpp (the character display modes, colour RAM and palette)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/osi/video.h"
@@ -22,7 +22,7 @@ devices::CrtMonitor::Profile make_profile(int refresh_hz) {
   p.line_pixels = Video::kLineDots;
   p.buffer_width = Video::kLineDots;
   p.pixel_hz = Video::kLineDots * Video::kFieldLines * refresh_hz;
-  p.h_pulse_centre = 44;
+  p.h_pulse_centre = Video::kLineDots - (Video::kSyncStart + Video::kSyncEnd) / 2;
   p.field_lines = Video::kFieldLines;
   p.buffer_lines = 2 * Video::kFieldLines;
   p.trim_left = 0;

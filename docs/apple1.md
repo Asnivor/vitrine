@@ -4,7 +4,7 @@ Core id `apple1`: the board that Steve Wozniak designed and Apple sold from 1976
 
 ## 1. Status
 
-Works (2026-12-24): of the 43 local tapes whose names have their addresses, all but Star Trek (section 10)
+Works (2026-12-30): of the 43 local tapes whose names have their addresses, all but one copy of *Star Trek* (section 10)
 load by themselves and start. It runs at about 38 times real time.
 
 - **Machine.** The 6502 at 1.023 MHz with the refresh's stolen cycles, 4K, 8K or 52K, the monitor, the terminal.
@@ -51,8 +51,9 @@ Start the tape a second or two before the Return that ends the addresses: many r
 the program takes for data if it already listens. Give all four digits of an end address below `0100` (`4A.00FFR`): the
 program shifts the digits into the address before, so that `4A.FFR` is `004A` to `4AFF`.
 
-The shelf and `run --game` do all this, from the addresses that TOSEC's file names have. A tape whose name has none
-has to be loaded by hand.
+The shelf and `run --game` do all this, from the addresses that TOSEC's file names have. Without them it is worked out from
+the tape (`host::apple1_tape`): Apple's BASIC tapes begin with BASIC's own page, which has the end of its memory, and the
+program lies right before that. Five machine code tapes are known by some of their bytes. Any other has to be loaded by hand.
 
 ## 4. Settings
 
@@ -91,6 +92,10 @@ found. `apple1.basic` is what BASIC's cassette leaves at `E000`; without it the 
 codes, the monitor, 60 characters a second, the buttons, BASIC, programs in memory, tapes in real time against accelerated,
 BASIC from its cassette against the file, eight programs from cassettes, a recording read back, and states.
 
+Brutal Deluxe's recordings of Apple's own cassettes (AIFF) have no addresses in their names. Ten start by themselves:
+BASIC, Blackjack, Football, Life, Lunar Lander, Mastermind, the Extended Monitor, TREK-II, Word Cross and Wumpus.
+*Brian's Quiz* can't: its program runs to `1FFF`, and only `0400` to `0FFF` was saved on the tape.
+
 Without anyone's firmware: `tests/roms/apple1`, our own ROM for the monitor's, the cassette interface's and the letters'
 places. It tests the RAM, the terminal, the processor's speed against a frame, the interface's input at rest and every key.
 
@@ -105,10 +110,13 @@ input twice (`verify-determinism`).
 - **52K** is the default, as most of today's programs need more than Apple sold.
 - **Every key repeats nothing**: the encoders of the time had a separate REPEAT key at most.
 
-## 10. Open
+## 10. Notes
 
-- The 6800 that the board could take, and the CFFA1 and Juke-Box cards.
-- Star Trek (1976)[p] doesn't load: its recording has a drop-out after 30 seconds, and four bits are lost there.
-- Two local tapes of Computerland of Nashua's ("Nightmare #6", one "Hamurabi") have no addresses in their names. Hamurabi's
-  is one block of 117D bytes of BASIC lines, without the zero page that Apple's own tapes put first; how it was loaded
-  isn't known.
+- Two tapes of Computerland of Nashua's that TOSEC has under the Apple 1 ("Nightmare #6", one "Hamurabi") are Apple II tapes:
+  they begin with a record of two bytes, a program's length, as Integer BASIC there writes it.
+- The copy of *Star Trek* marked [p] has lost four bits after 30 seconds. The others are whole, and so is TREK-II, the later
+  one for 12K.
+
+## Open items
+
+In the issue tracker, under [`core: apple1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple1%22).

@@ -304,3 +304,103 @@ TEST_CASE("A uPD7220's state can be taken in the middle of a figure", "[devices]
   CHECK(bench.words == other.words);
   CHECK(bench.dots() == 41);
 }
+
+TEST_CASE("The uPD7220 reset leaves the FIFO empty and display off", "[devices][upd7220]") {
+  Bench bench;
+  bench.gdc.reset();
+
+  // RESET clears the FIFO and display state, but its parameter RAM remains at its power-on values.
+  CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) != 0);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoFull) == 0);
+  CHECK((bench.gdc.status() & bench.gdc.kDrawing) == 0);
+  CHECK_FALSE(bench.gdc.display_enabled());
+
+  bench.gdc.write_command(0x6B); // START
+  bench.run(1);
+  CHECK(bench.gdc.display_enabled());
+  bench.gdc.write_command(0x0C); // BCTRL off
+  bench.run(1);
+  CHECK_FALSE(bench.gdc.display_enabled());
+}
+
+TEST_CASE("The uPD7220 FIFO rejects a seventeenth entry and unwinds in ring order", "[devices][upd7220]") {
+  Bench bench;
+  bench.gdc.reset();
+  bench.gdc.entry_clocks = 1;
+
+  for (int i = 0; i < 16; ++i) {
+    bench.gdc.write_command(0x6B);
+  }
+  CHECK((bench.gdc.status() & bench.gdc.kFifoFull) != 0);
+
+  bench.gdc.write_command(0x6B);
+  bench.run(1);
+  // The first START was processed, so 15 entries remain. It was not replaced by the seventeenth entry.
+  CHECK((bench.gdc.status() & bench.gdc.kFifoFull) == 0);
+  bench.run(15);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) != 0);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoFull) == 0);
+}
+
+TEST_CASE("The uPD7220 CURD returns the cursor address and mask", "[devices][upd7220]") {
+  Bench bench;
+  bench.start();
+  bench.send(0x49, {0x34, 0x12, 0x20});
+  bench.send(0xE0);
+
+  // Address 1234h and mask bit 2 are queued low byte, high byte, top bits, then the 16-bit mask.
+  CHECK((bench.gdc.status() & bench.gdc.kDataReady) != 0);
+  CHECK(bench.gdc.read_data() == 0x34);
+  CHECK(bench.gdc.read_data() == 0x12);
+  CHECK(bench.gdc.read_data() == 0x00);
+  CHECK(bench.gdc.read_data() == 0x04);
+  CHECK(bench.gdc.read_data() == 0x00);
+  CHECK((bench.gdc.status() & bench.gdc.kDataReady) == 0);
+}
+
+TEST_CASE("The uPD7220 discards read data when a command arrives out of order", "[devices][upd7220]") {
+  Bench bench;
+  bench.start();
+  bench.send(0x49, {0x34, 0x12, 0x20});
+  bench.send(0xE0);
+  REQUIRE((bench.gdc.status() & bench.gdc.kDataReady) != 0);
+
+  bench.gdc.write_command(0x6C); // A command cancels and clears an active read FIFO.
+  bench.run(1);
+  CHECK((bench.gdc.status() & bench.gdc.kDataReady) == 0);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) != 0);
+  CHECK(bench.gdc.read_data() == 0xFF);
+}
+
+TEST_CASE("A uPD7220 FIFO state continues without losing queued entries", "[devices][upd7220]") {
+  Bench bench;
+  bench.gdc.reset();
+  bench.gdc.entry_clocks = 8;
+  bench.run(100);
+  for (int i = 0; i < 16; ++i) {
+    bench.gdc.write_command(0x6B);
+  }
+  REQUIRE((bench.gdc.status() & bench.gdc.kFifoFull) != 0);
+
+  std::vector<std::byte> bytes;
+  {
+    vitrine::emu::StateArchive writer = vitrine::emu::StateArchive::writer(bytes);
+    bench.gdc.sync_state(writer);
+  }
+  Bench other;
+  other.gdc.entry_clocks = 8;
+  other.clock = bench.clock;
+  {
+    vitrine::emu::StateArchive reader = vitrine::emu::StateArchive::reader(bytes);
+    other.gdc.sync_state(reader);
+  }
+
+  bench.run(128);
+  other.run(128);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) != 0);
+  CHECK(other.gdc.status() == bench.gdc.status());
+  bench.run(16 * 8);
+  other.run(16 * 8);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) != 0);
+  CHECK(other.gdc.status() == bench.gdc.status());
+}

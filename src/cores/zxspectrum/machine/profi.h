@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (C) 2009 SAM style; Copyright (C) Andy Karpov and the Karabas-Pro authors
-// Derived from: Xpeccy src/libxpeccy/hardware/profi.c, video/video.c; Karabas-Pro firmware/src/fpga/profi/rtl
+// Derived from: Xpeccy @ 87e5c3a803
+//               src/libxpeccy/hardware/profi.c, video/video.c; Karabas-Pro firmware/src/fpga/profi/rtl
 // (memory.vhd,
 //   video/profi_video.vhd, video/video.vhd, karabas_pro.vhd)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later

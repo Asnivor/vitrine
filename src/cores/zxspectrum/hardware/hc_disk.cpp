@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 1999-2011 Philip Kendall, Darren Salt
 // Copyright (C) 2012 Alex Badea
-// Derived from: Fuse peripherals/if1_fdc.c, by Alex Badea (github.com/vamposdecampos/fuse-emulator-svn): the ports
+// Derived from: Fuse @ b505ad2a24
+//               peripherals/if1_fdc.c, by Alex Badea (github.com/vamposdecampos/fuse-emulator-svn): the ports
 //               and the timer
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

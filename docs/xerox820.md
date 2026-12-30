@@ -85,10 +85,7 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#xerox-820-xerox820). MAM
 
 ## 9. Open items
 
-- The 820-II's marked characters against a photograph of a real one.
-- The first serial port has no cable: nothing is sent or received.
-- The general parallel port has nothing on it.
-- A drawn monitor: the picture is shown on the black-and-white set until there is one.
+In the issue tracker, under [`core: xerox820`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+xerox820%22).
 
 ## 10. Decisions
 

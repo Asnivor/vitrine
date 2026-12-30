@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) 2003-2017 Istvan Varga <istvanv@users.sourceforge.net>
-// Derived from: plus4emu (github.com/istvan-v/plus4emu) src/ted_api.cpp and src/display.cpp, GPL-2.0-or-later; VICE
+// Derived from: plus4emu (github.com/istvan-v/plus4emu) @ 939e65233b
+//               src/ted_api.cpp and src/display.cpp, GPL-2.0-or-later; VICE
 //   data/PLUS4/colodore_ted.vpl and yape-pal.vpl (the palettes' colours), GPL-2.0-or-later.
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
@@ -70,7 +71,8 @@ TedSignal ted_signal(std::uint8_t colour, bool ntsc) {
   s.y = kBrightnessToY[c != 0 ? b + 1 : 0] - kBrightnessToY[0];
   s.y = s.y * (kYMax - kYMin) / (kBrightnessToY[8] - kBrightnessToY[0]) + kYMin;
   if (c > 1) {
-    const float phase = (ntsc ? kPhaseNtsc[c] : kPhasePal[c]) * (3.14159265f / 180.0f);
+    // (in double precision: the single-precision functions differ between C libraries, and with them a colour)
+    const double phase = (ntsc ? kPhaseNtsc[c] : kPhasePal[c]) * (3.14159265358979 / 180.0);
     s.u = static_cast<float>(std::cos(phase)) * 0.19f;
     s.v = static_cast<float>(std::sin(phase)) * 0.19f;
   }

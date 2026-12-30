@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Dirk Best, Nigel Barnes (ADFS), Nigel Barnes (JFD and APD)
-// Derived from: MAME src/lib/formats/acorn_dsk.cpp, jfd_dsk.cpp and apd_dsk.cpp
+// Derived from: MAME @ db241df3f0 src/lib/formats/acorn_dsk.cpp, jfd_dsk.cpp and apd_dsk.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
@@ -9,7 +9,7 @@
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
-#include <cstring>
+#include <string_view>
 
 namespace vitrine::devices {
 namespace {
@@ -34,11 +34,16 @@ unsigned word(std::span<const std::uint8_t> data, std::size_t offset) {
   return bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (static_cast<unsigned>(bytes[3]) << 24);
 }
 
+bool starts_with(std::span<const std::uint8_t> data, std::string_view mark) {
+  return data.size() >= mark.size() && std::equal(mark.begin(), mark.end(), data.begin());
+}
+
 FluxDisk load_adf(std::span<const std::uint8_t> data) {
-  const unsigned count = data.size() == kTracks * kHigh * kSectorBytes ? kHigh : kDouble;
-  if (data.size() != kTracks * count * kSectorBytes) {
+  const auto kind = adf_kind(data);
+  if (kind == AdfKind::None) {
     throw DiskFormatError("Expected an 800 KB or 1600 KB ADFS disc.");
   }
+  const unsigned count = kind == AdfKind::High ? kHigh : kDouble;
   FluxDisk disk;
   for (unsigned track = 0; track < kTracks; ++track) {
     std::vector<TrackSector> sectors;
@@ -48,8 +53,10 @@ FluxDisk load_adf(std::span<const std::uint8_t> data) {
       sector.h = static_cast<std::uint8_t>(track % 2);
       sector.r = static_cast<std::uint8_t>(index);
       sector.n = 3;
-      const auto bytes = data.subspan((track * count + index) * kSectorBytes, kSectorBytes);
+      const auto rest = data.subspan(std::min(data.size(), std::size_t{track * count + index} * kSectorBytes));
+      const auto bytes = rest.first(std::min<std::size_t>(rest.size(), kSectorBytes));
       sector.data.assign(bytes.begin(), bytes.end());
+      sector.data.resize(kSectorBytes);
     }
     disk.set_track(static_cast<int>(track / 2), static_cast<int>(track % 2),
                    mfm_format::build_standard_track(sectors, kGap));
@@ -151,6 +158,20 @@ FluxDisk load_jfd(std::span<const std::uint8_t> data) {
 }
 } // namespace
 
+// Images are often without the blank end of the disc, or have a sector or two too many: what is missing reads as zeros,
+// and what is over is left out.
+AdfKind adf_kind(std::span<const std::uint8_t> data) {
+  constexpr std::size_t kLeast = 32 * kSectorBytes;
+  constexpr std::size_t kOver = 8 * kSectorBytes;
+  constexpr std::size_t kDoubleBytes = std::size_t{kTracks} * kDouble * kSectorBytes;
+  constexpr std::size_t kHighBytes = std::size_t{kTracks} * kHigh * kSectorBytes;
+  if (is_gzip(data) || starts_with(data, "JFDI") || starts_with(data, "APDX0001") || data.size() < kLeast ||
+      data.size() > kHighBytes + kOver) {
+    return AdfKind::None;
+  }
+  return data.size() > kDoubleBytes + kOver ? AdfKind::High : AdfKind::Double;
+}
+
 FluxDisk load_archimedes_disc(std::span<const std::uint8_t> data) {
   std::optional<std::vector<std::uint8_t>> expanded;
   if (is_gzip(data)) {
@@ -160,10 +181,10 @@ FluxDisk load_archimedes_disc(std::span<const std::uint8_t> data) {
     }
     data = *expanded;
   }
-  if (data.size() >= 4 && std::memcmp(data.data(), "JFDI", 4) == 0) {
+  if (starts_with(data, "JFDI")) {
     return load_jfd(data);
   }
-  if (data.size() >= 8 && std::memcmp(data.data(), "APDX0001", 8) == 0) {
+  if (starts_with(data, "APDX0001")) {
     return load_apd(data);
   }
   return load_adf(data);

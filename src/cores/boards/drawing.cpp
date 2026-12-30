@@ -62,6 +62,7 @@ constexpr std::array kGlyphs = std::to_array<Glyph>({
     {'<', "410345"},
     {'>', "014305"},
     {'~', "0343 214325"},
+    {'`', "0343 210325"},
     {'^', "2026 022042"},
     {'_', "0646"},
     {'(', "30212536"},
@@ -169,25 +170,34 @@ double Drawing::text_width(std::string_view text, double height) {
   return (static_cast<double>(text.size()) * kAdvance - (kAdvance - kGridWidth)) * height / kGridHeight;
 }
 
-void Drawing::text(std::string_view text, Point centre, double height, const Colour& colour, double weight) {
+std::vector<Drawing::Stroke> Drawing::text_strokes(std::string_view text, Point centre, double height) {
+  std::vector<Stroke> strokes;
   const double scale = height / kGridHeight;
   double left = centre.x - text_width(text, height) / 2;
   const double top = centre.y - height / 2;
   for (const char character : text) {
-    const Point none{-1, -1};
-    Point pen = none;
+    Point pen;
+    bool down = false;
     for (const char* stroke = strokes_of(character); *stroke != '\0';) {
       if (*stroke == ' ') {
-        pen = none;
+        down = false;
         ++stroke;
         continue;
       }
       const Point next{left + (stroke[0] - '0') * scale, top + (stroke[1] - '0') * scale};
-      line(pen.x < 0 ? next : pen, next, height * weight, colour);
+      strokes.push_back({down ? pen : next, next});
       pen = next;
+      down = true;
       stroke += 2;
     }
     left += kAdvance * scale;
+  }
+  return strokes;
+}
+
+void Drawing::text(std::string_view text, Point centre, double height, const Colour& colour, double weight) {
+  for (const Stroke& stroke : text_strokes(text, centre, height)) {
+    line(stroke.from, stroke.to, height * weight, colour);
   }
 }
 

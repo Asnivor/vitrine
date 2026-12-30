@@ -128,6 +128,45 @@ TEST_CASE("Macintosh II family: a SCSI hard disk starts them (local)", "[mac]") 
   CHECK_FALSE(session->core().service<emu::MediaBay>()->inserted(kDriveA));
 }
 
+TEST_CASE("Macintosh LC II: the Finder shows a CD, and a state holds the drive (local)", "[mac][.slow]") {
+  constexpr std::size_t kCd = 3;
+  const auto start = [&] {
+    auto session = make_session("lc2");
+    session->insert_media(kHardDisk, local_file("colour/games/ia/MacDemoGames.hda"), "games.hda");
+    session->insert_media(kCd, local_file("cd/myst.toast"), "myst.toast");
+    return session;
+  };
+  auto session = start();
+  User user{*session};
+  user.wait(9500);
+  CHECK(user.application() == "Finder");
+  const auto* bay = session->core().service<emu::MediaBay>();
+  CHECK(bay->current(kCd) == 0u);
+  // the CD's own window is open: its volume was read
+  const auto state = session->save_state();
+  user.wait(60);
+  const auto digest = session->core().service<emu::MemoryDomains>()->find("System Bus")->peek(kMouseX);
+  auto other = start();
+  other->load_state(state);
+  User again{*other};
+  again.wait(60);
+  CHECK(other->core().service<emu::MemoryDomains>()->find("System Bus")->peek(kMouseX) == digest);
+  CHECK(again.application() == "Finder");
+
+  // Special, Restart: the system sends the disc out
+  user.point_at(380, 400);
+  user.click();
+  user.wait(60);
+  user.point_at(232, 10);
+  user.hold("Mouse Left", true);
+  user.wait(6);
+  user.point_at(240, 124);
+  user.wait(20);
+  user.hold("Mouse Left", false);
+  user.wait(1500);
+  CHECK_FALSE(bay->current(kCd).has_value());
+}
+
 TEST_CASE("Macintosh SE/30, IIx, IIcx and LC: the SuperDrive starts them from 1.44 MB disks (local)", "[mac]") {
   struct Case {
     const char* model;

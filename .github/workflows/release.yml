@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+name: Release
+
+# Makes the release that `main` is at: builds the Windows, Linux and macOS packages, checks that they run and show the bare
+# version, and publishes them as v<version> (the version in CMakeLists.txt) with that version's section of CHANGELOG.md
+# and the commits since the last release. See docs/releases.md.
+#
+# A trial does the same from any branch and doesn't mind a changelog without a date. It always ends as a draft, under a
+# tag of its own (trial-<version>-<run>), so that it can't be taken for the release.
+#
+# By hand only, on GitHub's own machines. While the repository is private their minutes come out of the monthly allowance,
+# where Windows minutes count twice and macOS minutes ten times.
+
+on:
+  workflow_dispatch:
+    inputs:
+      trial:
+        description: "A trial: from any branch, always a draft, never v<version>"
+        type: boolean
+        default: false
+      draft:
+        description: "Leave it as a draft, to look at first"
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      trial:
+        type: boolean
+        default: false
+      draft:
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Ready to release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read  # the issues settled, for the notes
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # the last release's tag, for the commits since
+
+      - name: The version, and what is new in it
+        id: version
+        env:
+          TRIAL: ${{ inputs.trial }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 tools/release/release.py --version)
+          if [ "$TRIAL" = "true" ]; then
+            python3 tools/release/release.py --check || echo "::warning::not ready to release, which a trial doesn't mind"
+            tag="trial-$version-$GITHUB_RUN_NUMBER"
+          else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::a release is made from main, and this is $GITHUB_REF_NAME"; exit 1; fi
+            python3 tools/release/release.py --check
+            tag="v$version"
+          fi
+          python3 tools/release/release.py --notes > /dev/null
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+
+  packages:
+    name: Packages
+    needs: check
+    permissions:
+      contents: read
+      actions: write  # to drop older caches
+    uses: ./.github/workflows/packages.yml
+    with:
+      version: ${{ needs.check.outputs.version }}
+      release: true
+
+  publish:
+    name: Publish
+    needs: [check, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write  # the tag and the release
+      issues: read     # the issues settled, for the notes
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # the last release's tag, for the commits since
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
+          TRIAL: ${{ inputs.trial }}
+          DRAFT: ${{ inputs.draft }}
+          PACKAGES: ${{ runner.temp }}/packages
+        run: |
+          set -euo pipefail
+          python3 tools/release/release.py --notes > "$PACKAGES/notes.md"
+          (cd "$PACKAGES" && sha256sum vitrine-"$VERSION"-* > SHA256SUMS)
+          title="Vitrine $VERSION"
+          options=()
+          if [ "$TRIAL" = "true" ]; then
+            title="Trial of $title (not a release)"
+            options+=(--draft --prerelease)
+          elif [ "$DRAFT" = "true" ]; then
+            options+=(--draft)
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$title" \
+            --notes-file "$PACKAGES/notes.md" "${options[@]}" "$PACKAGES"/vitrine-"$VERSION"-* "$PACKAGES/SHA256SUMS"

@@ -69,11 +69,9 @@ Happiehap 2, T3tri5, Get Your Gadget, Raider, Tennismania, COMX Draak, Cross Hor
 Space Invaders run from it. Maze Race is a disk edition whose first line is `DOS NEW`: it needs the box, or `RUN 2`. No
 recording of a real COMX tape was found.
 
-## 8. Not done
+## 8. Open items
 
-- The 80-column card, the printer cards, the thermal printer and the F&M EPROM boards.
-- F&M BASIC's files (`.comx` of kind 6) load only where F&M BASIC is; it is not offered as a card.
-- Data files (`.comx` of kind 5) are refused: a program reads them itself from tape.
+In the issue tracker, under [`core: comx35`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+comx35%22).
 
 ## 9. References
 

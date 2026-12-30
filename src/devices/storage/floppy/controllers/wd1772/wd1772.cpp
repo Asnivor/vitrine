@@ -59,11 +59,13 @@ void Wd1772::set_high_density(bool on) {
   if (high_density_ != on) {
     high_density_ = on;
     marks_valid_ = false;
+    resume_search(); // it found nothing at the other speed (the Sprinter's BIOS changes it during a Read Address)
   }
 }
 
 void Wd1772::select(int drive, int side, bool double_density) {
-  if (drive != drive_ || side != side_ || double_density != dden_) {
+  const bool another = drive != drive_ || side != side_ || double_density != dden_;
+  if (another) {
     marks_valid_ = false;  // another track under the head
   }
   drive_ = drive;
@@ -71,6 +73,16 @@ void Wd1772::select(int drive, int side, bool double_density) {
   dden_ = double_density;
   if (auto* d = this->drive()) {
     last_rotation_ = d->rotation_cycles();
+  }
+  if (another) {
+    resume_search(); // a drive with no disk had brought it to a halt
+  }
+}
+
+void Wd1772::resume_search() {
+  if (busy_ && wait_ == kNever && spinning() &&
+      (phase_ == Phase::Verify || phase_ == Phase::Search || (phase_ == Phase::ReadAddress && buffer_.empty()))) {
+    wait_for_next_id();
   }
 }
 
@@ -160,6 +172,17 @@ std::int64_t Wd1772::read_data_delay(int size) const {
   const auto cycles = [&](int index) { return timing->nanoseconds[index] * cpu_hz_ / 1'000'000'000; };
   const auto delay = std::max<std::int64_t>(1, cycles(buffer_pos_ + 1) - cycles(buffer_pos_));
   return buffer_pos_ == 0 ? cycles_to_cell(field_cell_) + delay : delay;
+}
+
+// The chip counts a field's bytes by its own clock. If the drive goes while one passes (Atari's TOS looks at the other
+// drive for 26 us, eight times in a second), a byte is spoilt and the command goes on to its end; it neither halts nor
+// waits for the disk to come round.
+bool Wd1772::drive_gone(std::int64_t& delay) const {
+  if (delay <= 4 * byte_cycles()) {
+    return false;
+  }
+  delay = byte_cycles();
+  return true;
 }
 
 std::int64_t Wd1772::cycles_to_index() const {
@@ -463,6 +486,9 @@ void Wd1772::event() {
     data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
     set_drq(true);
     wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ + 1) * cpb());
+    if (drive_gone(wait_)) {
+      buffer_[4] = static_cast<std::uint8_t>(~(crc_ >> 8)); // (the CRC read won't be the right one)
+    }
     break;
   }
   case Phase::ReadData: {
@@ -474,6 +500,9 @@ void Wd1772::event() {
       data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
       set_drq(true);
       wait_ = read_data_delay(size);
+      if (drive_gone(wait_)) {
+        buffer_[static_cast<std::size_t>(size)] = static_cast<std::uint8_t>(~(crc_ >> 8));
+      }
       break;
     }
     // the CRC has passed the head
@@ -841,9 +870,10 @@ void Wd1772::id_passed() {
     return;
   }
   // Search: the track and sector registers against the ID (the 1772 compares no side)
-  // the 2797 compares the side its SSO gives; the 1793 the S flag, when C asks (Type II only)
-  const bool side_differs = is_1793_ ? (command_ & 0xC0) == 0x80 && (command_ & 0x02) != 0 && id[1] != ((command_ >> 3) & 1)
-                                     : is_2797_ && id[1] != side_;
+  // the 2797 compares no side: MDOS writes 2 in the second side's IDs, and must find them again. The 1793 compares the
+  // S flag, when C asks (Type II only)
+  const bool side_differs =
+      is_1793_ && (command_ & 0xC0) == 0x80 && (command_ & 0x02) != 0 && id[1] != ((command_ >> 3) & 1);
   if (id[0] != track_ || id[2] != sector_ || side_differs) {
     wait_for_next_id();
     return;
@@ -945,6 +975,7 @@ void Wd1772::write_data_byte() {
       // the CRC and a byte of FF follow the data
       wait_ = cycles_to_cell(field_cell_ + (off + size + 3) * cpb());
     }
+    (void)drive_gone(wait_);
     return;
   }
   end_write_field();
@@ -1053,26 +1084,9 @@ void Wd1772::begin_read_track() {
     wait_ = stream_cells_.empty() ? kNever : cycles_to_cell(stream_cells_.front());
     return;
   }
-  MfmTrackReader reader(*t, weak_rng);
-  int pos = 0;
-  bool mark = false; // the last byte was a sync
-  while (pos + 16 <= n) {
-    // A sync starting within this byte's cells moves the byte boundary to it. An A1 and the 4E after it have a C2's
-    // cells across them: the 2797 can't take that for one, as the NABU's CP/M reads the bytes after two A1s.
-    for (int k = 1; k < 16 && pos + k + 16 <= n; ++k) {
-      const auto w = t->window16(pos + k);
-      const bool across_mark = is_2797_ && mark && w == MfmTrackWriter::kSyncC2;
-      if ((w == MfmTrackWriter::kSyncA1 || w == MfmTrackWriter::kSyncC2) && !across_mark) {
-        pos += k;
-        break;
-      }
-    }
-    const auto cells = t->window16(pos);
-    mark = cells == MfmTrackWriter::kSyncA1 || cells == MfmTrackWriter::kSyncC2;
-    buffer_.push_back(reader.read_byte_at(pos));
-    pos += 16;
-    stream_cells_.push_back(pos);
-  }
+  auto stream = mfm_format::track_bytes(*t, weak_rng, is_2797_);
+  buffer_ = std::move(stream.bytes);
+  stream_cells_ = std::move(stream.ends);
   wait_ = stream_cells_.empty() ? kNever : cycles_to_cell(stream_cells_.front());
 }
 

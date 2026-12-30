@@ -34,20 +34,17 @@ well-behaved MS-DOS programs and those made for it run.
 | Disks | uPD765 at ports 30 and 32, its bytes moved by the 80186's DMA through port 80; two drives of 80 tracks, 9 sectors of 512 bytes, 720K |
 | Clock, mouse | the board's 8042 at 2FC-2FF answers as MS-DOS expects, with a time of zeros; no mouse |
 
-## What was decided, and what isn't known
+## Notes
 
-- **The video isn't followed dot by dot.** MAME clocks the CRT9007, its two row buffers and the CRT9021; here a picture is drawn
-  all at once as its last line ends, from the memory as it is then. The CRT9007's sequential and row-table addressing, its wide
-  and tall rows, the cursor, and the CRT9021's reverse, blank, blink and intensity are there. Underline and the two block
-  graphics modes of the CRT9021 are not, nor smooth scrolling.
 - **The frame** is 848 dots by 440 lines at 22.4 MHz, 60.03 pictures a second, whatever the registers say.
 - **The keyboard** sends the codes of MAME's stand-in, which are the Tandy 1000's: a byte when a key goes down and the same
   with bit 7 when it comes up, and a held key repeats after half a second.
 - **The motors** run for three seconds after the last byte to the floppy controller. The real machine starts them with the
   head-load line and a one-shot of about that length.
-- **The text and the graphics board's picture don't mix:** the board's picture replaces the text while port 1A0's bit 5 is set,
-  as in MAME.
-- **No printer, serial device or hard disk** yet. The 8251 is there with nothing on its line; the printer port says busy.
+
+## Open items
+
+In the issue tracker, under [`core: tandy2000`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tandy2000%22).
 
 ## Firmware
 
@@ -73,12 +70,6 @@ pfs:File and pfs:Report, WordStar and a diagnostic disk. More is on GitHub (Tand
 `src/cores/tandy2000/tests/tandy2000_tests.cpp` (local firmware and disks): the ROM's picture, MS-DOS to its prompt and DIR,
 the keys at the prompt, 896K found by CHKDSK, a second drive, a replay from a savestate, the controls.
 `tests/roms/tandy2000`: our own ROM, with 256K, 896K and 128K.
-
-## Open items
-
-- The hard disk model (WD1010 on its own board, MAME `tandy2k_hdc.cpp`), the printer, the mouse and a real clock.
-- The CRT9021's underline and graphics modes; mixing text over the graphics board's picture.
-- A bezel of Tandy's own monitors (the VM-1 and the CM-1): IBM's colour display stands in.
 
 ## References
 

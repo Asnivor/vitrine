@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/devices/bus/sega8/sega8_cart.cpp and src/mame/sega/sg1000.cpp (the cartridge boards and
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/sega8/sega8_slot.cpp and rom.cpp and src/mame/sega/sg1000.cpp (the cartridge boards and
 // their RAM maps)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

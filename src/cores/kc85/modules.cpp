@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/devices/bus/kc/kc.cpp, ram.cpp, rom.cpp and d002.cpp (the module ids, the
+// Derived from: MAME @ db241df3f0 src/devices/bus/kc/kc.cpp, ram.cpp, rom.cpp and d002.cpp (the module ids, the
 //   control byte's bits, the MEI/MEO chain and D002's I/O dispatch)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

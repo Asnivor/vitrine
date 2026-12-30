@@ -22,6 +22,7 @@ struct StartupScreen {
   };
   Result result = Result::Nothing;
   std::vector<std::byte> png;
+  int shown_width = 0, shown_height = 0; // the shape it is seen in (the PNG has the machine's own pixels)
   std::uint64_t frame = 0; // the frame it was taken at
 };
 

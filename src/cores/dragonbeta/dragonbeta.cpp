@@ -523,11 +523,15 @@ public:
              {{"model", setting("DragonBeta")}}}};
   }
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "dragonbeta", "Dragon Beta", "DragonBeta", "Dragon Beta", "Vitrine contributors",
-        "The Dragon Beta, or Dragon 128: the last machine of Dragon Data, which closed in 1984 with only prototypes "
-        "made. Two 6809s share its memory, whose 4K pages a map of 16 tasks puts where OS-9 Level 2 wants them.",
-        "Dragon Data", 1984};
+    static const CoreInfo kInfo{"dragonbeta",
+                                "Dragon Beta",
+                                "DragonBeta",
+                                "Dragon Beta",
+                                "Vitrine contributors",
+                                "The Dragon Beta, or Dragon 128, a prototype from Dragon Data, which closed in 1984 "
+                                "before it could be sold. It has two 6809 processors and runs OS-9 Level 2.",
+                                "Dragon Data",
+                                1984};
     return kInfo;
   }
   [[nodiscard]] std::span<const ModelParts> parts() const override {

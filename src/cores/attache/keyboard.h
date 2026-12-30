@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/otrona/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
+// Derived from: MAME @ db241df3f0 src/mame/skeleton/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
 
 #pragma once
 
@@ -35,7 +35,9 @@ private:
   MatrixKeyboard keys_;
   std::size_t shift_;
   std::size_t control_;
-  std::array<std::uint32_t, 8> held_{};
+  std::int32_t key_ = -1; // the one that is down, or -1
+  std::int32_t scan_ = 0; // where the search for the next goes on
+  std::int32_t count_ = 0;
   std::uint8_t code_ = 0;
   bool waiting_ = false; // there is a key that hasn't been read to its end
   bool clock_ = true;

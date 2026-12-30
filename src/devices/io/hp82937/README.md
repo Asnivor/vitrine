@@ -14,5 +14,5 @@ Not here: other parties on the cable than the one disk unit (printers, plotters,
 settings (the address is 21 and the interface is system controller, as it leaves the factory), and more than one
 interface in a machine.
 
-Tests: the HP-86B's in `src/cores/hp85/tests` (with HP's program), and the test ROM's 8049 program
-(`tests/roms/hp85/hpib.asm`), which answers the computer through the translator.
+Tests: `tests/hp82937_tests.cpp` covers the translator's flags and 8049 MOVX protocol without firmware. The HP-86B
+tests in `src/cores/hp85/tests` also use HP's real program.

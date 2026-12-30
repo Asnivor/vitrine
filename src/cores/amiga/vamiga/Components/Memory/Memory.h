@@ -300,6 +300,21 @@ public:
 
     VitrineBusDevice *vitrineDc8 = nullptr; // 0xDC8000-0xDCFFFF (the CDTV's battery-backed RAM)
 
+    /* Vitrine: a cartridge on the CPU's own bus (the Action Replay), asked before the memory is; nullptr: none. read
+     * and write return whether it answered. `nmi` holds the CPU's interrupt lines at level 7.
+     */
+    struct VitrineCartridge {
+        void *context;
+        bool (*read)(void *context, u32 addr, u16 &value);
+        bool (*look)(void *context, u32 addr, u16 &value); // for the debugger: changes nothing
+        bool (*write)(void *context, u32 addr, u16 value, bool upper, bool lower);
+        void (*interrupt)(void *context); // the CPU takes a level 7 interrupt
+        void (*custom)(void *context, u32 addr, u16 value); // a write to a custom register
+        bool nmi;
+    };
+    VitrineCartridge *vitrineCartridge = nullptr;
+    u8 vitrineIpl(u8 level) const { return vitrineCartridge && vitrineCartridge->nmi ? 7 : level; }
+
     /* Vitrine: false on the CD32, whose CIA-A PA0 is the CD audio's mute, not the ROM overlay: the overlay holds
      * only from reset until Kickstart makes PA0 an output. vitrineOvl is the overlay the tables were built with.
      */

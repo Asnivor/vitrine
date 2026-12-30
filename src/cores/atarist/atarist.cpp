@@ -16,6 +16,7 @@
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/video/multisync_monitor/multisync_monitor.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <format>
@@ -632,7 +633,7 @@ public:
           previous_pal_ = pal();
           sync_delay_ = 4;
         }
-        latch = value;
+        write_video_latch(address, value, word);
         if (ste_ && (address == kVideo + 1 || address == kVideo + 3)) {
           io_[kBaseLow & 0xffff] = 0;
         }
@@ -649,7 +650,7 @@ public:
         const int outstanding = enabled_ ? (bits_left_ * planes / 16) * 2 : 0;
         return static_cast<std::uint8_t>((video_address_ - outstanding) >> (kVideo + 9 - address) * 4);
       }
-      return latch;
+      return write ? latch : read_video_latch(address);
     }
     if (address >= kMfp && address < kMfp + 64) {
       if ((address & 1) == 0 || address >= kMfp + 48) {
@@ -729,6 +730,51 @@ public:
   int line_length() const { return mono_ ? 224 : pal() ? 512 : 508; }
   int lines() const { return mono_ ? 501 : pal() ? 313 : 263; }
 
+  // The bits that a video register has not, and the registers that only an STE has, keep nothing: programs tell the two
+  // apart by them (Hatari ioMemTabST.c, ioMemTabSTE.c, video.c).
+  void write_video_latch(std::uint32_t address, std::uint8_t value, bool word) {
+    if (address >= kPalette && address < kResolution) {
+      // The processor puts a byte on both halves of the bus, and the Shifter takes a colour as a whole.
+      const std::uint8_t high = ste_ ? 0x0f : 0x07;
+      const std::uint8_t low = ste_ ? 0xff : 0x77;
+      const std::uint32_t even = address & 0xfffe;
+      if (!word || (address & 1) == 0) {
+        io_[even] = value & high;
+      }
+      if (!word || (address & 1) != 0) {
+        io_[even + 1] = value & low;
+      }
+      return;
+    }
+    io_[address & 0xffff] = address == kVideo + 1 ? value & 0x3f : value;
+  }
+
+  std::uint8_t read_video_latch(std::uint32_t address) const {
+    const std::uint8_t value = io_[address & 0xffff];
+    if (address == kConfiguration || address == kVideo + 1 || address == kVideo + 3) {
+      return value;
+    }
+    if (address == kSync) {
+      return value | 0xfc;
+    }
+    if (address == kResolution || address == kResolution + 1) {
+      return ste_ ? value & 0x03 : value | 0xfc;
+    }
+    if (address >= kPalette && address < kResolution) {
+      // An ST's Shifter leaves the lines of the STE's finer bits alone, which hold what was last on them: the picture's
+      // last word. Code that runs from the registers finds them low.
+      return ste_ || cpu_.getPC() >= 0x400000 ? value
+                                              : value | (((address & 1) != 0 ? words_[0] : words_[0] >> 8) & 0x88);
+    }
+    if (!ste_) {
+      return 0xff;
+    }
+    if (address == kBaseLow || address == kLineWidth || address == kPixelOffset || address == kPixelOffset - 1) {
+      return value;
+    }
+    return address == kSync + 1 || address > kResolution ? 0 : 0xff;
+  }
+
   std::uint32_t colour(int index) const {
     const int offset = (kPalette & 0xffff) + index * 2;
     const int word = io_[offset] * 256 + io_[offset + 1];
@@ -761,6 +807,17 @@ public:
   static constexpr int kHsyncLead = 50;
   static constexpr int kVerticalCompare = 502;
   static constexpr int kVblankInterrupt = 60;
+  // The vertical sync starts three lines before the frame's end, and the MMU's address counter takes the screen's base
+  // from then on: line 310 at 50 Hz, 260 at 60 Hz (Hatari video.c, RestartVideoCounter_Pos). Programs time the top
+  // border from it.
+  int counter_reload() const { return ste_ ? 60 : 56; }
+
+  void reload_counter() {
+    video_address_ = (io_[(kVideo + 1) & 0xffff] & 63) * 65536 + io_[(kVideo + 3) & 0xffff] * 256;
+    if (ste_) {
+      video_address_ |= io_[kBaseLow & 0xffff] & 0xfe;
+    }
+  }
 
   int output_row() const {
     const int first = mono_ || !frame_pal_ ? 34 : 63;
@@ -768,11 +825,18 @@ public:
   }
 
   void display_enable(bool horizontal) {
-    if (enabled_ && !horizontal && !ste_) {
-      // A border can end partway through a group. Keep only the
-      // transfers actually started, as for reads of the MMU counter.
+    if (enabled_ && !horizontal) {
+      // A border can end partway through a group: the address counter stands after the words that were due by then, one
+      // in every four cycles of a colour picture. With the STE's fine scrolling there's a group more, fetched ahead,
+      // and the pixels run that much behind the words.
       const int planes = mono_ ? 1 : (io_[kResolution & 0xffff] & 1) != 0 ? 2 : 4;
-      video_address_ = (video_address_ - (bits_left_ * planes / 16) * 2) & 0x3fffff;
+      const int scroll = ste_ ? io_[kPixelOffset & 0xffff] & 15 : 0;
+      int words = -(bits_left_ * planes / 16);
+      if (scroll != 0) {
+        const int over = (32 - scroll - bits_left_) & 15; // pixels past the last whole group of the display's time
+        words = over == 0 || planes != 4 ? 0 : (over + 3) / 4 - (over + scroll > 16 ? 4 : 0);
+      }
+      video_address_ = (video_address_ + words * 2) & 0x3fffff;
     }
     if (ste_ && enabled_ && !horizontal) {
       video_address_ = (video_address_ + 2 * io_[kLineWidth & 0xffff]) & 0x3fffff;
@@ -798,14 +862,14 @@ public:
     const int stop = start + (end - horizontal_) * samples;
     if (!enabled_) {
       if (visible && !mono_) {
-        auto* pixels = screen_.data() + row * kWidth;
-        std::fill(pixels + std::clamp(start, 0, kWidth), pixels + std::clamp(stop, 0, kWidth), colour(0));
+        std::fill(shifted_.begin() + std::clamp(start, 0, kWidth), shifted_.begin() + std::clamp(stop, 0, kWidth),
+                  std::uint8_t{0});
+        colour_pixels(row, stop);
       }
       return;
     }
     for (int x = start; x < stop; x += scale) {
-      // Load one set of interleaved plane words. Palette writes take effect
-      // on the next emitted pixel even when the words are already loaded.
+      // Load one set of interleaved plane words.
       if (bits_left_ == 0) {
         for (int plane = 0; plane < planes; ++plane) {
           words_[plane] = peek(video_address_) * 256 + peek(video_address_ + 1);
@@ -820,12 +884,31 @@ public:
         for (int plane = 0; plane < planes; ++plane) {
           index |= ((words_[plane] >> bits_left_) & 1) << plane;
         }
-        const auto pixel = colour(index);
-        screen_[row * kWidth + x] = pixel;
+        if (mono_) {
+          screen_[row * kWidth + x] = colour(index);
+          continue;
+        }
+        shifted_[x] = static_cast<std::uint8_t>(index);
         if (scale == 2) {
-          screen_[row * kWidth + x + 1] = pixel;
+          shifted_[x + 1] = static_cast<std::uint8_t>(index);
         }
       }
+    }
+    if (visible && !mono_) {
+      colour_pixels(row, stop);
+    }
+  }
+
+  // The Shifter shows a pixel some time after its words were fetched, and looks its colour up then: a palette write
+  // lands that much further left than the address counter says. Spectrum 512's pictures, whose program finds its place
+  // by the counter, give the time: the processor writes on every fourth cycle, and the format's colours change at the
+  // pixels one past a multiple of four. (Hatari's figures make 20: spec512.c sets the colours 28 cycles after the
+  // display's start, and video.c reads the counter 8 cycles back.)
+  void colour_pixels(int row, int stop) {
+    constexpr int kShifterDelay = 19;
+    const int due = std::clamp(stop - kShifterDelay * 2, 0, kWidth);
+    for (; coloured_ < due; ++coloured_) {
+      screen_[row * kWidth + coloured_] = colour(shifted_[coloured_]);
     }
   }
 
@@ -872,6 +955,9 @@ public:
       if (next == kVblankInterrupt && line_ == 0) {
         pending_ |= 4;
       }
+      if (next == counter_reload() && !mono_ && (pal() ? line_ == 310 : line_ == 260 && !frame_pal_)) {
+        reload_counter();
+      }
       if (next == kVerticalCompare || (mono_ && next == period - 4)) {
         vertical_compare();
       }
@@ -890,15 +976,13 @@ public:
         display_enable(false);
         bits_left_ = 0;
         horizontal_ = 0;
+        coloured_ = 0;
         if (++line_ == (mono_ ? 501 : frame_pal_ ? 313 : 263)) {
           line_ = 0;
           vertical_ = false;
           frame_pal_ = pal();
           ++fields_;
-          video_address_ = (io_[(kVideo + 1) & 0xffff] & 63) * 65536 + io_[(kVideo + 3) & 0xffff] * 256;
-          if (ste_) {
-            video_address_ |= io_[kBaseLow & 0xffff] & 0xfe;
-          }
+          reload_counter(); // the sync's end: the base as it is now
         }
       }
     }
@@ -1208,6 +1292,8 @@ private:
   int bits_left_ = 0;
   int skip_ = 0;
   std::array<int, 4> words_{};
+  std::array<std::uint8_t, kWidth> shifted_{}; // this line's colour numbers
+  int coloured_ = 0;                           // how many of them have been looked up
   devices::MultisyncTimebase monitor_{monitor_scan(mono_)};
   int pending_ = 0;
   int mfp_phase_ = 0;
@@ -1330,6 +1416,10 @@ public:
         1985};
     return kInfo;
   }
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "stacy"; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Light : emu::LcdDots::None;
+  }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Motorola 68000, 8 MHz", "Atari Shifter", "Yamaha YM2149F", "1M", "3.5-inch disk (WD1772), hard disk"},
@@ -1408,6 +1498,7 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
+      emu::add_midi_module_settings(schema);
       schema.add_bool(
           "record_midi", "Record MIDI out",
           "Keep what the ST sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs "
@@ -1428,7 +1519,7 @@ public:
         files.push_back(
             {std::string("atarist.") + dump.file, dump.file, false, {{dump.hash, rom_size(dump), dump.file}}});
       }
-      return files;
+      return emu::with_midi_module_firmware(std::move(files));
     }();
     return kFiles;
   }

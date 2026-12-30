@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Curt Coder
-// Derived from: MAME src/mame/trs/tandy2k.cpp and src/devices/video/crt9007.cpp (the CRT9007's registers, how a row's
+// Derived from: MAME @ db241df3f0
+//               src/mame/trs/tandy2k.cpp and src/devices/video/crt9007.cpp (the CRT9007's registers, how a row's
 //               address is found, the attribute bits, the graphics board's planes and the palette)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

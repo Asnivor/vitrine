@@ -3,24 +3,21 @@
 
 #include "frontend/app.h"
 
-#include "frontend/filmed_picture.h"
-#include "frontend/monitors.h"
-#include "cores/jukebox/vgm.h"
+#include "common/archive_reader.h"
 #include "common/compress.h"
 #include "common/hash.h"
-#include "jukebox/rip/vgm_recorder.h"
-
 #include "common/md5.h"
 #include "common/version.h"
+#include "cores/jukebox/vgm.h"
 #include "cores/registry.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
-#include "window/program_files.h"
-#include "window/window_chrome.h"
+#include "frontend/filmed_picture.h"
+#include "frontend/monitors.h"
 #include "host/avdump/avi_codec.h"
 #include "host/core_settings.h"
-#include "jukebox/rip/rip.h"
-#include "jukebox/track.h"
+#include "host/firmware/known_crc32.h"
+#include "host/input/analogue.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/media/recent_media.h"
@@ -28,25 +25,31 @@
 #include "host/startup_screen.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
+#include "jukebox/rip/rip.h"
+#include "jukebox/rip/vgm_recorder.h"
+#include "jukebox/track.h"
+#include "window/program_files.h"
+#include "window/window_chrome.h"
 
 #include <SDL3_image/SDL_image.h>
 
 #include <algorithm>
-#include <cmath>
 #include <array>
-#include <map>
-#include <unordered_set>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
-#include <format>
-#include <sstream>
 #include <filesystem>
+#include <format>
 #include <fstream>
+#include <map>
+#include <sstream>
 #include <stdexcept>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace vitrine::frontend {
@@ -92,6 +95,7 @@ const emu::SettingsSchema& host_schema() {
                "first: the machine gets it and the hotkey is ignored. Both: both get it. Scroll Lock cycles "
                "this.",
                "hotkeys", {{"hotkeys", "Hotkeys first"}, {"machine", "Machine first"}, {"both", "Both"}});
+    s.add_bool("vibration", "Vibration", "Let games run the motors in your gamepad.", true);
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
               "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
               20, 500);
@@ -153,8 +157,9 @@ const emu::SettingsSchema& view_schema() {
                "Scale the picture by whole numbers only, for perfectly even pixels. Off: fill the window.", true);
     s.add_enum("picture_style", "Picture style",
                "Sharp: square pixels, as the machine made them. Rounded corners: the same, with a screen's rounded "
-               "corners. CRT: a gently curved screen with scanlines and darker edges.",
-               "sharp", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
+               "corners. CRT: a gently curved screen with scanlines and darker edges. A machine with a liquid crystal "
+               "screen shows its dots instead.",
+               "crt", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
     s.add_bool("tube_mask", "Phosphor mask",
                "In the CRT style, the tube's own phosphor pattern, faintly, where its bezel's monitor is known (its "
                "slot or aperture-grille mask, at the tube's pitch). Off: the CRT style's scanlines and curve alone, on "
@@ -246,7 +251,9 @@ const emu::SettingsSchema& devices_schema() {
                "The disk drive's motor and head, from recordings of real mechanisms (a 3-inch drive, a 3.5-inch "
                "one). Mixed into what you hear only: never into the machine, its movies or recorded videos.",
                true);
-    s.add_int("drive_sounds_volume", "Drive sound volume", "0 to 100.", 60, 0, 100);
+    s.add_int("drive_sounds_level", "Drive sound volume",
+              "0 to 100. At 100 a drive seeking is about as loud as the machine's own sound, at 50 half of that.", 50,
+              0, 100);
     s.add_bool("drive_motor_sound", "Drive motor sound",
                "The motor's hum with the head's steps. Off: the head alone, for games that leave the motor "
                "running throughout (some +3 games do).",
@@ -364,6 +371,8 @@ std::string file_label(std::string name) {
   return name.empty() ? "NoMedia" : name;
 }
 
+bool is_keyboard_key(const std::string& name) { return !name.starts_with("Pad") && !name.starts_with("Mouse "); }
+
 bool is_modifier(const std::string& name) {
   return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
          name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
@@ -399,7 +408,8 @@ App::App(Options options)
       const auto from_view = config_.get_settings("view", devices_schema(), nullptr);
       const auto from_host = config_.get_settings("host", devices_schema(), nullptr);
       for (const auto& field : devices_schema().fields()) {
-        const bool host_key = field.key == "drive_sounds" || field.key == "drive_sounds_volume" || field.key == "artwork";
+        const bool host_key =
+            field.key == "drive_sounds" || field.key == "drive_sounds_level" || field.key == "artwork";
         devices_settings_.set(field.key, (host_key ? from_host : from_view).get(field.key));
       }
     }
@@ -572,9 +582,10 @@ App::App(Options options)
                   restart_machine(true);
                 }
               },
-              [this](const std::string& page, const std::string& name) {
-                capture_ = Capture{page, name, host_input_->poll()};
+              [this](const std::string& page, const std::string& name, host::Binding::Device column) {
+                capture_ = Capture{page, name, column, host_input_->poll(), SDL_GetTicksNS()};
               },
+              [this](const std::string& page) { restore_default_bindings(page); },
               [this] {
                 capture_.reset();
                 ui_->show(Ui::Screen::Paused);
@@ -706,8 +717,12 @@ App::App(Options options)
           TimelineStrip::Callbacks{
               [this](host::Timeline::Position p) { go_to(p); },
               [this] { set_state(State::Running); },
-              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) { save_timeline_movie(from, to); },
-              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) { save_timeline_video(from, to); },
+              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) {
+                save_timeline_movie(from, to);
+              },
+              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) {
+                save_timeline_video(from, to);
+              },
               [this] { toggle_timeline(); },
           },
           reshoot_callbacks(),
@@ -815,6 +830,9 @@ App::App(Options options)
   if (!options_.find_music.empty()) {
     start_music_scan(std::vector<std::filesystem::path>{path_from_utf8(options_.find_music.c_str())});
   }
+  if (!options_.about.empty()) {
+    ui_->about().open(options_.about);
+  }
   if (options_.media_tool) {
     open_media_tool(options_.media_tool_files);
     media_desk_->act_all(options_.media_tool_do);
@@ -906,7 +924,8 @@ void App::save_config() {
   if (session_) {
     const auto& id = session_->factory().info().id;
     config_.set_settings(core_path(id, "settings"), session_->settings());
-    config_.set_string_map(core_path(id, "bindings"), input_chain_.bindings());
+    config_.set_string_map(core_path(id, "changed_bindings"),
+                           host::changed_bindings(input_chain_.bindings(), default_bindings_));
   }
   try {
     config_.save(config_path_);
@@ -947,6 +966,9 @@ int App::run() {
       if (priority == "hotkeys") {
         hotkeys_.strip_held(host_state_);
       }
+      if (mouse_on_ui_) { // a click on the menu bar or on a panel is no click of the machine's mouse
+        std::erase_if(host_state_.pressed, [](const std::string& name) { return name.starts_with("Mouse "); });
+      }
       handle_hotkeys();
     }
     // The mouse cursor hides over a running game once the mouse is idle.
@@ -982,6 +1004,7 @@ int App::run() {
       set_state(State::Halted);
       notify(*hit);
     }
+    update_vibration();
     update_movie();
     update_artwork();
     update_needed_media();
@@ -1059,6 +1082,12 @@ void App::handle_event(SDL_Event& event) {
       }
     }
   }
+  // Escape closes the About window, unless the machine runs
+  if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && ui_->about().is_open() &&
+      state_ != State::Running && state_ != State::Halted) {
+    ui_->about().close();
+    return;
+  }
   // the media tool's keys, while it is open over everything; Escape closes it once it has no use for it
   if (event.type == SDL_EVENT_KEY_DOWN && ui_->media_tool().is_open() && !capture_ && state_ != State::Running &&
       state_ != State::Halted) {
@@ -1122,7 +1151,17 @@ void App::handle_event(SDL_Event& event) {
   if ((state_ == State::Running || state_ == State::Halted) && keyboard_event) {
     return;
   }
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && capture_ && capture_->page == "controls") {
+    if (ui_->settings().over_capturing_row()) {
+      return; // process_capture() sees the button
+    }
+    capture_.reset();
+    ui_->settings().cancel_capture();
+  }
   const bool free = ui_->process_event(event);
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+    mouse_on_ui_ = !free;
+  }
   if (free && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
       state_ == State::Running) {
     press_picture_key(event.button);
@@ -1224,6 +1263,9 @@ void App::handle_hotkeys() {
   }
   if (hotkeys_.pressed(Hotkey::SwapPorts)) {
     toggle_port_swap();
+  }
+  if (hotkeys_.pressed(Hotkey::KeyboardJoystick)) {
+    toggle_keyboard_joystick();
   }
   if (hotkeys_.pressed(Hotkey::DebugTools)) {
     debug_->set_visible(!debug_->visible());
@@ -1540,6 +1582,7 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
       for (const auto& known : req.known_dumps) {
         Ui::FirmwareDump dump;
         dump.sha1 = known.sha1;
+        dump.crc32 = host::known_crc32(known.sha1);
         dump.size = known.size % 1024 == 0 ? std::to_string(known.size / 1024) + "K" : std::to_string(known.size) + " bytes";
         dump.label = known.label;
         dump.status = known.status == emu::KnownDump::Status::Ideal        ? "Ideal"
@@ -1838,8 +1881,16 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   start_timeline();
   input_chain_ = host::InputChain(session_->controller());
   port_swap_media_key_ = "-";  // (the swap looked up again for this session's media)
-  auto bindings = factory->default_bindings();
-  for (auto& [control, binding] : config_.get_string_map(core_path(core_id, "bindings"))) {
+  const auto cores_own = factory->default_bindings();
+  default_bindings_ = host::default_bindings(cores_own, session_->controller());
+  // Until December 2026 the configuration held every control's binding, blank ones too.
+  if (const auto old = core_path(core_id, "bindings"); config_.contains(old)) {
+    config_.set_string_map(core_path(core_id, "changed_bindings"),
+                           host::changed_bindings(config_.get_string_map(old), cores_own));
+    config_.erase(old);
+  }
+  auto bindings = default_bindings_;
+  for (auto& [control, binding] : config_.get_string_map(core_path(core_id, "changed_bindings"))) {
     bindings[control] = binding;
   }
   input_chain_.set_bindings(bindings);
@@ -1991,9 +2042,9 @@ const BezelModel* App::bezel_model() const {
 // The monitor or TV the machine is plugged into, drawn or not (its tube's mask draws in the CRT style
 // either way).
 BezelTube App::machine_tube() const {
-  const auto* m = machine_monitor();
-  const bool shown = m != nullptr && (m->tube.mask == BezelTube::Lcd || view_settings_.get_bool("tube_mask"));
-  return shown ? m->tube : BezelTube{};
+  const auto screen =
+      session_ && options_.bezel.empty() ? machine_screen(session_->factory(), session_->sync_settings()) : Screen{};
+  return screen_tube(machine_monitor(), screen, view_settings_.get_bool("tube_mask"));
 }
 
 const BezelModel* App::machine_monitor() const {
@@ -2097,12 +2148,13 @@ void App::open_core_settings(const std::string& tab) {
     }
   };
   add(tape, {"tape_speed", "datacorder", "tape_panel"});
-  add(disk, {"disk_speed", "disk_art", "disk_panel"});
-  add(core.service<emu::CartridgeInfo>() != nullptr, {"cart_panel"});
+  add(disk, {"disk_speed", "disk_art"});
+  add(!host::machine_drives(core).empty(), {"disk_panel"});
+  add(host::has_cartridge_slot(core), {"cart_panel"});
   add(core.service<emu::DriveLight>() != nullptr, {"drive_light"});
   add(keyboard, {"keyboard", "keyboard_position", "keyboard_zoom"});
   add(bay, {"box_art", "artwork"});
-  add(core.service<emu::DriveActivity>() != nullptr, {"drive_sounds", "drive_sounds_volume", "drive_motor_sound"});
+  add(core.service<emu::DriveActivity>() != nullptr, {"drive_sounds", "drive_sounds_level", "drive_motor_sound"});
   if (!fields.empty()) {
     pages.push_back({"devices", "Devices",
                      "The " + system + "'s tape, disks, cartridge, keyboard and artwork, as Vitrine shows them. "
@@ -2111,13 +2163,25 @@ void App::open_core_settings(const std::string& tab) {
   }
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
-  SettingsScreen::BindingPage controls{"controls", "Controls",
-                                       "The " + system + "'s controls. Click one, then press a key or gamepad button.",
-                                       {}};
+  SettingsScreen::BindingPage controls{"controls",
+                                       "Controls",
+                                       "The " + system +
+                                           "'s controls. Each can have a key or mouse button and a gamepad button at "
+                                           "the same time. Click one, then press "
+                                           "what you want there.",
+                                       {},
+                                       true};
   const auto bindings = input_chain_.bindings();
   for (const auto& button : session_->controller().buttons()) {
     const auto it = bindings.find(button.name);
     controls.rows.push_back({button.name, button.name, it != bindings.end() ? it->second : ""});
+  }
+  for (const auto& axis : session_->controller().axes()) {
+    if (axis.category != "Mouse" && !host::points_at_picture(axis.name)) {
+      const auto it = bindings.find(axis.name);
+      controls.rows.push_back(
+          {axis.name, axis.name + " (push a stick, or press two keys)", it != bindings.end() ? it->second : ""});
+    }
   }
   binding_pages.push_back(std::move(controls));
   SettingsScreen::BindingPage keys{"hotkeys", "Panel keys", "Vitrine's keys for the " + system + "'s panels.", {}};
@@ -2148,17 +2212,59 @@ void App::open_core_settings(const std::string& tab) {
   ui_->settings().select_tab(index);
 }
 
+void App::restore_default_bindings(const std::string& page) {
+  if (page != "controls" || !session_) {
+    return;
+  }
+  capture_.reset();
+  for (const auto& [control, binding] : input_chain_.bindings()) {
+    const auto at = default_bindings_.find(control);
+    const auto text = at != default_bindings_.end() ? at->second : std::string();
+    input_chain_.set_binding(control, text);
+    if (text != binding) {
+      ui_->settings().set_binding(page, control, text);
+    }
+  }
+  save_config();
+  notify("The controls are back to their defaults");
+}
+
 // Rebinding: the first key or pad button pressed after capture began (with any modifiers held as
-// a chord) becomes the binding. Escape cancels, Delete unbinds. Mouse buttons are ignored here,
-// since the mouse is how capture was started; bind them by editing config.json.
+// a chord) becomes the binding, in place of what its device (keyboard and mouse, or gamepad) had. Escape cancels,
+// Delete clears the column that was clicked. A machine's control takes a mouse button too, clicked on its own column: a
+// click anywhere else ends the capture (handle_event).
 void App::process_capture(const host::HostInput& raw) {
   auto& cap = *capture_;
   // Keys released since capture began may count again when re-pressed.
   std::erase_if(cap.baseline.pressed, [&](const std::string& n) { return !raw.is_pressed(n); });
 
+  if (SDL_GetTicksNS() - cap.started_ns < 400'000'000) { // a double click on the row binds no mouse button
+    for (const auto& name : raw.pressed) {
+      if (name.starts_with("Mouse ")) {
+        cap.baseline.pressed.insert(name);
+      }
+    }
+  }
+
   std::string key;
+  const bool analogue = cap.page == "controls" && session_ && session_->controller().find_axis(cap.name).has_value();
+  if (analogue) { // the first stick pushed most of the way: reversed if that was left or up
+    constexpr float kPushed = 0.7f;
+    for (const auto& [name, value] : raw.axes) {
+      if (std::abs(value) < kPushed) {
+        cap.baseline.axes.erase(name);
+      } else if (!cap.baseline.axes.contains(name)) {
+        key = (value < 0.0f ? "-" : "") + name;
+        break;
+      }
+    }
+  }
   for (const auto& name : raw.pressed) {
-    if (!cap.baseline.is_pressed(name) && !is_modifier(name) && !name.starts_with("Mouse ")) {
+    if (analogue && (!is_keyboard_key(name) || name == cap.first_key)) {
+      continue; // (a pad's sticks and cross are axes there)
+    }
+    if (!cap.baseline.is_pressed(name) && !is_modifier(name) &&
+        (cap.page == "controls" || !name.starts_with("Mouse "))) {
       key = name;
       break;
     }
@@ -2167,15 +2273,29 @@ void App::process_capture(const host::HostInput& raw) {
     return;
   }
 
+  const bool key_pair = analogue && is_keyboard_key(key) && key != "Escape" && key != "Delete";
+  if (key_pair && cap.first_key.empty()) {
+    cap.first_key = key;
+    cap.baseline.pressed.insert(key);
+    const bool vertical = cap.name.ends_with("Y");
+    notify(key + (vertical ? " is up: now press the key for down" : " is left: now press the key for right"));
+    return;
+  }
+  if (key_pair) {
+    key = cap.first_key + " to " + key;
+  }
   const std::string page = cap.page;
   const std::string target = cap.name;
+  const auto clicked = cap.column;
   capture_.reset();
   if (key == "Escape") {
     ui_->settings().cancel_capture();
     return;
   }
   std::string text;
-  if (key != "Delete") {
+  if (analogue && key != "Delete") {
+    text = key;
+  } else if (key != "Delete") {
     for (const char* mod : {"Ctrl", "Shift", "Alt", "Gui"}) {
       if (raw.is_pressed(mod)) {
         text += std::string(mod) + "+";
@@ -2183,15 +2303,26 @@ void App::process_capture(const host::HostInput& raw) {
     }
     text += key;
   }
+  const auto change = [&](const std::string& now) {
+    using Device = host::Binding::Device;
+    const auto bound = host::Binding::parse(text);
+    const auto device = bound.empty() ? clicked : bound.on(Device::Gamepad).empty() ? Device::Keys : Device::Gamepad;
+    return host::Binding::parse(now).replaced(device, bound).to_string();
+  };
+  std::string whole;
   if (page == "controls" && session_) {
-    input_chain_.set_binding(target, text);
+    const auto bindings = input_chain_.bindings();
+    const auto now = bindings.find(target);
+    whole = change(now != bindings.end() ? now->second : std::string());
+    input_chain_.set_binding(target, whole);
   } else if (page == "hotkeys") {
     if (const auto h = find_hotkey(target)) {
-      hotkeys_.set_binding(*h, text);
+      whole = change(hotkeys_.binding_text(*h));
+      hotkeys_.set_binding(*h, whole);
     }
   }
-  ui_->settings().set_binding(page, target, text);
-  std::string message = text.empty() ? target + " is now unbound" : target + " bound to " + text;
+  ui_->settings().set_binding(page, target, whole);
+  std::string message = whole.empty() ? target + " is now unbound" : target + " bound to " + whole;
   // Warn about a key that is now both a hotkey and a machine control.
   if (!text.empty() && page == "controls") {
     for (const auto h : hotkeys_.using_name(key)) {
@@ -2371,8 +2502,15 @@ void App::update_core_menu() {
       }
       items.push_back({"swap_ports", input_chain_.ports_swapped() ? "Joystick ports: swapped" : "Swap the joystick ports"});
     }
+    // the cursor keys as the joystick, for a machine whose own keys they are otherwise
+    if (!host::keyboard_joystick(default_bindings_, session_->controller()).empty()) {
+      if (!items.empty() && items.back().id != "swap_ports") {
+        items.push_back({"", ""});
+      }
+      items.push_back({"keyboard_joystick", input_chain_.keyboard_joystick() ? "Joystick on the cursor keys: on"
+                                                                             : "Joystick on the cursor keys"});
+    }
     // the machine's panels, shown or hidden
-    const auto* disk_info = core.service<emu::DiskInfo>();
     std::vector<Ui::CoreMenuItem> panels;
     if (core.service<emu::OnScreenKeyboard>() != nullptr) {
       panels.push_back({"toggle_keyboard", devices_settings_.get_bool("keyboard") ? "Hide the on-screen keyboard"
@@ -2382,12 +2520,12 @@ void App::update_core_menu() {
       panels.push_back({"toggle_tape_panel", devices_settings_.get_string("tape_panel") != "off" ? "Hide the tape panel"
                                                                                                 : "Show the tape panel"});
     }
-    if (core.service<emu::CartridgeInfo>() != nullptr) {
+    if (host::has_cartridge_slot(core)) {
       panels.push_back({"toggle_cart_panel", devices_settings_.get_string("cart_panel") != "off"
                                                  ? "Hide the cartridge panel"
                                                  : "Show the cartridge panel"});
     }
-    if (disk_info != nullptr && disk_info->disk_drives() > 0) {
+    if (!host::machine_drives(core).empty()) {
       panels.push_back({"toggle_disk_panel", devices_settings_.get_string("disk_panel") != "off" ? "Hide the disk panel"
                                                                                                 : "Show the disk panel"});
     }
@@ -2438,6 +2576,8 @@ void App::core_menu(const std::string& id) {
     open_tape_disk_tool();
   } else if (id == "swap_ports") {
     toggle_port_swap();
+  } else if (id == "keyboard_joystick") {
+    toggle_keyboard_joystick();
   } else if (id == "find_music_file") {
     choose_music_scan_file();
   } else if (id == "show_music") {
@@ -2932,36 +3072,6 @@ std::vector<std::string> disk_labels(const std::vector<std::string>& names) {
   return out;
 }
 
-// The media slot of a drive the disk panel shows: the first is the Spectrum's "disk", the SAM's
-// "disk1", the CPC's "drive_a", the BBC's "drive_0", the C64's "drive8"; the second the +D's and
-// DISCiPLE's or the SAM's "disk2", the CPC's "drive_b", the BBC's "drive_1".
-std::optional<std::size_t> disk_slot(const emu::MediaBay& bay, int drive, const emu::DiskInfo* info = nullptr) {
-  static const std::vector<const char*> kIds[] = {{"disk", "disk1", "drive_a", "drive_0", "drive8"},
-                                                  {"disk2", "drive_b", "drive_1"}};
-  if (info != nullptr) {
-    // a drive the core names its slot for (a Microdrive)
-    if (const auto id = info->drive_slot_id(drive); !id.empty()) {
-      for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
-        if (bay.slots()[slot].id == id) {
-          return slot;
-        }
-      }
-      return std::nullopt;
-    }
-  }
-  if (drive < 0 || drive > 1) {
-    return std::nullopt;
-  }
-  for (const char* id : kIds[drive]) {
-    for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
-      if (bay.slots()[slot].id == id) {
-        return slot;
-      }
-    }
-  }
-  return std::nullopt;
-}
-
 } // namespace
 
 // A disk of the drive's queue clicked in the disk panel: in it goes (a disk turned over, say),
@@ -2971,8 +3081,9 @@ void App::insert_queued_disk(int index) {
   if (bay == nullptr || index < 0) {
     return;
   }
-  const auto* info = session_->core().service<emu::DiskInfo>();
-  if (const auto slot = disk_slot(*bay, disk_panel_drive_, info);
+  const auto drives = host::machine_drives(session_->core());
+  const auto shown = static_cast<std::size_t>(disk_panel_drive_);
+  if (const auto slot = shown < drives.size() ? drives[shown].slot : std::nullopt;
       slot && static_cast<std::size_t>(index) < bay->queue(*slot).size()) {
     session_->select_media(*slot, static_cast<std::size_t>(index));
   }
@@ -2980,8 +3091,8 @@ void App::insert_queued_disk(int index) {
 
 void App::update_disk_panel() {
   const auto& where = devices_settings_.get_string("disk_panel");
-  const auto* info = session_ ? session_->core().service<emu::DiskInfo>() : nullptr;
-  const bool show = info != nullptr && info->disk_drives() > 0 && where != "off" && state_ != State::Launcher;
+  const auto drives = session_ ? host::machine_drives(session_->core()) : std::vector<host::Drive>{};
+  const bool show = !drives.empty() && where != "off" && state_ != State::Launcher;
   disk_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
   auto& panel = ui_->disk_panel();
   if (!show) {
@@ -2991,20 +3102,20 @@ void App::update_disk_panel() {
     return;
   }
   // the drive shown (a button each when there are two), its disk, and its disks to switch between (a disk's two sides)
-  const int drives = info->disk_drives();
-  disk_panel_drive_ = std::clamp(disk_panel_drive_, 0, drives - 1);
+  disk_panel_drive_ = std::clamp(disk_panel_drive_, 0, static_cast<int>(drives.size()) - 1);
+  const auto& drive = drives[static_cast<std::size_t>(disk_panel_drive_)];
   const auto* bay = session_->core().service<emu::MediaBay>();
   std::vector<std::string> drive_names;
-  for (int d = 0; d < drives; ++d) {
-    const auto slot = bay != nullptr ? disk_slot(*bay, d, info) : std::nullopt;
-    drive_names.push_back(slot ? bay->slots()[*slot].label : "Drive " + std::to_string(d + 1));
+  for (const auto& d : drives) {
+    drive_names.push_back(d.name);
   }
   panel.set_drives(drive_names, disk_panel_drive_);
-  panel.set_disk(info->disk_report(disk_panel_drive_));
-  panel.set_live(info->disk_live(disk_panel_drive_));
+  const auto disk = drive_reports_.report(*session_, drive);
+  panel.set_disk(disk.report, disk.reading);
+  panel.set_live(host::DriveReports::live(*session_, drive));
   std::vector<DiskPanel::QueueEntry> queue;
   if (bay != nullptr) {
-    if (const auto slot = disk_slot(*bay, disk_panel_drive_, info)) {
+    if (const auto slot = drive.slot) {
       const auto names = bay->queue(*slot);
       const auto labels = disk_labels(names);
       const auto in = bay->current(*slot);
@@ -3033,8 +3144,8 @@ void App::toggle_cart_panel() {
 
 void App::update_cart_panel() {
   const auto& where = devices_settings_.get_string("cart_panel");
-  const auto* info = session_ ? session_->core().service<emu::CartridgeInfo>() : nullptr;
-  const bool show = info != nullptr && where != "off" && state_ != State::Launcher;
+  const bool show =
+      session_ && host::has_cartridge_slot(session_->core()) && where != "off" && state_ != State::Launcher;
   cart_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
   auto& panel = ui_->cartridge_panel();
   if (!show) {
@@ -3043,8 +3154,9 @@ void App::update_cart_panel() {
     }
     return;
   }
-  panel.set_cartridge(info->cartridge_report());
-  panel.set_live(info->cartridge_live());
+  const auto* info = session_->core().service<emu::CartridgeInfo>();
+  panel.set_cartridge(host::cartridge_report(*session_));
+  panel.set_live(info != nullptr ? info->cartridge_live() : emu::CartridgeInfo::Live{});
   ui_->set_floating("cartridge", where == "floating", window_place("cartridge"));
   // beside the tape and disk panels docked on the same side
   const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);
@@ -3201,6 +3313,9 @@ const emu::InputFrame& App::latch_input() {
       for (const auto i : typist_->next_frame()) {
         input_chain_.override_button(i, true);
       }
+      for (const auto& axis : typist_->moved()) {
+        input_chain_.override_axis(axis.index, axis.value);
+      }
     }
   }
   if (!keyboard_keys_.idle()) {
@@ -3275,22 +3390,33 @@ void App::pointer_axes() {
   for (std::size_t i = 0; i < axes.size(); ++i) {
     const auto& a = axes[i];
     const bool is_x = a.name.ends_with(" X"), is_y = a.name.ends_with(" Y");
-    if (!is_x && !is_y) {
-      continue;
-    }
-    if (a.category == "Mouse") {
+    if (a.category == "Mouse" && (is_x || is_y)) {
       // relative: the movement since the last frame, in the machine's counts
       float& rel = is_x ? mouse_rel_x_ : mouse_rel_y_;
       const auto v = static_cast<std::int32_t>(std::lround(rel));
       input_chain_.override_axis(i, std::clamp(v, a.spec.min, a.spec.max));
       rel = 0.0f;
-    } else if (a.spec.min >= 0 && pic.w > 0 && pic.h > 0) {
-      // absolute: where the pointer is over the picture, as a fraction of the axis's range
-      const float at = is_x ? (mx * density - static_cast<float>(pic.x)) / static_cast<float>(pic.w)
-                            : (my * density - static_cast<float>(pic.y)) / static_cast<float>(pic.h);
-      const auto v = static_cast<std::int32_t>(at * static_cast<float>(a.spec.max - a.spec.min + 1)) + a.spec.min;
-      input_chain_.override_axis(i, std::clamp(v, a.spec.min, a.spec.max));
     }
+  }
+  constexpr float kMoved = 2.0f; // pixels: a table that shakes isn't a hand
+  if (std::abs(mx - pointer_x_) >= kMoved || std::abs(my - pointer_y_) >= kMoved) {
+    pointer_x_ = mx;
+    pointer_y_ = my;
+    pointer_leads_ = true;
+  }
+  const auto pointed = host::pointer_axes(session_->controller());
+  if (std::ranges::any_of(pointed, [&](const auto& p) { return input_chain_.axis_pushed(p.axis, host_state_); })) {
+    pointer_leads_ = false;
+  }
+  if (!pointer_leads_ || pic.w <= 0 || pic.h <= 0) {
+    return;
+  }
+  for (const auto& p : pointed) { // where the pointer is over the picture, as a fraction of the axis's range
+    const auto& spec = axes[p.axis].spec;
+    const float at = p.x ? (mx * density - static_cast<float>(pic.x)) / static_cast<float>(pic.w)
+                         : (my * density - static_cast<float>(pic.y)) / static_cast<float>(pic.h);
+    const auto v = static_cast<std::int32_t>(at * static_cast<float>(spec.max - spec.min + 1)) + spec.min;
+    input_chain_.override_axis(p.axis, std::clamp(v, spec.min, spec.max));
   }
 }
 
@@ -3343,6 +3469,8 @@ void App::open_box_art() {
 }
 
 void App::drive_sound_frame(std::span<std::int16_t> audio) {
+  // The recordings seek at about 0.17 of full scale (RMS); a game's music is about 0.07.
+  constexpr float kLoudestDrive = 0.4f;
   const auto* activity = session_ ? session_->core().service<emu::DriveActivity>() : nullptr;
   if (activity == nullptr || !drive_sounds_) {
     return;
@@ -3350,7 +3478,7 @@ void App::drive_sound_frame(std::span<std::int16_t> audio) {
   const bool on = devices_settings_.get_bool("drive_sounds");
   const auto drives = activity->drives();
   drive_sounds_->frame(on ? audio : std::span<std::int16_t>{}, drives,
-                       static_cast<float>(devices_settings_.get_int("drive_sounds_volume")) / 100.0f,
+                       kLoudestDrive * static_cast<float>(devices_settings_.get_int("drive_sounds_level")) / 100.0f,
                        devices_settings_.get_bool("drive_motor_sound"));
 }
 
@@ -3598,7 +3726,7 @@ const std::vector<std::filesystem::path>* App::recent_entry(int slot, int entry)
   return &recent_shown_[static_cast<std::size_t>(slot)][static_cast<std::size_t>(entry)];
 }
 
-// The media screen's Insert… and Add to queue…: a file dialog for the slot's formats (and zips).
+// The media screen's Insert… and Add to queue…: a file dialog for the slot's formats (and archives).
 void App::choose_media_file(int slot, bool add_only) {
   auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
   if (bay == nullptr || slot < 0 || static_cast<std::size_t>(slot) >= bay->slots().size()) {
@@ -3609,7 +3737,9 @@ void App::choose_media_file(int slot, bool add_only) {
   for (const auto& ext : info.extensions) {
     pattern += (pattern.empty() ? "" : ";") + ext;
   }
-  pattern += ";zip";
+  for (const auto archive : archive_extensions()) {
+    pattern += ";" + std::string(archive);
+  }
   const bool jukebox = session_->factory().info().id == "jukebox";
   const auto key = core_path(session_->factory().info().id, "last_media_dir");
   // A slot with a queue takes several at once: a game's tapes or disks (host::load_media_set).
@@ -3884,7 +4014,7 @@ void App::dump_frame() {
     } else if (dump_crop_) {
       video = host::crop_view(video, *dump_crop_);
     }
-    dumper_->add(video, session_->core().audio(), session_->core().refresh_rate(), session_->core().counters().frame);
+    dumper_->add(video, session_->audio(), session_->core().refresh_rate(), session_->core().counters().frame);
   } catch (const std::exception& e) {
     dumper_.reset();
     ui_->set_video_active(false);
@@ -3998,6 +4128,26 @@ void App::get_ffmpeg() {
   ffmpeg_download_ = std::async(std::launch::async, [this, folder = config_path_.parent_path() / "ffmpeg"] {
     host::download_ffmpeg(folder, &ffmpeg_progress_);
   });
+}
+
+// The machine's motors, on the gamepads that play its players. They stand still while it doesn't run.
+void App::update_vibration() {
+  const auto* machine = session_ ? session_->core().service<emu::Vibration>() : nullptr;
+  std::map<int, emu::Vibration::Motors> pads;
+  if (machine != nullptr) {
+    const bool on = state_ == State::Running && !rewinding_ && host_settings_.get_bool("vibration");
+    const auto motors = machine->motors();
+    for (std::size_t player = 0; player < motors.size(); ++player) {
+      for (const int pad : input_chain_.pads_of(player)) {
+        auto& sum = pads[pad]; // one gamepad can play several
+        sum.strong = std::max(sum.strong, on ? motors[player].strong : 0.0f);
+        sum.weak = std::max(sum.weak, on ? motors[player].weak : 0.0f);
+      }
+    }
+  }
+  for (const auto& [pad, motors] : pads) {
+    host_input_->vibrate(pad, motors.strong, motors.weak);
+  }
 }
 
 void App::update_ffmpeg_download() {
@@ -4437,7 +4587,7 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
       lua_->after_frame();
     }
     if (heard) {
-      const auto samples = session_->core().audio().samples;
+      const auto samples = session_->audio().samples;
       mixed_audio_.assign(samples.begin(), samples.end());
       drive_sound_frame(mixed_audio_);
       if (!with_audio) {
@@ -4541,7 +4691,7 @@ void App::run_unthrottled(Uint64 budget_ns) {
     session_->run_frame(latch_input(), frame_flags(render, heard));
     dump_frame();
     if (heard) {
-      const auto samples = session_->core().audio().samples;
+      const auto samples = session_->audio().samples;
       mixed_audio_.assign(samples.begin(), samples.end());
       drive_sound_frame(mixed_audio_);
       audio_->push_racing(mixed_audio_);
@@ -4971,6 +5121,27 @@ void App::attach_printer() {
     job->write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     job->flush();
   });
+  if (session_->prints_pictures()) { // each its own file
+    session_->set_printer_picture_sink([this, count = 0](const emu::Printer::PrintedPicture& picture) mutable {
+      const std::time_t t = std::time(nullptr);
+      std::tm local{};
+#ifdef _WIN32
+      localtime_s(&local, &t);
+#else
+      localtime_r(&t, &local);
+#endif
+      char stamp[32];
+      std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &local);
+      const auto dir = data_dir("paths/printer", "printer");
+      std::error_code ec;
+      std::filesystem::create_directories(dir, ec);
+      const auto path = dir / std::format("{}-{}-{}.png", session_->factory().info().id, stamp, ++count);
+      const auto png = host::printed_png(picture);
+      std::ofstream out(path, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+      notify((out ? "Printed " : "Could not write ") + path.filename().string());
+    });
+  }
   if (session_->printer_dot_width() != 0) {
     session_->set_printer_dots_sink([this](int width, std::span<const std::uint8_t> rows) {
       const auto frame = session_->core().counters().frame;
@@ -5123,13 +5294,32 @@ std::vector<std::string> App::media_sha1s() const {
   return out;
 }
 
+bool App::remembered_for_media(std::string_view key) const {
+  const auto saved = config_.get_string_map(core_path(session_->factory().info().id, std::string(key)));
+  return std::ranges::any_of(media_sha1s(), [&](const std::string& h) { return saved.contains(h); });
+}
+
+// For every medium that is in: a game's other disks or tape sides with it.
+void App::remember_for_media(std::string_view key, bool on) {
+  const auto path = core_path(session_->factory().info().id, std::string(key));
+  auto saved = config_.get_string_map(path);
+  for (const auto& h : media_sha1s()) {
+    if (on) {
+      saved[h] = "1";
+    } else {
+      saved.erase(h);
+    }
+  }
+  config_.set_string_map(path, saved);
+  save_config();
+}
+
 void App::update_port_swap() {
-  if (!session_ || !input_chain_.can_swap_ports()) {
+  if (!session_) {
     return;
   }
-  const auto sha1s = media_sha1s();
   std::string key;
-  for (const auto& h : sha1s) {
+  for (const auto& h : media_sha1s()) {
     key += h;
   }
   if (key == port_swap_media_key_) {
@@ -5137,12 +5327,19 @@ void App::update_port_swap() {
   }
   port_swap_media_key_ = key;
   // swapped if any medium in was played swapped
-  const auto saved = config_.get_string_map(core_path(session_->factory().info().id, "port_swap"));
-  const bool swapped = std::any_of(sha1s.begin(), sha1s.end(), [&](const std::string& h) { return saved.contains(h); });
+  const bool swapped = input_chain_.can_swap_ports() && remembered_for_media("port_swap");
+  const bool keys = remembered_for_media("keyboard_joystick");
   if (swapped != input_chain_.ports_swapped()) {
     input_chain_.set_ports_swapped(swapped);
     if (swapped) {
       notify("Joystick ports swapped for this game");
+    }
+    update_core_menu();
+  }
+  if (keys != input_chain_.keyboard_joystick()) {
+    set_keyboard_joystick(keys);
+    if (keys) {
+      notify("The cursor keys and Right Ctrl play the joystick for this game");
     }
     update_core_menu();
   }
@@ -5154,21 +5351,31 @@ void App::toggle_port_swap() {
   }
   const bool on = !input_chain_.ports_swapped();
   input_chain_.set_ports_swapped(on);
-  // remembered for every medium in (a game's other disks or tape sides with it)
-  const auto path = core_path(session_->factory().info().id, "port_swap");
-  auto saved = config_.get_string_map(path);
-  const auto sha1s = media_sha1s();
-  for (const auto& h : sha1s) {
-    if (on) {
-      saved[h] = "1";
-    } else {
-      saved.erase(h);
-    }
-  }
-  config_.set_string_map(path, saved);
-  save_config();
+  remember_for_media("port_swap", on);
   notify(std::string(on ? "Joystick ports swapped" : "Joystick ports as wired") +
-         (sha1s.empty() ? "" : " (remembered for this game)"));
+         (media_sha1s().empty() ? "" : " (remembered for this game)"));
+  update_core_menu();
+}
+
+void App::set_keyboard_joystick(bool on) {
+  input_chain_.set_keyboard_joystick(on ? host::keyboard_joystick(default_bindings_, session_->controller())
+                                        : host::Bindings{});
+}
+
+void App::toggle_keyboard_joystick() {
+  if (!session_) {
+    return;
+  }
+  const bool on = !input_chain_.keyboard_joystick();
+  set_keyboard_joystick(on);
+  if (on && !input_chain_.keyboard_joystick()) {
+    notify("This machine has no joystick");
+    return;
+  }
+  remember_for_media("keyboard_joystick", on);
+  notify(
+      std::string(on ? "The cursor keys and Right Ctrl play the joystick" : "The cursor keys are the machine's own") +
+      (media_sha1s().empty() ? "" : " (remembered for this game)"));
   update_core_menu();
 }
 

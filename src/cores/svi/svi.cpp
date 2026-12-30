@@ -19,6 +19,7 @@
 #include "common/hash.h"
 #include "cores/svi/disk.h"
 #include "cores/svi/keyboard.h"
+#include "cores/svi/text_card.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/ppi8255/ppi8255.h"
@@ -26,6 +27,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -91,6 +93,8 @@ enum class Expansion { None, Sv803, Sv807 };
 constexpr const char* kFirmware111 = "svi.bios111";
 constexpr const char* kFirmware110 = "svi.bios110";
 constexpr const char* kFirmware100 = "svi.bios100";
+constexpr const char* kFirmwareText = "svi.sv806";
+constexpr const char* kFirmwareTextSwedish = "svi.sv806se";
 
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
@@ -131,6 +135,11 @@ const SettingsSchema& sync_schema_instance() {
                "The SV-801 disk controller in the expander bus: a WD1793 with one or two 5.25\" drives, its registers "
                "at ports &30-&38. It has no ROM of its own: Disk BASIC (the SV-902 cartridge) is needed to use it.",
                "None", {{"None", "None"}, {"1", "One"}, {"2", "Two"}});
+    s.add_enum(
+        "text_card", "80-column card",
+        "The SV-806 in the expander bus, which shows 80 columns of text on a second monitor. CP/M 2.24, ZCPR3 and "
+        "Disk BASIC can use it.",
+        "None", {{"None", "None"}, {"English", "SV-806"}, {"Swedish", "SV-806 with Swedish letters"}});
     return s;
   }();
   return schema;
@@ -150,6 +159,12 @@ const SettingsSchema& settings_schema_instance() {
     s.add_enum("display", "Monitor or TV",
                "The set drawn round the picture: a TV, as the SVI computers were plugged into, or a monitor.",
                "TV", {{"TV", "TV"}, {"Monitor", "Monitor"}});
+    s.add_enum("screen", "Screen",
+               "Which picture to show when the 80-column card is fitted: its monitor once a program has set it up, the "
+               "TV, or the monitor.",
+               "Auto", {{"Auto", "Automatic"}, {"TV", "TV"}, {"Monitor", "80-column monitor"}});
+    s.add_enum("phosphor", "80-column monitor's colour", "The colour of the text on the 80-column card's monitor.",
+               "Green", {{"Green", "Green"}, {"Amber", "Amber"}, {"White", "White"}});
     s.add_int("psg_volume", "PSG volume", "The PSG's volume.", 75, 0, 100);
     s.add_int("click_volume", "Key click volume", "The keyboard's click (the PPI's port C bit 7).", 50, 0, 100);
     return s;
@@ -163,6 +178,7 @@ struct Setup {
   bool ram64 = true;
   bool keypad = true;
   std::vector<std::uint8_t> bios; // 32K: the BIOS and SV extended BASIC
+  std::vector<std::uint8_t> text_characters; // the 80-column card's, when it is fitted
 };
 
 Setup make_setup(const CoreCreateParams& params) {
@@ -189,6 +205,14 @@ Setup make_setup(const CoreCreateParams& params) {
   if (s.bios.empty()) {
     throw std::runtime_error("The SVI needs its BIOS and BASIC (svi111.rom, svi110.rom or svi100.rom): see the "
                              "firmware manager.");
+  }
+  if (const auto& card = sync.get_string("text_card"); card != "None") {
+    auto rom = get(card == "Swedish" ? kFirmwareTextSwedish : kFirmwareText);
+    if (!rom || rom->size() != svi::TextCard::kRomSize) {
+      throw std::runtime_error("The SV-806 80-column card needs its character ROM (sv806.ic27 or sv806se.ic27): see "
+                               "the firmware manager.");
+    }
+    s.text_characters = std::move(*rom);
   }
   return s;
 }
@@ -251,10 +275,13 @@ public:
     if (drives != "None") {
       disk_ = std::make_unique<svi::DiskInterface>(kCpuHz);
       disk_->set_drive_count(drives == "2" ? 2 : 1);
-      media_slots_.push_back({"disk1", "Drive A", {"dsk", "imd"}});
+      media_slots_.push_back({"disk1", "Drive A", devices::with_flux_extensions({"dsk", "imd"})});
       if (drives == "2") {
-        media_slots_.push_back({"disk2", "Drive B", {"dsk", "imd"}});
+        media_slots_.push_back({"disk2", "Drive B", devices::with_flux_extensions({"dsk", "imd"})});
       }
+    }
+    if (!setup_.text_characters.empty()) {
+      text_card_ = std::make_unique<svi::TextCard>(setup_.text_characters);
     }
 
     for (std::size_t row = 0; row < kMatrix.size(); ++row) {
@@ -328,7 +355,10 @@ public:
     if (disk_) {
       disk_->catch_up(now());
     }
-    if (composite_ && flags.render_video) {
+    if (text_card_) {
+      text_card_->end_frame(flags.render_video && show_text());
+    }
+    if (composite_ && flags.render_video && !show_text()) {
       decode_tv();
     }
     psg_.end_frame(synth_, static_cast<int>(cycles));
@@ -348,7 +378,16 @@ public:
     return {counters_.is_lag, static_cast<std::uint64_t>(cycles)};
   }
 
+  // Whether the 80-column card's monitor is the picture, and not the TV.
+  [[nodiscard]] bool show_text() const {
+    return text_card_ && (screen_ == Screen::Monitor || (screen_ == Screen::Auto && text_card_->programmed()));
+  }
+
   [[nodiscard]] VideoView video() const override {
+    if (show_text()) {
+      constexpr int w = svi::TextCard::kWidth, h = svi::TextCard::kHeight;
+      return {text_card_->pixels(), w, h, w, w, w * 3 / 4};
+    }
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
     const auto* pixels = composite_ && !decoded_.empty() ? decoded_.data() : vdp_.pixels();
     // a dot is 5.369 MHz: square pixels are 12.27 MHz at 480 lines (NTSC), 14.75 MHz at 576 (PAL)
@@ -363,6 +402,12 @@ public:
 
   void put_settings(const SettingsValues& s) override {
     composite_ = s.get_string("signal") == "Composite";
+    const auto& screen = s.get_string("screen");
+    screen_ = screen == "TV" ? Screen::Tv : screen == "Monitor" ? Screen::Monitor : Screen::Auto;
+    if (text_card_) {
+      const auto& phosphor = s.get_string("phosphor");
+      text_card_->set_colour(phosphor == "Amber" ? 0xFFFFB000 : phosphor == "White" ? 0xFFF0F0F0 : 0xFF33FF66);
+    }
     if (composite_) {
       devices::TvDecoder::Params p;
       p.standard = setup_.pal ? devices::TvDecoder::Standard::Pal : devices::TvDecoder::Standard::Ntsc;
@@ -439,6 +484,9 @@ public:
           }
         });
       }
+      if (text_card_) {
+        text_card_->sync_state(ar);
+      }
       cpu_.sync_state(ar);
       vdp_.sync_state(ar);
       psg_.sync_state(ar);
@@ -452,6 +500,9 @@ public:
   // ---- the bus ----
 
   [[nodiscard]] std::uint8_t read(std::uint16_t a) const {
+    if (text_card_ && text_card_->answers(a)) {
+      return text_card_->read(a); // (it turns the RAM off)
+    }
     // the cartridge: bank 0 at &0000-&7FFF (the cartridge's presence pulls /ROMDIS low), ROM 2 at &8000-&BFFF and
     // ROM 3 at &C000-&FFFF, each switched by a low bit of the PSG's port B
     if (cart_present_) {
@@ -499,6 +550,10 @@ public:
 
   // The map's write, without the watchpoint (the debugger's POKE and its System Bus domain).
   void write_memory(std::uint16_t a, std::uint8_t v) {
+    if (text_card_ && text_card_->answers(a)) {
+      text_card_->write(a, v);
+      return;
+    }
     if (cart_present_) {
       const auto bit = a < 0x8000 ? 0x01 : a < 0xC000 ? 0x40 : 0x80;
       if ((bank_ & bit) == 0 && a < cart_.size()) {
@@ -547,6 +602,9 @@ public:
       disk_->read(p, t, value);
       return value;
     }
+    if (text_card_ && svi::TextCard::has_port(p)) {
+      return text_card_->read_port(p);
+    }
     if ((p & 0xC0) == 0x80) { // the internal I/O, mirrored in bit 5 (MAME's .mirror(0x22))
       switch (p & 0x1F) {
       case 0x04: {
@@ -584,6 +642,10 @@ public:
     const auto p = static_cast<std::uint8_t>(port & 0xFF);
     if (disk_ && p >= 0x30 && p <= 0x38) {
       disk_->write(p, v, t);
+      return;
+    }
+    if (text_card_ && svi::TextCard::has_port(p)) {
+      text_card_->write_port(p, v);
       return;
     }
     if ((p & 0xC0) == 0x80) { // the internal I/O, mirrored in bit 5
@@ -877,6 +939,9 @@ private:
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
     vdp_.power_on();
+    if (text_card_) {
+      text_card_->power_on();
+    }
     psg_.reset();
     // A cartridge in the slot pulls /ROMDIS low and starts the machine: the bank lines are low at power-on (the
     // PSG's port B is not yet an output), so its bank 0 is on and the CPU runs its &0000.
@@ -903,6 +968,9 @@ private:
     click_ = false;
     if (disk_) {
       disk_->reset(now());
+    }
+    if (text_card_) {
+      text_card_->reset();
     }
     next_sync_ = now();
   }
@@ -982,7 +1050,9 @@ private:
     if (disk_slot(slot)) {
       devices::FluxDisk flux;
       try {
-        flux = svi::load_svi_disk(devices::is_imd(image) ? svi::svi_dsk_from_imd(image) : std::span<const std::uint8_t>(image));
+        flux = devices::is_flux_image(image) ? devices::load_disk_image(image)
+               : devices::is_imd(image)      ? svi::load_svi_disk(svi::svi_dsk_from_imd(image))
+                                             : svi::load_svi_disk(image);
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }
@@ -1093,6 +1163,10 @@ private:
                ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
                : std::nullopt;
   }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (disk_slot(slot)) {
       const auto& q = disks_[slot - kDiskSlot];
@@ -1100,6 +1174,9 @@ private:
         return std::nullopt;
       }
       const auto& disk = *q.entries()[index].value;
+      if (auto captured = devices::written_capture(disk, q.entries()[index].name)) {
+        return captured;
+      }
       return devices::checked_disk(disk, svi::svi_dsk_from_flux(disk), "dsk", svi::load_svi_disk);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
@@ -1411,6 +1488,10 @@ private:
       cart_domain_.m = this;
       vdp_regs_domain_.m = this;
       domain_ptrs_ = {&ram_domain_, &bus_domain_, &vram_domain_, &bios_domain_, &cart_domain_, &vdp_regs_domain_};
+      if (text_card_) {
+        text_domain_.rebind(text_card_->memory());
+        domain_ptrs_.push_back(&text_domain_);
+      }
     }
     return domain_ptrs_;
   }
@@ -1418,6 +1499,10 @@ private:
 
   // ---- the machine ----
   Setup setup_;
+
+  std::unique_ptr<svi::TextCard> text_card_; // the SV-806, when fitted
+  enum class Screen { Auto, Tv, Monitor };
+  Screen screen_ = Screen::Auto;
   Cpu cpu_;
   devices::Ppi8255<Svi> ppi_;
   Tms9918 vdp_;
@@ -1495,6 +1580,7 @@ private:
 
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain vram_domain_{"VRAM", {}};
+  ByteSpanDomain text_domain_{"80-column RAM", {}};
   ByteSpanDomain bios_domain_{"BIOS ROM", {}, false};
   CartDomain cart_domain_;
   VdpRegsDomain vdp_regs_domain_;
@@ -1531,6 +1617,12 @@ public:
          "Spectravideo SVI-328 with a disk drive",
          "The SVI-328 (PAL) with one disk drive.",
          {{"model", emu::SettingValue(std::string("328"))}, {"disk_drives", emu::SettingValue(std::string("1"))}}});
+    presets.push_back({"328-disk-80",
+                       "Spectravideo SVI-328 with a disk drive and 80 columns",
+                       "The SVI-328 (PAL) with one disk drive and the SV-806 80-column card, for CP/M.",
+                       {{"model", emu::SettingValue(std::string("328"))},
+                        {"disk_drives", emu::SettingValue(std::string("1"))},
+                        {"text_card", emu::SettingValue(std::string("English"))}}});
     return presets;
   }
 

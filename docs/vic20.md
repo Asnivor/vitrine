@@ -145,7 +145,7 @@ The flash chips are Vitrine's own model (`devices/nvram/am29f040`, with the S29G
 was written offers it back as a raw image (the GUI's written-media prompt); the Mega-Cart's battery RAM is the
 core's SaveRam (`Vic20-MegaCart-nvram`), kept between sessions and given to whichever Mega-Cart goes in. Tests:
 `vic20_cart_tests.cpp` (each type's registers on built images; VICE's `fetest` on an FE3 and the UltiMem's
-`banktest` on a booted machine). Not tried: real Mega-Cart, FE3, VFP and UltiMem menus (no image to hand; the FE3's
+`banktest` on a booted machine). The UltiMem's own menu comes up from its author's sample images, 512K and 8M. Not tried: real Mega-Cart, FE3 and VFP menus (no image to hand; the FE3's
 firmware is source only, ops/FE3-Firmware, built with dasm).
 
 ## 7. Controls and settings
@@ -223,15 +223,11 @@ screen looked at:
 Test media (local only, `tests/data/local/vic20/`): TOSEC's VIC-20 set (2012-04-23, archive.org
 `Commodore_VIC20_TOSEC_2012_04_23`), unpacked by kind in `tosec/`, the test files in `media/`.
 
-## 10. Open items
+## 10. Notes
 
 - The shift register under an external CB1 clock (modes 3 and 7: nothing on the VIC-20 drives one) and CB1 as its
   clock output aren't modelled.
-- Tokra's $9000 test at value 36 (§8.2): rechecked 2026-12-12. The jump forward to the "HIJK..." row matches the
-  photograph, and 52 matches throughout; but where the photograph shows a line or two of the row before it, the
-  core draws a whole character row of it. Not changed: what the chip does there isn't known beyond the picture.
-- The banked cartridges' own menus are untried (no images; §6.2); the UltiMem's 16M board; Minimon (a switchable
-  monitor in I/O 2/3, VICE's `minimon.c`); the IEEE-488 and other I/O cartridges.
-- The user port's devices, RS-232.
-- The VIC's own blanking and sync timings aren't documented: the core draws a 4.7 us line sync and broad pulses on
-  three lines near the top of the frame.
+
+## Open items
+
+In the issue tracker, under [`core: vic20`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vic20%22).

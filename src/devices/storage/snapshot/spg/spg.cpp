@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: HalfElf, Andrei I. Holub
-// Derived from: MAME src/mame/sinclair/hrust.cpp (Hrust's packing)
+// Derived from: MAME @ db241df3f0 src/mame/sinclair/hrust.cpp (Hrust's packing)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/snapshot/spg/spg.h"
@@ -287,6 +287,9 @@ SpgProgram read_spg(Bytes image) {
   program.speed = static_cast<std::uint8_t>(std::min(image[0x35] & 3, 2));
   program.interrupts = (image[0x35] & 4) != 0;
 
+  if (kBlocksAt + kMostBlocks * 3 > image.size()) {
+    throw std::runtime_error("This .spg file ends before its block table.");
+  }
   std::size_t at = kHeader;
   for (std::size_t number = 0; number < kMostBlocks; ++number) {
     const Bytes entry = image.subspan(kBlocksAt + number * 3, 3);

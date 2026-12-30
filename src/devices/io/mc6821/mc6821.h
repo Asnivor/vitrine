@@ -43,6 +43,8 @@ public:
   // The ports as driven: an output pin's level, an input pin pulled high.
   [[nodiscard]] std::uint8_t a_output() const { return static_cast<std::uint8_t>((ora_ & ddra_) | ~ddra_); }
   [[nodiscard]] std::uint8_t b_output() const { return static_cast<std::uint8_t>((orb_ & ddrb_) | ~ddrb_); }
+  // Port B's direction register: a one is an output.
+  [[nodiscard]] std::uint8_t b_direction() const { return ddrb_; }
   // The registers as written (for tools).
   [[nodiscard]] std::uint8_t cra() const { return cra_; }
   [[nodiscard]] std::uint8_t crb() const { return crb_; }

@@ -64,9 +64,9 @@ Looked at: the character set of the three ROMs (Ž, code 5F, is blank in all of 
 nineteen `.pecom` files in hand; TOSEC's seven tapes, of which six load and run. Suvi Ajnc's ends in `PARITY BAD` in both
 speeds, so the recording is taken to be damaged; the same program runs as a file.
 
-## 8. Not done
+## 8. Open items
 
-- The printer and the serial port, and the disk system some schools had: no description in hand.
+In the issue tracker, under [`core: pecom`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pecom%22).
 
 ## 9. References
 

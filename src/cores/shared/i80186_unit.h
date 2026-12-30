@@ -33,6 +33,8 @@ namespace vitrine::cores {
 //   std::uint8_t cascade_vector(int pin);                       // from the interrupt controller on INT0 or INT1
 //   void run_to(std::int64_t now);                              // brings the machine's devices up to a time
 //   std::int64_t next_event() const;                            // when run_to() must be called next, at the latest
+//   int hold_bus(std::int64_t now);                             // optional: another chip has the bus for so many clocks,
+//                                                               // unless a DMA transfer waits; asked until it says 0
 //
 // run_to() is always called before a port is used, so a device sees the time of each access. The board tells the
 // peripherals what its lines do (peripherals().set_interrupt_pin() and set_dma_request()) whenever it runs.
@@ -69,6 +71,12 @@ public:
         cpu_.stall(peripherals_.transfer(*this));
         catch_up();
         settle();
+      }
+      if constexpr (requires { board_.hold_bus(now()); }) {
+        if (const int held = board_.hold_bus(now()); held > 0) {
+          cpu_.stall(held);
+          continue;
+        }
       }
       cpu_.step();
       if (cpu_.halted() && !peripherals_.interrupt_request() && !peripherals_.dma_due()) {

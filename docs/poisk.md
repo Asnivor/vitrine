@@ -28,15 +28,6 @@ Tried and working:
 - **MS 1502:** the same system in colour, SF-DOS 1.0, MS-DOS 2.11, BASIC-K, and all five ROMs.
 - **Both:** programs saved to tape and loaded again.
 
-Open:
-
-- The Poisk's ROMs of 1989 (another keyboard), its sound card (B623), hard disk card and printer port aren't there.
-- A disk ROM for the Poisk numbered 3.08 is known. It times the drive's steps, and finds the maker's disk card too slow.
-- The maker's main board cartridge draws patterns for an oscilloscope and gives no verdict that we saw.
-- The Poisk's border is black by assumption. No circuit diagram was used; what was not in MAME's drivers was read from
-  the ROMs.
-- `sound.imd`, the disk for the sound card, isn't one that starts.
-
 ## 2. Use
 
 | To do | Do |
@@ -76,3 +67,7 @@ the Poisk's writing: that it is as on a PC follows from the ROM, and from tapes 
 
 - MAME's drivers by Sergey Svishchev: `src/mame/pc/poisk1.cpp`, `mc1502.cpp` and the cards in `src/devices/bus/isa`.
 - The machines' ROMs, read with a disassembler.
+
+## Open items
+
+In the issue tracker, under [`core: poisk`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+poisk%22).

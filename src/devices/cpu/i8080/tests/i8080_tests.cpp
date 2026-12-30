@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) 2018 Nicolas Allemand
-// Derived from: github.com/superzazu/8080 (i8080_tests.c: the four exercisers' CP/M BDOS stub and runner)
+// Derived from: github.com/superzazu/8080 @ 274ffd700b (i8080_tests.c: the four exercisers' CP/M BDOS stub and runner)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The Intel 8080 against superzazu's four exercisers (TST8080, CPUTEST, 8080PRE and 8080EXM), run as

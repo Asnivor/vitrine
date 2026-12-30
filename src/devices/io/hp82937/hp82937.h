@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:F. Ulivi
-// Derived from: MAME src/devices/bus/hp80_io/82937.cpp and src/devices/machine/1mb5.cpp (the translator chip's
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/hp80_io/82937.cpp and src/devices/machine/1mb5.cpp (the translator chip's
 // registers and flags, and how the 8049's ports, the latch and the cable's drivers are wired)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew for Vitrine as one part
 // with its processor in it, the cable's other end a disk unit of Vitrine's, savestates in Vitrine's archive.

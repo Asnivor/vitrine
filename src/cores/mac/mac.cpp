@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) R. Belmont, O. Galibert
-// Derived from: MAME src/mame/apple/mac128.cpp (the wiring, the memory maps, the mouse and the drives' speed),
+// Derived from: MAME @ db241df3f0
+//               src/mame/apple/mac128.cpp (the wiring, the memory maps, the mouse and the drives' speed),
 //               BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -831,7 +832,7 @@ public:
     }
     const std::uint64_t end = time();
     storage_.set_time(end);
-    audio_ = sound_.end_frame(start, end);
+    audio_ = storage_.end_frame(sound_.end_frame(start, end), end - start);
     ++counters_.frame;
     counters_.is_lag = !polled_;
     if (!polled_) {
@@ -1132,18 +1133,23 @@ bool Moira::acceptsTasWrite(std::uint32_t) const { return board(*this).writes_af
 class Factory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "mac",
-        "Mac",
-        "Macintosh",
-        "Macintosh",
-        "Vitrine contributors",
-        "The first Macintoshes, from the 128K to the SE and the Classic, and the first in colour: the II, IIx, "
-        "IIcx, IIci, LC and LC II, with the SE/30; the first to carry, the Portable and the PowerBook 100; and the "
-        "first with a 68040, the Quadra 700.",
-        "Apple",
-        1984};
+    static const CoreInfo kInfo{"mac",
+                                "Mac",
+                                "Macintosh",
+                                "Macintosh",
+                                "Vitrine contributors",
+                                "The early black and white Macintoshes, from the 128K to the SE and Classic, the "
+                                "SE/30, the colour Macintosh II, IIx, IIcx, IIci, LC and LC II, the Macintosh Portable "
+                                "and PowerBook 100, and the Quadra 700 with its 68040.",
+                                "Apple",
+                                1984};
     return kInfo;
+  }
+  [[nodiscard]] bool flat_screen(std::string_view model) const override {
+    return model == "portable" || model == "pb100";
+  }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Light : emu::LcdDots::None;
   }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {

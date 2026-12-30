@@ -103,14 +103,14 @@ void Z80Dart::write(int channel, bool control, std::uint8_t value) {
     c.tx_data = value;
     c.tx_full = true;
     c.tx_int = false;
-    if ((c.wr[5] & 0x08) != 0 && !c.tx_shifting) {
+    if (may_send(c) && !c.tx_shifting) {
       start_tx(c);
     }
     return;
   }
   if (c.pointer != 0) {
     c.wr[c.pointer] = value;
-    if (c.pointer == 5 && (value & 0x08) != 0 && c.tx_full && !c.tx_shifting) {
+    if (c.pointer == 5 && may_send(c) && c.tx_full && !c.tx_shifting) {
       start_tx(c); // transmit enabled with a character waiting
     }
     c.pointer = 0;
@@ -163,7 +163,7 @@ void Z80Dart::clock(int channel) {
   if (tx_fn_ != nullptr) {
     tx_fn_(tx_context_, static_cast<int>(ch(channel)), c.tx_shift);
   }
-  if (c.tx_full && (c.wr[5] & 0x08) != 0) {
+  if (c.tx_full && may_send(c)) {
     start_tx(c);
   } else {
     c.all_sent = true;
@@ -211,6 +211,9 @@ void Z80Dart::set_cts(int channel, bool active) {
   if (c.cts != active) {
     c.cts = active;
     ext_change(channel);
+    if (auto_enables_ && active && c.tx_full && !c.tx_shifting && may_send(c)) {
+      start_tx(c);
+    }
   }
 }
 void Z80Dart::set_dcd(int channel, bool active) {

@@ -10,4 +10,4 @@ gives, the length of its data (two bytes, low first), and the data. There is no 
 taken for one only if its records fill it exactly. The layout was read off those two disks; no code was ported.
 
 The format has no place for errors or for single density: every track is written as double density (MFM).
-Nothing writes it. Tests: `[anadisk]` in `../../tests/anadisk_tests.cpp`.
+Nothing writes it. Tests: `[anadisk]` in `tests/anadisk_tests.cpp`.

@@ -1,0 +1,336 @@
+{
+  "core": "pcengine",
+  "firmware": {
+    "pcengine.laseractive": {
+      "file": "laser.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 64
+    }
+  },
+  "cases": [
+    {
+      "name": "PCE raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "PCE"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "49705e37f8847b95",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "TG16 raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "TG16"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "77aa08d722831a15",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "Shuttle raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "Shuttle"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "49705e37f8847b95",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "CoreGrafx raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "CoreGrafx"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "49705e37f8847b95",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "CoreGrafxII raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "CoreGrafxII"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "49705e37f8847b95",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "GT raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "GT"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "49705e37f8847b95",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "Express raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "Express"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "77aa08d722831a15",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "LT raster, sprite, timer, six channels and Run",
+      "sync": {
+        "model": "LT"
+      },
+      "frames": 10,
+      "media": {
+        "cartridge": "pcengine.bin"
+      },
+      "keys": [
+        {
+          "from": 5,
+          "to": 8,
+          "press": [
+            "P1 Run"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "BLOCK OK",
+          "TR"
+        ]
+      },
+      "digests": {
+        "video": "c2c9afb6df1e5015",
+        "audio": "7a0ba4741da4d86a",
+        "memory": "49705e37f8847b95",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "SuperGrafx priority windows and second HuC6270",
+      "sync": {
+        "model": "SGX"
+      },
+      "media": {
+        "cartridge": "supergrafx.bin"
+      },
+      "frames": 10,
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "SGX"
+        ]
+      },
+      "digests": {
+        "video": "6cb5915d51f7dffc",
+        "audio": "28a339b86d022661",
+        "memory": "21a2e666494b7b87",
+        "lag_frames": 10
+      }
+    },
+    {
+      "name": "CD-ROM² System Card reads empty drive status",
+      "sync": {
+        "model": "PCECD",
+        "system_card": "HuCard"
+      },
+      "media": {
+        "cartridge": "system.bin"
+      },
+      "frames": 10,
+      "text": {
+        "domain": "CD RAM",
+        "wanted": [
+          "CD"
+        ]
+      },
+      "digests": {
+        "video": "f35b82bb059d6081",
+        "audio": "28a339b86d022661",
+        "memory": "c09cdf201495a327",
+        "lag_frames": 10
+      }
+    },
+    {
+      "name": "a LaserActive's player with a LaserDisc, and NEC's four faders",
+      "sync": {
+        "model": "LaserActive"
+      },
+      "frames": 1500,
+      "media": {
+        "cd": "../megadrive/laserdisc.mmi"
+      },
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "8000 C548 1550 0360 2061 0120 0101 ALL SEEN"
+        ]
+      },
+      "digests": {
+        "video": "5742c631e08ce001",
+        "audio": "76d7675b4d19595a",
+        "memory": "a0f17b2521db2ec3",
+        "lag_frames": 1500
+      }
+    }
+  ]
+}

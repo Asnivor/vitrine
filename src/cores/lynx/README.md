@@ -1,8 +1,7 @@
 # Camputers Lynx core
 
 The Camputers Lynx (core id `lynx`): the 48K, 96K and 128K. The design, the research, the status and the open
-items are in [`docs/lynx.md`](../../../docs/lynx.md); the working log is
-[`docs/lynx-progress.md`](../../../docs/lynx-progress.md).
+items are in [`docs/lynx.md`](../../../docs/lynx.md).
 
 - `lynx.cpp`: the machine:
   - the Z80A at 4 MHz (6 MHz on the 128K);

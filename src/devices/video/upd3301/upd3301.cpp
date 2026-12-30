@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, Angelo Salese
-// Derived from: MAME src/devices/video/upd3301.cpp (commands and row format)
-// Derived from: MAME src/mame/nec/pc8001.cpp (attribute latches and semigraphics)
+// Derived from: MAME @ db241df3f0 src/devices/video/upd3301.cpp (commands and row format)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc8001.cpp (attribute latches and semigraphics)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/upd3301/upd3301.h"

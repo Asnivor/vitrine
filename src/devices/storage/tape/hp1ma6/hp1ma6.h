@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:F. Ulivi
-// Derived from: MAME src/devices/machine/1ma6.cpp and hp_dc100_tape.cpp (the controller's registers and states, the
+// Derived from: MAME @ db241df3f0
+//               src/devices/machine/1ma6.cpp and hp_dc100_tape.cpp (the controller's registers and states, the
 // drive's speeds, its tachometer and holes, and the order in which bits are read and written)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew for Vitrine as one part
 // that is stepped with the processor's clock, in whole numbers only, with savestates in Vitrine's archive.

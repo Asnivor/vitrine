@@ -158,7 +158,7 @@ std::vector<std::byte> Movie::to_bytes() const {
 
   ZipWriter zip;
   zip.add_text("BizState 1.0", "3");
-  zip.add_text("BizVersion.txt", std::string("Vitrine ") + version::kString);
+  zip.add_text("BizVersion.txt", std::string("Vitrine ") + version::full());
   zip.add_text("Header.txt", header_text);
   zip.add_text("Comments.txt", comment_text);
   zip.add_text("Subtitles.txt", "");

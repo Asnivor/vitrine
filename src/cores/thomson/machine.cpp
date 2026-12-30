@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Antoine Mine
-// Derived from: MAME src/mame/thomson/thomson_m.cpp and to_video.cpp
+// Derived from: MAME @ db241df3f0 src/mame/thomson/thomson_m.cpp and to_video.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/thomson/machine.h"
@@ -765,7 +765,7 @@ void Machine::sync_state(emu::StateArchive& archive) {
   archive.sync("pen_count", pen_count_);
   archive.sync("interrupt_pending", interrupt_pending_);
   if (disk_.enabled_) {
-    archive.section("cd90", 1, [&] { disk_.sync_state(archive); });
+    archive.section("cd90", 2, [&] { disk_.sync_state(archive); });
   }
   cpu_.sync_state(archive);
   archive.section("system", 1, [&] { system_.sync_state(archive); });

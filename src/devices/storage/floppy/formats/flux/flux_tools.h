@@ -68,7 +68,7 @@ struct FluxStreamTrack {
 // Any of these, which hold a machine's tracks as they are whatever the machine: load_disk_image() reads them, and
 // kFluxExtensions are their files' names.
 [[nodiscard]] bool is_flux_image(std::span<const std::uint8_t> d);
-inline constexpr std::array<std::string_view, 7> kFluxExtensions{"hfe", "mfm", "scp", "raw", "hxcstream", "ipf", "ctr"};
+inline constexpr std::array<std::string_view, 8> kFluxExtensions{"hfe", "mfm", "scp", "mfi", "raw", "hxcstream", "ipf", "ctr"};
 // A slot's own extensions and then those, less any that it has already.
 [[nodiscard]] std::vector<std::string> with_flux_extensions(std::vector<std::string> own);
 

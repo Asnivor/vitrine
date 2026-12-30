@@ -7,10 +7,13 @@ core is `src/cores/mega65` (id `mega65`); its processor and video chip are in `s
 
 ## Status
 
-The Open ROMs start in PAL and NTSC and their BASIC answers; our test ROM's results all read GOOD (first build,
-2026-12-26). Sprites and bitplanes show in the test ROM's pictures (second build). The audio DMA is written and not yet built. The only ROM that is here is the Open ROMs' build, whose BASIC is the C64's and which knows neither the
-built-in drive nor the SD card; the MEGA65's own ROM (BASIC 65), which every program on the file host expects, needs a
-login. **Until that ROM is here and starts, the MEGA65 isn't a machine to offer.**
+The Open ROMs start in PAL and NTSC and their BASIC answers; our test ROM's results all read GOOD, and
+its pictures show sprites and bitplanes. The Open ROMs' BASIC is
+the C64's and knows neither the built-in drive nor the SD card.
+
+With the machine's own ROM, 920413 (28 December 2026), BASIC 65 starts, takes its keys, shows the date and runs games from their
+disks in the built-in drive, *Elite 65* 1.1 and *Unicone* among them. *Metris* 1.10 needs an older ROM: once unpacked it jumps to $FF32,
+which held an entry of the KERNAL's table then; in 920413 the table begins at $FF3B and the byte there is $FF.
 
 ## The machine that is modelled
 
@@ -48,7 +51,7 @@ Presets: each model, and the PAL one with a 1581.
 |---|---|---|---|
 | `mega65.rom.open` | the Open ROMs' `bin/mega65_orfont.rom` (SHA-1 `0be99b0a...`), in `firmware/mega65/open-roms`. Also taken: `mega65.rom` with Retrofan's PXLfont (`bbdfca75...`) and the release of 23.08.2021 (`caee5a94...`) | LGPL-3.0-or-later, with some BASIC files MIT (Microsoft) | yes, the first: the PXLfont has no licence file, so the builds with it stay local |
 | `mega65.1541ii`, `mega65.1581` | the C64's drive ROMs | Commodore's | no |
-| the MEGA65's own ROM (920xxx) | not here | Cloanto's licence to owners of a MEGA65 | no: local only |
+| `mega65.rom.920413` | the MEGA65's own ROM 920413 (SHA-1 `4214ba46...`). Anyone with the C65's ROM 910828 makes it with the public patch `920413.zip` of files.mega65.org (a BSDIFF40 file) | Cloanto's licence to owners of a MEGA65 | no: local only |
 
 No Hyppo (the hypervisor's program, LGPL-3.0) is used: see Decisions.
 
@@ -76,13 +79,15 @@ the RAM underneath. The I/O is at $D000 by the port alone.
 | $FFD6C00-$FFD6DFF | the disk controller's sector buffer |
 
 **Input and output.** The key at $D02F chooses the personality: the C64's (VIC-II and SID repeated), the C65's ($A5,
-$96) or the MEGA65's ($47, $53). The MEGA65's has the typing queue ($D610, $D60A), the modifiers ($D611), the matrix
+$96) or the MEGA65's ($47, $53). The MEGA65's has the typing queue ($D610, in PETSCII at $D619, with $D60A), the modifiers ($D611), the matrix
 by column ($D613, $D614), the hypervisor's traps ($D640-$D67F), the DMA controller ($D700-$D70E) and the arithmetic
 unit ($D768-$D77F).
 
 **The hypervisor.** reset() does what Hyppo does before it lets a ROM run: the ROM at $20000, write-protected, its C64
 characters copied for the VIC-IV, the MEGA65's registers showing with the values of a started machine. Of its calls,
-getversion, geterrorcode and the two that protect the ROM or not are answered; every other fails with "no such trap".
+getversion, geterrorcode and the three that protect the ROM or not (one of them turns the protection round) are answered; every other fails with "no such trap".
+
+**Attic RAM** holds $FF at power-on, as in Xemu. *Elite 65* searches a row of a table there for an $FF and never ends if there is none.
 
 **The picture.** The VIC-IV draws 800 dots a raster, of which the 720 in the middle are given out, on 576 rasters
 (PAL) or 480 (NTSC), for a 4:3 screen. A raster is drawn from the registers as they are when it ends. The monitor is
@@ -113,11 +118,11 @@ characters from the queue at $D610.
 | Source | Licence | Use |
 |---|---|---|
 | The MEGA65 Book (github.com/MEGA65/mega65-user-guide, the TeX) | GNU FDL 1.3 or later | Read: the processor, memory map, VIC-IV, DMA, hypervisor calls |
-| mega65-core: `iomap.txt`, `docs/` | LGPL-3.0 (`LICENSE.txt`: "the VHDL source files ... are released under the GNU Lesser General Public License") | Read: the register list. Its VHDL may be ported with its notice; nothing has been. |
+| mega65-core: `iomap.txt`, `docs/` | LGPL-3.0 (`LICENSE.txt`: "the VHDL source files ... are released under the GNU Lesser General Public License") | Read: the register list. Its VHDL may be ported with its notice; the table of PETSCII codes is (`matrix_to_ascii.vhdl`, commit 72c79621). |
 | Xemu, `targets/mega65` and `xemu/cpu65.c` | GPL-2.0-or-later, each file's header | `vic4.c` and `vic4_palette.c` are ported in part (`devices/video/vic4`, with their notice). The others were read: which opcodes take a prefix, the speed table, what a started machine looks like. |
 | Open ROMs (github.com/MEGA65/open-roms) | LGPL-3.0-or-later; some BASIC files MIT | Firmware, as a file |
 | Hyppo and the SD card's programs (in Xemu's `memcontent.c`, and `sd_card_essentials_no_rom.zip`) | built from mega65-core's sources, LGPL-3.0 | Not used |
-| The MEGA65's ROM, 920xxx | closed: Cloanto's licence, for owners | Not here |
+| The MEGA65's ROM, 920413 | closed: Cloanto's licence, for owners | Local firmware |
 | Programs on files.mega65.org | their authors'; no licence stated for most | Test media, local only |
 
 ## Decisions
@@ -134,19 +139,11 @@ characters from the queue at $D610.
 - **The SIDs' mix is ours**: each side its own two in full and the other side's at half. The real mixer's levels are
   the user's to set.
 - **A SID that has never been written to isn't run**, to save its time.
-- **Lag**: a frame in which neither CIA 1's ports nor $D610 or $D613 were read.
+- **Lag**: a frame in which neither CIA 1's ports nor $D610, $D613 or $D619 were read.
+- **The clock** at $FFD7110 starts at the date of the setting `clock` and goes on by the frame. Writes to it are lost.
+- **The serial drive's number** is 8 at first, for the Open ROMs. BASIC 65 has the built-in drive at 8: the preset with its
+  ROM gives the serial drive 10.
 
-## Open
+## Open items
 
-- The MEGA65's own ROM, without which nothing of the file host's runs.
-- The VIC-IV: the raster rewrite buffer at double height, alpha blending, changes inside a raster. A sprite's Y is
-  counted from the text's first raster (Y 50), not through Xemu's NTSC correction.
-- The DMA controller's modulo, line drawing and "spiral" mode. The audio DMA's sine wave and cross volumes; its
-  samples are fetched by the clock, not in the processor's idle cycles.
-- The typing queue: no repeat of a held key; the characters of ALT and MEGA with a key; the PETSCII register.
-- The clock at $FFD7110, the SD card, Ethernet, the 16-bit digital audio registers.
-- The cycle counts at 40.5 MHz are the 4510's plus one for each read of data.
-- The launcher card is the C65's, standing in: the one photograph of a MEGA65 on Commons has a doubtful claim of
-  authorship (`ui/models/README.md`).
-- `docs/media-library.md` is by format, and Commodore's rows there (D81, D64, G64, PRG, P00) are the MEGA65's too.
-- The hypervisor's DOS calls, the freezer.
+In the issue tracker, under [`core: mega65`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mega65%22).

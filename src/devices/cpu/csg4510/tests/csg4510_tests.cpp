@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -255,4 +256,106 @@ TEST_CASE("4510: the disassembler", "[c65][csg4510]") {
   CHECK(text({0x83, 0xFE, 0xFF}) == "BRA $2000 3");
   CHECK(text({0x8F, 0x10, 0xFD}) == "BBS0 $10,$2000 3");
   CHECK(text({0xF4, 0x34, 0x12}) == "PHW #$1234 3");
+}
+
+TEST_CASE("4510: reset preserves some registers and clears the map", "[c65][csg4510]") {
+  Board board;
+  board.start({0x5C, 0xEA}); // MAP, EOM
+  board.cpu.A = 0x12;
+  board.cpu.X = 0x21;
+  board.cpu.Y = 0x80;
+  board.cpu.Z = 0x83;
+  board.cpu.B = 0x40;
+  board.cpu.SP = 0x1234;
+  board.cpu.P = 0xFF;
+  board.cpu.nmi_edge();
+  board.cpu.set_irq(true);
+  board.step();
+  CHECK(board.cpu.mapped(0x2000));
+  board.cpu.reset();
+  CHECK(board.cpu.B == 0);
+  CHECK(board.cpu.Z == 0);
+  CHECK(board.cpu.SP == 0x0134); // reset keeps the low byte of the stack pointer
+  CHECK((board.cpu.P & board.cpu.kExtendDisable) != 0);
+  CHECK((board.cpu.P & board.cpu.kInterrupt) != 0);
+  CHECK((board.cpu.P & board.cpu.kBreak) != 0);
+  CHECK((board.cpu.P & board.cpu.kDecimal) == 0);
+  CHECK_FALSE(board.cpu.mapped(0x2000));
+  CHECK_FALSE(board.cpu.interrupts_inhibited());
+  CHECK(board.cpu.A == 0x12);
+  CHECK(board.cpu.X == 0x21);
+  CHECK(board.cpu.Y == 0x80);
+  board.step();
+  CHECK(board.cpu.PC == 0x2000); // the reset vector contains $2000
+}
+
+TEST_CASE("4510: INW and DEW wrap at the ends of a word", "[c65][csg4510]") {
+  Board board;
+  board.start({0xE3, 0x20, 0xC3, 0x22}); // INW $20, DEW $22
+  board.put(0x0020, {0xFF, 0xFF});
+  board.put(0x0022, {0x00, 0x00});
+
+  board.step();
+  CHECK(board.ram[0x0020] == 0x00);
+  CHECK(board.ram[0x0021] == 0x00);
+  CHECK((board.cpu.P & board.cpu.kZero) != 0);
+  CHECK((board.cpu.P & board.cpu.kNegative) == 0);
+
+  board.step();
+  CHECK(board.ram[0x0022] == 0xFF);
+  CHECK(board.ram[0x0023] == 0xFF);
+  CHECK((board.cpu.P & board.cpu.kZero) == 0);
+  CHECK((board.cpu.P & board.cpu.kNegative) != 0);
+}
+
+TEST_CASE("4510: ASW and ROW set carry, zero and negative by the word", "[c65][csg4510]") {
+  Board board;
+  board.start({0xCB, 0x20, 0x00, 0xEB, 0x22, 0x00}); // ASW $0020, ROW $0022
+  board.put(0x0020, {0x01, 0x40});
+  board.put(0x0022, {0x00, 0x80});
+
+  board.step();
+  CHECK(board.ram[0x0020] == 0x02);
+  CHECK(board.ram[0x0021] == 0x80);
+  CHECK((board.cpu.P & board.cpu.kCarry) == 0); // $4001's high bit was clear
+  CHECK((board.cpu.P & board.cpu.kNegative) != 0);
+  CHECK((board.cpu.P & board.cpu.kZero) == 0);
+
+  board.step();
+  CHECK(board.ram[0x0022] == 0x00);
+  CHECK(board.ram[0x0023] == 0x00);
+  CHECK((board.cpu.P & board.cpu.kCarry) != 0); // $8000 had the high bit set
+  CHECK((board.cpu.P & board.cpu.kNegative) == 0);
+  CHECK((board.cpu.P & board.cpu.kZero) != 0);
+}
+
+TEST_CASE("4510: a savestate restores an operation between MAP and EOM", "[c65][csg4510]") {
+  Board board;
+  board.start({0x5C, 0xEA}); // MAP, EOM
+  board.cpu.A = 0;
+  board.cpu.X = 0x21;
+  board.cpu.Y = 0x80;
+  board.cpu.Z = 0x83;
+  board.step();
+  CHECK(board.cpu.interrupts_inhibited());
+
+  std::vector<std::byte> state;
+  vitrine::emu::StateArchive writer = vitrine::emu::StateArchive::writer(state);
+  board.cpu.sync_state(writer);
+
+  Board other;
+  other.start({0xEA});
+  other.ram = board.ram;
+  vitrine::emu::StateArchive reader = vitrine::emu::StateArchive::reader(state);
+  other.cpu.sync_state(reader);
+
+  board.step();
+  other.step();
+  CHECK_FALSE(board.cpu.interrupts_inhibited());
+  CHECK_FALSE(other.cpu.interrupts_inhibited());
+  CHECK(other.cpu.PC == board.cpu.PC);
+  CHECK(other.cpu.A == board.cpu.A);
+  CHECK(other.cpu.X == board.cpu.X);
+  CHECK(other.cpu.Y == board.cpu.Y);
+  CHECK(other.cpu.Z == board.cpu.Z);
 }

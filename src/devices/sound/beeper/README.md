@@ -14,4 +14,4 @@ The beeper is included by `src/cores/zxspectrum`, `amstradcpc`, `samcoupe`, `jup
 
 ## Tests
 
-There is no dedicated beeper test. The class is exercised by machine and tape tests that use one-bit speaker output.
+`tests/beeper_tests.cpp` checks volume, level changes, duplicate changes and savestate replay.

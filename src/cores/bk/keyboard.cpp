@@ -35,7 +35,7 @@ const std::vector<MatrixRow>& mechanical_rows() {
         {"Key Show Controls", "ИНД СУ", "", "", 0, 2, "Keypad .", 1.0f, kModifier},
         {"Key Block Editing", "БЛОК РЕД", "", "", 0, 4, "Keypad Enter", 1.0f, kModifier},
         {"Key Step", "ШАГ", "", "", 0, 0, "Keypad /", 1.0f, kModifier},
-        {"Key Clear", "СБР", "", "", 1, 4, "Home", 1.0f, kModifier},
+        {"Key Clear", "СБР", "", "", 1, 4, "Home, Keypad 7", 1.0f, kModifier},
         {"Key Stop", "СТОП", "", "", -1, 0, "End", 2.0f, kAccent}},
        2.0f},
       {{{"Key Shift", "⇧", "", "", -1, 0, "Left Shift, Right Shift", 1.0f, kShift},

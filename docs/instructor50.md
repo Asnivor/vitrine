@@ -51,10 +51,9 @@ All local only: no permission to redistribute them has been found. The ids, size
 Tests `[instructor50]`: keying in, running, steps, the switches and lights in each place, interrupts, files, states and replay. Our own
 test ROM: `tests/roms/instructor50`.
 
-## 8. Not done
+## 8. Open items
 
-- What cards on the S-100 connector could add beyond memory.
-- The keypad's arrangement and the case are drawn without a photograph to hand.
+In the issue tracker, under [`core: instructor50`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+instructor50%22).
 
 ## 9. References
 

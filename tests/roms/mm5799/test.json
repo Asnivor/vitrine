@@ -1,0 +1,833 @@
+{
+  "core": "mm5799",
+  "firmware": {
+    "mm5799.mbaskb": {
+      "file": "mm5799.bin",
+      "offset": 0,
+      "size": 1536
+    },
+    "mm5799.mbaskb.figures": {
+      "file": "figures.pla",
+      "offset": 0,
+      "size": 170
+    },
+    "mm5799.msoccer": {
+      "file": "mm5799.bin",
+      "offset": 0,
+      "size": 1536
+    },
+    "mm5799.msoccer.figures": {
+      "file": "figures.pla",
+      "offset": 0,
+      "size": 170
+    },
+    "mm5799.mhockey": {
+      "file": "mm5799.bin",
+      "offset": 0,
+      "size": 1536
+    },
+    "mm5799.mhockey.figures": {
+      "file": "figures.pla",
+      "offset": 0,
+      "size": 170
+    },
+    "mm5799.mhockeya": {
+      "file": "mm5799.bin",
+      "offset": 0,
+      "size": 1536
+    },
+    "mm5799.mhockeya.figures": {
+      "file": "figures.pla",
+      "offset": 0,
+      "size": 170
+    },
+    "mm5799.qkracer": {
+      "file": "mm5799.bin",
+      "offset": 0,
+      "size": 1536
+    },
+    "mm5799.qkracer.figures": {
+      "file": "figures.pla",
+      "offset": 0,
+      "size": 170
+    },
+    "mm5799.qkspeller": {
+      "file": "mm5799.bin",
+      "offset": 0,
+      "size": 1536
+    },
+    "mm5799.qkspeller.figures": {
+      "file": "figures.pla",
+      "offset": 0,
+      "size": 170
+    },
+    "mm5799.cambrp": {
+      "file": "mm5799.bin",
+      "offset": 0,
+      "size": 1536
+    },
+    "mm5799.cambrp.figures": {
+      "file": "figures.pla",
+      "offset": 0,
+      "size": 170
+    }
+  },
+  "cases": [
+    {
+      "name": "mbaskb: every light, button and switch",
+      "sync": {
+        "model": "mbaskb"
+      },
+      "frames": 140,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Shoot"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "5b5992e2c314165f",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "msoccer: every light, button and switch",
+      "sync": {
+        "model": "msoccer"
+      },
+      "frames": 140,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Shoot"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "35cf81d8bd6d0c57",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "mhockey: every light, button and switch",
+      "sync": {
+        "model": "mhockey"
+      },
+      "frames": 140,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Shoot"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "e2194a5fa010d253",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "mhockeya: every light, button and switch",
+      "sync": {
+        "model": "mhockeya"
+      },
+      "frames": 140,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Shoot"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "c5295a0142173079",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "qkracer: every light, button and switch",
+      "sync": {
+        "model": "qkracer"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Amateur"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Pro"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Complex"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Tables"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Divide"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Times"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Minus"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Slow"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "Fast"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 304,
+          "press": [
+            "Plus"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "47d827f9cc4385ed",
+        "audio": "88aa9b8abd923461",
+        "memory": "5ed2e31c5441cae7",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "qkspeller: every light, button and switch",
+      "sync": {
+        "model": "qkspeller"
+      },
+      "frames": 480,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Letter A"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Letter B"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Letter C"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Letter D"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Letter E"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Letter F"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Letter G"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Letter H"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Letter I"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Letter J"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Letter K"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Letter L"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Letter M"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Letter N"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Letter O"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Letter P"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Letter Q"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "Letter R"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "Letter S"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 304,
+          "press": [
+            "Letter T"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 318,
+          "press": [
+            "Letter U"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 332,
+          "press": [
+            "Letter V"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 346,
+          "press": [
+            "Letter W"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 360,
+          "press": [
+            "Letter X"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "Letter Y"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 388,
+          "press": [
+            "Letter Z"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 402,
+          "press": [
+            "Erase"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 416,
+          "press": [
+            "Start"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 430,
+          "press": [
+            "Next"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 444,
+          "press": [
+            "Mode Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "77c31c02150a03e6",
+        "audio": "e773f2e0e174ac81",
+        "memory": "bd3691737c788786",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "cambrp: every light, button and switch",
+      "sync": {
+        "model": "cambrp"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Shift"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Clear"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Run"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Divide"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Times"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Minus"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Plus"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "Point"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "Enter"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "1e5b4a651090e4d5",
+        "audio": "4a96d523831ea711",
+        "memory": "8870e5f5368d5794",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

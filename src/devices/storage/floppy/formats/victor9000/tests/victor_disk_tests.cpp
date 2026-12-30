@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/victor9000/victor_disk.h"
-
 #include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 using vitrine::devices::GcrFormatError;
@@ -78,4 +79,120 @@ TEST_CASE("Victor disk: a state holds what was written", "[victordisk]") {
   disk.sync_writes(again);
   CHECK(disk.has_writes());
   CHECK_FALSE(disk.read_sector(0, 5, 0).has_value());
+}
+
+TEST_CASE("Victor disk: the image label and accepted sizes", "[victordisk]") {
+  auto image = sample_image(kOneSide);
+  image[26] = 0x00;
+  image[27] = 0x02;
+  CHECK(VictorDisk::is_image_size(kOneSide));
+  CHECK(VictorDisk::is_image(image));
+
+  image = sample_image(kTwoSides);
+  image[26] = 0x00;
+  image[27] = 0x02;
+  CHECK(VictorDisk::is_image_size(kTwoSides));
+  CHECK(VictorDisk::is_image(image));
+
+  CHECK_FALSE(VictorDisk::is_image_size(kOneSide - 1));
+  CHECK_FALSE(VictorDisk::is_image_size(kOneSide + VictorDisk::kSectorBytes));
+}
+
+TEST_CASE("Victor disk: sectors at side and track boundaries read exactly", "[victordisk]") {
+  const auto image = sample_image(kTwoSides);
+  const VictorDisk disk = VictorDisk::from_sectors(image);
+  const auto first = disk.read_sector(0, 0, 0);
+  REQUIRE(first.has_value());
+  CHECK(first->size() == VictorDisk::kSectorBytes);
+  CHECK(first->front() == 0);
+  CHECK(first->back() == static_cast<std::uint8_t>((511 * 7 + 511 / 512) & 0xFF));
+
+  const auto upper_first = disk.read_sector(1, 0, 0);
+  REQUIRE(upper_first.has_value());
+  // 626688 is divisible by 256, and 626688 / 512 = 1224 = 200 modulo 256.
+  CHECK(upper_first->front() == 0xC8);
+  const auto last_lower_sector = disk.read_sector(1, 79, 10);
+  REQUIRE(last_lower_sector.has_value());
+  CHECK(last_lower_sector->size() == VictorDisk::kSectorBytes);
+}
+
+TEST_CASE("Victor disk: out-of-range sectors are not readable", "[victordisk]") {
+  const VictorDisk disk = VictorDisk::from_sectors(sample_image(kOneSide));
+  CHECK_FALSE(disk.read_sector(0, 0, 19).has_value());
+  CHECK_FALSE(disk.read_sector(0, 79, 12).has_value());
+  CHECK_FALSE(disk.read_sector(1, 0, 0).has_value());
+}
+
+TEST_CASE("Victor disk: a saved write resumes like an unsaved second disk", "[victordisk]") {
+  VictorDisk original = VictorDisk::from_sectors(sample_image(kOneSide));
+  VictorDisk restored = VictorDisk::from_sectors(sample_image(kOneSide));
+
+  for (std::uint32_t at = 0; at < 10'000; ++at) {
+    original.write_bit(0, 5, at, (at & 1) != 0);
+  }
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  original.sync_writes(writer);
+
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  restored.sync_writes(reader);
+
+  for (std::uint32_t at = 10'000; at < 20'000; ++at) {
+    const bool bit = (at & 1) != 0;
+    original.write_bit(0, 5, at, bit);
+    restored.write_bit(0, 5, at, bit);
+  }
+
+  const auto& original_track = original.track(0, 5);
+  const auto& restored_track = restored.track(0, 5);
+  CHECK(original_track.bit_count == restored_track.bit_count);
+  CHECK(original_track.bits == restored_track.bits);
+  CHECK(original.has_writes());
+  CHECK(restored.has_writes());
+  CHECK_FALSE(original.read_sector(0, 5, 0).has_value());
+  CHECK_FALSE(restored.read_sector(0, 5, 0).has_value());
+}
+
+TEST_CASE("Victor disk: every short file prefix is refused", "[victordisk][damage]") {
+  const auto image = sample_image(kOneSide);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::span<const std::uint8_t> cut(image.data(), length);
+    CHECK_FALSE(VictorDisk::is_image(cut));
+    CHECK_THROWS_AS(VictorDisk::from_sectors(cut), GcrFormatError);
+  }
+}
+
+TEST_CASE("Victor disk: zero, FF and maximum image sizes are refused", "[victordisk][damage]") {
+  CHECK_FALSE(VictorDisk::is_image_size(0));
+  CHECK_FALSE(VictorDisk::is_image_size(1));
+  CHECK_FALSE(VictorDisk::is_image_size(std::numeric_limits<std::size_t>::max()));
+  CHECK_FALSE(VictorDisk::is_image(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(VictorDisk::from_sectors(std::vector<std::uint8_t>{}), GcrFormatError);
+
+  auto zeros = sample_image(kOneSide);
+  std::ranges::fill(zeros, std::uint8_t{0});
+  CHECK_FALSE(VictorDisk::is_image(zeros));
+  auto ones = sample_image(kOneSide);
+  std::ranges::fill(ones, std::uint8_t{0xFF});
+  CHECK_FALSE(VictorDisk::is_image(ones));
+}
+
+TEST_CASE("Victor disk: the first and last valid sector numbers read exactly", "[victordisk][damage]") {
+  const VictorDisk disk = VictorDisk::from_sectors(sample_image(kTwoSides));
+  const auto first = disk.read_sector(0, 0, 0);
+  REQUIRE(first.has_value());
+  CHECK(first->size() == VictorDisk::kSectorBytes);
+  CHECK(first->front() == 0);
+
+  const auto last_lower = disk.read_sector(0, 79, 12);
+  CHECK_FALSE(last_lower.has_value());
+  const auto last_upper = disk.read_sector(1, 79, 10);
+  REQUIRE(last_upper.has_value());
+  CHECK(last_upper->size() == VictorDisk::kSectorBytes);
+}
+
+TEST_CASE("Victor disk: a track at one past the final track is not read", "[victordisk][damage]") {
+  const VictorDisk disk = VictorDisk::from_sectors(sample_image(kTwoSides));
+  CHECK_FALSE(disk.read_sector(1, VictorDisk::kTracks, 0).has_value());
+  CHECK_FALSE(disk.read_sector(0, 0, VictorDisk::sectors_of(0, 0)).has_value());
 }

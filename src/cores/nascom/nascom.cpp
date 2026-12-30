@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best, Paul Danials
-// Derived from: MAME src/mame/nascom/nascom1.cpp (the Nascom 1/2 memory map, ports, keyboard matrix,
+// Derived from: MAME @ db241df3f0 src/mame/nascom/nascom1.cpp (the Nascom 1/2 memory map, ports, keyboard matrix,
 //               UART wiring, cassette modulation, character layouts and reset address)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //
@@ -14,8 +14,10 @@
 
 #include "common/hash.h"
 #include "cores/nascom/cassette.h"
+#include "cores/nascom/disks.h"
 #include "cores/nascom/keyboard.h"
 #include "cores/nascom/uart.h"
+#include "cores/nascom/video_card.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/z80pio/z80pio.h"
@@ -66,6 +68,9 @@ constexpr int kRomSize = 0x0800;
 constexpr int kVideoBase = 0x0800;
 constexpr int kWorkBase = 0x0C00;
 constexpr int kExpansionBase = 0x1000;
+constexpr int kPageSize = 0x400, kPages = 0x10000 / kPageSize;
+constexpr int kSocketBase = 0xB000;
+constexpr int kCpmMonitorBase = 0xF000; // the ROM, the screen and the 1K of work RAM, above 60K of RAM
 constexpr int kBasicBase = 0xE000;
 constexpr int kBasicSize = 0x2000;
 constexpr int kScreenTopOffset = 0x03CA;
@@ -84,25 +89,49 @@ constexpr int kN2KansasPeriod = 208;
 constexpr int kN2SamplePeriod = 100;
 constexpr std::int64_t kAccelerateWindow = 500'000;
 
-enum class Model { Nascom1, Nascom2 };
+enum class Model { Nascom1, Nascom2, Nascom2Cpm };
+
+Model model_of(const SettingsValues& sync) {
+  const auto& model = sync.get_string("model");
+  return model == "Nascom 1" ? Model::Nascom1 : model == "Nascom 2 CP/M" ? Model::Nascom2Cpm : Model::Nascom2;
+}
 
 struct MonitorRom {
   const char* value;
   const char* firmware_id;
   const char* label;
   std::size_t size;
-  bool nascom2;
+  Model model;
+};
+
+// The ROMs that owners put in the Nascom 2's eight sockets, or on a card, above the RAM.
+struct SocketRom {
+  const char* value;
+  const char* firmware_id;
+  const char* label;
+  std::uint16_t address;
+  std::size_t size;
+};
+constexpr SocketRom kSocketRoms[] = {
+    {"nasprint", "nascom.nasprint", "NAS-Print 80", 0xB000, 0x800},
+    {"sysex", "nascom.sysex", "Sys-Ex", 0xB000, 0x800},
+    {"naspen", "nascom.naspen", "Naspen", 0xB800, 0x800},
+    {"nasdis", "nascom.nasdis", "Debug and Nas-Dis", 0xC000, 0x1000},
+    {"zeap", "nascom.zeap", "ZEAP 2.1", 0xD000, 0x1000},
+    {"nasdos", "nascom.nasdos", "NAS-DOS", 0xD000, 0x1000},
 };
 
 constexpr MonitorRom kMonitorRoms[] = {
-    {"Nas-Sys 3", "nascom.nassys3", "Nas-Sys 3", 0x800, true},
-    {"Nas-Sys 1", "nascom.nassys1", "Nas-Sys 1", 0x800, true},
-    {"Nas-Sys 3 (AVC)", "nascom.nassys3a", "Nas-Sys 3 (AVC)", 0x800, true},
-    {"Nas-Sys 3 (NET)", "nascom.nassys3n", "Nas-Sys 3 (NET)", 0x800, true},
-    {"NasBug T4", "nascom.nasbugt4", "NasBug T4", 0x800, false},
-    {"NasBug T1", "nascom.nasbugt1", "NasBug T1", 0x400, false},
-    {"NasBug T2", "nascom.nasbugt2", "NasBug T2", 0x400, false},
-    {"B-Bug", "nascom.bbug", "B-Bug", 0x800, false},
+    {"Nas-Sys 3", "nascom.nassys3", "Nas-Sys 3", 0x800, Model::Nascom2},
+    {"Nas-Sys 1", "nascom.nassys1", "Nas-Sys 1", 0x800, Model::Nascom2},
+    {"Nas-Sys 3 (AVC)", "nascom.nassys3a", "Nas-Sys 3 (AVC)", 0x800, Model::Nascom2},
+    {"Nas-Sys 3 (NET)", "nascom.nassys3n", "Nas-Sys 3 (NET)", 0x800, Model::Nascom2},
+    {"CP/M 3.2", "nascom.cpm32", "CP/M boot ROM 3.2", 0x800, Model::Nascom2Cpm},
+    {"CP/M 2.1", "nascom.cpm21", "CP/M boot ROM 2.1", 0x800, Model::Nascom2Cpm},
+    {"NasBug T4", "nascom.nasbugt4", "NasBug T4", 0x800, Model::Nascom1},
+    {"NasBug T1", "nascom.nasbugt1", "NasBug T1", 0x400, Model::Nascom1},
+    {"NasBug T2", "nascom.nasbugt2", "NasBug T2", 0x400, Model::Nascom1},
+    {"B-Bug", "nascom.bbug", "B-Bug", 0x800, Model::Nascom1},
 };
 
 const MonitorRom* find_monitor(std::string_view value) {
@@ -118,23 +147,50 @@ const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model",
-               "The machine: the Nascom 2 (Nas-Sys 3 and its 8K BASIC ROM) or the Nascom 1 (NAS-BUG).",
-               "Nascom 2", {{"Nascom 2", "Nascom 2"}, {"Nascom 1", "Nascom 1"}});
-    s.add_enum("monitor", "Monitor ROM",
-               "The monitor ROM: Nas-Sys 1/3/3A/3N for the Nascom 2, NasBug T1/T2/T4 or B-Bug for the Nascom 1 "
-               "(as MAME's BIOS choices).",
-               "Nas-Sys 3",
-               {{"Nas-Sys 3", "Nas-Sys 3"},
-                {"Nas-Sys 1", "Nas-Sys 1"},
-                {"Nas-Sys 3 (AVC)", "Nas-Sys 3 (AVC)"},
-                {"Nas-Sys 3 (NET)", "Nas-Sys 3 (NET)"},
-                {"NasBug T4", "NasBug T4"},
-                {"NasBug T1", "NasBug T1"},
-                {"NasBug T2", "NasBug T2"},
-                {"B-Bug", "B-Bug"}});
+               "The machine: the Nascom 2 (Nas-Sys 3 and its 8K BASIC ROM), the same set up for CP/M from disk, or the "
+               "Nascom 1 (NAS-BUG).",
+               "Nascom 2",
+               {{"Nascom 2", "Nascom 2"}, {"Nascom 2 CP/M", "Nascom 2 with CP/M"}, {"Nascom 1", "Nascom 1"}});
+    s.add_enum(
+        "monitor", "Monitor ROM",
+        "The monitor ROM: Nas-Sys 1/3/3A/3N for the Nascom 2, NasBug T1/T2/T4 or B-Bug for the Nascom 1, and the "
+        "boot ROM for CP/M. Nas-Sys 3 (NET) does not start: it looks for a network card that Vitrine does not have.",
+        "Nas-Sys 3",
+        {{"Nas-Sys 3", "Nas-Sys 3"},
+         {"Nas-Sys 1", "Nas-Sys 1"},
+         {"Nas-Sys 3 (AVC)", "Nas-Sys 3 (AVC)"},
+         {"Nas-Sys 3 (NET)", "Nas-Sys 3 (NET), only with its network card"},
+         {"CP/M 3.2", "CP/M boot 3.2"},
+         {"CP/M 2.1", "CP/M boot 2.1"},
+         {"NasBug T4", "NasBug T4"},
+         {"NasBug T1", "NasBug T1"},
+         {"NasBug T2", "NasBug T2"},
+         {"B-Bug", "B-Bug"}});
     s.add_enum("ram", "Expansion RAM",
                "The RAM above the 1K screen and 1K work RAM (MAME's RAM options for both machines).", "48",
-               {{"8", "8K"}, {"16", "16K"}, {"32", "32K"}, {"48", "48K"}});
+               {{"8", "8K"}, {"16", "16K"}, {"32", "32K"}, {"48", "48K"}})
+        .for_models({"Nascom 2", "Nascom 1"});
+    s.add_bool("disks", "Disk drives",
+               "Lucas's floppy disk controller with two drives of 80 tracks. NAS-DOS, in ROM, is what uses them.",
+               false)
+        .for_models({"Nascom 2"});
+    s.add_bool("video_card", "Advanced Video Card",
+               "Lucas Logic's colour graphics card: 392 by 256 dots in eight colours, or 784 in one. The Nascom's own "
+               "picture goes through it to the monitor.",
+               false)
+        .for_models({"Nascom 2", "Nascom 2 CP/M"});
+    s.add_enum("rom_d000", "ROM at D000",
+               "What is in the sockets at D000: NAS-DOS for the disk drives, or an assembler.", "none",
+               {{"none", "None"}, {"nasdos", "NAS-DOS"}, {"zeap", "ZEAP 2.1, an assembler"}})
+        .for_models({"Nascom 2"});
+    s.add_bool("rom_c000", "Debug and Nas-Dis at C000", "A debugger and a disassembler, in ROM.", false)
+        .for_models({"Nascom 2"});
+    s.add_enum("rom_b000", "ROM at B000", "What is in the sockets at B000.", "none",
+               {{"none", "None"},
+                {"naspen", "Naspen, a text editor"},
+                {"nasprint", "NAS-Print 80, for printers"},
+                {"sysex", "Sys-Ex, more for the monitor"}})
+        .for_models({"Nascom 2"});
     s.add_enum("baud", "Cassette baud rate", "The Nascom 2's cassette baud-rate switch: 300 or 1200 baud.", "300",
                {{"300", "300 baud"}, {"1200", "1200 baud"}});
     s.add_bool("accelerate", "Accelerate cassette loading",
@@ -195,17 +251,16 @@ class Nascom final : public Core,
 
 public:
   explicit Nascom(const CoreCreateParams& params)
-      : monitor_rom_(kRomSize, 0xFF),
-        monitor_(monitor_profile(params.sync_settings.get_string("model") == "Nascom 1" ? Model::Nascom1
-                                                                                          : Model::Nascom2)),
-        deck_(tape_link_, static_cast<double>(params.sync_settings.get_string("model") == "Nascom 1" ? kN1CpuHz
-                                                                                                      : kN2CpuHz) /
-                              3'500'000.0) {
+      : monitor_rom_(kRomSize, 0xFF), monitor_(monitor_profile(model_of(params.sync_settings))),
+        deck_(tape_link_,
+              static_cast<double>(params.sync_settings.get_string("model") == "Nascom 1" ? kN1CpuHz : kN2CpuHz) /
+                  3'500'000.0) {
     const auto& sync = params.sync_settings;
-    model_ = sync.get_string("model") == "Nascom 1" ? Model::Nascom1 : Model::Nascom2;
-    nascom2_ = model_ == Model::Nascom2;
+    model_ = model_of(sync);
+    nascom2_ = model_ != Model::Nascom1;
+    cpm_ = model_ == Model::Nascom2Cpm;
     wait_state_ = nascom2_;
-    ram_size_ = static_cast<std::size_t>(std::stoi(sync.get_string("ram"))) * 1024;
+    ram_size_ = cpm_ ? 0 : static_cast<std::size_t>(std::stoi(sync.get_string("ram"))) * 1024;
     baud1200_ = nascom2_ && sync.get_string("baud") == "1200";
     accelerate_ = sync.get_bool("accelerate");
     auto_tape_ = sync.get_bool("auto_tape");
@@ -213,9 +268,10 @@ public:
 
     monitor_value_ = sync.get_string("monitor");
     const MonitorRom* rom = find_monitor(monitor_value_);
-    if (rom == nullptr || rom->nascom2 != nascom2_) {
-      throw std::runtime_error(nascom2_ ? "The Nascom 2 uses the Nas-Sys monitors"
-                                        : "The Nascom 1 uses the NasBug or B-Bug monitors");
+    if (rom == nullptr || rom->model != model_) {
+      throw std::runtime_error(cpm_       ? "The Nascom 2 with CP/M uses the CP/M boot ROMs"
+                               : nascom2_ ? "The Nascom 2 uses the Nas-Sys monitors"
+                                          : "The Nascom 1 uses the NasBug or B-Bug monitors");
     }
     const auto load = [&](const char* id, const char* what, std::size_t size) {
       auto data = params.firmware ? params.firmware(id) : std::nullopt;
@@ -235,9 +291,29 @@ public:
     if (nascom2_) {
       const auto graphics = load("nascom.graphics", "graphics ROM", 0x800);
       std::copy(graphics.begin(), graphics.end(), font_.begin() + 0x800);
+    }
+    if (model_ == Model::Nascom2) {
       const auto basic = load("nascom.basic", "8K BASIC ROM", kBasicSize);
       std::copy(basic.begin(), basic.end(), basic_rom_.begin());
+      for (const SocketRom& socket : kSocketRoms) {
+        const std::string_view value = socket.value;
+        if (value == sync.get_string("rom_d000") || value == sync.get_string("rom_b000") ||
+            (value == "nasdis" && sync.get_bool("rom_c000"))) {
+          const auto data = load(socket.firmware_id, socket.label, socket.size);
+          std::copy(data.begin(), data.end(), socket_roms_.begin() + (socket.address - kSocketBase));
+          sockets_.push_back(&socket);
+        }
+      }
     }
+    if (cpm_ || (nascom2_ && sync.get_bool("disks"))) {
+      disks_.emplace(cpu_hz());
+      disks_->attach(disk_bay_);
+      media_slots_.insert(media_slots_.end(), disk_bay_.slots().begin(), disk_bay_.slots().end());
+    }
+    if (nascom2_ && sync.get_bool("video_card")) {
+      card_.emplace();
+    }
+    map_memory();
 
     keyboard_ = std::make_unique<nascom::Keyboard>(controller_, nascom2_);
     for (const char* name : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block",
@@ -264,12 +340,18 @@ public:
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_->layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"nascom"}; }
   [[nodiscard]] Rational refresh_rate() const override {
+    if (card_shown()) {
+      return card_->refresh_rate();
+    }
     return Rational{static_cast<std::uint64_t>(kPixelHz), static_cast<std::uint64_t>(kLineDots * kFrameLines)};
   }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] VideoView video() const override {
+    if (card_shown()) {
+      return card_->view();
+    }
     return {monitor_.picture().data(),
             monitor_.width(),
             monitor_.height(),
@@ -301,6 +383,28 @@ public:
     polled_ = false;
     render_video_ = flags.render_video;
 
+    const std::int64_t frame_end = card_ ? run_field() : run_lines();
+    run_tape_events(now(), false);
+    if (disks_) {
+      disks_->catch_up(now());
+    }
+    const auto cycles = static_cast<std::uint32_t>(frame_end);
+    audio_ = synth_.end_frame(cycles);
+    if (!flags.render_audio) {
+      audio_ = {};
+    }
+    cpu_.TotalExecutedCycles -= frame_end;
+    frame_base_ += frame_end;
+    ++counters_.frame;
+    counters_.is_lag = !polled_;
+    if (!polled_) {
+      ++counters_.lag_count;
+    }
+    return {counters_.is_lag, static_cast<std::uint64_t>(cycles)};
+  }
+
+  // A frame of the Nascom's own picture. Returns its length in cycles.
+  std::int64_t run_lines() {
     const auto frame_end = static_cast<std::int64_t>(frame_cycles());
     int next_line = 0;
     while (cpu_.TotalExecutedCycles < frame_end) {
@@ -318,22 +422,43 @@ public:
     while (next_line < kFrameLines) {
       emit_line(next_line++, render_video_);
     }
-    run_tape_events(now(), false);
     monitor_.end_frame();
-    const auto cycles = static_cast<std::uint32_t>(frame_end);
-    audio_ = synth_.end_frame(cycles);
-    if (!flags.render_audio) {
-      audio_ = {};
-    }
-    cpu_.TotalExecutedCycles -= frame_end;
-    frame_base_ += frame_end;
-    ++counters_.frame;
-    counters_.is_lag = !polled_;
-    if (!polled_) {
-      ++counters_.lag_count;
-    }
-    return {counters_.is_lag, static_cast<std::uint64_t>(cycles)};
+    return frame_end;
   }
+
+  // With the video card there are two pictures, each in its own time: the frame ends with the one that is seen.
+  std::int64_t run_field() {
+    const std::int64_t limit = 2 * static_cast<std::int64_t>(frame_cycles()); // for a CRTC that makes no fields
+    cards_time_ = 0;
+    for (bool ended = false; !ended && cpu_.TotalExecutedCycles < limit;) {
+      run_tape_events(now(), false);
+      if (reset_held_) {
+        cpu_.TotalExecutedCycles += cycles_per_line();
+      } else {
+        cpu_.ExecuteOne();
+      }
+      while (now() >= next_line_at_) {
+        emit_line(nascom_line_, render_video_ && !card_->shown());
+        next_line_at_ += cycles_per_line();
+        nascom_line_ = (nascom_line_ + 1) % kFrameLines;
+        if (nascom_line_ == 0) {
+          monitor_.end_frame();
+          ended = ended || !card_->shown();
+        }
+        run_card();
+        if (card_->take_field()) {
+          ended = ended || card_->shown();
+        }
+      }
+    }
+    run_card();
+    return cpu_.TotalExecutedCycles;
+  }
+  void run_card() {
+    card_->run(cpu_.TotalExecutedCycles - cards_time_, render_video_ && card_->shown());
+    cards_time_ = cpu_.TotalExecutedCycles;
+  }
+  [[nodiscard]] bool card_shown() const { return card_ && card_->shown(); }
 
   void sync_state(StateArchive& archive) override {
     archive.section("nascom", 1, [&] {
@@ -379,6 +504,14 @@ public:
         }
         deck_.sync_state(archive);
       });
+      if (disks_) {
+        disks_->sync_state(archive);
+      }
+      if (card_) {
+        card_->sync_state(archive);
+        archive.sync("next_line_at", next_line_at_);
+        archive.sync("nascom_line", nascom_line_);
+      }
       cpu_.sync_state(archive);
       synth_.sync_state(archive);
       monitor_.sync_state(archive);
@@ -392,6 +525,9 @@ public:
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (is_disk(slot)) {
+      return disk_bay_.add(slot - kDiskSlots, std::move(image), std::move(name));
+    }
     if (slot == snapshot_slot_) {
       load_snapshot(image, name);
       snapshot_name_ = std::move(name);
@@ -406,6 +542,15 @@ public:
         blocks = devices::read_tape(image);
       } else {
         blocks = nascom::cas_to_tape(devices::read_nascom_cas(image), nascom2_, baud1200_);
+        // BASIC's CLOAD looks for the header that its CSAVE writes: three marks and the program's name of one letter.
+        constexpr std::array<std::uint8_t, 3> kBasicHeader{0xD3, 0xD3, 0xD3};
+        constexpr std::size_t kBasicHeaderSize = kBasicHeader.size() + 1;
+        if (image.size() > kBasicHeaderSize &&
+            std::ranges::equal(std::span(image).first(kBasicHeader.size()), kBasicHeader)) {
+          devices::TapeBlock header;
+          nascom::append_serial(header, std::span(image).first(kBasicHeaderSize), nascom2_, baud1200_);
+          blocks.insert(blocks.begin(), std::move(header));
+        }
       }
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
@@ -418,6 +563,10 @@ public:
     return index;
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (is_disk(slot)) {
+      disk_bay_.select(slot - kDiskSlots, index);
+      return;
+    }
     if (slot == snapshot_slot_) {
       if (!index) {
         snapshot_name_.clear();
@@ -431,6 +580,10 @@ public:
     load_tape();
   }
   void remove(std::size_t slot, std::size_t index) override {
+    if (is_disk(slot)) {
+      disk_bay_.remove(slot - kDiskSlots, index);
+      return;
+    }
     if (slot == snapshot_slot_) {
       snapshot_name_.clear();
       return;
@@ -445,12 +598,18 @@ public:
     in_deck_ = tapes_.current();
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (is_disk(slot)) {
+      return disk_bay_.queue(slot - kDiskSlots);
+    }
     if (slot == snapshot_slot_) {
       return snapshot_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{snapshot_name_};
     }
     return slot == tape_slot_ ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (is_disk(slot)) {
+      return disk_bay_.current(slot - kDiskSlots);
+    }
     if (slot == snapshot_slot_) {
       return snapshot_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
@@ -471,7 +630,20 @@ public:
                ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
                : std::nullopt;
   }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    return is_disk(slot) ? disk_bay_.write_protected(slot - kDiskSlots) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    return is_disk(slot) && disk_bay_.set_write_protected(slot - kDiskSlots, on);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override {
+    return is_disk(slot) ? disk_bay_.merge_files(slot - kDiskSlots, files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (is_disk(slot)) {
+      return disk_bay_.written(slot - kDiskSlots, index);
+    }
     if (slot != tape_slot_ || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
@@ -479,8 +651,8 @@ public:
   }
 
   // ---- TapeDeckStatus and DriveLight ----
-  [[nodiscard]] bool light_on() const override { return deck_.playing() || deck_.recording(); }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  [[nodiscard]] bool light_on() const override { return disks_busy() || deck_.playing() || deck_.recording(); }
+  [[nodiscard]] std::string light_label() const override { return disks_busy() || cpm_ ? "Disk" : "Tape"; }
   [[nodiscard]] std::size_t media_slot() const override { return tape_slot_; }
   [[nodiscard]] bool loaded() const override { return deck_.loaded(); }
   [[nodiscard]] bool playing() const override { return deck_.playing(); }
@@ -665,6 +837,10 @@ protected:
       return static_cast<DriveLight*>(this);
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::DriveActivity:
+      return disks_ ? static_cast<DriveActivity*>(&disks_->station()) : nullptr;
+    case ServiceId::DiskInfo:
+      return disks_ ? static_cast<DiskInfo*>(&disks_->station()) : nullptr;
     case ServiceId::Debuggable:
       return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler:
@@ -679,6 +855,9 @@ protected:
   }
 
 private:
+  static constexpr std::size_t kDiskSlots = 2; // after the tape and the snapshot
+  [[nodiscard]] bool is_disk(std::size_t slot) const { return disks_ && slot >= kDiskSlots; }
+  [[nodiscard]] bool disks_busy() const { return disks_ && disks_->station().light_on(); }
   [[nodiscard]] int cpu_hz() const { return nascom2_ ? kN2CpuHz : kN1CpuHz; }
   [[nodiscard]] int cycles_per_line() const {
     return static_cast<int>(static_cast<std::int64_t>(kLineDots) * cpu_hz() / kPixelHz);
@@ -695,7 +874,7 @@ private:
     signal.pal = true;
     signal.active_start = kActiveStart;
     signal.active_width = kVisibleDots;
-    const int active_lines = model == Model::Nascom2 ? kN2VisibleLines : kN1VisibleLines;
+    const int active_lines = model == Model::Nascom1 ? kN1VisibleLines : kN2VisibleLines;
     const int top = (kFrameLines - active_lines) / 2;
     signal.active_first_line = kFrameLines - kVSyncLine + top;
     signal.active_lines = active_lines;
@@ -735,41 +914,54 @@ private:
 
   [[nodiscard]] std::uint8_t peek_bus(std::uint16_t address) const { return read_bus(address); }
 
+  // Fixed once the machine is put together: what each kilobyte of the processor's memory is.
+  void map_memory() {
+    const auto place = [this](int address, std::size_t size, const std::uint8_t* from, std::uint8_t* to) {
+      for (std::size_t at = 0; at < size; at += kPageSize) {
+        const std::size_t page = (static_cast<std::size_t>(address) + at) / kPageSize;
+        read_pages_[page] = from + at;
+        write_pages_[page] = to != nullptr ? to + at : nullptr;
+      }
+    };
+    const auto ram = [&](int address, std::size_t size) {
+      std::uint8_t* bytes = ram_.data() + address;
+      place(address, size, bytes, bytes);
+    };
+    const int base = cpm_ ? kCpmMonitorBase : 0;
+    if (cpm_) {
+      ram(0, kCpmMonitorBase);
+    } else {
+      ram(kExpansionBase, ram_size_);
+    }
+    if (model_ == Model::Nascom2) {
+      place(kBasicBase, kBasicSize, basic_rom_.data(), nullptr);
+      for (const SocketRom* socket : sockets_) {
+        place(socket->address, socket->size, socket_roms_.data() + (socket->address - kSocketBase), nullptr);
+      }
+    }
+    place(base, kRomSize, monitor_rom_.data(), nullptr);
+    place(base + kVideoBase, video_ram_.size(), video_ram_.data(), video_ram_.data());
+    ram(base + kWorkBase, kPageSize);
+  }
+
   [[nodiscard]] std::uint8_t read_bus(std::uint16_t address) const {
-    if (address < kRomSize) {
-      return monitor_rom_[address];
+    if (card_ && card_->pages(address)) {
+      return card_->read_plane(address);
     }
-    if (address < kWorkBase) {
-      return video_ram_[address - kVideoBase];
-    }
-    if (address < kExpansionBase) {
-      return ram_[address];
-    }
-    if (address < kExpansionBase + ram_size_) {
-      return ram_[address];
-    }
-    if (nascom2_ && address >= kBasicBase) {
-      return basic_rom_[address - kBasicBase];
-    }
-    return 0xFF;
+    const std::uint8_t* page = read_pages_[address / kPageSize];
+    return page != nullptr ? page[address % kPageSize] : 0xFF;
   }
 
   [[nodiscard]] std::uint8_t read(std::uint16_t address) const { return read_bus(address); }
 
   void write(std::uint16_t address, std::uint8_t value) {
-    if (address < kVideoBase) {
-      return;  // monitor ROM
-    }
-    if (address < kWorkBase) {
-      video_ram_[address - kVideoBase] = value;
+    if (card_ && card_->pages(address)) {
+      run_card();
+      card_->write_plane(address, value);
       return;
     }
-    if (address < kExpansionBase) {
-      ram_[address] = value;
-      return;
-    }
-    if (address < kExpansionBase + ram_size_) {
-      ram_[address] = value;
+    if (std::uint8_t* page = write_pages_[address / kPageSize]) {
+      page[address % kPageSize] = value;
     }
   }
 
@@ -792,7 +984,10 @@ private:
     case 0x07:
       return pio_.read(decoded - 0x04);
     default:
-      return 0xFF;
+      if (card_ && nascom::VideoCard::decodes(decoded)) {
+        return card_->read(decoded);
+      }
+      return disks_ && nascom::DiskController::decodes(decoded) ? disks_->read(decoded, now()) : 0xFF;
     }
   }
 
@@ -815,6 +1010,12 @@ private:
       pio_.write(decoded - 0x04, value);
       return;
     default:
+      if (disks_ && nascom::DiskController::decodes(decoded)) {
+        disks_->write(decoded, value, now());
+      } else if (card_ && nascom::VideoCard::decodes(decoded)) {
+        run_card();
+        card_->write(decoded, value);
+      }
       return;
     }
   }
@@ -1007,6 +1208,9 @@ private:
   void power_on() {
     ram_.fill(0);
     video_ram_.fill(0);
+    if (card_) {
+      card_.emplace();
+    }
     synth_.clear();
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
@@ -1023,6 +1227,12 @@ private:
     if (auto_tape_ && deck_.playing()) {
       deck_.stop(false);
     }
+    if (cpm_) {
+      cpu_.set_reg16(Cpu::PCl, Cpu::PCh, kCpmMonitorBase); // four switches give the address's top digit
+    }
+    if (disks_) {
+      disks_->reset(now());
+    }
     uart_.reset();
     pio_.reset();
     reset_cassette_decoder();
@@ -1031,6 +1241,7 @@ private:
   // ---- the machine ----
   Model model_ = Model::Nascom2;
   bool nascom2_ = true;
+  bool cpm_ = false;
   bool wait_state_ = true;
   std::size_t ram_size_ = 48 * 1024;
   bool baud1200_ = false;
@@ -1040,6 +1251,8 @@ private:
   std::vector<std::uint8_t> monitor_rom_;
   std::array<std::uint8_t, 0x1000> font_{};
   std::array<std::uint8_t, kBasicSize> basic_rom_{};
+  std::array<std::uint8_t, 0x3000> socket_roms_{};
+  std::vector<const SocketRom*> sockets_;
   std::array<std::uint8_t, 0x10000> ram_{};
   std::array<std::uint8_t, 0x0400> video_ram_{};
   Cpu cpu_{Link{this}};
@@ -1076,6 +1289,15 @@ private:
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
   std::string snapshot_name_;
+  SlotBay disk_bay_;
+  std::optional<nascom::DiskController> disks_;
+  std::optional<nascom::VideoCard> card_;
+  std::int64_t cards_time_ = 0;   // how far into the frame the card has run
+  std::int64_t next_line_at_ = 0; // the Nascom's own picture, where the card's sets the frames
+  int nascom_line_ = 0;
+  // Where the processor finds each kilobyte: nothing answers a null page.
+  std::array<const std::uint8_t*, kPages> read_pages_{};
+  std::array<std::uint8_t*, kPages> write_pages_{};
 
   std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"cas", "wav", "csw"}},
                                       {"snapshot", "Snapshot (.nas)", {"nas"}, false}};
@@ -1156,6 +1378,13 @@ public:
   // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
   [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
     auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back({"nascom2-nasdos",
+                       "Nascom 2 with NAS-DOS",
+                       "The Nascom 2 with two disk drives, NAS-DOS in ROM and the Advanced Video Card.",
+                       {{"model", emu::SettingValue(std::string("Nascom 2"))},
+                        {"disks", true},
+                        {"video_card", true},
+                        {"rom_d000", emu::SettingValue(std::string("nasdos"))}}});
     return presets;
   }
 
@@ -1174,6 +1403,7 @@ public:
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Zilog Z80A, 4 MHz", "discrete logic", "", "up to 64K", "cassette"},
         {"Nascom 1", "Zilog Z80, 2 MHz", "", "", "", ""},
+        {"Nascom 2 CP/M", "", "", "", "62K", "5.25-inch disks, cassette"},
     };
     return kParts;
   }
@@ -1202,6 +1432,38 @@ public:
          "Nascom 1 monitor ROM (NasBug T4)",
          true,
          {{"00218652927afc6360c57e77d6a4fd32d4e34566", 2048, "NasBug T4", S::Ideal}}},
+        {"nascom.cpm32",
+         "Nascom 2 CP/M boot ROM 3.2",
+         false,
+         {{"d0958c231e5b121b6c4c97d03c76c207acf90f5a", 2048, "CP/M 2.2 boot, revision 3.2", S::Ideal}}},
+        {"nascom.cpm21",
+         "Nascom 2 CP/M boot ROM 2.1",
+         false,
+         {{"60c8335f24798f8de7ad48a4cd03e56a60d87b63", 2048, "CP/M 2.2 boot, revision 2.1", S::Ideal}}},
+        {"nascom.nasdos",
+         "NAS-DOS (4K)",
+         false,
+         {{"1d063d04be5024f128bd589e6edc066e9a63fc1b", 4096, "NAS-DOS 1.4", S::Ideal}}},
+        {"nascom.zeap",
+         "ZEAP 2.1 assembler (4K)",
+         false,
+         {{"e6dff4c30eecc9a5557395088d1d83776b9b4514", 4096, "ZEAP 2.1", S::Ideal}}},
+        {"nascom.nasdis",
+         "Debug and Nas-Dis (4K)",
+         false,
+         {{"545466ab12bcf2ab613d6aff90946efa319bd943", 4096, "Super-Debug 3.1 and Nas-Dis", S::Ideal}}},
+        {"nascom.naspen",
+         "Naspen text editor (2K)",
+         false,
+         {{"6e69b3eb679f1b6c7363aa1b751f3b17aac284b1", 2048, "Naspen 1.0", S::Ideal}}},
+        {"nascom.nasprint",
+         "NAS-Print 80 (2K)",
+         false,
+         {{"9d4a912d7b4fda49690cb44ea317983cf12d6974", 2048, "NAS-Print 80", S::Ideal}}},
+        {"nascom.sysex",
+         "Sys-Ex (2K)",
+         false,
+         {{"3e8b9dcd1f42db00a11f68cde2fbc43aa3498646", 2048, "Sys-Ex", S::Ideal}}},
         {"nascom.nassys1",
          "Nascom 2 monitor ROM (Nas-Sys 1)",
          false,
@@ -1232,12 +1494,15 @@ public:
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Nascom>(params);
   }
-  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram", "monitor"}; }
+  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram", "monitor", "video_card"}; }
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     if (model == "Nascom 1") {
       return {{"ram", std::string("48")}, {"monitor", std::string("NasBug T4")}};
     }
-    return {{"ram", std::string("48")}, {"monitor", std::string("Nas-Sys 3")}};
+    if (model == "Nascom 2 CP/M") {
+      return {{"monitor", std::string("CP/M 3.2")}, {"video_card", true}};
+    }
+    return {{"ram", std::string("48")}, {"monitor", std::string("Nas-Sys 3")}, {"video_card", false}};
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     return nascom::Keyboard::bindings();

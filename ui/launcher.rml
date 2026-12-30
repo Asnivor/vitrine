@@ -56,7 +56,7 @@
       </div>
       <div class="no-match" data-if="no_match && !shelf_open">No machine matches “{{ query }}”.</div>
       <div class="start-foot">
-        <div>Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+        <div class="start-about" title="About Vitrine, and its licences" data-event-click="open_about()">Vitrine {{ version }}  ·  About</div>
         <div class="start-tool" data-event-click="open_media_tool()">Media tool</div>
         <div class="start-tool" title="Every machine's ROM files" data-event-click="open_firmware(true)">All firmware</div>
         <div class="start-count" data-if="!shelf_open">{{ count }}</div>
@@ -142,10 +142,10 @@
               <div class="fw-name">{{ rom.description }}</div>
               <div class="fw-muted">{{ rom.detail }}</div>
               <div class="fw-dumps" data-if="rom.dumps.size > 0">
-                <div class="fw-dump-title">Accepted dumps (SHA-1)</div>
+                <div class="fw-dump-title">Accepted dumps (SHA-1, CRC32)</div>
                 <div class="fw-dump" data-for="dump : rom.dumps" data-class-matched="dump.matched"
                      data-class-bad="dump.status == 'Bad'">
-                  <div><span class="fw-sha">{{ dump.sha1 }}</span><span class="fw-dump-match" data-if="dump.matched">installed</span></div>
+                  <div><span class="fw-sha">{{ dump.sha1 }}</span><span class="fw-sha fw-crc" data-if="dump.crc32 != ''">{{ dump.crc32 }}</span><span class="fw-dump-match" data-if="dump.matched">installed</span></div>
                   <div class="fw-dump-info">{{ dump.size }} · {{ dump.label }} · {{ dump.status }}</div>
                 </div>
               </div>

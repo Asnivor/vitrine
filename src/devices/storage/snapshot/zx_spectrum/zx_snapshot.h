@@ -57,6 +57,14 @@ struct Snapshot {
     std::array<std::uint8_t, 0x2000> ram{};
   };
   std::optional<Multiface> multiface;
+  // MGT's +D (SZX's PLSD block): its 8K of RAM, where its DOS lives, its paging, its control latch and its disk
+  // controller's registers.
+  struct PlusD {
+    bool paged = false; // its ROM and RAM paged in
+    std::uint8_t control = 0, track = 0, sector = 0, data = 0;
+    std::array<std::uint8_t, 0x2000> ram{};
+  };
+  std::optional<PlusD> plus_d;
 
   [[nodiscard]] bool is_128() const { return machine != Machine::K48; }
 };

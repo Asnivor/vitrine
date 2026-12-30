@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "emu/types.h"
 #include "frontend/fit.h"
 
 #include <cstdint>
@@ -67,6 +68,7 @@ struct BezelTube {
   Mask mask = None;
   float triads_across = 0;  // phosphor triads across the picture
   float strength = 0.0f;    // how far the mask shades the picture (0 to 1; its mean light is kept)
+  emu::LcdDots dots = emu::LcdDots::None; // of a panel: what is between its dots
 };
 
 struct BezelModel {

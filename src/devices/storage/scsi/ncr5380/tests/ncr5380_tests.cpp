@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
 #include "devices/storage/scsi/ncr5380/ncr5380.h"
 
 #include <catch2/catch_test_macros.hpp>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/vtech/vtech1.cpp (the models, memory maps, latch, keyboard read and video wiring)
+// Derived from: MAME @ db241df3f0
+//               src/mame/vtech/vtech1.cpp (the models, memory maps, latch, keyboard read and video wiring)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
 // The VTech Laser 110/200/210/310 and VZ-200/VZ-300: a Z80, an MC6847, the latch at &6800, 2K of video RAM at

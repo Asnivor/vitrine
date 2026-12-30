@@ -44,8 +44,9 @@ public:
   DiskPanel& operator=(const DiskPanel&) = delete;
 
   // The disk (nullopt: none). Rebuilds only when it changed.
-  void set_disk(const std::optional<emu::DiskInfo::Report>& report);
-  void set_live(const emu::DiskInfo::Live& live);
+  // `reading`: one is in, and is still being looked at.
+  void set_disk(const std::optional<emu::DiskInfo::Report>& report, bool reading = false);
+  void set_live(const std::optional<emu::DiskInfo::Live>& live); // nullopt: not known
   void set_queue(const std::vector<QueueEntry>& queue);
   // The machine's drives, by name ("Drive 1", "Drive B"), and the one shown: a button each when there
   // is more than one.

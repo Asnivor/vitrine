@@ -3,6 +3,7 @@
 
 #include "host/media/media_files.h"
 
+#include "common/archive_reader.h"
 #include "common/long_path.h"
 #include "common/sha1.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
@@ -97,6 +98,39 @@ std::optional<std::vector<std::uint8_t>> joined_disk(std::span<const std::uint8_
   return std::vector<std::uint8_t>(disks[number - 1].begin(), disks[number - 1].end());
 }
 
+// Those of an archive's files that a slot takes. Texts only when there is nothing else: where a program may come as a
+// .txt, a readme beside a game is still none.
+std::vector<std::size_t> taken(const emu::MediaSlot& slot, std::span<const std::string> names) {
+  std::vector<std::size_t> games;
+  std::vector<std::size_t> texts;
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    if (!names[i].ends_with('/') && !is_macintosh_extra(names[i]) && takes(slot, names[i])) {
+      (extension_of(names[i]) == "txt" ? texts : games).push_back(i);
+    }
+  }
+  return games.empty() ? texts : games;
+}
+
+// An archive's files, in the order of their names.
+struct Unpacked {
+  std::vector<std::string> names;
+  std::vector<std::vector<std::uint8_t>> contents;
+  std::vector<emu::NamedFile> files; // the two together
+};
+
+Unpacked unpack(const ArchiveReader& archive) {
+  Unpacked out;
+  out.names = archive.names();
+  std::erase_if(out.names, is_macintosh_extra);
+  std::ranges::sort(out.names);
+  out.contents.reserve(out.names.size());
+  for (const auto& name : out.names) {
+    out.contents.push_back(to_bytes(*archive.read(name)));
+    out.files.push_back({name, out.contents.back()});
+  }
+  return out;
+}
+
 // The files that a cue sheet names, beside it: they have names and sizes of their own.
 std::vector<std::filesystem::path> cue_sheet_files(const std::filesystem::path& sheet) {
   std::vector<std::filesystem::path> files{sheet};
@@ -140,9 +174,41 @@ std::string dump_name(std::string stem) {
   return stem;
 }
 
+// The folder of a program that opens files of its own as it runs, whole: a Spectrum Next's. Empty if the folder looks
+// like a collection instead: it holds another program, or too much.
+std::vector<std::filesystem::path> program_folder(const std::filesystem::path& program) {
+  constexpr std::size_t kMostFiles = 3000;
+  constexpr std::uintmax_t kMostBytes = 256u << 20;
+  std::vector<std::filesystem::path> files;
+  std::uintmax_t bytes = 0;
+  std::error_code ec;
+  const auto extension = lower(utf8(program.extension()));
+  using Walk = std::filesystem::recursive_directory_iterator;
+  Walk at(long_path(program.parent_path()), std::filesystem::directory_options::skip_permission_denied, ec);
+  for (; !ec && at != Walk(); at.increment(ec)) {
+    if (!at->is_regular_file(ec)) {
+      continue;
+    }
+    const bool other = at.depth() == 0 && lower(utf8(at->path().extension())) == extension &&
+                       at->path().filename() != program.filename();
+    bytes += at->file_size(ec);
+    if (ec || other || files.size() == kMostFiles || bytes > kMostBytes) {
+      return {};
+    }
+    files.push_back(at->path());
+  }
+  return ec ? std::vector<std::filesystem::path>{} : files;
+}
+
 } // namespace
 
-bool is_archive(const std::filesystem::path& path) { return lower(utf8(path.extension())) == ".zip"; }
+bool is_archive(const std::filesystem::path& path) { return has_archive_name(utf8(path.filename())); }
+
+bool is_archive(const std::filesystem::path& path, const emu::MediaBay& bay) {
+  const auto name = utf8(path.filename());
+  return has_archive_name(name) &&
+         std::ranges::none_of(bay.slots(), [&](const emu::MediaSlot& slot) { return takes(slot, name); });
+}
 
 std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::path& file, const emu::MediaBay& bay,
                                                         std::size_t slot) {
@@ -155,10 +221,14 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   constexpr std::size_t kMaxFiles = 400;          // (a double-sided 84-track dump is 168)
   constexpr std::uintmax_t kMaxBytes = 32u << 20; // each
   const bool sheet = ext == ".cue";
-  std::vector<std::filesystem::path> set = sheet ? cue_sheet_files(file) : std::vector<std::filesystem::path>{};
+  const bool program = ext == ".nex" && !dir.empty();
+  auto set = sheet ? cue_sheet_files(file) : program ? program_folder(file) : std::vector<std::filesystem::path>{};
+  // A disc's subcode is a companion of the image, not a track that the cue sheet names.
+  const bool disc = sheet || ext == ".chd" || ext == ".iso";
+  bool subcode = false;
   for (const auto& e :
        std::filesystem::directory_iterator(dir.empty() ? std::filesystem::path(".") : long_path(dir), ec)) {
-    if (sheet) {
+    if (program) {
       break;
     }
     if (!e.is_regular_file(ec) || e.file_size(ec) > kMaxBytes) {
@@ -166,12 +236,34 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
     }
     const auto& p = e.path();
     const auto name = lower(utf8(p.stem()));
+    if (disc && name == stem) {
+      const auto suffix = lower(utf8(p.extension()));
+      if (suffix == ".sbi" || suffix == ".lsd") {
+        subcode = true;
+        if (sheet && std::ranges::find(set, p) == set.end()) {
+          set.push_back(p);
+        }
+      }
+    }
+    if (sheet) {
+      continue;
+    }
     if (flux ? lower(utf8(p.extension())) == ext && dump_name(name) == dump : name == stem) {
       set.push_back(p);
       if (set.size() > kMaxFiles) {
         return std::nullopt;
       }
     }
+  }
+  if (ext == ".lvr" && set.size() == 1) { // a PK-01 Lviv's BASIC program that wants one of two extensions loaded first
+    for (const char* extension : {"rashir.lvt", "rashir2.lvt"}) {
+      if (auto path = dir / extension; std::filesystem::is_regular_file(path, ec)) {
+        set.push_back(std::move(path));
+      }
+    }
+  }
+  if (subcode && !sheet && std::filesystem::file_size(long_path(file), ec) > kMaxBytes && !ec) {
+    set.push_back(file); // larger than a sibling may be
   }
   if (set.size() < 2) {
     return std::nullopt;
@@ -184,7 +276,9 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
     contents.push_back(to_bytes(read_file(p)));
   }
   for (std::size_t i = 0; i < set.size(); ++i) {
-    files.push_back({utf8(set[i].filename()), contents[i]});
+    auto name = utf8(program ? set[i].lexically_relative(long_path(dir)) : set[i].filename());
+    std::ranges::replace(name, '\\', '/');
+    files.push_back({std::move(name), contents[i]});
   }
   return bay.merge_files(slot, files);
 }
@@ -193,15 +287,16 @@ std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const
   if (slot >= bay.slots().size()) {
     throw std::runtime_error("no such media slot");
   }
-  if (!is_archive(path)) {
+  const bool archive = is_archive(path, bay);
+  if (!archive) {
     // a disk image of gigabytes: left in its file for the core to read as it goes (Session::add_media_file)
     std::error_code ec;
     if (const auto size = std::filesystem::file_size(long_path(path), ec); !ec && size >= kStreamedMediaBytes) {
       return {{utf8(path.filename()), utf8(path), {}, true}};
     }
   }
-  const auto data = read_file(path);
-  if (!is_archive(path)) {
+  auto data = read_file(path);
+  if (!archive) {
     if (auto merged = merge_siblings(path, bay, slot)) {
       // a flux set by its folder's name (TOSEC's game), a multipart game by its first file's
       const auto ext = lower(utf8(path.extension()));
@@ -214,40 +309,21 @@ std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const
     add_disks(out, {utf8(path.filename()), utf8(path), to_bytes(data)});
     return out;
   }
-  const ZipReader zip(data);
-  auto names = zip.names();
-  std::ranges::sort(names);
-
-  // Files that make one medium only together come first: the core decides. They are offered with the archive's
-  // folders (names ending in '/', no bytes), as merge_archive offers them when the medium is read again: an empty
-  // folder can matter (a WHDLoad pack's save folder).
-  {
-    std::vector<std::vector<std::uint8_t>> all_contents;
-    std::vector<emu::NamedFile> all_files;
-    all_contents.reserve(names.size());
-    for (const auto& n : names) {
-      all_contents.push_back(to_bytes(*zip.read(n)));
-    }
-    for (std::size_t i = 0; i < names.size(); ++i) {
-      all_files.push_back({names[i], all_contents[i]});
-    }
-    if (auto merged = bay.merge_files(slot, all_files)) {
+  ArchiveReader files_in(std::move(data), utf8(path.filename()));
+  std::vector<MediaFile> out;
+  do {
+    auto unpacked = unpack(files_in);
+    // Files that make one medium only together come first: the core decides. They are offered with the archive's
+    // folders (names ending in '/', no bytes), as merge_archive offers them when the medium is read again: an empty
+    // folder can matter (a WHDLoad pack's save folder).
+    if (auto merged = bay.merge_files(slot, unpacked.files)) {
       return {{utf8(path.filename()), utf8(path) + "|*", std::move(*merged)}};
     }
-  }
-  std::erase_if(names, [](const std::string& n) { return n.empty() || n.back() == '/'; });
-  std::vector<std::vector<std::uint8_t>> contents;
-  contents.reserve(names.size());
-  for (const auto& n : names) {
-    contents.push_back(to_bytes(*zip.read(n)));
-  }
-
-  std::vector<MediaFile> out;
-  for (std::size_t i = 0; i < names.size(); ++i) {
-    if (takes(bay.slots()[slot], names[i])) {
-      add_disks(out, {file_part(names[i]), utf8(path) + "|" + names[i], std::move(contents[i])});
+    for (const std::size_t i : taken(bay.slots()[slot], unpacked.names)) {
+      const auto& name = unpacked.names[i];
+      add_disks(out, {file_part(name), utf8(path) + "|" + name, std::move(unpacked.contents[i])});
     }
-  }
+  } while (out.empty() && files_in.open_inner());
   if (out.empty()) {
     throw std::runtime_error(utf8(path.filename()) + " holds nothing the " + bay.slots()[slot].label + " slot takes");
   }
@@ -295,7 +371,7 @@ std::string missing_media(const emu::MediaBay& bay) {
 
 std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, const emu::MediaBay& bay) {
   const auto slots = bay.slots();
-  if (!is_archive(path)) {
+  if (!is_archive(path, bay)) {
     if (const auto slot = profile_slot(path, bay)) {
       return slot;
     }
@@ -308,58 +384,59 @@ std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, con
       if (slots[i].id == "tape" && program != slots.end() && takes(*program, utf8(path.filename()))) {
         return static_cast<std::size_t>(program - slots.begin());
       }
+      // a cartridge's or a disk's by its extension, and too big for a cartridge
+      constexpr std::uintmax_t kLargestCartridge = 128 * 1024;
+      const auto disk = std::ranges::find(slots, "disk1", &emu::MediaSlot::id);
+      std::error_code no_size;
+      if (slots[i].id == "cartridge" && disk != slots.end() && takes(*disk, utf8(path.filename())) &&
+          std::filesystem::file_size(path, no_size) > kLargestCartridge && !no_size) {
+        return static_cast<std::size_t>(disk - slots.begin());
+      }
       return i;
     }
     return std::nullopt;
   }
   try {
-    const ZipReader zip(read_file(path));
-    auto names = zip.names();
-    std::ranges::sort(names);
-    for (std::size_t i = 0; i < slots.size(); ++i) {
-      for (const auto& n : names) {
-        if (takes(slots[i], n)) {
+    ArchiveReader archive(read_file(path), utf8(path.filename()));
+    do {
+      auto names = archive.names();
+      std::ranges::sort(names);
+      std::optional<std::size_t> for_texts;
+      for (std::size_t i = 0; i < slots.size(); ++i) {
+        const auto files = taken(slots[i], names);
+        if (!files.empty() && extension_of(names[files.front()]) != "txt") {
+          return i;
+        }
+        for_texts = for_texts || files.empty() ? for_texts : std::optional(i);
+      }
+      if (for_texts) {
+        return for_texts;
+      }
+      // nothing by extension: a set of files a slot merges (a flux dump's track files)
+      const auto unpacked = unpack(archive);
+      for (std::size_t i = 0; i < slots.size(); ++i) {
+        if (bay.merge_files(i, unpacked.files)) {
           return i;
         }
       }
-    }
-    // nothing by extension: a set of files a slot merges (a flux dump's track files)
-    std::vector<std::vector<std::uint8_t>> contents;
-    std::vector<emu::NamedFile> files;
-    for (const auto& n : names) {
-      contents.push_back(to_bytes(*zip.read(n)));
-    }
-    for (std::size_t k = 0; k < names.size(); ++k) {
-      files.push_back({names[k], contents[k]});
-    }
-    for (std::size_t i = 0; i < slots.size(); ++i) {
-      if (bay.merge_files(i, files)) {
-        return i;
-      }
-    }
+    } while (archive.open_inner());
   } catch (const std::exception&) {
   }
   return std::nullopt;
 }
 
-std::optional<std::vector<std::uint8_t>> merge_archive(std::span<const std::uint8_t> zip, const emu::MediaBay& bay,
-                                                       std::size_t slot) {
+std::optional<std::vector<std::uint8_t>> merge_archive(std::span<const std::uint8_t> bytes, std::string_view name,
+                                                       const emu::MediaBay& bay, std::size_t slot) {
   try {
-    const ZipReader reader(std::as_bytes(zip));
-    auto names = reader.names();
-    std::ranges::sort(names);
-    std::vector<std::vector<std::uint8_t>> contents;
-    std::vector<emu::NamedFile> files;
-    for (const auto& n : names) {
-      contents.push_back(to_bytes(*reader.read(n)));
-    }
-    for (std::size_t i = 0; i < names.size(); ++i) {
-      files.push_back({names[i], contents[i]});
-    }
-    return bay.merge_files(slot, files);
+    ArchiveReader archive(std::as_bytes(bytes), name);
+    do {
+      if (auto merged = bay.merge_files(slot, unpack(archive).files)) {
+        return merged;
+      }
+    } while (archive.open_inner());
   } catch (const std::exception&) {
-    return std::nullopt;
   }
+  return std::nullopt;
 }
 
 std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path) {
@@ -371,7 +448,7 @@ std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path) 
     if (file.empty() || !std::filesystem::exists(long_path(file), ec)) {
       return std::nullopt;
     }
-    const auto data = read_file(file);
+    auto data = read_file(file);
     if (bar == std::string_view::npos || path.substr(bar + 1) == "*" || path.substr(bar + 1) == "+") {
       return to_bytes(data);
     }
@@ -379,12 +456,12 @@ std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path) 
     if (!is_archive(file)) {
       return joined_disk(to_bytes(data), entry);
     }
-    const ZipReader zip(data);
-    if (const auto whole = zip.read(entry)) {
+    const ArchiveReader archive(std::move(data), utf8(file.filename()));
+    if (const auto whole = archive.read(entry)) {
       return to_bytes(*whole);
     }
     if (const auto last = entry.rfind('|'); last != std::string_view::npos) {
-      if (const auto joined = zip.read(entry.substr(0, last))) {
+      if (const auto joined = archive.read(entry.substr(0, last))) {
         return joined_disk(to_bytes(*joined), entry.substr(last + 1));
       }
     }

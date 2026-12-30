@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Miodrag Milanovic
-// Derived from: MAME src/mame/iskradelta/idpartner.cpp and src/devices/bus/idpartner/sasi.cpp
+// Derived from: MAME @ db241df3f0 src/mame/sfrj/idpartner.cpp and src/devices/bus/idpartner/sasi.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Iskra Delta's Partner of 1983 to 1988, a Yugoslav computer for CP/M Plus. docs/idpartner.md has the details.
@@ -117,7 +117,7 @@ public:
         gdp_font_(required_rom(params, "idpartner.gdpfont", devices::Ef9367::kFontBytes)),
         keyboard_(controller_def_, kCpuHz), card_(font_, gdp_font_) {
     add_power_buttons();
-    add_floppy_slots(winchester_ ? 1 : 2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(winchester_ ? 1 : 2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     if (winchester_) {
       add_hard_disk_slot({"hdd", "chd", "img"});
     }

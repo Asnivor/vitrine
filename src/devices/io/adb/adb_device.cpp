@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) R. Belmont, Olivier Galibert
-// Derived from: MAME src/devices/bus/adb/adbhle.cpp and adbhlemouse.cpp (register 3 and the reports), BSD-3-Clause
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/adb/adbhle.cpp and adbhlemouse.cpp (register 3 and the reports), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/io/adb/adb_device.h"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Aaron Giles, Nathan Woods
-// Derived from: MAME src/devices/video/v9938.cpp (the command engine's timing table and Graphic 7's sprite colours)
+// Derived from: MAME @ db241df3f0
+//               src/devices/video/v9938.cpp (the command engine's timing table and Graphic 7's sprite colours)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/v9938/v9938.h"

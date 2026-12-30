@@ -5,6 +5,7 @@
 #include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -71,7 +72,8 @@ TEST_CASE("MBC-55x: every size of memory is found", "[mbc55x][local]") {
     return at_dos(machine, "{Ctrl+P}chkdsk\n", 900);
   };
   // The green part of the picture is the last 16K.
-  CHECK(holds(total("128"), "114176 bytes total memory"));
+  const auto small = total("128"); // outside the check, which can't skip
+  CHECK(holds(small, "114176 bytes total memory"));
   CHECK(holds(total("192"), "179712 bytes total memory"));
   CHECK(holds(total("256"), "245248 bytes total memory"));
 }
@@ -144,8 +146,24 @@ TEST_CASE("MBC-55x: Cash Man plays in colour, by the keyboard and the joystick, 
   };
   const char* const sailor = "{Key PF2}~100{Key PF1}"; // plays by the keyboard, the sheik by the joystick
   const char* const sheik = "{Key PF1}~100";
-  CHECK(play("Keypad 6", sailor) != play(nullptr, sailor));
+  const auto walked = play("Keypad 6", sailor); // outside the check, which can't skip
+  CHECK(walked != play(nullptr, sailor));
   CHECK(play("P1 Right", sheik) != play(nullptr, sheik));
+}
+
+TEST_CASE("MBC-55x: MichTron's protected games start from flux dumps of their disks", "[mbc55x][local]") {
+  // They read all of track 1, whose three odd sectors overlap, and look for its CRCs.
+  const auto game =
+      GENERATE(std::string("0125-Time-Bandit-by-MichTron.hfe"), std::string("0127-Mudpies-by-MichTron.hfe"));
+  CAPTURE(game);
+  TestMachine machine("mbc55x", "mbc555-2");
+  machine.insert_file("drive_a", kDisks / "msdos2111.ima");
+  static_cast<void>(at_dos(machine, "", 100));
+  machine.insert_file("drive_a", kLocalData / "mbc55x/companje" / game);
+  machine.run(100);
+  CHECK(colours(machine) == 2); // DOS's green letters
+  static_cast<void>(print(machine, game.starts_with("0125") ? "bandit\n" : "mudpies\n", 1500));
+  CHECK(colours(machine) > 4);
 }
 
 TEST_CASE("MBC-55x: the monochrome socket shows three brightnesses", "[mbc55x][local]") {

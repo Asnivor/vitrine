@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/PZX/PzxConverter.cs
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/PZX/PzxConverter.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // .pzx: http://zxds.raxoft.cz/docs/pzx.txt - tagged blocks of pulses, data and pauses.
@@ -35,7 +36,17 @@ std::vector<TapeBlock> read_pzx(std::span<const std::uint8_t> data) {
   // Split into blocks first: tag, size, body.
   std::vector<std::vector<std::uint8_t>> raw;
   for (std::size_t pos = 0; pos < data.size();) {
-    const auto size = static_cast<std::size_t>(int32(data, pos + 4));
+    if (pos > data.size() || data.size() - pos < 8) {
+      throw TapeFormatError("a PZX block has no complete header");
+    }
+    const int signed_size = int32(data, pos + 4);
+    if (signed_size < 0) {
+      throw TapeFormatError("a PZX block has a negative length");
+    }
+    const auto size = static_cast<std::size_t>(signed_size);
+    if (size > data.size() - pos - 8) {
+      throw TapeFormatError("a PZX block runs past the end of the file");
+    }
     raw.push_back(bytes(data, pos, 8 + size));
     pos += 8 + size;
   }

@@ -6,12 +6,15 @@
 
 #include "cores/registry.h"
 #include "cores/shared/tests/local_session.h"
+#include "cores/shared/tests/test_machine.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "media/edit/edit.h"
+#include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -213,6 +216,36 @@ TEST_CASE("Oric: Sedoric disks boot through the Microdisc (local)", "[oric]") {
 
     CHECK(text.find(expect) != std::string::npos);
   }
+}
+
+TEST_CASE("Oric: a program that the media tool puts on a Sedoric disk is listed and runs (local)", "[oric][edit]") {
+  const auto disk =
+      local_dir() / "oric" / "dsk" / "Sedoric3 v3.006 (1996)(Oric International - Ray McLaughlin)[Sedoric].dsk";
+  if (!std::filesystem::exists(disk)) {
+    SKIP("The Sedoric disk is not in tests/data/local");
+  }
+  media::ImageEdit edit(media::open_medium(read_file(disk), "sedoric.dsk"));
+  edit.remove(0, media::find_file(*edit.medium().volumes[0].files, "BANNER.COM")
+                     ? "BANNER.COM"
+                     : edit.medium().volumes[0].files->list().back().name);
+  // 10 PRINT"VITRINE"
+  const std::vector<std::uint8_t> program = {0x10, 0x05, 10,  0,   0xBA, '"', 'V', 'I', 'T',
+                                             'R',  'I',  'N', 'E', '"',  0,   0,   0};
+  CHECK(edit.add(0, "", {"HELLO", program, "BASIC AUTO", {}}) == "HELLO.COM");
+
+  cores::testing::TestMachine m("oric", "", {});
+  m.insert("drive_0", edit.image(), "sedoric.dsk");
+  m.run(1500);
+  m.press({"Key RETURN"}); // the disk's own start waits for a key
+  m.run(200);
+  for (const char* key : {"H", "E", "L", "L", "O"}) {
+    m.press({std::string("Key ") + key});
+  }
+  m.press({"Key RETURN"});
+  m.run(400);
+  const auto text = screen_text(m.session());
+  INFO(text);
+  CHECK(text.find("VITRINE") != std::string::npos);
 }
 
 TEST_CASE("Oric: FT-DOS boots through the Jasmin, its BOOT button pressed for it (local)", "[oric]") {

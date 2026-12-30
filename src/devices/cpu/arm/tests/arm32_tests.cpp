@@ -45,7 +45,9 @@ struct Board {
   std::uint32_t read_device(std::uint32_t, bool) { return device; }
   void write_device(std::uint32_t, std::uint32_t value, bool) { written = value; }
 
-  void put(std::uint32_t address, std::uint32_t word) { std::memcpy(memory(address).bytes + (address & 0xFFF), &word, 4); }
+  void put(std::uint32_t address, std::uint32_t word) {
+    std::memcpy(memory(address).bytes + (address & 0xFFF), &word, 4);
+  }
   std::uint32_t get(std::uint32_t address) {
     std::uint32_t word = 0;
     std::memcpy(&word, memory(address).bytes + (address & 0xFFF), 4);
@@ -83,11 +85,9 @@ struct Machine {
 } // namespace
 
 TEST_CASE_METHOD(Machine, "ARM32 starts as a 26-bit processor", "[arm32]") {
-  load(0, {0xE1A0100F,   // MOV R1, PC
-           0xEB000001,   // BL &10
-           0,
-           0,
-           0xE33FF102}); // TEQP PC, #&80000000
+  load(0, {0xE1A0100F,         // MOV R1, PC
+           0xEB000001,         // BL &10
+           0, 0, 0xE33FF102}); // TEQP PC, #&80000000
   cpu.reset();
   step(2);
   CHECK(cpu.reg(1) == 0x0C00000B); // PC with I, F and the supervisor's mode
@@ -99,9 +99,9 @@ TEST_CASE_METHOD(Machine, "ARM32 starts as a 26-bit processor", "[arm32]") {
 
 TEST_CASE_METHOD(Machine, "ARM32 enters exceptions in their own modes and returns", "[arm32]") {
   start_32_bit();
-  load(4, {0xE1B0F00E});  // MOVS PC, R14
-  load(0x10, {0xE3A0D055, // MOV R13, #&55
-              0xE7F000F0, // undefined
+  load(4, {0xE1B0F00E});    // MOVS PC, R14
+  load(0x10, {0xE3A0D055,   // MOV R13, #&55
+              0xE7F000F0,   // undefined
               0xE1A0200D}); // MOV R2, R13
   step(2);
   CHECK(cpu.cpsr() == 0xDB);
@@ -116,9 +116,9 @@ TEST_CASE_METHOD(Machine, "ARM32 enters exceptions in their own modes and return
 
 TEST_CASE_METHOD(Machine, "ARM32 takes interrupts between instructions", "[arm32]") {
   start_32_bit();
-  load(0x10, {0xE321F013,   // MSR CPSR_ctl, #&13
-              0xE3A01001,   // MOV R1, #1
-              0xE3A01002}); // MOV R1, #2
+  load(0x10, {0xE321F013,      // MSR CPSR_ctl, #&13
+              0xE3A01001,      // MOV R1, #1
+              0xE3A01002});    // MOV R1, #2
   board.put(0x18, 0xE25EF004); // SUBS PC, R14, #4: this address is also the program's third instruction
   cpu.set_interrupts(true, false);
   step(2);
@@ -134,13 +134,13 @@ TEST_CASE_METHOD(Machine, "ARM32 takes interrupts between instructions", "[arm32
 TEST_CASE_METHOD(Machine, "ARM32 loads and stores words, bytes and blocks", "[arm32]") {
   start_32_bit();
   board.put(kRam, 0x44332211);
-  load(0x10, {0xE3A00201,    // MOV R0, #&10000000
-              0xE5901001,    // LDR R1, [R0, #1]
-              0xE5D02003,    // LDRB R2, [R0, #3]
-              0xE5C02005,    // STRB R2, [R0, #5]
-              0xE5A02008,    // STR R2, [R0, #8]!
-              0xE8A00007,    // STMIA R0!, {R0, R1, R2}
-              0xE9300018});  // LDMDB R0!, {R3, R4}
+  load(0x10, {0xE3A00201,   // MOV R0, #&10000000
+              0xE5901001,   // LDR R1, [R0, #1]
+              0xE5D02003,   // LDRB R2, [R0, #3]
+              0xE5C02005,   // STRB R2, [R0, #5]
+              0xE5A02008,   // STR R2, [R0, #8]!
+              0xE8A00007,   // STMIA R0!, {R0, R1, R2}
+              0xE9300018}); // LDMDB R0!, {R3, R4}
   step(7);
   CHECK(cpu.reg(1) == 0x11443322);
   CHECK(cpu.reg(2) == 0x44);
@@ -171,10 +171,10 @@ struct Mapped : Machine {
   static constexpr std::uint32_t kSmall = kRam + 0x8000;
 
   void map(std::uint32_t control) {
-    board.put(kTable, 0x00000C02);                                 // everyone may read and write it
-    board.put(kTable + 0x200 * 4, kRam | 0xC0E);                   // cacheable and bufferable
+    board.put(kTable, 0x00000C02);               // everyone may read and write it
+    board.put(kTable + 0x200 * 4, kRam | 0xC0E); // cacheable and bufferable
     board.put(kTable + 0x300 * 4, kSmall | 0x01);
-    board.put(kSmall, (kRam + 0x2000) | 0x55E);                    // privileged only
+    board.put(kSmall, (kRam + 0x2000) | 0x55E); // privileged only
     board.put(kSmall + 4, (kRam + 0x3000) | 0xFFE);
     start_32_bit();
     load(0x10, {0xEE020F10,   // MCR P15, 0, R0, C2, C0
@@ -195,8 +195,8 @@ struct Mapped : Machine {
 TEST_CASE_METHOD(Mapped, "ARM32 translates sections and pages", "[arm32]") {
   map(0x31);
   board.put(kRam + 0x3004, 0x12345678);
-  load(0x24, {0xE5901000,    // LDR R1, [R0]
-              0xE5921000});  // LDR R1, [R2]
+  load(0x24, {0xE5901000,   // LDR R1, [R0]
+              0xE5921000}); // LDR R1, [R2]
   cpu.set_register(0, 0x20003004);
   cpu.set_register(2, 0x30001004);
   step();
@@ -209,10 +209,10 @@ TEST_CASE_METHOD(Mapped, "ARM32 translates sections and pages", "[arm32]") {
 }
 
 TEST_CASE_METHOD(Mapped, "ARM32 reports what an abort was for", "[arm32]") {
-  map(0x71); // late aborts
-  load(0x24, {0xE4901004,  // LDR R1, [R0], #4
-              0xE4A01004,  // STRT R1, [R0], #4
-              0xEE153F10,  // MRC P15, 0, R3, C5, C0
+  map(0x71);                // late aborts
+  load(0x24, {0xE4901004,   // LDR R1, [R0], #4
+              0xE4A01004,   // STRT R1, [R0], #4
+              0xEE153F10,   // MRC P15, 0, R3, C5, C0
               0xEE164F10}); // MRC P15, 0, R4, C6, C0
   SECTION("no entry in the first table") {
     cpu.set_register(0, 0x40000000);
@@ -263,12 +263,12 @@ TEST_CASE_METHOD(Mapped, "ARM32 keeps the 26-bit modes off the vectors", "[arm32
 
 TEST_CASE_METHOD(Mapped, "ARM32's cache and write buffer save time", "[arm32]") {
   map(0x3D);
-  load(0x24, {0xE5901000,  // LDR R1, [R0]
-              0xE5901004,  // LDR R1, [R0, #4]
-              0xE5801008,  // STR R1, [R0, #8]
-              0xE5801008,  // STR R1, [R0, #8]
-              0xE5801008,  // STR R1, [R0, #8]
-              0xE5801008,  // STR R1, [R0, #8]
+  load(0x24, {0xE5901000,   // LDR R1, [R0]
+              0xE5901004,   // LDR R1, [R0, #4]
+              0xE5801008,   // STR R1, [R0, #8]
+              0xE5801008,   // STR R1, [R0, #8]
+              0xE5801008,   // STR R1, [R0, #8]
+              0xE5801008,   // STR R1, [R0, #8]
               0xE5801008}); // STR R1, [R0, #8]
   cpu.set_register(0, 0x20003000);
   step(); // the program's section is not cacheable, so each instruction has a fetch of kNext or kFirst
@@ -312,4 +312,71 @@ TEST_CASE("ARM32 disassembly has the status registers", "[arm32]") {
   CHECK(arm32_disassemble(0, 0xE321F013) == "MSR CPSR_ctl, #&13");
   CHECK(arm32_disassemble(0x10000000, 0xEAFFFFFE) == "B &10000000");
   CHECK(arm32_disassemble(0, 0xE1A00061) == "MOV R0, R1, RRX");
+}
+
+namespace {
+
+// The 3DO's: a device at kDevice that refuses an access when it is told to.
+struct BigEndianBoard : Board {
+  Arm32<BigEndianBoard>* cpu = nullptr;
+  bool refuses = false;
+
+  std::uint32_t read_device(std::uint32_t, bool) {
+    if (refuses) {
+      cpu->refuse_access();
+    }
+    return device;
+  }
+};
+
+struct Arm60 {
+  BigEndianBoard board;
+  Arm32<BigEndianBoard> cpu{board, kArm60BigEndian, 1};
+
+  void run(std::initializer_list<std::uint32_t> words) {
+    std::uint32_t address = 0;
+    for (const std::uint32_t word : words) {
+      board.put(address, word);
+      address += 4;
+    }
+    board.cpu = &cpu;
+    cpu.reset();
+    for (std::size_t i = 0; i < words.size(); ++i) {
+      cpu.run(cpu.time() + 1);
+    }
+  }
+};
+
+} // namespace
+
+TEST_CASE_METHOD(Arm60, "ARM60 starts in a 32-bit mode and has no coprocessor 15", "[arm32]") {
+  run({0xEE110F10}); // MRC P15, 0, R0, C1, C0
+  CHECK(cpu.cpsr() == 0xDB);
+  CHECK(cpu.pc() == 4);
+}
+
+TEST_CASE_METHOD(Arm60, "ARM60: a word's first byte is its top one", "[arm32]") {
+  board.put(0x100, 0x11223344);
+  run({0xE3A00C01,   // MOV R0, #&100
+       0xE5D01000,   // LDRB R1, [R0]
+       0xE5D02003,   // LDRB R2, [R0, #3]
+       0xE5903002,   // LDR R3, [R0, #2]
+       0xE5C02004,   // STRB R2, [R0, #4]
+       0xE3A04403,   // MOV R4, #&03000000
+       0xE5D45001}); // LDRB R5, [R4, #1]
+  CHECK(cpu.reg(1) == 0x11);
+  CHECK(cpu.reg(2) == 0x44);
+  CHECK(cpu.reg(3) == 0x33441122);
+  CHECK(board.get(0x104) == 0x44000000);
+  CHECK(cpu.reg(5) == 0x22);
+}
+
+TEST_CASE_METHOD(Arm60, "ARM60: an access that the board refuses is a data abort", "[arm32]") {
+  board.refuses = true;
+  run({0xE3A04403,   // MOV R4, #&03000000
+       0xE5945000}); // LDR R5, [R4]
+  CHECK(cpu.pc() == 0x10);
+  CHECK((cpu.cpsr() & 0x1F) == 0x17);
+  CHECK(cpu.reg(14) == 0x0C);
+  CHECK(cpu.reg(5) == 0);
 }

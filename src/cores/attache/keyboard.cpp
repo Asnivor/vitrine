@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/otrona/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
+// Derived from: MAME @ db241df3f0 src/mame/skeleton/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
 
 #include "cores/attache/keyboard.h"
 
@@ -9,6 +9,16 @@ namespace vitrine::cores::attache {
 namespace {
 
 constexpr int kBits = 8;
+constexpr int kContacts = 8;
+constexpr int kKeys = 64;
+constexpr int kNoKey = -1;
+
+// A 4040 counts while a key is down: after 1024 of its clocks the key is told of again, and then every 256. A knob at
+// the keyboard's back sets the clock; at 2 kHz the first takes the half second that the manuals give. In sixtieths of a
+// second, and thirds of a clock.
+constexpr int kCountsPerFrame = 100;
+constexpr int kRepeatAfter = 1024 * 3;
+constexpr int kRepeatEvery = 256 * 3;
 
 } // namespace
 
@@ -87,33 +97,53 @@ Keyboard::Keyboard(emu::ControllerDefinition& controller)
     : keys_(controller, rows()), shift_(keys_.key_index("Key Shift")), control_(keys_.key_index("Key Ctrl")) {}
 
 void Keyboard::reset() {
-  held_.fill(0);
+  key_ = kNoKey;
+  scan_ = 0;
+  count_ = 0;
   code_ = 0;
   waiting_ = false;
   clock_ = true;
   position_ = 0;
 }
 
+// The scan stops at the first key that is down, so the others wait for it to be let go.
 void Keyboard::sample(const emu::InputFrame& input) {
   constexpr std::uint8_t kControl = 0x40;
   constexpr std::uint8_t kUnshifted = 0x80;
   keys_.sample(input);
-  for (std::size_t line = 0; line < held_.size(); ++line) {
-    const std::uint32_t down = keys_.line(line);
-    held_[line] &= down;
-    if (waiting_) {
-      continue; // the next key is told of when this one has been read
-    }
-    for (int contact = 0; contact < 8 && !waiting_; ++contact) {
-      const std::uint32_t bit = 1u << contact;
-      if ((down & ~held_[line] & bit) != 0) {
-        held_[line] |= bit;
-        code_ = static_cast<std::uint8_t>(line * 8 + static_cast<std::size_t>(contact)) |
-                (keys_.pressed(control_) ? kControl : std::uint8_t{0}) |
-                (keys_.pressed(shift_) ? std::uint8_t{0} : kUnshifted);
-        waiting_ = true;
-        position_ = 0;
+  const auto is_down = [&](int key) {
+    return (keys_.line(static_cast<std::size_t>(key / kContacts)) >> (key % kContacts) & 1) != 0;
+  };
+  const auto tell = [&] {
+    code_ = static_cast<std::uint8_t>(key_ | (keys_.pressed(control_) ? kControl : 0) |
+                                      (keys_.pressed(shift_) ? 0 : kUnshifted));
+    waiting_ = true;
+    position_ = 0;
+  };
+  if (key_ != kNoKey && is_down(key_)) {
+    count_ += kCountsPerFrame;
+    if (count_ >= kRepeatAfter) {
+      count_ -= kRepeatEvery;
+      if (!waiting_) {
+        tell();
       }
+    }
+    return;
+  }
+  if (key_ != kNoKey) {
+    scan_ = key_;
+    key_ = kNoKey;
+  }
+  if (waiting_) {
+    return; // the next key is told of when this one has been read
+  }
+  for (int step = 1; step <= kKeys; ++step) {
+    const int key = (scan_ + step) % kKeys;
+    if (is_down(key)) {
+      key_ = key;
+      count_ = 0;
+      tell();
+      return;
     }
   }
 }
@@ -129,8 +159,10 @@ void Keyboard::set_clock(bool high) {
 bool Keyboard::line() const { return position_ == 0 ? waiting_ : (code_ >> (position_ - 1) & 1) == 0; }
 
 void Keyboard::sync_state(emu::StateArchive& archive) {
-  archive.section("keyboard", 1, [&] {
-    archive.sync_array("held", std::span(held_));
+  archive.section("keyboard", 2, [&] {
+    archive.sync("key", key_);
+    archive.sync("scan", scan_);
+    archive.sync("count", count_);
     archive.sync("code", code_);
     archive.sync("waiting", waiting_);
     archive.sync("clock", clock_);

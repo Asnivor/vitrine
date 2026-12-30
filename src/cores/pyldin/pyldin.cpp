@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/pyldin/pyl601.cpp (BSD-3-Clause, Miodrag Milanovic, Robbbert), for the memory map, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/ussr/pyl601.cpp (BSD-3-Clause, Miodrag Milanovic, Robbbert), for the memory map, the
 // ports, the keys' wiring and how the picture is read from memory
 // Modifications: written anew as a machine of Vitrine's
 

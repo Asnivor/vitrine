@@ -3,6 +3,7 @@
 
 #include "cores/msx/disk.h"
 
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
@@ -17,7 +18,11 @@ DiskInterface::DiskInterface(std::int64_t cpu_hz, bool tc8566, bool banked) : tc
     upd765_.configure_timing(cpu_hz);
     upd765_.reset();
   }
-  fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+  fdc_.set_1793(true);
+  fdc_.set_drive_ready(true);
+  fdc_.set_type1_commit_us(32);
+  fdc_.set_external_motor(true);
+  fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.configure_timing(cpu_hz);
   for (auto& d : drives_) {
     d.configure_timing(cpu_hz);
@@ -61,7 +66,9 @@ void DiskInterface::select() {
   const int d = control_ & 3;
   const bool motor = (control_ & 0x80) != 0;
   const bool valid = d < drive_count_;
-  fdc_.set_system(valid ? d : 0, side_ & 1, true);
+  // (no drive there: nothing answers, by which the disk ROMs count the drives; the first drive answering for the second
+  // had them find two)
+  fdc_.select(valid ? d : -1, side_ & 1, true);
   for (int i = 0; i < 2; ++i) {
     drives_[static_cast<std::size_t>(i)].motor_on = valid && i == d && motor;
   }
@@ -73,15 +80,15 @@ std::uint8_t DiskInterface::peek(std::uint16_t address) const {
   }
   switch (address & 7) {
   case 1:
-    return fdc_.read_track();
+    return fdc_.peek(1);
   case 2:
-    return fdc_.read_sector();
+    return fdc_.peek(2);
   case 4:
     return static_cast<std::uint8_t>(0xFE | side_);
   case 5:
     return control_;
   case 7:
-    return static_cast<std::uint8_t>(0x3F | (fdc_.int_request() ? 0 : 0x40) | (fdc_.data_request() ? 0 : 0x80));
+    return static_cast<std::uint8_t>(0x3F | (fdc_.intrq() ? 0 : 0x40) | (fdc_.drq() ? 0 : 0x80));
   default:
     return 0xFF;
   }
@@ -168,10 +175,10 @@ bool DiskInterface::read(std::uint16_t address, std::int64_t cycle, std::uint8_t
   }
   switch (address & 7) {
   case 0:
-    value = fdc_.read_status();
+    value = fdc_.read(0);
     break;
   case 3:
-    value = fdc_.read_data();
+    value = fdc_.read(3);
     break;
   default:
     value = peek(address);
@@ -214,16 +221,16 @@ bool DiskInterface::write(std::uint16_t address, std::uint8_t value, std::int64_
   }
   switch (address & 7) {
   case 0:
-    fdc_.write_command(value);
+    fdc_.write(0, value);
     break;
   case 1:
-    fdc_.write_track(value);
+    fdc_.write(1, value);
     break;
   case 2:
-    fdc_.write_sector(value);
+    fdc_.write(2, value);
     break;
   case 3:
-    fdc_.write_data(value);
+    fdc_.write(3, value);
     break;
   case 4:
     side_ = value & 1;
@@ -240,14 +247,19 @@ bool DiskInterface::write(std::uint16_t address, std::uint8_t value, std::int64_
 }
 
 void DiskInterface::sync_state(emu::StateArchive& ar) {
-  ar.section("disk_interface", 1, [&] {
+  ar.section("disk_interface", 2, [&] {
+    const bool current = ar.section_version() >= 2;
     ar.sync("side", side_);
     ar.sync("control", control_);
     ar.sync("last", last_);
     if (tc8566_) {
       upd765_.sync_state(ar);
     } else {
-      fdc_.sync_state(ar);
+      devices::sync_1793_state(fdc_, ar, current);
+      if (!current) {
+        const int d = control_ & 3;
+        fdc_.select(d < drive_count_ ? d : -1, side_ & 1, true);
+      }
     }
     for (auto& d : drives_) {
       d.sync_state(ar);

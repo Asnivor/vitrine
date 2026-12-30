@@ -12,4 +12,4 @@ the drive would (a sector it can't read is zeroes).
 **Source:** the layout as VICE's `drive/iec/fdd.c` builds it, which matches real 1581 disks. No code is taken from
 VICE.
 
-Unit tests are in `src/devices/storage/floppy/tests/d81_tests.cpp`.
+Unit tests: `[d81]` in `tests/d81_tests.cpp`.

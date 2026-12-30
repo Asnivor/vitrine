@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/mame/act/apricot.cpp (the memory, the ports and the wiring)
+// Derived from: MAME @ db241df3f0 src/mame/act/apricot.cpp (the memory, the ports and the wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // ACT's Apricot PC (1983) and Xi (1984): an 8086 at 5 MHz with an Intel 8089 beside it that moves the disks' data. They
@@ -613,13 +613,17 @@ public:
         "Apricot PC",
         "Apricot PC",
         "Dirk Best, Vitrine contributors",
-        "Britain's own business computer: an 8086 under MS-DOS with a sharp display of 800 by 400 dots, the first "
-        "3.5-inch disks in Europe and a keyboard with a display in it. It isn't compatible with IBM's.",
+        "British business computers with an 8086 and MS-DOS, an 800 x 400 display, 3.5-inch disks and a keyboard with "
+        "its own small display. They are not compatible with the IBM PC.",
         "ACT",
         1983};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "portable"; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Light : emu::LcdDots::None;
+  }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"pc", "Intel 8086, 5 MHz; Intel 8089", "HD6845S, 800x400 in one colour", "TI SN76489",

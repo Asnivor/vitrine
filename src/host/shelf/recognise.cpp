@@ -3,15 +3,29 @@
 
 #include "host/shelf/recognise.h"
 
+#include "common/archive_reader.h"
+#include "devices/cpu/upd777/upd777.h"
+#include "devices/storage/cartridge/game_boy_advance/gba_cartridge.h"
+#include "devices/storage/cartridge/loopy/loopy_cartridge.h"
+#include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
+#include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
+#include "devices/storage/drives/hp_amigo/hp150_disk.h"
+#include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
+#include "devices/storage/floppy/formats/fd5_dos/fd5_dos.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "devices/storage/program/sprinter_exe/sprinter_exe.h"
 #include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
+#include "devices/storage/tape/formats/ep128_tape/ep128_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
@@ -23,12 +37,17 @@
 #include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x07_tape/x07_tape.h"
+#include "host/media/media_files.h"
+#include "host/shelf/vic20_memory.h"
+#include "host/typing/apple2_tapes.h"
 #include "media/registry/formats.h"
 
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cctype>
+#include <fstream>
+#include <iterator>
 #include <optional>
 #include <set>
 #include <utility>
@@ -55,7 +74,7 @@ struct FolderWord {
   std::string_view core;
   std::string_view preset = {}; // the machine of that core, where the name says more than the core
 };
-// The longer names first where one holds another.
+// Of several in a name the longest wins.
 constexpr FolderWord kFolders[] = {
     {"microdigital tk90x", "zxspectrum", "tk90x"},
     {"tk90x", "zxspectrum", "tk90x"},
@@ -144,6 +163,230 @@ constexpr FolderWord kFolders[] = {
     {"atari stacy", "atarist", "stacy"},
     {"atari st", "atarist"},
     {"atarist", "atarist"},
+    {"arcadia", "arcadia"},
+    {"leisure-vision", "arcadia"},
+    {"leisurevision", "arcadia"},
+    {"mpt-03", "arcadia", "mpt03"},
+    {"mpt03", "arcadia", "mpt03"},
+    {"hmg-2650", "arcadia", "hmg2650"},
+    {"hmg2650", "arcadia", "hmg2650"},
+    {"vc4000", "vc4000"},
+    {"vc 4000", "vc4000"},
+    {"interton", "vc4000"},
+    {"mpu-1000", "vc4000", "mpu1000"},
+    {"mpu1000", "vc4000", "mpu1000"},
+    {"voltmace", "vc4000", "database"},
+    {"rwtrntcs", "vc4000", "rowtron"},
+    {"atari 2600", "atari2600"},
+    {"atari - 2600", "atari2600"},
+    {"atari2600", "atari2600"},
+    {"a2600", "atari2600"},
+    {"my vision", "myvision"},
+    {"myvision", "myvision"},
+    {"pv-1000", "pv1000"},
+    {"pv1000", "pv1000"},
+    {"super cassette vision", "scv"},
+    {"scv", "scv"},
+    {"ctvboy", "ctvboy"},
+    {"gakken", "ctvboy"},
+    {"gamepock", "gamepock"},
+    {"gamepocket", "gamepock"},
+    {"bbcbc", "bbcbc"},
+    {"bridgecompanion", "bbcbc"},
+    {"sms", "sms"},
+    {"mastersystem", "sms"},
+    {"segamastersystem", "sms"},
+    {"markiii", "sms"},
+    {"segamarkiii", "sms"},
+    {"gamegear", "sms", "gg"},
+    {"segagamegear", "sms", "gg"},
+    {"atari 7800", "atari7800"},
+    {"atari - 7800", "atari7800"},
+    {"atari7800", "atari7800"},
+    {"a7800", "atari7800"},
+    {"videoart", "videoart"},
+    {"video art", "videoart"},
+    {"ljnvideoart", "videoart"},
+    {"socrates", "socrates"},
+    {"vtechsocrates", "socrates"},
+    {"copera", "pico", "copera"},
+    {"yamaha copera", "pico", "copera"},
+    {"sega pico", "pico"},
+    {"segapico", "pico"},
+    {"pico", "pico"},
+    {"mega-cd", "megadrive", "megacd"},
+    {"mega cd", "megadrive", "megacd"},
+    {"megacd", "megadrive", "megacd"},
+    {"sega cd", "megadrive", "segacd"},
+    {"sega-cd", "megadrive", "segacd"},
+    {"segacd", "megadrive", "segacd"},
+    {"laseractive", "megadrive", "laseractive"},
+    {"mega ld", "megadrive", "laseractive"},
+    {"sega 32x", "megadrive", "genesis-32x"},
+    {"sega - 32x", "megadrive", "genesis-32x"},
+    {"sega32x", "megadrive", "genesis-32x"},
+    {"32x", "megadrive", "genesis-32x"},
+    {"megadrive", "megadrive"},
+    {"mega drive", "megadrive"},
+    {"mega-drive", "megadrive"},
+    {"sega genesis", "megadrive"},
+    {"segamegadrive", "megadrive"},
+    {"segagenesis", "megadrive"},
+    {"segamegadrivegenesis", "megadrive"},
+    {"nes", "nes"},
+    {"famicom", "nes"},
+    {"nintendoentertainmentsystem", "nes"},
+    {"nintendofamicom", "nes"},
+    {"familycomputer", "nes"},
+    {"dendy", "nes"},
+    {"famicomdisksystem", "nes", "famicom-disk"},
+    {"familycomputerdisksystem", "nes", "famicom-disk"},
+    {"fds", "nes", "famicom-disk"},
+    {"twinfamicom", "nes", "twin"},
+    {"genesis", "megadrive"},
+    {"megadriv", "megadrive"},
+    {"gameboy", "gameboy"},
+    {"game boy", "gameboy"},
+    {"gameboycolor", "gameboy", "color"},
+    {"game boy color", "gameboy", "color"},
+    {"nintendo game boy", "gameboy"},
+    {"gbcolor", "gameboy", "color"},
+    {"gba", "gba"},
+    {"game boy advance", "gba"},
+    {"gameboy advance", "gba"},
+    {"game boy advance sp", "gba", "sp"},
+    {"game boy micro", "gba", "micro"},
+    {"atarilynx", "atarilynx"},
+    {"atari lynx", "atarilynx"},
+    {"atari - lynx", "atarilynx"},
+    {"game master", "gamemaster"},
+    {"gamemaster", "gamemaster"},
+    {"gmaster", "gamemaster"},
+    {"hartung", "gamemaster"},
+    {"mega duck", "megaduck"},
+    {"megaduck", "megaduck"},
+    {"cougar boy", "megaduck"},
+    {"cougarboy", "megaduck"},
+    {"cpschanger", "cpschanger"},
+    {"cps changer", "cpschanger"},
+    {"capcom cps changer", "cpschanger"},
+    {"capcom power system", "cpschanger"},
+    {"cps1", "cpschanger"},
+    {"cps-1", "cpschanger"},
+    {"vboy", "vboy"},
+    {"virtual boy", "vboy"},
+    {"virtualboy", "vboy"},
+    {"nintendo virtual boy", "vboy"},
+    {"wswan", "wonderswan"},
+    {"wonderswan", "wonderswan"},
+    {"bandai wonderswan", "wonderswan"},
+    {"wscolor", "wonderswan", "color"},
+    {"wonderswancolor", "wonderswan", "color"},
+    {"wonderswan color", "wonderswan", "color"},
+    {"bandai wonderswan color", "wonderswan", "color"},
+    {"swancrystal", "wonderswan", "crystal"},
+    {"ngp", "ngp"},
+    {"neogeo pocket", "ngp"},
+    {"neo geo pocket", "ngp"},
+    {"snk neo geo pocket", "ngp"},
+    {"ngpc", "ngp", "color"},
+    {"neogeo pocket color", "ngp", "color"},
+    {"neo geo pocket color", "ngp", "color"},
+    {"snk neo geo pocket color", "ngp", "color"},
+    {"loopy", "loopy"},
+    {"supracan", "supracan"},
+    {"super acan", "supracan"},
+    {"super a'can", "supracan"},
+    {"casloopy", "loopy"},
+    {"casio loopy", "loopy"},
+    {"pockstat", "pockstat"},
+    {"pocketstation", "pockstat"},
+    {"sony pocketstation", "pockstat"},
+    {"sony - pocketstation", "pockstat"},
+    {"vmu", "vmu"},
+    {"svmu", "vmu"},
+    {"visual memory", "vmu"},
+    {"dreamcast vmu", "vmu"},
+    {"sega visual memory system", "vmu"},
+    {"mangajuku", "mangajuku"},
+    {"bdesignm", "mangajuku"},
+    {"denshi mangajuku", "mangajuku"},
+    {"design master denshi mangajuku", "mangajuku"},
+    {"bandai design master denshi mangajuku", "mangajuku"},
+    {"gamecom", "gamecom"},
+    {"game.com", "gamecom"},
+    {"game com", "gamecom"},
+    {"tiger game.com", "gamecom"},
+    {"tiger gamecom", "gamecom"},
+    {"neogeo", "neogeo"},
+    {"neo geo", "neogeo"},
+    {"neo-geo", "neogeo"},
+    {"neogeoaes", "neogeo"},
+    {"neogeo aes", "neogeo"},
+    {"neo geo aes", "neogeo"},
+    {"snk neo geo", "neogeo"},
+    {"snes", "snes"},
+    {"sfc", "snes"},
+    {"super nintendo", "snes"},
+    {"super nes", "snes"},
+    {"super famicom", "snes"},
+    {"superfamicom", "snes"},
+    {"supernintendo", "snes"},
+    {"super nintendo entertainment system", "snes"},
+    {"nintendo super nintendo", "snes"},
+    {"nintendo super famicom", "snes"},
+    {"nintendo super nintendo entertainment system", "snes"},
+    {"nintendo super entertainment system", "snes"},
+    {"cdi", "cdi"},
+    {"cd-i", "cdi"},
+    {"philips cd-i", "cdi"},
+    {"philips cdi", "cdi"},
+    {"tandy vis", "vis"},
+    {"memorex vis", "vis"},
+    {"vis", "vis"},
+    {"playstation", "psx"},
+    {"sony playstation", "psx"},
+    {"psx", "psx"},
+    {"ps one", "psx"},
+    {"3do", "threedo"},
+    {"3do interactive multiplayer", "threedo"},
+    {"panasonic 3do", "threedo"},
+    {"jaguar", "jaguar"},
+    {"atari jaguar", "jaguar"},
+    {"jaguar cd", "jaguar", "cd-ntsc"},
+    {"jaguarcd", "jaguar", "cd-ntsc"},
+    {"atari jaguar cd", "jaguar", "cd-ntsc"},
+    {"pc-fx", "pcfx"},
+    {"pcfx", "pcfx"},
+    {"nec pc-fx", "pcfx"},
+    {"nec - pc-fx", "pcfx"},
+    {"pippin", "pippin"},
+    {"bandai pippin", "pippin"},
+    {"bandai - pippin", "pippin"},
+    {"apple pippin", "pippin"},
+    {"apple-bandai pippin", "pippin"},
+    {"apple - bandai pippin", "pippin"},
+    {"bandai-apple pippin", "pippin"},
+    {"saturn", "saturn"},
+    {"sega saturn", "saturn"},
+    {"sega - saturn", "saturn"},
+    {"lk3000", "lk3000"},
+    {"lk-3000", "lk3000"},
+    {"lexicon lk-3000", "lk3000"},
+    {"cassette vision", "cassvisn"},
+    {"epoch cassette vision", "cassvisn"},
+    {"cassvisn", "cassvisn"},
+    {"neo geo cd", "neogeocd"},
+    {"neogeocd", "neogeocd"},
+    {"neocd", "neogeocd"},
+    {"neo-geo cd", "neogeocd"},
+    {"snk neo geo cd", "neogeocd"},
+    {"neo geo cdz", "neogeocd"},
+    {"vectrex", "vectrex"},
+    {"atari 5200", "atari5200"},
+    {"atari - 5200", "atari5200"},
+    {"atari5200", "atari5200"},
+    {"a5200", "atari5200"},
     {"atari 8bit", "atari800"},
     {"atari 8-bit", "atari800"},
     {"atari800", "atari800"},
@@ -216,6 +459,8 @@ constexpr FolderWord kFolders[] = {
     {"pmc-80", "trs80", "videogenie"},
     {"ht-1080z", "trs80", "ht1080z"},
     {"ht1080z", "trs80", "ht1080z"},
+    {"genie iii", "trs80", "genieiii"},
+    {"genie-iii", "trs80", "genieiii"},
     {"genie", "trs80", "geniei"},
     {"lnw80", "trs80", "lnw80"},
     {"lnw-80", "trs80", "lnw80"},
@@ -337,12 +582,19 @@ constexpr FolderWord kFolders[] = {
     {"sc-3000", "sc3000"},
     {"sf-7000", "sc3000"},
     {"sg-1000", "sc3000"},
+    {"master system", "sms"},
+    {"mark iii", "sms"},
+    {"game gear", "sms", "gg"},
     {"svi-318", "svi"},
     {"svi-328", "svi"},
     {"svi-3x8", "svi"},
     {"spectravideo", "svi"},
     {"colecovision adam", "adam"},
     {"coleco adam", "adam"},
+    {"colecovision", "coleco"},
+    {"coleco_homebrew", "coleco"},
+    {"splice vision", "coleco", "splice"},
+    {"splicevision", "coleco", "splice"},
     {"genmod", "geneve", "genmod"},
     {"geneve", "geneve", "geneve"},
     {"ti-99-2", "ti992"},
@@ -363,6 +615,8 @@ constexpr FolderWord kFolders[] = {
     {"flex 2", "swtpc"},
     {"altair 680", "altair680"},
     {"altair680", "altair680"},
+    {"north star advantage", "advantage"},
+    {"northstar advantage", "advantage"},
     {"north star horizon", "horizon"},
     {"northstar horizon", "horizon"},
     {"horizon", "horizon"},
@@ -371,22 +625,46 @@ constexpr FolderWord kFolders[] = {
     {"pc1500", "pc1500"},
     {"ti74", "ti74"},
     {"ti-95", "ti74"},
+    {"watara supervision", "svision"},
+    {"supervision", "svision"},
+    {"svision", "svision"},
+    {"quickshot", "svision"},
+    {"travell mate", "svision"},
     {"ti95", "ti74"},
     {"cc-40", "cc40"},
     {"cc40", "cc40"},
     {"compact computer 40", "cc40"},
     {"gigatron", "gigatron"},
+    {"gamate", "gamate"},
+    {"pc engine", "pcengine"},
+    {"pc engine cd", "pcengine", "scd"},
+    {"pcenginecd", "pcengine", "scd"},
+    {"turbografx-cd", "pcengine", "tgcd"},
+    {"pcengine", "pcengine"},
+    {"pce", "pcengine"},
+    {"sgx", "pcengine", "sgx"},
+    {"supergrafx", "pcengine", "sgx"},
+    {"tg16", "pcengine", "tg16"},
+    {"turbografx-16", "pcengine", "tg16"},
     {"uzebox", "uzebox"},
     {"mcb-216", "cromemco"},
     {"mcb216", "cromemco"},
     {"cb-308", "cromemco"},
     {"cb308", "cromemco"},
+    {"poly-8813", "poly88"},
+    {"poly 8813", "poly88"},
     {"poly-88", "poly88"},
     {"poly 88", "poly88"},
     {"poly88", "poly88"},
     {"mits 680", "altair680"},
     {"altair", "altair"},
     {"imsai", "altair"},
+    {"rc2014", "rc2014"},
+    {"rc2014 classic", "rc2014", "classic"},
+    {"rc2014 classic ii", "rc2014", "classic"},
+    {"rc2014 mini", "rc2014", "mini"},
+    {"rc2014 pro", "rc2014", "pro"},
+    {"rc2014 zed", "rc2014", "zed"},
     {"heathkit", "heathkit"},
     {"heath h8", "heathkit"},
     {"heath-zenith", "heathkit"},
@@ -398,6 +676,10 @@ constexpr FolderWord kFolders[] = {
     {"processor technology", "sol20"},
     {"sorcerer", "sorcerer"},
     {"nascom", "nascom"},
+    {"z80ne", "z80ne"},
+    {"z80-ne", "z80ne"},
+    {"nuova elettronica", "z80ne"},
+    {"z80net", "z80ne"},
     {"microtan", "microtan"},
     {"ohio scientific", "osi"},
     {"to7", "thomson", "to7"},
@@ -409,6 +691,7 @@ constexpr FolderWord kFolders[] = {
     {"vg 5000", "vg5000"},
     {"vg-5000", "vg5000"},
     {"vg5000", "vg5000"},
+    {"p2000c", "p2000c"},
     {"p 2000", "p2000t"},
     {"p2000", "p2000t"},
     {"p2000t", "p2000t"},
@@ -426,6 +709,7 @@ constexpr FolderWord kFolders[] = {
     {"super-80", "super80"},
     {"super 80", "super80"},
     {"microbee", "microbee"},
+    {"galaksija plus", "galaksija", "galaksija-plus"},
     {"galaksija", "galaksija"},
     {"tomy tutor", "tutor"},
     {"tomy pyuuta jr", "tutor", "pyuutajr"},
@@ -505,6 +789,8 @@ constexpr FolderWord kFolders[] = {
     {"laser350", "laser500"},
     {"laser500", "laser500"},
     {"laser700", "laser500"},
+    {"wren executive", "wren"},
+    {"thorn emi wren", "wren"},
     {"excalibur 64", "excalibur64"},
     {"excalibur64", "excalibur64"},
     {"lviv", "lviv"},
@@ -515,6 +801,24 @@ constexpr FolderWord kFolders[] = {
     {"apfm1000", "apf", "m1000"},
     {"astrocade", "astrocade"},
     {"videobrain", "videobrain"},
+    {"channelf", "channelf"},
+    {"microvision", "microvision"},
+    {"selectagame", "selectagame"},
+    {"select-a-game", "selectagame"},
+    {"entex_sag", "selectagame"},
+    {"advision", "advision"},
+    {"adventure vision", "advision"},
+    {"adventurevision", "advision"},
+    {"micro vision", "microvision"},
+    {"channel f", "channelf"},
+    {"videoplay", "channelf"},
+    {"visicom", "studio2", "visicom"},
+    {"mpt-02", "studio2", "mpt02"},
+    {"studio2", "studio2"},
+    {"studio ii", "studio2"},
+    {"sv8000", "sv8000"},
+    {"super vision 8000", "sv8000"},
+    {"tv jack 8000", "sv8000"},
     {"vidbrain", "videobrain"},
     {"compucolor", "compucolor"},
     {"compclr2", "compucolor"},
@@ -543,7 +847,15 @@ constexpr FolderWord kFolders[] = {
     {"dream 6800", "dream6800"},
     {"dream6800", "dream6800"},
     {"pyldin", "pyldin"},
+    {"hp-150", "hp150"},
+    {"hp150", "hp150"},
+    {"piccoline", "rc759"},
+    {"rc759", "rc759"},
+    {"hp 150", "hp150"},
+    {"hp-85b", "hp85", "hp85b"},
     {"hp-85", "hp85"},
+    {"hp-87", "hp85", "hp87xm"},
+    {"hp87", "hp85", "hp87xm"},
     {"hp-86", "hp85", "hp86b"},
     {"hp86", "hp85", "hp86b"},
     {"hp85", "hp85"},
@@ -603,6 +915,22 @@ constexpr FolderWord kFolders[] = {
     {"mk-14", "mk14"},
     {"mk14", "mk14"},
     {"instructor 50", "instructor50"},
+    {"elektor", "tvgc"},
+    {"intvecs", "intellivision", "ecs"},
+    {"intellivision", "intellivision"},
+    {"intv", "intellivision"},
+    {"champion 2711", "champion2711"},
+    {"champion2711", "champion2711"},
+    {"unichamp", "champion2711"},
+    {"videopac+", "odyssey2", "g7400"},
+    {"videopac plus", "odyssey2", "g7400"},
+    {"g7400", "odyssey2", "g7400"},
+    {"jopac", "odyssey2", "jo7400"},
+    {"videopac", "odyssey2", "g7000"},
+    {"g7000", "odyssey2", "g7000"},
+    {"odyssey2", "odyssey2"},
+    {"odyssey 2", "odyssey2"},
+    {"odyssey^2", "odyssey2"},
     {"elf ii", "elf2"},
     {"elf2", "elf2"},
     {"netronics", "elf2"},
@@ -636,6 +964,19 @@ constexpr FolderWord kFolders[] = {
     {"pasopia", "pasopia", "pasopia"},
     {"ondra", "ondra"},
     {"juku", "juku"},
+    {"agon light 2", "agon", "light2"},
+    {"agon light", "agon"},
+    {"agonlight2", "agon", "light2"},
+    {"agonlight", "agon"},
+    {"console8", "agon", "console8"},
+    {"agon", "agon"},
+    {"neo6502", "neo6502"},
+    {"cerberus 2100", "cerberus", "2100"},
+    {"cerberus2100", "cerberus", "2100"},
+    {"cerberus 2080", "cerberus", "2080"},
+    {"cerberus2080", "cerberus", "2080"},
+    {"cerberus", "cerberus"},
+    {"the byte attic cerberus", "cerberus"},
     {"commander x16", "x16"},
     {"commanderx16", "x16"},
     {"cx16", "x16"},
@@ -843,10 +1184,14 @@ FolderWord folder_core(const std::filesystem::path& path) {
     if (name.starts_with('[') || name.find("(19") != std::string::npos || name.find("(20") != std::string::npos) {
       continue;
     }
+    FolderWord found; // the longest: "Super NES" isn't an NES
     for (const auto& entry : kFolders) {
-      if (has_word(name, entry.word)) {
-        return entry;
+      if (entry.word.size() > found.word.size() && has_word(name, entry.word)) {
+        found = entry;
       }
+    }
+    if (!found.word.empty()) {
+      return found;
     }
   }
   return {};
@@ -957,6 +1302,23 @@ bool is_macintosh_disk(std::span<const std::uint8_t> d) {
 // A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
 // brings its own system (MacWorks, Xenix, LisaTest), with MOVE #2700,SR. A Macintosh's begins "LK". Most images have
 // DiskCopy 4.2's header first.
+// An Apple II's hard disk, or a larger floppy: ProDOS's blocks, bare or in a 2MG file. One with GS/OS has its SYSTEM
+// folder in the volume's directory, and is the IIGS's; ProDOS 8's start from a IIe too. Empty: no volume of ProDOS's.
+std::vector<std::string> prodos_cores(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kBlock = 512, kEntry = 39, kEntries = 13;
+  const std::size_t directory = (starts(d, "2IMG") ? 64 : 0) + 2 * kBlock;
+  if (d.size() < directory + kBlock || (d[directory + 4] >> 4) != 0xf) { // the volume's own entry
+    return {};
+  }
+  constexpr std::string_view kSystem = "\xD6SYSTEM"; // a folder, and the length of its name
+  for (std::size_t entry = 1; entry < kEntries; ++entry) {
+    if (starts(d, kSystem, directory + 4 + entry * kEntry)) {
+      return {"apple2gs"};
+    }
+  }
+  return {"apple2", "apple2gs"};
+}
+
 bool is_lisa_boot_disk(std::span<const std::uint8_t> d, std::uint64_t size) {
   constexpr std::size_t kHeader = 0x54;
   constexpr std::size_t kCode = 12;
@@ -978,6 +1340,16 @@ bool has_long_dmk_tracks(std::span<const std::uint8_t> d) {
   return d.size() >= kHeader && (d[2] | d[3] << 8) >= kLong;
 }
 
+constexpr std::size_t kM5TapeType = 0x12; // what a .cas of the Sord M5 says its first program is
+
+// A disk that the Sord M5's Brno board starts from: its first sector begins with SYR.
+bool starts_m5_brno(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kFirstSector = 0x200; // in a DSK
+  constexpr std::string_view kMark("SYR\0", 4);
+  return starts(d, starts(d, "EXTENDED") || starts(d, "MV - CPC") ? kMark : std::string_view("SYR\0\xEA\xC1", 6),
+                starts(d, "EXTENDED") || starts(d, "MV - CPC") ? kFirstSector : 0);
+}
+
 // The contents' machines, or nothing where they don't tell.
 // A disk of the TI-99/4A's kind (its first sector says DSK) with the Geneve's system on it.
 bool is_geneve_system(std::span<const std::uint8_t> d) {
@@ -994,12 +1366,88 @@ bool is_geneve_system(std::span<const std::uint8_t> d) {
   return false;
 }
 
+// An Orion-128 disk whose system the Z80 card's monitor 3.5 starts: OS-DOS 3 for 60K, which has its name in the first
+// sector, or one of the ACP/M family. OS-DOS 2 for 48K prints through the monitor into a page that isn't shown there, and
+// needs the ROM disk's DOS.
+bool orion_system_disk(std::span<const std::uint8_t> d) {
+  constexpr std::uint8_t kJump = 0xC3;
+  constexpr std::size_t kSector = 0x400;
+  if (d.size() < 2 * kSector || d[0] != kJump) {
+    return false;
+  }
+  const std::size_t code = static_cast<std::size_t>(d[1] | (d[2] << 8));
+  if (code >= kSector) {
+    return false;
+  }
+  using namespace std::string_view_literals;
+  return starts(d, "OS-DOS 6", 0x20) || starts(d, "\x21\x00\xCB"sv, code) || starts(d, "\x21\xDB\x00"sv, code) ||
+         starts(d, "\xF3\x31\xC0"sv, code);
+}
+
+// A disk of the Z80NE: the preset that starts it, by the first instructions of its system. The 5.5K floppy BASIC's
+// disks are known by the shape of their first track, a disk of files by the name in z80ne.com's ImageDisk files. Empty
+// for any other. A DMK has each byte twice.
+std::string_view z80ne_disk(std::string_view ext, std::span<const std::uint8_t> d) {
+  if (ext != "imd" && ext != "dmk" && ext != "dsk") {
+    return {};
+  }
+  constexpr std::array<std::uint8_t, 6> kNeDos{0x31, 0xFC, 0x41, 0x21, 0xDC, 0x42};
+  constexpr std::array<std::uint8_t, 6> kGraphicNeDos{0x31, 0xFC, 0x41, 0xCD, 0xDA, 0x42};
+  constexpr std::array<std::uint8_t, 6> kSone{0xC3, 0x21, 0x10, 'I', 'P', 'L'};
+  const bool imd = starts(d, "IMD ");
+  const auto first_track = d.first(std::min<std::size_t>(d.size(), 7000));
+  const auto has = [&](std::span<const std::uint8_t> code) {
+    std::vector<std::uint8_t> bytes;
+    for (const std::uint8_t byte : code) {
+      bytes.insert(bytes.end(), imd ? 1 : 2, byte);
+    }
+    return !std::ranges::search(first_track, bytes).empty();
+  };
+  if (has(kNeDos)) {
+    return "z80netf";
+  }
+  if (has(kGraphicNeDos)) {
+    return "z80neg";
+  }
+  if (has(kSone)) {
+    return "z80neg-sone";
+  }
+  if (!imd) {
+    return {};
+  }
+  const auto end = std::ranges::find(d, std::uint8_t{0x1A});
+  if (d.end() - end < 6) {
+    return {};
+  }
+  const auto track = std::span(d).subspan(static_cast<std::size_t>(end - d.begin()) + 1);
+  if ((track[0] == 0 || track[0] == 2) && track[3] == 17 && track[4] == 0) {
+    return "z80netf-basic";
+  }
+  const std::string_view comment(reinterpret_cast<const char*>(d.data()), static_cast<std::size_t>(end - d.begin()));
+  return comment.find("Z80 N.E.") != std::string_view::npos ? "z80neg-sone" : std::string_view{};
+}
+
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (ext == "dsk" && is_geneve_system(d)) {
     return {"geneve"};
   }
   if (ext == "dsk" && devices::is_mits_disk_size(size) && devices::is_mits_disk(d)) {
     return {"altair"};
+  }
+  if (devices::is_hp150_disk(d)) {
+    return {"hp150"};
+  }
+  if (ext == "nsi" && devices::starts_advantage(d)) {
+    return {"advantage"};
+  }
+  if (devices::is_ep128_tape(d)) {
+    return {"enterprise"};
+  }
+  if (ext == "dsk" && (starts(d, "MFM_DISK") || starts(d, "ORICDISK"))) {
+    return {"oric"};
+  }
+  if (ext == "dsk" && starts(d, "DSK", 0x0D) && d[0x0C] != ' ') { // a TI-99's: a name, the sectors in a track, and this
+    return {"ti99"};
   }
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
     return {d[13] == 1 ? "vic20" : d[13] == 2 ? "c16" : "c64"};
@@ -1012,6 +1460,16 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "C128 CARTRIDGE")) {
     return {"c128"};
+  }
+  if (starts(d, "NEO\x01")) {
+    return {"neogeo"};
+  }
+  if (starts(d, "\x03NEO")) {
+    return {"neo6502"};
+  }
+  // MOS's header, after its jump: a version, and whether it runs with addresses of 24 bits
+  if (ext == "bin" && d.size() > 0x44 && starts(d.subspan(0x40), "MOS") && d[0x43] == 0 && d[0x44] <= 1) {
+    return {"agon"};
   }
   if (starts(d, "CX16 CARTRIDGE")) {
     return {"x16"};
@@ -1042,6 +1500,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "tap" && devices::is_orao_tap(d)) {
     return {"orao"};
+  }
+  if ((ext == "bin" || ext == "chf") && size % 0x400 == 0 && size <= 0x10000 &&
+      (starts(d, "\x55\x2B") || starts(d, "\x55\x08"))) {
+    return {"channelf"}; // the byte that its console looks for, and what follows it on nearly every cartridge
   }
   if (ext == "bin" && size >= 0x18000 && starts(d, std::string_view("\0\0\x55\xAA", 4))) {
     return {"segaai"}; // the mark that its ROM looks for on a card
@@ -1087,6 +1549,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "KC-TAPE by AF", 1) && d.size() > 16) {
     return d[16] == 0 ? std::vector<std::string>{"kc87"} : std::vector<std::string>{"kc85", "kc87"};
   }
+  if ((ext == "com" || ext == "bas") &&
+      (starts(d, std::string_view("\0\4", 2)) || starts(d, std::string_view("\0\5", 2)))) {
+    // an Enterprise program's header: its kind and its length, which leaves out the header's 16 bytes
+    if (d.size() > 16 && d[2] + d[3] * 256U + 16 <= size && (d[2] | d[3]) != 0) {
+      return {"enterprise"};
+    }
+  }
   if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
@@ -1113,6 +1582,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "prg" && devices::is_bally_prg(d)) { // else a Commodore's, or a Bally program that isn't a listing
     return {"astrocade"};
   }
+  if (starts(d, "BANDAI SFC-ADX")) { // a small cartridge for the Sufami Turbo; else .st is an Atari ST's disk
+    return {"snes"};
+  }
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
@@ -1133,8 +1605,99 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
       }
     }
   }
-  if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
+  if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 &&
+      ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
     return {"atari800"};
+  }
+  constexpr std::array<std::uint8_t, 6> kMyVisionStart = {0xF3, 0xED, 0x56, 0xC3, 0x3B, 0x00};
+  if (d.size() >= kMyVisionStart.size() && std::equal(kMyVisionStart.begin(), kMyVisionStart.end(), d.begin())) {
+    return {"myvision"};
+  }
+  if (ext == "dcm" && size == devices::kVmuFlashSize) { // an ATR's is packed, and smaller
+    return {"vmu"};
+  }
+  constexpr std::array<std::string_view, 7> kPsxCards = {"mcr", "mcd", "mem", "vgs", "psm", "ddf", "bin"};
+  if (std::ranges::find(kPsxCards, ext) != kPsxCards.end()) {
+    const auto kind = devices::psx_card_file(d, size);
+    if (kind != devices::PsxCardFile::None && (kind != devices::PsxCardFile::Save || devices::is_pocketstation_program(d))) {
+      return {"pockstat"};
+    }
+  }
+  if (ext == "bin" && devices::is_gba_cartridge(d)) {
+    return {"gba"};
+  }
+  if (ext == "bin" && devices::is_loopy_cartridge(d)) {
+    return {"loopy"};
+  }
+  if (ext == "bin" && devices::is_super_acan_cartridge(d)) {
+    return {"supracan"};
+  }
+  if (ext == "bin" && devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None) {
+    return {"mangajuku"};
+  }
+  if (ext == "bin" && devices::is_upd777_image(d, size)) {
+    return {"cassvisn"};
+  }
+  if (ext == "bin" && (starts(d, "HH$") || starts(d, "H\x04\xD2\xFF") || starts(d, "H\x04\xD0\xFF") ||
+                       starts(d, "H\x10h\xFF"))) {
+    return {"scv"}; // its ROM looks for the H, and most programs then set the stack or forbid interrupts
+  }
+  if (starts(d, "NES\x1A") || starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1)) {
+    return {"nes"};
+  }
+  constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
+  constexpr std::size_t kLynxProgramMark = 6;
+  if (starts(d, std::string_view("LYNX\0", 5)) || starts(d, "BS93", kLynxProgramMark)) {
+    return {"atarilynx"};
+  }
+  constexpr std::size_t kGameBoyLogo = 0x104;
+  if (starts(d, "\xCE\xED\x66\x66\xCC\x0D", kGameBoyLogo)) {
+    return {"gameboy"};
+  }
+  for (const unsigned volume : {16u * 2048, 16u * 2352 + 24, 16u * 2352 + 16}) {
+    if (starts(d, "CD001", volume + 1) && starts(d, "PLAYSTATION", volume + 8)) {
+      return {"psx"};
+    }
+  }
+  constexpr std::string_view kMegaCdDisc = "SEGADISCSYSTEM";
+  constexpr std::size_t kRawHeader = 0x10; // of a sector with all its bytes
+  if (starts(d, kMegaCdDisc) || starts(d, kMegaCdDisc, kRawHeader)) {
+    return {"megadrive"};
+  }
+  constexpr std::string_view kSaturnDisc = "SEGA SEGASATURN";
+  if (starts(d, kSaturnDisc) || starts(d, kSaturnDisc, kRawHeader)) {
+    return {"saturn"};
+  }
+  constexpr std::string_view kOperaDisc = "\x01ZZZZZ\x01"; // the file system of the 3DO's discs
+  if (starts(d, kOperaDisc) || starts(d, kOperaDisc, kRawHeader)) {
+    return {"threedo"};
+  }
+  for (const std::string_view name : {"SEGA PICO", "SEGATOYS PICO", "SAMSUNG PICO"}) {
+    if (starts(d, name, kSegaHeader)) {
+      return {"pico"};
+    }
+  }
+  if (starts(d, "SEGA", kSegaHeader) || starts(d, "SEGA", kSegaHeader + 1)) {
+    return {"megadrive"};
+  }
+  if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
+    return {"atari7800"};
+  }
+  // Sega's mark, at one of three places, with the region and size after it: from 5 to 7 they are a Game Gear's
+  for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
+    constexpr std::size_t kRegion = 15;
+    if (starts(d, "TMR SEGA", mark) && d.size() > mark + kRegion && d[mark + kRegion] >> 4 < 8) {
+      return {"sms"};
+    }
+  }
+  if (starts(d, "g GCE")) { // the copyright line that a Vectrex's ROM looks for
+    return {"vectrex"};
+  }
+  if (starts(d, "CART") && d.size() > 7 && d[4] == 0 && d[5] == 0 && d[6] == 0) { // with its board's number
+    constexpr std::array<std::uint8_t, 10> kConsole = {4, 6, 7, 16, 19, 20, 71, 72, 73, 74};
+    if (std::ranges::find(kConsole, d[7]) != kConsole.end()) {
+      return {"atari5200"};
+    }
   }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
@@ -1154,6 +1717,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     }
     if (starts(boot, "R7TA8", 2) || starts(boot, "R7TA8", 4)) {
       return {"compis"};
+    }
+    // Regnecentralen's own disks for the Piccoline and the Partner, and its MS-DOS's.
+    if (starts(boot, "RC759 ") || starts(boot, "RC750 ") || starts(boot, "Rc Dos", 3)) {
+      return {"rc759"};
     }
     if (starts(boot, "YES     ", 4)) { // Philips's; the byte before it is 0
       return {"yes"};
@@ -1188,6 +1755,18 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
   }
+  if ((ext == "dsk" || ext == "img" || ext == "edsk") && (devices::is_fd5_disk(d) || starts_m5_brno(d))) {
+    return {"m5"};
+  }
+  if ((ext == "fd" || ext == "img") && devices::is_exeldos_disk(d, size)) {
+    return {"exl100"};
+  }
+  // A Nascom 2's: NAS-DOS's by its directory, CP/M's by the mark on a system disk, or a size that nothing else has.
+  constexpr std::uint64_t kNascomCpmSide = 77 * 10 * 512;
+  if ((ext == "dsk" || ext == "img") && (devices::is_nas_dos_disk(d, size) || size == kNascomCpmSide ||
+                                         (size == 2 * kNascomCpmSide && starts(d, "NCB")))) {
+    return {"nascom"};
+  }
   // A DVK's system disk: 800K, with NOP first and the address of the disk controller, 172140, in the boot block.
   constexpr std::string_view kKmdAddress("\x60\xF4", 2);
   constexpr std::size_t kSector = 512;
@@ -1196,6 +1775,20 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
       std::string_view(reinterpret_cast<const char*>(d.data()), kSector).find(kKmdAddress) !=
           std::string_view::npos) {
     return {"dvk"};
+  }
+  // OS-9's on a Color Computer: the first sector has the number of sectors, and 18 for those of a track, twice.
+  if (ext == "dsk" && d.size() > 0x12 && (d[0] << 16 | d[1] << 8 | d[2]) * std::uint64_t{256} == size && d[3] == 18 &&
+      d[0x11] == 0 && d[0x12] == 18) {
+    return {"dragon"};
+  }
+  // A KC 85's, whose D004 looks for one of these names in the boot sector: a disk for MicroDOS, or one for CAOS.
+  if ((ext == "dsk" || ext == "img") && (starts(d, "SYSL\xAF") || starts(d, "SYXL\xAF"))) {
+    return {"kc85"};
+  }
+  // A P2000M's: 140K, with CP/M's loader or the UCSD p-System's first.
+  if ((ext == "dsk" || ext == "img" || ext == "bin") && size == 143'360 &&
+      (starts(d, std::string_view("\xC3\x80\x36", 3)) || starts(d, std::string_view("\0\0\xC3\x0D\x81", 5)))) {
+    return {"p2000t"};
   }
   // A DVK-2's: an 8-inch disk, whose first track is left out, with NOP and a branch at the start of the second.
   constexpr std::uint64_t kRx01Disk = 77 * 26 * 128;
@@ -1234,6 +1827,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
     return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
   }
+  if (!z80ne_disk(ext, d).empty()) {
+    return {"z80ne"};
+  }
   // 77 long tracks are a Model II's (or a MAX-80's), 80 a Dragon Beta's.
   if (ext == "dmk" && has_long_dmk_tracks(d)) {
     if (d[1] == 77) {
@@ -1241,6 +1837,23 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     }
     if (d[1] == 80) {
       return {"dragonbeta", "trs80"};
+    }
+  }
+  if (ext == "imd") { // the Piccoline's first sector names it, wherever in its track it is written
+    constexpr std::size_t kFirstTrack = 9 * 1024;
+    const auto label = d.first(std::min(d.size(), kFirstTrack));
+    const auto named = [&](std::string_view words) {
+      return !std::ranges::search(label, words, {}, {}, [](char c) { return static_cast<std::uint8_t>(c); }).empty();
+    };
+    if (named("RC759 ") || named("RC750 ")) {
+      return {"rc759"};
+    }
+  }
+  if (ext == "imd") { // the Super-80's DOS names itself in its first sector, and its CP/M in the BIOS's greeting
+    constexpr std::size_t kSystemTrack = 14 * 1024;
+    const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min(d.size(), kSystemTrack));
+    if (text.find("<<< DOS >>>") != std::string_view::npos || text.find("BIOS FOR SUPER 80") != std::string_view::npos) {
+      return {"super80"};
     }
   }
   if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0
@@ -1262,6 +1875,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (devices::ProfileImage::recognise(d, size) || devices::is_twiggy_image(d, size) || is_lisa_boot_disk(d, size)) {
     return {"lisa"};
   }
+  constexpr std::uint64_t kHardDisk = 1'000'000; // more than any floppy
+  if ((ext == "hdv" || ext == "2mg" || ext == "po") && size > kHardDisk) {
+    if (auto cores = prodos_cores(d); !cores.empty()) {
+      return cores;
+    }
+  }
   if (starts(d, "2IMG")) { // a disk of 800 KB, or a hard disk, is the GS's
     return size > 200'000 ? std::vector<std::string>{"apple2gs", "apple2"} : std::vector<std::string>{"apple2"};
   }
@@ -1277,6 +1896,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
+  }
+  if (ext == "mgt" && !d.empty()) { // the first file's type: SAMDOS has its own, after G+DOS's for the Spectrum
+    constexpr std::uint8_t kTypeBits = 0x3F, kLastSpectrum = 11, kUnused = 0;
+    const std::uint8_t type = d[0] & kTypeBits;
+    if (type != kUnused) {
+      return type <= kLastSpectrum ? std::vector<std::string>{"zxspectrum", "samcoupe"}
+                                   : std::vector<std::string>{"samcoupe", "zxspectrum"};
+    }
   }
   if (ext == "tap" && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Text) {
     return {"spc1000"};
@@ -1313,6 +1940,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
       starts(d, std::string_view("\0\0\0\0\x10\0\0", 7), 5)) {
     return {"pc98"};
   }
+  if ((ext == "exe" || ext == "psexe" || ext == "cpe") && (starts(d, "PS-X EXE") || starts(d, "CPE\x01"))) {
+    return {"psx"};
+  }
   if (ext == "exe" && devices::is_sprinter_exe(d)) {
     return {"sprinter"};
   }
@@ -1326,6 +1956,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     // &C1 data, &41 system: the CPC's own. From 1: a +3's, or a CPC game's own format, which the folder has to tell.
     return *first >= 0x41 ? std::vector<std::string>{"amstradcpc"}
                           : std::vector<std::string>{"zxspectrum", "amstradcpc"};
+  }
+  if (ext == "adf" && size < 1'700'000) { // the root folder of RISC OS's disks, or its high density ones' size
+    constexpr std::uint64_t kHighDensity = 1'638'400;
+    constexpr std::size_t kFormatD = 0x401, kFormatE = 0x801;
+    if (size == kHighDensity || starts(d, "Hugo", kFormatD) || starts(d, "Nick", kFormatD) ||
+        starts(d, "Nick", kFormatE)) {
+      return {"archimedes", "riscpc"};
+    }
   }
   if (ext == "ipf" && starts(d, "CAPS")) {
     // the INFO record's platforms, four of them, big-endian: 1 Amiga, 2 Atari ST, 4 CPC, 5 Spectrum, 6 SAM, 7
@@ -1355,6 +1993,8 @@ struct ExtensionCores {
 
 const std::vector<ExtensionCores>& extensions() {
   static const std::vector<ExtensionCores> table{
+      {"pce", {"pcengine"}},
+      {"sgx", {"pcengine"}},
       {"tzx", {"zxspectrum"}},
       {"z80", {"zxspectrum"}},
       {"szx", {"zxspectrum"}},
@@ -1365,6 +2005,13 @@ const std::vector<ExtensionCores>& extensions() {
       {"opd", {"zxspectrum"}},
       {"rzx", {"zxspectrum"}},
       {"cdt", {"amstradcpc"}},
+      {"a26", {"atari2600"}},
+      {"chf", {"channelf"}},
+      {"mvc", {"microvision"}},
+      {"sag", {"selectagame"}},
+      {"st2", {"studio2"}},
+      {"int", {"intellivision"}},
+      {"itv", {"intellivision"}},
       {"cpr", {"amstradcpc"}},
       {"d64", {"c64", "c128", "vic20", "c16"}},
       {"g64", {"c64", "c128", "vic20", "c16"}},
@@ -1389,6 +2036,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"atx", {"atari800"}},
       {"xex", {"atari800"}},
       {"car", {"atari800"}},
+      {"a52", {"atari5200"}},
+      {"a78", {"atari7800"}},
+      {"vec", {"vectrex"}},
       {"mgt", {"samcoupe", "zxspectrum"}},
       {"sad", {"samcoupe"}},
       {"tap", {"zxspectrum", "oric", "c64"}},
@@ -1402,6 +2052,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"hfe", {}},
       {"mfm", {}},
       {"scp", {}},
+      {"mfi", {}},
       {"d88", {}},
       {"1dd", {"smc777"}},
       {"xdf", {"x68000", "pc98"}},
@@ -1425,6 +2076,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"p6t", {"pc6001"}},
       {"p", {"zx81"}},
       {"81", {"zx81"}},
+      {"p81", {"zx81"}},
       {"ace", {"jupace"}},
       {"dti", {"jupace"}},
       {"cgd", {"cgenie"}},
@@ -1435,7 +2087,44 @@ const std::vector<ExtensionCores>& extensions() {
       {"mzt", {"mz", "mz80b"}},
       {"m12", {"mz"}},
       {"mtw", {"mz2500", "mz80b"}},
-      {"sg", {"sc3000"}},
+      {"sg", {"sc3000", "sms"}},
+      {"sms", {"sms"}},
+      {"gg", {"sms"}},
+      {"nes", {"nes"}},
+      {"fds", {"nes"}},
+      {"neo", {"neogeo", "neo6502"}},
+      {"vb", {"vboy"}},
+      {"vboy", {"vboy"}},
+      {"ws", {"wonderswan"}},
+      {"wsc", {"wonderswan"}},
+      {"ngp", {"ngp"}},
+      {"ngc", {"ngp"}},
+      {"ngpc", {"ngp"}},
+      {"tgc", {"gamecom"}},
+      {"gme", {"pockstat"}},
+      {"mcs", {"pockstat"}},
+      {"vms", {"vmu"}},
+      {"dci", {"vmu"}},
+      {"vmu", {"vmu"}},
+      {"cps", {"cpschanger"}},
+      {"md", {"megadrive"}},
+      {"gen", {"megadrive"}},
+      {"32x", {"megadrive"}},
+      {"smd", {"megadrive"}},
+      {"j64", {"jaguar"}},
+      {"jag", {"jaguar"}},
+      {"sfc", {"snes"}},
+      {"bs", {"snes"}},
+      {"smc", {"snes"}},
+      {"swc", {"snes"}},
+      {"fig", {"snes"}},
+      {"gb", {"gameboy"}},
+      {"lnx", {"atarilynx"}},
+      {"lyx", {"atarilynx"}},
+      {"gbc", {"gameboy"}},
+      {"sgb", {"gameboy"}},
+      {"gba", {"gba"}},
+      {"agb", {"gba"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -1447,18 +2136,20 @@ const std::vector<ExtensionCores>& extensions() {
       {"ldf", {"lynx"}},
       {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100", "x07"}},
       {"k5", {"thomson"}},
+      {"cram", {"exl100"}},
+      {"bkp", {"exl100"}},
       {"sap", {"thomson"}},
       {"fd", {"thomson"}},
       {"c10", {"mc10"}},
       {"ddp", {"adam"}},
-      {"col", {"adam", "pv2000", "bit90"}},
+      {"col", {"coleco", "adam", "pv2000", "bit90"}},
       {"kcc", {"kc85", "kc87"}},
       {"sss", {"kc85", "kc87"}},
       {"ba", {"m100"}},
       {"asc", {"hx20"}},
       {"hti", {"hp85"}},
-      {"lif", {"hp85"}},
-      {"hpi", {"hp85"}},
+      {"lif", {"hp85", "hp150"}},
+      {"hpi", {"hp85", "hp150"}},
       {"co", {"m100"}},
       {"opk", {"psion2"}},
       {"op1", {"psion2"}},
@@ -1490,7 +2181,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"comx", {"comx35"}},
       {"kim", {"kim1", "sym1", "aim65"}},
       {"z26", {"aim65"}},
-      {"pgm", {"instructor50"}},
+      {"pgm", {"instructor50", "tvgc"}},
+      {"tvc", {"tvgc"}},
       {"pecom", {"pecom"}},
       {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
@@ -1503,9 +2195,10 @@ const std::vector<ExtensionCores>& extensions() {
       {"juk", {"juku"}},
       {"aqx", {"aquariusplus"}},
       {"baq", {"aquariusplus"}},
+      {"bbc", {"agon", "cerberus"}},
       {"cx16", {"x16"}},
       {"basl", {"x16"}},
-      {"x16", {"x16"}}, // AUTOBOOT.X16, which its KERNAL starts
+      {"x16", {"x16"}},    // AUTOBOOT.X16, which its KERNAL starts
       {"dump", {"a5105"}}, // an AnaDisk one
       {"mon", {"iq151"}},
       {"hex", {}},
@@ -1520,6 +2213,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"htp", {"homelab"}},
       {"l3b", {"bml3"}},
       {"l3c", {"bml3"}},
+      {"sv", {"svision"}},
       {"bin", {}}, // these three are known by their contents, or not at all
       {"bas", {}},
       {"wav", {}}, // an Apple I's tape, by its name; any other is a recording of anything
@@ -1561,14 +2255,14 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80", "dragonbeta", "trs80m2"}},
+      {"dmk", {"trs80", "dragonbeta", "trs80m2", "z80ne"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
       {"apd", {"archimedes", "riscpc"}},
       {"jfd", {"archimedes", "riscpc"}},
       {"cv", {"crvision"}},
-      {"hdv", {"apple2gs"}},
+      {"hdv", {"apple2gs", "apple2"}},
       {"dc42", {"mac", "apple2gs", "lisa"}},
       {"image", {"mac", "apple2gs", "lisa"}},
       {"moof", {"mac"}}, // a Lisa reads them too, but nobody makes them of its disks: a folder can say so
@@ -1583,6 +2277,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"chd", {}},
       {"cue", {}},
       {"iso", {}},
+      {"mmi", {}}, // for either of a LaserActive's modules: below
   };
   return table;
 }
@@ -1638,10 +2333,240 @@ std::string fm11_preset(std::string_view ext, std::span<const std::uint8_t> star
   return std::string(intel ? "ex" : "ad2") + (small ? "-2d" : "");
 }
 
+// Whether a BBC Micro disc uses *MLOAD or *MRUN, which only Watford's DFS has: load, and run, through a buffer, for a
+// program whose place in memory is the disc system's own.
+bool wants_watford(std::span<const std::uint8_t> disc) {
+  for (auto at = std::ranges::find(disc, '*'); at != disc.end(); at = std::find(at + 1, disc.end(), '*')) {
+    std::string command;
+    for (auto c = at + 1; c != disc.end() && command.size() < 6 && (*c != ' ' || command.empty()); ++c) {
+      if (*c != ' ') {
+        command += static_cast<char>(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);
+      }
+    }
+    if (command.starts_with("MLOAD") || command.starts_with("MRUN")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// All of a file, for what its first bytes don't tell. Empty if it can't be read.
+std::vector<std::uint8_t> whole_file(const std::filesystem::path& path) {
+  std::ifstream file(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+// The same for a file that may be in an archive, by its name there.
+std::vector<std::uint8_t> whole_file(const std::filesystem::path& path, std::string_view name) {
+  auto data = whole_file(path);
+  if (!is_archive(path)) {
+    return data;
+  }
+  const auto entry = ArchiveReader(std::as_bytes(std::span(data))).read(name);
+  if (!entry) {
+    return {};
+  }
+  const auto* bytes = reinterpret_cast<const std::uint8_t*>(entry->data());
+  return {bytes, bytes + entry->size()};
+}
+
+// A disk of the Color Computer's Disk BASIC: 18 sectors of 256 bytes a track, and the directory on the 18th. `size`
+// alone rules nearly all others out before the file is read.
+bool has_disk_basic_size(std::uint64_t size) {
+  constexpr std::uint64_t kTrack = 18 * 256;
+  constexpr std::uint64_t kLargestHeader = 5; // a JVC image's, if it has one
+  const std::uint64_t tracks = size / kTrack;
+  return size % kTrack <= kLargestHeader && (tracks == 35 || tracks == 40 || tracks == 70 || tracks == 80);
+}
+bool is_disk_basic_disk(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kTrack = 18 * 256;
+  constexpr std::size_t kGranules = 68;
+  constexpr std::size_t kEntry = 32;
+  if (!has_disk_basic_size(d.size())) {
+    return false;
+  }
+  d = d.subspan(d.size() % kTrack);
+  const std::size_t sides = d.size() / kTrack >= 70 ? 2 : 1;
+  const auto directory = d.subspan(17 * sides * kTrack + 512, 9 * 256);
+  int files = 0;
+  for (std::size_t at = 0; at + kEntry <= directory.size() && directory[at] != 0xFF; at += kEntry) {
+    const auto entry = directory.subspan(at, kEntry);
+    if (entry[0] == 0) { // deleted
+      continue;
+    }
+    const auto name = entry.first(11);
+    if (std::ranges::any_of(name, [](std::uint8_t letter) { return letter < 0x20 || letter > 0x7E; }) ||
+        entry[11] > 3 || (entry[12] != 0 && entry[12] != 0xFF) || entry[13] >= kGranules) {
+      return false;
+    }
+    ++files;
+  }
+  return files != 0;
+}
+// Whether a program writes to what only the Color Computer 3 has: its video mode, its memory map or its palette.
+bool writes_to_gime(std::span<const std::uint8_t> d) {
+  constexpr std::array<std::uint8_t, 5> kStores{0xB7, 0xF7, 0xFD, 0xBF, 0x7F}; // STA, STB, STD, STX, CLR
+  for (std::size_t at = 0; at + 3 <= d.size(); ++at) {
+    if (d[at + 1] == 0xFF && d[at + 2] >= 0x90 && d[at + 2] <= 0xBF &&
+        std::ranges::find(kStores, d[at]) != kStores.end()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// By the file's header if it says, or else by the names that collectors give their files.
+std::string nes_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  if (ext == "fds" || starts(start, "FDS\x1A") || starts(start, "*NINTENDO-HVC*", 1)) {
+    return "famicom-disk";
+  }
+  constexpr std::size_t kHeader = 16;
+  constexpr std::array<std::string_view, 4> kByTiming = {"", "nes-pal", "", "dendy"};
+  if (start.size() >= kHeader && (start[7] & 0x0C) == 0x08 && !kByTiming[start[12] & 3U].empty()) {
+    return std::string(kByTiming[start[12] & 3U]);
+  }
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (has("(usa") || has("(us)") || has("(world")) {
+    return "nes";
+  }
+  if (has("(japan") || has("(jp")) {
+    return "famicom";
+  }
+  return has("(europe") || has("(eu)") || has("(pal)") ? "nes-pal" : "";
+}
+
+// A Game Gear, by the file's kind or by the region beside Sega's mark: 5 is Japan, 6 and 7 the rest of the world.
+std::string gear_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  constexpr unsigned kJapan = 5;
+  constexpr unsigned kLast = 7;
+  constexpr std::size_t kRegion = 15;
+  unsigned region = 0;
+  for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
+    if (starts(start, "TMR SEGA", mark) && start.size() > mark + kRegion) {
+      region = start[mark + kRegion] >> 4;
+    }
+  }
+  if (ext != "gg" && (ext == "sms" || region < kJapan || region > kLast)) {
+    return "";
+  }
+  const bool japan = name.find("(japan)") != std::string_view::npos || name.find("(jp)") != std::string_view::npos;
+  return japan || region == kJapan ? "gg-jp" : "gg";
+}
+
+// By the names that collectors give their files, or else by the regions in the header: letters, or one digit of bits.
+std::string megadrive_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (ext == "mmi") {
+    return has("(j") || has("peasj") ? "laseractive-jp" : "laseractive";
+  }
+  if (ext == "chd" || ext == "cue" || ext == "iso") {
+    return has("(usa") || has("(us)")        ? "segacd"
+           : has("(japan") || has("(jp")     ? "megacd-jp"
+           : has("(europe") || has("(eu)") ? "megacd"
+                                             : "";
+  }
+  constexpr std::size_t kConsole = 0x100;
+  const bool with_32x = ext == "32x" || starts(start, "SEGA 32X", kConsole);
+  const std::string america = with_32x ? "genesis-32x" : "genesis";
+  const std::string europe = with_32x ? "megadrive-32x" : "megadrive";
+  const std::string japan = with_32x ? "megadrive-32x-jp" : "megadrive-jp";
+  if ((with_32x && has("usa)")) || has("(usa") || has("(us)") || has("(world")) {
+    return america;
+  }
+  if (has("(japan") || has("(jp")) {
+    return japan;
+  }
+  if (has("(europe") || has("(eu)") || has("(pal)")) {
+    return europe;
+  }
+  constexpr std::size_t kRegions = 0x1F0;
+  constexpr std::size_t kLetters = 3;
+  if (start.size() < kRegions + kLetters) {
+    return with_32x ? america : "";
+  }
+  if (starts(start, "EUROPE", kRegions)) {
+    return europe;
+  }
+  std::string regions;
+  for (const std::uint8_t letter : start.subspan(kRegions, kLetters)) {
+    regions.push_back(static_cast<char>(letter));
+  }
+  const auto in = [&](std::string_view letters) { return regions.find_first_of(letters) != std::string::npos; };
+  if (in("U4567CDF")) {
+    return america;
+  }
+  return in("E89AB") ? europe : in("J13") ? japan : with_32x ? america : "";
+}
+
+// By the names that collectors give their files, or else by the region in the header, wherever one adds up.
+std::string snes_preset(std::string_view name, std::span<const std::uint8_t> start) {
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (has("(usa") || has("(us)") || has("(world")) {
+    return "snes";
+  }
+  if (has("(japan") || has("(jp")) {
+    return "sfc";
+  }
+  if (has("(europe") || has("(eu)") || has("(pal)")) {
+    return "snes-pal";
+  }
+  constexpr std::size_t kCopier = 0x200;
+  constexpr std::size_t kSums = 7; // up to the end of the complement and the sum
+  for (const std::size_t region : {0x7FD9, 0xFFD9}) {
+    for (const std::size_t at : {region, region + kCopier}) {
+      if (start.size() < at + kSums) {
+        continue;
+      }
+      const auto word = [&](std::size_t place) { return start[at + place] | start[at + place + 1] << 8; };
+      if (word(3) + word(5) == 0xFFFF && word(3) != 0) {
+        constexpr std::uint8_t kFirstPal = 0x02;
+        constexpr std::uint8_t kLastPal = 0x0C;
+        return start[at] == 0                                      ? "sfc"
+               : start[at] >= kFirstPal && start[at] <= kLastPal ? "snes-pal"
+                                                                   : "snes";
+      }
+    }
+  }
+  return "";
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
+  if (core == "pcengine" && ext == "mmi") {
+    return n.find("(j") != std::string::npos || n.find("peanj") != std::string::npos ? "laseractivejp" : "laseractive";
+  }
+  if (core == "psx") {
+    bool whole = false;
+    for (const unsigned offset : {4u * 2048, 4u * 2352 + 24, 4u * 2352 + 16}) {
+      if (start.size() < offset + 80) {
+        continue;
+      }
+      whole = true;
+      std::string licence(start.begin() + offset, start.begin() + offset + 80);
+      std::erase(licence, ' ');
+      if (licence.find("Europe") != licence.npos) {
+        return "scph5502";
+      }
+      if (licence.find("America") != licence.npos) {
+        return "scph5501";
+      }
+      if (licence.find("EntertainmentInc.") != licence.npos || licence.find("Japan") != licence.npos) {
+        return "scph5500";
+      }
+    }
+    if (whole && ext != "exe" && ext != "psexe" && ext != "cpe") {
+      return "modchip"; // a disc with no licence text: homebrew
+    }
+    return has("(japan") || has("(asia") ? "scph5500" : has("(europe") || has("(pal)") ? "scph5502" : "scph5501";
+  }
+  if (core == "pcengine" && (ext == "sgx" || folder_core(path).preset == "sgx")) {
+    return "sgx";
+  }
+  if (core == "pcengine" && folder_core(path).preset == "tg16") {
+    return "tg16";
+  }
   if (core == "iq151" && ext == "iqd") {
     // The command processor starts on the fourteenth sector with a jump into itself: with 32K it lies below &8000.
     constexpr std::size_t kSystem = 0x680;
@@ -1649,8 +2574,22 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
   }
+  if (core == "orion128" && ext == "odi") {
+    return orion_system_disk(start) ? "z80-card-2-disk" : "";
+  }
+  if (core == "hp150") {
+    constexpr std::uint64_t kFloppyMost = 1024 * 1024;
+    return size > kFloppyMost ? "hp150-hard-disk" : "";
+  }
+  if (core == "p2000t" && ext != "cas" && ext != "wav" && ext != "csw" && ext != "rom" && size > 0x4000) {
+    return starts(start, std::string_view("\xC3\x80\x36", 3)) ? "p2000m-cpm" : "p2000m-disk";
+  }
   if (core == "px4" && ext != "rom" && ext != "bin" && ext != "wav" && ext != "csw") {
     return "px4-tf20";
+  }
+  if (core == "hx20" && ext != "rom" && ext != "bin" && ext != "wav" && ext != "csw" && ext != "asc" && ext != "bas" &&
+      ext != "txt") {
+    return "hx20-tf20";
   }
   if (core == "px8" && ext != "rom" && ext != "bin") {
     return "px8-tf20"; // its disks need the drives
@@ -1660,14 +2599,108 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::array<std::uint8_t, 6> kTelemon{0xFB, 0x00, 0x11, 0x2C, 0x00, 0xD4};
     return std::ranges::search(start, kTelemon).empty() ? "" : "telestrat";
   }
+  if (core == "archimedes" && (ext == "adf" || ext == "jfd" || ext == "apd")) {
+    // Many games want more than the first models' 1 MB; the high density disks want the later drive.
+    constexpr std::uint64_t kDoubleDensity = 1'000'000;
+    return ext == "adf" && size > kDoubleDensity ? "a5000" : "a420";
+  }
+  if (core == "apple2" && (ext == "wav" || ext == "csw")) {
+    // The first Apple II's ROM has Integer BASIC, and starts in the monitor
+    return wants_first_apple2(apple2_records(whole_file(path, name), ext == "csw")) ? "ii" : "";
+  }
+  if (core == "apple2" && size > 1'000'000 && (ext == "hdv" || ext == "2mg" || ext == "po")) {
+    return "enhanced iie"; // a hard disk, whose software is mostly later than the other models
+  }
+  if (core == "ti74" && !start.empty() && !starts(start, "\xA5\x5A")) {
+    return "ti95"; // the TI-74's cartridges have that mark
+  }
+  if (core == "sprinter" && (ext == "vhd" || ext == "hdf" || ext == "hdd" || ext == "chd")) {
+    return "sprinter-306"; // a hard disk made up today has a DSS that wants it
+  }
   if (core == "fm11") {
     return fm11_preset(ext, start);
+  }
+  if (core == "pc6001" && (has("[mode 2") || has("[mode 3") || has("[mode 4") || has("[mode 5"))) {
+    return "pc6001mk2"; // BASIC with more memory than the first model has, or the mkII's own
+  }
+  if (core == "poly88" && (ext == "pm" || ext == "pms")) {
+    return "poly-8813";
+  }
+  if (core == "exl100" && (ext == "fd" || ext == "img" || ext == "td0")) {
+    return "exl100-disk";
+  }
+  if (core == "exl100" && (ext == "cram" || ext == "bkp")) {
+    return "exl100-exelmemoire";
+  }
+  if (core == "m5" && ext == "cas" && start.size() > kM5TapeType) { // BASIC-F and G want more memory than its 4K
+    // an archive, maybe of a whole side for more than one BASIC
+    const bool cassette = path.extension() != ".cas" && path.extension() != ".CAS";
+    return cassette || start[kM5TapeType] == 0x60 || start[kM5TapeType] >= 0x80 ? "m5-em5" : "";
+  }
+  if (core == "m5" && (ext == "dsk" || ext == "img" || ext == "edsk")) { // the Brno board's drives have 80 tracks
+    constexpr std::uint64_t kLargestFd5 = 400'000;
+    return starts_m5_brno(start) || size > kLargestFd5 ? "m5-brno" : "m5-fd5";
+  }
+  if (core == "nascom" && (ext == "dsk" || ext == "img")) {
+    return devices::is_nas_dos_disk(start, size) ? "nascom2-nasdos" : "nascom-2-cp-m";
+  }
+  if (core == "zx81" && (ext == "p" || ext == "81" || ext == "p81")) {
+    const auto program = whole_file(path);
+    // What a program for the Chroma 81 has for its port, LD BC,&7FEF; and one for the Character Board, a copy of the
+    // ROM's characters to it: LD HL,&1E00 and soon LD DE,&8400
+    constexpr std::array<std::uint8_t, 3> kChromaPort{0x01, 0xEF, 0x7F}, kCharacters{0x21, 0x00, 0x1E},
+        kBoard{0x11, 0x00, 0x84};
+    if (!std::ranges::search(program, kChromaPort).empty()) {
+      return "zx81-chroma";
+    }
+    const auto characters = std::ranges::search(program, kCharacters);
+    if (!characters.empty()) {
+      constexpr std::ptrdiff_t kNear = 8;
+      const auto end = program.end() - characters.begin() > kNear ? characters.begin() + kNear : program.end();
+      if (!std::ranges::search(characters.begin(), end, kBoard.begin(), kBoard.end()).empty()) {
+        return "zx81-qs";
+      }
+    }
+    return "";
+  }
+  if (core == "jupace" && ext == "tap") { // more than the bare machine's 1K, or than a 16K pack
+    constexpr std::uint64_t kBare = 800, kSmallPack = 15'000;
+    return size <= kBare ? "ace" : size <= kSmallPack ? "ace16k" : "ace48k";
+  }
+  if (core == "gameboy") {
+    constexpr std::size_t kColorFlag = 0x143;
+    return start.size() > kColorFlag && (start[kColorFlag] & 0x80) != 0 ? "color" : "";
+  }
+  if (core == "wonderswan" && ext == "ws") {
+    return "wonderswan"; // the first one
+  }
+  if (core == "megadrive") {
+    return megadrive_preset(n, ext, start);
+  }
+  if (core == "snes") {
+    return snes_preset(n, start);
+  }
+  if (core == "sms") {
+    return gear_preset(n, ext, start);
+  }
+  if (core == "nes") {
+    return nes_preset(n, ext, start);
   }
   if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
     return "nc200"; // the one with a drive
   }
   if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") && devices::is_torch_cpn_disc(start)) {
     return "b-torch";
+  }
+  if (core == "svi" && ext == "dsk") {
+    constexpr std::string_view kStart = "LDR SYS.ENV"; // ZCPR3's first command: it writes to the 80-column card alone
+    const bool zcpr3 =
+        !std::ranges::search(start, kStart, {}, [](std::uint8_t c) { return static_cast<char>(c); }).empty();
+    return zcpr3 ? "328-disk-80" : "";
+  }
+  if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") &&
+      wants_watford(size <= start.size() ? std::vector(start.begin(), start.end()) : whole_file(path, name))) {
+    return "b-watford";
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
@@ -1676,6 +2709,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
              : hc == HcDisk::Cpm40 ? "hc91-disk" // (whose CP/M ROM these need)
              : hc != HcDisk::No    ? "hc2000"
                                    : "plus3";
+    }
+    if (ext == "mgt" || ext == "opd") {
+      return "48k"; // whose interface the shelf fits
     }
     if (ext == "trd" || ext == "scl") {
       return "pentagon";
@@ -1722,8 +2758,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "trs80") {
     const auto folder = folder_core(path);
-    if (folder.core == core && (folder.preset == "ct80" || folder.preset == "max80" || folder.preset == "modeliii" ||
-                                folder.preset == "cp500" || folder.preset == "meritumii")) {
+    if (folder.core == core &&
+        (folder.preset == "ct80" || folder.preset == "max80" || folder.preset == "genieiii" ||
+         folder.preset == "modeliii" || folder.preset == "cp500" || folder.preset == "meritumii")) {
       return std::string(folder.preset); // they start from double density too
     }
     if (ext == "dmk" && has_long_dmk_tracks(start)) { // only the MAX-80 has drives for it
@@ -1736,8 +2773,34 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
     return "vp-711-colour";
   }
+  if (core == "super80" && (ext == "imd" || ext == "dsk" || ext == "td0")) {
+    return "super80v";
+  }
+  if (core == "z80ne") {
+    const auto disk = z80ne_disk(ext, start);
+    return disk.empty() && (ext == "wav" || ext == "csw") ? "z80net" : std::string(disk);
+  }
   if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
     return "comx35p-box";
+  }
+  constexpr std::uint64_t kLargeCaq = 19'000; // more than the 16K cartridge has beside BASIC's own
+  if (core == "aquarius" && ext == "caq" && size > kLargeCaq) {
+    return "aquarius-32k";
+  }
+  if (core == "vic20" && (ext == "prg" || ext == "tap" || ext == "d64")) {
+    const auto lower_name = "x." + std::string(ext);
+    auto memory =
+        vic20_memory(size <= start.size() ? std::vector(start.begin(), start.end()) : whole_file(path), lower_name);
+    memory = std::max(memory, vic20_memory_by_name(n));
+    return memory == Vic20Memory::Three   ? "vic-3k"
+           : memory == Vic20Memory::Eight ? "vic-8k"
+           : memory == Vic20Memory::All   ? "vic-35k"
+                                          : "";
+  }
+  if (core == "msx" && has("(jp)")) { // its kana are other letters on a European machine
+    const auto folder = folder_core(path);
+    const std::string_view preset = folder.core == core ? folder.preset : std::string_view{};
+    return preset.empty() ? "japan" : preset == "nms8245" ? "hbf1xd" : std::string(preset);
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
@@ -1749,8 +2812,24 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     // The programs of the TOSEC's lists start on the BK-0010; the disks are the BK-0011M's.
     return ext == "bkd" || ext == "img" || ext == "dsk" ? "bk-0011m" : "bk-0010-01";
   }
+  if (core == "dragon" && (ext == "cas" || ext == "wav" || ext == "csw") &&
+      folder_core(path).preset.empty()) {
+    return "dragon32-tape"; // a disk system takes memory that many tapes need
+  }
+  if (core == "galaksija" && ext == "gtp" &&
+      (has("plus") || (start.size() > 6 && start[5] == 0xA5 && start[6] == 0xFF))) { // the header of its QSAVE
+    return "galaksija-plus";
+  }
   if (core == "dragon" && ext == "ccc") {
     return "coco";
+  }
+  if (core == "dragon" && ext == "dsk" && start.size() > 3 && start[0] == 0 && start[3] == 18) {
+    return "coco3"; // OS-9, whose Level 2 most of the disks are for
+  }
+  if (core == "dragon" && ext == "dsk" && has_disk_basic_size(size)) {
+    if (const auto disk = whole_file(path, name); is_disk_basic_disk(disk)) {
+      return has("coco 3") || has("coco3") || writes_to_gime(disk) ? "coco3" : "coco";
+    }
   }
   if (core == "thomson") {
     for (const std::string_view model : {"mo5", "mo6", "to8", "to9", "to7"}) {
@@ -1790,7 +2869,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     return ext == "l3b" || ext == "l3c" ? "mbs1" : ext == "l3" ? "mb6892" : "";
   }
   if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
-    return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";
+    if (has("[a7]")) {
+      return "agat7";
+    }
+    // Hardly a disk of 840K needs the Agat-7, and most need the Agat-9.
+    constexpr std::uint64_t kLargeDisk = 160 * 21 * 256;
+    const std::string_view folder = folder_core(path).preset;
+    return has("[a9]") || (size >= kLargeDisk && folder != "agat7") ? "agat9" : "";
   }
   if (core == "ibmpc") {
     // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.
@@ -1929,6 +3014,13 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  constexpr std::uint64_t kLargestTeledisk = 1'000'000; // of the disks looked for; it has to be unpacked to be known
+  if (cores.empty() && ext == "td0" && size < kLargestTeledisk && !devices::exeldos_sectors(whole_file(path)).empty()) {
+    cores = {"exl100"};
+  }
+  if (cores.empty() && ext == "dsk" && has_disk_basic_size(size) && is_disk_basic_disk(whole_file(path, name))) {
+    cores = {"dragon"};
+  }
   if (cores.empty() ? entry->cores == std::vector<std::string>{"atarist"} : cores.front() == "atarist") {
     // The TT's and the Falcon's disks are an ST's in every byte but the program: TOSEC's names say which, or the folder.
     const auto low = lower(name);
@@ -1940,6 +3032,15 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
     } else if (folder.core == "falcon030" || folder.core == "atari030") {
       cores = {std::string(folder.core)};
     }
+  }
+  if (cores.empty() && ext == "prg" && (has_word(lower(name), "cx16") || has_word(lower(name), "x16"))) {
+    cores = {"x16"}; // else a Commodore's, which is the same in its bytes
+  }
+  if (ext == "pgm" && !start.empty()) { // the Instructor's begins with a mark, and the other is memory from 0 up
+    cores = {start.front() == 0xC5 ? "instructor50" : "tvgc"};
+  }
+  if (ext == "mmi") { // a LaserActive's: Pioneer's numbers say which module, Sega's (PEAS) or NEC's (PEAN)
+    cores = {lower(name).find("pean") == std::string::npos ? "megadrive" : "pcengine"};
   }
   if (ext == "fdd" && folder.core == "pk8000") { // a plain image, as the Vector's
     cores = {"pk8000"};
@@ -1957,17 +3058,25 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 14> kKeptAsBin = {"tutor", "z88",    "psion3",    "rx78", "vip",
-                                                           "elf2",  "telmac", "astrocade", "apf",  "videobrain",
-                                                           "nc100", "px8",    "px4",       "x07"};
+  constexpr std::array<std::string_view, 64> kKeptAsBin = {
+      "gba", "pockstat", "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
+      "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
+      "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
+      "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",
+      "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision",
+      "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2",
+      "sv8000", "cerberus"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
   const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
-  // An A 5105's BASIC program is as an MSX's, an HX-20's is text, and hex with short lines is anyone's.
-  const bool program = (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20")) ||
-                       (ext == "hex" && (folder.core == "iq151" || folder.core == "altair"));
+  // An A 5105's BASIC program is as an MSX's, an HX-20's and an Agon's are text, a Neo6502's is its own, and hex with short lines is anyone's.
+  const bool program =
+      (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20" || folder.core == "agon" ||
+                        folder.core == "neo6502" || folder.core == "rc2014" || folder.core == "x16")) ||
+      (ext == "hex" && (folder.core == "iq151" || folder.core == "altair" || folder.core == "rc2014")) ||
+      (ext == "com" && folder.core == "rc2014");
   if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;
   }
@@ -2014,6 +3123,34 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
                      std::uint64_t size) {
   auto result = by_tables(path, name, start, size);
   return result.known() ? result : by_registry(path, name, start, size);
+}
+
+std::string preset_of(std::string_view core, const std::filesystem::path& path, std::string_view name,
+                      std::span<const std::uint8_t> start, std::uint64_t size) {
+  return preset_for(core, name, extension_of(name), path, start, size);
+}
+
+Recognised recognise_set(std::span<const std::string> names) {
+  Recognised result;
+  const auto holds = [&](std::string_view ext) {
+    return std::ranges::any_of(names, [&](const std::string& name) { return extension_of(name) == ext; });
+  };
+  if (holds("c1") && holds("m1")) { // a Neo Geo's graphics and sound program
+    result.machines.push_back({"neogeo", {}});
+    result.sure = true;
+  }
+  // The sound program of each game that was a cartridge for the CPS Changer
+  static constexpr auto kCapcom = std::to_array<std::string_view>(
+      {"tk2_qa", "sfz09", "sfz_09", "ff_09", "ff_23", "ffe_23", "kd_09", "kd_9", "kd_23", "kr_09", "kr_23", "cc_09",
+       "ccj_09", "ccu_09", "mb_q", "q5_23", "q5 - 09", "s92_09"});
+  if (std::ranges::any_of(names, [](const std::string& name) {
+        const std::string file = lower(name.substr(name.find_last_of("/\\|") + 1));
+        return std::ranges::any_of(kCapcom, [&](std::string_view start) { return file.starts_with(start); });
+      })) {
+    result.machines.push_back({"cpschanger", {}});
+    result.sure = true;
+  }
+  return result;
 }
 
 GameName game_name(std::string_view file_name) {

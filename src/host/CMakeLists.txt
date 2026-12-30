@@ -6,6 +6,7 @@ find_package(zstd CONFIG REQUIRED)
 find_package(miniz CONFIG REQUIRED)
 find_package(CURL CONFIG REQUIRED)
 find_package(libjpeg-turbo CONFIG REQUIRED)
+find_package(MT32Emu CONFIG REQUIRED)
 
 add_library(vitrine_host STATIC
   artwork/artwork_service.cpp
@@ -30,18 +31,28 @@ add_library(vitrine_host STATIC
   avdump/wav_file.cpp
   avdump/wav_file.h
   avdump/writers.h
+  catalogue/catalogue.cpp
+  catalogue/catalogue.h
   config.cpp
   config.h
   core_settings.cpp
   core_settings.h
   firmware/firmware_manager.cpp
   firmware/firmware_manager.h
+  firmware/known_crc32.cpp
+  firmware/known_crc32.h
   frame_digest.cpp
   frame_digest.h
   input/binding.cpp
   input/binding.h
+  input/analogue.cpp
+  input/analogue.h
+  input/default_bindings.cpp
+  input/default_bindings.h
   input/input_chain.cpp
   input/input_chain.h
+  midi/roland_module.cpp
+  midi/roland_module.h
   movie/input_log.cpp
   movie/input_log.h
   movie/movie.cpp
@@ -61,6 +72,8 @@ add_library(vitrine_host STATIC
   media/desk/media_desk_sound.cpp
   media/desk/open_medium.cpp
   media/desk/open_medium.h
+  media/drives.cpp
+  media/drives.h
   media/folder_job.cpp
   media/folder_job.h
   media/image_changes.cpp
@@ -115,7 +128,16 @@ add_library(vitrine_host STATIC
   shelf/recognise.h
   shelf/start_game.cpp
   shelf/start_game.h
+  shelf/vic20_memory.cpp
+  shelf/vic20_memory.h
+  typing/ace_tapes.cpp
+  typing/ace_tapes.h
+  typing/apple2_tapes.cpp
+  typing/apple2_tapes.h
   typing/loading.cpp
+  typing/risc_os_desktop.cpp
+  typing/risc_os_desktop.h
+  typing/st_desktop.cpp
   typing/loading.h
   typing/typist.cpp
   typing/typist.h
@@ -129,7 +151,7 @@ add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host
   PUBLIC vitrine::emu vitrine::media
-  PRIVATE CURL::libcurl nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz
+  PRIVATE CURL::libcurl MT32Emu::mt32emu nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz
     $<IF:$<TARGET_EXISTS:libjpeg-turbo::turbojpeg>,libjpeg-turbo::turbojpeg,libjpeg-turbo::turbojpeg-static>)
 if(WIN32)
   target_sources(vitrine_host PRIVATE avdump/avi_writer.cpp)

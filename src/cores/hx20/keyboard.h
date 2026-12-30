@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/epson/hx20.cpp (the matrix and each country's legends)
+// Derived from: MAME @ db241df3f0 src/mame/epson/hx20.cpp (the matrix and each country's legends)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

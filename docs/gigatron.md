@@ -55,3 +55,7 @@ are their own, so it is **not shipped** with Vitrine: the firmware manager finds
 
 The kit's repository, [gigatron-rom](https://github.com/kervinck/gigatron-rom): `Docs/gtemu.c` (BSD-2-Clause) for the
 processor, the ROM's source for vCPU's registers and the picture's layout in memory.
+
+## Open items
+
+In the issue tracker, under [`core: gigatron`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gigatron%22).

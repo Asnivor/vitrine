@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C)2016-2026 LGB (Gábor Lénárt) <lgblgblgb@gmail.com>
 // Copyright (C)2020-2022 Hernán Di Pietro <hernan.di.pietro@gmail.com>
-// Derived from: Xemu targets/mega65/vic4.c and vic4_palette.c (how a raster is put together, and where the "hot"
+// Derived from: Xemu (as of 2026-12-26) targets/mega65/vic4.c and vic4_palette.c (how a raster is put together, and where the "hot"
 // registers put the borders and the text)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -87,7 +87,7 @@ public:
   // The text screen as the chip is set to show it: for a test or a loader that waits for a prompt.
   [[nodiscard]] std::uint32_t screen_address() const;
   [[nodiscard]] int columns() const;
-  [[nodiscard]] int text_rows() const { return row_count_ + 1; }
+  [[nodiscard]] int text_rows() const { return registers_[kDisplayRows] + 1; }
   [[nodiscard]] bool wide_characters() const { return (registers_[kControlC] & 0x01) != 0; }
 
   void sync_state(emu::StateArchive& ar);
@@ -202,7 +202,6 @@ private:
   int raster_ = 0;       // the physical one
   int char_row_ = 0;     // 0-7, the row of a character's dots
   int display_row_ = 0;  // the row of text
-  int row_count_ = 24;   // the last row of text
   int border_left_ = 80, border_right_ = 719;
   std::uint8_t blink_frames_ = 0;
   bool blink_on_ = false;

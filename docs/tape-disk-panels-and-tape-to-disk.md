@@ -6,7 +6,7 @@
 2. a read-only disk information panel: the disk's structure, its catalogue, detected protections;
 3. a utility that takes a Spectrum tape and walks the user through making a bootable +3 `.dsk`.
 
-All three must be reachable headlessly (CLAUDE.md: every GUI feature goes through `host::Session`),
+All three must be reachable headlessly (docs/development.md: every GUI feature goes through `host::Session`),
 and anything that changes the machine must be deterministic and logged in movies.
 
 ---
@@ -472,3 +472,15 @@ lost.
 - **Tape to disk:** a separate tool window, opened from the tape transport panel.
 - **Snapshot conversions** target the +3 only (128K mode): a user who drops to 48K mode loses the
   disk drive anyway. Per-game exceptions can come later.
+
+## Panels on every machine (2026-12-27)
+
+`src/host/media/drives.h` lists a machine's drives from its media slots: floppy drives, hard disks, CD drives, memory cards.
+A core that describes its disks itself (`emu::DiskInfo`) is asked first. For any other drive the media library reads the
+image, on a thread of its own and once for each disk, so a new core has the panel without doing anything. What the panel
+says then is what was on the image when it went in: what the machine has written since doesn't show.
+
+The motor comes from `emu::DriveActivity`, and the head's track where the core gives it (`Drive::cylinder`). A cartridge
+slot works the same way without `emu::CartridgeInfo`: the panel has the name and the size only. Machines that wind their
+tape themselves (HP-85, Sega AI, Poly-88) use `cores/shared/automatic_tape.h`. The `[drives]` tests check that no slot of
+any model is left without its panel.

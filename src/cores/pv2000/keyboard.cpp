@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/mame/casio/pv2000.cpp (the keyboard legends and input ports)
+// Derived from: MAME @ db241df3f0 src/mame/casio/pv2000.cpp (the keyboard legends and input ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pv2000/keyboard.h"

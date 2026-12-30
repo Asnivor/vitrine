@@ -208,6 +208,7 @@ void Machine::reset_board_state() {
     cpu_data_ = 0;
   }
   todclk_ = false;
+  refreshed_ = cycles_;
   tod_acc_ = cpu_hz_;
   polled_ = false;
   interrupt_entry_ = false;
@@ -637,10 +638,10 @@ void Machine::write20(std::uint32_t address, std::uint8_t value) {
 
 std::uint8_t Machine::peek_cpu(std::uint16_t address) const {
   if (address == 0x0000) {
-    return static_cast<std::uint8_t>(cpu_.bank_i() | 0xF0);
+    return cpu_.bank_i();
   }
   if (address == 0x0001) {
-    return static_cast<std::uint8_t>(cpu_.bank_y() | 0xF0);
+    return cpu_.bank_y();
   }
   const std::uint32_t physical =
       static_cast<std::uint32_t>(address) | (static_cast<std::uint32_t>(cpu_.bank_i() & 0x0F) << 16);
@@ -991,6 +992,16 @@ void Machine::step_cycle(bool render, bool& frame_done) {
 
   const bool irq = tpi1_.irq() || (vic_ && vic_->irq());
   cpu_.set_irq(irq);
+  if (crtc_) {
+    // The memory's refresh holds the CPU by RDY for a cycle: at the first instruction to begin when 20 cycles have gone
+    // by since the last (MAME's cbm2.cpp @ 288da95835; Commodore's own Burn-in counts it).
+    constexpr std::uint64_t kRefresh = 20;
+    const bool refresh = busy2_ && cpu_.sync() && cycles_ >= refreshed_ + kRefresh;
+    cpu_.set_rdy(refresh);
+    if (refresh) {
+      refreshed_ = cycles_ + 1;
+    }
+  }
 
   const bool starting = cpu_.sync() && !cpu_.rdy_pin();
   const auto pc = cpu_.address();
@@ -1061,7 +1072,7 @@ emu::FrameResult Machine::run_frame(emu::RunFlags flags) {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("Machine", 1, [&] {
+  ar.section("Machine", 2, [&] {
     ar.sync_vector("Ram", ram_);
     ar.sync_array("BufferRam", std::span(buffer_ram_));
     ar.sync_array("ExtBufRam", std::span(extbuf_ram_));
@@ -1093,6 +1104,11 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("TodClk", todclk_);
     ar.sync("SidCycles", sid_cycles_);
     ar.sync("InterruptEntry", interrupt_entry_);
+    if (ar.section_version() >= 2) {
+      ar.sync("Refreshed", refreshed_);
+    } else {
+      refreshed_ = cycles_;
+    }
     ar.sync("RowMa", row_ma_);
     cpu_.sync_state(ar);
     tpi1_.sync_state(ar);

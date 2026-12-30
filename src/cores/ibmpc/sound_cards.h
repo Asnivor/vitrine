@@ -4,6 +4,7 @@
 #pragma once
 
 #include "cores/ibmpc/time.h"
+#include "devices/io/mpu401/mpu401.h"
 #include "devices/sound/gf1/gravis_ultrasound.h"
 #include "devices/sound/saa1099/saa1099.h"
 #include "devices/sound/sound_blaster/sound_blaster.h"
@@ -60,7 +61,7 @@ public:
   [[nodiscard]] int interrupt_line() const { return blaster_ ? blaster_->interrupt_line() : -1; }
   [[nodiscard]] bool interrupt() const { return blaster_ && blaster_->interrupt(); }
   [[nodiscard]] bool has_midi() const { return config_.midi; }
-  [[nodiscard]] bool midi_interrupt() const { return midi_answers_ != 0; }
+  [[nodiscard]] bool midi_interrupt() const { return config_.midi && mpu401_.interrupt(); }
   [[nodiscard]] devices::SoundBlaster* blaster() { return blaster_ ? &*blaster_ : nullptr; }
   [[nodiscard]] devices::GravisUltrasound* ultrasound() { return ultrasound_ ? &*ultrasound_ : nullptr; }
   // Whether one of the cards holds the interrupt line, 3 to 15.
@@ -88,8 +89,7 @@ public:
 private:
   [[nodiscard]] int sound_time(std::int64_t time) const;
   void send_midi(std::uint8_t value, std::int64_t time);
-  void answer_midi(std::uint8_t value);
-  void write_midi(int port, std::uint8_t value, std::int64_t time);
+  void take_midi(); // what the MPU-401 sent
   void set_dac_level(int level, std::int64_t time);
   void update_gains();
 
@@ -111,10 +111,7 @@ private:
   std::int64_t queue_event_ = kNever;
   int dac_level_ = 0;
 
-  std::array<std::uint8_t, 4> midi_answer_{};
-  std::uint8_t midi_answers_ = 0;
-  std::uint8_t midi_parameters_ = 0; // bytes of a command that are not for the socket
-  bool uart_ = false;
+  devices::Mpu401 mpu401_{kTicksPerSecond};
   bool record_midi_ = true;
   std::vector<Byte> midi_sent_;
 };

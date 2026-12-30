@@ -1,0 +1,946 @@
+{
+ "about": "The projects that Vitrine's code comes from, each with the commit or version whose files and licences we checked. The licence given is the one at that commit: a later change of licence doesn't alter it. A source file's 'Derived from:' line names one of these.",
+ "sources": [
+  {
+   "name": "86Box",
+   "address": "https://github.com/86Box/86Box",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "be2200c23ecbffad59406f56cfe51c2e8e5c3033",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "agon-vdp",
+   "address": "https://github.com/AgonPlatform/agon-vdp",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "b22a9bd892aa3d13c0a0b2beb8d87b6006dda88d",
+     "date": "2026-04-19"
+    }
+   ],
+   "version": "v2.16.0"
+  },
+  {
+   "name": "Altirra",
+   "address": "https://www.virtualdub.org/altirra.html",
+   "licence": "GPL-2.0-or-later",
+   "version": "4.40"
+  },
+  {
+   "name": "apple2js",
+   "address": "https://github.com/whscullin/apple2js",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "ee0aed25f73c69d0245e86a2a5fccb3324c3056c",
+     "date": "2026-08-10"
+    }
+   ]
+  },
+  {
+   "name": "Aquarius+",
+   "address": "https://github.com/fvdhoef/aquarius-plus",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "d6e72df81b1f340cae90790e1dc8768f03aeb865",
+     "date": "2026-12-26"
+    }
+   ]
+  },
+  {
+   "name": "ares",
+   "address": "https://github.com/ares-emulator/ares",
+   "licence": "ISC",
+   "commits": [
+    {
+     "commit": "620acad1fa87ad7e04abc1994621e21932693064",
+     "date": "2026-09-17"
+    },
+    {
+     "commit": "e4500a5579214f1236e09016e2267b181cdbb859",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "atari800",
+   "address": "https://github.com/atari800/atari800",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "c85992c782f0ba04133e437e7d676b9f409c9936",
+     "date": "2026-12-13"
+    }
+   ]
+  },
+  {
+   "name": "b2",
+   "address": "https://github.com/tom-seddon/b2",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "2cd8e53a8ab3c366f8b0c015770f724fe49d8533",
+     "date": "2026-03-25"
+    }
+   ]
+  },
+  {
+   "name": "beebjit",
+   "address": "https://github.com/scarybeasts/beebjit",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "0470fbca0655bae527a809eec32545dd817e0f11",
+     "date": "2026-12-23"
+    }
+   ]
+  },
+  {
+   "name": "beetle-psx-libretro",
+   "address": "https://github.com/libretro/beetle-psx-libretro",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "942961947767fb672464ee785516cb47fbfe1af5",
+     "date": "2026-12-30"
+    }
+   ]
+  },
+  {
+   "name": "beetle-saturn-libretro",
+   "address": "https://github.com/libretro/beetle-saturn-libretro",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "863e8760cc0a5017419b693821b18b1279f52272",
+     "date": "2026-12-24"
+    }
+   ]
+  },
+  {
+   "name": "beetle-vb-libretro",
+   "address": "https://github.com/libretro/beetle-vb-libretro",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "3d8052cfee21bf3987545edc684c37f150155d4f",
+     "date": "2026-12-03"
+    }
+   ]
+  },
+  {
+   "name": "BizHawk",
+   "address": "https://github.com/TASEmulators/BizHawk",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "b30494f03bc3056ab5a3c1a53d513cf229c3aed5",
+     "date": "2026-07-03"
+    }
+   ]
+  },
+  {
+   "name": "Clock Signal",
+   "address": "https://github.com/TomHarte/CLK",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "d80960d8623e8779d2d7eb0854098d4ddedd2656",
+     "date": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "name": "Commander X16 emulator",
+   "address": "https://github.com/X16Community/x16-emulator",
+   "licence": "BSD-2-Clause",
+   "commits": [
+    {
+     "commit": "15ebcbbf4529117a1101a783e6146b5b0dca7995",
+     "date": "2026-11-22"
+    }
+   ]
+  },
+  {
+   "name": "CPCEC",
+   "address": "https://github.com/cpcitor/cpcec",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "c025aab961a796b918cc99bc3e16216ea65bb5d1",
+     "date": "2026-03-03"
+    }
+   ]
+  },
+  {
+   "name": "Cult of GBA BIOS",
+   "address": "https://github.com/Cult-of-GBA/BIOS",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "61158c3ca38e5742425c65ae3d7080c02f59df57",
+     "date": "2026-12-29"
+    }
+   ]
+  },
+  {
+   "name": "d7752.c",
+   "address": "carried by PC6001V",
+   "licence": "zlib",
+   "version": "2004"
+  },
+  {
+   "name": "DingusPPC",
+   "address": "https://github.com/dingusdev/dingusppc",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "82aa59be4a51fd1c891925433d8afe2f6477fb49",
+     "date": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "name": "ElectronFpga",
+   "address": "https://github.com/hoglet67/ElectronFpga",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "db0971434123bd77c71af6ca0575c36b63510b39",
+     "date": "2025-05-12"
+    }
+   ]
+  },
+  {
+   "name": "Emu80 v4",
+   "address": "https://github.com/vpyk/emu80v4",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "1e587dc838ab1fbbac5b1bbb12a8841b7e114c54",
+     "date": "2026-12-21"
+    }
+   ]
+  },
+  {
+   "name": "EXL100_MiSTer",
+   "address": "https://github.com/MiSTer-devel/EXL100_MiSTer",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "eb89b790712313a3abab4124efa7dd3f025e6928",
+     "date": "2026-12-02"
+    }
+   ]
+  },
+  {
+   "name": "ez80",
+   "address": "https://github.com/tomm/ez80",
+   "licence": "BSD-3-Clause",
+   "commits": [
+    {
+     "commit": "9d9a03318262a9c2d5080822a9973bc91fdbde14",
+     "date": "2026-12-07"
+    }
+   ],
+   "version": "v0.9.2"
+  },
+  {
+   "name": "floooh/chips",
+   "address": "https://github.com/floooh/chips",
+   "licence": "zlib",
+   "commits": [
+    {
+     "commit": "7ef8776f637a6424ac615da64de6b968b06de791",
+     "date": "2026-11-08"
+    }
+   ]
+  },
+  {
+   "name": "fm11-emulator",
+   "address": "https://github.com/sueyasu/fm11-emulator",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "8e517dd80316bf557a198c4acb8129a0779a489a",
+     "date": "2026-12-23"
+    }
+   ]
+  },
+  {
+   "name": "Funacan",
+   "address": "https://github.com/grgoruzicanin/funacan-libretro",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "7517ca0727d79dee9bbf2af34749cde40ea89f46",
+     "date": "2026-12-03"
+    }
+   ]
+  },
+  {
+   "name": "Fuse",
+   "address": "https://github.com/speccytools/fuse",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "be08653c4b54c6416de9d4627ea345aac40495d5",
+     "date": "2026-05-15"
+    }
+   ]
+  },
+  {
+   "name": "Fuse, Alex Badea's Cobra and HC branches",
+   "address": "https://github.com/vamposdecampos/fuse-emulator-svn",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "a624495c5edb2ee0b10b4ed3ec111f3e87934f15",
+     "date": "2015-05-09"
+    },
+    {
+     "commit": "03457d4d80090f4fdf4166b7e93c450fcf3d0cfb",
+     "date": "2012-10-30"
+    },
+    {
+     "commit": "b505ad2a24d084ec430b05ef2e1b2664b471a5ec",
+     "date": "2012-10-28"
+    }
+   ]
+  },
+  {
+   "name": "Gearlynx",
+   "address": "https://github.com/drhelius/Gearlynx",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "142b5004f65d1f2125afaec78a7b4e6f74f328e1",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "name": "Geolith",
+   "address": "https://gitlab.com/jgemu/geolith",
+   "licence": "BSD-3-Clause",
+   "commits": [
+    {
+     "commit": "bb25aaaa355b029c87bc473b763ab6098ad20314",
+     "date": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "name": "gigatron-rom",
+   "address": "https://github.com/kervinck/gigatron-rom",
+   "licence": "BSD-2-Clause",
+   "commits": [
+    {
+     "commit": "f072262b948e5e86669bb85aa7375c0ba72050af",
+     "date": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "name": "Gloopy",
+   "address": "https://github.com/seriamaugenlicher/gloopy",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "a87f853d219d96f2b19374a8793df5c0d9e03af3",
+     "date": "2026-12-26"
+    }
+   ]
+  },
+  {
+   "name": "Hatari",
+   "address": "https://github.com/hatari/hatari",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "7deb4ff4c41bfafcf0cd5f0da0281d5e10269ef1",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "name": "jgenesis",
+   "address": "https://github.com/jsgroth/jgenesis",
+   "licence": "GPL-3.0-only",
+   "commits": [
+    {
+     "commit": "0c8b052428efc1567d902694ca8e70481edf4bf8",
+     "date": "2026-12-24"
+    }
+   ]
+  },
+  {
+   "name": "JOndra",
+   "address": "https://github.com/omikron88/jondra",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "5b3c850e63a8573ea1a24ae3a8e14b6f91f1ce38",
+     "date": "2026-10-23"
+    }
+   ]
+  },
+  {
+   "name": "jtcores",
+   "address": "https://github.com/jotego/jtcores",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "b22b813d459f13e8b50e9fcd73d757653bcc150f",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "libevmu",
+   "address": "https://github.com/gyrovorbis/libevmu",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "d6f31e4ebc8cb897369e2626f23f65d568dcf874",
+     "date": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "name": "libresidfp",
+   "address": "https://github.com/libsidplayfp/libresidfp",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "c1791383ca843a855e5d4366da6a7277e34e801d",
+     "date": "2026-10-13"
+    }
+   ]
+  },
+  {
+   "name": "MAME",
+   "address": "https://github.com/mamedev/mame",
+   "licence": "BSD-3-Clause, LGPL-2.1-or-later, GPL-2.0-or-later or CC0-1.0, file by file (each file's own header)",
+   "commits": [
+    {
+     "commit": "71e51f028ddc1382a8bbdfd19500f28c2547aa1e",
+     "date": "2026-12-29"
+    },
+    {
+     "commit": "db241df3f0820a6d55a0a72cb7c8c08b6fa2ee76",
+     "date": "2026-12-27"
+    },
+    {
+     "commit": "774a180df2b6ef9c53e48337792256817c50f768",
+     "date": "2026-07-24"
+    },
+    {
+     "commit": "d0f1c15a0f6df2dd51a754cb46e6175b7079c8f2",
+     "date": "2025-04-14"
+    },
+    {
+     "commit": "f1a198213088393146916fac90c1a6b90476ebfb",
+     "date": "2026-10-15"
+    },
+    {
+     "commit": "1aea20ce3eec79226d6c8b3169e3808b1bc7e8b3",
+     "date": "2020-03-24"
+    },
+    {
+     "commit": "2d5bb2dc20176f765a5fb7f1e59ff4e27a41e34e",
+     "date": ""
+    },
+    {
+     "commit": "9c3f2240e35a0ffd8dd2754f5b39397b8657418f",
+     "date": "2026-12-28"
+    },
+    {
+     "commit": "83f41d69658649152028eadb9f0339713eebd959",
+     "date": "2026-10-18"
+    },
+    {
+     "commit": "0e74339f6bc5557f66810dfd95a9894ed81238d3",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "MartyPC",
+   "address": "https://github.com/dbalsom/martypc",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "05c0d088e84ad6bbfac9b3f0d051e7eadefd9f44",
+     "date": "2026-09-07"
+    }
+   ]
+  },
+  {
+   "name": "mega-ed-pub",
+   "address": "https://github.com/krikzz/mega-ed-pub",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "80708bec1c89813458ec02b6b364363addb8269d",
+     "date": "2026-12-04"
+    }
+   ]
+  },
+  {
+   "name": "mega65-core",
+   "address": "https://github.com/MEGA65/mega65-core",
+   "licence": "LGPL-3.0-only",
+   "commits": [
+    {
+     "commit": "72c7962170fe6dc82b43e06c9f67252959ec093d",
+     "date": "2025-04-17"
+    }
+   ]
+  },
+  {
+   "name": "MEMU",
+   "address": "https://github.com/Memotech-Bill/MEMU",
+   "licence": "Unlicense",
+   "commits": [
+    {
+     "commit": "86eb58dfaae32ab73d36297e24daf2b8929567c4",
+     "date": "2026-07-23"
+    }
+   ]
+  },
+  {
+   "name": "Mesen2",
+   "address": "https://github.com/SourMesen/Mesen2",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "b9fa69ddc6d0a331fb103fdb5eef6904305703c2",
+     "date": "2026-06-04"
+    }
+   ]
+  },
+  {
+   "name": "Minimig",
+   "address": "https://github.com/rkrajnc/minimig-upstream",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "b2b4ac9113ebe459f96f45bdbc8dc4d314af19f9",
+     "date": "2015-05-27"
+    }
+   ]
+  },
+  {
+   "name": "Minimig-AGA",
+   "address": "https://github.com/MiSTer-devel/Minimig-AGA_MiSTer",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "cae119608359efae0a5e55bcf01d11be403db197",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "name": "Moira",
+   "address": "https://github.com/dirkwhoffmann/Moira",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "990e3d574a12bfed5d8c8a7868ca9afb371a2824",
+     "date": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "name": "mzdisk",
+   "address": "https://github.com/michalhucik/mzdisk",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "a11696a0ede592cd7744ccaf06d9e85acdb4bd9c",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "NanoBoyAdvance",
+   "address": "https://github.com/nba-emu/NanoBoyAdvance",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "55b5cf0ae3d929582ac5bfd486558173502b8354",
+     "date": "2026-12-29"
+    }
+   ]
+  },
+  {
+   "name": "Neko Project II kai",
+   "address": "https://github.com/AZO234/NP2kai",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "5939e0c6d5985c4c08fc70f289a83290e5d3e6f7",
+     "date": "2026-09-05"
+    }
+   ]
+  },
+  {
+   "name": "neo6502-firmware",
+   "address": "https://github.com/paulscottrobson/neo6502-firmware",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "a0bc7c959244145f87283a7665767d4d215406a9",
+     "date": "2026-12-03"
+    }
+   ]
+  },
+  {
+   "name": "neocd_libretro",
+   "address": "https://github.com/libretro/neocd_libretro",
+   "licence": "LGPL-3.0",
+   "commits": [
+    {
+     "commit": "b1e04c738cb48a1dae0574b8877f6a116d270ca1",
+     "date": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "name": "PD777",
+   "address": "https://github.com/W88DodPECuThLOl/PD777",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "27a1daa83987c7c46431f7a2a790cb5fb2d8ebd7",
+     "date": "2026-01-17"
+    }
+   ]
+  },
+  {
+   "name": "plus4emu",
+   "address": "https://github.com/istvan-v/plus4emu",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "939e65233b227a47e5523eca149de8247176e28f",
+     "date": "2020-04-02"
+    }
+   ]
+  },
+  {
+   "name": "SAASound",
+   "address": "https://github.com/stripwax/SAASound",
+   "licence": "BSD-3-Clause",
+   "commits": [
+    {
+     "commit": "3d92322030d1e5627cbf8295bed1efc872bad6eb",
+     "date": "2025-10-18"
+    }
+   ]
+  },
+  {
+   "name": "SameBoy",
+   "address": "https://github.com/LIJI32/SameBoy",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "ea667ad79aa28409f034b1fd6da7304e1844750d",
+     "date": "2026-11-02"
+    }
+   ]
+  },
+  {
+   "name": "SameDuck",
+   "address": "https://github.com/libretro/sameduck",
+   "licence": "BSD-3-Clause",
+   "commits": [
+    {
+     "commit": "040e19c379",
+     "date": ""
+    }
+   ]
+  },
+  {
+   "name": "SIMH",
+   "address": "https://github.com/simh/simh",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "990b3881039dde3b47f7c760433976e1930f9457",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "name": "SingleStepTests 80286",
+   "address": "https://github.com/SingleStepTests/80286",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "9cfe9fa10a10738dc41c9c3f7c3402ec052d6642",
+     "date": "2026-12-13"
+    }
+   ]
+  },
+  {
+   "name": "sljit",
+   "address": "https://github.com/zherczeg/sljit",
+   "licence": "BSD-2-Clause",
+   "commits": [
+    {
+     "commit": "763ae05ee8d75f6ba15aca28273fca5ffb5a31b1",
+     "date": "2026-12-25"
+    }
+   ]
+  },
+  {
+   "name": "Stella",
+   "address": "https://github.com/stella-emu/stella",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "c0541eba79d8031345a6f35fb0a68dfbe418e7e0",
+     "date": "2026-12-26"
+    }
+   ]
+  },
+  {
+   "name": "Super A'Can Emulator",
+   "address": "https://github.com/second-save/superacan-emulator",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "219b1b86904177c8f25d11c103fd3f090072b11e",
+     "date": "2026-11-17"
+    }
+   ]
+  },
+  {
+   "name": "superzazu's 8080",
+   "address": "https://github.com/superzazu/8080",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "274ffd700b81baabea99b0963bc1260b67132185",
+     "date": "2020-10-14"
+    }
+   ]
+  },
+  {
+   "name": "Tsugaru",
+   "address": "https://github.com/captainys/TOWNSEMU",
+   "licence": "BSD-3-Clause",
+   "commits": [
+    {
+     "commit": "778cfd689891dbc055a0403b5ea31cc10bae3410",
+     "date": "2026-12-20"
+    }
+   ]
+  },
+  {
+   "name": "UKNCBTL",
+   "address": "https://github.com/nzeemin/ukncbtl",
+   "licence": "LGPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "0c3e44a468a32be0dab6ac83dc2599c51e978a3b",
+     "date": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "name": "uzem",
+   "address": "https://github.com/Uzebox/uzebox",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "ec485800f85eafaea8ccf6befc6ca4c44a7cae65",
+     "date": "2026-12-24"
+    }
+   ]
+  },
+  {
+   "name": "vAmiga",
+   "address": "https://github.com/dirkwhoffmann/vAmiga",
+   "licence": "MPL-2.0",
+   "commits": [
+    {
+     "commit": "6691bdd8687f3762bad7cab25feca662964dfb01",
+     "date": "2026-12-02"
+    }
+   ]
+  },
+  {
+   "name": "vdp-gl",
+   "address": "https://github.com/AgonPlatform/vdp-gl",
+   "licence": "GPL-3.0-or-later",
+   "version": "the fork of FabGL 1.0.8"
+  },
+  {
+   "name": "VIC-II Kawari",
+   "address": "https://github.com/randyrossi/vicii-kawari",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "14095090ffde36c1da28f394738a98e898fd5d17",
+     "date": "2026-12-26"
+    }
+   ]
+  },
+  {
+   "name": "VICE",
+   "address": "https://github.com/VICE-Team/svn-mirror",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "24875d3bab6a6d610ccc38d82214e2718cd29ede",
+     "date": "2026-12-09"
+    }
+   ]
+  },
+  {
+   "name": "Virtual Jaguar",
+   "address": "https://github.com/libretro/virtualjaguar-libretro",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "96f7edcc74",
+     "date": ""
+    }
+   ]
+  },
+  {
+   "name": "VirtualC64",
+   "address": "https://github.com/dirkwhoffmann/virtualc64",
+   "licence": "GPL-3.0-or-later (or MPL-2.0)",
+   "commits": [
+    {
+     "commit": "27231db3eecb5a08dec0508c1e9ebead55b73ddd",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "name": "Xemu",
+   "address": "https://github.com/lgblgb/xemu (gone on 2026-12-28)",
+   "licence": "GPL-2.0-or-later",
+   "version": "as of 2026-12-26"
+  },
+  {
+   "name": "Xpeccy",
+   "address": "https://github.com/samstyle/Xpeccy",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "87e5c3a8036308efecb2e37676b3c6c93c4114ac",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "XRoar",
+   "address": "https://www.6809.org.uk/git/xroar.git",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "0b5fe36a",
+     "date": "2026-12-07"
+    }
+   ]
+  },
+  {
+   "name": "XTCE-Blue",
+   "address": "https://github.com/dbalsom/XTCE-Blue",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "8b6cb28f44139253c7469a42f165f361cc7b7daa",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "name": "Ymir",
+   "address": "https://github.com/ymir-emu/Ymir",
+   "licence": "GPL-3.0-only",
+   "commits": [
+    {
+     "commit": "d82da4045ed643ad84e0752099606293569a1b00",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "name": "ZEsarUX",
+   "address": "https://github.com/chernandezba/zesarux",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "f5066dbb53167d90198908f33f927e6a0aa7a8bd",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "ZXTune",
+   "address": "https://github.com/vitamin-caig/zxtune",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "427aaa958ba3153c7995460f45277ba947474910",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "breakintoprogram/cerberus",
+   "address": "https://github.com/breakintoprogram/cerberus",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "fe34f7587e43e49838b209596e61c9dc61e3ba0f"
+    }
+   ]
+  },
+  {
+   "name": "TheByteAttic/CERBERUS2100",
+   "address": "https://github.com/TheByteAttic/CERBERUS2100",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "56328e71c75e352f5b624a84fc5a25493b8cf233"
+    }
+   ]
+  },
+  {
+   "name": "bk-catalog",
+   "address": "https://github.com/kalininskiy/bk-catalog",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "4504ce81b3b554a7255104a14121c04b92cf5c19",
+     "date": "2026-12-29"
+    }
+   ]
+  },
+  {
+   "name": "bkemu-android",
+   "address": "https://github.com/3cky/bkemu-android",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "ecbba45dcbfa8a8bf47be70615d52f8ce9dc1214",
+     "date": "2026-12-29"
+    }
+   ]
+  }
+ ]
+}

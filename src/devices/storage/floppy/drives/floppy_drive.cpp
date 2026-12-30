@@ -47,6 +47,18 @@ void FloppyDrive::clock(int cpu_cycles) {
   }
 }
 
+void FloppyDrive::continue_from(const FloppyDrive& other) {
+  profile_.rpm = other.profile_.rpm;
+  configure_timing(cpu_hz_);
+  motor_on = other.motor_on;
+  cylinder_ = other.cylinder_;
+  const auto scaled = [](int position, int from, int to) {
+    return from > 0 ? static_cast<int>(static_cast<std::int64_t>(position) * to / from) : 0;
+  };
+  spin_up_ = other.at_speed() ? cycles_spin_up_ : scaled(other.spin_up_, other.cycles_spin_up_, cycles_spin_up_);
+  rotation_ = scaled(other.rotation_, other.cycles_per_rev_, cycles_per_rev_);
+}
+
 void FloppyDrive::sync_state(emu::StateArchive& ar) {
   ar.section("FloppyDrive", 1, [&] {
     ar.sync("motor_on", motor_on);

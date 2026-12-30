@@ -23,4 +23,4 @@ after Fabrice Frances's tap2wav) and the Oric community describe it. MAME's wave
 four stop bits) is not used: the ROM's timings are.
 
 Tests: `src/cores/oric/tests/` (the parser, and tapes loading through the ROM).
-Unit tests: `src/devices/storage/tape/tests/oric_tap_tests.cpp`.
+Unit tests: `src/devices/storage/tape/formats/oric_tap/tests/oric_tap_tests.cpp`.

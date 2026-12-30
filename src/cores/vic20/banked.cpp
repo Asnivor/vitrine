@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 //
-// Derived from: VICE src/vic20/cart/megacart.c, behrbonz.c, vic-fp.c, ultimem.c, finalexpansion.c, rabbit.c,
+// Derived from: VICE @ 24875d3bab
+//               src/vic20/cart/megacart.c, behrbonz.c, vic-fp.c, ultimem.c, finalexpansion.c, rabbit.c,
 // superexpander.c, mikroassembler.c and writenow.c (GPL-2.0-or-later):
 //   Copyright (C) 2009-2011 Daniel Kahlin, Marko Makela, groepaz and the VICE team.
 // The mapping of each cartridge's registers, RAM and ROM onto the VIC-20's blocks is VICE's; the flash chips are

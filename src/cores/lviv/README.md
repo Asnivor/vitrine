@@ -7,7 +7,7 @@ and what is open is in [`docs/lviv.md`](../../../docs/lviv.md).
 |---|---|
 | `lviv.h/.cpp` | The machine: memory, ports, waits, picture, sound, media, settings and the factory |
 | `keyboard.h/.cpp` | The keyboard's twelve lines, its rows and Latin and Cyrillic legends |
-| `lvt.h/.cpp` | `.lvt` and `.lvr` recordings, and the signal BASIC writes for them |
+| `lvt.h/.cpp` | `.lvt` and `.lvr` recordings, a program's parts as one tape, and the signal BASIC writes for them |
 | `tests/` | `[lviv]`; most need the firmware |
 
 The wiring follows MAME's Lviv driver (BSD-3-Clause); the CPU's clock and its waits are Emu80's measurements

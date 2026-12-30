@@ -7,6 +7,8 @@
 
 #include "cores/registry.h"
 #include "cores/zxspectrum/hardware/mgt_interfaces.h"
+#include "cores/zxspectrum/media/rzx.h"
+#include "cores/zxspectrum/media/snapshot.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/services.h"
@@ -1035,4 +1037,137 @@ TEST_CASE("DISCiPLE: the inhibit button is a control only when a DISCiPLE is fit
   } catch (const std::exception& e) {
     SKIP("the DISCiPLE and +D ROMs are local: " << e.what());
   }
+}
+
+namespace {
+
+std::size_t slot_of(host::Session& s, const std::string& id) {
+  const auto* bay = s.core().service<emu::MediaBay>();
+  for (std::size_t i = 0; i < bay->slots().size(); ++i) {
+    if (bay->slots()[i].id == id) {
+      return i;
+    }
+  }
+  FAIL("no slot " << id);
+  return 0;
+}
+
+// A 48K with a +D about to take an interrupt, as Spectaculator's recordings start: PC at &0038, and the +D out.
+cores::zx::Snapshot at_the_interrupt() {
+  cores::zx::Snapshot snap;
+  snap.pc = 0x0038;
+  snap.sp = 0x7F00;
+  snap.border = 2;
+  for (const std::size_t bank : {5, 2, 0}) {
+    snap.banks[bank] = std::vector<std::uint8_t>(0x4000, 0);
+  }
+  snap.plus_d = cores::zx::Snapshot::PlusD{};
+  return snap;
+}
+
+std::vector<std::uint8_t> recording_by(const std::string& creator, int major, const cores::zx::Snapshot& snap) {
+  cores::zx::Rzx rzx;
+  rzx.creator = creator;
+  rzx.creator_major = static_cast<decltype(rzx.creator_major)>(major);
+  cores::zx::RzxSegment segment;
+  segment.snapshot_ext = "szx";
+  segment.snapshot = cores::zx::write_szx(snap);
+  segment.frames = {{17000, 0, 0}, {17000, 0, 0}, {17000, 0, 0}};
+  rzx.segments = {segment};
+  return cores::zx::write_rzx(rzx);
+}
+
+} // namespace
+
+TEST_CASE("Plus D: the SZX PLSD block", "[zx][mgt][plusd][snapshot]") {
+  auto snap = at_the_interrupt();
+  snap.plus_d->paged = true;
+  snap.plus_d->control = 0x82;
+  snap.plus_d->track = 7;
+  snap.plus_d->sector = 9;
+  snap.plus_d->data = 0x5A;
+  snap.plus_d->ram[0x1234] = 0xA5;
+  auto szx = cores::zx::write_szx(snap);
+  const auto back = cores::zx::read_szx(szx);
+  REQUIRE(back.plus_d);
+  CHECK(back.plus_d->paged);
+  CHECK(back.plus_d->control == 0x82);
+  CHECK(back.plus_d->track == 7);
+  CHECK(back.plus_d->sector == 9);
+  CHECK(back.plus_d->data == 0x5A);
+  CHECK(back.plus_d->ram[0x1234] == 0xA5);
+
+  // a block that says it holds more than it does
+  const std::string id = "PLSD";
+  const auto at = std::search(szx.begin(), szx.end(), id.begin(), id.end());
+  REQUIRE(at != szx.end());
+  *(at + 8 + 7) = 0xFF;
+  CHECK_THROWS_AS(cores::zx::read_szx(szx), cores::zx::SnapshotError);
+
+  snap.plus_d.reset();
+  CHECK_FALSE(cores::zx::read_szx(cores::zx::write_szx(snap)).plus_d);
+}
+
+TEST_CASE("Plus D: a recording carries G+DOS into another machine (local)", "[zx][mgt][plusd][rzx][local]") {
+  const auto disk = kLocal / "mgt/plusd_disc_manager.mgt";
+  if (!have("zx.plusd") || !std::filesystem::exists(disk)) {
+    SKIP("the +D ROM or the Disc Manager disk is not in tests/data/local");
+  }
+  auto s = boot("PlusD");
+  run(*s, 150);
+  s->insert_media(1, file(disk), "plusd_disc_manager.mgt");
+  press(*s, {"Key R"});
+  press(*s, {"Key Return"});
+  run(*s, 1200);
+  CHECK(s->core().service<emu::SnapshotExport>()->snapshot_extension() == "szx");
+  auto* recording = s->core().service<emu::InputRecording>();
+  REQUIRE(recording != nullptr);
+  REQUIRE(recording->start_recording());
+  run(*s, 200);
+  const auto frames = recording->recorded_frames();
+  const auto done = recording->finish_recording();
+  REQUIRE(done.error.empty());
+
+  auto t = boot("PlusD");
+  run(*t, 5);
+  t->insert_media(slot_of(*t, "rzx"), done.file, "dos.rzx");
+  run(*t, static_cast<int>(frames));
+  const auto playback = t->core().service<emu::InputRecording>()->playback();
+  CHECK(playback.frame == frames);
+  CHECK_FALSE(playback.out_of_step);
+  CHECK(t->digest().video == s->digest().video);
+  auto* was = s->core().service<emu::MemoryDomains>()->find("+D RAM");
+  auto* now = t->core().service<emu::MemoryDomains>()->find("+D RAM");
+  int differs = 0;
+  for (std::uint64_t a = 0; a < was->size(); ++a) {
+    differs += was->peek(a) != now->peek(a) ? 1 : 0;
+  }
+  CHECK(differs == 0);
+}
+
+// Two instructions into the interrupt the +D pages in. Spectaculator's did not, and its recordings count on that.
+TEST_CASE("Plus D: Spectaculator's recordings play without its paging at &003A (local)",
+          "[zx][mgt][plusd][rzx][local]") {
+  if (!have("zx.plusd")) {
+    SKIP("the +D ROM is not in tests/data/local");
+  }
+  const auto trace = [](const char* interface, const char* creator) {
+    auto s = boot(interface);
+    run(*s, 5);
+    s->insert_media(slot_of(*s, "rzx"), recording_by(creator, 90, at_the_interrupt()), "test.rzx");
+    std::vector<std::uint64_t> pcs;
+    s->core().service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t pc) {
+      if (pcs.size() < 40) {
+        pcs.push_back(pc);
+      }
+    });
+    run(*s, 1);
+    s->core().service<emu::ExecHooks>()->set_exec_hook({});
+    return pcs;
+  };
+  const auto bare = trace("None", "Spectaculator");
+  REQUIRE(bare.size() == 40);
+  CHECK(bare.front() == 0x0038);
+  CHECK(trace("PlusD", "Spectaculator") == bare);
+  CHECK(trace("PlusD", "Fuse") != bare);
 }

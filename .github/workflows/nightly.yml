@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+name: Nightly
+
+# Each night: a dev build of develop (dev-build.yml), if anything has changed there since the last one. GitHub runs a schedule
+# from the default branch only, which is main, so this one starts the other. Without a change it starts one every fifth day that
+# isn't published: GitHub drops compiled files unused for a week, and a release after a quiet time would start from nothing.
+# See docs/releases.md.
+
+on:
+  schedule:
+    - cron: "23 3 * * *"  # UTC: after a late evening in Britain, and ready by the morning
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write  # to start dev-build.yml
+
+jobs:
+  start:
+    name: Start a dev build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Start it, if develop has changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] && [ "$BY_HAND" = false ]; then
+            echo "The repository is private, where these builds are billed."; exit 0
+          fi
+          version="$(python3 tools/release/release.py --version)-dev.$(git rev-list --count HEAD)"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "$version is there already."
+            used=$(gh cache list -R "$GITHUB_REPOSITORY" --ref refs/heads/main --key ccache-Windows-package- --sort last_accessed_at \
+              --order desc --limit 1 --json lastAccessedAt --jq '.[0].lastAccessedAt // ""')
+            if [ -z "$used" ] || [ $(($(date +%s) - $(date -d "$used" +%s))) -gt $((5 * 86400 - 7200)) ]; then
+              gh workflow run dev-build.yml --ref main -f publish=false
+              echo "Started one that only keeps the compiled files."
+            fi
+            exit 0
+          fi
+          gh workflow run dev-build.yml --ref main
+          echo "Started $version."

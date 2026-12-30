@@ -1,0 +1,130 @@
+{
+  "core": "vis",
+  "firmware": {
+    "vis.rom0": [
+      {
+        "file": "vis.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 64
+      }
+    ],
+    "vis.rom1": [
+      {
+        "file": "vis.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 64
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the memory, the disc, the card and the samples",
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 250,
+          "to": 300,
+          "press": [
+            "P1 Up",
+            "P1 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 640K     GOOD",
+          "RAM ABOVE 1M GOOD",
+          "DISC         THE DISC'S OWN WORDS",
+          "MEMORY CARD  GOOD",
+          "SAMPLES      GOOD",
+          "0140"
+        ],
+        "unwanted": [
+          "BAD\n"
+        ]
+      },
+      "digests": {
+        "video": "6c933d46b82b5bc6",
+        "audio": "4283a2b04639b763",
+        "memory": "94ada73115a729ce",
+        "lag_frames": 48
+      }
+    },
+    {
+      "name": "16-bit colour",
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 300,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 640K     GOOD",
+          "RAM ABOVE 1M GOOD",
+          "DISC         THE DISC'S OWN WORDS",
+          "MEMORY CARD  GOOD",
+          "SAMPLES      GOOD"
+        ],
+        "unwanted": [
+          "BAD\n"
+        ]
+      },
+      "digests": {
+        "video": "ecdfd7d2b62573af",
+        "audio": "6d66282a5f64148d",
+        "memory": "8ba8b360b0785fe1",
+        "lag_frames": 114
+      }
+    },
+    {
+      "name": "YUV",
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 300,
+          "press": [
+            "P1 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 640K     GOOD",
+          "RAM ABOVE 1M GOOD",
+          "DISC         THE DISC'S OWN WORDS",
+          "MEMORY CARD  GOOD",
+          "SAMPLES      GOOD"
+        ],
+        "unwanted": [
+          "BAD\n"
+        ]
+      },
+      "digests": {
+        "video": "937716dd15b8c72d",
+        "audio": "a601c0a8672b10c2",
+        "memory": "c4e97d183e5d3a70",
+        "lag_frames": 114
+      }
+    }
+  ]
+}

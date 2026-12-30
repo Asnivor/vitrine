@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/kyocera/kyocera.cpp (the ports' wiring and the banks)
+// Derived from: MAME @ db241df3f0 src/mame/kyocera/kyocera.cpp (the ports' wiring and the banks)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The TRS-80 Model 100 (1983), Kyocera's notebook computer as Tandy sold it, the Tandy 102 (1986) and the Tandy 200
@@ -126,24 +126,62 @@ struct ModelInfo {
 };
 const std::vector<ModelInfo>& models() {
   static const std::vector<ModelInfo> kModels = {
-      {"M100", "m100.rom", "TRS-80 Model 100",
-       {"094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d", kBankSize, "Model 100 (m100rom.m12)"}, 64, false, false,
+      {"M100",
+       "m100.rom",
+       "TRS-80 Model 100",
+       {"094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d", kBankSize, "Model 100 (m100rom.m12)"},
+       64,
+       false,
+       false,
        m100::Layout::Tandy},
-      {"T102", "m100.rom102", "Tandy 102",
-       {"b6ede7735a361c80419f4c9c0e36e7d480c36d11", kBankSize, "Tandy 102 (m102rom.m12)"}, 64, false, false,
+      {"T102",
+       "m100.rom102",
+       "Tandy 102",
+       {"b6ede7735a361c80419f4c9c0e36e7d480c36d11", kBankSize, "Tandy 102 (m102rom.m12)"},
+       64,
+       false,
+       false,
        m100::Layout::Tandy},
-      {"T200", "m100.rom200", "Tandy 200",
-       {"35d4e6a5fb8fc584419f57ec12b423f6021c0991", 2 * kBankSize + kRomBlock, "Tandy 200 (t200rom.bin)"}, 128, true,
-       false, m100::Layout::Tandy},
-      {"M10", "m100.rom_m10", "Olivetti M10",
-       {"d58867276213116a79f7074109b7d7ce02e8a3af", kBankSize, "Olivetti M10 (m10rom.m12)"}, 64, false, false,
+      {"T200",
+       "m100.rom200",
+       "Tandy 200",
+       {"35d4e6a5fb8fc584419f57ec12b423f6021c0991", 2 * kBankSize + kRomBlock, "Tandy 200 (t200rom.bin)"},
+       128,
+       true,
+       false,
+       m100::Layout::Tandy},
+      {"KC85",
+       "m100.rom_kc85",
+       "Kyotronic 85",
+       {"9d18cb525580c9e071e23bc3c472380aa46356c0", kBankSize, "Kyotronic 85 (kc85rom.bin)"},
+       64,
+       false,
+       false,
+       m100::Layout::Tandy},
+      {"M10",
+       "m100.rom_m10",
+       "Olivetti M10",
+       {"d58867276213116a79f7074109b7d7ce02e8a3af", kBankSize, "Olivetti M10 (m10rom.m12)"},
+       64,
+       false,
+       false,
        m100::Layout::M10},
-      {"PC8201A", "m100.rom_pc8201a", "NEC PC-8201A",
-       {"96f33ff235db3028bf5296052acedbc94437c596", kBankSize, "NEC PC-8201A (pc8201rom.rom)"}, 64, false, true,
+      {"PC8201A",
+       "m100.rom_pc8201a",
+       "NEC PC-8201A",
+       {"96f33ff235db3028bf5296052acedbc94437c596", kBankSize, "NEC PC-8201A (pc8201rom.rom)"},
+       64,
+       false,
+       true,
        m100::Layout::Pc8201a},
-      {"PC8201", "m100.rom_pc8201", "NEC PC-8201",
-       {"9886a973faa639ca9e0ba478790bab20e5163495", kBankSize, "NEC PC-8201 (3256a41-3b1 n 82 basic.rom0)"}, 64, false,
-       true, m100::Layout::Pc8201},
+      {"PC8201",
+       "m100.rom_pc8201",
+       "NEC PC-8201",
+       {"9886a973faa639ca9e0ba478790bab20e5163495", kBankSize, "NEC PC-8201 (3256a41-3b1 n 82 basic.rom0)"},
+       64,
+       false,
+       true,
+       m100::Layout::Pc8201},
   };
   return kModels;
 }
@@ -295,7 +333,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("m100", 1, [&] {
+    archive.section("m100", 2, [&] {
       archive.sync_vector("ram", ram_);
       archive.sync("banks", banks_);
       archive.sync("control", control_);
@@ -327,6 +365,9 @@ public:
       if (model_.nec) {
         archive.sync("tape_part", tape_part_);
         tape_tone_.sync_state(archive);
+        if (archive.section_version() >= 2) {
+          archive.sync("connector", connector_);
+        }
       }
     });
   }
@@ -962,22 +1003,17 @@ public:
          "Tandy 200",
          "Sixteen lines that fold up, Multiplan in ROM, and three banks of 24K.",
          {{"model", std::string("T200")}, {"ram", std::string("72")}}},
-        {"m10",
-         "Olivetti M10",
-         "Olivetti's, with a display that tilts.",
-         {{"model", std::string("M10")}}},
-        {"pc8201a",
-         "NEC PC-8201A",
-         "NEC's, with a cursor pad and N82-BASIC.",
-         {{"model", std::string("PC8201A")}}},
+        {"kc85",
+         "Kyotronic 85",
+         "Kyocera's own, the first of them all, sold in Japan.",
+         {{"model", std::string("KC85")}}},
+        {"m10", "Olivetti M10", "Olivetti's, with a display that tilts.", {{"model", std::string("M10")}}},
+        {"pc8201a", "NEC PC-8201A", "NEC's, with a cursor pad and N82-BASIC.", {{"model", std::string("PC8201A")}}},
         {"pc8201a-64k",
          "NEC PC-8201A, 64K",
          "With its second bank of 32K.",
          {{"model", std::string("PC8201A")}, {"ram", std::string("64")}}},
-        {"pc8201",
-         "NEC PC-8201",
-         "As sold in Japan, with kana.",
-         {{"model", std::string("PC8201")}}},
+        {"pc8201", "NEC PC-8201", "As sold in Japan, with kana.", {{"model", std::string("PC8201")}}},
     };
   }
 
@@ -988,14 +1024,16 @@ public:
         "Model 100",
         "Tandy TRS-80 Model 100",
         "Vitrine contributors",
-        "The reporters' notebook computer: Microsoft BASIC, a text editor and a terminal in ROM, eight lines of forty "
-        "characters, and files that stay when it is off. With its successors, the Tandy 102 and 200, and its sisters "
-        "from the same factory, the Olivetti M10 and the NEC PC-8201.",
+        "A portable computer that was popular with journalists. It has Microsoft BASIC, a text editor and a terminal "
+        "program in ROM, an eight-line display, and memory that keeps its files when switched off. Also the later "
+        "Tandy 102 and 200, and the Kyotronic 85, Olivetti M10 and NEC PC-8201 made by the same factory.",
         "Tandy",
         1983};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"M100", "80C85, 2.46 MHz", "Hitachi HD44102, 240x64 LCD", "beeper", "8K to 32K",
@@ -1003,6 +1041,8 @@ public:
         {"T102", "80C85, 2.46 MHz", "Hitachi HD44102, 240x64 LCD", "beeper", "24K or 32K",
          "Cassettes, option ROM, serial port"},
         {"T200", "80C85, 2.46 MHz", "Hitachi HD61830, 240x128 LCD", "beeper", "24K to 72K",
+         "Cassettes, option ROM, serial port"},
+        {"KC85", "80C85, 2.46 MHz", "Hitachi HD44102, 240x64 LCD", "beeper", "8K to 32K",
          "Cassettes, option ROM, serial port"},
         {"M10", "80C85, 2.46 MHz", "Hitachi HD44102, 240x64 LCD", "beeper", "8K to 32K",
          "Cassettes, option ROM, serial port"},
@@ -1021,21 +1061,23 @@ public:
                       {{"M100", "TRS-80 Model 100 (1983)"},
                        {"T102", "Tandy 102 (1986)"},
                        {"T200", "Tandy 200 (1984)"},
+                       {"KC85", "Kyotronic 85 (1983)"},
                        {"M10", "Olivetti M10 (1983)"},
                        {"PC8201A", "NEC PC-8201A (1983)"},
                        {"PC8201", "NEC PC-8201, Japan (1983)"}});
-      schema.add_enum("ram", "RAM",
-                      "Kept by the battery. The Model 100, 102 and M10 take up to 32K; the 200 has banks of 24K, and "
-                      "the PC-8201 16K or banks of 32K.",
-                      "32",
-                      {{"8", "8K"},
-                       {"16", "16K"},
-                       {"24", "24K"},
-                       {"32", "32K"},
-                       {"48", "48K, two banks"},
-                       {"64", "64K, two banks (PC-8201)"},
-                       {"72", "72K, three banks"},
-                       {"96", "96K, three banks (PC-8201)"}});
+      schema.add_enum(
+          "ram", "RAM",
+          "Kept by the battery. The Model 100, 102, Kyotronic 85 and M10 take up to 32K; the 200 has banks of 24K, and "
+          "the PC-8201 16K or banks of 32K.",
+          "32",
+          {{"8", "8K"},
+           {"16", "16K"},
+           {"24", "24K"},
+           {"32", "32K"},
+           {"48", "48K, two banks"},
+           {"64", "64K, two banks (PC-8201)"},
+           {"72", "72K, three banks"},
+           {"96", "96K, three banks (PC-8201)"}});
       schema
           .add_enum("m10_keyboard", "M10 keyboard",
                     "Which keyboard the Olivetti M10 has: they were sold with four, and the ROM knows them all.",

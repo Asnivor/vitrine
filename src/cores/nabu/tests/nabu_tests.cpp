@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <set>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -126,8 +127,21 @@ TEST_CASE("NABU: a .pak file holds its packets", "[nabu]") {
   }
   cut.read_packet(1, 2, same);
   CHECK(same.empty());
-  file.pop_back();
-  CHECK_THROWS_AS(Cycle::read(file, "000001.pak"), std::runtime_error);
+  // as in the preserved cycles: filler behind the last packet, or its last byte gone
+  Bytes filled = file;
+  filled.insert(filled.end(), 18, 0x1A);
+  Bytes shorter = file;
+  shorter.pop_back();
+  for (const Bytes& odd : {filled, shorter}) {
+    const Cycle read = Cycle::read(odd, "000001.pak");
+    whole.read_packet(1, 1, packet);
+    read.read_packet(1, 1, same);
+    CHECK((same == packet));
+    read.read_packet(1, 2, same);
+    CHECK(same.empty());
+  }
+  shorter.resize(100);
+  CHECK_THROWS_AS(Cycle::read(shorter, "000001.pak"), std::runtime_error);
   CHECK_THROWS_AS(Cycle::read({}, "a.nabu"), std::runtime_error);
 }
 
@@ -193,6 +207,47 @@ TEST_CASE("NABU: CP/M starts from disks, and takes what is typed", "[nabu]") {
     machine.run(200);
     CHECK(shows(machine, "COM"));
   }
+}
+
+TEST_CASE("NABU: CP/M starts from a hard disk, whose files change (local)", "[nabu][local]") {
+  const auto image = cores::testing::kLocalData / "nabu/nabunetwork/x/hdd_leo2_mbasic/hdd.chd";
+  TestMachine machine("nabu", "nabu");
+  machine.insert_file("hard_disk", image);
+  CHECK(machine.run_until([&] { return shows(machine, "3. HARD DISK"); }, 1000));
+  machine.press({"Key 3"});
+  machine.run(60);
+  machine.press({"Key Go"});
+  const bool started = machine.run_until([&] { return shows(machine, "E>"); }, 3000);
+  REQUIRE(started);
+  type(machine, "DIR\n");
+  machine.run(300);
+  CHECK(shows(machine, "SUBMIT"));
+  type(machine, "PIP ZZZ.TST=RS232.SUB\n");
+  machine.run(400);
+  type(machine, "DIR ZZZ.TST\n");
+  machine.run(200);
+  CHECK((shows(machine, "ZZZ       TST") || shows(machine, "ZZZ      TST")));
+}
+
+TEST_CASE("NABU: the network of 1984, from its start to a game (local)", "[nabu][local]") {
+  TestMachine machine("nabu", "nabu");
+  machine.insert_file("network", cores::testing::kLocalData / "nabu/cycles/cycle1.npz");
+  const auto choose = [&](const char* key) {
+    machine.press({key});
+    machine.run(60);
+    machine.press({"Key Go"});
+  };
+  const auto colours = [&] {
+    const auto picture = machine.picture();
+    return std::set<std::uint32_t>(picture.begin(), picture.end()).size();
+  };
+  machine.run(2450);
+  const auto on_the_menu = colours();
+  choose("Key 4"); // the World of Games
+  machine.run(400);
+  choose("Key 1"); // Antarctic Venture
+  machine.run(500); // its title page
+  CHECK(colours() > on_the_menu + 2);
 }
 
 TEST_CASE("NABU: states replay", "[nabu]") {

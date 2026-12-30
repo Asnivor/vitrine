@@ -89,3 +89,40 @@ TEST_CASE("BK tape signal", "[bk_tape]") {
   }
   CHECK(signal.word() == 300 * 0xFF - 0xFFFF);
 }
+
+TEST_CASE("BK .bin is safe at every prefix of a valid file", "[bk_tape][damage]") {
+  std::vector<std::uint8_t> image(4 + 300);
+  image[0] = 0x34;
+  image[1] = 0x12;
+  image[2] = 0x2C;
+  image[3] = 0x01;
+  for (std::size_t index = 0; index < 300; ++index) {
+    image[4 + index] = static_cast<std::uint8_t>(index);
+  }
+
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    try {
+      const BkFile file = read_bk_bin(std::span<const std::uint8_t>(image.data(), length));
+      CHECK(file.address == 0x1234);
+      CHECK(file.data.size() == 300);
+    } catch (const TapeFormatError&) {
+    }
+  }
+}
+
+TEST_CASE("BK .bin rejects lengths zero and at their largest value", "[bk_tape][damage]") {
+  CHECK_THROWS_AS(read_bk_bin(std::vector<std::uint8_t>{0, 0, 0, 0, 0xAA}), TapeFormatError);
+  CHECK_THROWS_AS(read_bk_bin(std::vector<std::uint8_t>{0xFF, 0xFF, 0xFF, 0xFF, 0xAA}), TapeFormatError);
+  CHECK_THROWS_AS(read_bk_bin(std::vector<std::uint8_t>{0x34, 0x12, 1, 0}), TapeFormatError);
+
+  const std::vector<std::uint8_t> exact = {0x34, 0x12, 1, 0, 0xAA};
+  const BkFile file = read_bk_bin(exact);
+  CHECK(file.address == 0x1234);
+  CHECK(file.data == std::vector<std::uint8_t>{0xAA});
+}
+
+TEST_CASE("BK .bin handles empty, all-zero and all-FF inputs", "[bk_tape][damage]") {
+  CHECK_THROWS_AS(read_bk_bin(std::span<const std::uint8_t>{}), TapeFormatError);
+  CHECK_THROWS_AS(read_bk_bin(std::vector<std::uint8_t>(300, 0)), TapeFormatError);
+  CHECK_THROWS_AS(read_bk_bin(std::vector<std::uint8_t>(300, 0xFF)), TapeFormatError);
+}

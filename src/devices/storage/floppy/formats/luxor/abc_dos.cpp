@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/lib/formats/abc800i_dsk.cpp (the table of an ABC 830 track's sectors as DOS counts them)
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/abc800i_dsk.cpp (the table of an ABC 830 track's sectors as DOS counts them)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/luxor/abc_dos.h"
@@ -72,7 +73,10 @@ bool belongs(std::span<const std::uint8_t> sector, std::uint8_t number, std::siz
 
 } // namespace
 
-int abc_dos_place(int sector) { return static_cast<int>(kPlaces[static_cast<std::size_t>(sector - 1)]) - 1; }
+int abc_dos_place(int sector) {
+  const auto index = static_cast<std::size_t>(sector - 1); // 0 and below are beyond the end too
+  return index < kPlaces.size() ? static_cast<int>(kPlaces[index]) - 1 : -1;
+}
 
 std::optional<std::size_t> abc_dos_offset(std::size_t bytes, AbcSectorOrder order, std::size_t sector) {
   const Shape* shape = shape_of(bytes);

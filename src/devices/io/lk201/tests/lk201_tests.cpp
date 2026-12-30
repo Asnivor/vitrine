@@ -155,4 +155,37 @@ TEST_CASE("LK201: its state goes on where it was", "[lk201]") {
   CHECK_FALSE(bench.sent.empty());
 }
 
+TEST_CASE("LK201: a division can get a 10 ms delay and 20 repeats a second", "[lk201]") {
+  Bench bench;
+  CHECK(bench.command({0x78, 0x02, 0x94}) == Codes{0xBA});
+  CHECK(bench.hold({kLetterA}, kSecond / 10) == Codes{kLetterA, kMetronome, kMetronome});
+  bench.sent.clear();
+  bench.run(kSecond);
+  CHECK(bench.sent.size() >= 18);
+  CHECK(bench.sent.size() <= 22);
+  CHECK(bench.sent == Codes(bench.sent.size(), kMetronome));
+}
+
+TEST_CASE("LK201: identity returns its 01 00 answer", "[lk201]") {
+  Bench bench;
+  CHECK(bench.command({0xAB}) == Codes{1, 0});
+}
+
+TEST_CASE("LK201: repeat state resumes the metronome at the same point", "[lk201]") {
+  Bench bench;
+  (void)bench.hold({kLetterA}, kSecond * 3 / 10);
+  std::vector<std::byte> bytes;
+  auto writer = emu::StateArchive::writer(bytes);
+  bench.keyboard.sync_state(writer);
+  Bench other;
+  auto reader = emu::StateArchive::reader(bytes);
+  other.keyboard.sync_state(reader);
+  bench.sent.clear();
+  bench.run(kSecond);
+  other.run(kSecond);
+  CHECK(bench.sent == other.sent);
+  CHECK(bench.sent.size() >= 20);
+  CHECK(bench.sent.size() <= 25);
+}
+
 } // namespace vitrine::devices

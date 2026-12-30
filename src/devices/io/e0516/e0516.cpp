@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/devices/machine/e0516.cpp, e0516.h
+// Derived from: MAME @ db241df3f0 src/devices/machine/e0516.cpp, e0516.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/e0516/e0516.h"

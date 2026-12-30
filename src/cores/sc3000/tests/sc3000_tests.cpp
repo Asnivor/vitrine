@@ -7,6 +7,7 @@
 
 #include "cores/registry.h"
 #include "cores/sc3000/cartridge.h"
+#include "cores/shared/tests/test_machine.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -566,10 +567,11 @@ TEST_CASE("SC-3000: the keyboard's rows and controls match the machine", "[sc300
     REQUIRE(osk != nullptr);
     const auto rows = osk->keyboard_layout();
     REQUIRE(rows.size() == 5);
-    CHECK(rows[0].keys.size() == 14);
+    CHECK(rows[0].keys.size() == 15);
     CHECK(rows[0].keys.front().control == "Key 1");
     CHECK(rows[0].keys[1].control == "Key 2");
-    CHECK(rows[0].keys.back().control == "Key Break");
+    CHECK(rows[0].keys[13].control == "Key Break");
+    CHECK(rows[0].keys.back().control == "Key Reset");
     CHECK(rows[1].keys.front().control == "Key Q");
     CHECK(rows[2].keys.front().control == "Key A");
     CHECK(rows[3].keys.front().control == "Key Shift");
@@ -974,3 +976,18 @@ TEST_CASE("SC-3000: debug (tool)", "[.sc3000dbg]") {
   }
 }
 } // namespace
+
+TEST_CASE("SC-3000: the Othello Multivision starts its game and takes the keys on its case", "[sc3000][multivision]") {
+  for (const char* model : {"FG-1000", "FG-2000"}) {
+    DYNAMIC_SECTION(model) {
+      cores::testing::TestMachine machine("sc3000", model);
+      machine.run(400);
+      CHECK(machine.lit_pixels() > 1000);
+      const auto before = machine.picture();
+      for (const char* key : {"Key 1", "P1 B1", "Key 4", "Key C"}) {
+        machine.press({key}, 8, 60);
+      }
+      CHECK(machine.rows_changed(before) > 8);
+    }
+  }
+}

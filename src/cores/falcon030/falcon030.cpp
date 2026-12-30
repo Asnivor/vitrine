@@ -24,6 +24,7 @@
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/video/multisync_monitor/multisync_monitor.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <climits>
@@ -1360,6 +1361,7 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
+      emu::add_midi_module_settings(schema);
       schema.add_bool(
           "record_midi", "Record MIDI out",
           "Keep what the machine sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs "

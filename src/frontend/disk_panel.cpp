@@ -74,6 +74,7 @@ struct DiskPanel::Impl {
   Callbacks callbacks;
 
   bool has_disk = false;
+  bool reading = false;
   Rml::String placement = "right";
   Rml::String offset = "0px";
   Rml::String name, summary, protection, filesystem, free_text;
@@ -171,6 +172,7 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
   }
   ctor.RegisterArray<Rml::Vector<SectorView>>();
   ctor.Bind("has_disk", &s.has_disk);
+  ctor.Bind("reading", &s.reading);
   ctor.Bind("placement", &s.placement);
   ctor.Bind("offset", &s.offset);
   ctor.Bind("name", &s.name);
@@ -223,11 +225,16 @@ DiskPanel::DiskPanel(Rml::Context* context, const std::filesystem::path& ui_dir,
 
 DiskPanel::~DiskPanel() = default;
 
-void DiskPanel::set_disk(const std::optional<emu::DiskInfo::Report>& report) {
+void DiskPanel::set_disk(const std::optional<emu::DiskInfo::Report>& report, bool reading) {
   auto& s = *impl_;
+  if (reading != s.reading) {
+    s.reading = reading;
+    s.model.DirtyVariable("reading");
+  }
   const bool same = report.has_value() == s.report.has_value() &&
                     (!report || (report->name == s.report->name && report->tracks.size() == s.report->tracks.size() &&
-                                 report->protection == s.report->protection));
+                                 report->protection == s.report->protection && report->layout == s.report->layout &&
+                                 report->files.size() == s.report->files.size()));
   if (same) {
     return;
   }
@@ -238,19 +245,26 @@ void DiskPanel::set_disk(const std::optional<emu::DiskInfo::Report>& report) {
   s.head = -1;
   if (report) {
     s.name = report->name;
-    s.summary = Rml::CreateString("%d cylinders, %d side%s  ·  %s", report->cylinders, report->sides,
-                                  report->sides == 1 ? "" : "s", report->layout.c_str());
+    s.summary = report->layout; // a hard disk's or a CD's size
+    if (report->cylinders > 0) {
+      s.summary =
+          Rml::CreateString("%d cylinders, %d side%s", report->cylinders, report->sides, report->sides == 1 ? "" : "s");
+      if (!report->layout.empty()) {
+        s.summary += "  ·  " + report->layout;
+      }
+    }
     s.protection = report->protection;
     s.filesystem = report->filesystem.empty() ? Rml::String("No catalogue recognised") : Rml::String(report->filesystem);
     if (!report->label.empty()) {
       s.filesystem += "  ·  " + report->label;
     }
     s.boot = report->boot_sector;
-    s.free_text = report->free_bytes >= 0 ? Rml::CreateString("%dK free", report->free_bytes / 1024) : Rml::String();
+    s.free_text =
+        report->free_bytes < 0 ? Rml::String() : Rml::String(std::to_string(report->free_bytes / 1024) + "K free");
     for (const auto& f : report->files) {
-      s.files.push_back({f.name, Rml::CreateString("%d", f.size), f.detail, f.hidden});
+      s.files.push_back({f.name, Rml::String(std::to_string(f.size)), f.detail, f.hidden});
     }
-    for (int side = 0; side < std::max(report->sides, 1); ++side) {
+    for (int side = 0; !report->tracks.empty() && side < std::max(report->sides, 1); ++side) {
       RowView row;
       row.label = Rml::CreateString("Side %d", side);
       for (std::size_t i = 0; i < report->tracks.size(); ++i) {
@@ -266,9 +280,15 @@ void DiskPanel::set_disk(const std::optional<emu::DiskInfo::Report>& report) {
   s.select(-1);
 }
 
-void DiskPanel::set_live(const emu::DiskInfo::Live& live) {
+void DiskPanel::set_live(const std::optional<emu::DiskInfo::Live>& now) {
   auto& s = *impl_;
-  const auto text = Rml::CreateString("Head on track %d", live.cylinder) + (live.motor ? "  ·  motor on" : "");
+  const auto live = now.value_or(emu::DiskInfo::Live{-1, false});
+  Rml::String text;
+  if (live.cylinder >= 0) {
+    text = Rml::CreateString("Head on track %d", live.cylinder) + (live.motor ? "  ·  motor on" : "");
+  } else if (now) {
+    text = live.motor ? "Motor on" : "Motor off";
+  }
   if (text != s.head_text || live.motor != s.motor) {
     s.head_text = text;
     s.motor = live.motor;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Kevin Thacker, Robbbert
-// Derived from: MAME src/mame/exidy/sorcerer.cpp, sorcerer.h and sorcerer_m.cpp (the memory map, the ports, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/exidy/sorcerer.cpp, sorcerer.h and sorcerer_m.cpp (the memory map, the ports, the
 // keyboard matrix, the cassette UART and motor control, the snapshot format), and src/lib/formats/sorc_cas.cpp
 // (BSD-3-Clause, copyright-holder Robbbert; the Kansas City cassette encoding).
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
@@ -712,8 +713,10 @@ public:
     }
   }
 
-  std::uint8_t in(std::uint16_t port) {
-    switch (port & 0xFF) {
+  // Only the low half of a port's address is decoded: IN A,(n) has A on the other.
+  std::uint8_t in(std::uint16_t address) {
+    const int port = address & 0xFF;
+    switch (port) {
     case 0xFC: { // the UART's data: the received byte, and the data-available flag drops
       const auto v = rx_byte_;
       rx_rda_ = false;
@@ -756,17 +759,18 @@ public:
       return 0xFF;
     default:
       if (disk_fitted_ && port >= 0x28 && port <= 0x2B) {
-        return fdc2_.read(static_cast<int>(port - 0x28));
+        return fdc2_.read(port - 0x28);
       }
       return 0xFF;
     }
   }
 
-  void out(std::uint16_t port, std::uint8_t v) {
+  void out(std::uint16_t address, std::uint8_t v) {
     if (port_write_hook_) [[unlikely]] {
-      port_write_hook_(port, v);
+      port_write_hook_(address, v);
     }
-    switch (port & 0xFF) {
+    const int port = address & 0xFF;
+    switch (port) {
     case 0xFC: // the UART's transmit data: into the holding register, sent from the next transmit clock
       tx_holding_ = v;
       tx_tbmt_ = false;
@@ -811,7 +815,7 @@ public:
     default:
       if (disk_fitted_) {
         if (port >= 0x28 && port <= 0x2B) {
-          fdc2_.write(static_cast<int>(port - 0x28), v);
+          fdc2_.write(port - 0x28, v);
           return;
         }
         if (port >= 0x2C && port <= 0x2F) {

@@ -76,6 +76,10 @@ TEST_CASE("Media: Opus Discovery disks give their files (local)", "[media][local
   each_disk("zx/opus", ".opd", [](const media::Medium& m) { CHECK(files_on(m) >= 4); });
 }
 
+TEST_CASE("Media: a Sord FD-5 disk gives its files (local)", "[media][local]") {
+  each_disk("m5/fd5", ".dsk", [](const media::Medium& m) { CHECK(files_on(m) == 6); });
+}
+
 TEST_CASE("Media: Didaktik disks give their files (local)", "[media][local]") {
   each_disk("zx/d80", ".d80", [](const media::Medium& m) { CHECK(files_on(m) >= 6); });
 }
@@ -148,6 +152,9 @@ TEST_CASE("Media: an OS-9 disk whose first track is the shorter gives its files 
   }
   int modules = 0;
   for (const auto& f : fs::directory_iterator(root)) {
+    if (!f.is_regular_file()) {
+      continue; // a folder of photographs or documents
+    }
     INFO(f.path().filename().string());
     const auto m = media::open_medium_file(f.path());
     REQUIRE(!m.volumes.empty());

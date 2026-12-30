@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <stdexcept>
 #include <string_view>
 #include <utility>
 
@@ -116,3 +117,80 @@ TEST_CASE("ImageDisk: an 8-inch track of 500 kbit/s has the cells of a turn at 3
     CHECK(cells <= 166'667);
   }
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("ImageDisk damage: every short prefix is a format error or a usable result", "[floppy][imd][damage]") {
+  constexpr std::string_view kText = "IMD 1.18: 01/01/2000 00:00:00\r\n\x1A";
+  Bytes image(kText.begin(), kText.end());
+  add(image, {2, 0, 0, 1, 0, 1, 2, 'A'});
+
+  REQUIRE(is_imd(image));
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    const auto prefix = std::span(image).first(length);
+    if (!is_imd(prefix)) {
+      CHECK_THROWS_AS(parse_imd(prefix), DiskFormatError);
+      continue;
+    }
+    try {
+      const auto tracks = parse_imd(prefix);
+      CHECK(tracks.size() <= 1);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL(error.what());
+    }
+  }
+}
+
+TEST_CASE("ImageDisk damage: empty, FF and 00 inputs are rejected", "[floppy][imd][damage]") {
+  const Bytes empty;
+  const Bytes all_ff(64, 0xFF);
+  const Bytes all_zero(64, 0);
+
+  CHECK_FALSE(is_imd(empty));
+  CHECK_FALSE(is_imd(all_ff));
+  CHECK_FALSE(is_imd(all_zero));
+  CHECK_THROWS_AS(parse_imd(empty), DiskFormatError);
+  CHECK_THROWS_AS(parse_imd(all_ff), DiskFormatError);
+  CHECK_THROWS_AS(parse_imd(all_zero), DiskFormatError);
+}
+
+TEST_CASE("ImageDisk damage: count and sector length extremes stay bounded", "[floppy][imd][damage]") {
+  constexpr std::string_view kText = "IMD 1.18: 01/01/2000 00:00:00\r\n\x1A";
+
+  Bytes many(kText.begin(), kText.end());
+  add(many, {2, 0, 0, 255, 0});
+  fill(many, 255, 1);
+  fill(many, 255, 0);
+  const auto tracks = parse_imd(many);
+  REQUIRE(tracks.size() == 1);
+  CHECK(tracks[0].sectors.size() == 255);
+
+  Bytes mapped(kText.begin(), kText.end());
+  add(mapped, {2, 0, 0, 1, 0xFF, 1, 0xFF, 0xFF, 0});
+  const auto mapped_tracks = parse_imd(mapped);
+  REQUIRE(mapped_tracks.size() == 1);
+  REQUIRE(mapped_tracks[0].sectors.size() == 1);
+  CHECK(mapped_tracks[0].sectors[0].no_data);
+  CHECK(mapped_tracks[0].sectors[0].n == 7);
+}
+
+TEST_CASE("ImageDisk damage: cut sector data throws only DiskFormatError", "[floppy][imd][damage]") {
+  constexpr std::string_view kText = "IMD 1.18: 01/01/2000 00:00:00\r\n\x1A";
+  Bytes image(kText.begin(), kText.end());
+  add(image, {2, 0, 0, 1, 2, 1, 1});
+  fill(image, 512, 0x5A);
+
+  for (std::size_t length = 0; length <= 64 && length < image.size(); ++length) {
+    try {
+      const auto tracks = parse_imd(std::span(image).first(length));
+      CHECK((tracks.empty() || tracks.size() == 1));
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL(error.what());
+    }
+  }
+  CHECK_THROWS_AS(parse_imd(std::span(image).first(image.size() - 1)), DiskFormatError);
+}
+
+} // namespace vitrine::devices

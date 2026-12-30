@@ -4,14 +4,15 @@
 #pragma once
 
 #include "cores/c64/cartridge.h"
+#include "cores/c64/control_ports.h"
+#include "cores/c64/georam.h"
+#include "cores/c64/reu.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6510_port.h"
 #include "devices/io/cia6526/cia6526.h"
 #include "devices/printer/cbm_serial_printer/cbm_serial_printer.h"
 #include "devices/sound/sid/sid.h"
 #include "devices/storage/drives/cbm1541/cbm1541.h"
-#include "cores/c64/georam.h"
-#include "cores/c64/reu.h"
 #include "devices/storage/drives/cbm1571/cbm1571.h"
 #include "devices/storage/drives/cbm1581/cbm1581.h"
 #include "devices/storage/tape/deck/tape_deck.h"
@@ -281,14 +282,8 @@ private:
   bool shift_lock_ = false;
   bool restore_ = false;
   std::array<std::uint8_t, 2> joystick_{};
-  std::array<std::array<std::uint8_t, 2>, 2> paddles_{{{0xFF, 0xFF}, {0xFF, 0xFF}}};
-  // the SID's POT measurement: 512-cycle rounds from cycle 0, 256 cycles discharging and 256 counting; the count
-  // (what the selected pots give as counting starts) is latched into POTX/POTY as the round ends
-  void pot_advance(std::uint64_t now);
-  [[nodiscard]] std::array<std::uint8_t, 2> pot_selected() const;
-  std::array<std::uint8_t, 2> pot_latch_{0xFF, 0xFF};    // POTX, POTY as read
-  std::array<std::uint8_t, 2> pot_pending_{0xFF, 0xFF};  // the count under way
-  std::uint64_t pot_time_ = 0;                           // the cycle the measurement has run to
+  PotMeter pots_;
+  void advance_pots(std::uint64_t now) { pots_.advance(now, cia1_.port_a() >> 6); }
 
   bool play_down_ = false;
   bool motor_on_ = false;     // the motor running (the tape moves while PLAY is down)

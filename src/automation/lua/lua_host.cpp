@@ -26,7 +26,11 @@ namespace {
 constexpr const char* kPrelude = R"lua(
 function emu.frameadvance() coroutine.yield("frame") end
 function emu.yield() coroutine.yield("tick") end
-function client.exit(code) __vitrine_exit(code or 0); coroutine.yield("exit") end
+function client.exit(code)
+  __vitrine_exit(code or 0)
+  -- a callback can't yield: an error ends it, and the host knows that it was asked for
+  if coroutine.isyieldable() then coroutine.yield("exit") else error("exit", 0) end
+end
 print = console.log
 )lua";
 
@@ -88,9 +92,12 @@ struct LuaHost::Impl {
     mem_hooks.clear();
   }
 
+  // The script ends on an error, or as a callback called client.exit().
   void fail(const std::string& what) {
-    log("lua error: " + what);
-    exit_code = 1;
+    if (!exit_code) {
+      log("lua error: " + what);
+      exit_code = 1;
+    }
     wait = Wait::Done;
     on_frame_start.clear();
     on_frame_end.clear();
@@ -116,8 +123,9 @@ struct LuaHost::Impl {
     }
   }
 
-  void fire(std::vector<std::pair<std::string, sol::protected_function>>& handlers) {
-    for (auto& [name, fn] : handlers) {
+  // (by value: a callback may register others, or unregister itself)
+  void fire(std::vector<std::pair<std::string, sol::protected_function>> handlers) {
+    for (const auto& [name, fn] : handlers) {
       const auto r = fn();
       if (!r.valid()) {
         const sol::error err = r;
@@ -360,10 +368,10 @@ void LuaHost::Impl::bind() {
     return h.id;
   };
   event["onmemoryexecute"] = [this, add_mem_hook](sol::protected_function fn, std::uint64_t address,
-                                                 sol::optional<std::string> name, sol::optional<std::string>) {
+                                                  sol::optional<std::string> name, sol::optional<std::string>) {
     return add_mem_hook(name.value_or(""), [this, fn, address](host::Debugger& d) {
-      return d.add_exec_listener([this, fn, address, alive = alive](std::uint64_t pc) {
-        if (*alive && pc == address) {
+      return d.add_exec_listener([this, fn, address, still = alive](std::uint64_t pc) {
+        if (*still && pc == address) {
           if (const auto r = fn(pc); !r.valid()) {
             const sol::error err = r;
             fail(err.what());
@@ -376,8 +384,8 @@ void LuaHost::Impl::bind() {
     return [this, add_mem_hook, want_write](sol::protected_function fn, sol::optional<std::uint64_t> address,
                                             sol::optional<std::string> name, sol::optional<std::string>) {
       return add_mem_hook(name.value_or(""), [this, fn, address, want_write](host::Debugger& d) {
-        return d.add_access_listener([this, fn, address, want_write, alive = alive](std::uint64_t a, bool write) {
-          if (*alive && write == want_write && (!address || *address == a)) {
+        return d.add_access_listener([this, fn, address, want_write, still = alive](std::uint64_t a, bool write) {
+          if (*still && write == want_write && (!address || *address == a)) {
             if (const auto r = fn(a); !r.valid()) {
               const sol::error err = r;
               fail(err.what());

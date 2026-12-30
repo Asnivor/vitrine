@@ -59,8 +59,7 @@ Everything counts the board's one crystal, 32.084988 MHz, at which the processor
 
 ## Open items
 
-- The memory waits above, and the border's colour in the TT's own modes, are unmeasured.
-- The Z8530 has nothing plugged into it, its DMA registers only keep what is written, and the VME slot is empty.
+In the issue tracker, under [`core: atari030`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atari030%22).
 
 ## Sources and licences
 

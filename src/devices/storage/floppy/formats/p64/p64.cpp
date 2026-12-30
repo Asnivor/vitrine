@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Zlib AND GPL-3.0-or-later
 // Copyright (c) 2011-2012, Benjamin Rosseaux
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: VICE src/lib/p64/p64.c (the P64 reference implementation by Benjamin 'BeRo' Rosseaux), zlib licence
+// Derived from: VICE @ 24875d3bab
+//               src/lib/p64/p64.c (the P64 reference implementation by Benjamin 'BeRo' Rosseaux), zlib licence
 // (licenses/p64-zlib.txt):
 //
 //   This software is provided 'as-is', without any express or implied warranty. In no event will the authors be
@@ -163,7 +164,7 @@ bool read_stream(P64Image& image, int side, int half_track, std::span<const std:
   if (size == 0) {
     return count == 0;
   }
-  if (chunk.size() - 8 < size) {
+  if (chunk.size() - 8 < size || count > P64Image::kRotation) { // no more pulses than places for them
     return false;
   }
   RangeCoder rc(chunk.subspan(8, size));

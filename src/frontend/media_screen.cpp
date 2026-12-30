@@ -247,8 +247,9 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
     // The queue is listed when it holds more than the medium shown: an ejected medium stays in it (eject
     // selects nothing), and a hidden one would turn up again beside the next one inserted.
     const bool list = slot.queue.size() > 1 || (!filled && !slot.queue.empty());
-    SlotView view{i, slot.label, filled ? slot.inserted : Rml::String("Empty"), slot.formats, filled, {}, list,
-                  slot.queues, {}, false, false};
+    const Rml::String without = slot.queue.empty() ? "Empty" : "Ejected";
+    SlotView view{i,     slot.label, filled ? slot.inserted : without, slot.formats, filled, {}, list, slot.queues, {},
+                  false, false};
     for (std::size_t e = 0; e < slot.queue.size(); ++e) {
       view.queue.push_back({i, static_cast<int>(e), std::to_string(e + 1) + ".  " + slot.queue[e],
                             static_cast<int>(e) == slot.current});

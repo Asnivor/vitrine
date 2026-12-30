@@ -109,11 +109,9 @@ A tape loads the same bytes accelerated and in real time. Speed: about 33 times 
 Tests: `[pmd85]` (`src/cores/pmd85/tests/`): every model starts and BASIC answers, the memory's turns, tapes at both
 speeds, games, modules, states and replay.
 
-## 9. Not done
+## 9. Open items
 
-- **The PMD 32 disk unit** (no disk images here) and the ROM disk unit.
-- **The IMS-2 bus, the MIF 85 sound board, the MEGA module and the Mouse 602.** They answer at &7C, &EC to &EF and &6F.
-- **The unknown keys** of section 5, and the start of the small modules.
+In the issue tracker, under [`core: pmd85`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pmd85%22).
 
 ## 10. References
 

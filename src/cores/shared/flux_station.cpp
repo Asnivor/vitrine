@@ -93,13 +93,14 @@ void FluxSlot::sync_state(emu::StateArchive& archive) {
 // ---- FluxStation ----
 
 FluxStation::FluxStation(FluxStationSetup setup)
-    : setup_(std::move(setup)),
-      drives_{devices::FloppyDrive(setup_.profile(nullptr)), devices::FloppyDrive(setup_.profile(nullptr))},
-      slots_{
-          FluxSlot({slot_id(0), "Disk drive 0", devices::with_flux_extensions(setup_.extensions)}, setup_, drives_[0]),
-          FluxSlot({slot_id(1), "Disk drive 1", devices::with_flux_extensions(setup_.extensions)}, setup_,
-                   drives_[1])} {
-  controller_.drives = {&drives_[0], &drives_[1]};
+    : setup_(std::move(setup)), reports_(static_cast<std::size_t>(setup_.drives)) {
+  for (int index = 0; index < setup_.drives; ++index) {
+    auto& drive = drives_.emplace_back(setup_.profile(nullptr));
+    slots_.emplace_back(emu::MediaSlot{slot_id(index), "Disk drive " + std::to_string(index),
+                                       devices::with_flux_extensions(setup_.extensions)},
+                        setup_, drive);
+    controller_.drives.at(static_cast<std::size_t>(index)) = &drive;
+  }
   controller_.set_external_motor(true);
   controller_.configure_timing(setup_.clock_hz);
   controller_.reset();

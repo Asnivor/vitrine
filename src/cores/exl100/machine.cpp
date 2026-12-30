@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Raphael Nabet,Robbbert
-// Derived from: MAME src/mame/exelv/exelv.cpp (the EXL 100 and Exeltel memory maps, the two CPUs'
+// Derived from: MAME @ db241df3f0 src/mame/ti/exelv.cpp (the EXL 100 and Exeltel memory maps, the two CPUs'
 //               port wiring and mailbox latches, the TMS3556/TMS5220 connections, the infrared
 //               keyboard transmitter, and the model/firmware set)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
@@ -10,6 +10,7 @@
 #include "cores/exl100/tms7042.h"
 
 #include <algorithm>
+#include <bit>
 #include <stdexcept>
 #include <string>
 
@@ -41,6 +42,19 @@ Machine::Machine(const emu::CoreCreateParams& params)
       // and the 7041 keyboard infrared decoder rejected every frame (no key reached the menu).
       sub_(sub_link_, sub_variant_, 2) {
   load_firmware(params);
+  const std::string disk_rom = params.sync_settings.get_string("disk_unit");
+  if (disk_rom != "none") {
+    disk_unit_.emplace(
+        load_rom(params, ("exl100.exeldisk." + disk_rom).c_str(), DiskUnit::kRomSize, "the Exeldisk's ROM"), kCpuHz);
+  }
+  if (const std::string memory = params.sync_settings.get_string("exelmemoire"); memory != "none") {
+    // Without CROS its programs still start.
+    auto rom = params.firmware ? params.firmware("exl100.exelmemoire." + memory) : std::nullopt;
+    if (!rom || rom->size() != Exelmemoire::kRomSize) {
+      rom.emplace();
+    }
+    exelmemoire_.emplace(std::move(*rom), memory == "64k" ? 2 : 1, [this] { reset(true); });
+  }
   synth_.set_rates(kCpuHz, emu::kAudioSampleRate);
   speech_.emplace(speech_rom_, speech_clock_hz_, kCpuHz);
   reset(true);
@@ -82,21 +96,29 @@ void Machine::reset(bool power) {
   mailbox_wx319_ = 0;
   page_latch1_ = false;
   page_latch2_ = false;
-  page_enable_ = false;
+  page_latches_count_ = false;
   key_rows_.fill(0);
-  k_channels_ = {0xff, 0xff, 0x3e};
-  k_ch_byte_ = 0;
-  k_ch_bit_ = 0;
-  k_bit_bit_ = false;
-  k_bit_num_ = false;
-  kbd_next_cycle_ = microseconds_to_cycles(kKeyboardStartDelayUs);
+  stick_channels_ = {-1, -1};
+  for (auto& t : transmitters_) {
+    t = {};
+    t.next_cycle = microseconds_to_cycles(kKeyboardStartDelayUs);
+  }
   synth_.clear();
   cassette_.reset();
   if (speech_) {
     speech_->reset();
   }
+  if (disk_unit_) {
+    disk_unit_->reset();
+  }
+  if (exelmemoire_) {
+    exelmemoire_->reset();
+  }
   if (power) {
     ram_.fill(0);
+    if (disk_unit_) {
+      disk_unit_->power_on();
+    }
     video_.power_on();
   } else {
     video_.reset();
@@ -125,11 +147,13 @@ void Machine::tick_video_to(std::int64_t absolute_cycle) {
   }
 }
 
-void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFlags flags) {
+void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, const std::array<int, 2>& stick_channels,
+                        emu::RunFlags flags) {
   key_rows_ = key_rows;
+  stick_channels_ = stick_channels;
   while (main_time_ < frame_end_ || sub_time_ < frame_end_) {
     const std::int64_t next = std::min(main_time_, sub_time_);
-    advance_keyboard(next);
+    advance_transmitters(next);
     if (main_time_ <= sub_time_) {
       current_cycle_ = main_time_;
       const int cost = main_.step();
@@ -142,7 +166,10 @@ void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFla
     tick_video_to(std::min({main_time_, sub_time_, frame_end_}));
   }
   tick_video_to(frame_end_);
-  advance_keyboard(frame_end_);
+  if (disk_unit_) {
+    disk_unit_->catch_up(frame_end_);
+  }
+  advance_transmitters(frame_end_);
   speech_->end_frame(kCyclesPerFrame, synth_);
   cassette_.advance(frame_end_);
   audio_ = synth_.end_frame(kCyclesPerFrame);
@@ -154,100 +181,97 @@ void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFla
   lines_drawn_ = 0;
 }
 
-// ---- the infrared keyboard's transmitter (MAME's exelv_state::timer_k) ----
+// ---- the infrared transmitters (from MAME's exelv_state::timer_k; the joysticks are Vitrine's) ----
 
-void Machine::advance_keyboard(std::int64_t target_cycle) {
-  while (kbd_next_cycle_ <= target_cycle) {
-    const std::int64_t event = kbd_next_cycle_;
-    std::int64_t delay_us = 0;
-    keyboard_tick(event, delay_us);
-    if (delay_us <= 0) {
-      break;
+void Machine::advance_transmitters(std::int64_t target_cycle) {
+  static constexpr devices::Tms7000Line kLines[] = {devices::Tms7000Line::Int1, devices::Tms7000Line::Int3};
+  for (std::size_t i = 0; i < transmitters_.size(); ++i) {
+    auto& t = transmitters_[i];
+    while (t.next_cycle <= target_cycle) {
+      const int channel = i == 0 && stick_channels_[0] < 0 ? key_channel() : stick_channels_[i];
+      std::int64_t delay_us = transmit(t, kLines[i], channel, stick_channels_[i] >= 0);
+      if (i == 1) {
+        // The two are told apart by their carriers, a sixteenth of the chip's clock: 28,437 Hz of a 455 kHz resonator
+        // and 20,000 Hz of a 320 kHz one, by which all else is slower too. The I/O CPU's routines take it so.
+        delay_us = delay_us * 455 / 320;
+      }
+      t.next_cycle += microseconds_to_cycles(static_cast<std::uint32_t>(delay_us));
     }
-    kbd_next_cycle_ = event + microseconds_to_cycles(static_cast<std::uint32_t>(delay_us));
   }
 }
 
-void Machine::keyboard_tick(std::int64_t event_cycle, std::int64_t& delay_us) {
-  (void)event_cycle;
-  delay_us = 0;
-  if (k_ch_byte_ < 2) {
-    k_channels_[0] = 0xff;
-    for (int row = 0; row < 8; ++row) {
-      const std::uint8_t colin = key_rows_[static_cast<std::size_t>(row)];
-      if (colin != 0) {
-        for (int j = 0; j < 8; ++j) {
-          if ((colin & (1u << j)) != 0) {
-            k_channels_[0] = static_cast<std::uint8_t>(row * 8 + j);
-            if (k_ch_byte_ == 0) {
-              if (k_channels_[1] == 0xff) {
-                k_channels_[1] = k_channels_[0];
-              }
-              k_ch_bit_ = 0;
-              k_bit_num_ = false;
-              k_ch_byte_ = 1;
-            }
-          }
-        }
-      }
+// The channel of the key that is down, the last if there are several; -1 for none.
+int Machine::key_channel() const {
+  for (int row = 7; row >= 0; --row) {
+    const unsigned keys = key_rows_[static_cast<std::size_t>(row)];
+    if (keys != 0) {
+      return row * 8 + std::bit_width(keys) - 1;
     }
   }
-  if (k_ch_byte_ == 0) {
-    delay_us = kKeyboardScanPeriodUs;
-  } else if (k_ch_bit_ == 0) {
+  return -1;
+}
+
+// One edge of a word: the time to the next is returned, in microseconds. `channel` is what is pressed now (-1:
+// nothing). A keyboard sends the key that began it until all are up; a joystick is read again for each word, so that it
+// can go from one direction to the next.
+std::int64_t Machine::transmit(Transmitter& t, devices::Tms7000Line line, int channel, bool stick) {
+  constexpr std::uint8_t kAllUp = 62;
+  if (t.state == Transmitter::State::Idle) {
+    if (channel < 0) {
+      return kKeyboardScanPeriodUs;
+    }
+    t.channel = static_cast<std::uint8_t>(channel);
+    t.bit = 0;
+    t.second_half = false;
+    t.state = Transmitter::State::Key;
+  }
+  if (t.bit == 0) {
     // AGC: one 540 us pulse, then a long gap.
-    if (!k_bit_num_) {
-      sub_.set_input_line(devices::Tms7000Line::Int1, true);
-      k_bit_num_ = true;
-      delay_us = 540;
-    } else {
-      sub_.set_input_line(devices::Tms7000Line::Int1, false);
-      k_bit_num_ = false;
-      k_ch_bit_ = 1;
-      delay_us = 2840;
+    if (!t.second_half && stick && channel >= 0 && t.state == Transmitter::State::Key) {
+      t.channel = static_cast<std::uint8_t>(channel);
     }
-  } else if (k_ch_bit_ == 1) {
-    // Start bit: a hard-coded 1, a 540 us pulse then 590 us of silence.
-    if (!k_bit_num_) {
-      sub_.set_input_line(devices::Tms7000Line::Int1, true);
-      k_bit_num_ = true;
-      delay_us = 540;
-    } else {
-      sub_.set_input_line(devices::Tms7000Line::Int1, false);
-      k_bit_num_ = false;
-      k_ch_bit_ = 2;
-      delay_us = 590;
+    sub_.set_input_line(line, !t.second_half);
+    t.second_half = !t.second_half;
+    if (t.second_half) {
+      return 540;
     }
-  } else if (k_ch_bit_ == 8) {
-    // The stop bit: turn off the interrupt and wait for the next repeat or the release code.
-    sub_.set_input_line(devices::Tms7000Line::Int1, false);
-    k_ch_bit_ = 0;
-    if (k_ch_byte_ == 1) {
-      if (k_channels_[0] < 0xff) {
-        delay_us = 90'000; // key still down: repeat
-      } else {
-        k_ch_byte_ = 2;
-        delay_us = 3'000; // send channel 62 (all keys up)
-      }
-    } else if (k_ch_byte_ == 2) {
-      k_channels_[1] = 0xff;
-      k_ch_byte_ = 0;
-      delay_us = 20'000;
-    }
-  } else {
-    // Data bits, least significant first.
-    if (!k_bit_num_) {
-      k_bit_bit_ = ((k_channels_[k_ch_byte_] >> (k_ch_bit_ - 2)) & 1) != 0;
-      sub_.set_input_line(devices::Tms7000Line::Int1, k_bit_bit_);
-      k_bit_num_ = true;
-      delay_us = 590;
-    } else {
-      sub_.set_input_line(devices::Tms7000Line::Int1, !k_bit_bit_);
-      k_bit_num_ = false;
-      ++k_ch_bit_;
-      delay_us = 540;
-    }
+    t.bit = 1;
+    return 2840;
   }
+  if (t.bit == 1) {
+    // Start bit: a hard-coded 1, a 540 us pulse then 590 us of silence.
+    sub_.set_input_line(line, !t.second_half);
+    t.second_half = !t.second_half;
+    if (t.second_half) {
+      return 540;
+    }
+    t.bit = 2;
+    return 590;
+  }
+  if (t.bit == 8) {
+    // The end of the word: silence until the key's repeat, or the word that says that all are up.
+    sub_.set_input_line(line, false);
+    t.bit = 0;
+    if (t.state == Transmitter::State::AllUp) {
+      t.state = Transmitter::State::Idle;
+      return 20'000;
+    }
+    if (channel >= 0) {
+      return 90'000;
+    }
+    t.state = Transmitter::State::AllUp;
+    return 3'000;
+  }
+  // Data bits, least significant first.
+  const auto word = t.state == Transmitter::State::AllUp ? kAllUp : t.channel;
+  const bool one = ((word >> (t.bit - 2)) & 1) != 0;
+  sub_.set_input_line(line, one != t.second_half);
+  t.second_half = !t.second_half;
+  if (t.second_half) {
+    return 590;
+  }
+  ++t.bit;
+  return 540;
 }
 
 // ---- speech and the cassette/speaker bit ----
@@ -295,22 +319,19 @@ std::uint8_t Machine::cart_byte(std::uint16_t address) const {
   return address < cart_.size() ? cart_[address] : 0;
 }
 
-// The Exeltel's 0x0200-0x7FFF window: the selected 32 KiB half of the 64 KiB system ROM, the
-// cartridge on page 6, or open bus (0xFF) on pages 2-3 and 7 (MiSTer rtl/exl100.v lines
-// 464-497 and 615-627). B2 of the TMS7040 is the page's bit 0 inverted, so an even page has
-// B2 = 1 and selects the high half of the system ROM ("la pagina par es la mitad alta, la que
-// lleva la entrada en 7FFD", EXELTEL.md "Paginacion completa de 0200-7FFF").
+// The Exeltel's 0200-7FFF, by its page: bit 0 of its number is bit 2 of port B turned over, bit 1 is set by a read of
+// 0138 and cleared by a write there, and bit 2 by 0139 likewise. Bits 1 and 2 count only while bit 6 of 0140 is high,
+// which the ROM's page routine sets for pages 2 to 7. Its internal ROM looks for something to start on pages 1 (the
+// Exeldisk's memory), 6, 4 and 2. The French system ROM says itself that its upper half is page 2 and its lower page 3;
+// the cartridge is page 6. The system ROM has to be on pages 0 and 1 as well: the write that brings in the 64K
+// Exelmemoire's volume B clears bit 1 too, and CROS goes back to the system ROM from there. With bit 6 low, page 0 is
+// the 64K Exelmemoire's other half: CROS 1.1 chooses it, then reads 0138 for volume A and expects to be on it still.
 std::uint8_t Machine::exeltel_window_read(std::uint16_t address) const {
-  const int high_page_bits = page_enable_ ? ((page_latch2_ ? 2 : 0) | (page_latch1_ ? 1 : 0)) : 0;
-  const bool high_half = (main_port_b_ & 0x04) != 0;
-  if (high_page_bits == 0 || high_page_bits == 2) {
-    const std::size_t offset = (high_half ? 0x8000u : 0u) | (address & 0x7fffu);
+  if (!page_latch2_ || !page_latches_count_) {
+    const std::size_t offset = (page_line() ? 0x8000u : 0u) | (address & 0x7fffu);
     return offset < system_rom_.size() ? system_rom_[offset] : 0xff;
   }
-  if (high_page_bits == 3 && high_half && !cart_.empty()) {
-    return cart_byte(address);
-  }
-  return 0xff;
+  return page_latch1_ && !cart_.empty() ? cart_byte(address) : 0xff;
 }
 
 void Machine::set_cartridge(std::vector<std::uint8_t> image, bool reset_machine) {
@@ -331,6 +352,19 @@ std::uint8_t Machine::peek_bus(std::uint16_t address) const {
   if (address < 0x0100) {
     return main_.ram_at(address);
   }
+  if (disk_unit_) {
+    if (const auto value = disk_unit_->read(address, page_line())) {
+      return *value;
+    }
+  }
+  if (exelmemoire_) {
+    if (const auto value = exelmemoire_->read(address)) {
+      return *value;
+    }
+    if (const auto value = low_memory_in() ? exelmemoire_->read_low(address) : std::nullopt) {
+      return *value;
+    }
+  }
   if (address >= 0x0200 && address <= 0x7fff) {
     if (exeltel_) {
       return exeltel_window_read(address);
@@ -349,7 +383,7 @@ std::uint8_t Machine::peek_bus(std::uint16_t address) const {
   if (address == 0x0130) {
     return mailbox_wx319_;
   }
-  return 0;
+  return address >= 0x8000 ? 0xff : 0;
 }
 
 void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
@@ -359,6 +393,15 @@ void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
     }
     return;
   }
+  if (disk_unit_ && disk_unit_->write(address, value, page_line())) {
+    return;
+  }
+  if (exelmemoire_) {
+    exelmemoire_->write(address, value);
+    if (low_memory_in()) {
+      exelmemoire_->write_low(address, value);
+    }
+  }
   if (address >= 0xc000 && address <= 0xc7ff) {
     ram_[address - 0xc000] = value;
   }
@@ -367,6 +410,24 @@ void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
 // ---- the two CPUs' buses and ports ----
 
 std::uint8_t Machine::main_read(std::uint16_t address) {
+  if (disk_unit_) {
+    if (DiskUnit::decodes_port(address)) {
+      return disk_unit_->read_port(address, current_cycle_);
+    }
+    if (address >= 0x0200) {
+      if (const auto value = disk_unit_->read(address, page_line())) {
+        return *value;
+      }
+    }
+  }
+  if (exelmemoire_) {
+    if (const auto value = exelmemoire_->read(address)) {
+      return *value;
+    }
+    if (const auto value = low_memory_in() ? exelmemoire_->read_low(address) : std::nullopt) {
+      return *value;
+    }
+  }
   if (address >= 0x0200 && address <= 0x7fff) {
     if (exeltel_) {
       return exeltel_window_read(address);
@@ -391,29 +452,33 @@ std::uint8_t Machine::main_read(std::uint16_t address) {
     return video_.initptr_r();
   case 0x0130:
     return mailbox_wx319_;
-  // Reads of 0138/0139 set page bits 1 and 2 on the MiSTer core ("leer 0138 pone / escribir quita"),
-  // but doing so here stops the French ROM: its entry at 0x0203 (page 4's half) records its own page as
-  // 2 (MOV %>02,A; STA @>C0C5), and page 2 is open bus in the MiSTer map, so its next page switch runs
-  // into 0xFF. Until that is understood the read side is left out (docs/exl100.md, open items): the
-  // bits only ever clear, and pages 0-7 all select a half of the system ROM by B2.
+  case 0x0138:
+    page_latch1_ = true;
+    if (exelmemoire_) {
+      exelmemoire_->select_volume(0);
+    }
+    return 0xff;
+  case 0x0139:
+    page_latch2_ = true;
+    return 0xff;
   default:
-    return exeltel_ ? 0xff : 0;
+    // Nothing there: the bus floats high (ExelDOS tells an EXL 100 by the FF at F006).
+    return exeltel_ || address >= 0x8000 ? 0xff : 0;
   }
 }
 
 void Machine::main_write(std::uint16_t address, std::uint8_t value) {
-  if (exeltel_) {
-    if (address == 0x0138) {
-      page_latch1_ = false;
+  if (disk_unit_) {
+    if (DiskUnit::decodes_port(address)) {
+      disk_unit_->write_port(address, value, current_cycle_);
+    } else if (address >= 0x0200 && disk_unit_->write(address, value, page_line())) {
       return;
     }
-    if (address == 0x0139) {
-      page_latch2_ = false;
-      return;
-    }
-    if (address == 0x0140) {
-      page_enable_ = (value & 0x40) != 0;
-      return;
+  }
+  if (exelmemoire_) {
+    exelmemoire_->write(address, value);
+    if (low_memory_in()) {
+      exelmemoire_->write_low(address, value);
     }
   }
   if (address >= 0xc000 && address <= 0xc7ff) {
@@ -433,6 +498,18 @@ void Machine::main_write(std::uint16_t address, std::uint8_t value) {
   case 0x0130:
     mailbox_wx318_ = value;
     break;
+  case 0x0138:
+    page_latch1_ = false;
+    if (exelmemoire_) {
+      exelmemoire_->select_volume(1);
+    }
+    break;
+  case 0x0139:
+    page_latch2_ = false;
+    break;
+  case 0x0140:
+    page_latches_count_ = (value & 0x40) != 0;
+    break;
   default:
     break;
   }
@@ -446,6 +523,9 @@ std::uint8_t Machine::main_port_in(int port) {
     }
     if (!cassette_.input(current_cycle_)) {
       data |= 0x10; // the cassette input is low
+    }
+    if (disk_unit_ && disk_unit_->data_request(current_cycle_)) {
+      data |= 0x02;
     }
     return data;
   }
@@ -563,7 +643,7 @@ void SubLink::instruction_start(std::uint16_t, std::uint8_t, bool) {}
 void SubLink::port_out(int port, std::uint8_t value) { machine_->sub_port_out(port, value); }
 
 void Machine::sync_state(emu::StateArchive& archive) {
-  archive.section("machine", 2, [&] {
+  archive.section("machine", 5, [&] {
     archive.sync("main_time", main_time_);
     archive.sync("sub_time", sub_time_);
     archive.sync("frame_base", frame_base_);
@@ -579,22 +659,57 @@ void Machine::sync_state(emu::StateArchive& archive) {
     if (archive.section_version() >= 2) {
       archive.sync("page_latch1", page_latch1_);
       archive.sync("page_latch2", page_latch2_);
-      archive.sync("page_enable", page_enable_);
+      if (archive.section_version() != 4) {
+        archive.sync("page_enable", page_latches_count_);
+      } else { // version 4 went without it
+        page_latches_count_ = page_latch1_ || page_latch2_;
+      }
     }
     archive.sync_array("ram", std::span(ram_));
     archive.sync_array("key_rows", std::span(key_rows_));
-    archive.sync_array("k_channels", std::span(k_channels_));
-    archive.sync("k_ch_byte", k_ch_byte_);
-    archive.sync("k_ch_bit", k_ch_bit_);
-    archive.sync("k_bit_bit", k_bit_bit_);
-    archive.sync("k_bit_num", k_bit_num_);
-    archive.sync("kbd_next_cycle", kbd_next_cycle_);
+    if (archive.section_version() >= 3) {
+      archive.sync("stick0", stick_channels_[0]);
+      archive.sync("stick1", stick_channels_[1]);
+      for (std::size_t i = 0; i < transmitters_.size(); ++i) {
+        archive.section(i == 0 ? "transmitter0" : "transmitter1", 1, [&, i] {
+          auto& t = transmitters_[i];
+          archive.sync("state", t.state);
+          archive.sync("channel", t.channel);
+          archive.sync("bit", t.bit);
+          archive.sync("second_half", t.second_half);
+          archive.sync("next_cycle", t.next_cycle);
+        });
+      }
+    } else {
+      // (the keyboard alone, as MAME keeps it)
+      auto& t = transmitters_[0];
+      std::array<std::uint8_t, 3> channels{};
+      std::uint8_t state = 0;
+      bool level = false;
+      archive.sync_array("k_channels", std::span(channels));
+      archive.sync("k_ch_byte", state);
+      archive.sync("k_ch_bit", t.bit);
+      archive.sync("k_bit_bit", level);
+      archive.sync("k_bit_num", t.second_half);
+      archive.sync("kbd_next_cycle", t.next_cycle);
+      t.state = static_cast<Transmitter::State>(std::min<std::uint8_t>(state, 2));
+      t.channel = channels[1];
+      transmitters_[1] = {};
+      transmitters_[1].next_cycle = t.next_cycle;
+      stick_channels_ = {-1, -1};
+    }
     archive.section("main_cpu", 1, [&] { main_.sync_state(archive); });
     archive.section("sub_cpu", 1, [&] { sub_.sync_state(archive); });
     video_.sync_state(archive);
     cassette_.sync_state(archive);
     archive.section("speech", 1, [&] { speech_->sync_fields(archive); });
     synth_.sync_state(archive);
+    if (disk_unit_) {
+      disk_unit_->sync_state(archive);
+    }
+    if (exelmemoire_) {
+      exelmemoire_->sync_state(archive);
+    }
   });
 }
 

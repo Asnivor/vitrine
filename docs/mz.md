@@ -12,8 +12,7 @@ the MZ-1E05 ROM boots FSMZ disks, reads, writes and formats through the shared W
 disks and the MZ-800's CP/M and MRS disks catalogue in `vitrine-cli disk-info`; the MZ-80FD
 boots a 128-byte FM sector disk through its ROM. No MZ-700 or MZ-80K disk software survives
 locally: the MZ-800 Disk BASIC loads through the MZ-1E05 ROM but needs MZ-800 hardware. The two
-joystick connections are provisional. See [work log](mz-progress.md) for the monitor/cassette
-build history and [disk work log](disk-mz-progress.md) for the floppy work.
+joystick connections are provisional.
 
 ## Starting a tape
 
@@ -39,8 +38,8 @@ Power and Reset are separate controls.
 |---|---|---|
 | 0000–0FFF | Monitor reads, writes reach underlying RAM | Monitor ROM |
 | 1000–CFFF | RAM | 48 KiB RAM |
-| D000–D7FF | Display codes | Monochrome display codes |
-| D800–DFFF | Attributes | Unmapped |
+| D000–D7FF | Display codes | Monochrome display codes (1 KiB, repeated, on the K) |
+| D800–DFFF | Attributes | The K's display codes again; unmapped on the A |
 | E000–E003 | 8255 PPI | Same |
 | E004–E007 | 8253 timer | Same |
 | E008–E00B | Tempo, horizontal blank and joystick inputs, sound gate output | Tempo and sound gate |
@@ -56,8 +55,19 @@ for 600 frames. The CPU waits on a display memory request during the active pict
 use 2 MHz and a 60 Hz field. All models display 40 × 25 cells of 8 × 8 dots on a bordered 4:3
 screen. The CRT buffer has two rows per scanline. The 700 shifts CG bit 0 first, the K and A
 bit 7 first. The 700 uses attribute bits 6–4 and 2–0 for foreground and background in GRB order.
-Bit 7 selects the other half of the character ROM. The A wraps a two KiB display at the origin
-SA-1510 keeps in &117D–117E.
+Bit 7 selects the other half of the character ROM.
+
+The K has 1 KiB of picture memory (two 2114s), which its decoder repeats up to DFFF, and its devices repeat
+every 32 bytes up to EFFF (service manual, circuit diagrams 4 and 6 of the CPU board). The A has 2 KiB and throws its switches by reads (Owner's Manual, Table 3.1):
+
+| Address read | What it does on the MZ-80A |
+|---|---|
+| E00C, E010 | Exchange the monitor at 0000–0FFF with the RAM at C000–CFFF, and put them back |
+| E014, E015 | Normal and reversed picture |
+| E200–E2FF | The picture starts at the low byte × 8 in its memory, and wraps at 2 KiB |
+
+Bit 2 of the A's port C lets the timer interrupt, as on the 700, and bit 7 of E008 is the horizontal
+blank.
 
 PA0–3 strobe a keyboard row, PB reads active-low contacts. PA7 releases the 556 cursor oscillator.
 PC7–4 report vertical blank, cursor, cassette data and motor. PC3 pulses the motor flip-flop,
@@ -247,7 +257,7 @@ The 600-frame stereo WAVs contained 576000 samples per channel on the
 transparency, the character ROM window, the RAM file, a typed line in
 BASIC 5Z001 and Flappy across two Quick Disks.
 `[mz]` includes monitor replay, Quick Disk writes and state restore,
-GDG operations and cassette recording. See the [work log](sharp-progress.md).
+GDG operations and cassette recording.
 
 MAME marks both machines as incomplete. The GDG scroll window, exact
 palette intensities, read combinations and video bus waits
@@ -282,25 +292,8 @@ remain limited to the older machines.
   `mz80_v.cpp` and cassette format `mz_cas.cpp` (BSD-3-Clause). See
   [third-party notices](../THIRD-PARTY-NOTICES.md).
 
-## Checks and limits
+## Notes
 
-The Windows debug build passed 17 cases tagged `[mz]` (120 assertions), including 8 `[mzdisk]`
-cases (63 assertions): FSMZ/CP/M/MRS catalogues, the MZ-1E05 ROM booting the real MZ-800 BASIC
-disk to `IPL IS LOADING MZ.2Z046`, a synthetic FSMZ disk booted through the ROM whose payload
-writes a directory sector, formats a track with Write Track and adds `NEWFILE`, write-back through
-`MediaBay::written`, savestate restore of the disk writes, reset, and deterministic replay with
-the interface fitted; MZ-80FD boots a synthetic raw FM disk to its payload. `[floppy]` passed 116
-cases (1,618,659 assertions), including the new WD1791/READY and inverted-bus WD1772 tests. CLI
-`disk-info` listed the FSMZ catalogue (5 files, 170K free) and the MZ CP/M SD/HD catalogues
-(MZ-800 CP/M 4.1 and Martin 1.44M). A CLI PNG dump of the MZ-700 with the MZ-1E05 and the
-MZ-800 BASIC disk showed the monitor's `*F` prompt and `IPL IS LOADING MZ.2Z046` in white on the
-blue screen inside the black border. Local cases skip without their dumps.
-
-* The supplied MAME MZ-700 driver maps four direction bits on E008. Both sets of player controls
-  currently feed those bits. Fire controls use spare row 9 contacts as an approximation. Independent
-  MZ-1X03 signalling and trigger wiring remain unverified.
-* Both colour ROM sets currently use the PAL raster. The active line is fetched as a unit. The WAIT
-  window approximates BLNK with the active picture. The A's origin follows the monitor work area.
 * The local Games directory contained 84 MZF files. Header sizes matched all 84. Only the two games
   above were run. Sampled cassette playback and recording still need hardware capture comparisons.
 * **MZ-1E05:** the ROM is a bootstrap only (there is no format or DOS code in the 4K); the MZ-800
@@ -311,12 +304,10 @@ blue screen inside the black border. Local cases skip without their dumps.
   CP/M 4.1 and Martin 1.44M list; the Lemmings sample's directory is unreadable (empty catalogue).
   The MB8876's exact READY/drive-select timing beyond the ROM's poll is inferred from the
   disassembly.
-* **MZ-80FD:** no real image or DOS exists locally; the ports F8–FB protocol is inferred from the
-  1K ROM and only the boot read command (&70) is modelled. Write, format and the MZ-80FI/O card's
-  drive-select details beyond the ROM's accesses are open. The boot ROM's 1K file is mapped at
-  F000–F3FF; the upper half of the file (the ROM map's second 512 bytes) is not executed by the
-  boot path.
-* **MZ-1E14 Quick Disk** remains unbuilt for the MZ-700.
+
+## Open items
+
+In the issue tracker, under [`core: mz`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mz%22).
 
 ## Decisions
 

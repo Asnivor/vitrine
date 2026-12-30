@@ -20,21 +20,15 @@ Tried and working:
 - **MS-DOS** 1.25 and 2.11: DIR, CHKDSK, COPY, FORMAT, and printing with Ctrl+P.
 - **Sanyo BASIC** 1.1, 1.31 and 1.33.
 - **Programs:** WordStar 3.30 (its menu), CalcStar 1.47a, Easy-Draw and Picasso (their first screens), Slideshow 002.
-- **Games:** Zork I, Galactic Empire, Cash Man, Demon Seed, Time Bandit 1.1.
-
-Open:
-
-- The dumps of Time Bandit, Major Motion and Mudpies marked `[cp]` have an empty boot sector and can't start.
-- The CGA board is not built. "Video Board Boot Disk" wants it.
-- The serial card and the 8087 are not built either.
-- No software for the MBC-555-3's 720K drives was found. A 360K disk starts in them.
-- The keyboard's own program is known only from a bad dump. The codes here are MAME's, and those of the GRAPH key were
-  read off the pictures in the user's guide.
-- The sound was measured, not listened to.
+- **Games:** Zork I, Galactic Empire, Cash Man, Demon Seed, Time Bandit and Mudpies. The last two work from flux dumps of
+  their protected disks. They look through all of track 1 for the CRC bytes of its three odd sectors.
+- **Rick Companje's demonstrations** of 2026: about forty disks that start by themselves, some of them only sound.
 
 ## 2. Use
 
 - A disk starts by itself. DOS asks for the date and the time: press Enter twice.
+- Time Bandit's and Mudpies' disks have no DOS on them. Start DOS, change the disk in drive A and type `BANDIT` or
+  `MUDPIES`.
 - In BASIC, a program's name on the command line wants a quote before it: `BASIC "DEMO`.
 - DOS reads its disks with interrupts off and keeps seven keys, so keys typed while it loads are lost. So they were.
 - PF1 to PF5 are F1 to F5, and GRAPH is the left Alt.
@@ -62,7 +56,9 @@ The 8088 runs at 14.31818 / 4 MHz and never waits. The 8K ROM is at FC000h and a
   pieces. The 6845 has 80 cells of a byte across and 50 rows of four lines down; a cell's four lines are four bytes in a row.
   A frame is 904 dots by 264 lines, 60 a second.
 - **The monochrome socket** makes red blink and everything without blue dimmer, if its two switches say so.
-- **Keyboard.** 1200 baud with even parity. CTRL is said by the wrong parity.
+- **Keyboard.** 1200 baud with even parity. CTRL is said by the wrong parity. The codes were compared with John Elliott's
+  list (seasip.info/VintagePC/sanyo.html, 28 December 2026): they agree, but for his 01, End, which no key sends here. The
+  keypad's 1 sends 0A, as in MAME; what the real one sends isn't known.
 - **Loudspeaker.** It hangs on the 8251's sending line: a program sends bytes, and their bits are the sound.
 - **Joysticks.** Bit 7 of the printer's port starts four timers, which the program watches until they end.
 - **Floppy disks.** There is no DMA. FORMAT's program waits for a command to be under way *before* the controller asks for
@@ -76,7 +72,10 @@ socket, and the motor's delay of 1.68 seconds.
 - [SAMS' drawings of the MBC-55x](https://archive.org/details/sams-computerfacts-sanyo-mbc-55x-schematics-only)
 - [Sanyo's user's guide, November 1983](https://archive.org/details/SanyoMBC550SeriesUsersGuideNovember1983)
 - [MAME's `mbc55x.cpp`](https://github.com/mamedev/mame/blob/master/src/mame/sanyo/mbc55x.cpp)
-- [Disks](https://archive.org/details/mbc-550-software-disks), and
-  [Time Bandit 1.1](https://archive.org/details/time-bandit-1.1-for-sanyo-mbc-55x)
+- Rick Companje's page on the machine
 
 The ROM, `mbc55x.rom-1.20`, is Sanyo's and isn't shipped.
+
+## Open items
+
+In the issue tracker, under [`core: mbc55x`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mbc55x%22).

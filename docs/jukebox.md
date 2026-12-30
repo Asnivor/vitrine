@@ -175,7 +175,7 @@ for after that (the power-on beep isn't it). Since the SN76489 has no registers 
 - As ZXTune does, the patterns are read into lines when the module opens; each frame builds the SAA's
   registers afresh (levels, tones, octaves, mixers, noise clocks) and writes those it set, plus an
   envelope when a line asks. A module plays on the SAM's 8 MHz SAA, on the VGM clock.
-- Tests (`tests/etracker_tests.cpp`): a module assembled byte by byte (note and sample, rest,
+- Tests (`src/cores/jukebox/tests/etracker_tests.cpp`): a module assembled byte by byte (note and sample, rest,
   transposition, envelope, noise, loop, length), the core with a state reload, and a real module
   from the Poker 18 disk (TOSEC, local: `tests/data/local/samcoupe/etracker/`).
 - Not checked against ZXTune's own output: there are no register dumps of an E-Tracker module to
@@ -238,12 +238,9 @@ size, the second's, "02TS"; ZXTune's `turbosound.cpp` read for the layout), read
 both chips' registers each frame, and the jukebox plays the second module on a second AY set up as the first (its
 volume, gains, DAC and stereo). The display and the VGM log show the first chip. Tested with two local PT3s joined.
 
-**Not yet:**
-- gapless play and the library;
-- Method A (player signatures) and Method C (savestate tracks for beeper and multi-bank music);
-- rip while playing.
+What is open is in the [issue tracker](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+jukebox%22).
 
-(Done since: loop detection, in the VGM rips above (`VgmRecorder::rip`: where the chips' registers repeat); several
+(Done since the first version: loop detection, in the VGM rips above (`VgmRecorder::rip`: where the chips' registers repeat); several
 tunes per game in the GUI's music finder, which takes every tune it hears in the time, while the CLI still stops
 at `--tunes`, default 1.)
 
@@ -267,7 +264,7 @@ RmlUi shell, with these parts:
   aylet's loader rules. Tracks that only Method C can hold (§5.3) can't become `.ay`; the export says
   which, and why (beeper engine, paged 128K music).
 
-Everything is reachable headlessly first (CLAUDE.md: every GUI feature through the host):
+Everything is reachable headlessly first (docs/development.md: every GUI feature through the host):
 - `vitrine-cli jukebox list <file.ay>`
 - `vitrine-cli jukebox render <file.ay> --track N --seconds S out.wav`
 - `vitrine-cli jukebox rip <tape|disk|snapshot> [--out dir]`
@@ -730,13 +727,13 @@ the SID is exactly the machine's (libresidfp, the 6581 or the 8580 as the file s
 - **Ripping SID music from C64 games:** §5.7.
 - **Not yet:** Compute!'s Sidplayer (MUS) files.
 
-## 8. Open questions for the user
+## 8. Questions settled
 
-- ~~**Where Jukebox lives in the UI:** a launcher card (as written) or a top-level menu item in a
-  running machine as well.~~ Both (the user, 2026-10-17; see "The GUI" above).
-- ~~**Where exported `.ay` files go by default:** beside the game, or in a jukebox folder under
-  `userdata/`.~~ `userdata/jukebox/` (the user, 2026-10-17).
-- ~~**Whether a native PT3/STC player** (playing loose modules, not just game rips) is wanted soon.~~
+- **Where Jukebox lives in the UI:** a launcher card (as written) or a top-level menu item in a
+  running machine as well. Both (the user, 2026-10-17; see "The GUI" above).
+- **Where exported `.ay` files go by default:** beside the game, or in a jukebox folder under
+  `userdata/`. `userdata/jukebox/` (the user, 2026-10-17).
+- **Whether a native PT3/STC player** (playing loose modules, not just game rips) is wanted soon.
   Yes: PT3, PT2 and STC play natively.
 
 ## Sources

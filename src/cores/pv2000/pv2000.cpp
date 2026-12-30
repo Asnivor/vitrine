@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/mame/casio/pv2000.cpp (the machine's port wiring, keyboard matrix and cassette interface)
+// Derived from: MAME @ db241df3f0
+//               src/mame/casio/pv2000.cpp (the machine's port wiring, keyboard matrix and cassette interface)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Casio PV-2000 (1983), Vitrine's own. Written from MAME's pv2000 driver (BSD-3-Clause: the machine's
@@ -56,7 +57,7 @@ constexpr std::int64_t dot_of(std::int64_t cycle) { return cycle * 3 / 2; }
 constexpr std::int64_t cycle_of(std::int64_t dot) { return (dot * 2 + 2) / 3; } // the first cycle at or after
 
 constexpr std::size_t kRamSize = 0x1000;
-constexpr std::uint16_t kRamBase = 0x7000;
+constexpr std::uint16_t kRamBase = 0x7000; // and a memory cartridge's follows it, from 0x8000
 constexpr std::uint16_t kVdpBase = 0x4000;
 constexpr std::uint16_t kCartBase = 0xC000;
 constexpr std::size_t kCart8K = 0x2000;
@@ -74,6 +75,9 @@ const SettingsSchema& sync_schema_instance() {
     SettingsSchema s;
     s.add_enum("model", "Model", "The Casio PV-2000 (\"Rakuga\"), NTSC (60 Hz).", "PV2000",
                {{"PV2000", "Casio PV-2000"}});
+    s.add_enum("memory_cartridge", "Memory cartridge",
+               "Casio's extra memory for BASIC, in the slot beside the game cartridge's.", "none",
+               {{"none", "None (4K)"}, {"or104", "OR-104 (4K more)"}, {"or116", "OR-116 (16K more)"}});
     s.add_bool("auto_tape", "Auto-load/stop tape",
                "The tape plays and stops as the BIOS turns the cassette's motor on and off (port &00 bit 0).",
                true);
@@ -150,7 +154,8 @@ public:
       throw std::runtime_error("The Casio PV-2000 needs its BIOS (pv2000.bios): see the firmware manager.");
     }
     rom_ = std::move(*rom);
-    ram_.assign(kRamSize, 0);
+    const std::string& more = sync.get_string("memory_cartridge");
+    ram_.assign(kRamSize + (more == "or104" ? 0x1000u : more == "or116" ? 0x4000u : 0u), 0);
     auto_tape_ = sync.get_bool("auto_tape");
     vdp_.set_ideal_timing(sync.get_string("vdp_timing") == "Ideal");
 
@@ -320,7 +325,7 @@ public:
       next_sync_ = t;
       return v;
     }
-    if (a >= kRamBase && a < kRamBase + kRamSize) {
+    if (a >= kRamBase && a < kRamBase + ram_.size()) {
       return ram_[a - kRamBase];
     }
     if (a >= kCartBase && !cart_.empty()) {
@@ -340,7 +345,7 @@ public:
     if (a == kVdpBase + 1) {
       return vdp_.status();
     }
-    if (a >= kRamBase && a < kRamBase + kRamSize) {
+    if (a >= kRamBase && a < kRamBase + ram_.size()) {
       return ram_[a - kRamBase];
     }
     if (a >= kCartBase && !cart_.empty()) {
@@ -353,7 +358,7 @@ public:
     if (ram_access_hook_) [[unlikely]] {
       ram_access_hook_(a, true); // (the debugger's write watchpoints)
     }
-    if (a >= kRamBase && a < kRamBase + kRamSize) {
+    if (a >= kRamBase && a < kRamBase + ram_.size()) {
       ram_[a - kRamBase] = v;
       return;
     }
@@ -958,7 +963,7 @@ public:
     }
     void poke(std::uint64_t a, std::uint8_t v) override {
       const auto address = static_cast<std::uint16_t>(a);
-      if (address >= kRamBase && address < kRamBase + kRamSize) {
+      if (address >= kRamBase && address < kRamBase + m->ram_.size()) {
         m->ram_[address - kRamBase] = v;
       }
     }
@@ -1129,7 +1134,7 @@ public:
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
     static constexpr vitrine::emu::ModelParts kParts[] = {
-        {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9918A", "Texas Instruments SN76489A", "4K",
+        {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9918A", "Texas Instruments SN76489A", "4K, 8K or 20K",
          "cartridge, cassette"},
     };
     return kParts;

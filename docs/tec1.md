@@ -49,9 +49,9 @@ All local only: no permission to redistribute them has been found. The ids, size
 
 Tests `[tec1]`: every monitor: keying in and running, files, states and replay. Our own test ROM: `tests/roms/tec1`.
 
-## 8. Not done
+## 8. Open items
 
-- The add-ons: the relay and 8x8 display boards, the crystal oscillator, the speech board.
+In the issue tracker, under [`core: tec1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tec1%22).
 
 ## 9. References
 

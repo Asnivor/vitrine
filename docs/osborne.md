@@ -140,11 +140,7 @@ The Executive needs only `osborne.executive`, and the Vixen `osborne.vixen` and 
 
 ## 9. Open items
 
-- The Executive's 50 Hz picture (the first 6821's CB2, as its interrupt handler reads it) isn't modelled: it always runs
-  at 60 Hz. The modem's clocks aren't either.
-- The Osborne 1's serial port and the IEEE-488 are there for the CPU, with nothing connected. Printing isn't possible on
-  it, as it prints through either of them.
-- Wait states: none are modelled, as in MAME.
+In the issue tracker, under [`core: osborne`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+osborne%22).
 
 ## 10. Decisions
 

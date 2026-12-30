@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Altirra src/Altirra/source/gtiatables.cpp (the priority logic's equations) and
+// Derived from: Altirra 4.40 src/Altirra/source/gtiatables.cpp (the priority logic's equations) and
 //   src/Altirra/source/gtia.cpp, gtiarenderer.cpp (register timing, the player shifters, the GTIA modes),
 //   GPL-2.0-or-later, Copyright (C) 2008-2010 Avery Lee
 

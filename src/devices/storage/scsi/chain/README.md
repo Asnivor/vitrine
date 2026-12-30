@@ -6,3 +6,5 @@ so a controller chip need not know which it has selected. Written for Vitrine. T
 between targets and no reselection, since none of the targets disconnects.
 
 Tested through `../controllers/wd33c93/tests/wd33c93_tests.cpp`.
+
+Direct tests: `tests/scsi_chain_tests.cpp`, tag `[chain]`.

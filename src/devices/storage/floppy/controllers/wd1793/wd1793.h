@@ -16,7 +16,7 @@ namespace vitrine::devices {
 
 // The Western Digital WD1793 of the Beta Disk interface (TR-DOS): positioning (restore, seek, step)
 // with the datasheet's step rates and head-settle times, read/write sector (single and multiple),
-// read address, read track (a reconstructed stream) and write track (format). Data moves on
+// read address, read track and write track (format). Data moves on
 // demand as the host polls the data register, or, with paced_reads, a sector's bytes arrive as the
 // disk turns; a missing sector reports Record Not Found after the ~1 s the chip spends searching.
 class Wd1793 {

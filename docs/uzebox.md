@@ -140,7 +140,7 @@ The two tape tests trigger MSVC's incompatible span iterator assertion in the ex
 NEC reader. The media checks for slot extensions and unknown binaries both pass.
 The registry recognises UZE by signature. BIN, HEX and IMG already have generic entries.
 
-## Sources and open items
+## Notes
 
 The main reference was the local Uzebox project's uzem, especially
 `tools/uzem/avr8.cpp` (MIT, see `licenses/Uzem-MIT.txt`) and the UZE layout in
@@ -148,7 +148,6 @@ The main reference was the local Uzebox project's uzem, especially
 The MAME software list (CC0) provides the local names and support notes. The MAME
 driver is marked not working and lacks audio. No MAME or kernel code was imported.
 
-The [AVR notes](../src/devices/cpu/avr8/README.md) list peripheral limits. SD write
-paths still need game coverage. UZE validation checks the target and length and leaves the
-packaged CRC unchecked. The SNES mouse, add-ons, bootloader and PAL variant are absent.
-The launcher card is cut from a photograph of the kit's board (`ui/models/README.md`).
+## Open items
+
+In the issue tracker, under [`core: uzebox`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+uzebox%22).

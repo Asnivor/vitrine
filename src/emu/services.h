@@ -38,6 +38,7 @@ enum class ServiceId : std::uint32_t {
   CartridgeInfo = 16,
   Printer = 17,
   MidiOut = 18,
+  Vibration = 19,
 };
 
 // ---- Memory domains ---------------------------------------------------------------------------
@@ -196,6 +197,7 @@ public:
     int step_ms = 6;             // the time one step takes, for spacing several in a frame
     std::uint64_t bumps = 0;     // steps that knocked the head against its stop, ever (the 1541's bump:
                                  // its DOS steps past track 1 to find it); counted in `steps` too
+    int cylinder = -1;           // where the head is; -1: the core doesn't say
   };
   [[nodiscard]] virtual std::vector<Drive> drives() const = 0;
 };
@@ -222,7 +224,7 @@ public:
   };
   struct File {
     std::string name;
-    int size = 0;
+    std::int64_t size = 0;
     std::string detail;  // "BASIC LINE 10", "CODE 32768,6912"
     bool hidden = false;
   };
@@ -234,12 +236,12 @@ public:
     std::string filesystem;  // empty when not recognised
     bool boot_sector = false;
     std::string label;
-    int free_bytes = -1;
+    std::int64_t free_bytes = -1;
     std::vector<File> files;
     std::vector<Track> tracks;
   };
   struct Live {
-    int cylinder = 0;  // the head
+    int cylinder = 0; // the head; -1: the core doesn't say
     bool motor = false;
   };
   // The drive's disk (nullopt: no disk). Kept until the disk changes, so it is cheap to ask again.
@@ -361,7 +363,7 @@ struct KeyCap {
   float width = 1.0f;   // in standard keys
   bool sticky = false;  // a shift: stays down until the next other key has been pressed
   // The legends as printed; when present they are drawn instead of label and alt.
-  std::vector<KeyLegend> legends;
+  std::vector<KeyLegend> legends = {};
   bool modifier = false;  // drawn in the keyboard's second colour (the SAM's grey keys)
   bool accent = false;    // drawn in its third colour (the CPC 464's blue keypad)
 };
@@ -486,7 +488,7 @@ public:
     std::vector<std::uint8_t> image;  // empty: it can't be saved without losing something, as `note` says
     std::string extension;
     bool converted = false;  // in another format than the medium came in: never to go over its file
-    std::string note;        // for the user, if there is something to say
+    std::string note = {};   // for the user, if there is something to say
   };
   [[nodiscard]] virtual std::optional<Written> written(std::size_t /*slot*/, std::size_t /*index*/) const {
     return std::nullopt;
@@ -630,6 +632,15 @@ public:
   [[nodiscard]] virtual int dot_width() const { return 0; }
   // the rows of dots it finished in the last frame, dot_width() / 8 bytes each, the high bit leftmost, 1 a dot
   [[nodiscard]] virtual std::span<const std::uint8_t> printed_dots() const { return {}; }
+  // A printer of whole pictures in colour (the Loopy's stickers).
+  [[nodiscard]] virtual bool prints_pictures() const { return false; }
+  // the one it finished in the last frame, of colours as a VideoView's; nullptr for none
+  struct PrintedPicture {
+    const std::uint32_t* pixels = nullptr;
+    int width = 0;
+    int height = 0;
+  };
+  [[nodiscard]] virtual PrintedPicture printed_picture() const { return {}; }
 };
 
 // ---- MIDI out ----------------------------------------------------------------------------------
@@ -702,6 +713,25 @@ public:
   // The cartridge in (nullopt: the port is empty).
   [[nodiscard]] virtual std::optional<Report> cartridge_report() const = 0;
   [[nodiscard]] virtual Live cartridge_live() const = 0;
+};
+
+// ---- Vibration ------------------------------------------------------------------------------
+
+// The motors in the pads, or in a cartridge that the player holds, for the host to pass on to its gamepads. Output
+// like the sound: nothing comes back from it, and no movie or state depends on it.
+class Vibration {
+public:
+  static constexpr ServiceId kId = ServiceId::Vibration;
+  virtual ~Vibration() = default;
+
+  // From 0 (still) to 1, over the last frame.
+  struct Motors {
+    float strong = 0; // the heavy, slow one, or a machine's only one
+    float weak = 0;   // the light, fast one
+    bool operator==(const Motors&) const = default;
+  };
+  // The first is player 1's.
+  [[nodiscard]] virtual std::span<const Motors> motors() const = 0;
 };
 
 } // namespace vitrine::emu

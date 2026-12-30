@@ -3,8 +3,9 @@
 
 #include "devices/rtc/mm58167/mm58167.h"
 
+#include "devices/rtc/start_time.h"
+
 #include <algorithm>
-#include <chrono>
 #include <cstddef>
 #include <span>
 
@@ -37,28 +38,11 @@ void Mm58167::set_time(int month, int day, int day_of_week, int hour, int minute
 }
 
 bool Mm58167::start(std::string_view date_time) {
-  constexpr std::string_view kShape = "0000-00-00 00:00:00";
-  if (date_time.size() != kShape.size()) {
+  const auto time = parse_start_time(date_time);
+  if (!time) {
     return false;
   }
-  for (std::size_t i = 0; i < kShape.size(); ++i) {
-    const bool digit = date_time[i] >= '0' && date_time[i] <= '9';
-    if (kShape[i] == '0' ? !digit : date_time[i] != kShape[i]) {
-      return false;
-    }
-  }
-  const auto number = [&](std::size_t at) { return 10 * (date_time[at] - '0') + (date_time[at + 1] - '0'); };
-  const int year = number(0) * 100 + number(2);
-  const int hour = number(11);
-  const int minute = number(14);
-  const int second = number(17);
-  const std::chrono::year_month_day date{std::chrono::year{year}, std::chrono::month{static_cast<unsigned>(number(5))},
-                                         std::chrono::day{static_cast<unsigned>(number(8))}};
-  if (!date.ok() || hour > 23 || minute > 59 || second > 59) {
-    return false;
-  }
-  const auto weekday = std::chrono::weekday(std::chrono::sys_days(date)).c_encoding();
-  set_time(number(5), number(8), static_cast<int>(weekday) + 1, hour, minute, second);
+  set_time(time->month, time->day, time->weekday + 1, time->hour, time->minute, time->second);
   return true;
 }
 

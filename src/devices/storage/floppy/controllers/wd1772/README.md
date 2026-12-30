@@ -41,6 +41,11 @@ test depend on it is the evidence. Off by default.
 it: bytes every 16 us, step rates and delays halved. Once it has been called (on or off) the chip finds nothing on a track
 recorded at the other speed. Machines that never call it read any track, as before.
 
+**A drive taken away in the middle of a field (2026-12-28):** the chip counts bytes by its own clock, so a read goes on
+to its end with a byte spoilt and a CRC error, and a search goes on when the drive is back. It used to halt for good if
+the drive selected had no disk turning as a byte fell due. Atari's TOS does this to programs that read the disk
+themselves without setting `$43E`: it looks at the other drive's write protection for 26 us every eighth frame.
+
 **A search begun before the drive is up to speed (2026-11-01):** with the motor already on, a Type II or III
 command with h = 1 skips the six-revolution spin-up and starts its search at once, though the drive may still be
 coming up to speed. Its IDs are then read as soon as the disk is there. UNI-DOS's ROM sends a Read Address
@@ -65,6 +70,10 @@ WD179X datasheet: the 2797's head load, timing and READY, but
 - the IBM sector lengths (128, 256, 512, 1024) only.
 The Didaktik's and DragonDOS's 2797 are unchanged.
 
+The MSX, MZ-2500, FM-7, Colour Genie, Lynx, Microbee, MTX, SVI and Beta 128 moved here from `Wd1793` on 2026-12-27, for
+reads at the disk's own speed. `wd1793_states.h` reads the states they saved before: it takes the track and sector
+registers from the old section, and the core selects its drive, side and density again.
+
 **The FD1771 (2026-12-13):** `set_1771` makes it the FD1771 of the TRS-80 Model I's Expansion Interface,
 from the WD177X datasheet and MAME's `wd_fdc.cpp`:
 - FM (single density) only: every Type II and III command selects FM, whatever the interface's density bit;
@@ -72,7 +81,9 @@ from the WD177X datasheet and MAME's `wd_fdc.cpp`:
 - all four data marks (&FB, &FA, &F9, &F8), read in status bits 6 and 5 and written by command bits 1 and 0, as Tim
   Mann's notes on the TRS-80's disk images have them (the data sheet has the two status bits otherwise). TRSDOS marks
   its directory with &FA and won't take another;
-- no SSO: Type II and III bit 3 picks no side (the interface's &37E0 latch does);
+- no SSO: Type II and III bit 3 picks no side (the interface's &37E0 latch does). In Type II it is the data sheet's
+  `b`: set, the ID's length code is IBM's; clear, it is a number of 16-byte groups, 0 being 256 of them. The Z80NE's
+  SONE checks such a sector of 16 bytes before it starts;
 - the 2797's head-load and READY behaviour, because the interface's latch, not the chip, runs the drive
   motors. When the selected drive has no disk the interface reads the status as &FF, which is how the
   Level II ROM's cold start tells "no disk, start BASIC" from "boot the disk in drive 0" (its code at

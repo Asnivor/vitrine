@@ -11,8 +11,8 @@ the keyboard matrix (B5), the joystick/tape inputs (B6), the tape output (B7), t
 ## Where it comes from
 
 The interrupt controller, the paging and the ports are ported from MAME's `dave.cpp` and `ep64.cpp` (Curt Coder,
-BSD-3-Clause; `licenses/MAME-enterprise-BSD-3-Clause.txt`). The main session rewrote the worker's version
-(2026-12-13): it read the keyboard row from B5's high nibble (the row is the low four bits), invented an interrupt
+BSD-3-Clause; `licenses/MAME-enterprise-BSD-3-Clause.txt`). A first version was
+rewritten (2026-12-13): it read the keyboard row from B5's high nibble (the row is the low four bits), invented an interrupt
 register layout and raised /INT whatever the enables said, so EXOS never reached its keyboard loop.
 
 The sound is Vitrine's own: MAME's `dave.cpp` has only the plain tone/channel envelope, so the polynomial

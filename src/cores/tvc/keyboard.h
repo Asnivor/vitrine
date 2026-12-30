@@ -19,14 +19,12 @@ struct KeyDef {
   const char* alt = "";
   float width = 1.0f;
   bool modifier = false;
-  bool sticky = false;
 };
 
-// The matrix, from the translation tables in the main ROM at &D7BF-&D8FE (unshifted, shifted,
-// control and alternate tables), with the Hungarian accented keys as their own keys.
-[[nodiscard]] const std::vector<KeyDef>& matrix();
+// The keys and their places in the matrix: the Hungarian machines' or the Russian clone's.
+[[nodiscard]] const std::vector<KeyDef>& matrix(bool russian);
 
-// The on-screen keyboard: the same keys, arranged in the physical rows of the machine's keyboard.
-[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows();
+// The on-screen keyboard: the same keys where the machine has them.
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(bool russian);
 
 } // namespace vitrine::cores::tvc

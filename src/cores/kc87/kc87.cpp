@@ -801,8 +801,8 @@ public:
         "KC 87",
         "Robotron Z 9001, KC 85/1 and KC 87",
         "Vitrine contributors",
-        "The home computers of Robotron in Dresden: the Z 9001 of 1984, renamed KC 85/1, and the KC 87 with BASIC in "
-        "ROM. Another design than the KC 85/2 to 85/4 from Mühlhausen.",
+        "Home computers made by Robotron in Dresden: the Z 9001 of 1984, later renamed the KC 85/1, and the KC 87, "
+        "which has BASIC in ROM. They are unrelated to the KC 85/2 to 85/4, which were made in Mühlhausen.",
         "Robotron",
         1984};
     return kInfo;

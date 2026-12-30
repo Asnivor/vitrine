@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Barry Rodewald
-// Derived from: MAME src/mame/fujitsu/fm7.cpp (fm7_key_list: the codes of the characters, which this keyboard shares)
+// Derived from: MAME @ db241df3f0
+//               src/mame/fujitsu/fm7.cpp (fm7_key_list: the codes of the characters, which this keyboard shares)
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 sueyasu
 // Derived from: fm11-emulator src/frontend/SdlGuestKeyboard.h @ 8e517dd (github.com/sueyasu/fm11-emulator: the codes of

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Olivier Galibert
-// Derived from: MAME src/devices/machine/ncr53c90.cpp, BSD-3-Clause (see ncr53c96.h)
+// Derived from: MAME @ db241df3f0 src/devices/machine/ncr53c90.cpp, BSD-3-Clause (see ncr53c96.h)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/scsi/controllers/ncr53c96/ncr53c96.h"
@@ -64,7 +64,6 @@ constexpr std::uint8_t kSaveResidual = 0x04;     // config 3
 constexpr int kMessageOut = 6;
 constexpr int kCommandPhase = 2;
 constexpr int kMessageIn = 7;
-constexpr int kDataIn = 1;
 constexpr int kInputBit = 1;
 
 // Arbitration and selection until SEL is alone on the bus, in the chip's internal clocks.
@@ -105,7 +104,7 @@ void Ncr53c96::reset(std::uint64_t now) {
 
 void Ncr53c96::collect() {
   targets_ = {};
-  for (const ScsiBusDisk* disk : disks_) {
+  for (const ScsiBusTarget* disk : disks_) {
     if (disk == nullptr) {
       continue;
     }
@@ -123,7 +122,7 @@ void Ncr53c96::run(std::uint64_t now) {
   // Each turn is one change of the lines on each side; a FIFO's worth of bytes takes four a byte.
   constexpr int kMostTurns = 128;
   for (int turn = 0; turn < kMostTurns; ++turn) {
-    for (ScsiBusDisk* disk : disks_) {
+    for (ScsiBusTarget* disk : disks_) {
       if (disk != nullptr) {
         disk->update(initiator_, now);
       }

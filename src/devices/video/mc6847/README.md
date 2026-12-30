@@ -22,7 +22,20 @@ events), savestates in Vitrine's archive. The 6847T1 (the CoCo 2B's) is not port
   latches.
 - The host fetches each byte (its SAM does the addressing) and gets each whole line's colour indices.
 
-What it doesn't do: produce a composite signal (the machine's palette maps the colour indices), the 6847T1.
+## AMI's S68047
+
+`Mc6847<Host, VdgKind::S68047>` is AMI's version, which Bandai's Super Vision 8000 has. From its data sheet (AMI MOS Products
+Catalog, 1980, pages 5.156 to 5.166):
+
+- Graphics 5 is 256 x 96 dots of two colours, where Motorola's is 128 x 192.
+- Four-colour sets: green, yellow, cyan, red; and blue, cyan-blue, magenta, orange. Two-colour pictures and text are green or
+  cyan-blue on black, and in graphics the border has that colour.
+- A line is 227.5 colour clocks. The dots have a clock of their own of about 6.2 MHz, which makes them wider on the screen; here
+  a dot is still two ticks, and `cores/shared/vdg_screen.h` gives the picture its shape.
+
+The data sheet has no table of its characters, so it shows Motorola's. The border of text is what the text stands on.
+
+What neither does: produce a composite signal (the machine's palette maps the colour indices), the 6847T1.
 
 ## Tests
 

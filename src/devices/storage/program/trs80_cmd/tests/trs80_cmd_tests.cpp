@@ -51,4 +51,58 @@ TEST_CASE("TRS-80 /CMD: a transfer address may have a length of 0, but not of 1"
   CHECK_FALSE(devices::read_trs80_cmd(file).has_value());
 }
 
+TEST_CASE("TRS-80 /CMD: block lengths zero, one and two mean 256, 257 and 258 bytes", "[trs80][media][damage]") {
+  for (const auto length : {std::uint8_t{0}, std::uint8_t{1}, std::uint8_t{2}}) {
+    INFO(static_cast<unsigned>(length));
+    const std::size_t whole = static_cast<std::size_t>(length) + 256;
+    std::vector<std::uint8_t> file{1, length, 0x00, 0x00};
+    file.insert(file.end(), whole - 2, static_cast<std::uint8_t>(0xA5));
+    file.insert(file.end(), {2, 2, 0x34, 0x52});
+
+    const auto program = devices::read_trs80_cmd(file);
+    REQUIRE(program.has_value());
+    REQUIRE(program->blocks.size() == 1);
+    CHECK(program->blocks[0].address == 0x0000);
+    REQUIRE(program->blocks[0].data.size() == whole - 2);
+    CHECK(program->blocks[0].data.front() == 0xA5);
+    CHECK(program->start == 0x5234);
+  }
+}
+
+TEST_CASE("TRS-80 /CMD: address zero and maximum are preserved", "[trs80][media][damage]") {
+  std::vector<std::uint8_t> zero_address{1, 3, 0x00, 0x00, 0xC9, 2, 0, 0x00, 0x00};
+  const auto zero = devices::read_trs80_cmd(zero_address);
+  REQUIRE(zero.has_value());
+  CHECK(zero->blocks[0].address == 0x0000);
+  CHECK(zero->start == 0x0000);
+
+  std::vector<std::uint8_t> maximum_address{1, 3, 0xFF, 0xFF, 0xC9, 2, 0, 0xFF, 0xFF};
+  const auto maximum = devices::read_trs80_cmd(maximum_address);
+  REQUIRE(maximum.has_value());
+  CHECK(maximum->blocks[0].address == 0xFFFF);
+  CHECK(maximum->start == 0xFFFF);
+
+  maximum_address[6] = 1;
+  CHECK_FALSE(devices::read_trs80_cmd(maximum_address).has_value());
+}
+
+TEST_CASE("TRS-80 /CMD: cut block and name records are refused", "[trs80][media][damage]") {
+  std::vector<std::uint8_t> cut_block{1, 255, 0x00, 0x52};
+  cut_block.insert(cut_block.end(), 200, 0xA5);
+  CHECK_FALSE(devices::read_trs80_cmd(cut_block).has_value());
+
+  std::vector<std::uint8_t> cut_name{5, 255};
+  cut_name.insert(cut_name.end(), 254, 'X');
+  CHECK_FALSE(devices::read_trs80_cmd(cut_name).has_value());
+
+  std::vector<std::uint8_t> no_length{1};
+  CHECK_FALSE(devices::read_trs80_cmd(no_length).has_value());
+}
+
+TEST_CASE("TRS-80 /CMD: zero, FF and empty input is refused", "[trs80][media][damage]") {
+  CHECK_FALSE(devices::read_trs80_cmd(std::vector<std::uint8_t>{}).has_value());
+  CHECK_FALSE(devices::read_trs80_cmd(std::vector<std::uint8_t>(300, 0)).has_value());
+  CHECK_FALSE(devices::read_trs80_cmd(std::vector<std::uint8_t>(300, 0xFF)).has_value());
+}
+
 } // namespace vitrine

@@ -135,7 +135,7 @@ inline constexpr PravetzKey kPravetzKeys[] = {
     {"0", "0", '0', '0', nullptr},
     {"Colon", "'", ':', '*', nullptr},
     {"Minus", "-", '-', '=', nullptr},
-    {"Caret", "=", '^', '~', "\xD0\xA7"},
+    {"Caret", "=, Right Alt+=", '^', '~', "\xD0\xA7"},
     {"Q", "Q", 'Q', 'q', "\xD0\xAF"},
     {"W", "W", 'W', 'w', "\xD0\x92"},
     {"E", "E", 'E', 'e', "\xD0\x95"},

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/ (Z80A.cs, Registers.cs, Interrupts.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/ (Z80A.cs, Registers.cs, Interrupts.cs,
 //               Execute.cs) and CPUs/Z80A/IZ80ALink.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -309,6 +309,9 @@ public:
   void set_reg16(ushort lo, ushort hi, ushort value) {
     Regs[lo] = static_cast<ushort>(value & 0xFF);
     Regs[hi] = static_cast<ushort>(value >> 8);
+    if (lo == PCl) {
+      halted = false; // a program sent somewhere else runs from there: it doesn't sleep on in the HALT that it left
+    }
   }
 
   void sync_state(emu::StateArchive& ar) {

@@ -134,6 +134,31 @@ TEST_CASE("HP-85: BASIC answers at the keyboard and runs a program", "[hp85][loc
   CHECK(answers(machine, "DISP \"{Shift+A}{Shift+B}C\"\n", "abC"));
 }
 
+// The extended memory controller's 32K is a disk of its own (":D000"), ready at power-on.
+TEST_CASE("HP-85B: a program on its electronic disk", "[hp85][local]") {
+  TestMachine machine("hp85", "hp85b");
+  check_controls(machine);
+  machine.run(kStartFrames);
+  CHECK(answers(machine, "DISP 6*7\n", " 42 "));
+  type(machine, "10 DISP \"FROM ED\"\n20 END\nSTORE \"T:D000\"\n", 200);
+  type(machine, "SCRATCH\n", 100);
+  CHECK(answers(machine, "CAT \":D000\"\n", "PROG"));
+  INFO(screen(machine));
+  type(machine, "LOAD \"T:D000\"\n", 200);
+  CHECK(answers(machine, "CLEAR\nRUN\n", "FROM ED"));
+  INFO(screen(machine));
+  check_replay(machine, 200, [](int frame) -> std::vector<std::string> {
+    return frame % 40 < 6 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
+}
+
+TEST_CASE("HP-87XM: BASIC answers", "[hp85][local]") {
+  TestMachine machine("hp85", "hp87xm");
+  check_controls(machine);
+  machine.run(kStartFrames86);
+  CHECK(answers(machine, "DISP 6*7\n", " 42 "));
+}
+
 TEST_CASE("HP-85: 32K with the memory module", "[hp85][local]") {
   // LIST ends with the bytes that are free
   TestMachine small("hp85", "hp85");

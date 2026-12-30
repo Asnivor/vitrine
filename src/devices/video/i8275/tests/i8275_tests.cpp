@@ -201,3 +201,135 @@ TEST_CASE("8275: state round-trips", "[i8275]") {
   CHECK(copy.row_character(1, 0) == 'A');
   CHECK(copy.row_character(1, 1) == 'B');
 }
+
+TEST_CASE("8275: reset status and light pen registers", "[i8275]") {
+  Host host;
+  I8275 crtc(host);
+  CHECK(crtc.status() == 0);
+
+  crtc.set_light_pen(true);
+  CHECK((crtc.status() & 0x10) != 0); // LP
+  crtc.write(1, 0x60);                // Read Light Pen
+  CHECK(crtc.read(1) == 0x10);
+  CHECK(crtc.read(0) == 0);
+  CHECK(crtc.read(0) == 0);
+  CHECK((crtc.status() & 0x08) != 0); // IC after the selected pair
+  CHECK((crtc.read(1) & 0x08) != 0);
+  CHECK((crtc.status() & 0x08) == 0);
+}
+
+TEST_CASE("8275: interrupt is raised once until status is read", "[i8275]") {
+  Host host;
+  I8275 crtc(host);
+  small_display(crtc);
+  crtc.write(1, 0xA0); // Enable Interrupt
+  crtc.run_to(18);
+
+  CHECK(host.irq);
+  CHECK((crtc.status() & 0x20) != 0); // IR
+  CHECK((crtc.read(1) & 0x20) != 0);
+  CHECK_FALSE(host.irq);
+  CHECK((crtc.status() & 0x20) == 0);
+  crtc.run_to(24);
+  CHECK(host.irq);
+}
+
+TEST_CASE("8275: DMA burst waits for two characters", "[i8275]") {
+  Host host;
+  I8275 crtc(host);
+  crtc.write(0, 3);
+  crtc.write(0, 1);
+  crtc.write(0, 0);
+  crtc.write(0, 0);
+  crtc.write(1, 0x21); // Start, burst 2
+  crtc.run_to(12);
+
+  REQUIRE(host.drq);
+  crtc.dack_write('A');
+  CHECK(host.drq);
+  crtc.dack_write('B');
+  CHECK(host.drq);
+  crtc.dack_write('C');
+  CHECK(host.drq);
+  crtc.dack_write('D');
+  CHECK_FALSE(host.drq);
+  CHECK(crtc.dma_burst_count() == 2);
+  CHECK(crtc.dma_burst_space() == 0);
+}
+
+TEST_CASE("8275: cursor reverses only at its loaded column", "[i8275]") {
+  Host host;
+  I8275 crtc(host);
+  small_display(crtc);
+  crtc.run_to(12);
+  for (const char character : {'A', 'B', 'C', 'D'}) {
+    crtc.dack_write(static_cast<std::uint8_t>(character));
+  }
+  crtc.write(1, 0x80);
+  crtc.write(0, 1);
+  crtc.write(0, 0);
+
+  host.drawn.clear();
+  crtc.run_to(18);
+  REQUIRE(host.drawn.size() == 4);
+  CHECK((host.drawn[0].attr_code & 0x10) == 0);
+  CHECK((host.drawn[1].attr_code & 0x10) != 0);
+  CHECK((host.drawn[2].attr_code & 0x10) == 0);
+  CHECK((host.drawn[3].attr_code & 0x10) == 0);
+}
+
+TEST_CASE("8275: missed row DMA sets the data underrun flag", "[i8275]") {
+  Host host;
+  I8275 crtc(host);
+  small_display(crtc);
+  crtc.run_to(18);
+
+  CHECK((crtc.status() & 0x02) != 0); // DU
+  CHECK_FALSE(host.drq);
+  CHECK((crtc.read(1) & 0x02) != 0);
+  CHECK((crtc.status() & 0x02) == 0);
+}
+
+TEST_CASE("8275: state resumes DMA and drawing alike", "[i8275]") {
+  Host host;
+  I8275 crtc(host);
+  small_display(crtc);
+  crtc.run_to(12);
+  crtc.dack_write('A');
+  crtc.dack_write('B');
+
+  std::vector<std::byte> bytes;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(bytes);
+    crtc.sync_state(writer);
+  }
+  Host other_host;
+  I8275 copy(other_host);
+  {
+    auto reader = vitrine::emu::StateArchive::reader(bytes);
+    copy.sync_state(reader);
+    reader.finish();
+  }
+
+  crtc.dack_write('C');
+  crtc.dack_write('D');
+  copy.dack_write('C');
+  copy.dack_write('D');
+  host.drawn.clear();
+  other_host.drawn.clear();
+  crtc.run_to(18);
+  copy.run_to(18);
+
+  REQUIRE(host.drawn.size() == 4);
+  REQUIRE(other_host.drawn.size() == 4);
+  for (std::size_t i = 0; i < host.drawn.size(); ++i) {
+    CHECK(host.drawn[i].char_code == other_host.drawn[i].char_code);
+    CHECK(host.drawn[i].attr_code == other_host.drawn[i].attr_code);
+    CHECK(host.drawn[i].y == other_host.drawn[i].y);
+  }
+  CHECK(host.drawn[0].char_code == 'A');
+  CHECK(host.drawn[3].char_code == 'D');
+  CHECK(copy.status() == crtc.status());
+  CHECK(copy.drq() == crtc.drq());
+  CHECK(copy.irq() == crtc.irq());
+}

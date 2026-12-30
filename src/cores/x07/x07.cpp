@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Sandro Ronco
 //
-// Derived from: MAME src/mame/canon/x07.cpp (BSD-3-Clause): the gate array's registers, the memory's places, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/canon/x07.cpp (BSD-3-Clause): the gate array's registers, the memory's places, the
 // printer's
 //               bits and the known ROMs.
 
@@ -587,14 +588,15 @@ public:
                                 "Canon X-07",
                                 "Canon X-07",
                                 "Vitrine contributors",
-                                "A handheld computer with Microsoft BASIC on a display of 20 by 4 characters, a cursor "
-                                "pad to play with, memory that "
-                                "a battery keeps and a connector for a cassette recorder.",
+                                "Canon's handheld computer, with Microsoft BASIC, a display of 20 by 4 characters, "
+                                "battery-backed memory and a connector for a cassette recorder.",
                                 "Canon",
                                 1983};
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"X07", "NSC800 (Z80), 3.84 MHz; T6834", "120x32 LCD, 20x4 characters", "one-bit buzzer", "8K to 24K",

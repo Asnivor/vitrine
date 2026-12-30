@@ -22,6 +22,7 @@
 
 #include "cores/elf2/elf2.h"
 
+#include "cores/elf2/full_basic.h"
 #include "cores/shared/ascii_keyboard.h"
 #include "cores/shared/cosmac_machine.h"
 #include "cores/shared/cosmac_programs.h"
@@ -78,17 +79,21 @@ std::vector<MatrixRow> keyboard_rows(bool ascii) {
   constexpr auto kModifier = MatrixKey::kModifier;
   constexpr auto kAccent = MatrixKey::kAccent;
   std::vector<MatrixRow> rows = {
-      {{pad_key("Pad C", "C", 0xC, "1"), pad_key("Pad D", "D", 0xD, "2"), pad_key("Pad E", "E", 0xE, "3"),
-        pad_key("Pad F", "F", 0xF, "4"), gap(0.5f), panel_key("Run", "RUN", "Home", kModifier)},
+      {{pad_key("Pad C", "C", 0xC, "1, Left Alt+C"), pad_key("Pad D", "D", 0xD, "2, Left Alt+D"),
+        pad_key("Pad E", "E", 0xE, "3, Left Alt+E"), pad_key("Pad F", "F", 0xF, "4, Left Alt+F"), gap(0.5f),
+        panel_key("Run", "RUN", "Home", kModifier)},
        0.0f},
-      {{pad_key("Pad 8", "8", 0x8, "Q"), pad_key("Pad 9", "9", 0x9, "W"), pad_key("Pad A", "A", 0xA, "E"),
-        pad_key("Pad B", "B", 0xB, "R"), gap(0.5f), panel_key("Load", "LOAD", "End", kModifier)},
+      {{pad_key("Pad 8", "8", 0x8, "Q, Keypad 8"), pad_key("Pad 9", "9", 0x9, "W, Keypad 9"),
+        pad_key("Pad A", "A", 0xA, "E, Left Alt+A"), pad_key("Pad B", "B", 0xB, "R, Left Alt+B"), gap(0.5f),
+        panel_key("Load", "LOAD", "PageUp", kModifier)},
        0.0f},
-      {{pad_key("Pad 4", "4", 0x4, "A"), pad_key("Pad 5", "5", 0x5, "S"), pad_key("Pad 6", "6", 0x6, "D"),
-        pad_key("Pad 7", "7", 0x7, "F"), gap(0.5f), panel_key("Memory Protect", "M/P", "PageDown", kModifier)},
+      {{pad_key("Pad 4", "4", 0x4, "A, Keypad 4"), pad_key("Pad 5", "5", 0x5, "S, Keypad 5"),
+        pad_key("Pad 6", "6", 0x6, "D, Keypad 6"), pad_key("Pad 7", "7", 0x7, "F, Keypad 7"), gap(0.5f),
+        panel_key("Memory Protect", "M/P", "PageDown", kModifier)},
        0.0f},
-      {{pad_key("Pad 0", "0", 0x0, "Z"), pad_key("Pad 1", "1", 0x1, "X"), pad_key("Pad 2", "2", 0x2, "C"),
-        pad_key("Pad 3", "3", 0x3, "V"), gap(0.5f), panel_key("Input", "IN", "Keypad Enter, Insert", kAccent)},
+      {{pad_key("Pad 0", "0", 0x0, "Z, Keypad 0"), pad_key("Pad 1", "1", 0x1, "X, Keypad 1"),
+        pad_key("Pad 2", "2", 0x2, "C, Keypad 2"), pad_key("Pad 3", "3", 0x3, "V, Keypad 3"), gap(0.5f),
+        panel_key("Input", "IN", "Keypad Enter, Insert", kAccent)},
        0.0f},
   };
   if (ascii) {
@@ -126,12 +131,33 @@ private:
   bool held_ = false;
 };
 
+// The terminal's screen as characters: 24 rows of 80.
+class TerminalDomain final : public MemoryDomain {
+public:
+  explicit TerminalDomain(const std::unique_ptr<FullBasic>& board) : board_(board) {}
+  [[nodiscard]] std::string_view name() const override { return "Terminal"; }
+  [[nodiscard]] std::uint64_t size() const override {
+    return static_cast<std::uint64_t>(devices::AsciiTerminal::kRows * devices::AsciiTerminal::kColumns);
+  }
+  [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override {
+    const auto at = static_cast<int>(address % size());
+    return static_cast<std::uint8_t>(
+        board_->terminal().character(at / devices::AsciiTerminal::kColumns, at % devices::AsciiTerminal::kColumns));
+  }
+  void poke(std::uint64_t /*address*/, std::uint8_t /*value*/) override {}
+  [[nodiscard]] bool writable() const override { return false; }
+
+private:
+  const std::unique_ptr<FullBasic>& board_;
+};
+
 class Elf2 final : public CosmacMachine<Elf2>, private OnScreenKeyboard {
 public:
   explicit Elf2(const CoreCreateParams& params)
       : CosmacMachine(*this, "ELF II", kClockHz, kFrameClocks, {}, no_other_tapes),
-        ram_(ram_size(params.sync_settings)), giant_board_(params.sync_settings.get_bool("giant_board")),
-        ascii_fitted_(params.sync_settings.get_bool("ascii_keyboard")),
+        basic_fitted_(params.sync_settings.get_bool("full_basic")), ram_(ram_size(params.sync_settings)),
+        giant_board_(basic_fitted_ || params.sync_settings.get_bool("giant_board")),
+        ascii_fitted_(!basic_fitted_ && params.sync_settings.get_bool("ascii_keyboard")),
         keyboard_(controller_, keyboard_rows(ascii_fitted_)), run_key_(keyboard_.key_index("Run")),
         load_key_(keyboard_.key_index("Load")), protect_key_(keyboard_.key_index("Memory Protect")),
         input_key_(keyboard_.key_index("Input")) {
@@ -146,10 +172,17 @@ public:
     bay_.attach(program_slot_);
 
     ram_domain_.rebind(ram_);
+    if (basic_) {
+      basic_domain_.rebind(basic_->rom_bytes());
+    }
     add_domain(ram_domain_);
     add_domain(bus_);
     if (giant_board_) {
       add_domain(rom_domain_);
+    }
+    if (basic_) {
+      add_domain(basic_domain_);
+      add_domain(terminal_domain_);
     }
     offer_common();
     offer<OnScreenKeyboard>(*this);
@@ -165,19 +198,29 @@ public:
     if (ascii_) {
       ascii_->sample();
     }
+    if (basic_) {
+      basic_->sample(input);
+      start_basic();
+    }
     sample_panel();
     run_cpu();
+    if (basic_) {
+      basic_->end_frame(clock_, clock_ - frame_cycle_, synth_);
+    }
     if (show_panel_) {
       draw_panel();
     }
     return end_frame(flags);
   }
 
-  [[nodiscard]] VideoView video() const override { return screen_.view(); }
+  [[nodiscard]] VideoView video() const override { return basic_ ? basic_->view(show_panel_) : screen_.view(); }
 
   void put_settings(const SettingsValues& settings) override {
     speaker_.set_volume(static_cast<int>(settings.get_int("volume")));
     show_panel_ = settings.get_bool("panel");
+    if (basic_) {
+      basic_->set_volume(static_cast<int>(settings.get_int("volume")));
+    }
   }
 
   void sync_state(StateArchive& archive) override {
@@ -198,6 +241,10 @@ public:
         ascii_->sync_state(archive);
       }
       program_slot_.sync_state(archive);
+      if (basic_) {
+        basic_->sync_state(archive);
+        archive.sync("start_frame", start_frame_);
+      }
     });
   }
 
@@ -215,11 +262,14 @@ public:
     if (giant_board_ && address >= kMonitorBase) {
       return address < kMonitorBase + kMonitorSize ? rom_[address - kMonitorBase] : 0xFF;
     }
+    if (basic_ && address < FullBasic::kRamBase) {
+      return basic_->rom(address);
+    }
     const std::size_t at = ram_address(address);
     return at < ram_.size() ? ram_[at] : 0xFF;
   }
   void poke(std::uint16_t address, std::uint8_t value) {
-    if (giant_board_ && address >= kMonitorBase) {
+    if ((giant_board_ && address >= kMonitorBase) || (basic_ && address < FullBasic::kRamBase)) {
       return;
     }
     const std::size_t at = ram_address(address);
@@ -242,6 +292,8 @@ public:
     case 1:
       screen_.chip().display_on();
       return 0xFF;
+    case 2:
+      return basic_ ? basic_->read(clock_) : 0xFF;
     case 4:
       polled_ = true;
       return keyed_;
@@ -256,6 +308,8 @@ public:
       screen_.chip().display_off();
     } else if (port == 4) {
       digits_ = value;
+    } else if (port == 5 && basic_) {
+      basic_->write(value, clock_);
     }
   }
 
@@ -270,19 +324,26 @@ public:
     case 0:
       return screen_.chip().efx();
     case kTapeFlag:
-      return tape_low();
+      return tape_low() || (basic_ && basic_->flag(clock_));
     case 2:
+      if (basic_) {
+        return false; // the parallel port, which has nothing on it
+      }
       polled_ = true;
       return ascii_ ? ascii_->ready() : keyboard_.line(kPadLine) != 0;
     default:
       polled_ = true;
-      return keyboard_.pressed(input_key_);
+      return input_held_ || (basic_ && basic_->serial_flag(clock_));
     }
   }
 
   void q_changed(bool level) {
     cassette_.output(level);
-    speaker_.set_level(synth_, sound_time(), level);
+    if (basic_) {
+      basic_->q_changed(level, clock_); // the serial line, which would buzz on a loudspeaker
+    } else {
+      speaker_.set_level(synth_, sound_time(), level);
+    }
   }
 
 private:
@@ -292,6 +353,9 @@ private:
   }
   static std::size_t ram_size(const SettingsValues& sync) {
     const std::string size = std::string(sync.get_string("ram"));
+    if (size == "256" && sync.get_bool("full_basic")) {
+      return 4 * kKilobyte; // it needs some of its own
+    }
     return size == "256" ? 256 : (size == "4" ? 4 : size == "60" ? 60 : 16) * kKilobyte;
   }
 
@@ -305,6 +369,13 @@ private:
       }
       std::copy(blocks[0].data.begin(), blocks[0].data.end(), rom_.begin());
     }
+    if (basic_fitted_) {
+      const auto rom = load("elf_full_basic");
+      if (!rom || rom->size() != FullBasic::kRomSize) {
+        throw std::runtime_error("Full BASIC needs its firmware (elf_full_basic): see the firmware manager.");
+      }
+      basic_ = std::make_unique<FullBasic>(kClockHz, *rom, controller_);
+    }
     if (const auto chip8 = load("elf_chip8")) {
       programs_.set_interpreter(devices::CosmacProgramKind::Chip8, devices::read_cosmac_hex(*chip8));
     }
@@ -313,7 +384,10 @@ private:
   // ---- power and reset ----
   void power_on() override {
     std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
-    if (giant_board_) {
+    if (basic_) {
+      basic_->power_on(clock_);
+      start_frame_ = 0;
+    } else if (giant_board_) {
       // The jump to the monitor, which the board's manual has its owner key in first after each power-on.
       constexpr std::array<std::uint8_t, 3> kStartMonitor = {0xC0, 0xF0, 0x00};
       std::copy(kStartMonitor.begin(), kStartMonitor.end(), ram_.begin());
@@ -324,7 +398,9 @@ private:
     keyed_ = 0;
     digits_ = 0;
     cpu_.power_on();
-    programs_.write_to(ram_);
+    if (!basic_) {
+      programs_.write_to(ram_);
+    }
     reset_line();
   }
   void reset_line() override {
@@ -349,7 +425,31 @@ private:
 
   // The bare board decodes eight lines, so its 256 bytes are everywhere.
   [[nodiscard]] std::size_t ram_address(std::uint16_t address) const {
-    return ram_.size() == kMonitorSize ? address & 0xFFu : address;
+    return ram_.size() == kMonitorSize ? address & 0xFFu : address - (basic_ ? FullBasic::kRamBase : 0u);
+  }
+
+  // After a power-on, what Full BASIC's manual has its owner do: in the Giant Board's monitor, the digits that start
+  // the program at address 3, and then RETURN on the terminal, by which BASIC measures its speed.
+  void start_basic() {
+    constexpr std::array<std::uint8_t, 3> kDigits = {0x00, 0x00, 0x03};
+    constexpr int kFirstFrame = 20;
+    constexpr int kFramesEach = 20;
+    constexpr int kReturnFrame = kFirstFrame + static_cast<int>(kDigits.size()) * kFramesEach + 30;
+    constexpr std::uint8_t kReturn = 0x0D;
+    if (start_frame_ > kReturnFrame) {
+      return;
+    }
+    const int step = start_frame_ - kFirstFrame;
+    auto_input_ = false;
+    if (step >= 0 && step < static_cast<int>(kDigits.size()) * kFramesEach) {
+      keyed_ = kDigits[static_cast<std::size_t>(step / kFramesEach)];
+      // down for the middle of the time: the monitor takes the digits as IN is let go
+      const int at = step % kFramesEach;
+      auto_input_ = at >= kFramesEach / 4 && at < kFramesEach / 2;
+    } else if (start_frame_ == kReturnFrame) {
+      basic_->send(kReturn);
+    }
+    ++start_frame_;
   }
 
   // ---- the panel ----
@@ -370,7 +470,7 @@ private:
         digits_ = keyed_;
       }
     }
-    const bool input = keyboard_.pressed(input_key_);
+    const bool input = keyboard_.pressed(input_key_) || auto_input_;
     if (input && !input_held_ && load_.on()) {
       load_byte_ = true;
     } else if (!load_.on()) {
@@ -389,14 +489,14 @@ private:
 
   // The board's two digits and the LED on Q, in the blank lines below the picture.
   void draw_panel() {
-    constexpr int kTop = 202;
+    const int top = basic_ ? FullBasic::kTerminalHeight : 202;
     constexpr int kFirstDigit = 312;
     constexpr int kDigitPitch = 28;
-    draw_digit(kFirstDigit, kTop, digits_ >> 4);
-    draw_digit(kFirstDigit + kDigitPitch, kTop, digits_ & 0x0F);
+    draw_digit(kFirstDigit, top, digits_ >> 4);
+    draw_digit(kFirstDigit + kDigitPitch, top, digits_ & 0x0F);
     constexpr int kLedX = 284;
     constexpr int kLedSize = 8;
-    fill(kLedX, kTop + 10, kLedSize, kLedSize, cpu_.Q ? kLit : kUnlit);
+    fill(kLedX, top + 10, kLedSize, kLedSize, cpu_.Q ? kLit : kUnlit);
   }
   void draw_digit(int left, int top, int value) {
     // segments a to g from bit 0, as the 9368 decoder shows the sixteen digits
@@ -419,18 +519,35 @@ private:
     }
   }
   void fill(int left, int top, int width, int height, std::uint32_t colour) {
+    std::uint32_t* pixels = basic_ ? basic_->pixels() : screen_.pixels();
+    const int pitch = basic_ ? FullBasic::kWidth : screen_.width();
     for (int y = top; y < top + height; ++y) {
-      std::fill_n(screen_.pixels() + static_cast<std::ptrdiff_t>(y) * screen_.width() + left, width, colour);
+      std::fill_n(pixels + static_cast<std::ptrdiff_t>(y) * pitch + left, width, colour);
     }
   }
 
   // ---- emu::OnScreenKeyboard ----
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    std::vector<KeyboardRow> rows = keyboard_.layout();
+    if (basic_) {
+      constexpr float kPadIndent = 4.5f; // the board, drawn above the keyboard's middle
+      for (KeyboardRow& row : rows) {
+        row.indent = kPadIndent;
+      }
+      const auto keys = basic_->keyboard().layout();
+      rows.insert(rows.end(), keys.begin(), keys.end());
+    }
+    return rows;
+  }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"elf2"}; }
 
   static constexpr std::uint32_t kLit = 0xFFFF3020u;
   static constexpr std::uint32_t kUnlit = 0xFF280806u;
 
+  const bool basic_fitted_;
+  std::unique_ptr<FullBasic> basic_;
+  std::int32_t start_frame_ = 0;
+  bool auto_input_ = false; // of the start: IN is down
   std::vector<std::uint8_t> ram_;
   std::array<std::uint8_t, kMonitorSize> rom_{};
   const bool giant_board_;
@@ -458,6 +575,10 @@ private:
   CosmacPrograms programs_;
   ImageSlot program_slot_{{"program", "Program", {"hex", "bin", "ram", "cos", "ch8", "c8"}, false},
                           [this](std::span<const std::uint8_t> image, const std::string& name) {
+                            if (basic_) {
+                              throw std::runtime_error("Programs go to address 0, where Full BASIC's ROM is: take the "
+                                                       "Full BASIC board out first.");
+                            }
                             programs_.check(image, name, ram_.size());
                           },
                           [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
@@ -465,6 +586,8 @@ private:
                           }};
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain rom_domain_{"ROM", std::span(rom_), false};
+  ByteSpanDomain basic_domain_{"Full BASIC ROM", {}, false};
+  TerminalDomain terminal_domain_{basic_};
 };
 
 class Elf2Factory final : public CoreFactory {
@@ -475,6 +598,10 @@ public:
                     "Netronics ELF II as first built",
                     "256 bytes and no ROM: key a program in with LOAD and IN.",
                     {{"ram", std::string("256")}, {"giant_board", false}}});
+    list.push_back({"elf2-full-basic",
+                    "Netronics ELF II with Full BASIC",
+                    "BASIC in ROM with a calculator chip for its arithmetic, on a terminal.",
+                    {{"full_basic", true}}});
     list.push_back({"elf2-ascii",
                     "Netronics ELF II with the ASCII keyboard",
                     "For Tiny BASIC, which goes in as a program.",
@@ -515,6 +642,10 @@ public:
           "Netronics' typewriter keyboard, for Tiny BASIC. It takes the flag line on which games written in "
           "CHIP-8 read the hexadecimal pad.",
           false);
+      schema.add_bool("full_basic", "Full BASIC and Math board",
+                      "Netronics' BASIC in ROM, with a calculator chip that does its arithmetic, on a 300 baud "
+                      "terminal. It comes with the Giant Board, and its memory starts at 2000 (hexadecimal).",
+                      false);
       schema.add_bool("accelerate", "Accelerate cassette loading",
                       "The loader's waiting loops are cut short while a tape plays; the memory loaded is identical. "
                       "Off, a tape loads in real time.",
@@ -545,12 +676,19 @@ public:
          "CHIP-8 interpreter for the ELF II, for .ch8 programs",
          false,
          {{"4e1f5b6068e8fe2dba4270b756dba5e3627ad84f", 1728, "ELF II CHIP-8 interpreter"}}},
+        {"elf_full_basic",
+         "Full BASIC, for the Full BASIC and Math board",
+         false,
+         {{"ae25417dafc32cc5720e35e5e8a6c26b9fd09e76", 6144, "Netronics Full BASIC"}}},
     };
     return kFirmware;
   }
 
   std::map<std::string, std::string> default_bindings() const override {
-    return MatrixKeyboard::bindings(keyboard_rows(true));
+    auto bindings = MatrixKeyboard::bindings(keyboard_rows(true));
+    bindings.merge(MatrixKeyboard::bindings(keyboard_rows(false)));
+    bindings.merge(TerminalKeyboard::bindings());
+    return bindings;
   }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override { return std::make_unique<Elf2>(params); }

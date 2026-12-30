@@ -63,3 +63,7 @@ With ROM 2.0, holding F1 at the start goes to the disk, F4 to BASIC and F5 to th
 
 MAME's PK8020 driver (BSD-3-Clause), Sergey Erokhin's Korvet emulator (GPL-2.0-or-later) and the sync PLM in
 UncleJey/pk8020 (Apache-2.0), as behaviour. The scanned manuals are DjVu files and were not read.
+
+## Open items
+
+In the issue tracker, under [`core: korvet`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+korvet%22).

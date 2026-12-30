@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Sandro Ronco
 //
-// Derived from: MAME src/mame/canon/x07.cpp (BSD-3-Clause), its T6834: the commands and their lengths.
+// Derived from: MAME @ db241df3f0 src/mame/canon/x07.cpp (BSD-3-Clause), its T6834: the commands and their lengths.
 
 #include "cores/x07/t6834.h"
 

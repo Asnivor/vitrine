@@ -15,7 +15,10 @@ namespace vitrine::devices::vgm {
 namespace {
 
 std::uint32_t le32(std::span<const std::uint8_t> d, std::size_t at) {
-  return at + 4 <= d.size() ? static_cast<std::uint32_t>(d[at] | (d[at + 1] << 8) | (d[at + 2] << 16) | (d[at + 3] << 24)) : 0;
+  return at + 4 <= d.size()
+             ? static_cast<std::uint32_t>(d[at]) | (static_cast<std::uint32_t>(d[at + 1]) << 8) |
+                   (static_cast<std::uint32_t>(d[at + 2]) << 16) | (static_cast<std::uint32_t>(d[at + 3]) << 24)
+             : 0;
 }
 
 // A GD3 string: UTF-16LE to its terminating 0, as UTF-8; `at` moves past it.

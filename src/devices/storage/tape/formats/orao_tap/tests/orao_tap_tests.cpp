@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -114,3 +116,97 @@ TEST_CASE("Orao TAP: a tape as it was heard", "[tape][orao_tap]") {
   CHECK(files[0].bits == image.size() * 8);
   CHECK(orao_tape_blocks(image).front().periods.front() == 714);
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("Orao TAP rejects empty and uniform damaged input", "[tape][orao_tap][damage]") {
+  CHECK_FALSE(is_orao_tap({}));
+  CHECK_THROWS_AS(read_orao_tap({}), TapeFormatError);
+  CHECK_FALSE(is_orao_tap(std::vector<std::uint8_t>(400, 0)));
+  CHECK_FALSE(is_orao_tap(std::vector<std::uint8_t>(400, 0xFF)));
+  CHECK_THROWS_AS(read_orao_tap(std::vector<std::uint8_t>(400, 0xFF)), TapeFormatError);
+}
+
+TEST_CASE("Orao TAP tolerates cuts after every leading byte", "[tape][orao_tap][damage]") {
+  const auto image = two_files();
+  for (std::size_t length = 0; length <= 400 && length <= image.size(); ++length) {
+    try {
+      const auto blocks = orao_tape_blocks(std::span<const std::uint8_t>(image).first(length));
+      CHECK(blocks.empty() == false);
+    } catch (const TapeFormatError&) {
+    } catch (const std::exception&) {
+      FAIL_CHECK("Orao cut data threw an exception outside TapeFormatError");
+    } catch (...) {
+      FAIL_CHECK("Orao cut data threw a non-standard exception");
+    }
+  }
+}
+
+TEST_CASE("Orao list offsets zero and largest return a usable file list", "[tape][orao_tap][damage]") {
+  auto image = two_files();
+  image[18] = 0;
+  image[19] = 0;
+  CHECK(read_orao_tap(image).size() == 1);
+
+  image = two_files();
+  image[18] = 0xFF;
+  image[19] = 0xFF;
+  CHECK(read_orao_tap(image).size() == 1);
+
+  image = two_files();
+  image[14] = 0;
+  image[15] = 0;
+  const auto zero_address = read_orao_tap(image);
+  REQUIRE(zero_address.size() == 2);
+  CHECK(zero_address[0].address == 0);
+
+  image = two_files();
+  image[14] = 0xFF;
+  image[15] = 0xFF;
+  const auto largest_address = read_orao_tap(image);
+  REQUIRE(largest_address.size() == 2);
+  CHECK(largest_address[0].address == 0xFFFF);
+}
+
+TEST_CASE("Orao heard tape handles a short or overlong leader", "[tape][orao_tap][damage]") {
+  std::vector<bool> bits(300, false);
+  for (std::size_t index = 0; index < 300; ++index) {
+    bits[index] = index >= 4;
+  }
+  for (const int value : {0x1B, 0x1B, 0x1B, 0x1B, 0x4F}) {
+    for (std::size_t bit = 0; bit < 8; ++bit) {
+      bits.push_back(((value >> bit) & 1) != 0);
+    }
+  }
+  std::vector<std::uint8_t> image(400, 0);
+  for (std::size_t index = 0; index < bits.size() && index < image.size() * 8; ++index) {
+    if (bits[index]) {
+      image[index / 8] = static_cast<std::uint8_t>(image[index / 8] | (0x80 >> (index % 8)));
+    }
+  }
+  CHECK((is_orao_tap(image) == false || read_orao_tap(image).size() <= 1));
+
+  image.assign(400, 0xFF);
+  CHECK_FALSE(is_orao_tap(image));
+  CHECK_THROWS_AS(read_orao_tap(image), TapeFormatError);
+}
+
+TEST_CASE("Orao heard tape rejects a heading cut in the middle", "[tape][orao_tap][damage]") {
+  std::vector<std::uint8_t> image(400, 0);
+  for (std::size_t index = 0; index < 300; ++index) {
+    image[index / 8] = static_cast<std::uint8_t>(image[index / 8] | (0x80 >> (index % 8)));
+  }
+  for (std::size_t length = 0; length <= 400; ++length) {
+    try {
+      const auto files = read_orao_tap(std::span<const std::uint8_t>(image).first(length));
+      CHECK(files.empty() == false);
+    } catch (const TapeFormatError&) {
+    } catch (const std::exception&) {
+      FAIL_CHECK("Orao heading cut threw an exception outside TapeFormatError");
+    } catch (...) {
+      FAIL_CHECK("Orao heading cut threw a non-standard exception");
+    }
+  }
+}
+
+} // namespace vitrine::devices

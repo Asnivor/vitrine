@@ -73,9 +73,7 @@ haven't been dumped.
 
 ## 9. Open items
 
-- Nothing is on the IEEE-488 port or the modem's.
-- The parallel printer's busy line: the BIOS prints there once `SETUP` says so, which wasn't tried.
-- A drawn front, a card (no free photograph was found).
+In the issue tracker, under [`core: zorba`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+zorba%22).
 
 ## 10. Decisions
 

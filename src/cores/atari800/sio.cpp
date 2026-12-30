@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Altirra src/Altirra/source/disk.cpp (the drives' SIO and mechanism timings), GPL-2.0-or-later,
+// Derived from: Altirra 4.40 src/Altirra/source/disk.cpp (the drives' SIO and mechanism timings), GPL-2.0-or-later,
 //   Copyright (C) 2008-2016 Avery Lee
 
 #include "cores/atari800/sio.h"

@@ -204,4 +204,9 @@ TEST_CASE("UEF: malformed and unknown chunks are safe", "[uef]") {
   put_chunk(unknown, 0x0112, {10, 0});
   const auto blocks = read_uef(uef(unknown));
   CHECK(blocks.size() == 2);
+
+  // One byte says 255 of that byte's bits are unused, even though it has no payload bits.
+  std::vector<std::uint8_t> explicit_bits;
+  put_chunk(explicit_bits, 0x0102, {255});
+  CHECK_THROWS_AS(read_uef(uef(explicit_bits)), TapeFormatError);
 }

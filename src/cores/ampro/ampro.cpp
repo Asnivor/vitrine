@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Robbbert
-// Derived from: MAME src/mame/ampro/ampro.cpp (the port map and the chips' wiring)
+// Derived from: MAME @ db241df3f0 src/mame/ampro/ampro.cpp (the port map and the chips' wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Ampro's Little Board of 1984 and its Plus, with a SCSI port: a CP/M computer that is screwed to a disk drive.
@@ -114,7 +114,7 @@ public:
         rom_(required_rom(params, rom_id(params.sync_settings))), keyboard_(controller_def_),
         terminal_(terminal_type(params.sync_settings.get_string("terminal"))) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     if (scsi_fitted_) {
       add_hard_disk_slot({"hdd", "hdf", "img"});
       scsi_.connect(0, &hard_disk_);

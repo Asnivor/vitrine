@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <exception>
+#include <string>
 #include <vector>
 
 using namespace vitrine;
@@ -90,4 +92,86 @@ TEST_CASE("SVI CAS: a short or foreign file is refused", "[svi_cas]") {
   CHECK_FALSE(devices::is_svi_cas(std::vector<std::uint8_t>{0x55, 0x55}));
   const std::vector<std::uint8_t> not_cas(64, 0x00);
   CHECK_THROWS_AS(devices::read_svi_cas(not_cas), devices::TapeFormatError);
+}
+
+TEST_CASE("SVI CAS: every short prefix is contained", "[svi_cas][damage]") {
+  std::vector<std::uint8_t> data = {0x12, 0x34, 0xA5, 0x5A, 0xFF, 0x00};
+  const auto cas = make_cas({data});
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::vector<std::uint8_t> cut(cas.begin(), cas.begin() + std::min(length, cas.size()));
+    try {
+      const bool recognised = devices::is_svi_cas(cut);
+      if (!recognised) {
+        CHECK_THROWS_AS(devices::read_svi_cas(cut), devices::TapeFormatError);
+      } else {
+        const auto blocks = devices::read_svi_cas(cut);
+        for (const auto& block : blocks) {
+          CHECK(block.data.size() <= cas.size());
+          CHECK(block.periods.size() < 1'000'000);
+        }
+      }
+    } catch (const devices::TapeFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("SVI CAS short prefix threw std::exception: " << error.what());
+    } catch (...) {
+      FAIL("SVI CAS short prefix threw an unexpected exception");
+    }
+  }
+}
+
+TEST_CASE("SVI CAS: cuts in the marker and payload are harmless", "[svi_cas][damage]") {
+  std::vector<std::uint8_t> header(18, 0xD3);
+  const std::string name = "TEST";
+  std::copy(name.begin(), name.end(), header.begin() + 10);
+  const std::vector<std::uint8_t> data = {0x00, 0x01, 0x7F, 0xFF};
+  const auto cas = make_cas({header, data});
+
+  for (std::size_t length : {std::size_t{1}, std::size_t{16}, std::size_t{17}, std::size_t{18}, std::size_t{34},
+                             std::size_t{35}, cas.size() - 1}) {
+    const std::vector<std::uint8_t> cut(cas.begin(), cas.begin() + std::min(length, cas.size()));
+    try {
+      if (devices::is_svi_cas(cut)) {
+        const auto blocks = devices::read_svi_cas(cut);
+        for (const auto& block : blocks) {
+          CHECK(block.data.size() <= 22);
+        }
+      } else {
+        CHECK_THROWS_AS(devices::read_svi_cas(cut), devices::TapeFormatError);
+      }
+    } catch (const devices::TapeFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("SVI CAS cut threw std::exception: " << error.what());
+    } catch (...) {
+      FAIL("SVI CAS cut threw an unexpected exception");
+    }
+  }
+
+  CHECK_FALSE(devices::is_svi_cas(std::vector<std::uint8_t>{}));
+  CHECK_FALSE(devices::is_svi_cas(std::vector<std::uint8_t>(300, 0)));
+  CHECK_FALSE(devices::is_svi_cas(std::vector<std::uint8_t>(300, 0xFF)));
+}
+
+TEST_CASE("SVI CAS: repeated markers do not create huge blocks", "[svi_cas][damage]") {
+  std::vector<std::uint8_t> hostile;
+  for (int repeat = 0; repeat < 100; ++repeat) {
+    hostile.insert(hostile.end(), kMarker.begin(), kMarker.end());
+  }
+  CHECK(devices::is_svi_cas(hostile));
+  const auto blocks = devices::read_svi_cas(hostile);
+  CHECK(blocks.size() <= 1);
+
+  std::vector<std::uint8_t> empty_marker(kMarker.begin(), kMarker.end());
+  CHECK(devices::is_svi_cas(empty_marker));
+  CHECK(devices::read_svi_cas(empty_marker).empty());
+}
+
+TEST_CASE("SVI CAS: a marker-like prefix with a missing payload stays empty", "[svi_cas][damage]") {
+  std::vector<std::uint8_t> marker_like(kMarker.begin(), kMarker.end());
+  marker_like.back() ^= 0x01;
+  CHECK_FALSE(devices::is_svi_cas(marker_like));
+  CHECK_THROWS_AS(devices::read_svi_cas(marker_like), devices::TapeFormatError);
+
+  std::vector<std::uint8_t> exactly_marker(kMarker.begin(), kMarker.end());
+  CHECK(devices::is_svi_cas(exactly_marker));
+  CHECK(devices::read_svi_cas(exactly_marker).empty());
 }

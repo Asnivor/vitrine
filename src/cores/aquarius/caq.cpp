@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders: Nigel Barnes
-// Derived from: MAME src/lib/formats/aquarius_caq.cpp (the modulation and frame format)
+// Derived from: MAME @ db241df3f0 src/lib/formats/aquarius_caq.cpp (the modulation and frame format)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //
 // The .caq modulation: a start bit, eight data bits (MSB first), two stop bits, each bit two cycles of a sine

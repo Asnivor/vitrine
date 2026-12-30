@@ -1,0 +1,46 @@
+MAME files for the handheld games:
+  src/devices/cpu/tms1000/tms1k_base.cpp, tms1000.cpp, tms1100.cpp, tms1400.cpp, tms0970.cpp, tms0980.cpp and their
+  headers (Wilbert Pol, hap), tms1k_dasm.cpp (Wilbert Pol, hap)
+  src/devices/cpu/rw5000/rw5000base.cpp, b5000.cpp, b5000op.cpp, b6000.cpp, b6100.cpp and their headers (hap)
+  src/mame/handheld/hh_tms1k.cpp, hh_rw5000.cpp (hap)
+  src/devices/cpu/sm510/sm510base.cpp, sm510.cpp, sm510op.cpp, sm511.cpp, sm500.cpp, sm500op.cpp, sm5a.cpp and their
+  headers (hap)
+  src/mame/handheld/hh_sm510.cpp (hap, Henrik Algestam)
+  src/devices/cpu/hmcs40/hmcs40.cpp, hmcs40op.cpp, src/devices/cpu/ucom4/ucom4.cpp, ucom4op.cpp and their headers (hap)
+  src/mame/handheld/hh_hmcs40.cpp, hh_ucom4.cpp, hh_cop400.cpp, hh_pic16.cpp, hh_cops1.cpp, hh_mn1400.cpp, hh_melps4.cpp, wildfire.cpp, scrablex.cpp (hap)
+  src/mame/entex/sag.cpp (hap), advision.cpp (Dan Boris, hap)
+  src/mame/tiger/k28.cpp (hap)
+  src/mame/tiger/k28o.cpp, src/devices/video/mm5445.cpp (hap)
+  src/devices/cpu/mb88xx/mb88xx.cpp and its header (Ernesto Corvi)
+  src/devices/cpu/amis2000/amis2000.cpp, amis2000op.cpp and their header (hap)
+  src/devices/cpu/melps4/melps4.cpp, melps4op.cpp, m58846.cpp and their headers (hap)
+  src/devices/cpu/mn1400/mn1400base.cpp, mn1400.cpp, mn1400op.cpp and their headers (hap)
+  src/devices/cpu/cops1/cops1base.cpp, mm5799.cpp, mm5799op.cpp and their headers (hap)
+  src/devices/video/ds8874.cpp (hap)
+  src/devices/cpu/pic16c5x/pic16c5x.cpp (Tony La Porta)
+  src/mame/miltonbradley/microvision.cpp, src/devices/video/hlcd0488.cpp and its header (Wilbert Pol, hap)
+license:BSD-3-Clause
+copyright-holders: as above
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions
+   and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions
+   and the following disclaimer in the documentation and/or other materials provided with the
+   distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific prior written
+   permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

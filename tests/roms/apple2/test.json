@@ -76,11 +76,28 @@
       "offset": 256,
       "size": 2048
     },
-    "apple2.pravetz8m_character": {
-      "file": "letters.bin",
-      "offset": 256,
-      "size": 8192
-    },
+    "apple2.pravetz8m_character": [
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      },
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      },
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      },
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      }
+    ],
     "apple2.programmers_aid": {
       "file": "apple2.bin",
       "offset": 4096,
@@ -654,13 +671,73 @@
       "offset": 8196,
       "size": 1,
       "times": 131072
-    }
+    },
+    "apple2.parallel_card": {
+      "file": "printer.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "apple2.videoterm": {
+      "file": "columns.bin",
+      "offset": 0,
+      "size": 1024,
+      "times": 2
+    },
+    "apple2.videoterm_characters": {
+      "file": "columns.bin",
+      "offset": 1024,
+      "size": 2048
+    },
+    "apple2.mpf3_cd13": {
+      "file": "apple2.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "apple2.mpf3_ef13": {
+      "file": "apple2.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "apple2.mpf3_ab13": {
+      "file": "clones.bin",
+      "offset": 10240,
+      "size": 8192
+    },
+    "apple2.mpf3_cd11": {
+      "file": "apple2.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "apple2.mpf3_ef11": {
+      "file": "apple2.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "apple2.mpf3_ab11": {
+      "file": "clones.bin",
+      "offset": 10240,
+      "size": 8192
+    },
+    "apple2.mpf3_character": {
+      "file": "letters.bin",
+      "offset": 2816,
+      "size": 4096
+    },
+    "apple2.mpf3_keyboard": [
+      {
+        "file": "keys_mpf3.bin",
+        "offset": 0,
+        "size": 2048,
+        "times": 2
+      }
+    ]
   },
   "cases": [
     {
       "name": "the II Plus, each key",
       "sync": {
-        "model": "II+"
+        "model": "II+",
+        "videoterm": "false"
       },
       "frames": 912,
       "keys": [
@@ -1004,11 +1081,14 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "II OR II PLUS 6502",
           "LANGUAGE CARD GOOD",
-          "ROM AT D000 GOOD"
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1016,17 +1096,18 @@
         "mask": 127
       },
       "digests": {
-        "video": "0e8d11a0320addaf",
-        "audio": "fb42772224b081af",
-        "memory": "ce864f029f963ae8",
-        "lag_frames": 268
+        "video": "998666722edee469",
+        "audio": "99221db4baaa3ff2",
+        "memory": "a679d7606e5e7b5d",
+        "lag_frames": 278
       }
     },
     {
       "name": "the II with 16K",
       "sync": {
         "model": "II",
-        "ram": "16"
+        "ram": "16",
+        "videoterm": "false"
       },
       "frames": 474,
       "keys": [
@@ -1041,10 +1122,13 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO 4000 GOOD",
           "LANGUAGE CARD NONE",
-          "ROM AT D000 NONE"
+          "ROM AT D000 NONE",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1052,17 +1136,18 @@
         "mask": 127
       },
       "digests": {
-        "video": "dac1f9a4e9ec69ac",
-        "audio": "41bcf41425136e12",
-        "memory": "7c4803857550fc5c",
-        "lag_frames": 141
+        "video": "3294408585f29d04",
+        "audio": "9b78bd4de1722a8e",
+        "memory": "1aa9eb2b8cc7d0d1",
+        "lag_frames": 151
       }
     },
     {
       "name": "the II with 48K and the Programmer's Aid",
       "sync": {
         "model": "II",
-        "programmers_aid": "true"
+        "programmers_aid": "true",
+        "videoterm": "false"
       },
       "frames": 474,
       "keys": [
@@ -1077,9 +1162,12 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
-          "ROM AT D000 GOOD"
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1087,10 +1175,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "42c5e65593305e29",
-        "audio": "28f249dd331a9af4",
-        "memory": "09c8ca2d1103a62b",
-        "lag_frames": 236
+        "video": "9118124d80a24127",
+        "audio": "4013ed01c3d6972c",
+        "memory": "a1ca418d78316cb4",
+        "lag_frames": 245
       }
     },
     {
@@ -1426,8 +1514,11 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
-          "RAM 0000 TO C000 GOOD"
+          "RAM 0000 TO C000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1435,10 +1526,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "36e78600c74f92bd",
-        "audio": "57405ae136adf3dc",
-        "memory": "cada79066440b01a",
-        "lag_frames": 236
+        "video": "7d6521d59d92436f",
+        "audio": "65fd7d086f14c1b4",
+        "memory": "fd014ed7b3433ca2",
+        "lag_frames": 245
       }
     },
     {
@@ -1459,8 +1550,11 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
-          "RAM 0000 TO C000 GOOD"
+          "RAM 0000 TO C000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1468,10 +1562,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "b43a8aa1709fd663",
-        "audio": "45f359d73d06142b",
-        "memory": "308209b379a4e855",
-        "lag_frames": 268
+        "video": "f13a41218f1d1261",
+        "audio": "dc72f329b5f30976",
+        "memory": "ad838b181c646b3b",
+        "lag_frames": 278
       }
     },
     {
@@ -1870,13 +1964,16 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "IIE 6502",
           "AUXILIARY RAM 64K GOOD",
           "LANGUAGE CARD GOOD",
           "SWITCHES GOOD",
-          "ROM AT D000 GOOD"
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1884,10 +1981,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "dd16273e1be3a311",
-        "audio": "62494c0934f8d01b",
-        "memory": "259913e7acd57e87",
-        "lag_frames": 516
+        "video": "37a733ff3c4ad9b4",
+        "audio": "fe29a51562afc474",
+        "memory": "a6f1cb80010922ef",
+        "lag_frames": 526
       }
     },
     {
@@ -1910,9 +2007,12 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
-          "AUXILIARY RAM 1K GOOD"
+          "AUXILIARY RAM 1K GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1920,10 +2020,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "1f8f1d862190bb5a",
-        "audio": "153f145b698df8e9",
-        "memory": "1d51a373e5bf2fd1",
-        "lag_frames": 304
+        "video": "21ae690585709ae7",
+        "audio": "f13c2dec098ddb8f",
+        "memory": "fd31640e8c3b8ea8",
+        "lag_frames": 314
       }
     },
     {
@@ -1944,13 +2044,16 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "IIE 65C02",
           "AUXILIARY RAM 64K GOOD",
           "LANGUAGE CARD GOOD",
           "SWITCHES GOOD",
-          "ROM AT D000 GOOD"
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -1958,10 +2061,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "8a5b26451992f43c",
-        "audio": "9c8ecc433bbdc09b",
-        "memory": "cbb1cda015800909",
-        "lag_frames": 517
+        "video": "4cd119e814c572f1",
+        "audio": "00736565467325a6",
+        "memory": "4cbf37c9236d0669",
+        "lag_frames": 527
       }
     },
     {
@@ -2377,9 +2480,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "5ebecda911af8c3b",
-        "audio": "76a204e988c22464",
-        "memory": "74efe1011ad669e5",
+        "video": "6790d2b2d1752374",
+        "audio": "214793e9563b60f9",
+        "memory": "faa016fcd20da4a3",
         "lag_frames": 522
       }
     },
@@ -2418,9 +2521,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "511cfce1e703eb13",
-        "audio": "9fc4d404aa8dd4ec",
-        "memory": "45159a7610e20920",
+        "video": "00c2b35bc13d7b40",
+        "audio": "d8fbee4af2298f03",
+        "memory": "edc678a303321e8c",
         "lag_frames": 522
       }
     },
@@ -3028,9 +3131,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "698b933aa9a4ba48",
-        "audio": "02871b29bbf27a64",
-        "memory": "91d59a94ae228fdc",
+        "video": "339e19117a41c70a",
+        "audio": "ad781f829a8f8abd",
+        "memory": "58b8adbbc0243d55",
         "lag_frames": 526
       }
     },
@@ -3449,9 +3552,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "f537349897a7f65f",
-        "audio": "bc8b602934c721ce",
-        "memory": "8284bfcbac4f4937",
+        "video": "2751515919930fb1",
+        "audio": "7bee67a7afa2fce2",
+        "memory": "e8d1f4577fe4a8b4",
         "lag_frames": 526
       }
     },
@@ -3490,9 +3593,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "5b1917a100ebebc3",
-        "audio": "fee5d30e278562ea",
-        "memory": "a182219ab102c1d2",
+        "video": "f729cc40fbcae9fa",
+        "audio": "2f937b67cd08972d",
+        "memory": "be1bd355fd59bf7b",
         "lag_frames": 526
       }
     },
@@ -3533,16 +3636,17 @@
         "mask": 127
       },
       "digests": {
-        "video": "31830d17c9c0fa93",
-        "audio": "1cf3fb2b9d5920ff",
-        "memory": "8f90828ad7599ba3",
+        "video": "521f13429f02cc89",
+        "audio": "257a93573bae3b1e",
+        "memory": "0f1e7c5ddb36b3f4",
         "lag_frames": 526
       }
     },
     {
       "name": "the Franklin Ace 100, each key",
       "sync": {
-        "model": "Ace100"
+        "model": "Ace100",
+        "videoterm": "false"
       },
       "frames": 992,
       "keys": [
@@ -4026,10 +4130,13 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
-          "LANGUAGE CARD GOOD"
+          "LANGUAGE CARD GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -4037,16 +4144,17 @@
         "mask": 127
       },
       "digests": {
-        "video": "b4cc576abc9b32c4",
-        "audio": "7292bb70993f914b",
-        "memory": "a7afcb288a5b3e94",
-        "lag_frames": 268
+        "video": "fb49bf5ba82fa6a2",
+        "audio": "11b5982726c58356",
+        "memory": "984c6aeb54f24130",
+        "lag_frames": 278
       }
     },
     {
       "name": "the Franklin Ace 1000",
       "sync": {
-        "model": "Ace1000"
+        "model": "Ace1000",
+        "videoterm": "false"
       },
       "frames": 724,
       "keys": [
@@ -4061,10 +4169,13 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
-          "LANGUAGE CARD GOOD"
+          "LANGUAGE CARD GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -4072,16 +4183,17 @@
         "mask": 127
       },
       "digests": {
-        "video": "5effccc4d6f1e21c",
-        "audio": "60d441708a52d8cf",
-        "memory": "728798ba53cbb91d",
-        "lag_frames": 268
+        "video": "0a67e52b107fa5c2",
+        "audio": "6b68028946a481e2",
+        "memory": "6983942292c3fe6d",
+        "lag_frames": 278
       }
     },
     {
       "name": "the Unitron, each key",
       "sync": {
-        "model": "Unitron"
+        "model": "Unitron",
+        "videoterm": "false"
       },
       "frames": 988,
       "keys": [
@@ -4558,10 +4670,13 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
-          "LANGUAGE CARD GOOD"
+          "LANGUAGE CARD GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -4569,17 +4684,18 @@
         "mask": 127
       },
       "digests": {
-        "video": "45e7a14f4656e8c4",
-        "audio": "3d7b33c391311d1f",
-        "memory": "faa022d3900b46da",
-        "lag_frames": 268
+        "video": "3e096120b5d56e42",
+        "audio": "4c362e5536700872",
+        "memory": "20b5d4ce806ad9a4",
+        "lag_frames": 278
       }
     },
     {
       "name": "the Unitron in English",
       "sync": {
         "model": "Unitron",
-        "unitron_language": "English"
+        "unitron_language": "English",
+        "videoterm": "false"
       },
       "frames": 724,
       "keys": [
@@ -4594,9 +4710,12 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
-          "ROM AT D000 GOOD"
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -4604,10 +4723,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "bc704340b6167e27",
-        "audio": "60d441708a52d8cf",
-        "memory": "1396350a787b1595",
-        "lag_frames": 268
+        "video": "ca005191277b67f9",
+        "audio": "6b68028946a481e2",
+        "memory": "accccdf28f803d35",
+        "lag_frames": 278
       }
     },
     {
@@ -5084,9 +5203,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "639d1e68c5cac292",
-        "audio": "b49c18c03e2824e5",
-        "memory": "ef2c5d1bbe586c11",
+        "video": "527ba02c5ddcfbb8",
+        "audio": "ce85df2333fd93e7",
+        "memory": "40eddbd3decd3a12",
         "lag_frames": 300
       }
     },
@@ -5124,9 +5243,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "aed7a93cc0c6afc0",
+        "audio": "420a89370ef6c8bf",
+        "memory": "8c48aa9768f4a119",
         "lag_frames": 300
       }
     },
@@ -5164,9 +5283,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "aed7a93cc0c6afc0",
+        "audio": "420a89370ef6c8bf",
+        "memory": "8c48aa9768f4a119",
         "lag_frames": 300
       }
     },
@@ -5203,9 +5322,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "aed7a93cc0c6afc0",
+        "audio": "420a89370ef6c8bf",
+        "memory": "8c48aa9768f4a119",
         "lag_frames": 300
       }
     },
@@ -5242,9 +5361,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "aed7a93cc0c6afc0",
+        "audio": "420a89370ef6c8bf",
+        "memory": "8c48aa9768f4a119",
         "lag_frames": 300
       }
     },
@@ -5281,9 +5400,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "84d43f272e839968",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "2a36b24122f891e6",
+        "audio": "420a89370ef6c8bf",
+        "memory": "8c48aa9768f4a119",
         "lag_frames": 300
       }
     },
@@ -5320,9 +5439,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "aed7a93cc0c6afc0",
+        "audio": "420a89370ef6c8bf",
+        "memory": "8c48aa9768f4a119",
         "lag_frames": 300
       }
     },
@@ -5827,13 +5946,16 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
           "AUXILIARY RAM 64K GOOD",
           "LANGUAGE CARD GOOD",
           "SWITCHES GOOD",
-          "ROM AT D000 GOOD"
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -5841,10 +5963,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "9307500a931b42d4",
-        "audio": "e2fcbacb7e9b9987",
-        "memory": "e54afdebbec21847",
-        "lag_frames": 517
+        "video": "89aa3f60b71acdd1",
+        "audio": "36c270b6b7fbb73a",
+        "memory": "d6141308e389bdfe",
+        "lag_frames": 527
       }
     },
     {
@@ -6243,6 +6365,8 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD NONE",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
@@ -6250,7 +6374,8 @@
           "LANGUAGE CARD GOOD",
           "SWITCHES GOOD",
           "ROM AT D000 GOOD",
-          "PARTS RJQP"
+          "PARTS RJQP",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -6258,10 +6383,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "23edf2e19dd25151",
-        "audio": "1aaf5c54fce7d1ca",
-        "memory": "e9d64ec8491d4de1",
-        "lag_frames": 517
+        "video": "9b5baee5824ade70",
+        "audio": "0a7d034001ef817c",
+        "memory": "677285e1a82e5309",
+        "lag_frames": 527
       }
     },
     {
@@ -6298,9 +6423,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "b81272cf6a61e557",
-        "audio": "cb7cb56180dec125",
-        "memory": "42b5c12e76a82f78",
+        "video": "1a79f8a7e872007a",
+        "audio": "5333e57eef7bbb9d",
+        "memory": "2d34dd511c516285",
         "lag_frames": 522
       }
     },
@@ -6341,8 +6466,8 @@
       },
       "digests": {
         "video": "d08cbfb3403e2fe6",
-        "audio": "f66df8eee8bf597c",
-        "memory": "11ef34da4126f900",
+        "audio": "af1065d4cee10d71",
+        "memory": "f3d7139472e8cbdf",
         "lag_frames": 245
       }
     },
@@ -6770,10 +6895,13 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
-          "LANGUAGE CARD GOOD"
+          "LANGUAGE CARD GOOD",
+          "CLOCK CARD GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -6781,10 +6909,705 @@
         "mask": 127
       },
       "digests": {
-        "video": "d1e8872225b4db32",
-        "audio": "b2af0b3aa31d47db",
-        "memory": "82e0b5071e4a9ee1",
-        "lag_frames": 268
+        "video": "ee7dbfd0ba825abb",
+        "audio": "0ee0481858c6e0f7",
+        "memory": "fcb5d2d31a97a6ed",
+        "lag_frames": 289
+      }
+    },
+    {
+      "name": "the II Plus with an 80-column card",
+      "sync": {
+        "model": "II+"
+      },
+      "frames": 489,
+      "keys": [
+        {
+          "from": 465,
+          "to": 467,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "80 COLUMN CARD GOOD",
+          "MOCKINGBOARD GOOD",
+          "PRINTER CARD GOOD",
+          "CLOCK CARD GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ],
+        "mask": 127
+      },
+      "digests": {
+        "video": "7dabed935300fb90",
+        "audio": "e5b6f66780ab34f6",
+        "memory": "8e887e8029971de1",
+        "lag_frames": 289
+      }
+    },
+    {
+      "name": "the MPF-III, each key",
+      "sync": {
+        "model": "MPF3"
+      },
+      "frames": 1060,
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "MOCKINGBOARD GOOD",
+          "VITRINE TEST ROM - APPLE II",
+          "RAM 0000 TO C000 GOOD",
+          "ROM AT D000 GOOD",
+          "AUXILIARY RAM 64K GOOD",
+          "LANGUAGE CARD GOOD",
+          "SWITCHES GOOD",
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ],
+        "mask": 127
+      },
+      "keys": [
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Key F9"
+          ]
+        },
+        {
+          "from": 704,
+          "to": 706,
+          "press": [
+            "Key F10"
+          ]
+        },
+        {
+          "from": 708,
+          "to": 710,
+          "press": [
+            "Key F11"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 714,
+          "press": [
+            "Key F12"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 718,
+          "press": [
+            "Key Num Lock"
+          ]
+        },
+        {
+          "from": 720,
+          "to": 722,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 726,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 728,
+          "to": 730,
+          "press": [
+            "Key F2"
+          ]
+        },
+        {
+          "from": 732,
+          "to": 734,
+          "press": [
+            "Key F3"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 738,
+          "press": [
+            "Key F4"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 742,
+          "press": [
+            "Key F5"
+          ]
+        },
+        {
+          "from": 744,
+          "to": 746,
+          "press": [
+            "Key F6"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 750,
+          "press": [
+            "Key F7"
+          ]
+        },
+        {
+          "from": 752,
+          "to": 754,
+          "press": [
+            "Key F8"
+          ]
+        },
+        {
+          "from": 756,
+          "to": 758,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 762,
+          "press": [
+            "Key Halt"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 766,
+          "press": [
+            "Key Break"
+          ]
+        },
+        {
+          "from": 768,
+          "to": 770,
+          "press": [
+            "Key Quote"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 774,
+          "press": [
+            "Key Left Bracket"
+          ]
+        },
+        {
+          "from": 776,
+          "to": 778,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 780,
+          "to": 782,
+          "press": [
+            "Key Backquote"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 786,
+          "press": [
+            "Key Right Bracket"
+          ]
+        },
+        {
+          "from": 788,
+          "to": 790,
+          "press": [
+            "Key Equals"
+          ]
+        },
+        {
+          "from": 792,
+          "to": 794,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 798,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 800,
+          "to": 802,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 804,
+          "to": 806,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 810,
+          "press": [
+            "Key Backslash"
+          ]
+        },
+        {
+          "from": 812,
+          "to": 814,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 816,
+          "to": 818,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 822,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 824,
+          "to": 826,
+          "press": [
+            "Key Semicolon"
+          ]
+        },
+        {
+          "from": 828,
+          "to": 830,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 832,
+          "to": 834,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 836,
+          "to": 838,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 840,
+          "to": 842,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 844,
+          "to": 846,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 848,
+          "to": 850,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 852,
+          "to": 854,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 856,
+          "to": 858,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 860,
+          "to": 862,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 864,
+          "to": 866,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 868,
+          "to": 870,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 872,
+          "to": 874,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 876,
+          "to": 878,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 880,
+          "to": 882,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 884,
+          "to": 886,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 888,
+          "to": 890,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 892,
+          "to": 894,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 896,
+          "to": 898,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 900,
+          "to": 902,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 904,
+          "to": 906,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 908,
+          "to": 910,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 912,
+          "to": 914,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 916,
+          "to": 918,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 920,
+          "to": 922,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 924,
+          "to": 926,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 928,
+          "to": 930,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 932,
+          "to": 934,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 936,
+          "to": 938,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 940,
+          "to": 942,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 944,
+          "to": 946,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 948,
+          "to": 950,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 952,
+          "to": 954,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 956,
+          "to": 958,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 960,
+          "to": 962,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 964,
+          "to": 966,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 968,
+          "to": 970,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 972,
+          "to": 974,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 976,
+          "to": 978,
+          "press": [
+            "Key Pad ."
+          ]
+        },
+        {
+          "from": 980,
+          "to": 982,
+          "press": [
+            "Key Pad 0"
+          ]
+        },
+        {
+          "from": 984,
+          "to": 986,
+          "press": [
+            "Key Pad 3"
+          ]
+        },
+        {
+          "from": 988,
+          "to": 990,
+          "press": [
+            "Key Pad 1"
+          ]
+        },
+        {
+          "from": 992,
+          "to": 994,
+          "press": [
+            "Key Pad +"
+          ]
+        },
+        {
+          "from": 996,
+          "to": 998,
+          "press": [
+            "Key Pad -"
+          ]
+        },
+        {
+          "from": 1000,
+          "to": 1002,
+          "press": [
+            "Key Pad 9"
+          ]
+        },
+        {
+          "from": 1004,
+          "to": 1006,
+          "press": [
+            "Key Pad 7"
+          ]
+        },
+        {
+          "from": 1008,
+          "to": 1010,
+          "press": [
+            "Key Pad 2"
+          ]
+        },
+        {
+          "from": 1012,
+          "to": 1014,
+          "press": [
+            "Key Pad 6"
+          ]
+        },
+        {
+          "from": 1016,
+          "to": 1018,
+          "press": [
+            "Key Pad 5"
+          ]
+        },
+        {
+          "from": 1020,
+          "to": 1022,
+          "press": [
+            "Key Pad 4"
+          ]
+        },
+        {
+          "from": 1024,
+          "to": 1026,
+          "press": [
+            "Key Pad 8"
+          ]
+        },
+        {
+          "from": 1028,
+          "to": 1030,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 1032,
+          "to": 1034,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 1036,
+          "to": 1038,
+          "press": [
+            "Key Alt"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "a533b6d88bd3cc5d",
+        "audio": "abedab8974e16f39",
+        "memory": "637a3742dba3567c",
+        "lag_frames": 526
+      }
+    },
+    {
+      "name": "the MPF-III with ROM 1.1",
+      "sync": {
+        "model": "MPF3",
+        "mpf3_rom": "1.1"
+      },
+      "frames": 700,
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "MOCKINGBOARD GOOD",
+          "VITRINE TEST ROM - APPLE II",
+          "RAM 0000 TO C000 GOOD",
+          "ROM AT D000 GOOD",
+          "AUXILIARY RAM 64K GOOD",
+          "LANGUAGE CARD GOOD",
+          "SWITCHES GOOD",
+          "ROM AT D000 GOOD",
+          "CLOCK CARD GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ],
+        "mask": 127
+      },
+      "digests": {
+        "video": "9193c1d525924855",
+        "audio": "6cff4717d7415c59",
+        "memory": "654fec86ce5a7877",
+        "lag_frames": 526
       }
     }
   ]

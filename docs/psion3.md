@@ -90,4 +90,4 @@ Our own test ROMs are in `tests/roms/psion3`: `asic12.asm` for the first chips a
 - MAME's drivers and chips by Nigel Barnes (BSD-3-Clause), ported: `src/mame/psion/`, `src/devices/machine/psion_asic*.cpp`,
   `psion_ssd.cpp`; its PCD3311 by Curt Coder.
 - The ROMs' own code, read for what the chips must do.
-- [Psion's SIBO C and hardware development kits](https://archive.org/details/psion-sibo-c-sdk) for the serial bus and the disks.
+- Psion's SIBO C and hardware development kits for the serial bus and the disks.

@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+name: Site
+
+# Builds the documentation site (docs/site.md) and, only when asked, puts it on GitHub Pages. By hand while the
+# repository is private: a Pages site is public even then, so publishing it is the owner's decision, and it fails until
+# Pages is switched on in the repository's settings with "GitHub Actions" as its source.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Put it on GitHub Pages, where anyone can read it"
+        type: boolean
+        default: false
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tools/release/release.py --published > releases.json
+          python3 tools/site/build.py --out site-out --branch main --downloads releases.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-out
+          retention-days: 3
+
+  publish:
+    name: Publish
+    if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+      issues: write  # milestones
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # The machines' pages list an issue as open until the release with its fix is out, which its milestone says
+      - name: Close the milestones of the releases that are out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/milestones?state=open" --jq '.[] | "\(.number) \(.title)"' |
+            while read -r number version; do
+              draft=$(gh release view "v$version" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null </dev/null || echo true)
+              if [ "$draft" = false ]; then
+                gh api -X PATCH "repos/$GITHUB_REPOSITORY/milestones/$number" -f state=closed --jq '"closed " + .title' </dev/null
+              fi
+            done

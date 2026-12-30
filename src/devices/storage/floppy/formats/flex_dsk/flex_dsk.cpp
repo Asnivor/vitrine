@@ -5,10 +5,12 @@
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/fm_format.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <utility>
 
 namespace vitrine::devices {
 namespace {
@@ -79,6 +81,42 @@ FluxDisk::Track build_track(const FlexGeometry& geometry, int cylinder, int side
   return writer.build();
 }
 
+// FLEX keeps track 0 of a double-density disk in single density, ten sectors a side. An image has room for eighteen
+// there, and the spare ones hold only their place in the directory's chain, which ends at the last real one. Nothing
+// for an image that uses them, which only an emulator can have written.
+std::optional<std::vector<std::uint8_t>> single_density_track(std::span<const std::uint8_t> data) {
+  constexpr std::size_t kSectorBytes = static_cast<std::size_t>(kFlexSector);
+  constexpr std::size_t kKept = 10 * kSectorBytes;
+  constexpr std::size_t kLink = 2;
+  constexpr std::size_t kLastDirectorySector = 9 * kSectorBytes;
+  for (std::size_t at = kKept; at < data.size(); ++at) {
+    if (at % kSectorBytes >= kLink && data[at] != 0) {
+      return std::nullopt;
+    }
+  }
+  std::vector<std::uint8_t> track(data.begin(), data.begin() + kKept);
+  std::fill_n(track.begin() + kLastDirectorySector, kLink, std::uint8_t{0});
+  return track;
+}
+
+FluxDisk::Track build_double_track(const FlexGeometry& geometry, int cylinder, int side,
+                                   std::span<const std::uint8_t> data) {
+  constexpr int kGap = 22; // eighteen sectors leave no more on a track of 6250 bytes
+  std::vector<TrackSector> sectors;
+  for (int sector = 0; sector < geometry.sectors; ++sector) {
+    const auto bytes = data.subspan(static_cast<std::size_t>(sector * geometry.sector_size),
+                                    static_cast<std::size_t>(geometry.sector_size));
+    TrackSector made;
+    made.c = static_cast<std::uint8_t>(cylinder);
+    made.h = static_cast<std::uint8_t>(side);
+    made.r = static_cast<std::uint8_t>(side * geometry.sectors + sector + 1);
+    made.n = length_code(geometry.sector_size);
+    made.data.assign(bytes.begin(), bytes.end());
+    sectors.push_back(std::move(made));
+  }
+  return mfm_format::build_standard_track(sectors, kGap);
+}
+
 } // namespace
 
 std::optional<FlexGeometry> flex_geometry(std::span<const std::uint8_t> image) {
@@ -102,6 +140,7 @@ std::optional<FlexGeometry> flex_geometry(std::span<const std::uint8_t> image) {
   constexpr int kMostCylinders = 80;
   constexpr int kEightInchSectors = 15;
   constexpr int kFiveInchSectors = 10;
+  constexpr int kDoubleDensitySectors = 18; // of 5.25 inches
   const int cylinders = image[kLastTrack] + 1;
   const int sectors = image[kLastSector];
   FlexGeometry geometry;
@@ -109,6 +148,8 @@ std::optional<FlexGeometry> flex_geometry(std::span<const std::uint8_t> image) {
     geometry = {cylinders, 1, sectors, kFlexSector};
   } else if (sectors == 2 * kFiveInchSectors || sectors == 2 * kEightInchSectors) {
     geometry = {cylinders, 2, sectors / 2, kFlexSector};
+  } else if (sectors == kDoubleDensitySectors || sectors == 2 * kDoubleDensitySectors) {
+    geometry = {cylinders, sectors / kDoubleDensitySectors, kDoubleDensitySectors, kFlexSector, true};
   } else {
     return std::nullopt;
   }
@@ -133,7 +174,19 @@ FluxDisk flux_from_flex(std::span<const std::uint8_t> image) {
   std::size_t at = 0;
   for (int cylinder = 0; cylinder < geometry->cylinders; ++cylinder) {
     for (int side = 0; side < geometry->sides; ++side) {
-      disk.set_track(cylinder, side, build_track(*geometry, cylinder, side, std::span(data).subspan(at, track_size)));
+      const auto bytes = std::span<const std::uint8_t>(data).subspan(at, track_size);
+      if (geometry->double_density && cylinder == 0) {
+        if (const auto single = single_density_track(bytes)) {
+          FlexGeometry first = *geometry;
+          first.sectors = 10;
+          disk.set_track(cylinder, side, build_track(first, cylinder, side, *single));
+          at += track_size;
+          continue;
+        }
+      }
+      disk.set_track(cylinder, side,
+                     geometry->double_density ? build_double_track(*geometry, cylinder, side, bytes)
+                                              : build_track(*geometry, cylinder, side, bytes));
       at += track_size;
     }
   }
@@ -143,11 +196,15 @@ FluxDisk flux_from_flex(std::span<const std::uint8_t> image) {
 std::vector<std::uint8_t> flex_from_flux(const FluxDisk& disk) {
   WeakBitRng rng;
   FlexGeometry geometry{disk.cylinders(), std::max(disk.sides(), 1), 0, 0};
+  const auto sectors_of = [&rng](const MfmTrack& track) {
+    auto sectors = fm_format::decode_sectors(track, rng);
+    return sectors.empty() ? mfm_format::decode_sectors(track, rng) : sectors;
+  };
   std::vector<std::vector<DecodedSector>> tracks;
   for (int cylinder = 0; cylinder < geometry.cylinders; ++cylinder) {
     for (int side = 0; side < geometry.sides; ++side) {
       const auto track = disk.track(cylinder, side);
-      tracks.push_back(track != nullptr ? fm_format::decode_sectors(*track, rng) : std::vector<DecodedSector>{});
+      tracks.push_back(track != nullptr ? sectors_of(*track) : std::vector<DecodedSector>{});
       if (side == 0) {
         for (const DecodedSector& sector : tracks.back()) {
           geometry.sectors = std::max<int>(geometry.sectors, sector.r);
@@ -159,7 +216,12 @@ std::vector<std::uint8_t> flex_from_flux(const FluxDisk& disk) {
   std::vector<std::uint8_t> image(image_size(geometry));
   const auto track_size = static_cast<std::size_t>(geometry.sectors * geometry.sector_size);
   for (std::size_t index = 0; index < tracks.size(); ++index) {
-    const int first = static_cast<int>(index) % geometry.sides * geometry.sectors + 1;
+    const int side = static_cast<int>(index) % geometry.sides;
+    // Track 0 may have fewer sectors than the others, so its second side starts from another number.
+    int first = side * geometry.sectors + 1;
+    if (side != 0 && !tracks[index].empty()) {
+      first = std::ranges::min_element(tracks[index], {}, &DecodedSector::r)->r;
+    }
     const auto out = std::span(image).subspan(index * track_size, track_size);
     for (const DecodedSector& sector : tracks[index]) {
       const int place = index == 0 && sector.r == 0 ? 0 : sector.r - first; // (a 6800's boot sector)

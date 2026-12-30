@@ -64,6 +64,10 @@ void decode_pulses(std::span<const std::uint8_t> raw, std::uint32_t count, std::
 // 15 extended by bytes summed until one is not 255; the literals; a 16-bit LE back offset and the
 // match, copied byte by byte so it may overlap itself. The last sequence has literals only.
 std::vector<std::uint8_t> lz4_block_decode(std::span<const std::uint8_t> src, std::size_t output_size) {
+  constexpr std::size_t kLongestOutput = 16 * 1024 * 1024;
+  if (output_size > kLongestOutput) {
+    throw DiskFormatError("an LZ4 block in the flux stream is too large");
+  }
   std::vector<std::uint8_t> dst(output_size);
   std::size_t s = 0;
   std::size_t o = 0;

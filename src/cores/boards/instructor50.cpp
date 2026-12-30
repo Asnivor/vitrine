@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/signetics/instruct.cpp (BSD-3-Clause, Robbbert), for the ports, the keys' wiring and the
+// Derived from: MAME @ db241df3f0
+//               src/mame/trainer/instruct.cpp (BSD-3-Clause, Robbbert), for the ports, the keys' wiring and the
 // program files
 // Modifications: written anew as a machine of Vitrine's, with the last address register, single steps and breakpoints
 // as the monitor's listing uses them, and the port's selector
@@ -682,6 +683,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Signetics 2650, 895 kHz", "eight 7-segment digits", "none", "512 bytes to 28K", "cassette"},

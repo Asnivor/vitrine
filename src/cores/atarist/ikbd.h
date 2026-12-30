@@ -15,6 +15,7 @@ namespace vitrine::cores::atarist {
 // Without that ROM, IkbdProtocol answers in its place.
 class Ikbd final : public emu::OnScreenKeyboard {
 public:
+  static constexpr bool kStartBitSync = true; // the ACIA has a clock of its own
   Ikbd(emu::ControllerDefinition& controller, const emu::CoreCreateParams& params);
   void reset();
   void update(const emu::InputFrame& input);

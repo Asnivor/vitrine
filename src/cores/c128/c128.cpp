@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "cores/c128/machine.h"
 #include "cores/c64/c64.h"
+#include "cores/c64/control_ports.h"
 #include "cores/c64/keyboard.h"
 #include "cores/c64/osk.h"
 #include "cores/c64/tape_media.h"
@@ -109,8 +110,8 @@ class C128Core final : public Core,
                        public TapeDeckStatus,
                        public DriveLight {
 public:
-  C128Core(Config config, const SettingsValues& settings, bool boot80)
-      : machine_(std::move(config)), palette_(devices::vic2_rgb_palette(machine_.vic.revision())) {
+  C128Core(Config config, const SettingsValues& settings, bool boot80, c64::ControlPorts ports)
+      : machine_(std::move(config)), palette_(devices::vic2_rgb_palette(machine_.vic.revision())), ports_(ports) {
     for (const auto& key : c64::kKeys) {
       controller_.add_button(key.control, "Keyboard");
     }
@@ -129,6 +130,7 @@ public:
       }
     }
     controller_.add_button("Record Tape", "Datasette");
+    ports_.add_controls(controller_);
     machine_.sense80 = machine_.boot80 = boot80;
     put_settings(settings);
     render();
@@ -175,6 +177,12 @@ public:
     for (unsigned i = 0; i < 10; ++i) {
       if (input.pressed(Joysticks + i)) {
         machine_.joysticks[i / 5] |= static_cast<std::uint8_t>(1 << (i % 5));
+      }
+    }
+    for (std::size_t port = 0; port < 2; ++port) {
+      if (const auto reading = ports_.read(port, input)) {
+        machine_.set_pots(port, reading->x, reading->y);
+        machine_.joysticks[port] = reading->lines;
       }
     }
     if (input.pressed(Power) && !previous_[Power]) {
@@ -250,13 +258,17 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("C128", 2, [&] {
+    ar.section("C128", 3, [&] {
       ar.sync("Frame", counters_.frame);
       ar.sync("Lag count", counters_.lag_count);
       ar.sync("Lag", counters_.is_lag);
       // (version 2 added Record Tape, the last button)
       ar.sync_array("Previous input",
                     ar.section_version() >= 2 ? std::span(previous_) : std::span(previous_).first(RecordTape));
+      if (ar.section_version() >= 3) {
+        ar.sync_array("Mouse in port 1", std::span(ports_.mouse_position(0)));
+        ar.sync_array("Mouse in port 2", std::span(ports_.mouse_position(1)));
+      }
       ar.sync("Shift lock", shift_lock_);
       ar.sync("No scroll", no_scroll_);
       ar.sync("Drive steps", drive_steps_);
@@ -778,6 +790,7 @@ private:
 
   Machine machine_;
   const std::array<std::uint32_t, 16> palette_;
+  c64::ControlPorts ports_;
   ControllerDefinition controller_{"Commodore 128"};
   FrameCounters counters_{};
   std::array<std::uint8_t, ButtonCount> previous_{};
@@ -845,27 +858,30 @@ public:
     return kParts;
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override {
-    static const auto schema =
-        SettingsSchema{}
-            .add_enum("model", "Model", "Commodore 128 hardware and video standard", kModels[0],
-                      {{kModels[0], "C128 (PAL)"},
-                       {kModels[1], "C128 (NTSC)"},
-                       {kModels[2], "C128D (PAL)"},
-                       {kModels[3], "C128D (NTSC prototype)"},
-                       {kModels[4], "C128DCR (PAL)"},
-                       {kModels[5], "C128DCR (NTSC)"}})
-            .add_enum("vdc_ram", "VDC RAM", "RAM fitted to the 8563. The 8568 always has 64 KB.", "16",
-                      {{"16", "16 KB"}, {"64", "64 KB"}})
-            .add_bool("boot_80", "40/80 switch at power-on", "Boot to the 80-column editor", false)
-            .add_bool("external_1571", "External 1571",
-                      "Fit a 1571 on the desktop C128 (as nearly every one had; the C128D has its own)", true)
-            .add_enum("rom_set", "ROM set", "KERNAL and character ROM language", "international",
-                      {{"international", "International"},
-                       {"de", "German"},
-                       {"fi", "Swedish/Finnish"},
-                       {"fr", "French"},
-                       {"it", "Italian"},
-                       {"no", "Norwegian"}});
+    static const auto schema = [] {
+      auto s = SettingsSchema{}
+                   .add_enum("model", "Model", "Commodore 128 hardware and video standard", kModels[0],
+                             {{kModels[0], "C128 (PAL)"},
+                              {kModels[1], "C128 (NTSC)"},
+                              {kModels[2], "C128D (PAL)"},
+                              {kModels[3], "C128D (NTSC prototype)"},
+                              {kModels[4], "C128DCR (PAL)"},
+                              {kModels[5], "C128DCR (NTSC)"}})
+                   .add_enum("vdc_ram", "VDC RAM", "RAM fitted to the 8563. The 8568 always has 64 KB.", "16",
+                             {{"16", "16 KB"}, {"64", "64 KB"}})
+                   .add_bool("boot_80", "40/80 switch at power-on", "Boot to the 80-column editor", false)
+                   .add_bool("external_1571", "External 1571",
+                             "Fit a 1571 on the desktop C128 (as nearly every one had; the C128D has its own)", true)
+                   .add_enum("rom_set", "ROM set", "KERNAL and character ROM language", "international",
+                             {{"international", "International"},
+                              {"de", "German"},
+                              {"fi", "Swedish/Finnish"},
+                              {"fr", "French"},
+                              {"it", "Italian"},
+                              {"no", "Norwegian"}});
+      c64::ControlPorts::add_settings(s);
+      return s;
+    }();
     return schema;
   }
 
@@ -882,8 +898,7 @@ public:
     auto bindings = c64_factory().default_bindings();
     std::erase_if(bindings, [](const auto& binding) {
       const auto& name = binding.first;
-      return name.find("Paddle") != std::string::npos || name.find("Mouse") != std::string::npos ||
-             name.ends_with(" Button");
+      return name.ends_with(" Button");
     });
     bindings["Freeze"] = "Ctrl+Page Down";
     bindings["Play Tape"] = "Ctrl+Home";
@@ -950,7 +965,8 @@ public:
         config.dos1541 = std::move(lo);
       }
     }
-    return std::make_unique<C128Core>(std::move(config), p.settings, p.sync_settings.get_bool("boot_80"));
+    return std::make_unique<C128Core>(std::move(config), p.settings, p.sync_settings.get_bool("boot_80"),
+                                      c64::ControlPorts(p.sync_settings));
   }
 };
 

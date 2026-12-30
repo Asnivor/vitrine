@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "emu/state_archive.h"
@@ -60,7 +60,7 @@ public:
 
   [[nodiscard]] devices::FloppyDrive& drive(int d) { return drives_[static_cast<std::size_t>(d & 1)]; }
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
-  [[nodiscard]] bool busy() const { return fdc_.active(); }
+  [[nodiscard]] bool busy() const { return fdc_.busy(); }
   [[nodiscard]] int selected() const { return wiring_ == Wiring::Fdcx1 ? (control_ & 3) & 1 : control_ & 1; }
 
   void sync_state(emu::StateArchive& ar);
@@ -75,7 +75,7 @@ private:
   DmaRead dma_read_ = nullptr;
   DmaWrite dma_write_ = nullptr;
   std::uint16_t dma_ = 0; // the FDCX1's DMA address
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_;   // as a WD1793
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};
   std::uint8_t control_ = 0;

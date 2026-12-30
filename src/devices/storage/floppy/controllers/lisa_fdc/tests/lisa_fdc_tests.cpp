@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/controllers/lisa_fdc/lisa_fdc.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <initializer_list>
 #include <vector>
 
@@ -87,4 +90,81 @@ TEST_CASE("Lisa disk controller: it runs at 2 MHz whatever the steps", "[lisa_fd
   }
   board.run_to(kMachineClock);
   CHECK(board.drive_time() == LisaDiskController::kDriveClock);
+}
+
+TEST_CASE("Lisa disk controller: reset clears its status and control lines", "[lisa_fdc]") {
+  // Set the locked, ready and interrupt latches, then reset the 6504 and the board.
+  LisaDiskController board(Board::kIwm,
+                           rom({0xa9, 0x29, 0x8d, 0x19, 0x08, 0x8d, 0x1d, 0x08, 0x8d, 0x1f, 0x08, 0x4c, 0x03, 0x10}),
+                           {}, kMachineClock);
+  board.run_to(200);
+  REQUIRE(board.locked());
+  REQUIRE(board.ready());
+  REQUIRE(board.interrupt());
+
+  board.reset();
+  CHECK_FALSE(board.locked());
+  CHECK_FALSE(board.ready());
+  CHECK_FALSE(board.interrupt());
+}
+
+TEST_CASE("Lisa disk controller: shared RAM wraps at 1 KB", "[lisa_fdc]") {
+  LisaDiskController board(Board::kIwm, rom({0x4c, 0x00, 0x10}), {}, kMachineClock);
+  // Address 1027 on the 68000 bus is address 3 in the 1 KB shared memory.
+  board.write(LisaDiskController::kRamBytes + 3, 0x6a);
+  CHECK(board.read(3) == 0x6a);
+  CHECK(board.ram()[3] == 0x6a);
+  board.write(1024 - 1, 0xa5);
+  CHECK(board.read(2047) == 0xa5);
+}
+
+TEST_CASE("Lisa disk controller: Lisa Lite clear addresses drop their latches", "[lisa_fdc]") {
+  // Each odd address sets a latch and the following even address clears it.
+  LisaDiskController board(Board::kLisaLite,
+                           rom({0xa9, 0x01, 0x8d, 0x19, 0x04, 0x8d, 0x1d, 0x04, 0x8d, 0x1f, 0x04, 0x8d,
+                                0x18, 0x04, 0x8d, 0x1c, 0x04, 0x8d, 0x1e, 0x04, 0x4c, 0x03, 0x10}),
+                           std::vector<std::uint8_t>(LisaDiskController::kSequencerBytes, 0), kMachineClock);
+  board.run_to(1000);
+  CHECK_FALSE(board.locked());
+  CHECK_FALSE(board.ready());
+  CHECK_FALSE(board.interrupt());
+}
+
+TEST_CASE("Lisa disk controller: its Lisa Lite latch addresses set independently", "[lisa_fdc]") {
+  LisaDiskController board(Board::kLisaLite,
+                           rom({0xa9, 0x01, 0x8d, 0x19, 0x04, 0x8d, 0x1d, 0x04, 0x8d, 0x1f, 0x04, 0x4c, 0x03, 0x10}),
+                           std::vector<std::uint8_t>(LisaDiskController::kSequencerBytes, 0), kMachineClock);
+  board.run_to(1000);
+  CHECK(board.locked());
+  CHECK(board.ready());
+  CHECK(board.interrupt());
+}
+
+TEST_CASE("Lisa disk controller: savestate in the middle of lock continues alike", "[lisa_fdc]") {
+  // STA 0819 holds DIS on for this loop; STA 0818 releases it after 1290 CPU cycles.
+  const std::vector<std::uint8_t> program =
+      rom({0x8d, 0x19, 0x08, 0xa2, 0x00, 0xca, 0xd0, 0xfd, 0x8d, 0x18, 0x08, 0x4c, 0x0b, 0x10});
+  LisaDiskController first(Board::kIwm, program, {}, kMachineClock);
+  LisaDiskController second(Board::kIwm, program, {}, kMachineClock);
+  first.run_to(200);
+  second.run_to(200);
+  REQUIRE(first.locked());
+  REQUIRE(second.locked());
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first.sync_state(writer);
+
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  first.run_to(6000);
+  second.run_to(6000);
+  CHECK_FALSE(first.locked());
+  CHECK_FALSE(second.locked());
+  CHECK(first.read(4) == second.read(4));
+  CHECK(first.pc() == second.pc());
+  CHECK(first.ready() == second.ready());
+  CHECK(first.interrupt() == second.interrupt());
 }

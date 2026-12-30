@@ -7,4 +7,5 @@ its track and what the drive's controller says reading it. It loads ATR, XFD, DC
 `disk_report()` tells the disk panel its tracks, sectors and files.
 
 The DCM decoder and the ATX layout are derived from Altirra (GPL-2.0-or-later, Avery Lee); the rest is Vitrine's own. The Atari
-800 core uses it, and so does the media tool to look inside DCM and ATX. Its tests are the core's, tag `[atari800]`.
+800 core uses it, and so does the media tool to look inside DCM and ATX. Its format tests are
+`src/devices/storage/floppy/formats/atari8/tests/disk_image_tests.cpp`; the core tests are tagged `[atari800]`.

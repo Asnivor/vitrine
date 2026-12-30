@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Barry Rodewald
-// Derived from: MAME src/lib/formats/fm7_cas.cpp (T77 signature, levels and sample rate)
+// Derived from: MAME @ db241df3f0 src/lib/formats/fm7_cas.cpp (T77 signature, levels and sample rate)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/tape/formats/t77/t77.h"

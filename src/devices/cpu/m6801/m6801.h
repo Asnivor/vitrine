@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Aaron Giles
-// Derived from: MAME src/devices/cpu/m6800/m6800.h, m6800.cpp, 6800ops.hxx, src/devices/cpu/m6800/m6801.h,
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/m6800/m6800.h, m6800.cpp, 6800ops.hxx, src/devices/cpu/m6800/m6801.h,
 // m6801.cpp (the 6800/6801 instruction tables, flags, timer, ports and serial port)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 // A C++ class template over the machine's bus (no virtual calls), instruction-stepped, internal RAM and I/O
@@ -45,19 +46,23 @@ namespace vitrine::devices {
 // compare, an 8-bit timer, ports 5 and 6 (port_in() and port_out() number them 4 and 5) and a second interrupt line.
 // Ports 1, 3, 4 and 7 are its buses: &0004 to &0007 and &0018 aren't modelled as the machine's.
 //
+// With `ThreeCompares` (alias Mc6801u4 below) it is the MC6801U4: 192 bytes of RAM from &0040, and two output compares
+// more, which interrupt as the first does.
+//
 // With `FujitsuExtras` too it is Fujitsu's MB8861 (alias Mb8861 below): the MC6800 with six more instructions.
 template <class Link, bool Hd6301 = false, bool Mc6800 = false, bool FujitsuExtras = false,
-          bool ExtendedIo = false>
+          bool ExtendedIo = false, bool ThreeCompares = false>
 class M6801 {
   static_assert(!(Hd6301 && Mc6800));
   static_assert(Mc6800 || !FujitsuExtras);
   static_assert(Hd6301 || !ExtendedIo);
+  static_assert(!ThreeCompares || !(Hd6301 || Mc6800));
 
 public:
   static constexpr std::uint16_t kVecSci = 0xFFF0, kVecToi = 0xFFF2, kVecOci = 0xFFF4, kVecIci = 0xFFF6,
                                  kVecIrq = 0xFFF8, kVecSwi = 0xFFFA, kVecNmi = 0xFFFC, kVecReset = 0xFFFE;
   static constexpr std::uint16_t kVecIrq2 = 0xFFEA, kVecCmi = 0xFFEC; // (ExtendedIo)
-  static constexpr std::uint16_t kRamStart = ExtendedIo ? 0x40 : 0x80;
+  static constexpr std::uint16_t kRamStart = ExtendedIo || ThreeCompares ? 0x40 : 0x80;
   static constexpr std::uint8_t CC_H = 0x20, CC_I = 0x10, CC_N = 0x08, CC_Z = 0x04, CC_V = 0x02, CC_C = 0x01;
   // A Link with these two hooks gets cycle-timestamped serial transmissions and deferred serial samples, so
   // devices on a shared serial line exchange bits at exact times despite instruction-stepped CPUs.
@@ -66,6 +71,15 @@ public:
     l.serial_rx_at(time);
   };
   static constexpr int kRxQueueSize = 256;
+  // A Link with `static constexpr bool kStartBitSync = true` has the receiver of the real chip: it looks at the line
+  // eight times a bit, starts at the start bit's edge and takes every bit in its middle. Otherwise a bit is taken
+  // where the transmitter's clock happens to tick, which is safe only for a sender on that same clock.
+  static constexpr bool kStartBitSync = [] {
+    if constexpr (requires { Link::kStartBitSync; }) {
+      return Link::kStartBitSync;
+    }
+    return false;
+  }();
   // A Link with `static constexpr bool kExternalPage = true` answers &0020-&007F too: in its expanded modes the chip
   // leaves them to the machine (the Epson HX-20's ports and clock are there). Otherwise they read &FF.
   static constexpr std::uint16_t kInternalEnd = requires { requires Link::kExternalPage; } ? 0x20 : kRamStart;
@@ -300,6 +314,12 @@ private:
         ar.sync("timer_2", timer_2_);
         ar.sync("timer_2_limit", timer_2_limit_);
       }
+      if constexpr (ThreeCompares) {
+        ar.sync_array("more_compares", std::span(more_compares_));
+        ar.sync("tcr2", tcr2_);
+        ar.sync("tsr", tsr_);
+        ar.sync("pending_tsr", pending_tsr_);
+      }
       ar.sync("irq", irq_);
       ar.sync("nmi_level", nmi_level_);
       ar.sync("nmi_pending", nmi_pending_);
@@ -337,6 +357,10 @@ private:
       ar.sync("sci_divisor", sci_divisor_);
       ar.sync("cycles_total", cycles_total_);
       ar.sync("last_txd", last_txd_);
+      if constexpr (kStartBitSync) {
+        ar.sync("rx_clocks", rx_clocks_);
+        ar.sync("rx_wait", rx_wait_);
+      }
       ar.sync("rx_queue_head", rx_queue_head_);
       ar.sync("rx_queue_count", rx_queue_count_);
       {
@@ -375,6 +399,10 @@ private:
   // ExtendedIo: the second compare, the 8-bit timer and the RAM control register's interrupt enables.
   static constexpr std::uint8_t kTcsr2Oe1 = 0x01, kTcsr2Oe2 = 0x02, kTcsr2Olvl2 = 0x04, kTcsr2Eoci2 = 0x08,
                                 kTcsr2Ocf2 = 0x20;
+  // ThreeCompares: the second and third compare's bits in the second control register and in the status register, where
+  // the first timer's flags show too.
+  static constexpr std::uint8_t kTcr2Eoci2 = 0x10, kTcr2Unused = 0x03;
+  static constexpr std::uint8_t kTsrTof = 0x04, kTsrOcf1 = 0x08, kTsrOcf2 = 0x10, kTsrIcf1 = 0x40, kTsrUnused = 0x03;
   static constexpr std::uint8_t kTcsr3Clock = 0x03, kTcsr3Output = 0x0C, kTcsr3Enable = 0x10, kTcsr3Ecmi = 0x40,
                                 kTcsr3Cmf = 0x80;
   static constexpr std::uint8_t kRcrIrq1Enable = 0x01, kRcrIrq2Enable = 0x02;
@@ -469,6 +497,8 @@ private:
     sci_divisor_ = 0;
     cycles_total_ = 0;
     last_txd_ = 1;
+    rx_clocks_ = 0;
+    rx_wait_ = 0;
     rx_queue_head_ = 0;
     rx_queue_count_ = 0;
     reset_extended_io();
@@ -480,6 +510,10 @@ private:
     tcsr3_ = 0;
     timer_2_ = 0;
     timer_2_limit_ = 0xFF;
+    more_compares_.fill(0xFFFF);
+    tcr2_ = 0;
+    tsr_ = 0;
+    pending_tsr_ = 0;
   }
   void reset_io() {
     port_ddr_.fill(0);
@@ -510,6 +544,8 @@ private:
     sci_clocks_ = 0;
     sci_divisor_ = 0;
     last_txd_ = 1;
+    rx_clocks_ = 0;
+    rx_wait_ = 0;
     rx_queue_head_ = 0;
     rx_queue_count_ = 0;
   }
@@ -817,6 +853,11 @@ private:
         return kVecOci;
       }
     }
+    if constexpr (ThreeCompares) {
+      if ((tcr2_ & tsr_) != 0) {
+        return kVecOci;
+      }
+    }
     if ((tcsr_ & (kTcsrEtoi | kTcsrTof)) == (kTcsrEtoi | kTcsrTof)) {
       return kVecToi;
     }
@@ -885,6 +926,9 @@ private:
         check_second_compare();
         clock_timer_2();
       }
+      if constexpr (ThreeCompares) {
+        check_more_compares();
+      }
       if (wrapped) {
         tcsr_ |= kTcsrTof;
         pending_tcsr_ |= kTcsrTof;
@@ -895,7 +939,32 @@ private:
           sci_clocks_ = 0;
           sci_tick();
         }
+        if constexpr (kStartBitSync) {
+          clock_receiver();
+        }
       }
+    }
+  }
+  void clock_receiver() {
+    constexpr int kLooks = 8; // in a bit
+    if (++rx_clocks_ < sci_divisor_ / kLooks) {
+      return;
+    }
+    rx_clocks_ = 0;
+    if ((trcsr_ & kTrcsrRe) == 0) {
+      rx_wait_ = 0;
+      return;
+    }
+    const auto bit = serial_rx();
+    if (rx_wait_ == 0) { // between bytes
+      if (bit == 0 || (trcsr_ & kTrcsrWu) != 0) {
+        rx_wait_ = kLooks / 2;
+      }
+      return;
+    }
+    if (--rx_wait_ == 0) {
+      process_serial_rx_bit(bit);
+      rx_wait_ = rxbits_ != kSerialStart || (trcsr_ & kTrcsrWu) != 0 ? kLooks : 0;
     }
   }
   void check_second_compare() {
@@ -906,6 +975,15 @@ private:
     pending_tcsr2_ |= kTcsr2Ocf2;
     if ((tcsr2_ & kTcsr2Oe2) != 0) {
       set_port2_bit(0x20, (tcsr2_ & kTcsr2Olvl2) != 0);
+    }
+  }
+  void check_more_compares() {
+    for (std::size_t which = 0; which < more_compares_.size(); ++which) {
+      if (counter_ == more_compares_[which]) {
+        const auto flag = static_cast<std::uint8_t>(kTsrOcf2 << which);
+        tsr_ |= flag;
+        pending_tsr_ |= flag;
+      }
     }
   }
   // The 8-bit timer counts E, E/8 or E/128 up to its constant.
@@ -1101,6 +1179,32 @@ private:
     }
     output_compare_2_ = value;
   }
+  // ThreeCompares: a look at the status register counts for the first timer's flags too.
+  std::uint8_t tsr_r(bool effects) {
+    if (effects) {
+      pending_tcsr_ = 0;
+      pending_tsr_ = 0;
+    }
+    return peek_tsr();
+  }
+  [[nodiscard]] std::uint8_t peek_tsr() const {
+    return static_cast<std::uint8_t>(tsr_ | kTsrUnused | ((tcsr_ & kTcsrTof) != 0 ? kTsrTof : 0) |
+                                     ((tcsr_ & kTcsrOcf) != 0 ? kTsrOcf1 : 0) |
+                                     ((tcsr_ & kTcsrIcf) != 0 ? kTsrIcf1 : 0));
+  }
+  void write_more_compares(std::uint16_t a, std::uint8_t value) {
+    const std::size_t which = (a - 0x1Au) / 2;
+    const auto flag = static_cast<std::uint8_t>(kTsrOcf2 << which);
+    if ((pending_tsr_ & flag) == 0) {
+      tsr_ = static_cast<std::uint8_t>(tsr_ & ~flag);
+    }
+    std::uint16_t& compare = more_compares_[which];
+    compare = static_cast<std::uint16_t>((a & 1) == 0 ? (value << 8) | (compare & 0xFF) : (compare & 0xFF00) | value);
+    if (counter_ == compare) {
+      tsr_ |= flag;
+      pending_tsr_ |= flag;
+    }
+  }
   // Its flag can only be cleared.
   void tcsr3_w(std::uint8_t data) {
     tcsr3_ = static_cast<std::uint8_t>((data & 0x7F) | (tcsr3_ & data & kTcsr3Cmf));
@@ -1184,7 +1288,9 @@ private:
         return;
       }
     }
-    serial_receive();
+    if constexpr (!kStartBitSync) {
+      serial_receive();
+    }
   }
   void serial_transmit() {
     if ((trcsr_ & kTrcsrTe) == 0) {
@@ -1323,6 +1429,16 @@ private:
         return value;
       }
     }
+    if constexpr (ThreeCompares) {
+      switch (a) {
+      case 0x15: return ch_r(effects);
+      case 0x19: return tsr_r(effects);
+      default: break;
+      }
+      if (std::uint8_t value = 0; peek_more_compares(a, value)) {
+        return value;
+      }
+    }
     switch (a) {
     case 0x00: return 0xFF;  // port 1 DDR is write-only
     case 0x01: return 0xFF;  // port 2 DDR
@@ -1348,6 +1464,19 @@ private:
     default: return 0xFF;
     }
   }
+  // The ThreeCompares registers that a read doesn't change.
+  [[nodiscard]] bool peek_more_compares(std::uint16_t a, std::uint8_t& value) const {
+    if (a >= 0x1A && a <= 0x1D) {
+      const std::uint16_t compare = more_compares_[(a - 0x1Au) / 2];
+      value = static_cast<std::uint8_t>((a & 1) == 0 ? compare >> 8 : compare);
+      return true;
+    }
+    switch (a) {
+    case 0x16: value = cl_r(); return true;
+    case 0x18: value = static_cast<std::uint8_t>(tcr2_ | kTcr2Unused); return true;
+    default: return false;
+    }
+  }
   // The ExtendedIo registers that a read doesn't change.
   [[nodiscard]] bool peek_extended_io(std::uint16_t a, std::uint8_t& value) const {
     switch (a) {
@@ -1368,6 +1497,17 @@ private:
         return port_data_[5];
       }
       if (std::uint8_t value = 0; peek_extended_io(a, value)) {
+        return value;
+      }
+    }
+    if constexpr (ThreeCompares) {
+      if (a == 0x15) {
+        return static_cast<std::uint8_t>(counter_ >> 8);
+      }
+      if (a == 0x19) {
+        return peek_tsr();
+      }
+      if (std::uint8_t value = 0; peek_more_compares(a, value)) {
         return value;
       }
     }
@@ -1396,6 +1536,18 @@ private:
     if constexpr (ExtendedIo) {
       if (write_extended_io(a, v)) {
         return;
+      }
+    }
+    if constexpr (ThreeCompares) {
+      if (a >= 0x1A && a <= 0x1D) {
+        write_more_compares(a, v);
+        return;
+      }
+      switch (a) {
+      case 0x15: ch_w(v); return;
+      case 0x16: cl_w(v); return;
+      case 0x18: tcr2_ = static_cast<std::uint8_t>(v & ~kTcr2Unused); return;
+      default: break;
       }
     }
     switch (a) {
@@ -1968,6 +2120,8 @@ private:
   std::uint8_t latch09_ = 0, ram_ctrl_ = 0;
   std::uint8_t tcsr2_ = 0, pending_tcsr2_ = 0, tcsr3_ = 0, timer_2_ = 0, timer_2_limit_ = 0xFF; // (ExtendedIo)
   std::uint16_t output_compare_2_ = 0xFFFF;
+  std::array<std::uint16_t, 2> more_compares_{0xFFFF, 0xFFFF}; // (ThreeCompares)
+  std::uint8_t tcr2_ = 0, tsr_ = 0, pending_tsr_ = 0;
   std::uint8_t rmcr_ = 0, trcsr_ = 0, rdr_ = 0, tdr_ = 0, rsr_ = 0, tshr_ = 0;
   int rxbits_ = 0, txbits_ = 0, txstate_ = kTxStateInit;
   bool trcsr_read_tdre_ = false, trcsr_read_orfe_ = false, trcsr_read_rdrf_ = false;
@@ -1976,6 +2130,8 @@ private:
   std::int64_t cycles_total_ = 0;
   int instruction_cycles_ = 0; // (MC6800)
   int last_txd_ = 1;
+  int rx_clocks_ = 0; // since the receiver last looked at the line, and the looks until its next bit (kStartBitSync)
+  int rx_wait_ = 0;
   std::array<std::int64_t, kRxQueueSize> rx_queue_{};
   int rx_queue_head_ = 0, rx_queue_count_ = 0;
 };
@@ -1988,5 +2144,8 @@ using Mb8861 = M6801<Link, false, true, true>;
 
 template <class Link>
 using Hd6303x = M6801<Link, true, false, false, true>;
+
+template <class Link>
+using Mc6801u4 = M6801<Link, false, false, false, false, true>;
 
 } // namespace vitrine::devices

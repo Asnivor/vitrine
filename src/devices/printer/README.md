@@ -9,3 +9,4 @@ Shared printer interfaces and output devices.
 | `cbm_serial_printer/` | Commodore serial-bus printer |
 | `epson_m160/` | Epson Model 160, the little printer inside the HX-20 |
 | `serial_printer/` | Serial (RS232) printer |
+| `zx_printer/` | Sinclair's ZX Printer |

@@ -7,9 +7,13 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
+#include <compare>
+#include <cstdio>
 #include <format>
-#include <set>
+#include <stdexcept>
+#include <string_view>
 
 // Acorn's Advanced Disc Filing System, and RISC OS's FileCore after it: the Electron's, BBC Master's and Archimedes's
 // disks with folders. From Acorn's ADFS User Guide and the RISC OS 3 Programmer's Reference Manual, volume 2, chapter
@@ -52,15 +56,28 @@ std::string trimmed(std::string s) {
   return s;
 }
 
+constexpr std::array<std::pair<unsigned, std::string_view>, 20> kTypes = {
+    {{0xFFF, "Text"},       {0xFFE, "Command"}, {0xFFD, "Data"},     {0xFFC, "Utility"},  {0xFFB, "BASIC"},
+     {0xFFA, "Module"},     {0xFF9, "Sprite"},  {0xFF8, "Program"},  {0xFF7, "BBC font"}, {0xFF6, "Font"},
+     {0xFF5, "PostScript"}, {0xFED, "Palette"}, {0xFEC, "Template"}, {0xFEB, "Obey"},     {0xFEA, "Desktop"},
+     {0xFCA, "Squash"},     {0xDDC, "Archive"}, {0xAFF, "Draw"},     {0xAF1, "Music"},    {0xADF, "PostScript font"}}};
+
 std::string type_name(unsigned type) {
-  static constexpr std::array<std::pair<unsigned, std::string_view>, 20> kNames = {
-      {{0xFFF, "Text"},     {0xFFE, "Command"}, {0xFFD, "Data"},       {0xFFC, "Utility"},
-       {0xFFB, "BASIC"},    {0xFFA, "Module"},  {0xFF9, "Sprite"},     {0xFF8, "Program"},
-       {0xFF7, "BBC font"}, {0xFF6, "Font"},    {0xFF5, "PostScript"}, {0xFED, "Palette"},
-       {0xFEC, "Template"}, {0xFEB, "Obey"},    {0xFEA, "Desktop"},    {0xFCA, "Squash"},
-       {0xDDC, "Archive"},  {0xAFF, "Draw"},    {0xAF1, "Music"},      {0xADF, "PostScript font"}}};
-  const auto it = std::ranges::find(kNames, type, &std::pair<unsigned, std::string_view>::first);
-  return it != kNames.end() ? std::string(it->second) : std::format("type {:03X}", type);
+  const auto it = std::ranges::find(kTypes, type, &std::pair<unsigned, std::string_view>::first);
+  return it != kTypes.end() ? std::string(it->second) : std::format("type {:03X}", type);
+}
+
+std::optional<unsigned> type_number(std::string_view name) {
+  for (const auto& [type, own] : kTypes) {
+    if (own == name) {
+      return type;
+    }
+  }
+  unsigned type = 0;
+  if (name.starts_with("type ") && std::sscanf(std::string(name.substr(5)).c_str(), "%X", &type) == 1) {
+    return type & 0xFFF;
+  }
+  return std::nullopt;
 }
 
 class Adfs : public FilingSystem {
@@ -118,6 +135,76 @@ public:
 
   [[nodiscard]] FileData read(const FileEntry& file) const override { return object(file.where, file.size); }
 
+  [[nodiscard]] bool can_change() const override { return zones_ == 0; }
+  [[nodiscard]] bool has_folders() const override { return zones_ == 0; }
+
+  std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const override {
+    const auto place = folder != nullptr ? folder->where : root_;
+    auto d = changeable_folder(place);
+    const auto name = new_name(d, kNone, file.name);
+    const auto start = put_down(disk, file.bytes);
+    const auto [load, run] = addresses(file);
+    enter(d, new_entry(d, name, load, run, static_cast<std::uint32_t>(file.bytes.size()), start, false));
+    write_folder(disk, place, d);
+    return name;
+  }
+
+  std::string make_folder(EditSource& disk, const FileEntry* folder, std::string_view name) const override {
+    const auto place = folder != nullptr ? folder->where : root_;
+    auto d = changeable_folder(place);
+    const auto shown = new_name(d, kNone, name);
+    std::vector<std::uint8_t> made(folder_size_);
+    const auto start = put_down(disk, made);                         // its place first; what is in it below
+    std::ranges::copy(std::span(d).subspan(1, 4), made.begin() + 1); // "Hugo" or "Nick", as the folder above says
+    std::ranges::copy(std::span(d).subspan(1, 4), made.end() - 5);
+    const Ending ending = ending_of(folder_size_);
+    write_letters(made, ending.name, 10, shown);
+    write_letters(made, ending.title, 19, shown);
+    put24(made, ending.parent, static_cast<std::uint32_t>(place));
+    write_folder(disk, start, made);
+    enter(d, new_entry(d, shown, 0, 0, static_cast<std::uint32_t>(folder_size_), start, true));
+    write_folder(disk, place, d);
+    return shown;
+  }
+
+  void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const override {
+    const auto place = folder != nullptr ? folder->where : root_;
+    auto d = changeable_folder(place);
+    const auto slot = slot_of(d, file);
+    if (file.folder && !list(&file).empty()) {
+      throw std::runtime_error("the folder isn't empty");
+    }
+    const auto at = d.begin() + static_cast<std::ptrdiff_t>(entry_at(slot));
+    const auto end = d.begin() + static_cast<std::ptrdiff_t>(entry_at(most_entries()));
+    std::ranges::fill(std::ranges::copy(at + kEntry, end, at).out, end, std::uint8_t{0});
+    count_up(d);
+    write_folder(disk, place, d);
+    auto gaps = free_gaps();
+    if (const auto length = sectors_of(file.folder ? folder_size_ : file.size); length != 0) {
+      gaps.push_back({file.where, length});
+    }
+    write_free_map(disk, std::move(gaps));
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* folder, const FileEntry& file,
+                     std::string_view wanted) const override {
+    const auto place = folder != nullptr ? folder->where : root_;
+    auto d = changeable_folder(place);
+    const auto slot = slot_of(d, file);
+    const auto name = new_name(d, slot, wanted);
+    auto entry = std::span(d).subspan(entry_at(slot), kEntry);
+    write_name(entry, name);
+    sort(d);
+    count_up(d);
+    write_folder(disk, place, d);
+    if (file.folder) { // its own name is at its end as well
+      auto own = changeable_folder(file.where);
+      write_letters(own, ending_of(folder_size_).name, 10, name);
+      write_folder(disk, file.where, own);
+    }
+    return name;
+  }
+
   [[nodiscard]] bool can_check() const override { return true; }
 
   void check(Faults& faults) const override {
@@ -163,35 +250,317 @@ public:
   }
 
 private:
-  // The old map, from what no file has, and `only` of that what was free before.
-  void write_map(EditSource& disk, std::vector<std::uint8_t> map, const BlockUse& use,
-                 const std::vector<bool>* only) const {
-    const std::uint64_t sectors = le24(map, 0xFC);
-    constexpr std::size_t kList = 0xF6; // 82 pieces, three bytes each
-    std::fill_n(map.begin(), kList, std::uint8_t{0});
-    std::fill_n(map.begin() + 0x100, kList, std::uint8_t{0});
-    const auto is_free = [&](std::uint64_t s) {
-      return !use.taken(s) && (only == nullptr || (*only)[static_cast<std::size_t>(s)]);
-    };
+  // ---- changing a disk with the old map ----
+
+  static constexpr std::size_t kNone = ~std::size_t{0};
+
+  // Where a folder's end has its own name, the folder above and its title (the User Guide's and the PRM's tables).
+  struct Ending {
+    std::size_t name, parent, title;
+  };
+  static constexpr Ending ending_of(std::size_t size) {
+    return size == kOldFolder ? Ending{0x4CC, 0x4D6, 0x4D9} : Ending{0x7F0, 0x7DA, 0x7DD};
+  }
+
+  struct Gap {
+    std::uint64_t start, length; // in sectors of 256 bytes
+    auto operator<=>(const Gap&) const = default;
+  };
+
+  [[nodiscard]] std::size_t most_entries() const { return folder_size_ == kOldFolder ? 47 : 77; }
+  static constexpr std::size_t entry_at(std::size_t slot) { return 5 + slot * kEntry; }
+
+  // How many sectors of the map a file takes: a D disk's own sectors are four of them.
+  [[nodiscard]] std::uint64_t sectors_of(std::uint64_t bytes) const {
+    const std::uint64_t unit = folder_size_ == kNewFolder ? 4 : 1;
+    return (bytes + unit * 256 - 1) / (unit * 256) * unit;
+  }
+
+  [[nodiscard]] std::vector<std::uint8_t> changeable_folder(std::uint64_t place) const {
+    if (zones_ != 0) {
+      throw std::runtime_error("disks with ADFS's new map can't be changed yet");
+    }
+    auto d = object(place, folder_size_).bytes;
+    if (!is_folder(d, folder_size_)) {
+      throw std::runtime_error("the folder is damaged");
+    }
+    return d;
+  }
+
+  [[nodiscard]] std::size_t count_of(std::span<const std::uint8_t> d) const {
     std::size_t n = 0;
-    for (std::uint64_t s = 0; s < sectors && n < kList;) {
-      auto end = s;
-      while (end < sectors && is_free(end)) {
-        ++end;
+    while (n < most_entries() && d[entry_at(n)] != 0) {
+      ++n;
+    }
+    return n;
+  }
+
+  [[nodiscard]] std::string name_in(std::span<const std::uint8_t> entry) const {
+    return trimmed(letters(entry.first(10), folder_size_ == kOldFolder ? 0x7F : 0xFF));
+  }
+
+  [[nodiscard]] std::size_t slot_of(std::span<const std::uint8_t> d, const FileEntry& file) const {
+    for (std::size_t n = 0; n < count_of(d); ++n) {
+      const auto e = d.subspan(entry_at(n), kEntry);
+      if (name_in(e) == file.name && le24(e, 22) == file.where) {
+        return n;
       }
-      if (end > s) {
-        for (std::size_t b = 0; b < 3; ++b) {
-          map[n + b] = static_cast<std::uint8_t>(s >> (8 * b));
-          map[0x100 + n + b] = static_cast<std::uint8_t>((end - s) >> (8 * b));
-        }
-        n += 3;
+    }
+    throw std::runtime_error("\"" + file.name + "\" isn't on it");
+  }
+
+  // The name as it goes on the disk; `own` is the entry that may have it already.
+  [[nodiscard]] std::string new_name(std::span<const std::uint8_t> d, std::size_t own, std::string_view wanted) const {
+    const auto name = plain_letters(wanted, "$&@%^.:#*\"\\ ").substr(0, 10);
+    if (name.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    const auto count = count_of(d);
+    if (own == kNone && count == most_entries()) {
+      throw std::runtime_error("the folder is full");
+    }
+    for (std::size_t n = 0; n < count; ++n) {
+      if (n != own && upper(name_in(d.subspan(entry_at(n), kEntry))) == upper(name)) {
+        throw std::runtime_error("there is a file called \"" + name + "\" on it already");
       }
-      s = end + 1;
+    }
+    return name;
+  }
+
+  static void put24(std::span<std::uint8_t> d, std::size_t at, std::uint32_t value) {
+    for (std::size_t i = 0; i < 3; ++i) {
+      d[at + i] = static_cast<std::uint8_t>(value >> (8 * i));
+    }
+  }
+  static void put32(std::span<std::uint8_t> d, std::size_t at, std::uint32_t value) {
+    put24(d, at, value);
+    d[at + 3] = static_cast<std::uint8_t>(value >> 24);
+  }
+
+  // Letters that a carriage return ends, if there is room for one.
+  static void write_letters(std::span<std::uint8_t> d, std::size_t at, std::size_t room, std::string_view text) {
+    std::ranges::fill(d.subspan(at, room), std::uint8_t{0x0D});
+    for (std::size_t i = 0; i < std::min(room, text.size()); ++i) {
+      d[at + i] = static_cast<std::uint8_t>(text[i]);
+    }
+  }
+
+  // An entry's name; its attributes stay, which in the small folders are the top bits of its letters.
+  void write_name(std::span<std::uint8_t> entry, std::string_view name) const {
+    std::array<std::uint8_t, 10> top{};
+    for (std::size_t i = 0; i < top.size() && folder_size_ == kOldFolder; ++i) {
+      top[i] = entry[i] & 0x80;
+    }
+    write_letters(entry, 0, top.size(), name);
+    for (std::size_t i = 0; i < top.size(); ++i) {
+      entry[i] |= top[i];
+    }
+  }
+
+  [[nodiscard]] std::vector<std::uint8_t> new_entry(std::span<const std::uint8_t> d, std::string_view name,
+                                                    std::uint32_t load, std::uint32_t run, std::uint32_t size,
+                                                    std::uint64_t place, bool folder) const {
+    std::vector<std::uint8_t> e(kEntry);
+    if (folder_size_ == kOldFolder) {
+      // to be read and written; a folder is locked, as *CDIR makes one
+      const unsigned flags = folder ? 0b1101 : 0b0011;
+      for (std::size_t n = 0; n < 4; ++n) {
+        e[n] = static_cast<std::uint8_t>((flags >> n & 1) << 7);
+      }
+      e[25] = d[0]; // the folder's number when it was made
+    } else {
+      e[25] = folder ? 0b1000 : 0b0011;
+    }
+    write_name(e, name);
+    put32(e, 10, load);
+    put32(e, 14, run);
+    put32(e, 18, size);
+    put24(e, 22, static_cast<std::uint32_t>(place));
+    return e;
+  }
+
+  // A file's two addresses, or in their place RISC OS's type and date, the time since 1900 in hundredths of a second.
+  [[nodiscard]] std::pair<std::uint32_t, std::uint32_t> addresses(const NewFile& file) const {
+    unsigned load = 0, run = 0;
+    if (std::sscanf(file.kind.c_str(), "load &%X, run &%X", &load, &run) == 2) {
+      return {load, run};
+    }
+    auto type = type_number(file.kind);
+    if (!type) {
+      if (folder_size_ == kOldFolder) { // an 8-bit machine's
+        return {0, 0};
+      }
+      type = 0xFFD;
+    }
+    using namespace std::chrono;
+    int y = 1900, mo = 1, d = 1, h = 0, mi = 0, s = 0;
+    (void)std::sscanf(file.date.c_str(), "%d-%d-%d %d:%d:%d", &y, &mo, &d, &h, &mi, &s);
+    const year_month_day date{year(y), month(static_cast<unsigned>(mo)), day(static_cast<unsigned>(d))};
+    std::uint64_t hundredths = 0;
+    if (date.ok() && y >= 1900) {
+      const seconds since = sys_days(date) - sys_days(year(1900) / 1 / 1) + hours(h) + minutes(mi) + seconds(s);
+      hundredths = static_cast<std::uint64_t>(since.count()) * 100;
+    }
+    return {0xFFF00000u | *type << 8 | static_cast<std::uint32_t>(hundredths >> 32 & 0xFF),
+            static_cast<std::uint32_t>(hundredths)};
+  }
+
+  // The number before "Hugo" at both ends, in decimal: it is one more after each change.
+  static void count_up(std::span<std::uint8_t> d) {
+    unsigned number = d[0] + 1u;
+    if ((number & 0x0F) > 9) {
+      number += 6;
+    }
+    if (number > 0x99) {
+      number = 0;
+    }
+    d[0] = d[d.size() - 6] = static_cast<std::uint8_t>(number);
+  }
+
+  void enter(std::vector<std::uint8_t>& d, std::span<const std::uint8_t> entry) const {
+    std::ranges::copy(entry, d.begin() + static_cast<std::ptrdiff_t>(entry_at(count_of(d))));
+    sort(d);
+    count_up(d);
+  }
+
+  // The entries are in the order of their names, whether in capitals or not.
+  void sort(std::span<std::uint8_t> d) const {
+    std::vector<std::vector<std::uint8_t>> all;
+    for (std::size_t n = 0; n < count_of(d); ++n) {
+      const auto e = d.subspan(entry_at(n), kEntry);
+      all.emplace_back(e.begin(), e.end());
+    }
+    std::ranges::stable_sort(all, {}, [this](const auto& e) { return upper(name_in(e)); });
+    for (std::size_t n = 0; n < all.size(); ++n) {
+      std::ranges::copy(all[n], d.subspan(entry_at(n)).begin());
+    }
+  }
+
+  // A large folder's check byte: over what is before its entries' end, and over its last forty bytes (PRM 2, "Directory
+  // check byte").
+  [[nodiscard]] std::uint8_t folder_check(std::span<const std::uint8_t> d) const {
+    std::uint32_t sum = 0;
+    const auto add = [&sum](std::uint32_t value) { sum = std::rotr(sum, 13) ^ value; };
+    const auto end = entry_at(count_of(d));
+    std::size_t at = 0;
+    for (; at + 4 <= end; at += 4) {
+      add(le32(d, at));
+    }
+    for (; at < end; ++at) {
+      add(d[at]);
+    }
+    for (at = kNewFolder - 40; at < kNewFolder - 4; at += 4) {
+      add(le32(d, at));
+    }
+    return static_cast<std::uint8_t>(sum ^ sum >> 8 ^ sum >> 16 ^ sum >> 24);
+  }
+
+  void write_folder(EditSource& disk, std::uint64_t place, std::span<std::uint8_t> d) const {
+    if (folder_size_ == kNewFolder) {
+      d[kNewFolder - 1] = folder_check(d);
+    }
+    write_at(disk, place, d);
+  }
+
+  // Writes from this sector on; an L disk's sides may be by turns in the image, a track of each.
+  void write_at(EditSource& disk, std::uint64_t sector, std::span<const std::uint8_t> bytes) const {
+    constexpr std::uint64_t kTrack = 16 * 256;
+    for (auto at = sector * 256; !bytes.empty();) {
+      const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(kTrack - at % kTrack, bytes.size()));
+      disk.write(*source_, on_image(at), bytes.first(count));
+      bytes = bytes.subspan(count);
+      at += count;
+    }
+  }
+
+  // Puts these bytes where they go in one piece, as the old map has it, and gives back the first sector.
+  std::uint64_t put_down(EditSource& disk, std::vector<std::uint8_t> bytes) const {
+    const auto need = sectors_of(bytes.size());
+    if (need == 0) {
+      return 0;
+    }
+    auto gaps = free_gaps();
+    const auto gap = std::ranges::find_if(gaps, [need](const Gap& g) { return g.length >= need; });
+    if (gap == gaps.end()) {
+      throw std::runtime_error(free_bytes().value_or(0) >= need * 256
+                                   ? "no piece of the free space is large enough for it"
+                                   : "there isn't enough room on the disk");
+    }
+    const auto start = gap->start;
+    gap->start += need;
+    gap->length -= need;
+    write_free_map(disk, std::move(gaps));
+    bytes.resize(static_cast<std::size_t>(need * 256));
+    write_at(disk, start, bytes);
+    return start;
+  }
+
+  static constexpr std::size_t kMapList = 0xF6; // 82 pieces, three bytes each
+
+  [[nodiscard]] std::vector<Gap> free_gaps() const {
+    const auto map = source_->bytes(0, 512);
+    if (sum_of(std::span(map).first(256)) != map[0xFF] || sum_of(std::span(map).subspan(256)) != map[0x1FF]) {
+      throw std::runtime_error("the disk's map of free space is damaged; check the disk first");
+    }
+    std::vector<Gap> gaps;
+    for (std::size_t n = 0; n < std::min<std::size_t>(map[0x1FE], kMapList); n += 3) {
+      gaps.push_back({le24(map, n), le24(map, 0x100 + n)});
+    }
+    return gaps;
+  }
+
+  void write_free_map(EditSource& disk, std::vector<Gap> gaps) const {
+    std::ranges::sort(gaps);
+    std::vector<Gap> joined;
+    for (const auto& gap : gaps) {
+      if (gap.length == 0) {
+        continue;
+      }
+      if (!joined.empty() && joined.back().start + joined.back().length == gap.start) {
+        joined.back().length += gap.length;
+      } else {
+        joined.push_back(gap);
+      }
+    }
+    if (joined.size() * 3 > kMapList) {
+      throw std::runtime_error("the free space is in too many pieces for the disk's map");
+    }
+    write_gaps(disk, source_->bytes(0, 512), joined);
+  }
+
+  void write_gaps(EditSource& disk, std::vector<std::uint8_t> map, std::span<const Gap> gaps) const {
+    std::fill_n(map.begin(), kMapList, std::uint8_t{0});
+    std::fill_n(map.begin() + 0x100, kMapList, std::uint8_t{0});
+    std::size_t n = 0;
+    for (const auto& gap : gaps) {
+      put24(map, n, static_cast<std::uint32_t>(gap.start));
+      put24(map, 0x100 + n, static_cast<std::uint32_t>(gap.length));
+      n += 3;
     }
     map[0x1FE] = static_cast<std::uint8_t>(n);
     map[0xFF] = sum_of(std::span(map).first(256));
     map[0x1FF] = sum_of(std::span(map).subspan(256));
     disk.write(*source_, 0, map); // both sides' images begin with the first side
+  }
+
+  // The old map, from what no file has, and `only` of that what was free before.
+  void write_map(EditSource& disk, std::vector<std::uint8_t> map, const BlockUse& use,
+                 const std::vector<bool>* only) const {
+    const std::uint64_t sectors = le24(map, 0xFC);
+    const auto is_free = [&](std::uint64_t s) {
+      return !use.taken(s) && (only == nullptr || (*only)[static_cast<std::size_t>(s)]);
+    };
+    std::vector<Gap> gaps;
+    for (std::uint64_t s = 0; s < sectors && gaps.size() * 3 < kMapList; ++s) {
+      const auto start = s;
+      while (s < sectors && is_free(s)) {
+        ++s;
+      }
+      if (s > start) {
+        gaps.push_back({start, s - start});
+      }
+    }
+    write_gaps(disk, std::move(map), gaps);
   }
 
   void check_folder(Faults& faults, BlockUse& use, std::uint64_t place, const std::string& above, int depth) const {
