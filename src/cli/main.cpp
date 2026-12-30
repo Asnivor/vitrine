@@ -230,6 +230,8 @@ options:
   --userdata key=value    values for the script's userdata.get (repeatable)
   --look-ahead N          look N frames ahead after every frame, as instant response does (a check: the digest must
                           stay the same)
+  --speed-from N          run: say how fast the machine's own frames ran from frame N on, against its real speed
+  --rewind                run: keep the states for rewinding, as the window does (to see what they cost)
   --game FILE             a game's file: run it on the machine it is for (give several for its disks or sides),
                           and type what loads it
   --type SCRIPT           type this instead (or with no --game): \n is Return, ~50 waits 50 frames, {F1} presses a
@@ -290,6 +292,8 @@ struct Args {
   std::vector<std::string> game;
   std::optional<std::string> type;
   int look_ahead = 0;
+  std::optional<std::uint64_t> speed_from;
+  bool rewind = false;
   std::string address = "127.0.0.1";
   std::uint16_t port = 47800;
   std::uint64_t watchdog_seconds = 0;
@@ -363,6 +367,10 @@ Args parse_args(int argc, char** argv) {
       args.script = value();
     } else if (opt == "--userdata") {
       args.userdata.emplace_back(value());
+    } else if (opt == "--speed-from") {
+      args.speed_from = parse_u64(opt, value());
+    } else if (opt == "--rewind") {
+      args.rewind = true;
     } else if (opt == "--look-ahead") {
       args.look_ahead = static_cast<int>(parse_u64(opt, value()));
     } else if (opt == "--game") {
@@ -1672,6 +1680,10 @@ int cmd_run(const Args& args) {
   options.typist = &typist;
   options.record_frames = !args.record_path.empty();
   options.look_ahead = args.look_ahead;
+  options.speed_from = args.speed_from.value_or(0);
+  if (args.rewind) {
+    session.enable_rewind({});
+  }
   const auto record = host::run(session, options);
 
   std::printf("core        %s\n", record.core.c_str());
@@ -1682,6 +1694,12 @@ int cmd_run(const Args& args) {
               to_hex(record.final_digest.audio).c_str());
   std::printf("speed       %.0f fps\n",
               record.elapsed_seconds > 0 ? static_cast<double>(record.frames) / record.elapsed_seconds : 0.0);
+  if (args.speed_from && record.speed.seconds > 0) {
+    const double rate = static_cast<double>(record.speed.frames) / record.speed.seconds;
+    const double own = session.core().refresh_rate().to_double();
+    std::printf("frames only %.1f fps, %.0f%% of its own %.2f; the slowest took %.1f ms\n", rate, 100.0 * rate / own, own,
+                1000.0 * record.speed.slowest);
+  }
 
   if (!args.record_path.empty()) {
     write_file(args.record_path, host::to_json(record));

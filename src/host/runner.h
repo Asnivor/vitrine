@@ -22,6 +22,7 @@ struct RunOptions {
   Typist* typist = nullptr;   // types while it has anything to type, over the input
   bool record_frames = true;  // keep every frame's digest in the record
   int look_ahead = 0;         // look this many frames ahead after each (Session::look_ahead): nothing may come out different
+  std::uint64_t speed_from = 0; // the first frame of those that RunRecord::speed is about
 };
 
 struct FrameRecord {
@@ -40,6 +41,12 @@ struct RunRecord {
   FrameDigest final_digest;
   std::uint64_t run_digest = 0;  // hash over every frame's digest: one number for the whole run
   double elapsed_seconds = 0;
+  // The machine's own frames alone, without this runner's digests, from RunOptions::speed_from on.
+  struct Speed {
+    std::uint64_t frames = 0;
+    double seconds = 0;
+    double slowest = 0; // the longest frame, in seconds
+  } speed;
   std::vector<FrameRecord> per_frame;
 };
 

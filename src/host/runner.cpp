@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <format>
 
@@ -65,7 +66,14 @@ RunRecord run(Session& session, const RunOptions& options) {
     if (options.typist != nullptr) {
       options.typist->fill(input);
     }
+    const auto frame_start = std::chrono::steady_clock::now();
     session.run_frame(input);
+    if (i >= options.speed_from) {
+      const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - frame_start).count();
+      ++record.speed.frames;
+      record.speed.seconds += took;
+      record.speed.slowest = std::max(record.speed.slowest, took);
+    }
     const FrameDigest d = session.digest();
     fold(run_hash, d);
     if (d.lagged) {

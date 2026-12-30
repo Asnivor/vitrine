@@ -210,6 +210,7 @@ changes only by a pull request from `develop`, when the maintainer asks for a re
 ```
 vitrine-cli list-cores                                   # cores and every setting with allowed values
 vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--record run.json] [--state-text s.txt]
+vitrine-cli run ... --speed-from N [--rewind]            # how fast frames run from N on; `python tools/perf/speed.py` tries every machine
 vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
 vitrine-cli disk-info <image>                          # tracks, sectors, catalogue, protection
 vitrine-cli disassemble --core X --from A --to B [--frames N] [--trace out.txt]  # a listing of the CPU's view (hex addresses)
