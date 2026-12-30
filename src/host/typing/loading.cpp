@@ -2832,6 +2832,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     if (model == "ut-88-board") {
       // the keypad: its command A and an offset of 0000. It looks at a key a third of a second after the one before
       const std::string load = "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}";
+      // gamma.pki, a musical scale, has its note routine first and begins at C03E. It asks for the length of a note and
+      // of the pause after it, two digits each. 7 runs what is at an address
+      constexpr std::array<std::uint8_t, 4> kScale{0xE6, 0xC0, 0x00, 0xC0};
+      constexpr std::array<std::uint8_t, 3> kStart{0xF7, 0x0E, 0x8B};
+      constexpr std::size_t kAt = 5 + 0x3E;
+      if (data.size() > kAt + kStart.size() && std::ranges::equal(data.first(kScale.size()), kScale) &&
+          std::ranges::equal(data.subspan(kAt, kStart.size()), kStart)) {
+        return load + "{Tape}{7*10}~10{C*10}~10{0*10}~10{3*10}~10{E*10}~20{1*10}~10{0*10}~10{0*10}~10{4*10}";
+      }
       return rk_command(data) == "GC000\n" ? load + "{Tape}{6*20}" : load; // 6 runs what is at C000
     }
     if (model == "kristall-2") { // it waits for a signal only shortly, so the tape runs first; and J starts a program

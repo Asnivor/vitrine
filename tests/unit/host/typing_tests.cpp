@@ -961,6 +961,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("radio86rk", "a.rk", at_3000) == "~150I\n{Play}{Tape}G3000\n"); // the Radio-86RK's own
   CHECK(loading("ut88", "a.pki", {0xE6, 0xC0, 0x00, 0xC0, 0x01, 1, 2}, {{"model", "ut-88-board"}}) ==
         "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}{Tape}{6*20}");
+  std::vector<std::uint8_t> scale(146);
+  std::ranges::copy(std::vector<std::uint8_t>{0xE6, 0xC0, 0x00, 0xC0, 0x87}, scale.begin());
+  std::ranges::copy(std::vector<std::uint8_t>{0xF7, 0x0E, 0x8B}, scale.begin() + 0x43);
+  CHECK(loading("ut88", "a.pki", scale, {{"model", "ut-88-board"}}).find("{7*10}~10{C*10}") != std::string::npos);
   CHECK(loading("ut88", "a.rom", {}, {{"model", "micro-80"}, {"monitor", "rk"}}) == "~200R7E00,7FFF\nG0\n");
   CHECK(loading("ut88", "a.rom", {}, {{"model", "micro-80"}}).empty());
   CHECK(loading("ut88", "a.rk8", at_3000, {{"model", "kristall-2"}, {"monitor", "kristall-2"}}) ==
