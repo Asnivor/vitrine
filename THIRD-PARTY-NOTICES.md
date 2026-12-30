@@ -7,6 +7,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
+| PlayStation MDEC transform, colour conversion and FIFO behaviour | ares @ 620acad1fa87ad7e04abc1994621e21932693064 `ares/ps1/mdec/{decoder,tables,io}.cpp`, Copyright (c) 2004-2025 ares team, Near et al | ISC (`licenses/ares-ISC.txt`) | `src/cores/psx/mdec.cpp` |
 | PC Engine CD and Arcade Card references | ares @ 620acad1fa `ares/pce/pcd` and `ares/pce/cartridge/board/arcade-card-pro.cpp`, MAME @ db241df3f0 `pce_acard.cpp`, BizHawk @ b30494f03b `src/BizHawk.Emulation.Cores/Consoles/PC Engine/PCEngine.TurboCD.cs` | ISC, BSD-3-Clause and MIT | Register behaviour in `src/cores/pcengine` and drive commands in `src/devices/storage/scsi/nec_cd` |
 | PC Engine hardware references | ares @ 620acad1fa `ares/component/processor/huc6280`, `ares/pce/vdp` and `ares/pce/cpu` | ISC (`licenses/ares-ISC.txt`) | Bus timing and video behaviour in `src/devices/cpu/huc6280`, `src/devices/video/huc6260` and `src/devices/video/huc6270` |
 | HuCards, mouse and noise generator references | MAME @ db241df3f0 `pce_rom.cpp`, `pce_slot.cpp`, `pce.xml`, `mouse.cpp` and `c6280.cpp` | BSD-3-Clause (`licenses/MAME-pcengine-BSD-3-Clause.txt`) | Board identification, wiring and feedback taps in `src/cores/pcengine` and `src/devices/sound/huc6280_psg` |

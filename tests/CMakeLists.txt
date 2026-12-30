@@ -387,6 +387,14 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/gamate/tests/gamate_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/board_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/cdrom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/dma_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/gte_capture_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/mdec_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/ports_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/program_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/timers_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pcengine/tests/pcengine_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pcengine/tests/cd_unit_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uzebox/tests/uzebox_tests.cpp

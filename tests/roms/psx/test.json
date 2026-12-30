@@ -1,0 +1,35 @@
+{
+  "core": "psx",
+  "firmware": {
+    "psx.30a": {
+      "file": "psx.bin",
+      "offset": 0,
+      "size": 524288
+    }
+  },
+  "cases": [
+    {
+      "name": "Reset, geometry, DMA and drawing",
+      "sync": {
+        "model": "scph5501"
+      },
+      "frames": 6,
+      "keys": [
+        {
+          "from": 2,
+          "to": 6,
+          "press": [
+            "P1 Start",
+            "P1 Cross"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "418f6b2126a89033",
+        "audio": "89de9f8a6282a60c",
+        "memory": "84c25e9e42511310",
+        "lag_frames": 2
+      }
+    }
+  ]
+}

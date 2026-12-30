@@ -3,6 +3,8 @@
 
 #include "host/shelf/game_shelf.h"
 
+#include "devices/storage/optical/cd_image/cd_image.h"
+
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/state/codec.h"
@@ -76,6 +78,29 @@ std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool
   std::ifstream in(path, std::ios::binary);
   in.read(reinterpret_cast<char*>(start.data()), static_cast<std::streamsize>(start.size()));
   start.resize(static_cast<std::size_t>(std::max<std::streamsize>(in.gcount(), 0)));
+  // A compressed disc has no volume descriptor in its file prefix. Read
+  // just the descriptor and licence sectors for PlayStation identification.
+  using namespace devices::optical;
+  const auto ext = lower(utf8(path.extension()));
+  if ((ext == ".chd" && CdImage::is_chd(start)) || (ext == ".cue" && !start.empty())) {
+    try {
+      const auto disc = ext == ".chd" ? CdImage::from_chd_stream(DiscFile::open(path))
+          : CdImage::from_cue_streams(std::string_view(reinterpret_cast<const char*>(start.data()), start.size()),
+                [&](std::string_view track) {
+                  return DiscFile::open(path.parent_path() / from_utf8(std::string(track)).filename());
+                });
+      std::array<std::uint8_t, kDataSectorBytes> volume{};
+      if (disc.read_data(16, volume) && std::string_view(reinterpret_cast<const char*>(volume.data() + 8), 11) ==
+                                          "PLAYSTATION") {
+        std::vector<std::uint8_t> header(17 * kDataSectorBytes);
+        std::copy(volume.begin(), volume.end(), header.begin() + 16 * kDataSectorBytes);
+        disc.read_data(4, std::span(header).subspan<4 * kDataSectorBytes, kDataSectorBytes>());
+        return recognise(path, name, header, size);
+      }
+    } catch (const std::runtime_error&) {
+      // A hard disk CHD or an unsupported sheet still has its ordinary hints.
+    }
+  }
   auto found = recognise(path, name, start, size);
   return found.known() ? std::optional(std::move(found)) : std::nullopt;
 }

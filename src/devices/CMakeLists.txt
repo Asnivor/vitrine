@@ -1341,6 +1341,21 @@ target_sources(vitrine_devices PRIVATE
   cpu/huc6280/huc6280.inl
   cpu/huc6280/huc6280.cpp)
 
+# The PlayStation's R3000A with its geometry engine, its graphics processor and its sound processor.
+target_sources(vitrine_devices PRIVATE
+  cpu/r3000/r3000.h
+  cpu/r3000/r3000.inl
+  cpu/r3000/r3000.cpp
+  cpu/r3000/disassemble.cpp
+  cpu/psx_gte/psx_gte.h
+  cpu/psx_gte/psx_gte.cpp
+  video/psx_gpu/psx_gpu.h
+  video/psx_gpu/psx_gpu.cpp
+  video/psx_gpu/raster.cpp
+  sound/psx_spu/psx_spu.h
+  sound/psx_spu/psx_spu.cpp
+  sound/psx_spu/mixer.cpp)
+
 # The Texas Instruments TMS7000 family (the Exelvision EXL 100 and Exeltel) and its disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/tms7000/tms7000.h
@@ -1775,6 +1790,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6260/tests/huc6260_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6270/tests/huc6270_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/huc6280/tests/huc6280_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/psx_spu/tests/psx_spu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/psx_gpu/tests/psx_gpu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/psx_gte/tests/psx_gte_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/r3000/tests/r3000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gamate_video/tests/gamate_video_tests.cpp

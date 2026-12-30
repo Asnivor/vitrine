@@ -3649,3 +3649,33 @@ add_library(vitrine_svision STATIC
 target_link_libraries(vitrine_svision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_svision)
 target_link_libraries(vitrine_cores PRIVATE vitrine_svision)
+
+# Sony's PlayStation and PS one.
+add_library(vitrine_psx STATIC
+  psx/board.cpp
+  psx/board.h
+  psx/cdrom.cpp
+  psx/cdrom.h
+  psx/controls.cpp
+  psx/controls.h
+  psx/dma.cpp
+  psx/dma.h
+  psx/dma.inl
+  psx/mdec.cpp
+  psx/mdec.h
+  psx/models.h
+  psx/ports.cpp
+  psx/ports.h
+  psx/program.cpp
+  psx/program.h
+  psx/psx.cpp
+  psx/psx.h
+  psx/serial.cpp
+  psx/serial.h
+  psx/timers.cpp
+  psx/timers.h
+  psx/xa.cpp
+  psx/xa.h)
+target_link_libraries(vitrine_psx PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_psx)
+target_link_libraries(vitrine_cores PRIVATE vitrine_psx)

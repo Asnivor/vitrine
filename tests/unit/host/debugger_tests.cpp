@@ -313,6 +313,12 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
     DYNAMIC_SECTION(f->info().id) {
       host::SessionOptions o;
       o.firmware = fw.provider(f->firmware());
+      if (f->info().id == "psx") {
+        std::ifstream file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/psx/psx.bin", std::ios::binary);
+        const std::vector<std::uint8_t> bios{std::istreambuf_iterator<char>(file), {}};
+        REQUIRE(bios.size() == 524288);
+        o.firmware = [bios](std::string_view) { return bios; };
+      }
       auto make = [&] {
         return std::make_unique<host::Session>(*f, emu::SettingsValues(f->sync_schema()),
                                                emu::SettingsValues(f->settings_schema()), o);

@@ -115,6 +115,10 @@ cassvisn cartridge * : itself
 lk3000 module * : itself
 vis cdrom * : itself
 threedo cdrom * : itself
+psx cdrom * : itself
+psx program * : itself
+psx card1 * : never, a memory card holds saved games
+psx card2 * : never, a memory card holds saved games
 # The CDZ; the other two get a script
 neogeocd cdrom * : itself
 gameboy cartridge * : itself

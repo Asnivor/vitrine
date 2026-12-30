@@ -189,6 +189,7 @@
 #include "cores/pc88va/pc88va.h"
 #include "cores/pc98/pc98.h"
 #include "cores/pcengine/pcengine.h"
+#include "cores/psx/psx.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pcw16/pcw16.h"
 #include "cores/pecom/pecom.h"
@@ -444,7 +445,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &abc1600_factory(),      &wren_factory(),
       &pong_factory(),         &odyssey_factory(),
       &svision_factory(),      &gamate_factory(),
-      &pcengine_factory(),     &jukebox_factory(),
+      &pcengine_factory(),     &psx_factory(),       &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -66,6 +67,8 @@ public:
   // A CHD (MAME's compressed format, through libchdr), its hunks decoded as they are read. Throws std::runtime_error
   // when it isn't a CD CHD.
   [[nodiscard]] static CdImage from_chd(std::vector<std::uint8_t> data);
+  // For inspecting a few sectors without loading the entire disc.
+  [[nodiscard]] static CdImage from_chd_stream(DiscFile::Ptr file);
   [[nodiscard]] static bool is_chd(std::span<const std::uint8_t> data);
 
   [[nodiscard]] const std::vector<CdTrack>& tracks() const { return tracks_; }
@@ -81,11 +84,17 @@ public:
   // gap: a drive that comes down before sector 0 reads their headers. False off the disc.
   bool read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes> out) const;
   [[nodiscard]] QSubcode subcode_q(std::int32_t lba) const;
+  // The ten Q bytes before the CRC. Preserve non-BCD positions from the
+  // medium for drives which report the received bytes directly.
+  using QBytes = std::array<std::uint8_t, 10>;
+  [[nodiscard]] QBytes position_q(std::int32_t lba) const;
+  void load_subcode(std::span<const std::uint8_t> bytes, bool sbi);
 
 private:
   static CdImage from_sheet(std::string_view cue,
                             const std::function<DiscFile::Ptr(std::string_view name, std::string_view type)>& files);
   struct Chd; // a CHD and the hunk last decoded (cd_image.cpp)
+  static CdImage open_chd(std::shared_ptr<Chd> chd);
   struct Source {
     DiscFile::Ptr file;
     std::shared_ptr<Chd> chd; // instead of `file`: the CHD and the frame of the stored first sector
@@ -95,9 +104,11 @@ private:
     std::int32_t first = 0;      // the LBA stored there
     std::size_t sector_size = 0; // 2048, 2336 or 2352
     bool swap = false;           // audio stored big-endian (a MOTOROLA file)
+    enum class Subcode { None, Packed, Interleaved } subcode = Subcode::None;
   };
 
   std::vector<CdTrack> tracks_;
+  std::map<std::int32_t, QBytes> positions_;
   std::vector<Source> sources_; // one a track
   std::int32_t leadout_ = 0;
 };

@@ -275,6 +275,10 @@ constexpr FolderWord kFolders[] = {
     {"tandy vis", "vis"},
     {"memorex vis", "vis"},
     {"vis", "vis"},
+    {"playstation", "psx"},
+    {"sony playstation", "psx"},
+    {"psx", "psx"},
+    {"ps one", "psx"},
     {"3do", "threedo"},
     {"3do interactive multiplayer", "threedo"},
     {"panasonic 3do", "threedo"},
@@ -1432,6 +1436,11 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "\xCE\xED\x66\x66\xCC\x0D", kGameBoyLogo)) {
     return {"gameboy"};
   }
+  for (const unsigned volume : {16u * 2048, 16u * 2352 + 24, 16u * 2352 + 16}) {
+    if (starts(d, "CD001", volume + 1) && starts(d, "PLAYSTATION", volume + 8)) {
+      return {"psx"};
+    }
+  }
   constexpr std::string_view kMegaCdDisc = "SEGADISCSYSTEM";
   constexpr std::size_t kRawHeader = 0x10; // of a sector with all its bytes
   if (starts(d, kMegaCdDisc) || starts(d, kMegaCdDisc, kRawHeader)) {
@@ -1667,6 +1676,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "fdi" && d.size() >= 32 && starts(d, std::string_view("\0\0\0\0", 4)) && d[4] != 0 && (d[4] & 0x0F) == 0 &&
       starts(d, std::string_view("\0\0\0\0\x10\0\0", 7), 5)) {
     return {"pc98"};
+  }
+  if ((ext == "exe" || ext == "psexe" || ext == "cpe") && (starts(d, "PS-X EXE") || starts(d, "CPE\x01"))) {
+    return {"psx"};
   }
   if (ext == "exe" && devices::is_sprinter_exe(d)) {
     return {"sprinter"};
@@ -2163,6 +2175,25 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
+  if (core == "psx") {
+    for (const unsigned offset : {4u * 2048, 4u * 2352 + 24, 4u * 2352 + 16}) {
+      if (start.size() < offset + 80) {
+        continue;
+      }
+      std::string licence(start.begin() + offset, start.begin() + offset + 80);
+      std::erase(licence, ' ');
+      if (licence.find("Europe") != licence.npos) {
+        return "scph5502";
+      }
+      if (licence.find("America") != licence.npos) {
+        return "scph5501";
+      }
+      if (licence.find("EntertainmentInc.") != licence.npos || licence.find("Japan") != licence.npos) {
+        return "scph5500";
+      }
+    }
+    return has("(japan") || has("(asia") ? "scph5500" : has("(europe") || has("(pal)") ? "scph5502" : "scph5501";
+  }
   if (core == "pcengine" && (ext == "sgx" || folder_core(path).preset == "sgx")) {
     return "sgx";
   }
