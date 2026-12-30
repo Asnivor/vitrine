@@ -93,7 +93,7 @@ const emu::SettingsSchema& host_schema() {
     s.add_enum("input_priority", "Input priority",
                "When a key is both a hotkey and a machine control. Hotkeys first: the hotkey wins. Machine "
                "first: the machine gets it and the hotkey is ignored. Both: both get it. Scroll Lock cycles "
-               "this.",
+               "this. A gamepad's buttons that the machine uses are always the machine's.",
                "hotkeys", {{"hotkeys", "Hotkeys first"}, {"machine", "Machine first"}, {"both", "Both"}});
     s.add_bool("vibration", "Vibration", "Let games run the motors in your gamepad.", true);
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
@@ -371,6 +371,7 @@ std::string file_label(std::string name) {
   return name.empty() ? "NoMedia" : name;
 }
 
+bool is_no_pad(const std::string& name) { return !name.starts_with("Pad"); }
 bool is_keyboard_key(const std::string& name) { return !name.starts_with("Pad") && !name.starts_with("Mouse "); }
 
 bool is_modifier(const std::string& name) {
@@ -958,11 +959,15 @@ int App::run() {
     } else {
       // BizHawk's input priority: who gets a key that is both a hotkey and a machine control.
       const std::string priority = host_settings_.get_string("input_priority");
+      // A gamepad has too few buttons to share: those that the machine uses are always the machine's.
       std::unordered_set<std::string> machine_keys;
-      if (priority == "machine" && session_) {
+      if (session_) {
         machine_keys = input_chain_.bound_names();
+        if (priority != "machine") {
+          std::erase_if(machine_keys, is_no_pad);
+        }
       }
-      hotkeys_.update(host_state_, priority == "machine" ? &machine_keys : nullptr);
+      hotkeys_.update(host_state_, &machine_keys);
       if (priority == "hotkeys") {
         hotkeys_.strip_held(host_state_);
       }

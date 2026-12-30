@@ -65,7 +65,7 @@ public:
 
   // Call once per loop with the current host input. Hotkeys whose matched keys are in `reserved`
   // (keys the machine owns, under "machine first" priority) don't fire - except the priority toggle
-  // itself, so the user can always switch back.
+  // itself, so the user can always switch back, and the menu's button on a gamepad.
   void update(const host::HostInput& input, const std::unordered_set<std::string>* reserved = nullptr);
   [[nodiscard]] bool pressed(Hotkey h) const { return pressed_[index(h)]; }  // went down this update
   [[nodiscard]] bool released(Hotkey h) const { return released_[index(h)]; }

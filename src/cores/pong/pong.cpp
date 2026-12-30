@@ -542,7 +542,7 @@ public:
         {"Skill Level", "K, Pad1 Y"},
         {"Horizontal Motion", "H, Pad1 Right"},
         {"Fire", "F, Pad1 A, Mouse Left"},
-        {"Reset", "R, Pad1 Guide, Mouse Right"},
+        {"Reset", "R, Pad1 LStick, Mouse Right"},
     };
   }
 

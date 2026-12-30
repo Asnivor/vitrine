@@ -96,7 +96,10 @@ void Hotkeys::update(const host::HostInput& input, const std::unordered_set<std:
   std::array<const std::vector<std::string>*, kCount> matched{};
   for (std::size_t i = 0; i < kCount; ++i) {
     matched[i] = bindings_[i].matched(input);
-    if (matched[i] != nullptr && reserved != nullptr && i != static_cast<std::size_t>(Hotkey::ToggleInputPriority)) {
+    // The menu's button on a gamepad opens it whatever the machine is.
+    const bool always = i == index(Hotkey::ToggleInputPriority) ||
+                        (i == index(Hotkey::Menu) && matched[i] != nullptr && matched[i]->front().starts_with("Pad"));
+    if (matched[i] != nullptr && reserved != nullptr && !always) {
       const bool machine_key = std::any_of(matched[i]->begin(), matched[i]->end(),
                                            [&](const std::string& n) { return reserved->contains(n); });
       if (machine_key) {

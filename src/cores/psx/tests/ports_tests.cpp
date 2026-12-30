@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
+#include "cores/psx/controls.h"
 #include "cores/psx/ports.h"
 #include "cores/psx/serial.h"
 
@@ -95,6 +96,32 @@ TEST_CASE("PlayStation mouse, guns, steering and flight controls", "[psx][psxpor
     CHECK(pad.id() == id);
     pad.toggle(false);
   }
+}
+
+TEST_CASE("PlayStation pad: the left stick steers while Analog is off", "[psx][psxports]") {
+  vitrine::emu::SettingsSchema schema;
+  Controls::settings(schema);
+  Ports ports;
+  vitrine::emu::ControllerDefinition definition("PlayStation");
+  Controls controls;
+  controls.connect(ports, definition, vitrine::emu::SettingsValues(schema));
+  vitrine::emu::InputFrame input(definition);
+  constexpr unsigned kUp = 0x10, kRight = 0x20;
+  controls.sample(ports, input, false);
+  CHECK(ports.pads[0].buttons == 0);
+  input.set_axis(*definition.find_axis("P1 Left Stick X"), 255);
+  input.set_axis(*definition.find_axis("P1 Left Stick Y"), 20);
+  controls.sample(ports, input, false);
+  CHECK(ports.pads[0].buttons == (kUp | kRight));
+  ports.pads[0].analog = true;
+  controls.sample(ports, input, false);
+  CHECK(ports.pads[0].buttons == 0);
+
+  // The Xbox button is the menu's, and both sticks pushed in are Analog
+  for (const auto& [control, binding] : Controls::bindings()) {
+    CHECK(binding.find("Guide") == std::string::npos);
+  }
+  CHECK(Controls::bindings().at("P1 Analog") == "Tab, Pad1 LStick+Pad1 RStick");
 }
 
 TEST_CASE("PlayStation multitaps return four eight-byte slots per port", "[psx][psxports]") {
