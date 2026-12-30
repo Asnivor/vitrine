@@ -3,7 +3,7 @@
 
 Press `F5` to save the state of the whole machine and `F7` to go back to it. There are several slots, and `F6` moves to the next one. The **States** menu shows what is in each slot with a small picture.
 
-A saved state only loads into the same machine with the same settings. A new version of Vitrine may not be able to load old states, so if you want to keep something for years, record a movie of it.
+A saved state only loads into the same machine with the same settings. A newer version of Vitrine may not be able to load old states or play old movies exactly. [Versions, saved states and movies](../download.html#versions-saved-states-and-movies) says what to expect and how to keep the ones that matter.
 
 ## Rewind
 
