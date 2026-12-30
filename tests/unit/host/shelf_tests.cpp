@@ -446,6 +446,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Neo6502/stick.img", bytes("")) == "neo6502");
   CHECK(first("g/AUTOBOOT.X16", bytes("")) == "x16");
   CHECK(first("Commander X16/x.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("g/petaxian_cx16.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("g/cx16-maze.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("g/max16.prg", bytes("\x01\x08")) == "c64?");
+  CHECK(first("Commander X16/x.bas", bytes("10 PRINT")) == "x16");
   CHECK(first("Commander X16/sdcard.img", bytes("")) == "x16");
   CHECK(first("g/x.crt", bytes("CX16 CARTRIDGE\r\n")) == "x16");
   CHECK(first("g/x.crt", bytes("C64 CARTRIDGE   ")) == "c64");
