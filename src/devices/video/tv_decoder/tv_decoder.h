@@ -63,6 +63,7 @@ public:
 
 private:
   void make_gamma_table();
+  void show(std::uint32_t* out, int out_stride, int width, int row, int count) const;
 
   Params p_;
   float luma_sigma_px_ = 0, chroma_sigma_px_ = 0;

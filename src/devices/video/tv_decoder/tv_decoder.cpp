@@ -3,13 +3,15 @@
 
 #include "devices/video/tv_decoder/tv_decoder.h"
 
+#include "devices/video/tv_decoder/four.h"
+
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace vitrine::devices {
 
 TvDecoder::TvDecoder() { set_params(Params{}); }
-
 
 namespace {
 
@@ -18,10 +20,14 @@ constexpr double kPi = 3.14159265358979323846;
 const float kCos33 = static_cast<float>(std::cos(kPi / 180.0 * 100.0 / 3.0));
 const float kSin33 = static_cast<float>(std::sin(kPi / 180.0 * 100.0 / 3.0));
 
+// So many lines of the picture are worked on at once. Their samples lie side by side: all of the first, then all of the
+// second. The filter goes from sample to sample and couldn't be hurried within a line.
+constexpr std::size_t kLines = 8, kHalf = kLines / 2;
+
 // A Gaussian low-pass in place, by Young and van Vliet's recursive filter (forward and backward third-
 // order passes; edges held). A Gaussian's response is exp(-2 pi^2 sigma^2 f^2): -3 dB at
 // f = 0.1325 / sigma. Below half a sample of sigma it passes the signal as it is.
-void gauss(float* x, int n, float sigma, std::vector<float>& tmp) {
+void gauss(std::vector<float>& samples, std::size_t n, float sigma, std::vector<float>& tmp) {
   if (sigma < 0.5f || n < 4) {
     return;
   }
@@ -30,25 +36,30 @@ void gauss(float* x, int n, float sigma, std::vector<float>& tmp) {
   const double b1 = (2.44413 * q + 2.85619 * q * q + 1.26661 * q * q * q) / b0;
   const double b2 = -(1.4281 * q * q + 1.26661 * q * q * q) / b0;
   const double b3 = (0.422205 * q * q * q) / b0;
-  const auto fb = static_cast<float>(1.0 - (b1 + b2 + b3));
-  const auto f1 = static_cast<float>(b1), f2 = static_cast<float>(b2), f3 = static_cast<float>(b3);
-  tmp.resize(static_cast<std::size_t>(n));
-  float w1 = x[0], w2 = x[0], w3 = x[0];
-  for (int i = 0; i < n; ++i) {
-    const float w = fb * x[i] + f1 * w1 + f2 * w2 + f3 * w3;
-    tmp[static_cast<std::size_t>(i)] = w;
-    w3 = w2;
-    w2 = w1;
-    w1 = w;
-  }
-  float y1 = tmp[static_cast<std::size_t>(n - 1)], y2 = y1, y3 = y1;
-  for (int i = n - 1; i >= 0; --i) {
-    const float y = fb * tmp[static_cast<std::size_t>(i)] + f1 * y1 + f2 * y2 + f3 * y3;
-    x[i] = y;
-    y3 = y2;
-    y2 = y1;
-    y1 = y;
-  }
+  const Four fb = Four::of(static_cast<float>(1.0 - (b1 + b2 + b3)));
+  const Four f1 = Four::of(static_cast<float>(b1)), f2 = Four::of(static_cast<float>(b2)),
+             f3 = Four::of(static_cast<float>(b3));
+  tmp.resize(n * kLines);
+  const auto pass = [&](const float* from, float* to, std::ptrdiff_t step) {
+    Four a1 = Four::load(from), a2 = a1, a3 = a1;
+    Four b1 = Four::load(from + kHalf), b2 = b1, b3 = b1;
+    for (std::size_t i = 0; i < n; ++i, from += step, to += step) {
+      const Four a = fb * Four::load(from) + f1 * a1 + f2 * a2 + f3 * a3;
+      const Four b = fb * Four::load(from + kHalf) + f1 * b1 + f2 * b2 + f3 * b3;
+      a.store(to);
+      b.store(to + kHalf);
+      a3 = a2;
+      a2 = a1;
+      a1 = a;
+      b3 = b2;
+      b2 = b1;
+      b1 = b;
+    }
+  };
+  constexpr auto kStep = static_cast<std::ptrdiff_t>(kLines);
+  pass(samples.data(), tmp.data(), kStep);
+  const std::size_t last = (n - 1) * kLines;
+  pass(tmp.data() + last, samples.data() + last, -kStep);
 }
 
 float sigma_for(double sample_hz, double bandwidth_hz) {
@@ -78,135 +89,179 @@ void TvDecoder::decode(const float* y, const float* u, const float* v, int width
                        double phase0, double cycles_per_line, bool first_line_switch, std::uint32_t* out,
                        int out_stride) {
   const auto w = static_cast<std::size_t>(width);
-  line_y_.resize(w);
-  line_u_.resize(w);
-  line_v_.resize(w);
-  prev_u_.assign(w, 0.0f);
-  prev_v_.assign(w, 0.0f);
   const bool pal = p_.standard == Standard::Pal;
   const double ratio = static_cast<double>(p_.subcarrier_num) / p_.subcarrier_den;  // cycles a pixel
-  const double tint = p_.tint_degrees * kPi / 180.0;
-  const float ct = static_cast<float>(std::cos(tint)), st = static_cast<float>(std::sin(tint));
-  constexpr int kOver = 2;  // composite samples a pixel (the subcarrier at most 0.28 cycles a sample)
-  for (int row = 0; row < height; ++row) {
-    const float* yr = y + static_cast<std::ptrdiff_t>(row) * in_stride;
-    const float* ur = u + static_cast<std::ptrdiff_t>(row) * in_stride;
-    const float* vr = v + static_cast<std::ptrdiff_t>(row) * in_stride;
-    const bool vswitch = pal && ((row & 1) != 0) != first_line_switch;
+  constexpr std::size_t kOver = 2;  // composite samples a pixel (the subcarrier at most 0.28 cycles a sample)
+  line_y_.resize(w * kLines);
+  line_u_.resize(w * kLines);
+  line_v_.resize(w * kLines);
+  prev_u_.assign(w, 0.0f);
+  prev_v_.assign(w, 0.0f);
+  const Four half = Four::of(0.5f);
+  for (int row = 0; row < height; row += static_cast<int>(kLines)) {
+    // the last lines are filled up with the picture's last one
+    std::array<std::ptrdiff_t, kLines> lines{};
+    for (std::size_t line = 0; line < kLines; ++line) {
+      lines[line] = std::min<std::ptrdiff_t>(row + static_cast<std::ptrdiff_t>(line), height - 1);
+    }
+    const auto gather = [&](const float* from, std::size_t px, std::size_t first) {
+      const float* const at = from + px;
+      return Four::of(at[lines[first] * in_stride], at[lines[first + 1] * in_stride], at[lines[first + 2] * in_stride],
+                      at[lines[first + 3] * in_stride]);
+    };
     if (p_.input == Input::LumaChroma) {
-      std::copy(yr, yr + width, line_y_.begin());
-      std::copy(ur, ur + width, line_u_.begin());
-      std::copy(vr, vr + width, line_v_.begin());
-      gauss(line_y_.data(), width, luma_sigma_px_, tmp_);
-      gauss(line_u_.data(), width, chroma_sigma_px_, tmp_);
-      gauss(line_v_.data(), width, chroma_sigma_px_, tmp_);
+      for (std::size_t px = 0; px < w; ++px) {
+        for (std::size_t part = 0; part < kLines; part += kHalf) {
+          gather(y, px, part).store(&line_y_[px * kLines + part]);
+          gather(u, px, part).store(&line_u_[px * kLines + part]);
+          gather(v, px, part).store(&line_v_[px * kLines + part]);
+        }
+      }
+      gauss(line_y_, w, luma_sigma_px_, tmp_);
+      gauss(line_u_, w, chroma_sigma_px_, tmp_);
+      gauss(line_v_, w, chroma_sigma_px_, tmp_);
     } else {
       // the composite signal: the machine's pixels held for their time, luma plus chroma on the
       // subcarrier (PAL's V switched each line)
       const std::size_t n = w * kOver;
-      comp_.resize(n);
-      du_.resize(n);
-      dv_.resize(n);
-      const double line_phase = phase0 + cycles_per_line * row;
-      const float vs = vswitch ? -1.0f : 1.0f;
+      comp_.resize(n * kLines);
+      du_.resize(n * kLines);
+      dv_.resize(n * kLines);
+      hp_.resize(n * kLines);
       // the subcarrier repeats every subcarrier_den pixels: one period's sines and cosines
-      const auto period = static_cast<std::size_t>(p_.subcarrier_den * kOver);
-      sin_.resize(period);
-      cos_.resize(period);
-      for (std::size_t k = 0; k < period; ++k) {
-        const double ph = 2.0 * kPi * (line_phase + ratio * (static_cast<double>(k) + 0.5) / kOver);
-        sin_[k] = static_cast<float>(std::sin(ph));
-        cos_[k] = static_cast<float>(std::cos(ph));
+      const std::size_t period = static_cast<std::size_t>(p_.subcarrier_den) * kOver;
+      sin_.resize(period * kLines);
+      cos_.resize(period * kLines);
+      std::array<float, kLines> switched{};
+      for (std::size_t line = 0; line < kLines; ++line) {
+        const double line_phase = phase0 + cycles_per_line * static_cast<double>(lines[line]);
+        switched[line] = pal && ((lines[line] & 1) != 0) != first_line_switch ? -1.0f : 1.0f;
+        for (std::size_t k = 0; k < period; ++k) {
+          const double ph = 2.0 * kPi * (line_phase + ratio * (static_cast<double>(k) + 0.5) / static_cast<double>(kOver));
+          sin_[k * kLines + line] = static_cast<float>(std::sin(ph));
+          cos_[k * kLines + line] = static_cast<float>(std::cos(ph));
+        }
       }
-      for (std::size_t k = 0; k < n; ++k) {
-        const std::size_t px = k / kOver;
-        const float s = sin_[k % period], c = cos_[k % period];
-        comp_[k] = yr[px] + ur[px] * s + vs * vr[px] * c;
-      }
+      const std::array<Four, 2> vs{Four::load(switched.data()), Four::load(switched.data() + kHalf)};
+      const Four two = Four::of(2.0f);
+      const auto each = [&](auto&& work) { // with the place in the arrays, that in the period, and which half
+        for (std::size_t k = 0, wave = 0; k < n; ++k, wave = wave + 1 == period ? 0 : wave + 1) {
+          for (std::size_t part = 0; part < 2; ++part) {
+            work(k * kLines + part * kHalf, wave * kLines + part * kHalf, part);
+          }
+        }
+      };
+      each([&](std::size_t at, std::size_t wave, std::size_t part) {
+        const std::size_t px = at / (kLines * kOver), first = part * kHalf;
+        const Four sample = gather(y, px, first) + gather(u, px, first) * Four::load(&sin_[wave]) +
+                            vs[part] * gather(v, px, first) * Four::load(&cos_[wave]);
+        sample.store(&comp_[at]);
+        sample.store(&hp_[at]);
+      });
       // the chroma band-pass before the demodulator: the signal less its low frequencies (a Gaussian of two
       // pixels passes about 98% at the subcarrier; the luma's DC and low detail go)
-      hp_.assign(comp_.begin(), comp_.end());
-      gauss(hp_.data(), static_cast<int>(n), 2.0f * kOver, tmp_);
-      for (std::size_t k = 0; k < n; ++k) {
-        const float band = comp_[k] - hp_[k];
+      gauss(hp_, n, 2.0f * kOver, tmp_);
+      each([&](std::size_t at, std::size_t wave, std::size_t part) {
+        const Four band = Four::load(&comp_[at]) - Four::load(&hp_[at]);
         // synchronous demodulation
-        du_[k] = 2.0f * band * sin_[k % period];
-        dv_[k] = 2.0f * vs * band * cos_[k % period];
-      }
+        (two * band * Four::load(&sin_[wave])).store(&du_[at]);
+        (two * vs[part] * band * Four::load(&cos_[wave])).store(&dv_[at]);
+      });
       const float cs = chroma_sigma_px_ * kOver;
-      gauss(du_.data(), static_cast<int>(n), cs, tmp_);
-      gauss(dv_.data(), static_cast<int>(n), cs, tmp_);
+      gauss(du_, n, cs, tmp_);
+      gauss(dv_, n, cs, tmp_);
       // the luma: the signal less the chroma found in it (the trap), then the luma path's bandwidth
-      for (std::size_t k = 0; k < n; ++k) {
-        comp_[k] -= du_[k] * sin_[k % period] + vs * dv_[k] * cos_[k % period];
-      }
-      gauss(comp_.data(), static_cast<int>(n), luma_sigma_px_ * kOver, tmp_);
-      for (std::size_t px = 0; px < w; ++px) {
-        float ys = 0, us = 0, vv = 0;
-        for (int j = 0; j < kOver; ++j) {
-          ys += comp_[px * kOver + j];
-          us += du_[px * kOver + j];
-          vv += dv_[px * kOver + j];
+      each([&](std::size_t at, std::size_t wave, std::size_t part) {
+        const Four chroma = Four::load(&du_[at]) * Four::load(&sin_[wave]) +
+                            vs[part] * Four::load(&dv_[at]) * Four::load(&cos_[wave]);
+        (Four::load(&comp_[at]) - chroma).store(&comp_[at]);
+      });
+      gauss(comp_, n, luma_sigma_px_ * kOver, tmp_);
+      const auto to_pixels = [&](const std::vector<float>& from, std::vector<float>& to) {
+        for (std::size_t px = 0; px < w; ++px) {
+          for (std::size_t part = 0; part < kLines; part += kHalf) {
+            const float* const at = &from[px * kOver * kLines + part];
+            ((Four::load(at) + Four::load(at + kLines)) * half).store(&to[px * kLines + part]);
+          }
         }
-        line_y_[px] = ys / kOver;
-        line_u_[px] = us / kOver;
-        line_v_[px] = vv / kOver;
-      }
+      };
+      to_pixels(comp_, line_y_);
+      to_pixels(du_, line_u_);
+      to_pixels(dv_, line_v_);
     }
     // aperture compensation: the luma against its own blur
     if (p_.aperture > 0.0f) {
       std::vector<float>& blur = du_;
       blur.assign(line_y_.begin(), line_y_.end());
-      gauss(blur.data(), width, 0.9f, tmp_);
-      for (std::size_t i = 0; i < w; ++i) {
-        line_y_[i] += p_.aperture * (line_y_[i] - blur[i]);
+      gauss(blur, w, 0.9f, tmp_);
+      const Four aperture = Four::of(p_.aperture);
+      for (std::size_t at = 0; at < w * kLines; at += kHalf) {
+        const Four luma = Four::load(&line_y_[at]);
+        (luma + aperture * (luma - Four::load(&blur[at]))).store(&line_y_[at]);
       }
     }
     // PAL's delay line: this line's chroma averaged with the last's
     if (pal && p_.delay_line) {
-      for (std::size_t i = 0; i < w; ++i) {
-        const float cu = line_u_[i], cv = line_v_[i];
-        if (row > 0) {
-          line_u_[i] = 0.5f * (cu + prev_u_[i]);
-          line_v_[i] = 0.5f * (cv + prev_v_[i]);
+      const auto delay = [&](std::vector<float>& chroma, std::vector<float>& before) {
+        for (std::size_t px = 0; px < w; ++px) {
+          float* const at = &chroma[px * kLines];
+          const Four first = Four::load(at), second = Four::load(at + kHalf);
+          const Four first_moved = first.rotated(), second_moved = second.rotated();
+          const Four last = Four::of(row > 0 ? before[px] : at[0]); // the picture's first line stays as it is
+          before[px] = at[kLines - 1];
+          (half * (first + first_moved.with_first_of(last))).store(at);
+          (half * (second + second_moved.with_first_of(first_moved))).store(at + kHalf);
         }
-        prev_u_[i] = cu;
-        prev_v_[i] = cv;
-      }
+      };
+      delay(line_u_, prev_u_);
+      delay(line_v_, prev_v_);
     }
-    // to RGB (VICE's decoder: YUV to CbCr, the JPEG matrix), the picture controls and the gamma
-    std::uint32_t* o = out + static_cast<std::ptrdiff_t>(row) * out_stride;
-    const float sat = p_.saturation * p_.chroma_scale;
-    for (std::size_t i = 0; i < w; ++i) {
-      const float yy = (line_y_[i] + p_.brightness) * p_.contrast;
-      const float uu = (line_u_[i] * ct - line_v_[i] * st) * sat;
-      const float vv = (line_u_[i] * st + line_v_[i] * ct) * sat;
-      float rgb[3];
+    show(out, out_stride, width, row, std::min(height - row, static_cast<int>(kLines)));
+  }
+}
+
+// To RGB, the picture controls and the gamma: the lines worked on, of which `count` from `row` on are the picture's.
+void TvDecoder::show(std::uint32_t* out, int out_stride, int width, int row, int count) const {
+  const bool pal = p_.standard == Standard::Pal;
+  const double tint = p_.tint_degrees * kPi / 180.0;
+  const Four ct = Four::of(static_cast<float>(std::cos(tint))), st = Four::of(static_cast<float>(std::sin(tint)));
+  const Four sat = Four::of(p_.saturation * p_.chroma_scale);
+  const Four brightness = Four::of(p_.brightness), contrast = Four::of(p_.contrast);
+  const Four most = Four::of(4095.0f), half = Four::of(0.5f);
+  std::array<std::array<std::int32_t, kLines>, 3> levels{};
+  for (std::size_t px = 0; px < static_cast<std::size_t>(width); ++px) {
+    for (std::size_t part = 0; part < kLines; part += kHalf) {
+      const std::size_t at = px * kLines + part;
+      const Four line_u = Four::load(&line_u_[at]), line_v = Four::load(&line_v_[at]);
+      const Four yy = (Four::load(&line_y_[at]) + brightness) * contrast;
+      const Four uu = (line_u * ct - line_v * st) * sat;
+      const Four vv = (line_u * st + line_v * ct) * sat;
+      std::array<Four, 3> rgb{};
       if (p_.green) {
-        rgb[0] = 0.0f;
-        rgb[1] = yy;
-        rgb[2] = 0.0f;
+        rgb = {Four::of(0.0f), yy, Four::of(0.0f)};
       } else if (pal) {
         // YUV to CbCr, the JPEG matrix (VICE's PAL decoder)
-        const float cb = uu / 0.493111f, cr = vv / 0.877283f;
-        rgb[0] = yy + 1.402f * cr;
-        rgb[1] = yy - 0.344136f * cb - 0.714136f * cr;
-        rgb[2] = yy + 1.772f * cb;
+        const Four cb = uu / Four::of(0.493111f), cr = vv / Four::of(0.877283f);
+        rgb = {yy + Four::of(1.402f) * cr, yy - Four::of(0.344136f) * cb - Four::of(0.714136f) * cr,
+               yy + Four::of(1.772f) * cb};
       } else {
         // NTSC: demodulated on the I and Q axes (33 degrees round from U and V), and a consumer
         // decoder's matrix (the SONY one VICE uses)
-        const float ii = vv * kCos33 - uu * kSin33;
-        const float qq = uu * kCos33 + vv * kSin33;
-        rgb[0] = yy + 1.630f * ii + 0.317f * qq;
-        rgb[1] = yy - 0.378f * ii - 0.466f * qq;
-        rgb[2] = yy - 1.089f * ii + 1.677f * qq;
+        const Four ii = vv * Four::of(kCos33) - uu * Four::of(kSin33);
+        const Four qq = uu * Four::of(kCos33) + vv * Four::of(kSin33);
+        rgb = {yy + Four::of(1.630f) * ii + Four::of(0.317f) * qq, yy - Four::of(0.378f) * ii - Four::of(0.466f) * qq,
+               yy - Four::of(1.089f) * ii + Four::of(1.677f) * qq};
       }
-      std::uint32_t px = 0xFF000000u;
-      for (int c = 0; c < 3; ++c) {
-        const int idx = static_cast<int>(std::clamp(rgb[c], 0.0f, 1.0f) * 4095.0f + 0.5f);
-        px |= static_cast<std::uint32_t>(gamma_[static_cast<std::size_t>(idx)]) << (16 - 8 * c);
+      for (std::size_t colour = 0; colour < 3; ++colour) {
+        (rgb[colour].limited() * most + half).store_whole(&levels[colour][part]);
       }
-      o[i] = px;
+    }
+    std::uint32_t* to = out + static_cast<std::ptrdiff_t>(row) * out_stride + px;
+    for (std::size_t line = 0; line < static_cast<std::size_t>(count); ++line, to += out_stride) {
+      const auto level = [&](std::size_t colour) {
+        return static_cast<std::uint32_t>(gamma_[static_cast<std::size_t>(levels[colour][line])]);
+      };
+      *to = 0xFF000000u | level(0) << 16 | level(1) << 8 | level(2);
     }
   }
 }

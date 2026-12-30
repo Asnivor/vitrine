@@ -39,8 +39,8 @@ RF can use it too. It is cosmetic: it makes the picture shown and recorded, neve
 The low-passes are Gaussians, done with Young and van Vliet's recursive filter (forward and backward,
 third order). A Gaussian is 3 dB down at 0.1325 / sigma.
 
-**Cost**, in a release build, on a 420 × 235 picture: about 3.5 ms a frame for luma and chroma, 7.5 ms for
-composite.
+**Cost.** The filters work on eight lines at once (`four.h`: SSE, or the compiler's vectors on other machines), which gives the
+same picture to the bit as a line at a time, in about a quarter of the time.
 
 ## Tests
 
