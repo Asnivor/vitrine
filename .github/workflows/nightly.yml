@@ -10,7 +10,7 @@ name: Nightly
 
 on:
   schedule:
-    - cron: "23 1 * * *"
+    - cron: "23 3 * * *"  # UTC: after a late evening in Britain, and ready by the morning
   workflow_dispatch:
 
 permissions:
