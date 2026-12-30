@@ -86,6 +86,7 @@ public:
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_one = false;              // the selected machine's only
     bool firmware_end = false;              // capture the last machine and ROM
+    bool firmware_missing = false;          // the page's Missing required tab
     bool show_debug_tools = false;          // open the debug tools
     std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
     std::filesystem::path capture;          // save the window's picture here, then exit

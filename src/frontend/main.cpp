@@ -24,7 +24,7 @@ namespace {
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   select that machine on the start screen
 //   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
-//   --panel firmware[:end]  open firmware, optionally at the bottom of both lists (also accepts --search)
+//   --panel firmware[:end|:missing]  open firmware, at the bottom of both lists or with only what is missing (also accepts --search)
 //   --game <file>        start this game on the machine it is for (repeatable: a game's disks)
 //   --media-tool <file>  open the media tool with this image ("": with none; repeatable), and
 //   --media-tool-do "row:3,convert,format:1"  do these there (docs/media-library.md)
@@ -51,9 +51,11 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
     } else if (arg == "--drop") {
       options.drop.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
     } else if (arg == "--panel") {
-      if (value == "firmware" || value == "firmware:end" || value == "firmware:one") {
+      if (value == "firmware" || value == "firmware:end" || value == "firmware:one" ||
+          value == "firmware:missing") {
         options.firmware_one = value == "firmware:one";
         options.firmware_end = value == "firmware:end";
+        options.firmware_missing = value == "firmware:missing";
         options.show_firmware = true;
       } else if (value == "debug") {
         options.show_debug_tools = true;

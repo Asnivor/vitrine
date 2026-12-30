@@ -1561,6 +1561,9 @@ void App::update_firmware() {
   const auto results = check.results.get();
   firmware_check_.reset();
   list_firmware(results);
+  if (options_.firmware_missing) {
+    ui_->show_missing_firmware();
+  }
   if (options_.firmware_end) {
     ui_->scroll_firmware_to_end();
   }

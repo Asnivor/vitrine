@@ -181,6 +181,7 @@ public:
   void show_firmware(std::vector<FirmwareSystem> systems, bool all);
   // The same page while the files are still being read: how many of how many (0: not known yet).
   void show_firmware_check(int files, int total);
+  void show_missing_firmware();   // its Missing required tab
   void scroll_firmware_to_end();  // dev capture after layout
   void hide_firmware();
   [[nodiscard]] bool firmware_open() const;

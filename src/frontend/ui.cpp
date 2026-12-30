@@ -2196,6 +2196,11 @@ void Ui::show_firmware(std::vector<FirmwareSystem> systems, bool all) {
   s.launcher_model.DirtyVariable("firmware_open");
 }
 
+void Ui::show_missing_firmware() {
+  impl_->missing_only = true;
+  impl_->filter_firmware(-1);
+}
+
 void Ui::scroll_firmware_to_end() {
   auto& s = *impl_;
   if (s.firmware_links.empty()) {
