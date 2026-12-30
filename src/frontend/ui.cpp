@@ -675,6 +675,9 @@ struct Ui::Impl {
         if (row.state == "warn") {
           warning = true;
         }
+        if (missing_only && row.state != "missing") {
+          continue;
+        }
         if (entire_system || lower(row.description + " " + row.id + " " + row.detail).find(query_text) !=
                                  std::string::npos) {
           matches.push_back(row);
@@ -684,7 +687,7 @@ struct Ui::Impl {
       if (missing == 0) {
         ++complete;
       }
-      if (matches.empty() || (missing_only && missing == 0)) {
+      if (matches.empty()) {
         continue;
       }
       const auto summary = missing > 0 ? std::to_string(missing) + " missing" : warning ? "Check ROMs" : "Ready";

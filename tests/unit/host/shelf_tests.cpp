@@ -697,6 +697,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Robotron/KC 87/x.tap", kc_tape) == "kc87");
   CHECK(first("Robotron KC 85-3/x.kcc", bytes("")) == "kc85");
   CHECK(first("g/x.img", bytes("SYSL\xAF", 819200)) == "kc85"); // MicroDOS on the D004's disk
+  CHECK(first("Philips/P2000/Games/x.rom", bytes("\xC3\x03\xC0\xF3\x3E\xC3\x32", 16384)) == "pv2000"); // misfiled
   CHECK(first("VEB Robotron Z9001/x.sss", bytes("")) == "kc87");
   CHECK(first("g/x.com", bytes("\xCD\x20"
                                "B:")) == "kc87");

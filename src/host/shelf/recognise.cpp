@@ -1785,6 +1785,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if ((ext == "dsk" || ext == "img") && (starts(d, "SYSL\xAF") || starts(d, "SYXL\xAF"))) {
     return {"kc85"};
   }
+  // z88dk's start of a PV-2000 cartridge, at C000. TOSEC has one among the P2000T's, under the same name but for the "V".
+  if ((ext == "rom" || ext == "bin") && starts(d, "\xC3\x03\xC0\xF3\x3E\xC3\x32")) {
+    return {"pv2000"};
+  }
   // A P2000M's: 140K, with CP/M's loader or the UCSD p-System's first.
   if ((ext == "dsk" || ext == "img" || ext == "bin") && size == 143'360 &&
       (starts(d, std::string_view("\xC3\x80\x36", 3)) || starts(d, std::string_view("\0\0\xC3\x0D\x81", 5)))) {
@@ -3054,7 +3058,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
-  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk" &&
+  const bool certain = cores.size() == 1 && (ext != "rom" || cores.front() == "pv2000") && ext != "tap" && ext != "dsk" &&
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
