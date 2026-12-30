@@ -582,7 +582,7 @@ public:
     static const std::vector<FirmwareRequirement> kFirmware = {
         {kBios,
          "Game Boy Advance BIOS",
-         true,
+         false, // a free one is shipped
          {{"300c20df6731a33952ded8c436f7f186d25d3492", kBiosSize, "gba_bios.bin", KnownDump::Status::Ideal},
           {"756f7e25a6204d224b3cd5212f4db60c85d05889", kBiosSize, "cult_of_gba_bios.bin",
            KnownDump::Status::Acceptable}}}};

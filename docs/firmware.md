@@ -164,7 +164,7 @@ file can also be chosen by hand for any id.
 | `c64.kernal.gs` | C64GS KERNAL | optional | no | `KERNAL 390852-01 (C64GS)`, 8192, `3ad6cc1837c679a11f551ad1cf1a32dd84ace719`, `505365d4`, ideal |
 | `c64.kernal.sx` | SX-64 KERNAL | optional | no | `KERNAL 251104-04 (SX-64)`, 8192, `aa136e91ecf3c5ac64f696b3dbcbfc5ba0871c98`, `2c5965d4`, ideal |
 | `c64.basic` | BASIC V2 | optional | no | `BASIC 901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, `f833d117`, ideal |
-| `c64.chargen` | Character ROM | **required** | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, `ec4272ee`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, `dcf078e5`, acceptable |
+| `c64.chargen` | Character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, `ec4272ee`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, `dcf078e5`, acceptable |
 | `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | **required** | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, `bfbf388e`, acceptable |
 | `c64.openroms_basic` | MEGA65 Open ROMs BASIC | **required** | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, `e2c7a8b3`, acceptable |
 | `c64.1571` | 1571 DOS ROM | optional | no | `1571 DOS 310654-05`, 32768, `f1be619c106641a685f6609e4d43d6fc9eac1e70`, `5755bae3`, ideal |
@@ -4950,8 +4950,8 @@ Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `loopy.bios` | Loopy processor ROM | **required** | yes | `hd6437021.lsi302`, 32768, `17542ef275ea8ebeaaddd00d304232c3c355ea25`, `8c57ff9f`, ideal<br>`gloopy_bios.bin`, 32768, `6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a`, `8a76d001`, acceptable |
-| `loopy.sound` | Loopy sound ROM | **required** | yes | `hn62434fa.lsi352`, 524288, `99f50be06b083fdb07e08f30b0b26d9037afc869`, `8f51fa17`, ideal<br>`gloopy_soundbank.bin`, 524288, `eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37`, `a2393073`, acceptable |
+| `loopy.bios` | Loopy processor ROM | optional | yes | `hd6437021.lsi302`, 32768, `17542ef275ea8ebeaaddd00d304232c3c355ea25`, `8c57ff9f`, ideal<br>`gloopy_bios.bin`, 32768, `6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a`, `8a76d001`, acceptable |
+| `loopy.sound` | Loopy sound ROM | optional | yes | `hn62434fa.lsi352`, 524288, `99f50be06b083fdb07e08f30b0b26d9037afc869`, `8f51fa17`, ideal<br>`gloopy_soundbank.bin`, 524288, `eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37`, `a2393073`, acceptable |
 
 Casio's two are taken before Gloopy's replacements when both are there. They go into `userdata/firmware/loopy/`.
 
@@ -5023,7 +5023,7 @@ They go into `userdata/firmware/supracan/`.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `gba.bios` | Game Boy Advance BIOS | **required** | yes | `gba_bios.bin`, 16384, `300c20df6731a33952ded8c436f7f186d25d3492`, `81977335`, ideal<br>`cult_of_gba_bios.bin`, 16384, `756f7e25a6204d224b3cd5212f4db60c85d05889`, `c76344e4`, acceptable |
+| `gba.bios` | Game Boy Advance BIOS | optional | yes | `gba_bios.bin`, 16384, `300c20df6731a33952ded8c436f7f186d25d3492`, `81977335`, ideal<br>`cult_of_gba_bios.bin`, 16384, `756f7e25a6204d224b3cd5212f4db60c85d05889`, `c76344e4`, acceptable |
 
 ## Sony PocketStation (SCPH-4000) (`pockstat`)
 
