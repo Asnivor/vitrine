@@ -1049,6 +1049,8 @@ target_sources(vitrine_devices PRIVATE
   cpu/vr4300/vr4300.inl
   cpu/vr4300/vr4300_float.cpp
   cpu/vr4300/vr4300_float.h
+  cpu/vr4300/vr4300_recompiler.h
+  cpu/vr4300/vr4300_recompiler.inl
   io/cuda/cuda.cpp
   io/cuda/cuda.h
   io/dbdma/dbdma.h
@@ -1675,6 +1677,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/easc/tests/easc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/vr4300/tests/vr4300_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/vr4300/tests/vr4300_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/recompiler/tests/recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuda/tests/cuda_tests.cpp

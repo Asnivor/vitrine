@@ -13,8 +13,8 @@
 
 namespace vitrine::devices::recompiler {
 
-// Keeps the guest's registers in saved ones of the host while a block goes on: all of 32 bits, each at a distance from
-// the state in saved(0). The one that wasn't used for the longest time makes room for another.
+// Keeps the guest's registers in saved ones of the host while a block goes on: all of 32 bits, or all of 64, each at a
+// distance from the state in saved(0). The one that wasn't used for the longest time makes room for another.
 //
 // An operand that it returns is good until next(). Ask for all of an instruction's operands before a jump inside it:
 // what is written here to make room must happen on both ways.
@@ -23,8 +23,8 @@ public:
   static constexpr std::size_t kMost = 10;
   using Changed = std::array<std::int8_t, kMost>; // which register is to be written back from each, or -1
 
-  RegisterCache(Emitter& emitter, std::span<const std::intptr_t> places)
-      : emitter_(emitter), places_(places),
+  RegisterCache(Emitter& emitter, std::span<const std::intptr_t> places, Size size = Size::k32)
+      : emitter_(emitter), places_(places), size_(size),
         count_(std::min(kMost, static_cast<std::size_t>(Emitter::saved_count() - 1))) {}
 
   void begin() { slots_.fill({}); }
@@ -67,19 +67,31 @@ public:
   void write_back(const Changed& changed) {
     for (std::size_t index = 0; index < kMost; ++index) {
       if (changed[index] >= 0) {
-        emitter_.move(Size::k32, place(changed[index]), host(index));
+        emitter_.move(size_, place(changed[index]), host(index));
       }
     }
   }
 
-private:
+  // What is where, to go on from the same place a second time when the code divides.
   struct Slot {
     int guest = -1;
     unsigned used = 0;
     bool changed = false;
     bool held = false;
   };
+  using Slots = std::array<Slot, kMost>;
+  [[nodiscard]] const Slots& slots() const { return slots_; }
+  void set_slots(const Slots& slots) { slots_ = slots; }
+  // From the state again, where it is kept now.
+  void reload(int guest) {
+    for (std::size_t index = 0; index < count_; ++index) {
+      if (slots_[index].guest == guest) {
+        emitter_.move(size_, host(index), place(guest));
+      }
+    }
+  }
 
+private:
   [[nodiscard]] static Operand host(std::size_t index) { return Emitter::saved(static_cast<int>(index) + 1); }
   [[nodiscard]] Operand place(int guest) const {
     return Emitter::at(Emitter::saved(0), places_[static_cast<std::size_t>(guest)]);
@@ -98,19 +110,20 @@ private:
     }
     Slot& slot = slots_[best];
     if (slot.changed) {
-      emitter_.move(Size::k32, place(slot.guest), host(best));
+      emitter_.move(size_, place(slot.guest), host(best));
     }
     slot = {.guest = guest, .used = ++clock_, .changed = false, .held = true};
     if (load) {
-      emitter_.move(Size::k32, host(best), place(guest));
+      emitter_.move(size_, host(best), place(guest));
     }
     return best;
   }
 
   Emitter& emitter_;
   std::span<const std::intptr_t> places_;
+  Size size_;
   std::size_t count_;
-  std::array<Slot, kMost> slots_{};
+  Slots slots_{};
   unsigned clock_ = 0;
 };
 

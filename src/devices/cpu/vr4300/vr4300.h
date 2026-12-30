@@ -6,6 +6,7 @@
 #pragma once
 
 #include "devices/cpu/vr4300/vr4300_float.h"
+#include "devices/cpu/vr4300/vr4300_recompiler.h"
 #include "emu/state_archive.h"
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <span>
 
 namespace vitrine::devices {
@@ -30,6 +32,8 @@ struct Vr4300Timing {
 //   void write_line(std::uint32_t address, std::span<const std::uint32_t> words)   where nothing answers
 //   std::uint64_t read(std::uint32_t address, int size)                            past the caches: 1, 2, 4 or 8 bytes
 //   void write(std::uint32_t address, int size, std::uint64_t value)
+//   bool peek_line(std::uint32_t address, std::span<std::uint32_t> words)          the same as read_line(), but only to
+//                                                                                  look: nothing may come of it
 //
 // `value` has more than `size` bytes in it: the processor puts the whole register on the bus, and some chips take it.
 //
@@ -80,7 +84,14 @@ public:
 
   void sync_state(emu::StateArchive& archive);
 
+  // Code made at run time in the interpreter's place, with the same results. Without a way to do that here, it stays
+  // off. Not while run() is at work.
+  void use_recompiler(bool on);
+  [[nodiscard]] bool has_recompiler() const { return recompiler_ != nullptr; }
+
 private:
+  friend class Vr4300Recompiler<Link>;
+
   enum System : std::uint8_t {
     kIndex = 0,
     kRandom = 1,
@@ -137,15 +148,6 @@ private:
     std::uint32_t address = 0;
     bool cached = false;
   };
-  struct CodeLine {
-    std::uint32_t tag = 0; // the address's upper twenty bits, and 1 when valid
-    std::array<std::uint32_t, 8> words{};
-  };
-  struct DataLine {
-    std::uint32_t tag = 0;
-    std::uint32_t dirty = 0;
-    std::array<std::uint32_t, 4> words{};
-  };
   struct Entry { // of the translation table
     std::uint64_t high = 0;
     std::uint32_t mask = 0;
@@ -173,7 +175,12 @@ private:
 
   // Addresses.
   void refresh_mode();
-  void forget_pages() { pages_.fill({}); }
+  void forget_pages() {
+    pages_.fill({});
+    if (recompiler_ != nullptr) {
+      recompiler_->forget_lines();
+    }
+  }
   [[nodiscard]] Segment segment(std::uint64_t address) const;
   template <Access kAccess>
   bool translate(std::uint64_t address, std::uint32_t align, Physical& to);
@@ -184,10 +191,22 @@ private:
   void note_address(std::uint64_t address);
 
   // Memory.
-  CodeLine& code_line(std::uint64_t address, std::uint32_t physical);
-  DataLine& data_line(std::uint64_t address, std::uint32_t physical);
-  void fill(CodeLine& line, std::uint64_t address, std::uint32_t physical);
-  void write_back(DataLine& line, std::uint64_t address);
+  // The code line for an address, the data line's first word; both are read when they aren't there.
+  std::span<std::uint32_t, 8> code_line(std::uint64_t address, std::uint32_t physical);
+  std::uint32_t* data_line(std::uint64_t address, std::uint32_t physical);
+  void fill_code(std::uint64_t address, std::uint32_t physical);
+  void write_back(std::size_t line);
+  // A line's label: the address's upper twenty bits, and 1 when it is valid. An address that the first segment can't
+  // reach has 8 as well, for the code that is made at run time.
+  [[nodiscard]] static std::uint32_t label(std::uint32_t physical) {
+    return (physical & kTagMask) | (physical >= 0x20000000 ? 9u : 1u);
+  }
+  void set_code_tag(std::size_t line, std::uint32_t tag) {
+    code_tags_[line] = tag;
+    if (recompiler_ != nullptr) {
+      recompiler_->line_changed(line);
+    }
+  }
   [[nodiscard]] std::uint64_t load_from(std::uint64_t address, Physical from, int size);
   void store_to(std::uint64_t address, Physical to, int size, std::uint64_t value);
   // `count` bytes from the place `first` of the eight at the address, taken from the same places of `value`.
@@ -226,6 +245,7 @@ private:
     const std::uint64_t status = system_[kStatus];
     return (status & (kIe | kExl | kErl)) == kIe && (system_[kCause] & status & 0xFF00) != 0;
   }
+  [[nodiscard]] bool may_do_wide() const { return mode_ == Mode::kKernel || wide_; }
   [[nodiscard]] bool may_use_system();
   [[nodiscard]] bool may_use_wide();
   [[nodiscard]] bool may_use_float();
@@ -289,8 +309,11 @@ private:
   std::uint64_t count_base_ = 0;
   std::uint64_t timer_at_ = 0;
   std::array<Entry, 32> table_{};
-  std::array<CodeLine, 512> code_{};
-  std::array<DataLine, 512> data_{};
+  std::array<std::uint32_t, 512> code_tags_{};
+  std::array<std::uint32_t, 512> data_tags_{};
+  std::array<std::uint32_t, 512> data_dirty_{};
+  std::array<std::uint32_t, 512 * 8> code_{};
+  std::array<std::uint32_t, 512 * 4> data_{};
 
   // Follows from the rest.
   Mode mode_ = Mode::kKernel;
@@ -299,8 +322,12 @@ private:
   std::uint64_t target_ = 0;
   std::uint64_t limit_ = 0;
   std::array<Page, 64> pages_{};
+  std::uint32_t context_ = 0; // what the code that is made at run time depends on
+  std::uint64_t jump_to_ = 0; // where such code goes after a delay slot
+  std::unique_ptr<Vr4300Recompiler<Link>> recompiler_;
 };
 
 } // namespace vitrine::devices
 
 #include "devices/cpu/vr4300/vr4300.inl"
+#include "devices/cpu/vr4300/vr4300_recompiler.inl"

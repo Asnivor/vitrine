@@ -39,6 +39,7 @@ struct Board {
     }
     return true;
   }
+  bool peek_line(std::uint32_t /*address*/, std::span<std::uint32_t> /*words*/) { return false; }
   void write_line(std::uint32_t address, std::span<const std::uint32_t> words) {
     ++lines_written;
     for (std::size_t i = 0; i < words.size(); ++i) {

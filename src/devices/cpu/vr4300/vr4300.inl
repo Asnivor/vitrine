@@ -40,8 +40,11 @@ void Vr4300<Link>::reset() {
   f_.fill(0);
   system_.fill(0);
   table_.fill({});
-  code_.fill({});
-  data_.fill({});
+  code_tags_.fill(0);
+  data_tags_.fill(0);
+  data_dirty_.fill(0);
+  code_.fill(0);
+  data_.fill(0);
   lo_ = hi_ = last_written_ = latch2_ = 0;
   control_ = 0;
   linked_ = hung_ = false;
@@ -81,9 +84,15 @@ void Vr4300<Link>::run(std::uint64_t until) {
       continue;
     }
     limit_ = std::min(target_, timer_at_);
-    do {
-      step();
-    } while (clocks_ < limit_);
+    if (recompiler_ != nullptr) {
+      do {
+        recompiler_->run();
+      } while (clocks_ < limit_);
+    } else {
+      do {
+        step();
+      } while (clocks_ < limit_);
+    }
   }
 }
 
@@ -96,8 +105,8 @@ void Vr4300<Link>::step() {
   }
   ++clocks_;
   const std::uint32_t address = from.address ^ (little_ ? 4u : 0u);
-  const std::uint32_t op = from.cached ? code_line(pc_, address).words[address >> 2 & 7]
-                                       : static_cast<std::uint32_t>(link_.read(address, 4));
+  const std::uint32_t op =
+      from.cached ? code_line(pc_, address)[address >> 2 & 7] : static_cast<std::uint32_t>(link_.read(address, 4));
   next_ = after_;
   after_ += 4;
   next_delay_ = false;
@@ -147,6 +156,15 @@ void Vr4300<Link>::refresh_mode() {
     break;
   }
   little_ = big == (mode_ == Mode::kUser && (status & kReverse) != 0);
+  const std::uint32_t context = static_cast<std::uint32_t>(mode_) | (wide_ ? 4u : 0u) | (little_ ? 8u : 0u) |
+                                ((system_[kConfig] & 7) == 2 ? 16u : 0u) |
+                                static_cast<std::uint32_t>(status & (kUse1 | kAllFloats));
+  if (context != context_) {
+    context_ = context;
+    if (recompiler_ != nullptr) {
+      recompiler_->forget_lines();
+    }
+  }
 }
 
 template <class Link>
@@ -302,44 +320,47 @@ bool Vr4300<Link>::where(std::uint64_t address, std::uint32_t& physical) const {
 // Memory
 
 template <class Link>
-void Vr4300<Link>::fill(CodeLine& line, std::uint64_t address, std::uint32_t physical) {
+void Vr4300<Link>::fill_code(std::uint64_t address, std::uint32_t physical) {
+  const std::size_t line = address >> 5 & 0x1FF;
   clocks_ += timing_.code_line;
-  line.tag = (physical & kTagMask) | 1;
-  link_.read_line((physical & kTagMask) | (static_cast<std::uint32_t>(address) & 0xFE0), std::span(line.words));
+  set_code_tag(line, label(physical));
+  link_.read_line((physical & kTagMask) | (static_cast<std::uint32_t>(address) & 0xFE0),
+                  std::span(code_).subspan(line * 8, 8));
 }
 
 template <class Link>
-typename Vr4300<Link>::CodeLine& Vr4300<Link>::code_line(std::uint64_t address, std::uint32_t physical) {
-  CodeLine& line = code_[address >> 5 & 0x1FF];
-  if (line.tag != ((physical & kTagMask) | 1)) {
-    fill(line, address, physical);
+std::span<std::uint32_t, 8> Vr4300<Link>::code_line(std::uint64_t address, std::uint32_t physical) {
+  const std::size_t line = address >> 5 & 0x1FF;
+  if (code_tags_[line] != label(physical)) {
+    fill_code(address, physical);
   }
-  return line;
+  return std::span<std::uint32_t, 8>(&code_[line * 8], 8);
 }
 
 template <class Link>
-void Vr4300<Link>::write_back(DataLine& line, std::uint64_t address) {
+void Vr4300<Link>::write_back(std::size_t line) {
   clocks_ += timing_.data_line;
-  link_.write_line((line.tag & kTagMask) | (static_cast<std::uint32_t>(address) & 0xFF0),
-                   std::span<const std::uint32_t>(line.words));
+  link_.write_line((data_tags_[line] & kTagMask) | (static_cast<std::uint32_t>(line) << 4 & 0xFF0),
+                   std::span<const std::uint32_t>(data_).subspan(line * 4, 4));
 }
 
 template <class Link>
-typename Vr4300<Link>::DataLine& Vr4300<Link>::data_line(std::uint64_t address, std::uint32_t physical) {
-  DataLine& line = data_[address >> 4 & 0x1FF];
-  if (line.tag == ((physical & kTagMask) | 1)) {
+std::uint32_t* Vr4300<Link>::data_line(std::uint64_t address, std::uint32_t physical) {
+  const std::size_t line = address >> 4 & 0x1FF;
+  std::uint32_t* const words = &data_[line * 4];
+  if (data_tags_[line] == label(physical)) {
     ++clocks_;
-    return line;
+    return words;
   }
-  if ((line.tag & 1) != 0 && line.dirty != 0) {
-    write_back(line, address);
+  if ((data_tags_[line] & 1) != 0 && data_dirty_[line] != 0) {
+    write_back(line);
   }
   clocks_ += timing_.data_line;
-  line.dirty = 0;
-  const std::uint32_t tag = physical & kTagMask;
-  const bool there = link_.read_line(tag | (static_cast<std::uint32_t>(address) & 0xFF0), std::span(line.words));
-  line.tag = tag | (there ? 1u : 0u);
-  return line;
+  data_dirty_[line] = 0;
+  const bool there = link_.read_line((physical & kTagMask) | (static_cast<std::uint32_t>(address) & 0xFF0),
+                                     std::span(data_).subspan(line * 4, 4));
+  data_tags_[line] = label(physical) & (there ? ~0u : ~1u);
+  return words;
 }
 
 template <class Link>
@@ -348,8 +369,8 @@ std::uint64_t Vr4300<Link>::load_from(std::uint64_t address, Physical from, int 
   if (!from.cached) {
     return link_.read(physical, size);
   }
-  const DataLine& line = data_line(address, physical);
-  const std::uint32_t word = line.words[physical >> 2 & 3];
+  const std::uint32_t* const line = data_line(address, physical);
+  const std::uint32_t word = line[physical >> 2 & 3];
   switch (size) {
   case 1:
     return word >> ((~physical & 3) * 8) & 0xFF;
@@ -358,7 +379,7 @@ std::uint64_t Vr4300<Link>::load_from(std::uint64_t address, Physical from, int 
   case 4:
     return word;
   default:
-    return std::uint64_t{word} << 32 | line.words[(physical >> 2 & 3) | 1];
+    return std::uint64_t{word} << 32 | line[(physical >> 2 & 3) | 1];
   }
 }
 
@@ -369,9 +390,9 @@ void Vr4300<Link>::store_to(std::uint64_t address, Physical to, int size, std::u
     link_.write(physical, size, value);
     return;
   }
-  DataLine& line = data_line(address, physical);
-  line.dirty = 1;
-  std::uint32_t& word = line.words[physical >> 2 & 3];
+  std::uint32_t* const line = data_line(address, physical);
+  data_dirty_[address >> 4 & 0x1FF] = 1;
+  std::uint32_t& word = line[physical >> 2 & 3];
   const auto low = static_cast<std::uint32_t>(value);
   switch (size) {
   case 1: {
@@ -389,7 +410,7 @@ void Vr4300<Link>::store_to(std::uint64_t address, Physical to, int size, std::u
     break;
   default:
     word = static_cast<std::uint32_t>(value >> 32);
-    line.words[(physical >> 2 & 3) | 1] = low;
+    line[(physical >> 2 & 3) | 1] = low;
     break;
   }
 }
@@ -397,14 +418,14 @@ void Vr4300<Link>::store_to(std::uint64_t address, Physical to, int size, std::u
 template <class Link>
 void Vr4300<Link>::store_some(std::uint64_t address, Physical to, int first, int count, std::uint64_t value) {
   if (to.cached) {
-    DataLine& line = data_line(address, to.address);
-    line.dirty = 1;
+    std::uint32_t* const line = data_line(address, to.address);
+    data_dirty_[address >> 4 & 0x1FF] = 1;
     const std::size_t at = to.address >> 2 & 2;
-    std::uint64_t whole = std::uint64_t{line.words[at]} << 32 | line.words[at + 1];
+    std::uint64_t whole = std::uint64_t{line[at]} << 32 | line[at + 1];
     const std::uint64_t mask = ~std::uint64_t{0} >> (64 - count * 8) << ((8 - first - count) * 8);
     whole = (whole & ~mask) | (value & mask);
-    line.words[at] = static_cast<std::uint32_t>(whole >> 32);
-    line.words[at + 1] = static_cast<std::uint32_t>(whole);
+    line[at] = static_cast<std::uint32_t>(whole >> 32);
+    line[at + 1] = static_cast<std::uint32_t>(whole);
     return;
   }
   // Past the caches in the largest pieces that are in order.
@@ -507,69 +528,76 @@ void Vr4300<Link>::cache_operation(std::uint32_t op) {
   if (!translate<Access::kLoad>(address, 3, at)) {
     return;
   }
-  const std::uint32_t tag = at.address & kTagMask;
-  CodeLine& code = code_[address >> 5 & 0x1FF];
-  DataLine& data = data_[address >> 4 & 0x1FF];
-  const bool code_hit = code.tag == (tag | 1);
-  const bool data_hit = data.tag == (tag | 1);
-  const auto label = static_cast<std::uint32_t>(system_[kTagLo]);
-  const std::uint32_t new_tag = (label >> 8 & 0xFFFFF) << 12 | (label >> 7 & 1);
+  const std::size_t code = address >> 5 & 0x1FF;
+  const std::size_t data = address >> 4 & 0x1FF;
+  const std::uint32_t here = label(at.address);
+  const bool code_hit = code_tags_[code] == here;
+  const bool data_hit = data_tags_[data] == here;
+  const auto wanted = static_cast<std::uint32_t>(system_[kTagLo]);
+  const std::uint32_t given = label((wanted >> 8 & 0xFFFFF) << 12) & ((wanted & 0x80) != 0 ? ~0u : ~1u);
   switch (op >> 16 & 31) {
   case 0x00: // the code's line: throw away
-    code.tag = tag;
+    set_code_tag(code, here & ~1u);
     break;
   case 0x04: // read its label
-    system_[kTagLo] = code.tag >> 12 << 8 | ((code.tag & 1) != 0 ? 0x80u : 0u);
+    system_[kTagLo] = code_tags_[code] >> 12 << 8 | ((code_tags_[code] & 1) != 0 ? 0x80u : 0u);
     break;
   case 0x08: // write its label
-    code.tag = new_tag;
+    set_code_tag(code, given);
     break;
   case 0x10: // throw away, if it is this address's
-    code.tag &= code_hit ? ~1u : ~0u;
+    if (code_hit) {
+      set_code_tag(code, here & ~1u);
+    }
     break;
   case 0x14: // fill
-    fill(code, address, at.address);
+    fill_code(address, at.address);
     break;
   case 0x18: // write back, if it is this address's
     if (code_hit) {
       clocks_ += timing_.code_line;
-      link_.write_line(tag | (static_cast<std::uint32_t>(address) & 0xFE0), std::span<const std::uint32_t>(code.words));
+      link_.write_line((at.address & kTagMask) | (static_cast<std::uint32_t>(address) & 0xFE0),
+                       std::span<const std::uint32_t>(code_).subspan(code * 8, 8));
     }
     break;
   case 0x01: // the data's line: write back and throw away
-    if ((data.tag & 1) != 0) {
-      if (data.dirty != 0) {
-        write_back(data, address);
+    if ((data_tags_[data] & 1) != 0) {
+      if (data_dirty_[data] != 0) {
+        write_back(data);
       }
-      data.tag = tag;
+      data_tags_[data] = here & ~1u;
     }
     break;
   case 0x05:
-    system_[kTagLo] = data.tag >> 12 << 8 | ((data.tag & 1) != 0 ? 0xC0u : 0u);
+    system_[kTagLo] = data_tags_[data] >> 12 << 8 | ((data_tags_[data] & 1) != 0 ? 0xC0u : 0u);
     break;
   case 0x09:
-    data.tag = new_tag;
+    data_tags_[data] = given;
     break;
   case 0x0D: // take the line for this address without reading it
     if (!data_hit) {
-      if ((data.tag & 1) != 0 && data.dirty != 0) {
-        write_back(data, address);
+      if ((data_tags_[data] & 1) != 0 && data_dirty_[data] != 0) {
+        write_back(data);
       }
-      data.dirty = 0;
+      data_dirty_[data] = 0;
     }
-    data.tag = tag | 1;
+    data_tags_[data] = here;
     break;
-  case 0x11:
-    data.tag &= data_hit ? ~1u : ~0u;
+  case 0x11: // throw away, if it is this address's
+    if (data_hit) {
+      data_tags_[data] &= ~1u;
+    }
     break;
   case 0x15: // write back and throw away, if it is this address's
   case 0x19: // write back
     if (data_hit) {
-      if (data.dirty != 0) {
-        write_back(data, address);
-        data.dirty = 0;
+      if (data_dirty_[data] != 0) {
+        write_back(data);
+        data_dirty_[data] = 0;
       }
-      data.tag &= (op >> 16 & 31) == 0x15 ? ~1u : ~0u;
+      if ((op >> 16 & 31) == 0x15) {
+        data_tags_[data] &= ~1u;
+      }
     }
     break;
   default:
@@ -1206,10 +1234,14 @@ void Vr4300<Link>::set_system(int index, std::uint64_t value) {
   case kCount:
     set_half_count((value & 0xFFFFFFFF) << 1);
     break;
-  case kEntryHi:
+  case kEntryHi: {
+    const std::uint64_t before = system_[kEntryHi];
     change(0xC00000FFFFFFE0FFu);
-    forget_pages();
+    if (((before ^ value) & 0xFF) != 0) {
+      forget_pages();
+    }
     break;
+  }
   case kCompare:
     change(0xFFFFFFFF);
     system_[kCause] &= ~std::uint64_t{kTimerPending};
@@ -1566,15 +1598,11 @@ void Vr4300<Link>::sync_state(emu::StateArchive& archive) {
       archive.sync("mask", entry.mask);
       archive.sync_array("low", std::span(entry.low));
     }
-    for (CodeLine& line : code_) {
-      archive.sync("code_tag", line.tag);
-      archive.sync_array("code", std::span(line.words));
-    }
-    for (DataLine& line : data_) {
-      archive.sync("data_tag", line.tag);
-      archive.sync("dirty", line.dirty);
-      archive.sync_array("data", std::span(line.words));
-    }
+    archive.sync_array("code_tags", std::span(code_tags_));
+    archive.sync_array("data_tags", std::span(data_tags_));
+    archive.sync_array("data_dirty", std::span(data_dirty_));
+    archive.sync_array("code", std::span(code_));
+    archive.sync_array("data", std::span(data_));
   });
   if (archive.is_reading()) {
     next_delay_ = false;
