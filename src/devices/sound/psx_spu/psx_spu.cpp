@@ -117,6 +117,11 @@ void PsxSpu::transfer() {
   cursor_ = (cursor_ + 1) & 0x3ffff;
 }
 
+unsigned PsxSpu::quiet() const {
+  const unsigned control = control_delay_ == 0 ? ~0u : control_delay_;
+  return busy() ? std::min(control, kSlot - phase_) : control;
+}
+
 void PsxSpu::advance(unsigned clocks) {
   while (clocks != 0) {
     unsigned span = control_delay_ == 0 ? clocks : std::min(clocks, control_delay_);

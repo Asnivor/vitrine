@@ -23,6 +23,7 @@ public:
   unsigned read(unsigned port, unsigned width);
   void write(unsigned port, unsigned value, unsigned mask, Interrupts& interrupts);
   void advance(unsigned clocks, Interrupts& interrupts);
+  unsigned quiet() const; // the clocks before which it can't interrupt
   void sync_state(emu::StateArchive& archive);
 
 private:

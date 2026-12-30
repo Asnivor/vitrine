@@ -30,14 +30,21 @@ public:
   static constexpr unsigned kClock = 33'868'800;
   static constexpr unsigned kRomBytes = 512 * 1024;
   explicit Board(std::span<const std::byte> rom, bool pal = false, bool early = false);
-  Board(std::span<const std::byte> rom, const Model& model) : Board(rom, model.pal(), model.early_gpu) {
-    drive_.configure(model);
+  Board(std::span<const std::byte> rom, const Model& model, Modchip chip = Modchip::None)
+      : Board(rom, model.pal(), model.early_gpu) {
+    drive_.configure(model, chip);
   }
   void step();
   unsigned run_field();
   void program(const Program* program, bool restored);
   std::uint32_t fetch(unsigned address, bool burst, std::uint64_t& clock);
-  bool fetch_error(unsigned address) const;
+  static bool fetch_error(unsigned address) {
+    // The instruction port cannot reach scratchpad, IRQ or MDEC. The DMA
+    // register file and SPU registers are executable (cpu/code-in-io).
+    constexpr unsigned kScratchpad = 0x1f800000, kInterrupts = 0x1f801070, kDecoder = 0x1f801820;
+    const unsigned physical = address & 0x1fffffff;
+    return physical - kScratchpad < 0x1000 || physical - kInterrupts < 8 || physical - kDecoder < 8;
+  }
   std::uint32_t read(unsigned address, unsigned width, std::uint64_t& clock);
   void write(unsigned address, unsigned value, unsigned mask, std::uint64_t& clock);
   bool dma_request(unsigned index, bool output) const;
@@ -73,9 +80,16 @@ private:
     unsigned address = 0, value = 0, mask = 0;
   };
 
+  // Moves the bus on to that clock: the DMA and the CPU's queued writes. The other devices follow when they have
+  // something to do (wake_) or something looks at them (settle).
   void advance(std::uint64_t clock);
+  void settle();
+  // The most CPU clocks for which no device can raise an interrupt, end a line or finish a sample.
+  unsigned quiet() const;
   void video(unsigned cycles);
   void scan_line();
+  // The CPU clocks until so many video clocks have passed.
+  unsigned cpu_clocks(unsigned video_clocks) const;
   void sound(unsigned clocks);
   void drain(std::uint64_t& clock);
   bool needs_bus() const;
@@ -109,6 +123,7 @@ private:
   std::array<Store, 4> queue_{};
   unsigned head_ = 0, queued_ = 0;
   std::uint64_t clock_ = 0, available_ = 0, phase_ = 0;
+  std::uint64_t settled_ = 0, wake_ = 0; // where the devices are, and when they must move on
   unsigned oscillator_ = 0, line_ = 0, horizontal_ = 0, dots_ = 0, fields_ = 0;
   unsigned post_ = 0;
   bool active_dma_ = false;

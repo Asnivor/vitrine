@@ -6,6 +6,40 @@
 
 namespace vitrine::devices {
 
+inline void R3000::interrupt(bool level) {
+  // The console interrupt controller drives IP2. IP0 and IP1 are software interrupts.
+  control_[kCause] = (control_[kCause] & ~0x400u) | (level ? 0x400u : 0u);
+}
+
+inline void R3000::write(unsigned index, std::uint32_t value) {
+  if (index != 0) {
+    regs_[index] = value;
+  }
+}
+
+inline void R3000::load(unsigned index, std::uint32_t value) {
+  // Consecutive loads targeting the same register suppress the first writeback.
+  if (index == retiring_) {
+    write(index, retiring_value_);
+  }
+  pending_ = index;
+  pending_value_ = value;
+}
+
+inline void R3000::branch(bool take, std::uint32_t target) {
+  branch_pc_ = current_;
+  delay_ = true;
+  taken_ = take;
+  if (take) {
+    next_pc_ = target;
+  }
+}
+
+inline bool R3000::breakpoint(std::uint32_t address, bool instruction, bool store) {
+  constexpr std::uint32_t kEnabled = 0x00800000; // DCIC.DE
+  return (control_[kDcic] & kEnabled) != 0 && match_breakpoint(address, instruction, store);
+}
+
 template <class Bus> std::uint32_t R3000::fetch(Bus& bus) {
   if (current_ >= 0xa0000000 || (cache_control_ & 0x800) == 0) {
     return bus.fetch(current_, false, clock_);

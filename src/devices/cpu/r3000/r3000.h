@@ -53,6 +53,7 @@ private:
 
   void trap(Exception reason, bool debug = false);
   bool breakpoint(std::uint32_t address, bool instruction, bool store);
+  bool match_breakpoint(std::uint32_t address, bool instruction, bool store);
   void write_control(unsigned index, std::uint32_t value);
   void write(unsigned index, std::uint32_t value);
   void load(unsigned index, std::uint32_t value);

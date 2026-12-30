@@ -98,6 +98,11 @@ void Serial::write(unsigned port, unsigned value, unsigned mask, Interrupts& int
   update(interrupts);
 }
 
+unsigned Serial::quiet() const {
+  const unsigned byte = countdown_ == 0 ? ~0u : countdown_;
+  return ack_ > 100 ? std::min(byte, ack_ - 100) : byte;
+}
+
 void Serial::advance(unsigned clocks, Interrupts& interrupts) {
   while (clocks && (countdown_ || ack_)) {
     const auto span = countdown_ ? std::min(countdown_, clocks) : clocks;

@@ -25,6 +25,7 @@ public:
   void dma_write(unsigned word);
   unsigned dma_read();
   void advance(unsigned clocks);
+  unsigned quiet() const; // the clocks before which a transfer can't interrupt
   bool irq() const { return irq_; }
   using Stereo = std::array<int, 2>;
   Stereo sample(Stereo cd = {});

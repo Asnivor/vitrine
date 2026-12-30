@@ -41,6 +41,7 @@ public:
   unsigned read(unsigned index, Port port);
   void write(unsigned index, Port port, unsigned value);
   void advance(unsigned clocks, unsigned dots, Interrupts& interrupts);
+  unsigned quiet() const; // CPU clocks before which no counter can interrupt; the line's edges aside
   void hblank(bool blank, Interrupts& interrupts);
   void vblank(bool blank, Interrupts& interrupts);
 

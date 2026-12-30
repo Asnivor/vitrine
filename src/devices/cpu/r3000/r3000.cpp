@@ -25,11 +25,6 @@ void R3000::set_pc(std::uint32_t address) {
   taken_ = false;
 }
 
-void R3000::interrupt(bool level) {
-  // The console interrupt controller drives IP2. IP0 and IP1 are software interrupts.
-  control_[kCause] = (control_[kCause] & ~0x400u) | (level ? 0x400u : 0u);
-}
-
 void R3000::trap(Exception reason, bool debug) {
   auto& status = control_[kStatus];
   auto& cause = control_[kCause];
@@ -48,7 +43,7 @@ void R3000::trap(Exception reason, bool debug) {
   set_pc(((status & 0x00400000) != 0 ? 0xbfc00100u : 0x80000000u) + (debug ? 0x40u : 0x80u));
 }
 
-bool R3000::breakpoint(std::uint32_t address, bool instruction, bool store) {
+bool R3000::match_breakpoint(std::uint32_t address, bool instruction, bool store) {
   auto& debug = control_[kDcic];
   const unsigned mode = (control_[kStatus] & 2) != 0 ? 0x40000000 : 0x20000000;
   const unsigned enables = mode | 0x00800000 | (instruction ? 0x01000000 : store ? 0x0a000000 : 0x06000000);
@@ -84,30 +79,6 @@ void R3000::write_control(unsigned index, std::uint32_t value) {
   case kCause:
     control_[index] = (control_[index] & ~0x300u) | (value & 0x300);
     break;
-  }
-}
-
-void R3000::write(unsigned index, std::uint32_t value) {
-  if (index != 0) {
-    regs_[index] = value;
-  }
-}
-
-void R3000::load(unsigned index, std::uint32_t value) {
-  // Consecutive loads targeting the same register suppress the first writeback.
-  if (index == retiring_) {
-    write(index, retiring_value_);
-  }
-  pending_ = index;
-  pending_value_ = value;
-}
-
-void R3000::branch(bool take, std::uint32_t target) {
-  branch_pc_ = current_;
-  delay_ = true;
-  taken_ = take;
-  if (take) {
-    next_pc_ = target;
   }
 }
 

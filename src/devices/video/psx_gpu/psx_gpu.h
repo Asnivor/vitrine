@@ -24,6 +24,8 @@ public:
   std::uint32_t read();
   std::uint32_t status() const;
   bool irq() const { return irq_; }
+  // The video clocks until the next command in the FIFO is taken, or 0 if none waits.
+  unsigned next_command() const { return queued_ != 0 ? busy_ : 0; }
   bool fifo_space() const { return queued_ < fifo_.size() && !downloading_; }
   bool write_blocked() const { return queued_ == fifo_.size() && busy_ != 0; }
   unsigned dot_divisor() const;

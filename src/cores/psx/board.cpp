@@ -17,6 +17,8 @@ constexpr unsigned kCd = 0x800, kGp0 = 0x810, kGp1 = 0x814, kMdecStatus = 0x824;
 constexpr unsigned kSpu = 0xc00;
 constexpr unsigned kPost = 0x1f802041;
 
+constexpr unsigned kSampleClocks = 768; // of the CPU to one sample at 44100 Hz
+
 } // namespace
 
 Board::Board(std::span<const std::byte> rom, bool pal, bool early)
@@ -68,19 +70,22 @@ void Board::scan_line() {
 }
 
 void Board::video(unsigned cycles) {
-  phase_ += static_cast<std::uint64_t>(cycles) * oscillator_;
-  unsigned clocks = static_cast<unsigned>(phase_ / kClock);
-  phase_ %= kClock;
   const auto mode = gpu_.mode();
   const bool pal = (mode & 8) != 0;
   const unsigned length = pal ? 3406 : 3413;
   const auto divisor = gpu_.dot_divisor();
   const auto start = std::min(gpu_.horizontal() & 4095, length);
   const auto end = std::min(gpu_.horizontal() >> 12, length);
-  while (clocks != 0) {
+  for (;;) {
+    // The video clocks in the CPU clocks left, and of those the ones up to the next edge of the line.
+    const auto left = static_cast<unsigned>((phase_ + static_cast<std::uint64_t>(cycles) * oscillator_) / kClock);
+    if (left == 0) {
+      break;
+    }
     const unsigned boundary = horizontal_ < start ? start : horizontal_ < end ? end : length;
-    const unsigned span = horizontal_ < boundary ? std::min(clocks, boundary - horizontal_) : 0;
-    const unsigned elapsed = span == clocks ? cycles : static_cast<unsigned>(static_cast<std::uint64_t>(cycles) * span / clocks);
+    const unsigned span = horizontal_ < boundary ? std::min(left, boundary - horizontal_) : 0;
+    const unsigned elapsed = span == left ? cycles : cpu_clocks(span);
+    phase_ += static_cast<std::uint64_t>(elapsed) * oscillator_ - static_cast<std::uint64_t>(span) * kClock;
     gpu_.advance(span);
     dots_ += span;
     timers_.advance(elapsed, dots_ / divisor, irq_);
@@ -97,7 +102,6 @@ void Board::video(unsigned cycles) {
         }
       }
     }
-    clocks -= span;
     cycles -= elapsed;
     if (horizontal_ == start) {
       timers_.hblank(false, irq_);
@@ -119,13 +123,19 @@ void Board::video(unsigned cycles) {
       gpu_.scan(line_, fields_);
     }
   }
+  phase_ += static_cast<std::uint64_t>(cycles) * oscillator_;
   irq_.line(Interrupts::kGpu, gpu_.irq());
+}
+
+unsigned Board::cpu_clocks(unsigned video_clocks) const {
+  const auto needed = static_cast<std::uint64_t>(video_clocks) * kClock;
+  return needed <= phase_ ? 0 : static_cast<unsigned>((needed - phase_ + oscillator_ - 1) / oscillator_);
 }
 
 void Board::sound(unsigned clocks) {
   // Five subclocks per CPU tick give integral periods at both 44100 Hz
   // and Vitrine's 48000 Hz. Interpolate the last two completed samples.
-  constexpr unsigned kNative = 768, kOutput = 3528;
+  constexpr unsigned kNative = kSampleClocks, kOutput = 3528;
   while (clocks != 0) {
     const auto span = std::min(clocks, kNative - sound_clock_);
     spu_.advance(span);
@@ -154,17 +164,29 @@ void Board::sound(unsigned clocks) {
 }
 
 void Board::advance(std::uint64_t clock) {
+  if (!active_dma_ && queued_ == 0 && clock_ >= available_ && clock > clock_) {
+    clock_ = available_ = clock;
+    if (clock_ >= wake_) {
+      settle();
+    }
+    return;
+  }
   while (clock_ < clock) {
     if (clock_ >= available_) {
       unsigned cost = 0;
       if (active_dma_) {
+        settle();
         cost = dma_.step(*this, clock_, irq_);
+        wake_ = clock_; // it may have changed any of them
         active_dma_ = dma_.active();
       }
       if (cost == 0 && queued_ != 0) {
         // Estimate seven clocks for DRAM and one for bus turnaround.
         // dma/chain-looping issues its next load three clocks after SW.
         cost = queue_[head_].address < dma_limit() ? 8 : 1;
+        if (queue_[head_].address >= dma_limit()) {
+          settle();
+        }
         if (queue_[head_].address != kIo + kGp0 || !gpu_.write_blocked()) {
           commit(queue_[head_]);
           head_ = (head_ + 1) & 3;
@@ -173,13 +195,41 @@ void Board::advance(std::uint64_t clock) {
       }
       available_ = cost == 0 ? clock : clock_ + cost;
     }
-    const auto next = std::min(clock, available_);
-    mdec_.advance(static_cast<unsigned>(next - clock_));
-    pads_.advance(static_cast<unsigned>(next - clock_), irq_);
-    sound(static_cast<unsigned>(next - clock_));
-    video(static_cast<unsigned>(next - clock_));
-    clock_ = next;
+    clock_ = std::min(clock, available_);
+    if (clock_ >= wake_) {
+      settle();
+    }
   }
+}
+
+void Board::settle() {
+  if (const auto clocks = static_cast<unsigned>(clock_ - settled_); clocks != 0) {
+    mdec_.advance(clocks);
+    pads_.advance(clocks, irq_);
+    sound(clocks);
+    video(clocks);
+    settled_ = clock_;
+  }
+  wake_ = clock_ + quiet();
+}
+
+unsigned Board::quiet() const {
+  const unsigned length = (gpu_.mode() & 8) != 0 ? 3406 : 3413;
+  unsigned edge = length;
+  for (const unsigned at : {gpu_.horizontal() & 4095, gpu_.horizontal() >> 12}) {
+    if (at > horizontal_) {
+      edge = std::min(edge, at);
+    }
+  }
+  unsigned clocks = std::min(kSampleClocks - sound_clock_, cpu_clocks(edge > horizontal_ ? edge - horizontal_ : 1));
+  if (const auto drawing = gpu_.next_command()) {
+    clocks = std::min(clocks, cpu_clocks(drawing));
+  }
+  clocks = std::min({clocks, drive_.quiet(), spu_.quiet(), pads_.quiet(), timers_.quiet()});
+  if (ports_ && (ports_->pads[0].light || ports_->pads[1].light)) {
+    clocks = std::min(clocks, 1u); // the gun waits for the beam
+  }
+  return clocks;
 }
 
 void Board::drain(std::uint64_t& clock) {
@@ -195,7 +245,9 @@ void Board::drain(std::uint64_t& clock) {
     if (!active_dma_) {
       return;
     }
+    settle();
     const unsigned cost = dma_.step(*this, clock, irq_);
+    wake_ = clock_;
     active_dma_ = dma_.active();
     if (cost == 0) {
       return;
@@ -231,7 +283,7 @@ bool Board::needs_bus() const {
 }
 
 void Board::step() {
-  if (cpu_.clock() - clock_ >= 32 || queued_ != 0 || active_dma_) {
+  if (cpu_.clock() >= wake_ || queued_ != 0 || active_dma_) {
     advance(cpu_.clock());
   }
   // A 65536-word CD burst spans several fields. Wait at instruction
@@ -246,7 +298,7 @@ void Board::step() {
     program_->install(*this);
     pending_program_ = false;
   }
-  if (debug_ != nullptr) {
+  if (debug_ != nullptr && debug_->watching()) {
     debug_->instruction(cpu_.pc(), cpu_.pc() == 0x80000080 && (cpu_.control(cpu_.kCause) & 124) == 0);
   }
   cpu_.step(*this, gte_);
@@ -259,6 +311,7 @@ unsigned Board::run_field() {
   while (field == fields_) {
     step();
   }
+  settle();
   return static_cast<unsigned>(cpu_.clock() - start);
 }
 
@@ -292,13 +345,6 @@ unsigned Board::wait(unsigned address, unsigned width) const {
   const int first = std::max(minimum + 6, delay + (recovery + release < 6 ? 1 : 0));
   const int sequential = std::max(minimum + 2, delay);
   return static_cast<unsigned>(first - 1) + (strobes - 1) * static_cast<unsigned>(sequential);
-}
-
-bool Board::fetch_error(unsigned address) const {
-  // The instruction port cannot reach scratchpad, IRQ or MDEC. The DMA
-  // register file and SPU registers are executable (cpu/code-in-io).
-  const unsigned physical = address & kPhysical;
-  return physical - kScratch < 0x1000 || physical - (kIo + kStatus) < 8 || physical - (kIo + 0x820) < 8;
 }
 
 std::uint32_t Board::fetch(unsigned address, bool burst, std::uint64_t& clock) {
@@ -373,6 +419,8 @@ std::uint32_t Board::read(unsigned address, unsigned width, std::uint64_t& clock
       const unsigned port = (physical - kIo) & ~3u;
       // Timer values are sampled when the read begins, before turnaround.
       advance(port >= kTimers && port < kTimers + 0x30 ? clock - delay : clock);
+      settle();
+      wake_ = clock_; // reading a register may change its device
       if (port == kCd) {
         const unsigned byte = drive_.read(physical & 3);
         return byte * (width == 4 ? 0x01010101u : width == 2 ? 0x101u : 1u);
@@ -399,9 +447,11 @@ void Board::write(unsigned address, unsigned value, unsigned mask, std::uint64_t
   // KSEG1 forces earlier writes out and issues directly on the bus.
   if (address >= 0xa0000000 && address < 0xc0000000) {
     drain(clock);
+    settle();
     if (physical == kIo + kGp0) {
       while (gpu_.write_blocked()) {
         advance(++clock);
+        settle();
       }
     }
     commit({physical, value, mask});
@@ -451,6 +501,7 @@ void Board::commit(const Store& store) {
     dma_store(physical, (dma_load(physical) & ~mask) | (value & mask));
     return;
   }
+  wake_ = clock_; // the write may bring a device's next event forward
   if (physical == (kPost & ~3u) && (mask & 0xff00) != 0) {
     post_ = (value >> 8) & 255;
   }
@@ -612,6 +663,9 @@ void Board::sync_state(emu::StateArchive& archive) {
     pads_.sync_state(archive);
     link_.sync_state(archive);
   });
+  if (archive.is_reading()) {
+    settled_ = wake_ = clock_;
+  }
 }
 
 } // namespace vitrine::cores::psx

@@ -148,6 +148,25 @@ void Timers::tick(unsigned index, unsigned clocks, Interrupts& interrupts) {
   }
 }
 
+unsigned Timers::quiet() const {
+  unsigned clocks = ~0u;
+  for (unsigned i = 0; i < counters_.size(); ++i) {
+    const auto& counter = counters_[i];
+    const bool lines = i == 1 && (counter.mode & kExternal) != 0;
+    if ((counter.mode & (kCompareIrq | kOverflowIrq)) == 0 || (counter.fired && (counter.mode & kRepeat) == 0) || lines) {
+      continue;
+    }
+    const unsigned ticks = counter.count < counter.target     ? counter.target - counter.count
+                           : counter.count == kMaximum ||
+                                   counter.count == counter.target ? 1
+                                                              : kMaximum - counter.count;
+    // The first tick may be due at once. A dot takes four video clocks at least, more than two of the CPU's.
+    const unsigned each = i == 0 && (counter.mode & kExternal) != 0 ? 2 : i == 2 && (counter.mode & kPrescale) != 0 ? 8 : 1;
+    clocks = std::min(clocks, (ticks - 1) * each + 1);
+  }
+  return clocks;
+}
+
 void Timers::advance(unsigned clocks, unsigned dots, Interrupts& interrupts) {
   tick(0, (counters_[0].mode & kExternal) != 0 ? dots : clocks, interrupts);
   if ((counters_[1].mode & kExternal) == 0) {
