@@ -31,6 +31,9 @@ The first release. It has more than three hundred systems, the oldest from 1972.
   three BASICs or MSX BASIC, and the Brno board with a megabyte, two disk drives and CP/M. Its tapes and disks start with the
   BASIC they were written for.
 - The Epson HX-20 can have the TF-20, a pair of floppy drives, and runs Disk BASIC from its system disk. It needs the unit's ROM.
+- The SwanCrystal starts with its own opening screen if you have its ROM.
+- On a ZX Spectrum with a +D, recordings and saved snapshots carry G+DOS with them, and Spectaculator's recordings made with
+  a +D play in step. Recordings from old versions of Spectaculator also start with the right processor.
 - The TI-99/4 of 1979, the first model, with its small calculator keys and its Equation Calculator.
 - The SYM-1's key pad has RST and the DEBUG keys in their real places.
 - The CDTV has its remote control's Stop, Play, Rewind and Forward keys, on the keyboard's media keys.

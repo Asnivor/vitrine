@@ -836,6 +836,10 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
       mf_->reset();
     }
   }
+  if (mgt_ != nullptr && mgt_->kind() == MgtInterface::Kind::PlusD && s.plus_d) {
+    const auto& p = *s.plus_d;
+    mgt_->restore_plus_d({p.paged, p.control, p.track, p.sector, p.data}, p.ram);
+  }
   // the CPU: a clean fetch at the snapshot's PC. The cycle count runs on: the frame's timing is
   // measured in it (a snapshot applied mid-session, or an RZX file's next segment).
   const auto cycles = cpu_.TotalExecutedCycles;
@@ -918,6 +922,9 @@ void SpectrumBase::request_capture() {
     s.multiface = Snapshot::Multiface{};
     s.multiface->one = mf_->kind() == Multiface::Kind::One;
   }
+  if (mgt_ != nullptr && mgt_->kind() == MgtInterface::Kind::PlusD) {
+    s.plus_d = Snapshot::PlusD{};
+  }
   capture_ = std::move(s);
   capture_ready_ = false;
   capture_pending_ = true;
@@ -984,6 +991,9 @@ void SpectrumBase::end_rzx_playback() {
   rzx_carry = false;
   rzx_in = {};
   cpu_.Cmos = config_.cmos;  // the machine goes on as itself (a recording may have had the other kind)
+  if (mgt_ != nullptr) {
+    mgt_->set_no_irq_paging(false);
+  }
   rzx_mode = RzxMode::Off;
 }
 
@@ -1131,6 +1141,15 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
     s.multiface->lockout = mf_->hidden();
     s.multiface->red_disabled = !mf_->armed();
     std::ranges::copy(mf_->ram(), s.multiface->ram.begin());
+  }
+  if (mgt_ != nullptr && s.plus_d) {
+    const auto registers = mgt_->plus_d_registers();
+    s.plus_d->paged = registers.paged;
+    s.plus_d->control = registers.control;
+    s.plus_d->track = registers.track;
+    s.plus_d->sector = registers.sector;
+    s.plus_d->data = registers.data;
+    std::ranges::copy(mgt_->ram(), s.plus_d->ram.begin());
   }
   if (ula_->ulaplus && s.ulaplus) {
     s.ulaplus->palette = ula_->ulaplus_palette();

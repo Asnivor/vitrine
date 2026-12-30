@@ -127,7 +127,8 @@ TEST_CASE("WonderSwan: the cartridges start and take their keys", "[wonderswan]"
 }
 
 TEST_CASE("WonderSwan: the console's own program starts a cartridge", "[wonderswan]") {
-  for (const auto& [model, name] : {std::pair{"wonderswan", "gunpey.ws"}, std::pair{"color", "gunpey.ws"}}) {
+  for (const auto& [model, name] :
+       {std::pair{"wonderswan", "gunpey.ws"}, std::pair{"color", "gunpey.ws"}, std::pair{"crystal", "gunpey.ws"}}) {
     const auto path = kCartridges / name;
     if (!std::filesystem::exists(path)) {
       SKIP("no cartridge");

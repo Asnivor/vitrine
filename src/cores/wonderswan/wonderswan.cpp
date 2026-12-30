@@ -59,7 +59,7 @@ constexpr std::size_t kFirstBoot = 0x1000, kLaterBoot = 0x2000;
 constexpr std::array<Model, 3> kModels = {
     {{"wonderswan", "WonderSwan", AswanKind::Aswan, "wonderswan.boot", kFirstBoot, "WONDERSWAN", 9},
      {"color", "WonderSwan Color", AswanKind::Sphinx, "wonderswan.color_boot", kLaterBoot, "WONDERSWANCOLOR", 11},
-     {"crystal", "SwanCrystal", AswanKind::Sphinx2, "wonderswan.color_boot", kLaterBoot, "SWANCRYSTAL", 15}}};
+     {"crystal", "SwanCrystal", AswanKind::Sphinx2, "wonderswan.crystal_boot", kLaterBoot, "SWANCRYSTAL", 15}}};
 
 const Model& model_of(const std::string& value) {
   const auto found =
@@ -137,7 +137,11 @@ public:
         bus_([this](std::uint32_t address) { return chip_.look(address); },
              [this](std::uint32_t address, std::uint8_t value) { chip_.v30mz_write(address, value); }) {
     if (params.sync_settings.get_bool("boot_rom") && params.firmware) {
-      if (const auto rom = params.firmware(model.boot_rom); rom && rom->size() == model.boot_size) {
+      auto rom = params.firmware(model.boot_rom);
+      if (!rom && model.kind == AswanKind::Sphinx2) {
+        rom = params.firmware("wonderswan.color_boot"); // the Color's starts the SwanCrystal as well
+      }
+      if (rom && rom->size() == model.boot_size) {
         chip_.set_boot_rom(*rom);
       }
     }
@@ -490,7 +494,11 @@ public:
         {"wonderswan.color_boot",
          "WonderSwan Color boot ROM",
          false,
-         {{"c5ad0b8af45d762662a69f50b64161b9c8919efb", kLaterBoot, "boot.rom", KnownDump::Status::Ideal}}}};
+         {{"c5ad0b8af45d762662a69f50b64161b9c8919efb", kLaterBoot, "boot.rom", KnownDump::Status::Ideal}}},
+        {"wonderswan.crystal_boot",
+         "SwanCrystal boot ROM",
+         false,
+         {{"8270c4a72624692842a3cb9f195058f2ffba48c5", kLaterBoot, "boot.rom", KnownDump::Status::Ideal}}}};
     return kFirmware;
   }
 

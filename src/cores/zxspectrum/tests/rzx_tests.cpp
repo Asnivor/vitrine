@@ -257,3 +257,36 @@ TEST_CASE("Taking over from a playing RZX keeps it and records on", "[zx][rzx]")
   CHECK_FALSE(recording(*play).playback().out_of_step);
   CHECK(play->digest().video == s->digest().video);
 }
+
+// Spectaculator before 6.25 had a CMOS Z80 and its recordings with it, from their first frame: OUT (C),0 sends &FF.
+TEST_CASE("RZX: an old Spectaculator recording plays on a CMOS Z80", "[zx][rzx]") {
+  const auto border = [](int major) {
+    cores::zx::Snapshot snap;
+    snap.pc = 0x8000;
+    snap.sp = 0x7F00;
+    snap.border = 2;
+    for (const std::size_t bank : {5, 2, 0}) {
+      snap.banks[bank] = std::vector<std::uint8_t>(0x4000, 0);
+    }
+    // DI : LD BC,&FE : OUT (C),0 : JR $
+    const std::vector<std::uint8_t> code = {0xF3, 0x01, 0xFE, 0x00, 0xED, 0x71, 0x18, 0xFE};
+    std::copy(code.begin(), code.end(), snap.banks[2]->begin());
+    cores::zx::Rzx rzx;
+    rzx.creator = "Spectaculator";
+    rzx.creator_major = static_cast<decltype(rzx.creator_major)>(major);
+    cores::zx::RzxSegment segment;
+    segment.snapshot_ext = "szx";
+    segment.snapshot = cores::zx::write_szx(snap);
+    for (int i = 0; i < 5; ++i) {
+      segment.frames.push_back({5000, 0, 0});
+    }
+    rzx.segments = {segment};
+    auto s = boot("ZXSpectrum48");
+    run(*s, 5);
+    s->insert_media(recording(*s).recording_slot(), cores::zx::write_rzx(rzx), "test.rzx");
+    run(*s, 4);
+    return s->core().video().pixels[0] & 0xFFFFFF;
+  };
+  CHECK(border(60) != 0);
+  CHECK(border(90) == 0);
+}

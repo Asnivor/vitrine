@@ -347,8 +347,24 @@ void MgtInterface::eject(int drive) {
   drives_[static_cast<std::size_t>(drive & 1)].disk.reset();
 }
 
+MgtInterface::PlusDRegisters MgtInterface::plus_d_registers() {
+  catch_up();
+  return {paged_, control_, fdc_.read(1), fdc_.read(2), fdc_.read(3)};
+}
+
+void MgtInterface::restore_plus_d(const PlusDRegisters& registers, std::span<const std::uint8_t> ram) {
+  catch_up();
+  std::copy_n(ram.begin(), std::min(ram.size(), ram_.size()), ram_.begin());
+  paged_ = registers.paged;
+  control_ = registers.control;
+  apply_control();
+  fdc_.write(1, registers.track);
+  fdc_.write(2, registers.sector);
+  fdc_.write(3, registers.data);
+}
+
 void MgtInterface::sync_state(emu::StateArchive& ar) {
-  ar.section("MgtInterface", 2, [&] {
+  ar.section("MgtInterface", 3, [&] {
     ar.sync("last_cycle", last_cycle_);
     ar.sync_array("ram", std::span(ram_));
     ar.sync("paged", paged_);
@@ -371,6 +387,9 @@ void MgtInterface::sync_state(emu::StateArchive& ar) {
     if (upd_ != nullptr) {
       ar.sync("dor", dor_);
       upd_->sync_state(ar);
+    }
+    if (kind_ == Kind::PlusD && ar.section_version() >= 3) {
+      ar.sync("no_irq_paging", no_irq_paging_);
     }
   });
   if (ar.is_reading() && upd_ == nullptr) {

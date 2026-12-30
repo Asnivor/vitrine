@@ -34,6 +34,7 @@ content is kept.
 what the maker put there.
 
 **The start-up.** With the console's own ROM (`docs/firmware.md`) the machine shows its maker's name first; without it the cartridge starts at once.
+The SwanCrystal has a ROM of its own; without it, it starts with the Color's.
 
 **The panel.** The first two have a slow one, and some games rely on it: they show something in every other picture. "Slow LCD" and "Panel's colours" are
 settings. The colours are mixed as Mesen has them.
