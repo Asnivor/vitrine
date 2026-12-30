@@ -688,6 +688,27 @@ void Machine::set_key(std::uint8_t raw_code, bool down) {
   }
 }
 
+void Machine::press_remote(RemoteKey key, bool held) {
+  if (!impl_->cdtv) {
+    return;
+  }
+  if (impl_->cdtv->panel_on()) {
+    impl_->cdtv->press_panel(static_cast<Cdtv::PanelKey>(key), held);
+    return;
+  }
+  // The raw key codes 72 to 75, down and up at once (CDTV Developer Reference Manual, "CDTV_FRONTPANEL"). The manual
+  // has Forward at 74 and Rewind at 75; the CDTV's own CD player takes them the other way round.
+  const auto code = static_cast<std::uint8_t>(0x72 + static_cast<int>(key));
+  set_key(code, true);
+  set_key(code, false);
+}
+
+void Machine::sync_cd_panel(emu::StateArchive& archive) {
+  if (impl_->cdtv) {
+    impl_->cdtv->sync_panel(archive);
+  }
+}
+
 void Machine::set_joystick(int port, bool up, bool down, bool left, bool right, bool fire, bool fire2, bool fire3) {
   vamiga::ControlPort& control_port = port == 1 ? impl_->amiga.controlPort1 : impl_->amiga.controlPort2;
   const std::array<bool, 5> state{up, down, left, right, fire};

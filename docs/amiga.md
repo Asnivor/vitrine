@@ -220,15 +220,19 @@ its autoconfig identity, `rtl/cdtv_nvram.v` for the battery RAM, Main_MiSTer's `
   a read command, 500 ms seeks, status-change notices repeated every 250 ms after a disc goes in until a command comes,
   700 ms for a changed disc to settle, play start and end notices (the end one repeated every 60 ms until acknowledged);
   CD audio at single speed, mixed beside Paula at the volume the program set.
-- **No front panel or remote yet:** the CDTV's infrared pad and its front-panel keys are not modelled; the joystick
-  and mouse ports are. Looked into 2026-12-22: the remote's infrared is decoded by a MOS 6500/1 (U75, 252609-02) whose
-  program reaches the Amiga only through the keyboard's clock and data lines (MAME's `cdtv_state::rccpu_porta_w`);
-  the final part's ROM is undumped (MAME: NO_DUMP), the only dump is a pre-production player's external EPROM
-  (`cdtv_v1.3-1990-10-01`, local), and MAME leaves the infrared input unconnected. The extended ROM's "CDTV
-  JoyMouse" (inside playerprefs.library) and `cdtv.ihandler` turn what arrives into input events. What the 6500/1
-  sends for each remote key (raw key codes for Play, Stop and the like, the pad's moves in its mouse and joystick
-  modes) is documented nowhere to hand: modelling it means running that pre-production program on a 6502 with the
-  remote's infrared protocol (also undocumented here), or a listing of the codes from a real CDTV. Left open.
+- **The remote control** (30 December 2026), from the *CDTV Developer Reference Manual* (archive.org,
+  `CDTV_Developer_Reference_Manual`) and the CDTV's own CD player. A MOS 6500/1 (U75, 252609-02, never dumped) turns the
+  infrared into the keyboard's and the mouse's signals, so what it sends is modelled, and not its program:
+  - its number keys, Esc and Enter are the Amiga keypad's and Esc; its pad is the mouse or the joystick, with A and B as
+    the buttons. All of these are controls the CDTV had already.
+  - Stop, Play, Rewind and Forward (`Remote Stop` and so on; the host keyboard's media keys) send the raw key codes 72 to
+    75, down and up at once. Rewind and Forward send theirs when they are let go, or six times a second while held; the
+    manual calls that a bug of the hardware. It also has Forward at 74 and Rewind at 75. The ROM's CD player goes
+    backwards for 74, and we follow the ROM.
+  - after the drive's command A3 with 20, the four keys work the drive and the computer doesn't see them. Taps skip a
+    track, as in MAME's `cr511b.cpp`; how fast a held key searches is a guess.
+  - An audio CD can be played without a mouse: Play, the skips, or a track's number and Enter.
+  - Not there: the volume, CD/TV, genlock and power keys, and the pad's steps of four pixels.
 - Turrican, Team Yankee, the Lemmings disc and Barney Bear Goes to School (39 CD audio tracks, played at full volume
   through the DAC and muted between them) boot from Redump's CHDs.
 

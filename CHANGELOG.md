@@ -27,6 +27,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The PC-88VA works with its own disk unit ROM, which *Sorcerian* needs. Before, only the PC-8801's would do.
 - The C64 and C128 take the early freezer cartridges: the Action Replay 1 to 4, the Super Snapshot 2 to 4 and the
   Snapshot 64.
+- The CDTV has its remote control's Stop, Play, Rewind and Forward keys, on the keyboard's media keys.
 - The HP-85B and the HP-87XM are models of the HP Series 80 core.
 - The Kyotronic 85, the Japanese original of the TRS-80 Model 100, is a model of its core.
 - The Radofin 1292 can have the Hobby Module, with which its owners wrote programs of their own and kept them on tape. It needs its ROM.

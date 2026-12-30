@@ -436,6 +436,69 @@ void Cdtv::stop_play() {
   playing_ = paused_ = false;
 }
 
+// Audio from here to the disc's end, for the front panel.
+void Cdtv::play_from(std::int32_t start) {
+  const auto* track = track_at(start);
+  if (track == nullptr || track->kind != TrackKind::Audio) {
+    return;
+  }
+  play_next_ = last_lba_ = start;
+  play_end_ = leadout();
+  paused_ = false;
+  playing_ = motor_ = true;
+  audio_status_ = 0x11;
+  cdda_next_ns_ = now_ns_;
+}
+
+void Cdtv::press_panel(PanelKey key, bool held) {
+  if (disc_ == nullptr || disc_->tracks().empty()) {
+    return;
+  }
+  const auto& tracks = disc_->tracks();
+  const bool audio = play_next_ >= 0;
+  if (key == PanelKey::Stop) {
+    if (audio) {
+      stop_play();
+      motor_ = false;
+      audio_status_ = 0x15;
+    }
+    return;
+  }
+  if (key == PanelKey::Play) {
+    if (audio) {
+      paused_ = !paused_;
+      audio_status_ = paused_ ? 0x12 : 0x11;
+      cdda_next_ns_ = now_ns_;
+      return;
+    }
+    const auto first = std::ranges::find(tracks, TrackKind::Audio, &devices::optical::CdTrack::kind);
+    if (first != tracks.end()) {
+      play_from(static_cast<std::int32_t>(first->start));
+    }
+    return;
+  }
+  if (!audio) {
+    return;
+  }
+  const bool forward = key == PanelKey::Forward;
+  if (held) { // searching: how fast isn't known, so two seconds of music for each sixth of a second
+    const std::int32_t to = play_next_ + (forward ? 150 : -150);
+    if (to < leadout()) {
+      play_from(std::max(to, static_cast<std::int32_t>(tracks.front().start)));
+    }
+    return;
+  }
+  std::size_t index = 0;
+  while (index + 1 < tracks.size() && static_cast<std::int32_t>(tracks[index + 1].start) <= play_next_) {
+    ++index;
+  }
+  if (forward ? index + 1 < tracks.size() : index > 0) {
+    play_from(static_cast<std::int32_t>(tracks[forward ? index + 1 : index - 1].start));
+  }
+}
+
+void Cdtv::sync_panel(emu::StateArchive& archive) { archive.sync("panel_on", panel_on_); }
+
 void Cdtv::drive_tick() {
   if (swap_pending_ && now_ns_ >= swap_ready_ns_) {
     swap_pending_ = false;
@@ -848,7 +911,8 @@ void Cdtv::dispatch() {
   case 0xA2:
     length = 4;
     break;
-  case 0xA3:
+  case 0xA3:                         // the front panel's keys: to the drive, or to the computer
+    panel_on_ = command_[1] == 0x20; // as MAME's cr511b.cpp
     finished_ = true;
     break;
   default:

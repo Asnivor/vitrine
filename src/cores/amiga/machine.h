@@ -172,6 +172,10 @@ public:
   [[nodiscard]] bool has_cd() const;
   void insert_cd(std::shared_ptr<const devices::optical::CdImage> disc);
   void sync_cd_state(emu::StateArchive& archive);
+  // The CDTV's remote control: Stop, Play, Rewind and Forward, once each time. They reach the drive or the computer.
+  enum class RemoteKey : std::uint8_t { Stop, Play, Rewind, Forward };
+  void press_remote(RemoteKey key, bool held);
+  void sync_cd_panel(emu::StateArchive& archive);
   // The CD32's NVRAM or the CDTV's battery RAM (empty on the other models), kept between sessions.
   [[nodiscard]] std::vector<std::uint8_t> cd_nvram() const;
   void set_cd_nvram(std::span<const std::uint8_t> data);

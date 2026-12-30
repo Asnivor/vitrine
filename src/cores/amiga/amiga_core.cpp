@@ -523,6 +523,11 @@ public:
         key_buttons_.push_back({controller_.add_button(key.control, "Keyboard"), key.raw_code});
       }
     }
+    if (model_ == Model::CDTV) { // its remote's audio keys; its number keys are the keypad's, its pad the mouse
+      for (const char* name : {"Remote Stop", "Remote Play", "Remote Rewind", "Remote Forward"}) {
+        remote_buttons_.push_back(controller_.add_button(name, "Remote control"));
+      }
+    }
     // The sticks: P2's in port 2, P1's in port 1 when a stick is there instead of the mouse; the extra buttons only
     // on a two- or three-button stick, so the usual machine's controls (and its movies' input) stay as they were.
     const auto add_stick = [&](const std::string& player, std::vector<std::size_t>& buttons) {
@@ -654,7 +659,7 @@ public:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("amiga", 6, [&] {
+    archive.section("amiga", 7, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
@@ -683,6 +688,10 @@ public:
           // the CD32's disc and its drive, Akiko's registers and NVRAM (not in vAmiga's snapshot)
           disks_[cd_slot_].sync_state(archive, "cd");
           machine_->sync_cd_state(archive);
+          if (archive.section_version() >= 7) {
+            machine_->sync_cd_panel(archive);
+            archive.sync_array("remote_frames", std::span(remote_frames_));
+          }
         }
         if (machine_->has_cartridge()) {
           machine_->sync_cartridge_state(archive);
@@ -805,6 +814,30 @@ protected:
   }
 
 private:
+  // Stop and Play count when they go down. Rewind and Forward count when they come up again soon, and six times a
+  // second while they are held (CDTV Developer Reference Manual).
+  void press_remote(std::size_t index, bool down) {
+    constexpr std::uint8_t kHeldFrames = 16, kRepeatFrames = 8;
+    std::uint8_t& frames = remote_frames_[index];
+    const auto key = static_cast<amiga::Machine::RemoteKey>(index);
+    if (index < 2) {
+      if (down && frames == 0) {
+        machine_->press_remote(key, false);
+      }
+      frames = down ? 1 : 0;
+      return;
+    }
+    if (!down) {
+      if (frames > 0 && frames < kHeldFrames) {
+        machine_->press_remote(key, false);
+      }
+      frames = 0;
+    } else if (++frames >= kHeldFrames + kRepeatFrames) {
+      machine_->press_remote(key, true);
+      frames = kHeldFrames;
+    }
+  }
+
   void apply_input(const InputFrame& input) {
     for (std::size_t index = 0; index < key_buttons_.size(); ++index) {
       const bool down = input.pressed(key_buttons_[index].button);
@@ -812,6 +845,9 @@ private:
         machine_->set_key(key_buttons_[index].raw_code, down);
         previous_keys_[index] = down;
       }
+    }
+    for (std::size_t index = 0; index < remote_buttons_.size(); ++index) {
+      press_remote(index, input.pressed(remote_buttons_[index]));
     }
     const auto stick = [&](int port, const std::vector<std::size_t>& buttons) {
       const auto held = [&](std::size_t index) { return index < buttons.size() && input.pressed(buttons[index]); };
@@ -1204,6 +1240,8 @@ private:
   std::size_t power_button_ = 0;
   std::optional<std::size_t> cartridge_button_;
   bool cartridge_down_ = false;
+  std::vector<std::size_t> remote_buttons_;     // the CDTV's: Stop, Play, Rewind, Forward
+  std::array<std::uint8_t, 4> remote_frames_{}; // how long each has been held
   bool reset_down_ = false;
   bool power_down_ = false;
   std::vector<MediaSlot> slots_;
@@ -1514,6 +1552,10 @@ public:
   }
   std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> bindings = amiga::default_bindings();
+    bindings["Remote Stop"] = "MediaStop";
+    bindings["Remote Play"] = "MediaPlayPause";
+    bindings["Remote Rewind"] = "MediaPreviousTrack";
+    bindings["Remote Forward"] = "MediaNextTrack";
     bindings["Freeze"] = "Page Down"; // the Action Replay's button, as on the C64
     return bindings;
   }

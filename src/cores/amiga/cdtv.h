@@ -57,6 +57,13 @@ public:
   void set_a570_nvram() { nvram_mask_ = 0x7FF; }
   void nvram_write16(std::uint32_t address, std::uint16_t value);
 
+  // The front panel's four keys, which the remote control has too. While a program has given them to the drive (its
+  // command A3), they work the audio CD themselves; otherwise the computer gets them as keys.
+  enum class PanelKey : std::uint8_t { Stop, Play, Rewind, Forward };
+  [[nodiscard]] bool panel_on() const { return panel_on_; }
+  void press_panel(PanelKey key, bool held);
+  void sync_panel(emu::StateArchive& archive);
+
   // One scanline of time; true while the DMAC or the TPI asks for an interrupt (INT2).
   bool tick_line();
   [[nodiscard]] bool irq() const;
@@ -96,6 +103,7 @@ private:
   int cmd_read_toc(std::uint8_t* out);
   int cmd_info(std::uint8_t* out);
   int cmd_play(std::uint8_t* out);
+  void play_from(std::int32_t start);
   [[nodiscard]] std::int64_t timer(std::int64_t ms) const { return now_ns_ + ms * 1'000'000; }
   [[nodiscard]] std::int32_t leadout() const;
   [[nodiscard]] const devices::optical::CdTrack* track_at(std::int32_t lba) const;
@@ -140,6 +148,7 @@ private:
   bool swap_pending_ = false;
   std::int64_t swap_ready_ns_ = 0;
   bool stch_wait_ack_ = false, stch_playstart_pending_ = false;
+  bool panel_on_ = false;
 
   // CD audio at 44.1 kHz waiting to be mixed
   std::vector<std::int16_t> audio_;

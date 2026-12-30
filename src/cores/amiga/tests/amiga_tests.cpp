@@ -918,6 +918,52 @@ TEST_CASE("Amiga 500: the four-player adapter's sticks reach the CIAs as the CPU
   CHECK((bus->peek(0x101) & 0x05) == 0x01); // P3's fire pulls SEL low, BUSY stays high
 }
 
+// The CDTV's own CD player, with a disc of a silent track and a loud one.
+TEST_CASE("Amiga CDTV: the remote control plays an audio CD (local)", "[amiga][amigacdtv]") {
+  auto session = boot({{"model", "cdtv"}});
+  constexpr std::size_t kTrack = 2352 * 75 * 30;
+  std::vector<std::uint8_t> sound(kTrack * 2);
+  for (std::size_t i = kTrack; i < sound.size(); i += 2) { // a square wave
+    sound[i + 1] = (i / 400) % 2 != 0 ? 0x30 : 0xD0;
+  }
+  constexpr std::string_view kCue = "FILE \"a.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n"
+                                    "  TRACK 02 AUDIO\n    INDEX 01 00:30:00\n";
+  const std::vector<std::uint8_t> cue(kCue.begin(), kCue.end());
+  const std::vector<emu::NamedFile> files{{"disc.cue", cue}, {"a.bin", sound}};
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const std::size_t cd = slot(*bay, "cd");
+  auto bundle = bay->merge_files(cd, files);
+  REQUIRE(bundle.has_value());
+  session->insert_media(cd, std::move(*bundle), "disc");
+  run(*session, 1000);
+  const auto press = [&](const char* control) {
+    auto input = session->make_input();
+    input.set_pressed(*session->controller().find_button(control), true);
+    for (int frame = 0; frame < 5; ++frame) {
+      session->run_frame(input, {true, true});
+    }
+    run(*session, 100);
+  };
+  const auto loud = [&] {
+    const auto samples = session->core().audio().samples;
+    return std::ranges::any_of(samples, [](std::int16_t sample) { return sample > 2000; });
+  };
+  press("Remote Play");
+  CHECK_FALSE(loud());
+  press("Remote Forward");
+  CHECK(loud());
+  press("Remote Play"); // pause
+  CHECK_FALSE(loud());
+  press("Remote Play");
+  CHECK(loud());
+  press("Remote Stop");
+  CHECK_FALSE(loud());
+  press("Key Keypad 2"); // the remote's number keys are the keypad's
+  press("Key Keypad Enter");
+  CHECK(loud());
+}
+
 TEST_CASE("Amiga CDTV: Turrican boots from its CHD to the title screen (local)", "[amiga][amigacdtv][.slow]") {
   const auto chd = kLocal / "amiga/cdtv/Turrican (Germany).chd";
   if (!std::filesystem::exists(chd)) {

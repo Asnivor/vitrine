@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -92,4 +93,46 @@ TEST_CASE("CDTV: the drive answers its identity and reads a sector into memory t
   CHECK(ram.bytes[0x40000 + 2047] == static_cast<std::uint8_t>(5 * 7 + 2047));
   CHECK(cdtv.irq());
   CHECK((cdtv.read8(0x41) & 0x20) != 0); // E_INT
+}
+
+TEST_CASE("CDTV: the front panel's keys work the drive once a program has given them to it", "[amiga][cdtv]") {
+  Ram ram;
+  Cdtv cdtv({&ram, &Ram::write}, kLineNs);
+  constexpr std::size_t kTrack = 2352 * 75 * 4; // four seconds each
+  const auto source = [](std::string_view) { return std::vector<std::uint8_t>(kTrack * 2, 1); };
+  cdtv.insert(std::make_shared<devices::optical::CdImage>(devices::optical::CdImage::from_cue(
+      "FILE \"a.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n  TRACK 02 AUDIO\n    INDEX 01 00:04:00\n",
+      source)));
+  // the status: 4 while it plays
+  const auto playing = [&] {
+    send(cdtv, {0x81});
+    lines(cdtv, 2);
+    const auto status = answers(cdtv);
+    return !status.empty() && (status.back() & 0x04) != 0;
+  };
+  CHECK_FALSE(cdtv.panel_on());
+  send(cdtv, {0xA3, 0x20, 0, 0, 0, 0, 0});
+  lines(cdtv, 2);
+  CHECK(cdtv.panel_on());
+
+  cdtv.press_panel(Cdtv::PanelKey::Play, false);
+  CHECK(playing());
+  constexpr int kSecond = 15'625;                // lines
+  cdtv.press_panel(Cdtv::PanelKey::Play, false); // paused: the end never comes
+  lines(cdtv, 10 * kSecond);
+  CHECK(playing());
+  cdtv.press_panel(Cdtv::PanelKey::Play, false);
+  cdtv.press_panel(Cdtv::PanelKey::Forward, false); // the second track, of four seconds
+  lines(cdtv, 3 * kSecond);
+  CHECK(playing());
+  lines(cdtv, 2 * kSecond);
+  CHECK_FALSE(playing());
+  cdtv.press_panel(Cdtv::PanelKey::Play, false);
+  CHECK(playing());
+  cdtv.press_panel(Cdtv::PanelKey::Stop, false);
+  CHECK_FALSE(playing());
+
+  send(cdtv, {0xA3, 0, 0, 0, 0, 0, 0});
+  lines(cdtv, 2);
+  CHECK_FALSE(cdtv.panel_on());
 }
