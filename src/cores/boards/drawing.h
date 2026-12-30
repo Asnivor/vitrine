@@ -66,8 +66,8 @@ public:
                   const Colour& bottom);
   void disc(Point centre, double radius, const Colour& colour);
   void line(Point from, Point to, double width, const Colour& colour);
-  // Capitals, digits and signs, `height` high; other characters are left as spaces. '~' is an arrow to the right and
-  // '^' one upwards.
+  // Capitals, digits and signs, `height` high; other characters are left as spaces. '~' is an arrow to the right,
+  // '`' one to the left and '^' one upwards.
   void text(std::string_view text, Point centre, double height, const Colour& colour, double weight = 0.13);
   [[nodiscard]] static double text_width(std::string_view text, double height);
   struct Stroke {

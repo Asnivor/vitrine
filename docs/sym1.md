@@ -8,7 +8,7 @@ Core id `sym1`: a KIM-1 grown up, sold from 1978, first as the VIM-1.
 - **Programs.** Files straight into memory; cassettes in the KIM-1's format and the SYM's faster one, through SUPERMON.
 
 The picture is the board, drawn by `src/cores/boards`: its digits are as bright as the time the program lights them for, and
-its keys can be clicked. The memory domain `Display` holds what each place shows, from the left.
+its keys can be clicked. Their places and signs are after a photograph of an original board (parhamdata.com/Sym1). The memory domain `Display` holds what each place shows, from the left.
 
 ## 2. The hardware as emulated
 
