@@ -27,6 +27,7 @@ item is in one of the two, never both.
 
 ## While working
 
+- A fixed issue gets the label `awaiting merge` when its fix is committed, and is closed when that reaches `develop`.
 - A commit names its issue ("Fixes #12"). GitHub closes it when the commit comes to `main`, at a release; until then a comment
   says which commit in `develop` has it.
 - The forms are in `.github/ISSUE_TEMPLATE/`. GitHub shows them from `main`.
