@@ -33,6 +33,7 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
+#include "host/typing/ace_tapes.h"
 #include "host/typing/apple2_tapes.h"
 #include "host/typing/risc_os_desktop.h"
 #include "host/typing/st_desktop.h"
@@ -2250,80 +2251,6 @@ std::string nascom_tape(Bytes data) {
   }
 }
 
-// A Jupiter Ace's tape, by its first file. A dictionary is started by one of the words in it: one that no other word
-// uses, called after the file, or GO, RUN and the like, or else the last defined. Bytes are called where they load.
-std::string ace_tape(Bytes data) {
-  constexpr std::size_t kName = 3, kNameSize = 10, kLength = 13, kStart = 15, kLastWord = 17;
-  constexpr std::size_t kHeaderFile = 2 + 26; // its length, and the header with its checksum
-  constexpr std::size_t kLinkSize = 2, kSizeSize = 2;
-  constexpr std::uint16_t kColonWord = 0x0EC3; // the ROM's code for a word defined with ":"
-  constexpr std::uint8_t kLengthBits = 0x3F, kCharacterBits = 0x7F;
-  if (data.size() < kHeaderFile + 2) {
-    return {};
-  }
-  const auto word_at = [](Bytes b, std::size_t at) { return static_cast<std::uint16_t>(b[at] | b[at + 1] << 8); };
-  std::string name;
-  for (const auto c : data.subspan(kName, kNameSize)) {
-    name += static_cast<char>(c);
-  }
-  name.erase(name.find_last_not_of(' ') + 1);
-  std::string typed; // its letters as the header has them: the ROM compares them so
-  for (const char c : name) {
-    typed += c >= 'A' && c <= 'Z' ? std::string("{Shift+") + c + "}" : std::string(1, c);
-  }
-  const std::uint16_t start = word_at(data, kStart);
-  if (data[2] != 0) {
-    return std::format("~120{{}}0 0 BLOAD {}\n{{Play}}{{Tape}}~30{{}}{} CALL\n", typed, start);
-  }
-  const auto rest = data.subspan(kHeaderFile + 2);
-  const auto file = rest.first(std::min<std::size_t>(rest.size(), word_at(data, kLength)));
-  struct Word {
-    std::string name;
-    std::uint16_t code; // where the address of its code is, which is what the words that use it have in them
-  };
-  std::vector<Word> words; // the last first
-  for (std::size_t at = static_cast<std::size_t>(word_at(data, kLastWord)) - start; at < file.size();) {
-    const std::size_t size = file[at] & kLengthBits;
-    if (at < size + kLinkSize + kSizeSize || at + 2 >= file.size()) {
-      break;
-    }
-    if (word_at(file, at + 1) == kColonWord) {
-      Word word{{}, static_cast<std::uint16_t>(start + at + 1)};
-      for (const auto c : file.subspan(at - kLinkSize - kSizeSize - size, size)) {
-        word.name += static_cast<char>(c & kCharacterBits);
-      }
-      words.push_back(std::move(word));
-    }
-    const std::size_t before = static_cast<std::size_t>(word_at(file, at - kLinkSize)) - start;
-    if (before >= at) {
-      break;
-    }
-    at = before;
-  }
-  const std::string load = "~120LOAD " + typed + "\n{Play}";
-  if (words.empty()) {
-    return load;
-  }
-  std::vector<std::string_view> free; // the words that no other uses
-  for (const auto& word : words) {
-    const std::array<std::uint8_t, 2> code{static_cast<std::uint8_t>(word.code & 0xFF),
-                                           static_cast<std::uint8_t>(word.code >> 8)};
-    if (std::ranges::search(file, code).empty()) {
-      free.push_back(word.name);
-    }
-  }
-  std::string_view best = free.empty() ? words.front().name : free.front();
-  for (const std::string_view likely : {std::string_view(name), std::string_view("GO"), std::string_view("RUN"),
-                                        std::string_view("START"), std::string_view("PLAY")}) {
-    const auto found = std::ranges::find_if(free, [&](auto word) { return lower(word) == lower(likely); });
-    if (found != free.end()) {
-      best = *found;
-      break;
-    }
-  }
-  return load + "{Tape}~30{}" + std::string(best) + "\n";
-}
-
 // A PC-6001 asks how many pages of screen memory to set aside; TOSEC's names have it: "[Mode 1, Page 2]". The mode is
 // the BASIC that the later models' menu starts.
 std::string pc6001_tape(std::string_view name, bool menu) {
@@ -2774,8 +2701,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "nascom" && ext == "cas" && !data.empty()) {
     return nascom_tape(data);
   }
-  if (core == "jupace" && ext == "tap") {
-    return ace_tape(data);
+  if (core == "jupace" && tape) {
+    return ace_tape_script(ace_tape_files(data));
   }
   if (core == "mtx" && !tape && one_of(sync.get_string("disk_system"), "SDX")) {
     return "~150USER DIR\n"; // BASIC's own disk system: which to load is the user's to say. The others start CP/M

@@ -431,8 +431,7 @@ crvision tape csw wav : never, a console's BASIC is a cartridge. The Laser 2001 
 elf2 tape csw wav : never, a tape has no header: the monitor wants its addresses typed
 fp1100 disk1 d88 dsk imd td0 : itself
 hector program bin : itself
-jupace tape tap : by its contents
-jupace tape csw wav : never, LOAD wants the name, and a word of the program starts it
+jupace tape tap csw wav : by its contents
 m5 disk dsk edsk img : by its contents
 microbee tape csw tap wav : never, the models with disks have no BASIC in ROM; the others get a script
 microtan tape csw wav : never, BASIC's and XBUG's loaders want the file's name

@@ -21,6 +21,8 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Elektronika BK takes a second joystick, a stereo Covox and the SMK-512 disk controller, whose 512K of memory the newest games need.
 - On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
 - The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
+- Jupiter Ace games that come in several parts start by themselves (*Black Island Adventure*, *Meteor Racer*), and so do
+  recorded tapes (*Gobbledegook*).
 - The media tool saves a Macintosh or Apple IIGS file's resource fork with the file, also when you pick one file.
 - Dragon tapes in a games folder start on a Dragon 32 without a disk system, because some need the memory that a disk
   system takes. A large BASIC program gets the memory kept for graphics too.

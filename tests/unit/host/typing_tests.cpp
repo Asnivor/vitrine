@@ -700,7 +700,7 @@ TEST_CASE("A Luxor ABC's disk runs its one program, or the one that starts it", 
 
 TEST_CASE("A Jupiter Ace's tape starts at the word that nothing else in it uses", "[typing][jupace]") {
   // two words: one that the other calls, and the other; a word is its name, two lengths, a link, and its code
-  const auto tape = [](std::string_view main) {
+  const auto tape = [](std::string_view main, std::string_view file = "Game      ") {
     constexpr int kStart = 0x3C51;
     std::vector<std::uint8_t> words;
     int link = 0x3C49;
@@ -720,7 +720,7 @@ TEST_CASE("A Jupiter Ace's tape starts at the word that nothing else in it uses"
     add(main, {0x0EC3, helper, 0x04B6});
     add("DRAWN", {0x0EC3, 0x04B6});
     std::vector<std::uint8_t> out{26, 0, 0};
-    for (const char c : std::string_view("Game      ")) {
+    for (const char c : file) {
       out.push_back(static_cast<std::uint8_t>(c));
     }
     for (const int word : {static_cast<int>(words.size()), kStart, link, 0x3C4C, 0x3C4C, 0}) {
@@ -730,6 +730,7 @@ TEST_CASE("A Jupiter Ace's tape starts at the word that nothing else in it uses"
     out.resize(28);
     out.insert(out.end(), {static_cast<std::uint8_t>(words.size() + 1), 0});
     out.insert(out.end(), words.begin(), words.end());
+    out.push_back(0); // where its checksum would be
     return out;
   };
   const std::string load = "~120LOAD {Shift+G}ame\n{Play}{Tape}~30{}";
@@ -740,6 +741,59 @@ TEST_CASE("A Jupiter Ace's tape starts at the word that nothing else in it uses"
   bytes_file[2] = 32;
   CHECK(loading("jupace", "a.tap", bytes_file) == "~120{}0 0 BLOAD {Shift+G}ame\n{Play}{Tape}~30{}15441 CALL\n");
   CHECK(loading("jupace", "a.tap", {1, 2, 3}).empty());
+  // the characters, then the game: the tape is stopped between them
+  const auto joined = [](std::vector<std::uint8_t> a, const std::vector<std::uint8_t>& b) {
+    a.insert(a.end(), b.begin(), b.end());
+    return a;
+  };
+  CHECK(loading("jupace", "a.tap", joined(tape("GR", "gr        "), tape("GO"))) ==
+        "~120LOAD gr\n{Play}{Tape@13}{Stop Tape}~30{}GR\n~100LOAD {Shift+G}ame\n{Play}{Tape}~30{}GO\n");
+  // a program that loads the rest itself: its longest word, and the tape goes on
+  CHECK(loading("jupace", "a.tap", joined(tape("ISLAND"), bytes_file)) ==
+        "~120LOAD {Shift+G}ame\n{Play}{Tape@14}{Stop Tape}~30{}DRAWN\n{Play}");
+  // a recording
+  constexpr int kRate = 22'050;
+  std::vector<std::uint8_t> sound;
+  bool high = false;
+  const auto half = [&](int microseconds) {
+    sound.insert(sound.end(), static_cast<std::size_t>(microseconds * kRate / 1'000'000 + 1), high ? 0xE0 : 0x20);
+    high = !high;
+  };
+  const auto image = tape("GO");
+  for (std::size_t at = 0; at + 2 <= image.size();) {
+    const std::size_t size = image[at];
+    std::vector<std::uint8_t> block{static_cast<std::uint8_t>(at == 0 ? 0 : 0xFF)};
+    block.insert(block.end(), image.begin() + static_cast<std::ptrdiff_t>(at) + 2,
+                 image.begin() + static_cast<std::ptrdiff_t>(std::min(at + 2 + size, image.size())));
+    for (int n = 0; n < 1024; ++n) {
+      half(600);
+    }
+    half(200);
+    half(250);
+    for (const auto byte : block) {
+      for (int bit = 7; bit >= 0; --bit) {
+        for (int n = 0; n < 2; ++n) {
+          half((byte >> bit & 1) != 0 ? 470 : 220);
+        }
+      }
+    }
+    half(5'000);
+    half(5'000);
+    at += 2 + size;
+  }
+  std::vector<std::uint8_t> wav{'R', 'I', 'F', 'F', 0,  0, 0, 0, 'W', 'A', 'V', 'E',
+                                'f', 'm', 't', ' ', 16, 0, 0, 0, 1,   0,   1,   0};
+  const auto number = [&](std::size_t value) {
+    for (int n = 0; n < 4; ++n) {
+      wav.push_back(static_cast<std::uint8_t>(value >> 8 * n));
+    }
+  };
+  number(kRate);
+  number(kRate);
+  wav.insert(wav.end(), {1, 0, 8, 0, 'd', 'a', 't', 'a'});
+  number(sound.size());
+  wav.insert(wav.end(), sound.begin(), sound.end());
+  CHECK(loading("jupace", "a.wav", wav) == load + "GO\n");
 }
 
 TEST_CASE("A Nascom's tape is BASIC's by its header, and otherwise says where it starts", "[typing][nascom]") {

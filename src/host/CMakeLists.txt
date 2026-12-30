@@ -130,6 +130,8 @@ add_library(vitrine_host STATIC
   shelf/start_game.h
   shelf/vic20_memory.cpp
   shelf/vic20_memory.h
+  typing/ace_tapes.cpp
+  typing/ace_tapes.h
   typing/apple2_tapes.cpp
   typing/apple2_tapes.h
   typing/loading.cpp
