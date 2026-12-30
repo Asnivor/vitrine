@@ -77,7 +77,7 @@ std::string extension_of(std::string_view name) {
 FluxStationSetup floppy_setup(std::int64_t clock_hz) {
   FluxStationSetup setup;
   setup.clock_hz = clock_hz;
-  setup.extensions = {"img", "ima", "trd", "scl", "udi", "fdi", "td0", "imd", "hfe", "scp", "exe"};
+  setup.extensions = {"img", "ima", "trd", "scl", "udi", "fdi", "td0", "imd", "hfe", "scp", "mfi", "exe"};
   setup.load = load_floppy;
   setup.save = save_floppy;
   setup.written_as = "img";

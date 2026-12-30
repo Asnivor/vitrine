@@ -321,7 +321,7 @@ private:
       modifier_index_[i] = controller_def_.add_button(kaypro::kModifiers[i], "Keyboard");
     }
     add_power_buttons();
-    add_floppy_slots(model_.drives, {"imd", "td0", "dsk", "cpm", "img", "hfe", "scp", "com"});
+    add_floppy_slots(model_.drives, {"imd", "td0", "dsk", "cpm", "img", "hfe", "scp", "mfi", "com"});
     if (model_.hard_disk) {
       media_slots_[0].label = "Disk drive"; // CP/M calls it C: the hard disk is A and B
       media_slots_.push_back({"hard_disk", "Hard disk", {"hdd", "chd", "img"}});

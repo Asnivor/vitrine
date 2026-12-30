@@ -107,7 +107,7 @@ using Cpu = devices::Z80<Link>;
 FluxStationSetup disk_setup() {
   FluxStationSetup setup;
   setup.clock_hz = kClockHz;
-  setup.extensions = {"dsk", "img", "td0", "imd", "hfe", "scp", "com"};
+  setup.extensions = {"dsk", "img", "td0", "imd", "hfe", "scp", "mfi", "com"};
   setup.load = [](std::span<const std::uint8_t> image, std::string_view name) {
     if (image.size() == kPcDiskSize) {
       return devices::flux_from_raw_sectors(image, kPcDisk);

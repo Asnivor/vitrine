@@ -26,6 +26,7 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | ported from the author's C# |
 | `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | ported from the author's C# |
 | `formats/hfe/` | HxC HFE v1, v2 and v3 | ported from the author's C# |
+| `formats/mfi/` | MAME's floppy images: where the flux changes on each turn | Vitrine's own, from the format's description in MAME |
 | `formats/scp/` | SuperCard Pro flux: the best revolution as the track, weak bytes from revolutions that disagree in sectors failing their CRC | ported from the author's C# |
 | `formats/kryoflux/` | KryoFlux stream files (`trackNN.S.raw`), one track each | ported from the author's C# |
 | `formats/hxc_stream/` | HxC/Pauline stream files (`trackNN.S.hxcstream`), with their LZ4 blocks | ported from the author's C# |

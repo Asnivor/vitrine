@@ -132,7 +132,7 @@ constexpr RomVersion kVersions[] = {
 FluxStationSetup floppy_setup() {
   FluxStationSetup setup;
   setup.clock_hz = kClockHz;
-  setup.extensions = {"trd", "scl", "udi", "fdi", "td0", "hfe", "scp"};
+  setup.extensions = {"trd", "scl", "udi", "fdi", "td0", "hfe", "scp", "mfi"};
   setup.load = [](std::span<const std::uint8_t> image, std::string_view /*name*/) {
     return devices::load_disk_image(image);
   };

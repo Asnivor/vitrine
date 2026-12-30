@@ -137,7 +137,7 @@ using Cpu = devices::Z80<Link>;
 FluxStationSetup disk_setup() {
   FluxStationSetup setup;
   setup.clock_hz = kClockHz;
-  setup.extensions = {"img", "dsk", "imd", "td0", "hfe", "scp", "com"};
+  setup.extensions = {"img", "dsk", "imd", "td0", "hfe", "scp", "mfi", "com"};
   setup.load = [](std::span<const std::uint8_t> image, std::string_view name) {
     return devices::load_cpm_disk(image, name, "rm380z", "rm380z-sd");
   };

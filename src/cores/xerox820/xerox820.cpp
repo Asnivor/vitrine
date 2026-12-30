@@ -282,7 +282,7 @@ private:
                         static_cast<xerox820::Keyboard::Listener&>(*this)); // the optional can't see a private base
     }
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     has_printer_ = params.sync_settings.get_bool("printer");
 
     system_pio_.in_pa = [this] { return read_system_port(); };

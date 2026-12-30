@@ -599,7 +599,7 @@ DiskMap disk_map(const Medium& medium) {
     throw std::runtime_error("only a floppy disk has tracks to show");
   }
   // A recorded disk has its tracks to show even if nothing on them can be read.
-  const bool flux = is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp",  "ipf", "ctraw", "udi", "fdi",
+  const bool flux = is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp", "mfi", "ipf", "ctraw", "udi", "fdi",
                                       "td0",  "anadisk", "copyqm", "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
                                       "apd",  "jfd", "dmk",     "jv3",    "jv1",  "sad", "sdf",   "sbt"});
   if (medium.sectors == nullptr && (!flux || medium.data == nullptr)) {

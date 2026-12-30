@@ -35,7 +35,7 @@ public:
 
   // The files that a floppy drive takes; the first is what a written disk becomes.
   [[nodiscard]] static std::vector<std::string> floppy_extensions() {
-    return {"lif", "dsk", "hpi", "img", "imd", "td0", "hfe", "scp"};
+    return {"lif", "dsk", "hpi", "img", "imd", "td0", "hfe", "scp", "mfi"};
   }
 
   AmigoDiskSlot(devices::AmigoDrive& unit, int drive, emu::MediaSlot slot)
@@ -115,7 +115,7 @@ private:
     std::ranges::transform(extension, extension.begin(), [](char letter) {
       return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter - 'A' + 'a') : letter;
     });
-    constexpr std::array<std::string_view, 4> kKinds{"imd", "td0", "hfe", "scp"};
+    constexpr std::array<std::string_view, 5> kKinds{"imd", "td0", "hfe", "scp", "mfi"};
     return std::ranges::find(kKinds, extension) != kKinds.end();
   }
   // Either 35 cylinders with two sides, or 70 with one; sixteen sectors from 0.

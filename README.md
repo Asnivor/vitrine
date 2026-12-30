@@ -64,7 +64,7 @@ frame for frame on another.
     working deck, with fast loading that leaves memory exactly as a real-time load would;
   - **recording to tape** (Record Tape onto a blank tape, saved as CSW) on the cores that have it so far;
   - disk drives at the controller level (the WD177x/179x, uPD765, 8271, Disk II, the 1541/1571/1581 and
-    others), with flux images (IPF, SCP, HFE, KryoFlux, G64) on nearly every system with a drive, the
+    others), with flux images (IPF, SCP, HFE, KryoFlux, MAME's MFI, G64) on nearly every system with a drive, the
     period disk interfaces (+D, DISCiPLE, Opus, Beta 128, EXDOS, Deep Thought, Larken, Mitsumi's Quick Disk...)
     and, if you turn it on, changed disks written back to their files;
   - hard disks, CDs and memory cards, cartridges, snapshots, zip, 7z and RAR archives, and a queue per drive for

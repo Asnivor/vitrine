@@ -1905,7 +1905,7 @@ struct Loading {
 };
 constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw cpf apt";
 // Dumps of a disk's tracks, which start as any other image of the disk does.
-constexpr std::string_view kDumps = "hfe scp raw ctr hxcstream mfm ipf td0 imd udi fdi";
+constexpr std::string_view kDumps = "hfe scp mfi raw ctr hxcstream mfm ipf td0 imd udi fdi";
 constexpr std::string_view kSectorImages[] = {"dsk", "img", "imd", "d88", "fdd", "ldf", "fd"};
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
@@ -1928,7 +1928,7 @@ constexpr Loading kLoading[] = {
      "~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10\n~250J\"\"\n"},
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", "mdr", "~120R\n"}, // RUN: the Interface 1 loads "run" from Microdrive 1
     {"zxspectrum", "", kTapes, "~160\n"},                          // the menu's first line: Tape Loader
-    {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
+    {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp mfi fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img sbt", "~150{F9}"},
     {"samcoupe", "", kTapes, "~150{F7}"},
     {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
@@ -1943,7 +1943,7 @@ constexpr Loading kLoading[] = {
     {"aquariusplus", "", "caq wav csw", "~200\n~60CLOAD\n~30\n"},
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
-    {"kc85", "", "img dsk edsk td0 imd hfe scp ipf a2r raw",
+    {"kc85", "", "img dsk edsk td0 imd hfe scp mfi ipf a2r raw",
      "~450JUMP FC\n"}, // the D004, by its place among the modules
     {"nascom", "", "cas wav csw", "~150R\n"},
     {"super80", "super80r super80v", "imd dsk td0", "~150{Start Disk}"},
@@ -1969,15 +1969,15 @@ constexpr Loading kLoading[] = {
     {"enterprise", "", kTapes, "~500 ~150{F1}"},
     {"enterprise", "", "dsk img com bas zip", "~500 ~250{F1}"},
     // Disk BASIC has two questions, and Philips' CP/M waits to be told to start
-    {"p2000t", "P2000M", "dsk img bin imd hfe scp", "~600\n~60\n"},
+    {"p2000t", "P2000M", "dsk img bin imd hfe scp mfi", "~600\n~60\n"},
     {"pet", "", kTapes, "~200{Left Shift+Run Stop}"},
     {"pet", "", "t64", "~200{Left Shift+Run Stop}"},
     {"cbm2", "", "d64 d80 d82", "~600DLOAD\"*\"\n~600RUN\n"},
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"vtech", "", "cvz", "~120CRUN\n"},
-    {"ql", "thor8", "dsk img hfe scp hdf", "~1250{F1}"},    // the same choice, after 640K has been tested
-    {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
+    {"ql", "thor8", "dsk img hfe scp mfi hdf", "~1250{F1}"},    // the same choice, after 640K has been tested
+    {"ql", "", "mdv mdi dsk img hfe scp mfi", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
     {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
@@ -1999,7 +1999,7 @@ constexpr Loading kLoading[] = {
     {"bit90", "", kTapes, "~800LOAD\n~60Y{Play}{Tape}RUN\n"}, // after its start-up picture; it asks READY?
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
-    {"dragonbeta", "", "dmk vdk hfe dsk imd td0 scp",
+    {"dragonbeta", "", "dmk vdk hfe dsk imd td0 scp mfi",
      "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     // Ctrl held at power-on drops the pretend second drive, whose memory some games load over. Then "Enter date", which
     // a disk without AUTOEXEC asks.
@@ -2017,7 +2017,7 @@ constexpr Loading kLoading[] = {
     {"alphatronic", "", "dsk img td0 imd hfe", "~450\n"}, // Disk BASIC asks "How many files"; CP/M takes an empty line
     {"nabu", "", "chd hdd", "~300{3}~100{Go}"},           // and from the hard disk
     {"nabu", "", "img dsk td0 imd hfe", "~300{2}~100{Go}"}, // the ROM's menu: from the floppy disk, which is in
-    {"rm380z", "", "img dsk imd td0 hfe scp", "~100B"},
+    {"rm380z", "", "img dsk imd td0 hfe scp mfi", "~100B"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"},               // the monitor's load, for the first file on the tape
     {"ibmpc", "pcjr", kTapes, "~1600LOAD \"CAS1:\",R\n"},          // a program in BASIC
     {"ibmpc", "5150", kTapes, "~4600LOAD \"CAS1:\",R\n"},          // after the test of 640K
@@ -2035,16 +2035,16 @@ constexpr Loading kLoading[] = {
     {"pecom", "", kTapes, "~100PLOAD\n"},
     {"tmc600", "", "tmc600 hex", "~110C~120RUN\n"}, // C: a cold start
     {"tmc600", "", kTapes, "~110C~60PLOAD\n"},
-    {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
-    {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
-    {"xerox820", "820ii", "imd td0 dsk img hfe scp", "~120L\n"},
-    {"xerox820", "bigboard", "imd td0 dsk img hfe scp", "~60\n~60B\n"}, // the monitor waits for Return first
-    {"xerox820", "", "imd td0 dsk img hfe scp", "~120A\n"},
-    {"zorba", "", "imd td0 dsk img hfe scp", "~60\n"}, // the ROM asks for Return before it reads drive A
+    {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp mfi", "~350\n"}, // after its self-test
+    {"osborne", "", "cpm dsk img imd td0 hfe d88 scp mfi", "~200\n"}, // the ROM asks for Return before it reads drive A
+    {"xerox820", "820ii", "imd td0 dsk img hfe scp mfi", "~120L\n"},
+    {"xerox820", "bigboard", "imd td0 dsk img hfe scp mfi", "~60\n~60B\n"}, // the monitor waits for Return first
+    {"xerox820", "", "imd td0 dsk img hfe scp mfi", "~120A\n"},
+    {"zorba", "", "imd td0 dsk img hfe scp mfi", "~60\n"}, // the ROM asks for Return before it reads drive A
     // the ROM asks for a key before it reads drive A, after its tests
-    {"bondwell", "bw2", "imd cqm td0 dsk img hfe scp", "~200 "},
-    {"bondwell", "bw12", "imd cqm td0 dsk img hfe scp", "~450 "},
-    {"bondwell", "", "imd cqm td0 dsk img hfe scp", "~1500 "},
+    {"bondwell", "bw2", "imd cqm td0 dsk img hfe scp mfi", "~200 "},
+    {"bondwell", "bw12", "imd cqm td0 dsk img hfe scp mfi", "~450 "},
+    {"bondwell", "", "imd cqm td0 dsk img hfe scp mfi", "~1500 "},
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},

@@ -117,7 +117,7 @@ public:
         gdp_font_(required_rom(params, "idpartner.gdpfont", devices::Ef9367::kFontBytes)),
         keyboard_(controller_def_, kCpuHz), card_(font_, gdp_font_) {
     add_power_buttons();
-    add_floppy_slots(winchester_ ? 1 : 2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(winchester_ ? 1 : 2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     if (winchester_) {
       add_hard_disk_slot({"hdd", "chd", "img"});
     }

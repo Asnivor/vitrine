@@ -252,7 +252,7 @@ public:
       }
     }
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "d88", "dsk", "cpm", "img", "hfe", "scp", "raw", "com"});
+    add_floppy_slots(2, {"imd", "td0", "d88", "dsk", "cpm", "img", "hfe", "scp", "mfi", "raw", "com"});
     if (qx16_) {
       add_hard_disk_slot({"hdd", "chd", "img"});
     }

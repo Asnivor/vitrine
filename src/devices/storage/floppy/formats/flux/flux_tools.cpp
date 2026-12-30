@@ -183,7 +183,7 @@ std::vector<std::string> with_flux_extensions(std::vector<std::string> own) {
 }
 
 bool is_flux_image(std::span<const std::uint8_t> d) {
-  return d.size() >= 8 && (is_hfe(d) || is_hfe_v3(d) || is_hxc_mfm(d) || is_scp(d) || is_ipf(d) || is_ct_raw(d) ||
+  return d.size() >= 8 && (is_hfe(d) || is_hfe_v3(d) || is_hxc_mfm(d) || is_scp(d) || is_mfi(d) || is_ipf(d) || is_ct_raw(d) ||
                            is_flux_stream_set(d) || is_kryoflux_stream(d) || is_hxc_stream(d));
 }
 

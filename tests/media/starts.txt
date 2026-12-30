@@ -3,7 +3,7 @@
 #   <core> <slot> <extensions, or *> : never, <why>      it isn't something to start, or can't be
 #   <core> <slot> <extensions, or *> : by its contents   loading.cpp has a script, if what is in the file allows one
 #   <core> <slot> <extensions, or *> : open              nobody has written it yet
-# A dump of a disk's tracks (hfe scp raw ctr hxcstream mfm ipf) needs no mention: it starts as the slot's other images do.
+# A dump of a disk's tracks (hfe scp mfi raw ctr hxcstream mfm ipf) needs no mention: it starts as the slot's other images do.
 # tests/unit/host/media_starts_tests.cpp fails for what isn't here and has no script. Only ever take "open" lines out:
 # a new core, slot or extension gets its script, or one of the first two, in the change that adds it.
 

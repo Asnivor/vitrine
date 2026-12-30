@@ -8,7 +8,7 @@ SCP, HFE and KryoFlux "raw" dumps keep a disk's tracks as they are, copy protect
 ## What a core needs
 
 1. **Its slot lists the extensions**, or the media pane never offers the files: `devices::with_flux_extensions({...})`
-   adds `hfe mfm scp raw hxcstream ipf ctr` to the machine's own (`formats/flux/flux_tools.h`). The machine's own come
+   adds `hfe mfm scp mfi raw hxcstream ipf ctr` to the machine's own (`formats/flux/flux_tools.h`). The machine's own come
    first, as some slots save in the first one's format.
 2. **Its loader reads them**: `devices::is_flux_image()` and `devices::load_disk_image()`, before anything that goes by
    the file's size.

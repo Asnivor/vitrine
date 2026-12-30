@@ -83,7 +83,7 @@ public:
                   required_rom(params, "p2000c.font", Terminal::kFontSize)),
         dma_(static_cast<devices::I8257Host&>(*this)) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "bin", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "bin", "img", "hfe", "scp", "mfi", "com"});
     has_printer_ = params.sync_settings.get_bool("printer");
     fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
     fdc_.ready_all_units = true; // the ROM waits for the interrupt that this gives after a reset

@@ -110,7 +110,7 @@ public:
     const auto graphics = required_rom(params, "rc702.graphics");
     font_.insert(font_.end(), graphics.begin(), graphics.end());
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "bin", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "bin", "img", "hfe", "scp", "mfi", "com"});
     const auto& printer = params.sync_settings.get_string("printer");
     printer_channel_ = printer == "printer" ? 1 : printer == "terminal" ? 0 : -1;
     has_printer_ = printer_channel_ >= 0;

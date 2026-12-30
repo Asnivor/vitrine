@@ -705,6 +705,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/hxc_stream/hxc_stream_format.cpp
   storage/floppy/formats/ipf/ipf_format.cpp
   storage/floppy/formats/kryoflux/kryoflux_format.cpp
+  storage/floppy/formats/mfi/mfi_format.cpp
   storage/floppy/formats/scp/scp_format.cpp
   storage/floppy/formats/sector_formats.cpp
   storage/floppy/formats/written_disk.cpp

@@ -244,7 +244,7 @@ public:
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
         media_slots_.push_back({d == 0 ? "drive_0" : "drive_1",
                                 d == 0 ? "Drive A" : "Drive B",
-                                {"dsk", "hfe", "scp", "ipf", "td0", "hxcstream", "raw"}});
+                                {"dsk", "hfe", "scp", "mfi", "ipf", "td0", "hxcstream", "raw"}});
       }
     }
     tape_slot_ = media_slots_.size();

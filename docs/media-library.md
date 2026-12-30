@@ -130,7 +130,7 @@ that name already, nothing is done.
 - The changed image is read back before anything is written, and every file on it, changed or not, must be as it should be.
   If one isn't, nothing is written.
 - Saving over an image keeps the first version beside it as `<name>.bak`, and replaces the file whole.
-- An image that keeps a disk's recording (HFE, SCP, IPF, G64 and the like) has to be converted to a plain one first. So has
+- An image that keeps a disk's recording (HFE, SCP, MFI, IPF, G64 and the like) has to be converted to a plain one first. So has
   one in a zip or squeezed (ADZ): save it as a new image. D88, DMK, JV3, the Oric's own (MFM_DISK, ORICDISK), ImageDisk and
   FDI are changed as they are (`media/edit/recorded_sectors`): the sectors are written where the image has them, with their
   checksums, and gaps, marks and odd sectors stay. A disk whose tracks aren't all alike is refused.

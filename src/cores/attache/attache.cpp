@@ -103,7 +103,7 @@ public:
         font_(required_rom(params, "attache.font", 0x1000)), rows_(required_rom(params, "attache.attributes", 0x100)),
         keyboard_(controller_def_) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     const auto& printer = params.sync_settings.get_string("printer");
     printer_channel_ = printer == "comm" ? 0 : printer == "printer" ? 1 : -1;
     has_printer_ = printer_channel_ >= 0;

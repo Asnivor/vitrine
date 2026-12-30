@@ -102,7 +102,7 @@ public:
     standby_ = controller_def_.add_button("Standby", "Power");
     add_power_buttons();
     add_floppy_slots(params.sync_settings.get_bool("second_drive") ? 2 : 1,
-                     {"img", "ima", "dsk", "imd", "td0", "hfe", "scp"});
+                     {"img", "ima", "dsk", "imd", "td0", "hfe", "scp", "mfi"});
     has_printer_ = true;
     fdc_.host = this;
     fdc_.ready_tied = true;

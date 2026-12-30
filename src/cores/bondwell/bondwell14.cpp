@@ -71,7 +71,7 @@ private:
                                                                                              : "bondwell.14.font")),
         ram_(larger ? 4 * kBank : 2 * kBank), keyboard_(controller_def_), crtc_(Crtc::Type::Type2, *this) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "cqm", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "cqm", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     has_printer_ = params.sync_settings.get_string("printer") == "parallel";
     // Drive A is the controller's second unit, and its READY is wired so that every drive always is.
     fdc_.drives = {nullptr, &drives_[0], &drives_[1], nullptr};

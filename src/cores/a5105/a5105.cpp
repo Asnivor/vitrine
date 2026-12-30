@@ -124,8 +124,8 @@ public:
   explicit A5105(const CoreCreateParams& params)
       : MachineBase("Robotron A 5105", kClockHz, kFrameCycles), cpu_(Link{this}), keyboard_(controller_),
         cassette_({"cas", "bas"}, devices::read_a5105_tape, clock_, kClockHz),
-        disks_(kDiskGeometry, {"img", "dmp", "dump", "td0", "imd", "hfe", "scp"}, kClockHz), light_(cassette_, disks_),
-        debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
+        disks_(kDiskGeometry, {"img", "dmp", "dump", "td0", "imd", "hfe", "scp", "mfi"}, kClockHz),
+        light_(cassette_, disks_), debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto& sync = params.sync_settings;

@@ -114,7 +114,7 @@ public:
         rom_(required_rom(params, rom_id(params.sync_settings))), keyboard_(controller_def_),
         terminal_(terminal_type(params.sync_settings.get_string("terminal"))) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     if (scsi_fitted_) {
       add_hard_disk_slot({"hdd", "hdf", "img"});
       scsi_.connect(0, &hard_disk_);

@@ -2014,6 +2014,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"hfe", {}},
       {"mfm", {}},
       {"scp", {}},
+      {"mfi", {}},
       {"d88", {}},
       {"1dd", {"smc777"}},
       {"xdf", {"x68000", "pc98"}},

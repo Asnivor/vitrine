@@ -193,9 +193,9 @@ public:
     cassette_.set_slot_number(bay_.attach(cassette_));
     if (sync.get_bool("disk")) {
       disk_rom_ = load_rom(params, kDisk);
-      disks_ =
-          std::make_unique<Upd765Station>(kDiskGeometry, std::vector<std::string>{"iqd", "imd", "td0", "hfe", "scp"},
-                                          kClockHz / kCpuDivider, kDiskMechanism);
+      disks_ = std::make_unique<Upd765Station>(kDiskGeometry,
+                                               std::vector<std::string>{"iqd", "imd", "td0", "hfe", "scp", "mfi"},
+                                               kClockHz / kCpuDivider, kDiskMechanism);
       disks_->controller().clock_8mhz = true;
       disks_->attach(bay_);
     }

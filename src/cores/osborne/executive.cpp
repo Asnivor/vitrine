@@ -107,7 +107,7 @@ public:
 
     keyboard_.add_buttons(controller_def_);
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "cpm", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "cpm", "img", "hfe", "scp", "mfi", "com"});
     has_printer_ = true;
 
     // The PIAs' interrupts reach the CPU at once: nothing here is timed against them.

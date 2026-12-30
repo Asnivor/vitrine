@@ -713,7 +713,7 @@ public:
     if (mgt_ != nullptr) {
       media_slots_.push_back({"disk", "Disk (D1)", interface_disk_extensions()});
     } else if (model.type == MachineType::ZX128Plus3) {
-      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
+      media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "mfi", "hfe", "raw", "hxcstream", "ctr"}});
     } else if (cobra) {
       media_slots_.push_back({"disk", "Disk (A)", cobra_disk_extensions()});
     } else if (model.type == MachineType::Elwro800) {
@@ -721,7 +721,7 @@ public:
     } else if (config.hc_interface) {
       media_slots_.push_back({"disk", "Disk (drive 1)", elwro_disk_extensions()});
     } else if (beta_) {
-      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
+      media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "mfi", "hfe", "raw", "hxcstream", "ctr"}});
       if (has_cpm()) {
         media_slots_.back().extensions.push_back("img");  // (CP/M's 800K disks)
         if (machine_->type() == MachineType::Profi) {
@@ -1716,7 +1716,7 @@ private:
   // The +D's and DISCiPLE's disks (MGT, IMG), the Opus's (OPD) or the Didaktik's (D80, D40), and the formats every
   // drive takes.
   [[nodiscard]] static std::vector<std::string> elwro_disk_extensions() {
-    return {"dsk", "img", "ima", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"};
+    return {"dsk", "img", "ima", "udi", "fdi", "ipf", "scp", "mfi", "hfe", "raw", "hxcstream", "ctr"};
   }
   // (most of the CoBra's disks were kept as TeleDisk's)
   [[nodiscard]] static std::vector<std::string> cobra_disk_extensions() {

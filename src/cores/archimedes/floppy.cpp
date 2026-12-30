@@ -172,7 +172,7 @@ std::size_t Floppy::add(std::size_t slot, std::vector<std::uint8_t> image, std::
   // SCP and SPS IPF (the protected originals' preservation formats) load as flux, read-only.
   const bool scp = devices::is_scp(image);
   const bool ipf = devices::is_ipf(image);
-  const bool cells = devices::is_hfe(image) || devices::is_flux_stream_set(image);
+  const bool cells = devices::is_hfe(image) || devices::is_mfi(image) || devices::is_flux_stream_set(image);
   const auto adf = scp || ipf || cells ? devices::AdfKind::None : devices::adf_kind(image);
   const bool high_density = adf == devices::AdfKind::High;
   if (high_density && !super_io_) {

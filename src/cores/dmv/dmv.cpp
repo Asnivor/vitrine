@@ -148,7 +148,7 @@ public:
     }
     pixels_.assign(static_cast<std::size_t>(kViewWidth) * kViewHeight, kOpaque);
     add_power_buttons();
-    add_floppy_slots(2, {"td0", "imd", "cqm", "cqi", "dsk", "img", "ima", "hfe", "scp", "d88"});
+    add_floppy_slots(2, {"td0", "imd", "cqm", "cqi", "dsk", "img", "ima", "hfe", "scp", "mfi", "d88"});
 
     fdc_.configure_timing(kCpuHz);
     fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};

@@ -509,7 +509,7 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
 }
 
 bool is_known_disk_image(std::span<const std::uint8_t> d) {
-  return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_hxc_mfm(d) || is_scp(d) || is_udi(d) ||
+  return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_hxc_mfm(d) || is_scp(d) || is_mfi(d) || is_udi(d) ||
                            is_fdi(d) || is_cpc_dsk(d) || is_td0(d) || is_copyqm(d) || is_anadisk(d) || is_imd(d) || is_d88(d) || is_flux_stream_set(d) ||
                            is_scl(d) || is_trd(d) || is_sorcerer_disk(d) || is_pc98_fdi(d, d.size()) || is_nfd(d));
 }
@@ -556,6 +556,9 @@ FluxDisk read_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
   }
   if (is_scp(d)) {
     return flux_from_scp(d);
+  }
+  if (is_mfi(d)) {
+    return flux_from_mfi(d);
   }
   if (is_udi(d)) {
     return flux_from_udi(d);

@@ -19,7 +19,7 @@ On some machines you can also record: press **Record** on a blank tape and save 
 
 ## Disks
 
-Vitrine emulates the disk controller, so most copy-protected disks work if the image kept the protection. IPF, SCP, HFE and KryoFlux images do, and so do some of the formats particular to one system.
+Vitrine emulates the disk controller, so most copy-protected disks work if the image kept the protection. IPF, SCP, HFE, MFI and KryoFlux images do, and so do some of the formats particular to one system.
 
 When a game saves to its disk, the change is kept in the running machine and in your saved states, and your file is left alone. If you want it written to the file, turn on **Write changed disks back to their files** in **Settings > Vitrine**.
 

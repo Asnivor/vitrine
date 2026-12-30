@@ -96,7 +96,7 @@ public:
         keyboard_(controller_def_, kCpuHz), crtc_(static_cast<devices::I8275Host&>(*this), kCellWidth),
         floppy_(drives_, kCpuHz) {
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
     const auto& printer = params.sync_settings.get_string("printer");
     parallel_printer_ = printer == "parallel";
     serial_printer_ = printer == "serial";
