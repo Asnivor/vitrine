@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 310 systems, 1337 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 310 systems, 1343 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -116,7 +116,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Hartung | Game Master | 1990 |  |
 | Heath | Heathkit | 1977 | H8, H88, H89 |
 | Heathkit | ET-3400 | 1976 | ET-3400, ET-3400A |
-| Hewlett-Packard | HP Series 80 | 1980 | HP-85A, HP-86B |
+| Hewlett-Packard | HP Series 80 | 1980 | HP-85A, HP-86B, HP-85B, HP-87XM |
 | Hewlett-Packard | HP 150 | 1983 | HP 150, HP 150 II |
 | Hitachi | Hitachi Basic Master | 1982 | Basic Master Jr (MB-6885) |
 | Hitachi | Hitachi Basic Master Level 3 | 1983 | Basic Master Level 3 Mark 5 (MB-6892), S1 (MB-S1) |
@@ -238,7 +238,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Signetics | Instructor 50 | 1978 |  |
 | Sinclair | Sinclair ZX80 | 1980 | ZX80 (4K Integer BASIC), ZX80 with the 8K ROM (ZX81 BASIC) |
 | Sinclair | ZX Spectrum | 1982 | ZX Spectrum 16K, ZX Spectrum 48K / 48K+, ZX Spectrum 128, ZX Spectrum +2, ZX Spectrum +2A, ZX Spectrum +3, Pentagon 128, Scorpion ZS-256, Timex Computer 2048, Timex Computer 2068, Timex Sinclair 2068, Microdigital TK90X, Microdigital TK95, Inves Spectrum+, Didaktik Gama, Didaktik M, Didaktik Kompakt, InterCompex Hobbit, ATM Turbo, ATM Turbo 2, ATM Turbo 2+, Elwro 800 Junior, ICE Felix HC-85, ICE Felix HC-90, ICE Felix HC-91, ICE Felix HC-2000, CoBra, PEVM Byte, Leningrad, KAY-1024, Profi, ICE Felix HC-91+ |
-| Sinclair | Sinclair QL | 1984 | QL, QL (US), QL (German), QL (Spanish), QL (Italian), QL (Greek), CST Thor 8 |
+| Sinclair | Sinclair QL | 1984 | QL, QL (US), QL (German), QL (Spanish), QL (Italian), QL (Greek), QL (French), QL (Swedish), QL (Finnish), CST Thor 8 |
 | Sinclair / Timex / Lambda / Microdigital / Ritas do Brasil | Sinclair ZX81 | 1981 | Sinclair ZX81 (50 Hz), Timex Sinclair 1000 (60 Hz), Timex Sinclair 1500 (60 Hz), Lambda 8300 (50 Hz), Microdigital TK85 (60 Hz), Ritas do Brasil Ringo R-470 (60 Hz) |
 | SNK | Neo Geo | 1990 | Neo Geo (America and Europe), Neo Geo (Japan) |
 | SNK | Neo Geo CD | 1994 | Neo Geo CD (top loader), Neo Geo CD (front loader), Neo Geo CDZ |
@@ -269,7 +269,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Tesla | Ondra | 1985 | Ondra SPO 186 (MIKOS), Ondra SPO 186 (ViLi) |
 | Tesla | PMD 85 | 1985 | Tesla PMD 85-1, Tesla PMD 85-2, Tesla PMD 85-2A, Tesla PMD 85-3, Didaktik Alfa, Didaktik Alfa 2, MAŤO |
 | Texas Instruments | TMS1000 handheld games | 1977 | Simon (Milton Bradley), Super Simon (Milton Bradley), Merlin (Parker Brothers), Master Merlin (Parker Brothers), Copy Cat (Tiger Electronics), Comp IV (Milton Bradley), Amaze-A-Tron (Coleco), Electronic Quarterback (Coleco), Head to Head Football (Coleco), Bank Shot (Parker Brothers), Split Second (Parker Brothers), Head to Head Basketball (Coleco), Head to Head Hockey (Coleco), Head to Head Baseball (Coleco), Total Control 4 (Coleco), Electronic Soccer (Entex), Electronic Baseball (Entex), Electronic Baseball 2 (Entex), Electronic Baseball 3 (Entex), Space Invader (Entex), Raise the Devil (Entex), 2 Player Baseball (Fonas), 3 in 1: Football, Basketball, Soccer (Fonas), Electronic Football (Conic) (Conic), Electronic Basketball (Conic) (Conic), Volleyball (Tomy), Super Sports-4 (U.S. Games), Space Cruiser and Strategy Football (U.S. Games), Playmaker: Hockey, Soccer, Basketball (Tiger), Deluxe Football with Instant Replay (Tiger), Finger Bowl (Tiger), 7 in 1 Sports Stadium (Tiger), Basketball 2 (Entex), Head to Head Boxing (Coleco), Championship Football (Tandy), Star Wars Electronic Battle Command (Kenner), Lost Treasure (Parker Brothers), Code Name: Sector (Parker Brothers), Electronic Detective (Ideal), Stop Thief (Parker Brothers), Electronic Arcade Mania (Milton Bradley), Dark Tower (Milton Bradley), Match Number (A-One), Electronic I.Q. (Conic), Power House Pinball (Tomy), Strobe (Lakeside), Star Wars Electronic Laser Battle Game (Kenner), Electronic Master Mind (Parker Brothers), Astro (Kosmos), Monkey See (Tandy), Sub Wars (Tiger), Black Knight Pinball (Entex), Zodiac: The Astrology Computer (Coleco), Space Battle (Entex), Blast It (Entex), Quickfire (Electroplay), Poker (Gakken), Ditto (Tiger), Wiz-A-Tron (Texas Instruments), Little Professor (Texas Instruments), Mathemagician (APF), Computerized Arcade (Tandy), XL 25 (Vulcan Electronics), Quiz Wiz Challenger (Coleco) |
-| Texas Instruments | TI-99/4A | 1981 | TI-99/4A (60 Hz), European TI-99/4A (50 Hz), TI-99/4A QI (60 Hz) |
+| Texas Instruments | TI-99/4A | 1981 | TI-99/4A (60 Hz), European TI-99/4A (50 Hz), TI-99/4A QI (60 Hz), TI-99/4 (1979) |
 | Texas Instruments | TI CC-40 | 1983 |  |
 | Texas Instruments | TI-99/2 | 1983 | TI-99/2 (32K ROM), TI-99/2 (24K ROM) |
 | Texas Instruments | TI-99/8 | 1983 |  |

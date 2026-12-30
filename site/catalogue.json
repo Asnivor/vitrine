@@ -11382,7 +11382,7 @@
    "system": "Sord M5",
    "maker": "Sord",
    "year": 1982,
-   "about": "The Sord M5 home computer (Japan or Europe): BASIC-I/G/F and game cartridges, tapes on its cassette deck, and the FD-5 floppy disk unit on its expansion port.",
+   "about": "The Sord M5 home computer (Japan or Europe): BASIC-I/G/F and game cartridges, tapes on its cassette deck, the FD-5 floppy disk unit, memory modules with BASIC or MSX BASIC in them, and the Brno board with CP/M.",
    "models": [
     {
      "id": "Japan",
@@ -11391,7 +11391,7 @@
      "video": "Texas Instruments TMS9918A",
      "sound": "Texas Instruments SN76489A",
      "memory": "4K",
-     "media": "cartridge, cassette, 3-inch disk (NEC uPD765A)"
+     "media": "cartridge, cassette, 3-inch disk (NEC uPD765A) or two 3.5-inch disks (Western Digital WD2797)"
     },
     {
      "id": "Europe",
@@ -11400,14 +11400,14 @@
      "video": "Texas Instruments TMS9929A",
      "sound": "Texas Instruments SN76489A",
      "memory": "4K",
-     "media": "cartridge, cassette, 3-inch disk (NEC uPD765A)"
+     "media": "cartridge, cassette, 3-inch disk (NEC uPD765A) or two 3.5-inch disks (Western Digital WD2797)"
     }
    ],
    "machine_settings": [
     {
      "key": "expansion",
      "name": "Memory expansion",
-     "about": "The RAM module in the expansion port: none (the machine's own 4K), Sord's EM-5 (32K at &8000), or the EM-64/64KBI 64K module, whose ROM/RAM switch is port &6C. The 64KBF and 64KRX need their own ROMs, which are not here.",
+     "about": "The module in the expansion port. Sord's EM-5 has 32K. The others have 64K, and were made in Czechoslovakia: the 64KBI, the 64KBF with BASIC-F in it, and the 64KRX with either BASIC-I, F and G or MSX BASIC. The Brno board has a megabyte and two disk drives, and runs CP/M.",
      "default": "None",
      "options": [
       {
@@ -11421,6 +11421,22 @@
       {
        "id": "64KBI",
        "name": "EM-64/64KBI (64K)"
+      },
+      {
+       "id": "64KBF",
+       "name": "64KBF (64K, BASIC-F)"
+      },
+      {
+       "id": "64KRX",
+       "name": "64KRX (64K, BASIC-I, F and G)"
+      },
+      {
+       "id": "64KRX-MSX",
+       "name": "64KRX (64K, MSX BASIC)"
+      },
+      {
+       "id": "Brno",
+       "name": "Brno board (1M, two disk drives)"
       }
      ]
     },
@@ -11445,7 +11461,7 @@
     {
      "key": "fd5",
      "name": "FD-5 floppy unit",
-     "about": "Sord's FD-5 floppy disk unit on the expansion port: its own Z80, a uPD765 and one 3-inch drive, linked to the M5 through the 8255 at ports &70-&73. It needs the FD-5 ROM (m5.fd5).",
+     "about": "Sord's FD-5 floppy disk unit on the expansion port: its own Z80, a uPD765 and one 3-inch drive, linked to the M5 through the 8255 at ports &70-&73. It needs the FD-5 ROM (m5.fd5), and doesn't go with the Brno board, which has drives of its own.",
      "default": false
     }
    ],
@@ -11527,6 +11543,90 @@
        "size": 8192,
        "sha1": "d11f7623919ee593e275e9f00f8a4acf7aed3cf5",
        "crc32": "9a98e6ce"
+      }
+     ]
+    },
+    {
+     "id": "m5.basic_f",
+     "about": "BASIC-F cartridge (20K), put in for a tape or disk in BASIC-F, and part of the 64KBF module",
+     "required": false,
+     "files": [
+      {
+       "name": "BASIC-F (198x)(Sord)(JP)",
+       "size": 20480,
+       "sha1": "9942b8f05a441b5dee7ab31ec5b8a643f7e268b8"
+      }
+     ]
+    },
+    {
+     "id": "m5.krx_2",
+     "about": "64KRX module: windows and BASIC-F's third part (8K)",
+     "required": false,
+     "files": [
+      {
+       "name": "krx_rom2.rom (MAME's 64krx)",
+       "size": 8192,
+       "sha1": "cd67d65fb51cdb3a47cc8350a878a77360a353c8"
+      }
+     ]
+    },
+    {
+     "id": "m5.krx_4",
+     "about": "64KRX module: BASIC-F (16K)",
+     "required": false,
+     "files": [
+      {
+       "name": "krx_rom4.rom (MAME's 64krx)",
+       "size": 16384,
+       "sha1": "be930946e7cd5f0f3e803792906e087cce122703"
+      }
+     ]
+    },
+    {
+     "id": "m5.basic_g",
+     "about": "BASIC-G cartridge (16K), put in for a tape in BASIC-G, and part of the 64KRX module",
+     "required": false,
+     "files": [
+      {
+       "name": "BASIC-G (198x)(Sord)(JP)",
+       "size": 16384,
+       "sha1": "071fa84c7b10d9d7841c504564825609ebf66140"
+      }
+     ]
+    },
+    {
+     "id": "m5.krx_6",
+     "about": "64KRX module: MSX BASIC, first part (16K)",
+     "required": false,
+     "files": [
+      {
+       "name": "krx_rom6.rom (MAME's 64krx)",
+       "size": 16384,
+       "sha1": "d8bf96fc4016e245fd84d713fd988dd503a38d0b"
+      }
+     ]
+    },
+    {
+     "id": "m5.krx_7",
+     "about": "64KRX module: MSX BASIC, second part (16K)",
+     "required": false,
+     "files": [
+      {
+       "name": "krx_rom7.rom (MAME's 64krx)",
+       "size": 16384,
+       "sha1": "9527236af9dd0db25498f4029793703ba8672af5"
+      }
+     ]
+    },
+    {
+     "id": "m5.brno",
+     "about": "Brno board: its own ROM and BASIC-I (16K)",
+     "required": false,
+     "files": [
+      {
+       "name": "brno_rom12.rom (MAME's m5p_brno)",
+       "size": 16384,
+       "sha1": "91f6ba97e85a2b3a317689635d425ee97413bbe3"
       }
      ]
     }
@@ -19370,7 +19470,7 @@
    "system": "TI-99/4A",
    "maker": "Texas Instruments",
    "year": 1981,
-   "about": "The TI-99/4A with TI BASIC, including the European and QI consoles.",
+   "about": "The TI-99/4A with TI BASIC, including the European and QI consoles, and the first TI-99/4.",
    "models": [
     {
      "id": "NTSC",
@@ -19395,6 +19495,15 @@
      "name": "TI-99/4A QI (60 Hz)",
      "processor": "Texas Instruments TMS9900, 3 MHz",
      "video": "Texas Instruments TMS9918A",
+     "sound": "Texas Instruments SN76489, TMS5200 speech",
+     "memory": "16K",
+     "media": "cassette, cartridge, 5.25-inch disk"
+    },
+    {
+     "id": "TI994",
+     "name": "TI-99/4 (1979)",
+     "processor": "Texas Instruments TMS9900, 3 MHz",
+     "video": "Texas Instruments TMS9918",
      "sound": "Texas Instruments SN76489, TMS5200 speech",
      "memory": "16K",
      "media": "cassette, cartridge, 5.25-inch disk"
@@ -19534,6 +19643,66 @@
        "size": 6144,
        "sha1": "95dcf5b7350ade65297eadd2d680c27561cc975c",
        "crc32": "8b07772d"
+      }
+     ]
+    },
+    {
+     "id": "ti99.4high",
+     "about": "TI-99/4 Console ROM high byte",
+     "required": false,
+     "files": [
+      {
+       "name": "994_rom_hb.u610",
+       "size": 4096,
+       "sha1": "d085213c64701d429ae535f9a4ac8a50427a8343"
+      }
+     ]
+    },
+    {
+     "id": "ti99.4low",
+     "about": "TI-99/4 Console ROM low byte",
+     "required": false,
+     "files": [
+      {
+       "name": "994_rom_lb.u611",
+       "size": 4096,
+       "sha1": "7741ae9294c51a44a78033d1b77c01568a6bbfb9"
+      }
+     ]
+    },
+    {
+     "id": "ti99.4grom0",
+     "about": "TI-99/4 GPL monitor",
+     "required": false,
+     "files": [
+      {
+       "name": "994_grom0.u500",
+       "size": 6144,
+       "sha1": "4658d3d01c0131c283a30cebd12e76754d41a84a"
+      }
+     ]
+    },
+    {
+     "id": "ti99.4grom1",
+     "about": "TI-99/4 TI BASIC first GROM",
+     "required": false,
+     "files": [
+      {
+       "name": "994_grom1.u501",
+       "size": 6144,
+       "sha1": "6d849a76011273a069a98ed0c3feaf13831c942f"
+      }
+     ]
+    },
+    {
+     "id": "ti99.4grom2",
+     "about": "TI-99/4 TI BASIC second GROM",
+     "required": false,
+     "files": [
+      {
+       "name": "994_grom2.u502",
+       "size": 6144,
+       "sha1": "725e3f26f8c819f356e4bb405b4102b5ae1e0e70"
       }
      ]
     },
@@ -32824,7 +32993,11 @@
     "P2 Reverse": "Pad1 LB",
     "P2 Right": "Pad1 Right, Pad1 LStickRight",
     "P2 Up": "Pad1 Up, Pad1 LStickUp",
-    "P2 Yellow": "Pad1 Y"
+    "P2 Yellow": "Pad1 Y",
+    "Remote Forward": "MediaTrackNext",
+    "Remote Play": "MediaPlayPause",
+    "Remote Rewind": "MediaTrackPrevious",
+    "Remote Stop": "MediaStop"
    },
    "slots": [
     {
@@ -37900,6 +38073,33 @@
      "media": "Two Microdrives, ROM cartridge"
     },
     {
+     "id": "ql_fr",
+     "name": "QL (French)",
+     "processor": "Motorola 68008, 7.5 MHz",
+     "video": "Sinclair ZX8301",
+     "sound": "Intel 8049 beeper",
+     "memory": "128K",
+     "media": "Two Microdrives, ROM cartridge"
+    },
+    {
+     "id": "ql_se",
+     "name": "QL (Swedish)",
+     "processor": "Motorola 68008, 7.5 MHz",
+     "video": "Sinclair ZX8301",
+     "sound": "Intel 8049 beeper",
+     "memory": "128K",
+     "media": "Two Microdrives, ROM cartridge"
+    },
+    {
+     "id": "ql_fi",
+     "name": "QL (Finnish)",
+     "processor": "Motorola 68008, 7.5 MHz",
+     "video": "Sinclair ZX8301",
+     "sound": "Intel 8049 beeper",
+     "memory": "128K",
+     "media": "Two Microdrives, ROM cartridge"
+    },
+    {
      "id": "thor8",
      "name": "CST Thor 8",
      "processor": "Motorola 68008, 7.5 MHz",
@@ -37962,6 +38162,29 @@
      ],
      "models": [
       "ql_de"
+     ]
+    },
+    {
+     "key": "rom_se",
+     "name": "ROM",
+     "about": "Choose the system ROM.",
+     "default": "mgs200",
+     "options": [
+      {
+       "id": "mgs200",
+       "name": "MGS (QDOS 2.00)"
+      },
+      {
+       "id": "mgs115",
+       "name": "MGS (QDOS 1.15)"
+      },
+      {
+       "id": "mgs113",
+       "name": "MGS (QDOS 1.13)"
+      }
+     ],
+     "models": [
+      "ql_se"
      ]
     },
     {
@@ -38048,7 +38271,10 @@
       "ql_de",
       "ql_es",
       "ql_it",
-      "ql_gr"
+      "ql_gr",
+      "ql_fr",
+      "ql_se",
+      "ql_fi"
      ]
     },
     {
@@ -38081,7 +38307,10 @@
       "ql_de",
       "ql_es",
       "ql_it",
-      "ql_gr"
+      "ql_gr",
+      "ql_fr",
+      "ql_se",
+      "ql_fi"
      ]
     },
     {
@@ -38395,6 +38624,66 @@
      ]
     },
     {
+     "id": "ql.MGF_rom",
+     "about": "Sinclair QL French (MGF) ROM, MGF_rom",
+     "required": false,
+     "files": [
+      {
+       "name": "MGF_rom",
+       "size": 49152,
+       "sha1": "a87123c84377af1dd7361ad97dd4fba127892e98"
+      }
+     ]
+    },
+    {
+     "id": "ql.MGS200_ROM",
+     "about": "Sinclair QL Swedish (MGS 2.00) ROM, MGS200_ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MGS200_ROM",
+       "size": 49152,
+       "sha1": "4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc"
+      }
+     ]
+    },
+    {
+     "id": "ql.MGS115_ROM",
+     "about": "Sinclair QL Swedish (MGS 1.15) ROM, MGS115_ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MGS115_ROM",
+       "size": 49152,
+       "sha1": "3e32a6b53c4b5459914749658cd9e10fb717ccfa"
+      }
+     ]
+    },
+    {
+     "id": "ql.MGS113_ROM",
+     "about": "Sinclair QL Swedish (MGS 1.13) ROM, MGS113_ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MGS113_ROM",
+       "size": 49152,
+       "sha1": "633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4"
+      }
+     ]
+    },
+    {
+     "id": "ql.MGY.ROM",
+     "about": "Sinclair QL Finnish (MGY) ROM, MGY.ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MGY.ROM",
+       "size": 49152,
+       "sha1": "78720ccd365a258698f287075d7038e66c1f6c53"
+      }
+     ]
+    },
+    {
      "id": "ql.trumpcard131.rom",
      "about": "Trump Card ROM, trumpcard131.rom",
      "required": false,
@@ -38648,7 +38937,10 @@
       "ql_de",
       "ql_es",
       "ql_it",
-      "ql_gr"
+      "ql_gr",
+      "ql_fr",
+      "ql_se",
+      "ql_fi"
      ]
     },
     {
@@ -38668,7 +38960,10 @@
       "ql_de",
       "ql_es",
       "ql_it",
-      "ql_gr"
+      "ql_gr",
+      "ql_fr",
+      "ql_se",
+      "ql_fi"
      ]
     },
     {
@@ -40173,7 +40468,8 @@
       {
        "name": "344s0047.bin",
        "size": 16384,
-       "sha1": "5a5a77c8ec45632aea1a57cd9c9257f7f6e44668"
+       "sha1": "5a5a77c8ec45632aea1a57cd9c9257f7f6e44668",
+       "crc32": "2d541944"
       }
      ]
     },
@@ -43878,7 +44174,8 @@
       {
        "name": "vasubsys.rom",
        "size": 8192,
-       "sha1": "a9375aa480f85e1422a0e1385acb0ea170c5c2e0"
+       "sha1": "a9375aa480f85e1422a0e1385acb0ea170c5c2e0",
+       "crc32": "08962850"
       },
       {
        "name": "pc80s31k_ma_disk.rom",
@@ -48196,7 +48493,8 @@
       {
        "name": "BK disk controller, 326",
        "size": 4096,
-       "sha1": "14f29dcb0fa81f7f1a8efade0bda66b042e47aba"
+       "sha1": "14f29dcb0fa81f7f1a8efade0bda66b042e47aba",
+       "crc32": "fde7583d"
       }
      ]
     },
@@ -48208,7 +48506,8 @@
       {
        "name": "SMK-512 BIOS 2.05",
        "size": 4096,
-       "sha1": "4796f373e343460b2c9acf769fd4ddfa46e6e90f"
+       "sha1": "4796f373e343460b2c9acf769fd4ddfa46e6e90f",
+       "crc32": "6ca562a7"
       }
      ]
     },
@@ -53793,7 +54092,8 @@
       {
        "name": "Kyotronic 85 (kc85rom.bin)",
        "size": 32768,
-       "sha1": "9d18cb525580c9e071e23bc3c472380aa46356c0"
+       "sha1": "9d18cb525580c9e071e23bc3c472380aa46356c0",
+       "crc32": "8a9ddd6b"
       }
      ]
     },
@@ -63561,7 +63861,7 @@
      "video": "NEC uPD7227, 120x32 LCD",
      "sound": "beeper",
      "memory": "16K or 32K",
-     "media": "Microcassettes, cassettes, ROM cartridge, option ROM, serial port, printer"
+     "media": "Microcassettes, cassettes, 5.25\" disk (TF-20), ROM cartridge, option ROM, serial port, printer"
     },
     {
      "id": "HX20E",
@@ -63570,7 +63870,7 @@
      "video": "NEC uPD7227, 120x32 LCD",
      "sound": "beeper",
      "memory": "16K or 32K",
-     "media": "Microcassettes, cassettes, ROM cartridge, option ROM, serial port, printer"
+     "media": "Microcassettes, cassettes, 5.25\" disk (TF-20), ROM cartridge, option ROM, serial port, printer"
     }
    ],
    "machine_settings": [
@@ -63663,6 +63963,22 @@
      ]
     },
     {
+     "key": "drives",
+     "name": "Disk drives",
+     "about": "What is on the high-speed serial line. The TF-20 starts from the system disk in its first drive.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "tf20",
+       "name": "TF-20 (two 5.25\" drives)"
+      }
+     ]
+    },
+    {
      "key": "baud",
      "name": "Serial speed",
      "about": "The computer's on the RS-232 port, with eight bits and no parity: LOAD\"COM0:(68N2F)\" for 4800.",
@@ -63710,6 +64026,18 @@
        "size": 4096,
        "sha1": "c6b54163bb268e4f4f5c79aa2e83ec51f775b16a",
        "crc32": "b36f5b99"
+      }
+     ]
+    },
+    {
+     "id": "hx20.tf20",
+     "about": "HX-20: the TF-20 disk unit's ROM (tfx.15e)",
+     "required": false,
+     "files": [
+      {
+       "name": "the TF-20 disk unit's ROM (tfx.15e)",
+       "size": 2048,
+       "sha1": "c9bdf393f757ba5d8f838108ceb2b079be1d616e"
       }
      ]
     },
@@ -66722,6 +67050,12 @@
      "default": false
     },
     {
+     "key": "full_basic",
+     "name": "Full BASIC and Math board",
+     "about": "Netronics' BASIC in ROM, with a calculator chip that does its arithmetic, on a 300 baud terminal. It comes with the Giant Board, and its memory starts at 2000 (hexadecimal).",
+     "default": false
+    },
+    {
      "key": "accelerate",
      "name": "Accelerate cassette loading",
      "about": "The loader's waiting loops are cut short while a tape plays; the memory loaded is identical. Off, a tape loads in real time.",
@@ -66768,10 +67102,23 @@
        "crc32": "f15532f7"
       }
      ]
+    },
+    {
+     "id": "elf_full_basic",
+     "about": "Full BASIC, for the Full BASIC and Math board",
+     "required": false,
+     "files": [
+      {
+       "name": "Netronics Full BASIC",
+       "size": 6144,
+       "sha1": "ae25417dafc32cc5720e35e5e8a6c26b9fd09e76"
+      }
+     ]
     }
    ],
    "keys": {
     "Input": "Keypad Enter, Insert",
+    "Key '": "'",
     "Key ,": ",",
     "Key -": "-",
     "Key .": ".",
@@ -66788,15 +67135,20 @@
     "Key 9": "9",
     "Key :": "'",
     "Key ;": ";",
+    "Key =": "=",
     "Key @": "`",
     "Key A": "A",
     "Key B": "B",
     "Key Backspace": "Backspace",
     "Key C": "C",
+    "Key Caps Lock": "CapsLock",
     "Key Ctrl": "Left Ctrl, Right Ctrl",
     "Key D": "D",
+    "Key Del": "Delete",
+    "Key Down": "Down",
     "Key E": "E",
     "Key Enter": "Return",
+    "Key Esc": "Escape",
     "Key F": "F",
     "Key G": "G",
     "Key H": "H",
@@ -66804,6 +67156,7 @@
     "Key J": "J",
     "Key K": "K",
     "Key L": "L",
+    "Key Left": "Left",
     "Key Line Feed": "End",
     "Key M": "M",
     "Key N": "N",
@@ -66811,6 +67164,8 @@
     "Key P": "P",
     "Key Q": "Q",
     "Key R": "R",
+    "Key Return": "Return",
+    "Key Right": "Right",
     "Key Rub Out": "Delete",
     "Key S": "S",
     "Key Shift": "Left Shift, Right Shift",
@@ -66818,6 +67173,7 @@
     "Key T": "T",
     "Key Tab": "Tab",
     "Key U": "U",
+    "Key Up": "Up",
     "Key V": "V",
     "Key W": "W",
     "Key X": "X",
@@ -66827,6 +67183,7 @@
     "Key \\": "\\",
     "Key ]": "]",
     "Key ^": "=",
+    "Key `": "`",
     "Load": "PageUp",
     "Memory Protect": "PageDown",
     "Pad 0": "Z, Keypad 0",
@@ -68480,7 +68837,8 @@
       {
        "name": "FP-1000, chip E21",
        "size": 4096,
-       "sha1": "37fb9308505b47db36f8c341144ca3fe3fec64af"
+       "sha1": "37fb9308505b47db36f8c341144ca3fe3fec64af",
+       "crc32": "67a668a9"
       }
      ]
     },
@@ -68492,7 +68850,8 @@
       {
        "name": "FP-1000, chip E8",
        "size": 4096,
-       "sha1": "b3cc5484426c19a7266d17ea5c4d55441b4e3be8"
+       "sha1": "b3cc5484426c19a7266d17ea5c4d55441b4e3be8",
+       "crc32": "2aefa4e4"
       }
      ]
     }
@@ -84583,7 +84942,7 @@
    "system": "HP Series 80",
    "maker": "Hewlett-Packard",
    "year": 1980,
-   "about": "Hewlett-Packard's desk-top computers for the laboratory, with HP's own processor and BASIC: the HP-85 with its screen, tape drive and printer in one case, and the HP-86B.",
+   "about": "Hewlett-Packard's desk-top computers for the laboratory, with HP's own processor and BASIC: the HP-85 with its screen, tape drive and printer in one case, and the larger HP-86 and HP-87 with their 80-column screens.",
    "models": [
     {
      "id": "hp85",
@@ -84602,13 +84961,31 @@
      "sound": "beeper",
      "memory": "128K through the extended memory controller",
      "media": "two 270K disk drives on the HP-IB (82901), six ROMs in the drawer, an electronic disk in memory"
+    },
+    {
+     "id": "hp85b",
+     "name": "HP-85B",
+     "processor": "HP Capricorn (1MB1), 613 kHz",
+     "video": "HP 1MA5: 32 by 16 characters, 256 by 192 dots, a 5-inch tube",
+     "sound": "beeper",
+     "memory": "64K: 32K of it through the extended memory controller",
+     "media": "DC100 tape cartridge, an electronic disk in memory, six ROMs in the drawer, thermal printer; disks with the 82937A module"
+    },
+    {
+     "id": "hp87xm",
+     "name": "HP-87XM",
+     "processor": "HP Capricorn (1MB1), 613 kHz",
+     "video": "80 by 16 or 24 characters, 400 or 544 by 240 dots, on a wide tube in its case",
+     "sound": "beeper",
+     "memory": "128K through the extended memory controller",
+     "media": "two 270K disk drives on the HP-IB (82901), six ROMs in the drawer, an electronic disk in memory"
     }
    ],
    "machine_settings": [
     {
      "key": "hpib",
      "name": "HP-IB interface",
-     "about": "The HP-85's 82937A module with an 82901 disk unit of two drives; the Mass Storage ROM must be in the drawer as well. The HP-86B has the interface built in.",
+     "about": "The 82937A module with an 82901 disk unit of two drives; the HP-85A needs the Mass Storage ROM in its drawer as well.",
      "default": "none",
      "options": [
       {
@@ -84619,12 +84996,16 @@
        "id": "82937",
        "name": "82937A and two disk drives"
       }
+     ],
+     "models": [
+      "hp85",
+      "hp85b"
      ]
     },
     {
      "key": "memory",
      "name": "Memory",
-     "about": "The HP-85's: the 82903A module adds 16K. The HP-86B has 128K.",
+     "about": "The 82903A module adds 16K.",
      "default": "16",
      "options": [
       {
@@ -84635,6 +85016,9 @@
        "id": "32",
        "name": "32K (82903A module)"
       }
+     ],
+     "models": [
+      "hp85"
      ]
     }
    ],
@@ -84727,7 +85111,7 @@
     },
     {
      "id": "hp85.hpib",
-     "about": "HP-IB interface's 8049 (82937A, and the HP-86B)",
+     "about": "HP-IB interface's 8049 (82937A, HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84739,8 +85123,56 @@
      ]
     },
     {
+     "id": "hp85b.sys",
+     "about": "System ROMs (HP-85B)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP-85B 0000 to 5FFF",
+       "size": 24576,
+       "sha1": "211403ddc0749d5f527483d867dd3151f0ff64f7"
+      }
+     ]
+    },
+    {
+     "id": "hp85b.rom000",
+     "about": "System ROM 0 (HP-85B)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP-85B ROM 0",
+       "size": 8192,
+       "sha1": "12ff0f7b5c29e24387ccd65ebcc4d22ef69a5b9e"
+      }
+     ]
+    },
+    {
+     "id": "hp85b.rom320",
+     "about": "Mass storage ROM (HP-85B)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP-85B ROM 320",
+       "size": 8192,
+       "sha1": "5df1c8db98a8dcfab7dbe25b598f6f6ae0b4e01e"
+      }
+     ]
+    },
+    {
+     "id": "hp85b.rom321",
+     "about": "Electronic disk ROM (HP-85B)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP-85B ROM 321",
+       "size": 8192,
+       "sha1": "06aadb93846c08534aecdfc6889d896ad445ff56"
+      }
+     ]
+    },
+    {
      "id": "hp86b.sys1",
-     "about": "System ROM 1 (HP-86B)",
+     "about": "System ROM 1 (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84753,7 +85185,7 @@
     },
     {
      "id": "hp86b.sys2",
-     "about": "System ROM 2 (HP-86B)",
+     "about": "System ROM 2 (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84766,7 +85198,7 @@
     },
     {
      "id": "hp86b.sys3",
-     "about": "System ROM 3 (HP-86B)",
+     "about": "System ROM 3 (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84779,7 +85211,7 @@
     },
     {
      "id": "hp86b.rom000",
-     "about": "System ROM 0 (HP-86B)",
+     "about": "System ROM 0 (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84792,7 +85224,7 @@
     },
     {
      "id": "hp86b.rom001",
-     "about": "Graphics ROM (HP-86B)",
+     "about": "Graphics ROM (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84805,7 +85237,7 @@
     },
     {
      "id": "hp86b.rom320",
-     "about": "Mass storage ROM (HP-86B)",
+     "about": "Mass storage ROM (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84818,7 +85250,7 @@
     },
     {
      "id": "hp86b.rom321",
-     "about": "Electronic disk ROM (HP-86B)",
+     "about": "Electronic disk ROM (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84831,7 +85263,7 @@
     },
     {
      "id": "hp86b.chargen",
-     "about": "Characters (HP-86B)",
+     "about": "Characters (HP-86B, HP-87XM)",
      "required": false,
      "files": [
       {
@@ -84917,7 +85349,8 @@
       "hti"
      ],
      "models": [
-      "hp85"
+      "hp85",
+      "hp85b"
      ]
     },
     {
@@ -84982,7 +85415,8 @@
       "scp"
      ],
      "models": [
-      "hp86b"
+      "hp86b",
+      "hp87xm"
      ]
     },
     {
@@ -84999,7 +85433,8 @@
       "scp"
      ],
      "models": [
-      "hp86b"
+      "hp86b",
+      "hp87xm"
      ]
     }
    ]
@@ -92920,7 +93355,8 @@
       {
        "name": "Expander 1",
        "size": 2048,
-       "sha1": "e1ac7a9d654c2a70979effc744d98f21d13b4e05"
+       "sha1": "e1ac7a9d654c2a70979effc744d98f21d13b4e05",
+       "crc32": "dac31abc"
       }
      ]
     }
@@ -99951,7 +100387,8 @@
       {
        "name": "HobbyModule.bin",
        "size": 2048,
-       "sha1": "43956f8e2a8e59238ed7a50e98aef0c7646730d9"
+       "sha1": "43956f8e2a8e59238ed7a50e98aef0c7646730d9",
+       "crc32": "8a33c6cc"
       }
      ]
     }
@@ -112483,7 +112920,8 @@
       {
        "name": "speech_eng_internal.bin",
        "size": 8192,
-       "sha1": "78b4631fc3b1c038e14911047f9edd6c4e8bae58"
+       "sha1": "78b4631fc3b1c038e14911047f9edd6c4e8bae58",
+       "crc32": "edc1fb3f"
       }
      ]
     },
@@ -112495,7 +112933,8 @@
       {
        "name": "speech_eng_vsm1.bin",
        "size": 16384,
-       "sha1": "33af6a21ba6d826071c9d48557b1c9012752570b"
+       "sha1": "33af6a21ba6d826071c9d48557b1c9012752570b",
+       "crc32": "888e3ddd"
       }
      ]
     },
@@ -112507,7 +112946,8 @@
       {
        "name": "speech_eng_vsm2.bin",
        "size": 16384,
-       "sha1": "3dfa853b02df756a9b72def94a39310992ee11c7"
+       "sha1": "3dfa853b02df756a9b72def94a39310992ee11c7",
+       "crc32": "de4ac89d"
       }
      ]
     },
@@ -112519,7 +112959,8 @@
       {
        "name": "speech_eng_vsm3.bin",
        "size": 16384,
-       "sha1": "ffcb1d633ca6bffc7f481ec505da447e5b847f16"
+       "sha1": "ffcb1d633ca6bffc7f481ec505da447e5b847f16",
+       "crc32": "972384aa"
       }
      ]
     },
@@ -112555,7 +112996,8 @@
       {
        "name": "speech_ger_internal.bin",
        "size": 8192,
-       "sha1": "8ef128561a846762a20e3fe9513a4a22aaadc7f6"
+       "sha1": "8ef128561a846762a20e3fe9513a4a22aaadc7f6",
+       "crc32": "5ff0fdc6"
       }
      ]
     },
@@ -112567,7 +113009,8 @@
       {
        "name": "speech_ger_vsm1.bin",
        "size": 16384,
-       "sha1": "0290844619dbdf336757003aaab3ffd0a75b7ee9"
+       "sha1": "0290844619dbdf336757003aaab3ffd0a75b7ee9",
+       "crc32": "a979a00b"
       }
      ]
     }
@@ -115483,6 +115926,18 @@
        "size": 8192,
        "sha1": "c5ad0b8af45d762662a69f50b64161b9c8919efb",
        "crc32": "cb06d9c3"
+      }
+     ]
+    },
+    {
+     "id": "wonderswan.crystal_boot",
+     "about": "SwanCrystal boot ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "boot.rom",
+       "size": 8192,
+       "sha1": "8270c4a72624692842a3cb9f195058f2ffba48c5"
       }
      ]
     }
@@ -120854,7 +121309,8 @@
       {
        "name": "R0000009.BIN",
        "size": 65536,
-       "sha1": "40a030b931ebe6cca654ce056c228297f245b057"
+       "sha1": "40a030b931ebe6cca654ce056c228297f245b057",
+       "crc32": "3fb1ced7"
       }
      ]
     },
@@ -120866,7 +121322,8 @@
       {
        "name": "R0000009Plus.BIN",
        "size": 131072,
-       "sha1": "3c4f9f984475095115e403f6431891ffd1d02ed1"
+       "sha1": "3c4f9f984475095115e403f6431891ffd1d02ed1",
+       "crc32": "88be9571"
       }
      ]
     },
@@ -120878,7 +121335,8 @@
       {
        "name": "00001000.BIN",
        "size": 65536,
-       "sha1": "e5f3b528e972f63cd243bd5057e7e7850436b671"
+       "sha1": "e5f3b528e972f63cd243bd5057e7e7850436b671",
+       "crc32": "e6509de9"
       }
      ]
     },
@@ -120890,7 +121348,8 @@
       {
        "name": "R0001000.BIN",
        "size": 65536,
-       "sha1": "97c204ada65129ef61507faf74e29c8ec7a05064"
+       "sha1": "97c204ada65129ef61507faf74e29c8ec7a05064",
+       "crc32": "5b174833"
       }
      ]
     },
@@ -120902,7 +121361,8 @@
       {
        "name": "R0001009.BIN",
        "size": 65536,
-       "sha1": "0077ab5e669da6e95ed2f66c9e759067c4236e36"
+       "sha1": "0077ab5e669da6e95ed2f66c9e759067c4236e36",
+       "crc32": "074a2d70"
       }
      ]
     },
@@ -120914,7 +121374,8 @@
       {
        "name": "K0001000.BIN",
        "size": 65536,
-       "sha1": "c1213316746a6e2a7d2030b283f75c4f3a9c177a"
+       "sha1": "c1213316746a6e2a7d2030b283f75c4f3a9c177a",
+       "crc32": "619a9c3e"
       }
      ]
     },
@@ -120926,7 +121387,8 @@
       {
        "name": "K0000000.hex",
        "size": 19725,
-       "sha1": "471ca07e1aea7bfc871ddbdf478a46f1dc779447"
+       "sha1": "471ca07e1aea7bfc871ddbdf478a46f1dc779447",
+       "crc32": "8b12dce2"
       }
      ]
     },
@@ -120938,7 +121400,8 @@
       {
        "name": "R0000000.HEX",
        "size": 19725,
-       "sha1": "cb148755ed8de1cd96ed3242ceed4ed957264cec"
+       "sha1": "cb148755ed8de1cd96ed3242ceed4ed957264cec",
+       "crc32": "5108395e"
       }
      ]
     },
@@ -120950,7 +121413,8 @@
       {
        "name": "24006000.BIN",
        "size": 65536,
-       "sha1": "ff5b3873abdcbe8ab48f62a9dbdf39314b938e89"
+       "sha1": "ff5b3873abdcbe8ab48f62a9dbdf39314b938e89",
+       "crc32": "3532872b"
       }
      ]
     },
@@ -120962,7 +121426,8 @@
       {
        "name": "24886009.BIN",
        "size": 65536,
-       "sha1": "e9ac663cb85de4e3e041bce444712c00f46b6eb2"
+       "sha1": "e9ac663cb85de4e3e041bce444712c00f46b6eb2",
+       "crc32": "2731ca52"
       }
      ]
     },
@@ -120974,7 +121439,8 @@
       {
        "name": "R9.R90R9plus.bin",
        "size": 131072,
-       "sha1": "4a620f759a5b03b4cbc2c2599a204535ef5f260e"
+       "sha1": "4a620f759a5b03b4cbc2c2599a204535ef5f260e",
+       "crc32": "f19878e1"
       }
      ]
     },
@@ -120986,7 +121452,8 @@
       {
        "name": "R0881099.BIN",
        "size": 65536,
-       "sha1": "c96e9ebd6ce019c264aaea156532fcf807d4c74c"
+       "sha1": "c96e9ebd6ce019c264aaea156532fcf807d4c74c",
+       "crc32": "5619f399"
       }
      ]
     },
@@ -120998,7 +121465,8 @@
       {
        "name": "Mini II v1.2.HEX",
        "size": 368687,
-       "sha1": "979352115a7a5e9b7465f8fca138cf378ebcce08"
+       "sha1": "979352115a7a5e9b7465f8fca138cf378ebcce08",
+       "crc32": "baf93487"
       }
      ]
     },
@@ -121010,7 +121478,8 @@
       {
        "name": "RC_1.512k.rom",
        "size": 524288,
-       "sha1": "e9c0c79f873eecff9184836025c13915630274c5"
+       "sha1": "e9c0c79f873eecff9184836025c13915630274c5",
+       "crc32": "f360d908"
       }
      ]
     },
@@ -121022,7 +121491,8 @@
       {
        "name": "RC_2.512k.rom",
        "size": 524288,
-       "sha1": "34541851dc781033b00cdfbe445e1d91811da5c2"
+       "sha1": "34541851dc781033b00cdfbe445e1d91811da5c2",
+       "crc32": "c3aefb4e"
       }
      ]
     },
@@ -121034,7 +121504,8 @@
       {
        "name": "RC_3.512k.rom",
        "size": 524288,
-       "sha1": "2b78bb5ad0595b63c95dc58d48c5144320237362"
+       "sha1": "2b78bb5ad0595b63c95dc58d48c5144320237362",
+       "crc32": "749f7973"
       }
      ]
     },
@@ -121046,7 +121517,8 @@
       {
        "name": "RC_4.512k.rom",
        "size": 524288,
-       "sha1": "ae0407f0a605e9b1262ce00acf393c30fd87d1e4"
+       "sha1": "ae0407f0a605e9b1262ce00acf393c30fd87d1e4",
+       "crc32": "fbe44292"
       }
      ]
     },
@@ -121058,7 +121530,8 @@
       {
        "name": "RC_5.512k.rom",
        "size": 524288,
-       "sha1": "57b21ce416a0a23e034c2efdb54f669f4b110878"
+       "sha1": "57b21ce416a0a23e034c2efdb54f669f4b110878",
+       "crc32": "4e1d00dd"
       }
      ]
     },
@@ -121070,7 +121543,8 @@
       {
        "name": "RC_6.512k.rom",
        "size": 524288,
-       "sha1": "9121ca4246c520169cca47fda07143de8e903b3e"
+       "sha1": "9121ca4246c520169cca47fda07143de8e903b3e",
+       "crc32": "f2f1535e"
       }
      ]
     },
@@ -121082,7 +121556,8 @@
       {
        "name": "RC_7.512k.rom",
        "size": 524288,
-       "sha1": "b9ee93215d69c185d5af511a1105ee06e6474ff2"
+       "sha1": "b9ee93215d69c185d5af511a1105ee06e6474ff2",
+       "crc32": "57efe210"
       }
      ]
     },
@@ -121094,7 +121569,8 @@
       {
        "name": "RC_8.512k.rom",
        "size": 524288,
-       "sha1": "6e740224276b9d0ae32bb28095c8a8ccb47c38b5"
+       "sha1": "6e740224276b9d0ae32bb28095c8a8ccb47c38b5",
+       "crc32": "38cc2dfc"
       }
      ]
     },
@@ -121106,7 +121582,8 @@
       {
        "name": "rcz80_std_3_6_0.rom",
        "size": 524288,
-       "sha1": "087b3094ab250946cacfb2af8ea146b670da39bd"
+       "sha1": "087b3094ab250946cacfb2af8ea146b670da39bd",
+       "crc32": "87f2775f"
       }
      ]
     }
@@ -123493,6 +123970,17 @@
    ],
    "machines": [
     "exl100"
+   ]
+  },
+  {
+   "id": "fd5",
+   "name": "DSK (Sord FD-5)",
+   "extensions": [
+    "dsk",
+    "img"
+   ],
+   "machines": [
+    "m5"
    ]
   },
   {
