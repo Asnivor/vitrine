@@ -219,6 +219,9 @@ std::uint8_t Machine::read(std::uint16_t a, Space space, bool peeking, bool data
     if (!peeking && cart->flash_status_reads()) {
       return cart->flash_read(high, a);
     }
+    if (!high && cart->roml_shows_ram(a)) {
+      return ram[a]; // (the Action Replay 2's last page)
+    }
     const auto* bytes = high ? cart->romh() : cart->roml();
     return bytes ? bytes[offset] : vic.phi1_data();
   }

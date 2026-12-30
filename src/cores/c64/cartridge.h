@@ -28,22 +28,27 @@ public:
   // The hardware types, as CRT files number them (VICE's list).
   enum class Type : std::uint16_t {
     Normal = 0,
-    ActionReplay = 1,  // 4.2 to 6 (and the Power Cartridge-alike "AR5"): 32K of ROM, 8K of RAM
-    AtomicPower = 9,   // (the Nordic Power): an Action Replay 5 with one more mode, its RAM at $A000
+    ActionReplay = 1, // 4.2 to 6 (and the Power Cartridge-alike "AR5"): 32K of ROM, 8K of RAM
+    AtomicPower = 9,  // (the Nordic Power): an Action Replay 5 with one more mode, its RAM at $A000
     FinalCartridge3 = 3,
     SimonsBasic = 4,
     Ocean = 5,
     FunPlay = 7,
     SuperGames = 8,
     EpyxFastload = 10,
-    SuperSnapshot5 = 20,  // 64K of ROM in four 16K banks, 8K of RAM (VICE's stock; 32K was an option)
+    SuperSnapshot5 = 20, // 64K of ROM in four 16K banks, 8K of RAM (VICE's stock; 32K was an option)
     C64GameSystem = 15,
     Dinamic = 17,
     MagicDesk = 19,
     EasyFlash = 32,
-    MaxBasic = 61,   // the MAX Machine's BASIC: 16K of ROM in the Ultimax map, 2K of RAM at $0800
-    MultiMax = 70,   // a megabyte of MAX Machine cartridges in 64 banks of 16K, with 2K of RAM for MAX BASIC
-    RetroReplay = 36,  // (and the Nordic Replay): 64K of ROM, 32K of RAM; its flash mode not emulated
+    ActionReplay2 = 50,  // (and the first, MK1): 16K of ROM in two banks, switched by a capacitor
+    ActionReplay3 = 35,  // 16K of ROM in two banks
+    ActionReplay4 = 30,  // 32K of ROM in four banks (the 4.1 and later are type 1)
+    SuperSnapshot4 = 40, // (and versions 2 and 3): 32K of ROM in two 16K banks, 8K of RAM
+    Snapshot64 = 47,     // LMS's: 4K of ROM, seen only when frozen
+    MaxBasic = 61,       // the MAX Machine's BASIC: 16K of ROM in the Ultimax map, 2K of RAM at $0800
+    MultiMax = 70,       // a megabyte of MAX Machine cartridges in 64 banks of 16K, with 2K of RAM for MAX BASIC
+    RetroReplay = 36,    // (and the Nordic Replay): 64K of ROM, 32K of RAM; its flash mode not emulated
   };
 
   struct Chip {
@@ -87,7 +92,16 @@ public:
   // A cartridge with a Freeze button.
   [[nodiscard]] bool freezer() const {
     return action_replay_like() || type_ == Type::FinalCartridge3 || type_ == Type::RetroReplay ||
-           type_ == Type::SuperSnapshot5;
+           type_ == Type::SuperSnapshot5 || early_freezer();
+  }
+  // The freezers before the Action Replay 5 and the Super Snapshot 5.
+  [[nodiscard]] bool early_freezer() const {
+    return type_ == Type::ActionReplay2 || type_ == Type::ActionReplay3 || type_ == Type::ActionReplay4 ||
+           type_ == Type::SuperSnapshot4 || type_ == Type::Snapshot64;
+  }
+  // The Action Replay 2 leaves the C64's RAM showing in ROML's last page, $9F00.
+  [[nodiscard]] bool roml_shows_ram(std::uint16_t address) const {
+    return type_ == Type::ActionReplay2 && (address & 0x1F00) == 0x1F00;
   }
   [[nodiscard]] bool action_replay_like() const { return type_ == Type::ActionReplay || type_ == Type::AtomicPower; }
   // The MAX Machine's port has a line for RAM at $0800: whether the cartridge has any, and whether it is there now; and
@@ -169,6 +183,13 @@ private:
     return banked ? static_cast<std::size_t>(bank_ & 3) << 13 : 0;
   }
 
+  // the early freezers': `address` with its bit 8 set for I/O 2
+  [[nodiscard]] std::uint8_t early_peek_io(std::uint16_t address, std::uint8_t bus) const;
+  [[nodiscard]] std::uint8_t early_read_io(std::uint16_t address, std::uint8_t bus);
+  void early_write_io(std::uint16_t address, std::uint8_t value);
+  void early_reset();
+  void ar2_capacitor(bool io2);
+
   std::string name_;
   Type type_ = Type::Normal;
   std::vector<Chip> chips_;
@@ -194,6 +215,7 @@ private:
   // the Retro Replay's: frozen (until bit 6 of $DE00), and $DE01's bits, written once after power on
   bool frozen_ = false;
   bool allow_bank_ = false, no_freeze_ = false, reu_mapping_ = false, write_once_ = false;
+  int discharges_ = 0, charges_ = 0; // the Action Replay 2's capacitor: accesses of I/O 1 and of I/O 2
   bool ram_at_a000_ = false;  // the Atomic Power's extra mode: 16K, its RAM at ROMH and in I/O 2
 };
 

@@ -273,7 +273,11 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
     case Source::Kernal: return config_.kernal[a & 0x1FFF];
     case Source::CharRom: return config_.chargen[a & 0x0FFF];
     case Source::Io: return io_peek(a);
-    case Source::RomL: return cart_->roml() != nullptr ? cart_->roml()[a & 0x1FFF] : vic_.phi1_data();
+    case Source::RomL:
+      if (cart_->roml_shows_ram(a)) {
+        return ram_[a];
+      }
+      return cart_->roml() != nullptr ? cart_->roml()[a & 0x1FFF] : vic_.phi1_data();
     case Source::RomH: return cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data();
     case Source::Open: return vic_.phi1_data();
     case Source::MaxRam: return max_ram_at(a) ? ram_[a] : vic_.phi1_data();
@@ -324,6 +328,10 @@ std::uint8_t Machine::bus_read(std::uint16_t a) {
         cart_->roml_read();
         if (cart_->flash_status_reads()) [[unlikely]] {
           v = cart_->flash_read(false, a);  // (the EasyFlash's flash busy, or giving its IDs)
+          break;
+        }
+        if (cart_->roml_shows_ram(a)) [[unlikely]] {
+          v = ram_[a]; // (the Action Replay 2's last page)
           break;
         }
         v = cart_->roml() != nullptr ? cart_->roml()[a & 0x1FFF] : vic_.phi1_data();

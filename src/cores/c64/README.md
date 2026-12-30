@@ -21,7 +21,8 @@ The C64 and C64C, NTSC and PAL, and the MAX Machine. The design, decisions and s
 - `cartridge.*`: the expansion port's cartridge: CRT files, the types' banking at I/O 1 and 2, the EXROM and GAME
   lines for the PLA (from VICE's CRT documentation and the cartridges' own; Vitrine's own code).
 - `freezer.cpp`: the freezers' part of the cartridge: the Action Replay and the Final Cartridge III, their Freeze
-  button (NMI, then Ultimax), the Action Replay's RAM. Derived from VICE's `actionreplay.c` and `final3.c`.
+  button (NMI, then Ultimax), the Action Replay's RAM. Derived from VICE's freezer sources (the file's head lists
+  them).
 - `reu.*`: a RAM Expansion Unit (1700, 1764, 1750 and larger): the 8726 REC's registers at `$DF00` and its DMA, a
   byte a cycle, timed against a real C64's measurements. Derived from VICE's `src/c64/cart/reu.c`.
 - `georam.*`: a GeoRAM: a 256-byte window at `$DE00` paged by `$DFFE`/`$DFFF`. Derived from VICE's

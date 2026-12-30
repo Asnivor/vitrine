@@ -13,11 +13,12 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
-#include <iterator>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -218,6 +219,19 @@ std::string screen_text(host::Session& s) {
     t += '\n';
   }
   return t;
+}
+
+// A checksum of the picture (FNV-1a).
+std::uint64_t picture(host::Session& s) {
+  const auto view = s.core().video();
+  std::uint64_t sum = 0xCBF29CE484222325u;
+  for (int y = 0; y < view.height; ++y) {
+    const auto* row = view.pixels + static_cast<std::ptrdiff_t>(y) * view.pitch;
+    for (int x = 0; x < view.width; ++x) {
+      sum = (sum ^ row[x]) * 0x100000001B3u;
+    }
+  }
+  return sum;
 }
 
 void press_freeze(host::Session& s) {
@@ -483,6 +497,132 @@ TEST_CASE("C64 cartridge: the Super Snapshot 5 starts in Ultimax, banks and free
   press_freeze(*s);
   run(*s, 5);
   CHECK(peek(*s, 0x0404) == 0xEE);
+}
+
+// An Action Replay 4 (CRT type 30) built here: four 8K banks, bank 1 there at the start. I/O 2 reads the bank's last
+// page; $DE00 switches the bank (bits 0 and 4); the Freeze button runs bank 0's NMI vector in Ultimax.
+TEST_CASE("C64 cartridge: the Action Replay 4's own hardware banks and freezes", "[c64][cart]") {
+  auto s = boot();
+  // SEI : LDA $DF05 : STA $0400 : LDA #$1B : STA $DE00 : LDA $DF05 : STA $0401 : JMP *
+  const std::vector<std::uint8_t> code = {0x78, 0xAD, 0x05, 0xDF, 0x8D, 0x00, 0x04, 0xA9, 0x1B, 0x8D, 0x00,
+                                          0xDE, 0xAD, 0x05, 0xDF, 0x8D, 0x01, 0x04, 0x4C, 0x1B, 0x80};
+  // the NMI: INC $0404 : JMP *
+  const std::vector<std::uint8_t> nmi = {0xEE, 0x04, 0x04, 0x4C, 0x03, 0xE1};
+  std::vector<ChipSpec> chips;
+  for (std::uint16_t b = 0; b < 4; ++b) {
+    auto rom = autostart(code);
+    std::copy(nmi.begin(), nmi.end(), rom.begin() + 0x100);
+    rom[0x1F05] = static_cast<std::uint8_t>(0x40 + b);
+    rom[0x1FFA] = 0x00;
+    rom[0x1FFB] = 0xE1;
+    chips.push_back({b, 0x8000, rom});
+  }
+  s->insert_media(cart_slot(*s), crt(30, true, false, chips), "ar4.crt");
+  run(*s, 30);
+  CHECK(peek(*s, 0x0400) == 0x41);
+  CHECK(peek(*s, 0x0401) == 0x43);
+  const auto report = s->core().service<emu::CartridgeInfo>()->cartridge_report();
+  REQUIRE(report.has_value());
+  CHECK(report->type == "Action Replay 4");
+  CHECK(report->freezer);
+  const auto before = peek(*s, 0x0404);
+  press_freeze(*s);
+  run(*s, 5);
+  CHECK(peek(*s, 0x0404) == static_cast<std::uint8_t>(before + 1));
+}
+
+// The freezers before the Action Replay 5, and the Super Snapshots with the 5, from real images: each starts as it
+// should, and its button stops the program.
+TEST_CASE("C64 cartridge: the early Action Replays and Super Snapshots (local images)", "[c64][cart][freezer]") {
+  struct Early {
+    const char* file;
+    const char* started;
+    const char* frozen; // "" where its menu isn't on the screen at $0400
+  };
+  for (const Early& e :
+       std::vector<Early>{{"Action_Replay/Action_Replay_MK1_1986.crt", "LOADER", ""},
+                          {"Action_Replay/Action_Replay_MK2_1986_PAL_v2.crt", "LOADER", ""},
+                          {"Action_Replay/Action_Replay_MK3_1987_PAL_v2.crt", "DISK FASTLOAD INSTALLED", ""},
+                          {"Action_Replay/Action_Replay_MK4_1988_PAL.crt", "FASTLOAD V4.0", ""},
+                          {"Super_Snapshot/Super_Snapshot_v2.0_Plus_B.crt", "SETUP FOR SNAPSHOT", "SUB-SYSTEM MENU"},
+                          {"Super_Snapshot/Super_Snapshot_v3.01_1988_NTSC.crt", "EXTENDED LIFE", "SUB-SYSTEM MENU"},
+                          {"Super_Snapshot/Super_Snapshot_v4.0_1989_PAL.crt", "EXTENDED LIFE", "SPRITE MONITOR"},
+                          {"Super_Snapshot/Super_Snapshot_v5.22_v1_1990_PAL.crt", "EXTENDED LIFE", "GAME MASTER"},
+                          {"Super_Snapshot/Snapshot64_v2_1985.crt", "READY.", ""}}) {
+    const auto path = std::string("../../freezers/") + e.file;
+    const auto image = local_cart(path.c_str());
+    if (image.empty()) {
+      SKIP("not here: tests/data/local/c64/freezers/" << e.file);
+    }
+    INFO(e.file);
+    auto s = boot_commodore();
+    s->insert_media(cart_slot(*s), image, e.file);
+    run(*s, 200);
+    const auto started = screen_text(*s);
+    INFO(started);
+    CHECK(started.find(e.started) != std::string::npos);
+    const auto before = picture(*s);
+    press_freeze(*s);
+    run(*s, 100);
+    CHECK(picture(*s) != before);
+    CHECK(screen_text(*s).find(e.frozen) != std::string::npos);
+    // a state taken frozen goes on as it was
+    const auto state = s->save_state();
+    run(*s, 20);
+    const auto later = picture(*s);
+    s->load_state(state);
+    run(*s, 20);
+    CHECK(picture(*s) == later);
+  }
+}
+
+// The Action Replay 3 and 4 let the program go on (F3), and freeze it again. The program is a loop in RAM: at
+// BASIC's prompt the 4 waits for keys in its own ROM, which F3 switches off.
+TEST_CASE("C64 cartridge: the Action Replay 3 and 4 freeze a second time (local images)", "[c64][cart][freezer]") {
+  for (const char* file : {"Action_Replay_MK3_1987_PAL_v2.crt", "Action_Replay_MK4_1988_PAL.crt"}) {
+    const auto path = std::string("../../freezers/Action_Replay/") + file;
+    const auto image = local_cart(path.c_str());
+    if (image.empty()) {
+      SKIP("not here: tests/data/local/c64/freezers/Action_Replay/" << file);
+    }
+    INFO(file);
+    auto s = boot_commodore();
+    s->insert_media(cart_slot(*s), image, file);
+    run(*s, 200);
+    auto* memory = s->core().service<emu::MemoryDomains>()->main_memory();
+    const std::string line = "SYS49152\r";
+    const std::array<std::uint8_t, 6> loop = {0xEE, 0x00, 0x04, 0x4C, 0x00, 0xC0}; // INC $0400 : JMP $C000
+    for (std::size_t i = 0; i < loop.size(); ++i) {
+      memory->poke(0xC000 + i, loop[i]);
+    }
+    for (std::size_t i = 0; i < line.size(); ++i) {
+      memory->poke(0x0277 + i, static_cast<std::uint8_t>(line[i])); // the keyboard's buffer
+    }
+    memory->poke(0xC6, static_cast<std::uint8_t>(line.size()));
+    run(*s, 30);
+    const auto counting = [&] {
+      const auto before = peek(*s, 0x0400);
+      run(*s, 1);
+      return peek(*s, 0x0400) != before;
+    };
+    REQUIRE(counting());
+    press_freeze(*s);
+    run(*s, 100);
+    const auto menu = picture(*s);
+    auto in = s->make_input();
+    const auto f3 = s->controller().find_button("Key F3");
+    REQUIRE(f3.has_value());
+    in.set_pressed(*f3, true);
+    for (int i = 0; i < 5; ++i) {
+      s->run_frame(in);
+    }
+    run(*s, 100);
+    CHECK(picture(*s) != menu);
+    CHECK(counting());
+    press_freeze(*s);
+    run(*s, 100);
+    CHECK(picture(*s) == menu);
+  }
 }
 
 // The datasette's motor runs up: the tape starts moving about 32,000 cycles (VICE's delay) after the port's motor
