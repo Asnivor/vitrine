@@ -4,8 +4,8 @@
 name: Release
 
 # Makes the release that `main` is at: builds the Windows, Linux and macOS packages, checks that they run and show the bare
-# version, and publishes them as v<version> (the version in CMakeLists.txt) with that version's section of CHANGELOG.md.
-# See docs/releases.md.
+# version, and publishes them as v<version> (the version in CMakeLists.txt) with that version's section of CHANGELOG.md
+# and the commits since the last release. See docs/releases.md.
 #
 # A trial does the same from any branch and doesn't mind a changelog without a date. It always ends as a draft, under a
 # tag of its own (trial-<version>-<run>), so that it can't be taken for the release.
@@ -54,6 +54,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # the last release's tag, for the commits since
 
       - name: The version, and what is new in it
         id: version
@@ -193,6 +195,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # the last release's tag, for the commits since
 
       - uses: actions/download-artifact@v4
         with:

@@ -34,7 +34,7 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
 2. Open a pull request from `develop` to `main`, and merge it with a merge commit.
 3. Run the **Release** workflow (`release.yml`) from `main`. It stops if the version was released before or its section has no date.
    On GitHub's own machines it builds the Windows, Linux and macOS (ARM) packages, starts each on a fresh machine (it must show the bare
-   version), and makes a draft release with them, their checksums and the changelog's section.
+   version), and makes a draft release with them, their checksums, the changelog's section and the commits since the last release.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
 5. Run the **Site** workflow with **publish** ticked.
 6. Back on `develop`: `python tools/release/release.py --start 0.3.0` starts the changelog's next section. The number in
@@ -62,4 +62,6 @@ To be decided by the owner, and none of it done:
 - **The working papers.** `docs/` and `CLAUDE.md` are notes to ourselves. Decide which of them the public should have.
 - **Triggers.** Only then may workflows run on a push or a pull request: tests on each pull request, and release and site on a
   merge to `main`, which makes step 3 and step 5 automatic.
+- **A nightly build** (decided 2026-12-30): each night `dev-build.yml` builds `develop` for Windows, Linux and macOS, if anything
+  has changed, and publishes it with the commits since the last night's. Not before: the minutes are free only then.
 - **Protect `main`**: pull requests only, with the tests green.

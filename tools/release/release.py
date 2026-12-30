@@ -4,7 +4,7 @@
 """What a release needs to know (docs/releases.md).
 
     release.py --version     the version in CMakeLists.txt
-    release.py --notes       that version's section of CHANGELOG.md
+    release.py --notes       a release's notes: that version's section of CHANGELOG.md, then the commits since the last release
     release.py --check       whether it can be released: a dated section with something in it, and no tag of that name yet
     release.py --published   the releases on GitHub as the site's download page takes them (through gh)
     release.py --start 0.2.0  start the coming version's section of CHANGELOG.md
@@ -66,6 +66,27 @@ def check():
     return 1 if wrong else 0
 
 
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def commits(limit=100000):
+    """The commits since the last release, as a list (GitHub takes notes of 125,000 characters at most)."""
+    earlier = [tag for tag in git("tag", "--merged", "HEAD", "--sort=-v:refname").split()
+               if re.fullmatch(r"v\d+\.\d+\.\d+", tag) and tag != f"v{version()}"]
+    if not earlier:
+        return "This is the first release."
+    lines = git("log", "--no-merges", "--format=- %s (%h)", f"{earlier[0]}..HEAD").splitlines()
+    kept, size = [], 0
+    for line in lines:
+        size += len(line) + 1
+        if size > limit:
+            kept.append(f"- and {len(lines) - len(kept)} earlier ones")
+            break
+        kept.append(line)
+    return f"## Commits since {earlier[0][1:]}\n\n" + "\n".join(kept)
+
+
 def published():
     listed = subprocess.run(["gh", "api", "--paginate", "repos/{owner}/{repo}/releases"], cwd=ROOT, capture_output=True, text=True,
                             encoding="utf-8", check=True).stdout
@@ -106,7 +127,7 @@ def main():
     if args.version:
         print(version())
     elif args.notes:
-        print(section(version())[1])
+        print(section(version())[1] + "\n\n" + commits())
     elif args.check:
         return check()
     elif args.published:
