@@ -470,6 +470,44 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
 // green tube's conversion and the light gun aside, each next pixel only moves the beam, until the
 // half line is reached (the pulses weighed), the line ends, the frame's escape or free-run comes, or
 // the beam moves down to the next scanline. One short of the first of those: that pixel goes slowly.
+void CrtMonitor::video_run(const std::uint32_t* colours, int count, bool render) {
+  while (count > 0) {
+    if (quiet_ <= 0) {
+      video_clock_slow(*colours++, false, false, render);
+      --count;
+      continue;
+    }
+    const int run = std::min(quiet_, count);
+    const int first = (h_phase_ + 256 + pull_fast_ + pull_slow_ + h_offset_256_) >> 8, last = first + run - 1;
+    const int width = p_.buffer_width;
+    quiet_ -= run;
+    time_pos_v_ += run;
+    since_vsync_ += run;
+    h_phase_ += 256 * run;
+    gun_pos_h_ = std::clamp(last, 0, width - 1);
+    if (render) {
+      const auto draw = [&](std::uint32_t* row) { // what is beyond an end of the row is all drawn at the end
+        const int from = std::clamp(-first, 0, run), to = std::clamp(width - first, from, run);
+        if (from > 0) {
+          row[0] = colours[from - 1];
+        }
+        std::copy(colours + from, colours + to, row + std::max(first, 0));
+        if (last >= width) {
+          row[width - 1] = colours[run - 1];
+        }
+      };
+      const auto row = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(width);
+      const std::size_t next = row + static_cast<std::size_t>(width);
+      draw(frame_buffer_.data() + row);
+      if (double_rows_ && next < frame_buffer_.size()) {
+        draw(frame_buffer_.data() + next);
+      }
+    }
+    colours += run;
+    count -= run;
+  }
+}
+
 int CrtMonitor::quiet_run() const {
   if (prev_hsync_ || vsync_held_ != 0 || raw_vsync_held_ != 0 || h_pulse_length_ != 0 || tube_ == Tube::Green ||
       light_gun_v_ >= 0 || field_start_) {

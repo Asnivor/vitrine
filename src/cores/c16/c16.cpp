@@ -458,17 +458,17 @@ private:
     const auto& frame = ted.frame();
     const auto& flags = ted.frame_flags();
     for (int y = 0; y < h; ++y) {
-      for (int x = 0; x < w; ++x) {
-        const auto i = static_cast<std::size_t>(y) * w + static_cast<std::size_t>(x);
-        const std::uint8_t fl = flags[static_cast<std::size_t>(y) * c16::Ted::kFlagsStride + static_cast<std::size_t>(x / 4)];
-        if ((fl & (c16::Ted::kHBlank | c16::Ted::kVBlank | c16::Ted::kSync)) != 0) {
-          sig_y_[i] = sig_u_[i] = sig_v_[i] = 0.0f;
-          continue;
+      const std::uint8_t* const fl = flags.data() + static_cast<std::size_t>(y) * c16::Ted::kFlagsStride;
+      for (int x = 0; x < w; x += 4) {
+        const bool blank = (fl[x / 4] & (c16::Ted::kHBlank | c16::Ted::kVBlank | c16::Ted::kSync)) != 0;
+        const std::array<float, 3> black{};
+        auto i = static_cast<std::size_t>(y) * w + static_cast<std::size_t>(x);
+        for (const std::size_t end = i + static_cast<std::size_t>(std::min(4, w - x)); i < end; ++i) {
+          const auto& c = blank ? black : yuv_[frame[i] & 0x7F];
+          sig_y_[i] = c[0];
+          sig_u_[i] = c[1];
+          sig_v_[i] = c[2];
         }
-        const auto& c = yuv_[frame[i] & 0x7F];
-        sig_y_[i] = c[0];
-        sig_u_[i] = c[1];
-        sig_v_[i] = c[2];
       }
     }
     const auto& p = decoder_.params();
@@ -481,9 +481,17 @@ private:
     for (int y = 0; y < h; ++y) {
       const std::uint32_t* src = decoded_.data() + static_cast<std::size_t>(y) * w;
       const std::uint8_t* fl = flags.data() + static_cast<std::size_t>(y) * c16::Ted::kFlagsStride;
-      for (int x = 0; x < w; ++x) {
-        const std::uint8_t f = fl[x / 4];
-        mon.video_clock(src[x], (f & c16::Ted::kSync) != 0, (f & c16::Ted::kVSync) != 0, true);
+      for (int x = 0; x < w;) {
+        const int start = x;
+        while (x < w && (fl[x / 4] & (c16::Ted::kSync | c16::Ted::kVSync)) == 0) {
+          x += 4;
+        }
+        x = std::min(x, w);
+        mon.video_run(src + start, x - start, true);
+        for (; x < w && (fl[x / 4] & (c16::Ted::kSync | c16::Ted::kVSync)) != 0; ++x) {
+          const std::uint8_t f = fl[x / 4];
+          mon.video_clock(src[x], (f & c16::Ted::kSync) != 0, (f & c16::Ted::kVSync) != 0, true);
+        }
       }
     }
     mon.end_frame();

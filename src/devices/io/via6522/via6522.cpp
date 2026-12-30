@@ -241,8 +241,14 @@ bool Via6522::phi2_trailing() {
   if (shift_register_ && external_shift_clock_ && b.c1 != b.old_c1) {
     shift_on_cb1(b.c1 == 0, b.c1 != 0, b.c2 != 0);
   }
-  tick_control(a, (acr_ & 0x01) != 0, pcr_, kCa2);
-  tick_control(b, (acr_ & 0x02) != 0, pcr_ >> 4, kCb2);
+  if (!at_rest(a, pcr_)) {
+    tick_control(a, (acr_ & 0x01) != 0, pcr_, kCa2);
+  }
+  let_go(a);
+  if (!at_rest(b, pcr_ >> 4)) {
+    tick_control(b, (acr_ & 0x02) != 0, pcr_ >> 4, kCb2);
+  }
+  let_go(b);
   if (shift_register_) {
     // the shift a cycle after T2's low byte reloaded (the T2 modes)
     if (sr_t2_shift_) {
@@ -420,9 +426,6 @@ void Via6522::tick_control(Port& port, bool latching, int pcr_bits, std::uint8_t
     default: break;
     }
   }
-  // Cx1 is always an input, pulled high until the machine says otherwise
-  port.c1 = 1;
-  port.p = static_cast<std::uint8_t>(~port.ddr | (port.or_ & port.ddr));
 }
 
 void Via6522::sync_state(emu::StateArchive& ar) {

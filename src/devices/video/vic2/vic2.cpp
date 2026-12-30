@@ -9,6 +9,8 @@
 
 #include "devices/video/vic2/vic2.h"
 
+#include <algorithm>
+#include <bit>
 #include <string>
 
 namespace vitrine::devices {
@@ -973,14 +975,17 @@ void Vic2::draw_canvas() {
   std::uint8_t d016 = delayed_.ctrl2;
   auto mode = static_cast<std::uint8_t>((d011 & 0x60) | (d016 & 0x10));
 
-  draw_canvas_pixel(0, mode, d016);
+  if (delayed_.ctrl1 == reg_.ctrl1 && delayed_.ctrl2 == reg_.ctrl2 &&
+      std::equal(delayed_.colors.begin() + kBg0, delayed_.colors.begin() + kBg3 + 1, reg_.colors.begin() + kBg0)) {
+    draw_canvas_pixels(0, 8, mode, d016); // nothing changes on the way
+    return;
+  }
+  draw_canvas_pixels(0, 1, mode, d016);
   // after the first pixel, the background colours show their changes
   for (int r = kBg0; r <= kBg3; ++r) {
     delayed_.colors[static_cast<std::size_t>(r)] = reg_.colors[static_cast<std::size_t>(r)];
   }
-  draw_canvas_pixel(1, mode, d016);
-  draw_canvas_pixel(2, mode, d016);
-  draw_canvas_pixel(3, mode, d016);
+  draw_canvas_pixels(1, 4, mode, d016);
 
   // after the fourth, a change of $D016 changes the mode; on the 656x, $D011's set bits show too
   const std::uint8_t new_d016 = reg_.ctrl2;
@@ -988,15 +993,14 @@ void Vic2::draw_canvas() {
     d011 = static_cast<std::uint8_t>(d011 | reg_.ctrl1);
   }
   mode = static_cast<std::uint8_t>((d011 & 0x60) | (new_d016 & 0x10));
-  draw_canvas_pixel(4, mode, d016);
-  draw_canvas_pixel(5, mode, d016);
+  draw_canvas_pixels(4, 6, mode, d016);
 
   // and on the 656x its cleared bits here
   if (!is856x_) {
     d011 = reg_.ctrl1;
     mode = static_cast<std::uint8_t>((d011 & 0x60) | (new_d016 & 0x10));
   }
-  draw_canvas_pixel(6, mode, d016);
+  draw_canvas_pixels(6, 7, mode, d016);
 
   // before the last pixel the $D016 change is complete; MCM rising resets the multicolour flip-flop
   if (d016 != new_d016) {
@@ -1005,69 +1009,95 @@ void Vic2::draw_canvas() {
     }
     d016 = new_d016;
   }
-  draw_canvas_pixel(7, mode, d016);
+  draw_canvas_pixels(7, 8, mode, d016);
 }
 
-void Vic2::draw_canvas_pixel(int pixel, std::uint8_t mode, std::uint8_t d016) {
+void Vic2::draw_canvas_pixels(int from, int to, std::uint8_t mode, std::uint8_t d016) {
   // "The heart of the sequencer is a 8 bit shift register that is shifted by 1 bit every pixel and
   //  reloaded with new graphics data after every g-access. With XSCROLL from register $d016 the
   //  reloading can be delayed by 0-7 pixels." [C.B.]
-  if (pixel == delayed_.xscroll) {
-    load_shift_register();
+  const int reload = delayed_.xscroll;
+  if (reload < from || reload >= to) {
+    shift_out(from, to, mode, d016);
+    return;
+  }
+  shift_out(from, reload, mode, d016);
+  load_shift_register();
+  shift_out(reload, to, mode, d016);
+}
+
+void Vic2::shift_out(int from, int to, std::uint8_t mode, std::uint8_t d016) {
+  if (from == to) {
+    return;
   }
   const std::uint8_t mc_bit = sr_.latched_col & 0x08;
   const bool multicolor_display = (mode & 0x10) != 0 && ((mode & 0x20) != 0 || mc_bit != 0);
   const bool generate_multicolor = (d016 & 0x10) != 0 && ((mode & 0x20) != 0 || mc_bit != 0);
-  if (generate_multicolor) {
-    if (sr_.mc_flop) {
-      sr_.colorbits = static_cast<std::uint8_t>((sr_.data >> 6) >> (multicolor_display ? 0 : 1));
-    }
-  } else {
-    sr_.colorbits = static_cast<std::uint8_t>((sr_.data >> 7) << (multicolor_display ? 1 : 0));
+  std::array<std::uint8_t, 4> colors{}, depths{};
+  for (std::uint8_t bits = 0; bits < 4; ++bits) {
+    colors[bits] = canvas_color(mode | mc_bit, bits);
+    depths[bits] = (multicolor_display ? (bits & 0x02) != 0 : bits != 0) ? kDepthFg : kDepthBg;
   }
-  sr_.data = static_cast<std::uint8_t>(sr_.data << 1);
-  sr_.mc_flop = !sr_.mc_flop;
+  std::uint8_t* const out =
+      &frames_[static_cast<std::size_t>(drawing_)][static_cast<std::size_t>(row_ * kMaxWidth + buffer_offset_)];
+  std::uint8_t* const depth = &z_buffer_[static_cast<std::size_t>(buffer_offset_)];
+  std::uint8_t data = sr_.data, bits = sr_.colorbits;
+  bool flop = sr_.mc_flop;
+  for (int pixel = from; pixel < to; ++pixel) {
+    if (!generate_multicolor) {
+      bits = static_cast<std::uint8_t>((data >> 7) << (multicolor_display ? 1 : 0));
+    } else if (flop) {
+      bits = static_cast<std::uint8_t>((data >> 6) >> (multicolor_display ? 0 : 1));
+    }
+    data = static_cast<std::uint8_t>(data << 1);
+    flop = !flop;
+    out[pixel] = colors[bits];
+    depth[pixel] = depths[bits];
+  }
+  sr_.data = data;
+  sr_.colorbits = bits;
+  sr_.mc_flop = flop;
+}
 
+// What the shift register's bits mean in a mode (with the colour's own multicolour bit).
+std::uint8_t Vic2::canvas_color(int mode, std::uint8_t colorbits) const {
   const auto& c = delayed_.colors;
   const std::uint8_t chr = sr_.latched_chr;
   const std::uint8_t col = sr_.latched_col;
-  std::uint8_t color = 0;
-  switch (((mode | mc_bit) >> 1) | sr_.colorbits) {
+  switch ((mode >> 1) | colorbits) {
     // standard text
-    case 0x00: case 0x04: color = c[kBg0]; break;
-    case 0x01: case 0x05: color = col; break;
-    case 0x02: case 0x06: color = c[kBg0]; break;
-    case 0x03: case 0x07: color = col; break;
+    case 0x00: case 0x04: return c[kBg0];
+    case 0x01: case 0x05: return col;
+    case 0x02: case 0x06: return c[kBg0];
+    case 0x03: case 0x07: return col;
     // multicolour text, MC = 0
-    case 0x08: color = c[kBg0]; break;
-    case 0x09: color = col; break;
-    case 0x0A: color = c[kBg0]; break;
-    case 0x0B: color = col; break;
+    case 0x08: return c[kBg0];
+    case 0x09: return col;
+    case 0x0A: return c[kBg0];
+    case 0x0B: return col;
     // multicolour text, MC = 1
-    case 0x0C: color = c[kBg0]; break;
-    case 0x0D: color = c[kBg1]; break;
-    case 0x0E: color = c[kBg2]; break;
-    case 0x0F: color = col & 0x07; break;
+    case 0x0C: return c[kBg0];
+    case 0x0D: return c[kBg1];
+    case 0x0E: return c[kBg2];
+    case 0x0F: return col & 0x07;
     // standard bitmap
-    case 0x10: case 0x14: color = chr & 0x0F; break;
-    case 0x11: case 0x15: color = chr >> 4; break;
-    case 0x12: case 0x16: color = chr & 0x0F; break;
-    case 0x13: case 0x17: color = chr >> 4; break;
+    case 0x10: case 0x14: return chr & 0x0F;
+    case 0x11: case 0x15: return chr >> 4;
+    case 0x12: case 0x16: return chr & 0x0F;
+    case 0x13: case 0x17: return chr >> 4;
     // multicolour bitmap
-    case 0x18: case 0x1C: color = c[kBg0]; break;
-    case 0x19: case 0x1D: color = chr >> 4; break;
-    case 0x1A: case 0x1E: color = chr & 0x0F; break;
-    case 0x1B: case 0x1F: color = col; break;
+    case 0x18: case 0x1C: return c[kBg0];
+    case 0x19: case 0x1D: return chr >> 4;
+    case 0x1A: case 0x1E: return chr & 0x0F;
+    case 0x1B: case 0x1F: return col;
     // extended background colour
-    case 0x20: case 0x24: color = c[static_cast<std::size_t>(kBg0 + (chr >> 6))]; break;
-    case 0x21: case 0x25: color = col; break;
-    case 0x22: case 0x26: color = c[static_cast<std::size_t>(kBg0 + (chr >> 6))]; break;
-    case 0x23: case 0x27: color = col; break;
+    case 0x20: case 0x24: return c[static_cast<std::size_t>(kBg0 + (chr >> 6))];
+    case 0x21: case 0x25: return col;
+    case 0x22: case 0x26: return c[static_cast<std::size_t>(kBg0 + (chr >> 6))];
+    case 0x23: case 0x27: return col;
     // the invalid modes: black
-    default: color = 0; break;
+    default: return 0;
   }
-  const bool foreground = multicolor_display ? (sr_.colorbits & 0x02) != 0 : sr_.colorbits != 0;
-  set_pixel(pixel, color, foreground ? kDepthFg : kDepthBg);
 }
 
 void Vic2::draw_sprites() {
@@ -1175,6 +1205,9 @@ void Vic2::draw_sprite_pixel(int pixel, std::uint8_t enable_bits, std::uint8_t f
 }
 
 void Vic2::check_collisions() {
+  if (std::bit_cast<std::uint64_t>(collision_) == 0 && ss_clear_ != 1) {
+    return;
+  }
   for (int i = 0; i < 8; ++i) {
     if (i == 4 && ss_clear_ == 1) {
       sprite_sprite_collision_ = 0;  // a read's clear, half-way through the cycle after next

@@ -157,6 +157,8 @@ public:
     }
     video_clock_slow(colour, c_hsync, c_vsync, render);
   }
+  // The same as video_clock() for each of `count` pixels, none of them in a sync, but faster.
+  void video_run(const std::uint32_t* colours, int count, bool render);
 
   // ---- the frame ----
   // The vertical oscillator gave up waiting for any VSYNC (or one never ended): the machine's frame

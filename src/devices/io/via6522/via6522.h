@@ -111,6 +111,17 @@ private:
 
   [[nodiscard]] std::uint8_t read_irb() const;
   [[nodiscard]] std::uint8_t read_ira() const { return (acr_ & 0x01) != 0 ? a.p_latch : a.p; }
+  // Whether tick_control() would change nothing: no edge, and Cx2 already as its mode wants it.
+  [[nodiscard]] static bool at_rest(const Port& port, int pcr_bits) {
+    const int mode = (pcr_bits >> 1) & 7;
+    const bool held = mode == kOutPulse ? port.pulse == 0 : (port.c2 != 0) == (mode != kOutLow);
+    return port.c1 == port.old_c1 && port.c2 == port.old_c2 && port.c1 <= 1 && port.c2 <= 1 && held;
+  }
+  // Cx1 is always an input, pulled high until the machine says otherwise.
+  static void let_go(Port& port) {
+    port.c1 = 1;
+    port.p = static_cast<std::uint8_t>(~port.ddr | (port.or_ & port.ddr));
+  }
   void tick_control(Port& port, bool latching, int pcr_bits, std::uint8_t cx2_mask);
 
   std::uint8_t t1ll_ = 250, t1lh_ = 202, t2ll_ = 0, t2lh_ = 0, sr_ = 0, acr_ = 0, pcr_ = 0;

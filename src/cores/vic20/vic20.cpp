@@ -676,12 +676,14 @@ private:
       const auto& table = (y & 1) != 0 ? odd : even;
       const auto base = static_cast<std::size_t>(y) * static_cast<std::size_t>(w);
       const bool blank_line = y < window_.y - 4;
-      for (int x = 0; x < fw; ++x) {
+      const int from = blank_line ? fw : std::clamp(blank_left, 0, fw), to = blank_line ? fw : std::clamp(blank_right, from, fw);
+      for (auto* part : {&sig_y_, &sig_u_, &sig_v_}) {
+        const auto line = part->begin() + static_cast<std::ptrdiff_t>(base);
+        std::fill(line, line + 2 * from, 0.0f);
+        std::fill(line + 2 * to, line + w, 0.0f);
+      }
+      for (int x = from; x < to; ++x) {
         const auto i = base + static_cast<std::size_t>(2 * x);
-        if (blank_line || x < blank_left || x >= blank_right) {
-          sig_y_[i] = sig_u_[i] = sig_v_[i] = sig_y_[i + 1] = sig_u_[i + 1] = sig_v_[i + 1] = 0.0f;
-          continue;
-        }
         const auto& c = table[row[x] & 0x0F];
         sig_y_[i] = sig_y_[i + 1] = c[0];
         sig_u_[i] = sig_u_[i + 1] = c[1];
@@ -701,16 +703,19 @@ private:
     for (int y = 0; y < h; ++y) {
       const bool broad = y >= sync.vsync_first && y < sync.vsync_first + 3;
       const std::uint32_t* src = decoded_.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w);
-      for (int x = 0; x < w; ++x) {
-        bool hs;
-        if (broad) {
-          // a broad pulse: low for the line but its last 4.7 us
-          const int at = x >= hs0 ? x - hs0 : x + w - hs0;
-          hs = at < broad1 - hs0;
-        } else {
-          hs = x >= hs0 && x < hs1;
+      if (!broad) {
+        const int start = std::min(hs0, w), end = std::clamp(hs1, start, w);
+        mon.video_run(src, start, true);
+        for (int x = start; x < end; ++x) {
+          mon.video_clock(src[x], true, false, true);
         }
-        mon.video_clock(src[x], hs, broad, true);
+        mon.video_run(src + end, w - end, true);
+        continue;
+      }
+      for (int x = 0; x < w; ++x) {
+        // a broad pulse: low for the line but its last 4.7 us
+        const int at = x >= hs0 ? x - hs0 : x + w - hs0;
+        mon.video_clock(src[x], at < broad1 - hs0, true, true);
       }
     }
     mon.end_frame();

@@ -260,7 +260,9 @@ private:
   void draw_border17();
   void draw_border55();
   void draw_canvas();
-  void draw_canvas_pixel(int pixel, std::uint8_t mode, std::uint8_t d016);
+  void draw_canvas_pixels(int from, int to, std::uint8_t mode, std::uint8_t d016);
+  void shift_out(int from, int to, std::uint8_t mode, std::uint8_t d016);
+  [[nodiscard]] std::uint8_t canvas_color(int mode, std::uint8_t colorbits) const;
   void load_shift_register();
   void draw_sprites();
   void draw_sprite_pixel(int pixel, std::uint8_t enable_bits, std::uint8_t freeze_bits);
