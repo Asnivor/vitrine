@@ -56,6 +56,14 @@ TEST_CASE("Oric formats: MFM_DISK has a 256-byte header and 6400-byte track slot
   CHECK(sectors[0].r == 1);
   CHECK(sectors[0].n == 1);
   CHECK_FALSE(sectors[0].data_crc_ok);
+  // the controller's command for a checksum, left where the checksum should be
+  const std::size_t data_crc = 270 + (128U << (image[263] & 3));
+  std::fill_n(image.begin() + 264, 2, 0xF7);
+  std::fill_n(image.begin() + static_cast<std::ptrdiff_t>(data_crc), 2, 0xF7);
+  const auto filled = mfm_format::decode_sectors(*flux_from_oric_mfm_disk(image).track(0, 0), rng);
+  REQUIRE(filled.size() == 1);
+  CHECK(filled[0].id_crc_ok);
+  CHECK(filled[0].data_crc_ok);
 }
 
 TEST_CASE("Oric formats: ORICDISK is sectors in track order and Jasmin is interleaved", "[oric][floppy]") {

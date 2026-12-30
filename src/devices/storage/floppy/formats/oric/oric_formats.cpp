@@ -32,7 +32,8 @@ void put_le32(std::vector<std::uint8_t>& d, std::size_t at, std::uint32_t v) {
 }
 
 // One MFM_DISK track's bytes as cells: A1 A1 A1 and C2 C2 C2 written as syncs, and after an ID or data mark its
-// field copied as data whatever it holds (a field of A1s isn't a sync).
+// field copied as data whatever it holds (a field of A1s isn't a sync). A checksum of F7 F7 is no checksum but the
+// controller's command to write one, in images made from what a formatter sent it (*Magnetix*): the real one is written.
 std::shared_ptr<const MfmTrack> track_from_bytes(std::span<const std::uint8_t> t) {
   MfmTrackWriter w;
   int sector_size = 128;
@@ -57,8 +58,17 @@ std::shared_ptr<const MfmTrack> track_from_bytes(std::span<const std::uint8_t> t
       } else if (at(i + 3) == 0xFB || at(i + 3) == 0xF8) {
         copy = sector_size + 3;
       }
+      constexpr std::uint8_t kWriteChecksum = 0xF7;
+      const bool computed = copy != 0 && at(i + 1 + copy) == kWriteChecksum && at(i + 2 + copy) == kWriteChecksum;
+      std::uint16_t crc = 0xCDB4;  // of the three A1s
       for (int j = 0; j < copy; ++j) {
-        w.write_byte(at(i + 3 + j));
+        auto byte = at(i + 3 + j);
+        if (j < copy - 2) {
+          crc = crc16::update(crc, byte);
+        } else if (computed) {
+          byte = static_cast<std::uint8_t>(j == copy - 2 ? crc >> 8 : crc & 0xFF);
+        }
+        w.write_byte(byte);
       }
       i += 2 + copy;
       continue;
