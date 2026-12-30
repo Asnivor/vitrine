@@ -186,6 +186,13 @@ const SettingsSchema& sync_schema_instance() {
         "and its 3.5\" drives, which MSX-DOS and Disk BASIC boot from. It needs the disk ROM (msx.disk); without "
         "it the machine has no drives, and says so. None: a machine without (all its memory free for tapes).",
         "1", {{"None", "None"}, {"1", "One"}, {"2", "Two"}});
+    s.add_enum(
+         "disk_interface", "Disk interface",
+         "Where the disk drives' interface is. Built in: inside the machine, beside its memory, as Philips's have "
+         "it. Cartridge slot 2: a drive bought separately, on a machine whose memory is in a slot of its own; a "
+         "few loaders (Hype) need that. Slot 2 then takes no cartridge.",
+         "BuiltIn", {{"BuiltIn", "Built in"}, {"Slot2", "Cartridge slot 2"}})
+        .for_models({"Europe", "USA", "Japan"});
     s.add_bool("printer", "Printer",
                "A printer on the printer port, printing to a file (the GUI keeps each print job in "
                "userdata/printer). Without it the port reads as busy.",
@@ -597,11 +604,13 @@ public:
     // the disk ROM in 3-3. Loaders written for them select the RAM with POKE -1,&HAA (every page on 3-2).
     // An MSX2's slot 3 is always expanded, its subslots as the model has them (kMsx2Models): the memory mapper (all
     // 64K, its pages chosen by ports &FC-&FF), the sub-ROM at &0000, Kanji BASIC in 3-1 at &4000-&BFFF, the disk ROM.
-    const std::size_t ram_sub = v9938_ ? setup_.ram_slot : disk_ ? 2 : 0;
+    // An MSX1's drive can also be a cartridge in slot 2, which leaves the RAM a slot of its own.
+    const bool disk_in_slot2 = !v9938_ && disk_ && sync.get_string("disk_interface") == "Slot2";
+    const std::size_t ram_sub = v9938_ ? setup_.ram_slot : disk_ && !disk_in_slot2 ? 2 : 0;
     for (std::size_t p = 0; p < 8; ++p) {
       layout_[0][0][p] = p < 4 ? Dev::Bios : (p < 6 && !setup_.logo.empty() ? Dev::Logo : Dev::Empty);
       layout_[1][0][p] = Dev::Cart0;
-      layout_[2][0][p] = Dev::Cart1;
+      layout_[2][0][p] = disk_in_slot2 ? Dev::Empty : Dev::Cart1;
       layout_[3][ram_sub][p] = v9938_ || p * kPage >= 0x10000 - ram_.size() ? Dev::Ram : Dev::Empty;
       if (v9938_ && p < 2) {
         layout_[3][setup_.sub_slot][p] = Dev::SubRom;
@@ -612,7 +621,7 @@ public:
       // An MSX2's disk ROM is mirrored at &8000-&BFFF too: MSX-DOS 1 runs its driver from RAM and polls the
       // controller through the mirror (seen at &F0DA reading &BFF8).
       if (disk_ && (p == 2 || p == 3 || (v9938_ && (p == 4 || p == 5)))) {
-        layout_[3][setup_.disk_slot][p] = Dev::DiskRom;
+        (disk_in_slot2 ? layout_[2][0] : layout_[3][setup_.disk_slot])[p] = Dev::DiskRom;
       }
       if (!setup_.music_rom.empty() && (p == 2 || p == 3)) {
         layout_[static_cast<std::size_t>(setup_.music_slot)][setup_.music_slot == 0 ? 2 : 3][p] = Dev::Music;
@@ -632,7 +641,7 @@ public:
         params.message("The FM-PAC's ROM (msx.fmpac) is missing: slot 2 stays empty. See the firmware manager.");
       }
     }
-    expanded_[3] = v9938_ || disk_ != nullptr;
+    expanded_[3] = v9938_ || (disk_ && !disk_in_slot2);
 
     for (std::size_t row = 0; row < msx::kMatrix.size(); ++row) {
       for (std::size_t bit = 0; bit < 8; ++bit) {

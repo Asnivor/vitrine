@@ -283,6 +283,8 @@ In the issue tracker, under [`core: msx`](https://github.com/Asnivor/vitrine/iss
 - **MSX1 regions.** MSX1 models select a region. An MSX1's differences are its BIOS and slot layout, and the
   firmware ids take each region's machines' dumps.
 - **A disk drive by default.** Disk drives default to one (the disk ROM in 3-3, the RAM in 3-2), as most disk software expects.
+- **The disk interface can be a cartridge** (`disk_interface`, the MSX1 models): in slot 2, as with a drive bought separately,
+  with the RAM alone in slot 3. *Hype* by The MSX Files needs it.
   "None" gives the full 28815 bytes for tape software.
 - **Cartridges power-cycle.** A cartridge change powers the machine on again: a cartridge changed with the power on
   would crash a real MSX.

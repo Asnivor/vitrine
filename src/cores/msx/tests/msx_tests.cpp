@@ -878,6 +878,20 @@ TEST_CASE("MSX: a disk boots its game through Disk BASIC (local)", "[msx][disk][
   CHECK(drives->drives().size() == 1);
 }
 
+// With the interface in cartridge slot 2 the RAM has slot 3 to itself: Hype's loader switches it in with the main slot
+// register alone.
+TEST_CASE("MSX: a disk interface in cartridge slot 2 (local)", "[msx][disk][local]") {
+  const auto hype = kTosec / "games_dsk/Hype (1987)(Methodic Solutions)(NL)[h MSX Files].dsk";
+  if (!have_disk() || !std::filesystem::exists(hype)) {
+    SKIP("needs the European BIOS, a disk ROM and Hype in tests/data/local");
+  }
+  auto s = boot("Europe", {{"disk_interface", "Slot2"}});
+  s->insert_media(3, read_file(hype), hype.filename().string());
+  run(*s, 1200);
+  CHECK(screen_text(*s).find("Disk offline") == std::string::npos);
+  CHECK(non_backdrop(*s) > 150);
+}
+
 // SAVE onto the disk goes through the WD2793 into the image: FILES lists it, and the disk is offered back written.
 TEST_CASE("MSX: BASIC saves a program to disk (local)", "[msx][disk][local]") {
   if (!have_disk()) {
