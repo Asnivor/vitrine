@@ -180,6 +180,31 @@ TEST_CASE("Mega-CD: discs start (local)", "[megacd]") {
   }
 }
 
+TEST_CASE("Mega-CD: a disc of another region is told of", "[megacd]") {
+  // By the code at its start, which a header for everywhere doesn't overrule; without it, by the header.
+  const auto disc = [](std::uint16_t jump, char region) {
+    std::vector<std::uint8_t> bytes(20 * devices::optical::kDataSectorBytes);
+    std::ranges::copy(std::string("SEGADISCSYSTEM  "), bytes.begin());
+    std::ranges::copy(std::string("SEGA MEGA DRIVE "), bytes.begin() + 0x100);
+    std::fill(bytes.begin() + 0x1F0, bytes.begin() + 0x200, std::uint8_t{' '});
+    bytes[0x1F0] = static_cast<std::uint8_t>(region);
+    bytes[0x20A] = static_cast<std::uint8_t>(jump >> 8);
+    bytes[0x20B] = static_cast<std::uint8_t>(jump & 0xFF);
+    return bytes;
+  };
+  const auto told = [](const std::string& model, const std::vector<std::uint8_t>& image) {
+    TestMachine machine("megadrive", model);
+    machine.insert("cdrom", image, "disc.iso");
+    return machine.told();
+  };
+  CHECK(told("megacd", disc(0x057A, 'U')).find("American") != std::string::npos);
+  CHECK(told("segacd", disc(0x057A, 'U')).empty());
+  CHECK(told("segacd", disc(0x0564, 'E')).find("European") != std::string::npos);
+  CHECK(told("megacd", disc(0x0564, 'E')).empty());
+  CHECK(told("segacd", disc(0, 'J')).find("Japanese") != std::string::npos);
+  CHECK(told("megacd_jp", disc(0, 'J')).empty());
+}
+
 TEST_CASE("Mega-CD: the backup RAM comes formatted", "[megacd]") {
   TestMachine machine("megadrive", "segacd");
   std::string name;

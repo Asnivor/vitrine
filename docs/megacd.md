@@ -45,6 +45,8 @@ player and its remote control aren't there.
 krikzz measured the console for a Mega-CD in an FPGA. Where its sources and ares differ, this follows them: the times of the decoder's interrupt, the
 graphics processor's order of accesses, who waits for the word RAM, what registers read as.
 
+A disc of another region isn't started by the console's ROM, so putting one in says which model it is for.
+
 ## Open items
 
 In the issue tracker, under [`core: megadrive`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+megadrive%22).

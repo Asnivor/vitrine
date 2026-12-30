@@ -6416,6 +6416,30 @@
      ]
     },
     {
+     "key": "silicon_discs",
+     "name": "Silicon Discs",
+     "about": "How many Silicon Discs of that size: the second is at ports &54-&57, and so on.",
+     "default": "1",
+     "options": [
+      {
+       "id": "1",
+       "name": "One"
+      },
+      {
+       "id": "2",
+       "name": "Two"
+      },
+      {
+       "id": "3",
+       "name": "Three"
+      },
+      {
+       "id": "4",
+       "name": "Four"
+      }
+     ]
+    },
+    {
      "key": "printer",
      "name": "Printer",
      "about": "A printer on the parallel port, printing to a file (the GUI keeps each print job in userdata/printer). Without it the port reads as out of paper.",
@@ -26568,12 +26592,14 @@
      "name": "Tape",
      "extensions": [
       "cas",
+      "tap",
       "wav",
       "csw"
      ],
      "typed": {
       "cas": "~150R\n{Play}",
       "csw": "~150R\n{Play}",
+      "tap": "~150J\n~100\n~60CLOAD\n{Play}{Tape}RUN\n",
       "wav": "~150R\n{Play}"
      }
     },
@@ -29941,6 +29967,7 @@
       "d77",
       "d88",
       "td0",
+      "imd",
       "hfe",
       "mfm",
       "scp",
@@ -29958,6 +29985,7 @@
       "d77",
       "d88",
       "td0",
+      "imd",
       "hfe",
       "mfm",
       "scp",
@@ -126866,6 +126894,16 @@
    ]
   },
   {
+   "id": "nascomtap",
+   "name": "TAP (Nascom BASIC)",
+   "extensions": [
+    "tap"
+   ],
+   "machines": [
+    "nascom"
+   ]
+  },
+  {
    "id": "x1tap",
    "name": "TAP (Sharp X1)",
    "extensions": [
@@ -127168,6 +127206,16 @@
   {
    "id": "vms",
    "name": "Visual Memory game",
+   "extensions": [
+    "vms"
+   ],
+   "machines": [
+    "vmu"
+   ]
+  },
+  {
+   "id": "vmsdata",
+   "name": "Visual Memory saved game",
    "extensions": [
     "vms"
    ],
