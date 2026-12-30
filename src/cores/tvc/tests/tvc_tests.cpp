@@ -300,6 +300,30 @@ TEST_CASE("TVC: BASIC answers PRINT 6*7 on every model (local)", "[tvc][local]")
   }
 }
 
+TEST_CASE("TVC: LPRINT goes to the printer on every model (local)", "[tvc][local]") {
+  for (const char* model : {"tvc64", "tvc64p", "tvc64pru"}) {
+    INFO(model);
+    if (!have_firmware(model)) {
+      SKIP("The local TVC firmware is absent");
+    }
+    auto s = boot(model);
+    run(*s, 320);
+    press(*s, {"Key Space"});
+    run(*s, 80);
+    auto* printer = s->core().service<emu::Printer>();
+    REQUIRE(printer != nullptr);
+    type(*s, "lprint 6*7");
+    auto input = s->make_input();
+    input.set_pressed(*s->controller().find_button("Key Return"), true);
+    std::string printed;
+    for (int frame = 0; frame < 60; ++frame) {
+      s->run_frame(frame < 4 ? input : s->make_input());
+      printed.append(printer->printed().begin(), printer->printed().end());
+    }
+    CHECK(printed.find("42") != std::string::npos);
+  }
+}
+
 TEST_CASE("TVC: a run is deterministic and a savestate halfway replays it (local)", "[tvc][local]") {
   if (!have_firmware("tvc64")) {
     SKIP("The local TVC firmware is absent");

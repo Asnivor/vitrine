@@ -19,6 +19,7 @@
 #include "cores/tvc/cassette.h"
 #include "cores/tvc/hbf.h"
 #include "cores/tvc/keyboard.h"
+#include "cores/shared/parallel_printer.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -259,6 +260,7 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     render_ = flags.render_video;
+    printer_.begin_frame();
     const bool power = input.pressed(btn_power_);
     const bool reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
@@ -363,6 +365,8 @@ protected:
       return hbf_ ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::CartridgeInfo:
       return static_cast<CartridgeInfo*>(this);
+    case ServiceId::Printer:
+      return static_cast<Printer*>(&printer_);
     default:
       return nullptr;
     }
@@ -422,6 +426,7 @@ public:
       crtc_.sync_state(ar);
       cpu_.sync_state(ar);
       synth_.sync_state(ar);
+      printer_.sync_state(ar);
       ar.section("tape", 1, [&] {
         tapes_.sync_state(ar, "tvc/tape");
         if (ar.is_reading() && tapes_.current() != in_deck_) {
@@ -592,6 +597,7 @@ public:
     }
     if (low == 0x01) {
       port1_ = v;
+      printer_.data(v);
       return;
     }
     if (low == 0x02) {
@@ -604,6 +610,9 @@ public:
     }
     if (low >= 0x04 && low <= 0x06) {
       sound_write(static_cast<int>(low - 0x04), v, t);
+      if (low == 0x06) {
+        printer_.strobe((v & 0x80) == 0);
+      }
       return;
     }
     if (low == 0x07) {
@@ -1360,6 +1369,7 @@ public:
   std::vector<std::uint8_t> ram_;
   std::vector<std::uint8_t> vram_;
   std::unique_ptr<tvc::Hbf> hbf_;
+  ParallelPrinter printer_; // what is sent to it goes to the host
   std::uint8_t port0_ = 0, port1_ = 0, port2_ = 0, port3_ = 0, vram_bank_ = 0;
   bool tape_out_ = true, no_interrupt_ = true, cursor_ = false;
   int mode_ = 0;

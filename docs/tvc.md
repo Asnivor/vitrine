@@ -30,6 +30,8 @@ pages, the interrupts, the joysticks, the keyboard and the disk card.
 * **Keyboard and joysticks:** a 10 x 8 matrix. The first joystick is line 8, which the keyboard's own cursor stick is on too,
   the second line 9; each has two buttons. The layout is from a photograph of the machine, checked against the ROMs' own key
   tables. Which of the Russian clone's DC and IC keys is which is an assumption.
+* **Printer:** port 01 holds the character and bit 7 of port 06, going low, is the strobe (the ROM's own routine). It is
+  always ready. What is printed (`LPRINT`, `LLIST`) goes to the host.
 * **Cassette:** a write to port 50 turns the output over. `.cas` files become the machine's own tones as MAME makes them.
 * **Cartridges:** 8K (twice) or 16K.
 * **HBF disk interface:** the card in slot 0: 16K of ROM in 4K banks, 4K of RAM, a WD1793 and two 5.25 inch drives, 360K or 720K.
