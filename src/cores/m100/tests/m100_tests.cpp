@@ -151,7 +151,7 @@ TEST_CASE("Model 100: the computer on the serial port waits for the machine", "[
 }
 
 TEST_CASE("Model 100: the menu, and BASIC", "[m100][local]") {
-  for (const std::string model : {"M100", "T102"}) {
+  for (const std::string model : {"M100", "T102", "KC85"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       start_basic(machine);
@@ -202,7 +202,7 @@ TEST_CASE("Tandy 200: a listing comes in by the serial port and runs", "[m100][l
 }
 
 TEST_CASE("Model 100: machine code loads from tape and starts", "[m100][local]") {
-  for (const std::string model : {"M100", "T102", "T200"}) {
+  for (const std::string model : {"M100", "T102", "T200", "KC85"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       // At 50000: store 42 at 60000 and return.
@@ -275,7 +275,7 @@ TEST_CASE("Model 100: the switch, the button at the back and the battery", "[m10
 }
 
 TEST_CASE("Model 100: a run replays from a savestate", "[m100][local]") {
-  for (const std::string model : {"M100", "T102", "T200"}) {
+  for (const std::string model : {"M100", "T102", "T200", "KC85"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       machine.insert("serial", bytes("10 SOUND 5000,20:GOTO 10\n"), "S.BA");
@@ -364,8 +364,8 @@ TEST_CASE("PC-8201: a program in tokens is listed", "[m100]") {
   CHECK_FALSE(cores::m100::list_nec_program(bytes("10 PRINT\r\n"), rom).has_value());
 }
 
-TEST_CASE("Olivetti M10 and NEC PC-8201: the menu, and BASIC", "[m100][local]") {
-  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+TEST_CASE("Kyotronic 85, Olivetti M10 and NEC PC-8201: the menu, and BASIC", "[m100][local]") {
+  for (const std::string model : {"KC85", "M10", "PC8201A", "PC8201"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       start_sister(machine);
@@ -399,7 +399,7 @@ TEST_CASE("PC-8201: its banks of memory", "[m100][local]") {
 }
 
 TEST_CASE("Olivetti M10 and NEC PC-8201: a listing comes in by the serial port and runs", "[m100][local]") {
-  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+  for (const std::string model : {"KC85", "M10", "PC8201A", "PC8201"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       std::string program;
@@ -409,21 +409,22 @@ TEST_CASE("Olivetti M10 and NEC PC-8201: a listing comes in by the serial port a
       program += "400 POKE 60000,A\n";
       machine.insert("serial", bytes(program), "SUM.BA");
       start_sister(machine);
-      type_script(machine, model == "M10" ? "RUN\"COM:98N1E\"\n" : "RUN\"COM:9N81XN\"\n");
+      type_script(machine, model == "M10" || model == "KC85" ? "RUN\"COM:98N1E\"\n" : "RUN\"COM:9N81XN\"\n");
       CHECK(machine.run_until([&] { return machine.peek(60000) == 39; }, 1500));
     }
   }
 }
 
 TEST_CASE("Olivetti M10 and NEC PC-8201: machine code loads from tape and starts", "[m100][local]") {
-  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+  for (const std::string model : {"KC85", "M10", "PC8201A", "PC8201"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       const std::vector<std::uint8_t> program = {0x50, 0xC3, 6, 0, 0x50, 0xC3, 0x3E, 42, 0x32, 0x60, 0xEA, 0xC9};
       machine.insert("tape", program, "GO.CO");
       start_sister(machine);
       type_script(machine, "CLEAR 256,50000\n");
-      type_script(machine, model == "M10" ? "RUNM\"CAS:\"\n{Play}" : "BLOAD\"CAS:\"\n{Play}{Tape}EXEC 50000\n");
+      type_script(machine, model == "M10" || model == "KC85" ? "RUNM\"CAS:\"\n{Play}"
+                                                             : "BLOAD\"CAS:\"\n{Play}{Tape}EXEC 50000\n");
       CHECK(machine.run_until([&] { return machine.peek(60000) == 42; }, 2400));
     }
   }
@@ -456,7 +457,7 @@ TEST_CASE("PC-8201: what it saves on tape loads again", "[m100][local]") {
 }
 
 TEST_CASE("Olivetti M10 and NEC PC-8201: a run replays from a savestate", "[m100][local]") {
-  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+  for (const std::string model : {"KC85", "M10", "PC8201A", "PC8201"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       cores::testing::check_replay(machine, 900, [](int frame) -> std::vector<std::string> {

@@ -701,7 +701,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `laser500`: Laser 350
 - `lc80`: LC 80.2, LC 80 with chess
 - `lk3000`: LK-3000
-- `m100`: Olivetti M10 (1983), NEC PC-8201A (1983), NEC PC-8201, Japan (1983)
+- `m100`: Kyotronic 85 (1983), Olivetti M10 (1983), NEC PC-8201A (1983), NEC PC-8201, Japan (1983)
 - `mangajuku`: Denshi Mangajuku
 - `megadrive`: Mega Jet (Japan), Aiwa CSD-G1M (Japan)
 - `microbee`: PC85 (Basic 5.25), 128K
