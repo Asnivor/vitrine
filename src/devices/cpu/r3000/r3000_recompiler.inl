@@ -111,6 +111,9 @@ std::uint32_t R3000Recompiler<Bus, Cop2>::find_unit(std::uint32_t address, std::
   unit.next = bucket;
   unit.words = known;
   unit.entries.fill(missing_);
+  unit.short_entries.fill(missing_);
+  unit.visits.fill(0);
+  unit.short_visits.fill(0);
   bucket = used_;
   return used_++;
 }
@@ -163,6 +166,7 @@ void R3000Recompiler<Bus, Cop2>::run() {
   look_at_bus();
   // The bus has been looked after for one instruction in any case.
   bool due = cpu.clock_ >= cpu.limit_;
+  bool close = false;
   while (due || cpu.clock_ < cpu.limit_) {
     const std::uint32_t status = cpu.control_[R3000::kStatus];
     const bool interrupt = (status & 1) != 0 && (status & cpu.control_[R3000::kCause] & 0xff00) != 0;
@@ -183,21 +187,34 @@ void R3000Recompiler<Bus, Cop2>::run() {
     }
     const std::size_t line = cpu.pc_ >> 4 & 255;
     const std::size_t place = cpu.pc_ >> 2 & 3;
-    if (units_[cpu.lines_[line]].entries[place] == missing_) {
-      const void* code = compile(cpu.lines_[line]);
+    const auto entry = [&]() -> const void*& {
+      Unit& unit = units_[cpu.lines_[line]];
+      return (close ? unit.short_entries : unit.entries)[place];
+    };
+    if (entry() == missing_) {
+      Unit& unit = units_[cpu.lines_[line]];
+      if (++(close ? unit.short_visits : unit.visits)[place] < (close ? kVisitsShort : kVisits)) {
+        std::uint32_t next = 0;
+        do { // up to the next jump
+          next = cpu.pc_ + 4;
+          step();
+        } while (cpu.pc_ == next && !cpu.delay_ && cpu.clock_ < cpu.limit_);
+        continue;
+      }
+      const void* code = compile(cpu.lines_[line], close);
       if (code == nullptr) { // no more room
         drop_all();
         if (enter_line()) {
-          code = compile(cpu.lines_[line]);
+          code = compile(cpu.lines_[line], close);
         }
         if (code == nullptr) {
           step();
           continue;
         }
       }
-      units_[cpu.lines_[line]].entries[place] = code;
+      entry() = code;
     }
-    const std::intptr_t reason = enter_(&cpu, units_[cpu.lines_[line]].entries[place]);
+    const std::intptr_t reason = enter_(&cpu, entry());
     if (reason == kDone) {
       continue;
     }
@@ -206,6 +223,8 @@ void R3000Recompiler<Bus, Cop2>::run() {
       if (cpu.clock_ < cpu.limit_) {
         step();
       }
+    } else if (reason == kNear && !close) {
+      close = true;
     } else if (reason == kNear) {
       while (cpu.clock_ < cpu.limit_) {
         step();
@@ -408,7 +427,8 @@ void R3000Recompiler<Bus, Cop2>::gather(std::uint32_t unit) {
   count_ = 0;
   std::uint32_t clocks = 0;
   std::uint32_t pc = start_;
-  std::size_t last = kMostInstructions;
+  const std::size_t most = short_ ? kMostInstructionsShort : kMostInstructions;
+  std::size_t last = most;
   while (count_ < last) {
     if (count_ != 0 && (pc & 15) == 0) {
       const std::size_t line = pc >> 4 & 255;
@@ -433,29 +453,34 @@ void R3000Recompiler<Bus, Cop2>::gather(std::uint32_t unit) {
     }
     const std::uint32_t word = units_[unit].words[pc >> 2 & 3];
     clocks += own_clocks(word);
-    if (count_ != 0 && clocks > kMostClocks) {
+    if (count_ != 0 && clocks > (short_ ? kMostClocksShort : kMostClocks)) {
       return;
     }
     instructions_[count_++] = {.word = word, .unit = unit};
     const Class what = classify(word, pc);
     pc += 4;
-    if (last == kMostInstructions && what == Class::kEnd) {
+    if (last == most && what == Class::kEnd) {
       return;
     }
     const unsigned op = word >> 26;
     const bool always =
         what == Class::kBranch && (op == 0 || op == 2 || op == 3 || (op == 4 && rs(word) == 0 && rt(word) == 0));
-    if (always && last == kMostInstructions) {
-      last = std::min(count_ + 1, kMostInstructions);
+    if (always && last == most) {
+      last = std::min(count_ + 1, most);
     }
   }
 }
 
 template <class Bus, class Cop2>
-const void* R3000Recompiler<Bus, Cop2>::compile(std::uint32_t unit) {
+const void* R3000Recompiler<Bus, Cop2>::compile(std::uint32_t unit, bool brief) {
   Emitter& e = emitter_;
   start_ = cpu_.pc_;
+  short_ = brief;
   gather(unit);
+  if (short_ && count_ > 1) { // a jump that has lost its delay slot is the next block's
+    const std::uint32_t at = start_ + static_cast<std::uint32_t>(count_ - 1) * 4;
+    count_ -= classify(instructions_[count_ - 1].word, at) == Class::kBranch ? 1 : 0;
+  }
   ways_out_.clear();
   registers_.begin();
   clocks_ = 0;
@@ -611,7 +636,7 @@ void R3000Recompiler<Bus, Cop2>::go_to(std::uint32_t target) {
   e.math(Math::kAdd, Width::k64, t(0), t(0), t(1));
   e.move(Size::kU32, t(1), Emitter::at(t(0), static_cast<std::intptr_t>(offsetof(Unit, address))));
   Emitter::to(e.jump_if(When::kNotEqual, Width::k64, t(1), number(target & ~15u)), missing_);
-  e.go(Emitter::at(t(0), static_cast<std::intptr_t>(offsetof(Unit, entries) + (target >> 2 & 3) * 8)));
+  e.go(Emitter::at(t(0), static_cast<std::intptr_t>(entries_place() + (target >> 2 & 3) * 8)));
 }
 
 // To the address in jump_to_.
@@ -636,7 +661,7 @@ void R3000Recompiler<Bus, Cop2>::go_to_register() {
   e.math(Math::kAnd, Width::k64, t(2), t(2), number(12));
   e.math(Math::kShiftLeft, Width::k64, t(2), t(2), number(1));
   e.math(Math::kAdd, Width::k64, t(0), t(0), t(2));
-  e.go(Emitter::at(t(0), static_cast<std::intptr_t>(offsetof(Unit, entries))));
+  e.go(Emitter::at(t(0), static_cast<std::intptr_t>(entries_place())));
 }
 
 // A function of ours, whose arguments after the first are in place.

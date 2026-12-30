@@ -13,9 +13,9 @@ Dma::Dma() {
   channels_[kOtc].control = 2; // The ordering table always runs backwards.
 }
 
-bool Dma::draws_only() const {
+bool Dma::draws_or_decodes() const {
   for (unsigned i = 0; i < channels_.size(); ++i) {
-    if ((channels_[i].control & kBusy) != 0 && i != kGpu && i != kOtc) {
+    if ((channels_[i].control & kBusy) != 0 && i != kGpu && i != kOtc && i != kMdecIn && i != kMdecOut) {
       return false;
     }
   }

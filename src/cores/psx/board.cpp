@@ -64,8 +64,10 @@ void Board::scan_line() {
   }
   const int left = (static_cast<int>(gpu_.horizontal() & 4095) - 488) / divisor;
   const int right = (static_cast<int>(gpu_.horizontal() >> 12) - 488) / divisor;
-  for (int x = std::max(0, left); x < std::min(width, right); ++x) {
-    row[x] = gpu_.pixel(static_cast<unsigned>(x - left), (line_ - first) * step + parity);
+  const int from = std::max(0, left), to = std::min(width, right);
+  if (from < to) {
+    gpu_.read_line(static_cast<unsigned>(from - left), (line_ - first) * step + parity,
+                   {row + from, static_cast<std::size_t>(to - from)});
   }
 }
 
@@ -123,6 +125,11 @@ void Board::video(unsigned cycles) {
     }
   }
   phase_ += static_cast<std::uint64_t>(cycles) * oscillator_;
+}
+
+void Board::decode() {
+  mdec_.advance(static_cast<unsigned>(clock_ - decoded_));
+  decoded_ = clock_;
 }
 
 void Board::draw() {
@@ -207,9 +214,10 @@ void Board::advance(std::uint64_t clock) {
 }
 
 unsigned Board::transfer() {
-  // A drawing list leaves the other devices alone, so only the GPU has to be where the clock is.
-  const bool drawing = dma_.draws_only();
+  // A drawing list and a film leave the other devices alone, so only the GPU and the MDEC have to be where the clock is.
+  const bool drawing = dma_.draws_or_decodes();
   if (drawing) {
+    decode();
     draw();
   } else {
     settle();
@@ -220,16 +228,16 @@ unsigned Board::transfer() {
     touched(); // it may have changed any of them
   } else {
     wake_ = std::min(wake_, clock_ + drawing_clocks(gpu_.next_command()));
-    // Nothing to do until the GPU has drawn what it has, or the time between two nodes is over.
-    const auto drawn = std::min(wake_, clock_ + drawing_clocks(gpu_.busy()));
-    dma_ready_ = cost == 0 ? std::min(drawn, dma_.next(clock_)) : clock_;
+    // Nothing to do until the GPU has drawn what it has, the MDEC is further, or the time between two nodes is over.
+    const auto ready = clock_ + std::min(drawing_clocks(gpu_.busy()), mdec_.quiet());
+    dma_ready_ = cost == 0 ? std::min({wake_, ready, dma_.next(clock_)}) : clock_;
   }
   return cost;
 }
 
 void Board::settle() {
   if (const auto clocks = static_cast<unsigned>(clock_ - settled_); clocks != 0) {
-    mdec_.advance(clocks);
+    decode();
     pads_.advance(clocks, irq_);
     sound(clocks);
     draw();
@@ -710,7 +718,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     link_.sync_state(archive);
   });
   if (archive.is_reading()) {
-    settled_ = drawn_ = clock_;
+    settled_ = drawn_ = decoded_ = clock_;
     queued_ports_ = 0;
     for (unsigned index = 0; index < queued_; ++index) {
       queued_ports_ += queue_[(head_ + index) & 3].address < dma_limit() ? 0 : 1;

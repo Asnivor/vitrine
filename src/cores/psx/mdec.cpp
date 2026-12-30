@@ -138,10 +138,6 @@ void Mdec::advance(unsigned clocks) {
   if (!(queued_ || delay_ || prefetched_) && !ready_) {
     return;
   }
-  // The first chroma block frees the input staging area before the
-  // second can start. The register trace shows an eight-word gap in
-  // 15-bit mode between reporting Cr and Cb.
-  const auto blocked = [&] { return ready_ > 33 + words() / (block_ == 5 ? 4 : 2); };
   while (clocks && (queued_ || delay_ || prefetched_)) {
     if (delay_) {
       const unsigned span = std::min(delay_, clocks);
@@ -182,6 +178,19 @@ void Mdec::advance(unsigned clocks) {
   if (!delay_ && !prefetched_ && !blocked()) {
     visible_ = block_;
   }
+}
+
+unsigned Mdec::quiet() const {
+  if (delay_) {
+    return delay_;
+  }
+  if (prefetched_) {
+    return blocked() ? ~0u : 1;
+  }
+  if (staged_) {
+    return staged_;
+  }
+  return queued_ == 0 || (queued_ < 64 && remaining_) ? ~0u : queued_;
 }
 
 void Mdec::consume(unsigned code) {

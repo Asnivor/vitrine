@@ -139,6 +139,22 @@ std::uint32_t PsxGpu::pixel(unsigned column, unsigned row) const {
   return 0xff000000 | (expand(colour) << 16) | (expand(colour >> 5) << 8) | expand(colour >> 10);
 }
 
+void PsxGpu::read_line(unsigned skip, unsigned row, std::span<std::uint32_t> pixels) const {
+  if (disabled_ || (mode_ & 16) != 0) {
+    for (auto& out : pixels) {
+      out = pixel(skip++, row);
+    }
+    return;
+  }
+  const unsigned line = address(0, (start_ >> 10) + row);
+  for (unsigned column = start_ + skip; auto& out : pixels) {
+    const unsigned colour = vram_[line | (column++ & 1023)];
+    // Red, green and blue in their bytes, then each one's highest bits below them.
+    const unsigned parts = (colour & 31) << 19 | (colour & 0x3e0) << 6 | (colour & 0x7c00) >> 7;
+    out = 0xff000000 | parts | (parts >> 5 & 0x070707);
+  }
+}
+
 bool PsxGpu::gp0(std::uint32_t value) {
   if (queued_ == fifo_.size()) {
     return false;

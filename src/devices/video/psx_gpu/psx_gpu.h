@@ -36,6 +36,8 @@ public:
   unsigned vertical() const { return vertical_; }
   void scan(unsigned line, unsigned field);
   std::uint32_t pixel(unsigned column, unsigned row) const;
+  // `pixels.size()` of them side by side from the picture's left edge, `skip` further in.
+  void read_line(unsigned skip, unsigned row, std::span<std::uint32_t> pixels) const;
   std::span<std::uint16_t> vram() { return vram_; }
 
 private:
@@ -65,7 +67,6 @@ private:
   void store(unsigned destination, unsigned colour);
   void invalidate();
   void load_palette();
-  std::uint16_t texture(int u, int v);
   Vertex vertex(unsigned position, unsigned colour, unsigned uv) const;
   void polygon();
   void triangle(Vertex first, Vertex second, Vertex third);
@@ -79,7 +80,20 @@ private:
   };
   Style style() const;
   bool reads_back(const Style& style) const { return style.transparent || (settings_[kMask] & 2) != 0; }
-  void shade(const Style& style, int x, int y, const std::array<int, 5>& attributes);
+  // Where a texture is, from the registers.
+  struct Sampler {
+    unsigned keep_x = 0, keep_y = 0, put_x = 0, put_y = 0; // the texture window
+    unsigned depth = 0, left = 0, top = 0;
+  };
+  Sampler sampler() const;
+  std::uint16_t texture(const Sampler& from, int u, int v);
+  using Attributes = std::array<std::int64_t, 5>; // red, green, blue, U and V, with twelve bits of fraction
+  using Span = void (PsxGpu::*)(const Style& style, const Sampler& from, int y, int begin, int end, Attributes values,
+                                const Attributes& steps);
+  template <bool kTextured, bool kRaw, bool kTransparent, bool kDithered>
+  void draw_span(const Style& style, const Sampler& from, int y, int begin, int end, Attributes values,
+                 const Attributes& steps);
+  static Span span_for(const Style& style);
 
   std::array<std::uint16_t, 1024 * 512> vram_{};
   std::array<CacheLine, 256> texture_cache_{};

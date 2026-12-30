@@ -64,6 +64,11 @@ private:
   static constexpr std::size_t kMostInstructions = 64;
   static constexpr std::size_t kMostWaysOut = 256;
   static constexpr std::uint32_t kMostClocks = 128;
+  // A block begins only where all of it fits before the limit. Close to that, short ones take the long ones' place.
+  static constexpr std::size_t kMostInstructionsShort = 8;
+  static constexpr std::uint32_t kMostClocksShort = 20;
+  // Code is made for what comes up again and again. Much of a program runs once, or is another one a moment later.
+  static constexpr std::uint8_t kVisits = 4, kVisitsShort = 16;
   static constexpr std::uint32_t kLoadClocks = 5; // with main memory's four
 
   // Why a block came back.
@@ -89,8 +94,11 @@ private:
     std::uint32_t next = 0; // in its bucket
     std::array<std::uint32_t, 4> words{};
     std::array<const void*, 4> entries{};
+    std::array<const void*, 4> short_entries{};
+    std::array<std::uint8_t, 4> visits{}, short_visits{}; // how often code was wanted that isn't there
+    std::array<std::uint32_t, 6> unused{};                // so that a shift finds a unit
   };
-  static constexpr int kUnitShift = 6;
+  static constexpr int kUnitShift = 7;
   static_assert(sizeof(Unit) == 1U << kUnitShift);
 
   struct Instruction {
@@ -164,7 +172,10 @@ private:
   bool enter_line();
   // Finds the unit of the line with that address, if it is in the cache.
   void know_line(std::uint32_t pc);
-  const void* compile(std::uint32_t unit);
+  const void* compile(std::uint32_t unit, bool brief);
+  [[nodiscard]] std::size_t entries_place() const {
+    return short_ ? offsetof(Unit, short_entries) : offsetof(Unit, entries);
+  }
   void gather(std::uint32_t unit);
 
   [[nodiscard]] Class classify(std::uint32_t word, std::uint32_t pc) const;
@@ -265,6 +276,7 @@ private:
 
   // The block that is being made.
   std::uint32_t start_ = 0;
+  bool short_ = false; // the block is a short one, and goes on to short ones
   std::uint32_t pc_ = 0;
   std::array<Instruction, kMostInstructions> instructions_{};
   std::size_t count_ = 0;

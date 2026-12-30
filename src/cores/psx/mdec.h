@@ -17,12 +17,17 @@ public:
   unsigned status() const;
   unsigned destination(unsigned address) const;
   void advance(unsigned clocks);
+  // The clocks for which its status stays as it is, unless it is written to or read. They may be too few.
+  unsigned quiet() const;
   void sync_state(emu::StateArchive& archive);
 
 private:
   using Block = std::array<int, 64>;
   unsigned depth() const { return (command_ >> 27) & 3; }
   unsigned words() const;
+  // The first chroma block frees the input staging area before the second can start. The register trace shows an
+  // eight-word gap in 15-bit mode between reporting Cr and Cb.
+  bool blocked() const { return ready_ > 33 + words() / (block_ == 5 ? 4 : 2); }
   void consume(unsigned code);
   void transform();
   void pack();
