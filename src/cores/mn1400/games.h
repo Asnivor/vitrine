@@ -31,6 +31,9 @@ struct MnGame {
   handhelds::Game game;
   const char* label = ""; // on the chip
   const char* sha1 = "";
+  devices::Mn1400Model model = devices::Mn1400Model::Mn1400;
+  const char* outputs_label = "mn1400_common1_output.pla"; // Matsushita's own array
+  const char* outputs_sha1 = "4fe65af8ee798490ed0bbe6a77d61713a2fb28b4";
   devices::Mn1400Pins pins = devices::kMn1400SmallPackage;
   handhelds::Game::Outputs (*wire)(const Pins& pins) = nullptr;
   Inputs (*read)(const Pins& pins, const Lines& lines) = nullptr;

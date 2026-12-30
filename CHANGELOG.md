@@ -62,6 +62,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Cerberus 2080 and 2100, a hobby computer of 2021 with a Z80 and a 6502 that take turns.
 - Nuova Elettronica's Z80NE, an Italian kit computer of 1979, from the first model with eight digits for a screen to the last with graphics. It has NE-DOS, tapes and SONE, the magazine's CP/M.
 - The Watara Supervision and the Gamate have slow screens like the other handhelds, so that flickering sprites look as they should.
+- The second version of the *Scrabble Lexor*, with Matsushita's chip, is among the electronic games.
 - MAME's own floppy images (`.mfi`) work in every drive that takes flux images such as SCP and HFE.
 - Worn Apple II cassettes load: weak recordings that a real machine managed are now read.
 - Apple 1 cassettes start by themselves even when the file's name doesn't say where they belong.

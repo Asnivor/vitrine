@@ -5,11 +5,12 @@
 // CC0-1.0) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Tables for Vitrine's own machine,
 // with the buttons laid out anew.
 
-// Lakeside's Computer Perfection and Tomy's Basketball.
+// Lakeside's Computer Perfection, Tomy's Basketball, and the Scrabble Lexor with Matsushita's chip.
 
 #include "cores/mn1400/games.h"
 
 #include "cores/handhelds/faces.h"
+#include "cores/handhelds/scrabble_lexor.h"
 #include "cores/handhelds/shapes.h"
 
 #include <array>
@@ -254,12 +255,49 @@ MnGame make_basketball() {
   return made;
 }
 
+// ---- Scrabble Lexor ----
+
+Outputs wire_scrabble_lexor(const Pins& pins) {
+  // C and the first two of E are the bars, low
+  constexpr std::array<std::uint8_t, 14> kBars = {0, 1, 2, 3, 4, 5, 13, 9, 7, 11, 12, 6, 8, 10};
+  const unsigned bars = ~(unsigned{pins.e} << 12 | pins.c);
+  std::uint32_t segments = 0;
+  for (std::size_t bar = 0; bar < kBars.size(); ++bar) {
+    segments |= (bars >> kBars[bar] & 1u) << bar;
+  }
+  return {pins.d, segments, pins.d & 0x1Fu, loud((pins.e & 4) != 0) - loud((pins.e & 8) != 0)};
+}
+Inputs read_scrabble_lexor(const Pins& pins, const Lines& lines) {
+  std::uint32_t down = 0;
+  for (std::size_t line = 0; line < 5; ++line) {
+    down |= (pins.d >> line & 1) != 0 ? lines[line] : 0u;
+  }
+  return {down, down >> 4, down >> 8};
+}
+
+MnGame make_scrabble_lexor() {
+  MnGame made;
+  made.game = scrabble_lexor("scrablexa", "Scrabble Lexor (MN1405)");
+  made.game.clock_hz = 310'000;
+  made.game.cycles = 3;
+  made.label = "mn1405ms";
+  made.sha1 = "b319cb0f0539e7516bb28f1182665b05b7dd16b1";
+  made.model = devices::Mn1400Model::Mn1405;
+  made.outputs_label = "mn1400_scrablexa_output.pla";
+  made.outputs_sha1 = "cf19be34391dae0a8aacc7be53f2a3415fed3108";
+  made.pins = {};
+  made.wire = wire_scrabble_lexor;
+  made.read = read_scrabble_lexor;
+  return made;
+}
+
 } // namespace
 
 std::span<const MnGame* const> games() {
   static const MnGame kComputerPerfection = make_computer_perfection();
   static const MnGame kBasketball = make_basketball();
-  static constexpr std::array<const MnGame*, 2> kGames = {&kComputerPerfection, &kBasketball};
+  static const MnGame kScrabbleLexor = make_scrabble_lexor();
+  static constexpr std::array<const MnGame*, 3> kGames = {&kComputerPerfection, &kBasketball, &kScrabbleLexor};
   return kGames;
 }
 

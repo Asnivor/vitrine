@@ -1170,6 +1170,8 @@ add_library(vitrine_handhelds STATIC
   handhelds/panel.h
   handhelds/quizkid_racer.cpp
   handhelds/quizkid_racer.h
+  handhelds/scrabble_lexor.cpp
+  handhelds/scrabble_lexor.h
   handhelds/running_order.h
   handhelds/shapes.h)
 target_link_libraries(vitrine_handhelds PUBLIC vitrine::emu PRIVATE vitrine_boards vitrine_cores_shared vitrine::devices)

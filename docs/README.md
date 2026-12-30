@@ -374,7 +374,7 @@ into that repo and will drift.
 | [b6000.md](b6000.md) | Mattel's Football, Auto Race, Missile Attack, Baseball and Gravity on Rockwell's B6000 and B6100 |
 | [pic165x.md](pic165x.md) | Atari's Touch Me, Ideal's Maniac and Flash, Le Boom, Rocket Pinball, Toytronic's Football and others on General Instrument's PIC |
 | [mm5799.md](mm5799.md) | Mattel's Basketball, Soccer and Hockey, the QuizKid Racer and Speller and the Cambridge Programmable on National's MM5799 |
-| [mn1400.md](mn1400.md) | Computer Perfection and Tomy's Basketball on Matsushita's MN1400 |
+| [mn1400.md](mn1400.md) | Computer Perfection, Tomy's Basketball and the second Scrabble Lexor on Matsushita's MN1400 and MN1405 |
 | [amis2000.md](amis2000.md) | Parker Brothers' Wildfire on AMI's S2150 |
 | [mb8841.md](mb8841.md) | Selchow & Righter's Scrabble Lexor on Fujitsu's MB8841 |
 | [k28.md](k28.md) | Tiger's K-2-8, or Coleco's Talking Teacher: two processors, speech and its modules |

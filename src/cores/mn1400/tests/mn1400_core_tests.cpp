@@ -72,3 +72,19 @@ TEST_CASE("Tomy's Basketball is the same after going back to a state", "[mn1400]
                           : std::vector<std::string>{};
   });
 }
+
+TEST_CASE("Scrabble Lexor on Matsushita's chip lights up, and answers its keys", "[mn1400]") {
+  TestMachine machine("mn1400", "scrablexa");
+  const Seen first = watch(machine, 8, 60);
+  machine.press({"Solo"}, 20, 0);
+  const Seen seen = watch(machine, 8, 120);
+  CHECK(seen.lights > first.lights); // it says PLAYER
+  CHECK(seen.heard);
+}
+
+TEST_CASE("Scrabble Lexor on Matsushita's chip is the same after going back to a state", "[mn1400][determinism]") {
+  TestMachine machine("mn1400", "scrablexa");
+  check_replay(machine, 400, [](int frame) {
+    return frame % 60 < 30 ? std::vector<std::string>{"Solo"} : std::vector<std::string>{"Q"};
+  });
+}

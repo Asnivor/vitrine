@@ -66,8 +66,8 @@ public:
   MnMachine(const MnGame& game, const CoreCreateParams& params)
       : HandheldMachine(game.game, params.message), mn_(game),
         program_(load(game, program_name(game), "program", params.firmware)),
-        chip_(MnLink{this}, devices::Mn1400Model::Mn1400, game.pins), debug_(chip_, clock_),
-        ram_domain_("RAM", chip_.ram()), program_domain_("Program", std::span(program_), false) {
+        chip_(MnLink{this}, game.model, game.pins), debug_(chip_, clock_), ram_domain_("RAM", chip_.ram()),
+        program_domain_("Program", std::span(program_), false) {
     chip_.set_rom(program_);
     chip_.set_outputs(devices::BerkeleyPla(load(game, outputs_name(game), "outputs", params.firmware)));
     add_domain(ram_domain_);
@@ -159,8 +159,8 @@ public:
         "Electronic games on Matsushita's MN1400",
         "MN1400 Games",
         "Vitrine contributors",
-        "Electronic games of 1979 and 1980 on Matsushita's MN1400: Lakeside's Computer Perfection "
-        "and Tomy's Basketball.",
+        "Electronic games of 1979 and 1980 on Matsushita's MN1400 and MN1405: Lakeside's Computer Perfection, Tomy's "
+        "Basketball and one of the two versions of Selchow & Righter's Scrabble Lexor.",
         "Various",
         1979};
     return kInfo;
@@ -173,6 +173,7 @@ public:
     static constexpr ModelParts kModels[] = {
         {"compperf", kChip, "10 LEDs", "1-bit, 2 pins", kMemory, "built in"},
         {"tmbaskb", kChip, "2 LED digits and 29 LEDs", "1-bit", kMemory, "built in"},
+        {"scrablexa", "Matsushita MN1405", "8 LED letters", "1-bit, 2 pins", "64 bytes", "built in"},
     };
     return kModels;
   }
@@ -200,11 +201,9 @@ public:
       };
       for (const MnGame* game : mn1400::games()) {
         const std::string name(game->game.name);
-        add(program_name(*game), name + ": program", game->label, game->sha1,
-            Chip::rom_bytes(devices::Mn1400Model::Mn1400));
-        // Matsushita's own array, which both games have
-        add(outputs_name(*game), name + ": what the D outputs show for a digit", "mn1400_common1_output.pla",
-            "4fe65af8ee798490ed0bbe6a77d61713a2fb28b4", 428);
+        add(program_name(*game), name + ": program", game->label, game->sha1, Chip::rom_bytes(game->model));
+        add(outputs_name(*game), name + ": what the D outputs show for a digit", game->outputs_label,
+            game->outputs_sha1, 428);
       }
       return all;
     }();
