@@ -126,6 +126,44 @@ constexpr Legend kItalian[] = {
     {contact(6, 5), "\u00e0", "0"},  {contact(7, 5), "\u00f2", "!"},  {contact(7, 7), ";", "."},
 };
 
+// These three as their ROMs' key tables have them ($B555 on, by column from the eighth).
+constexpr Legend kFrench[] = {
+    {contact(1, 5), "\u00f9", "\u00a3"},
+    {contact(2, 0), "\u00e8", "\u00a7"},
+    {contact(2, 1), "W", ""},
+    {contact(2, 2), ";", ":"},
+    {contact(2, 5), "^", "\u00a8"},
+    {contact(2, 6), ",", "<"},
+    {contact(2, 7), "\u00e0", "/"},
+    {contact(3, 0), "\u00e9", "\\"},
+    {contact(3, 7), "M", ""},
+    {contact(4, 4), "Q", ""},
+    {contact(5, 1), "Z", ""},
+    {contact(6, 1), "2", "\""},
+    {contact(6, 2), "6", "'"},
+    {contact(6, 3), "A", ""},
+    {contact(7, 5), "\u00e7", "?"},
+    {contact(7, 7), ".", ">"},
+};
+
+constexpr Legend kSwedish[] = {
+    {contact(0, 7), "7", "/"},     {contact(1, 5), "'", "*"},     {contact(2, 0), "\u00fc", "^"},
+    {contact(2, 2), ".", ":"},     {contact(2, 5), "<", ">"},     {contact(2, 7), "\u00c4", ""},
+    {contact(3, 0), "\u00c5", ""}, {contact(3, 5), "\u00c9", ""}, {contact(3, 7), "\u00d6", ""},
+    {contact(5, 0), "9", ")"},     {contact(5, 5), "+", "?"},     {contact(6, 0), "8", "("},
+    {contact(6, 1), "2", "\""},    {contact(6, 2), "6", "&"},     {contact(6, 5), "0", "="},
+    {contact(7, 5), "-", "_"},     {contact(7, 7), ",", ";"},
+};
+
+constexpr Legend kFinnish[] = {
+    {contact(0, 7), "7", "/"},     {contact(1, 3), "ESC", "@"},   {contact(1, 5), "<", ">"},
+    {contact(2, 0), "*", "^"},     {contact(2, 2), ".", ":"},     {contact(2, 5), "|", "]"},
+    {contact(2, 7), "\u00c4", ""}, {contact(3, 0), "\u00c5", ""}, {contact(3, 5), "'", "["},
+    {contact(3, 7), "\u00d6", ""}, {contact(5, 0), "9", ")"},     {contact(5, 5), "+", "?"},
+    {contact(6, 0), "8", "("},     {contact(6, 1), "2", "\""},    {contact(6, 2), "6", "&"},
+    {contact(6, 5), "0", "="},     {contact(7, 5), "-", "_"},     {contact(7, 7), ",", ";"},
+};
+
 std::span<const Legend> national(KeyLegends legends) {
   switch (legends) {
   case KeyLegends::German:
@@ -134,6 +172,12 @@ std::span<const Legend> national(KeyLegends legends) {
     return kSpanish;
   case KeyLegends::Italian:
     return kItalian;
+  case KeyLegends::French:
+    return kFrench;
+  case KeyLegends::Swedish:
+    return kSwedish;
+  case KeyLegends::Finnish:
+    return kFinnish;
   default:
     return {};
   }

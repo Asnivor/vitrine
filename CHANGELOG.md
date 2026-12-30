@@ -34,6 +34,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The SwanCrystal starts with its own opening screen if you have its ROM.
 - On a ZX Spectrum with a +D, recordings and saved snapshots carry G+DOS with them, and Spectaculator's recordings made with
   a +D play in step. Recordings from old versions of Spectaculator also start with the right processor.
+- The French, Swedish and Finnish QL, with their own messages and keyboards. You need their ROMs.
 - The TI-99/4 of 1979, the first model, with its small calculator keys and its Equation Calculator.
 - The SYM-1's key pad has RST and the DEBUG keys in their real places.
 - The CDTV has its remote control's Stop, Play, Rewind and Forward keys, on the keyboard's media keys.

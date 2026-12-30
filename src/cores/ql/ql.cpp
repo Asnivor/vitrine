@@ -133,6 +133,27 @@ constexpr RomSet kRomSets[] = {
      {{{"efp.ic33", "43c1e0215cf540cbbda240b1048910ff55681059", 0x8000},
        {"efp.ic34", "f9dc571d2d4f68520b306ecc7516acaeea69ec0d", 0x4000},
        kNoPart}}},
+    // Whole images of both ROMs, from Dilwyn Jones's QL pages.
+    {"mgf",
+     "French (MGF)",
+     "ql_fr",
+     {{{"MGF_rom", "a87123c84377af1dd7361ad97dd4fba127892e98", 0xc000}, kNoPart, kNoPart}}},
+    {"mgs200",
+     "Swedish (MGS 2.00)",
+     "ql_se",
+     {{{"MGS200_ROM", "4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc", 0xc000}, kNoPart, kNoPart}}},
+    {"mgs115",
+     "Swedish (MGS 1.15)",
+     "ql_se",
+     {{{"MGS115_ROM", "3e32a6b53c4b5459914749658cd9e10fb717ccfa", 0xc000}, kNoPart, kNoPart}}},
+    {"mgs113",
+     "Swedish (MGS 1.13)",
+     "ql_se",
+     {{{"MGS113_ROM", "633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4", 0xc000}, kNoPart, kNoPart}}},
+    {"mgy",
+     "Finnish (MGY)",
+     "ql_fi",
+     {{{"MGY.ROM", "78720ccd365a258698f287075d7038e66c1f6c53", 0xc000}, kNoPart, kNoPart}}},
 };
 
 constexpr RomPart kIpcRom{"ipc8049.ic24", "fcb1c97ee7c66e5b6d8fbb57c06fd2f6509f2e1b", Ipc::kRomSize};
@@ -179,6 +200,9 @@ std::string_view rom_choice(const SettingsValues& sync) {
   if (model == "ql_de") {
     return sync.get_string("rom_de");
   }
+  if (model == "ql_se") {
+    return sync.get_string("rom_se");
+  }
   if (model == kThor) {
     return "js"; // CST put this one on the QL boards that it built on
   }
@@ -194,6 +218,9 @@ KeyLegends legends(std::string_view model) {
   return model == "ql_de"   ? KeyLegends::German
          : model == "ql_es" ? KeyLegends::Spanish
          : model == "ql_it" ? KeyLegends::Italian
+         : model == "ql_fr" ? KeyLegends::French
+         : model == "ql_se" ? KeyLegends::Swedish
+         : model == "ql_fi" ? KeyLegends::Finnish
                             : KeyLegends::English;
 }
 
@@ -853,6 +880,9 @@ public:
                        {"ql_es", "QL (Spanish)"},
                        {"ql_it", "QL (Italian)"},
                        {"ql_gr", "QL (Greek)"},
+                       {"ql_fr", "QL (French)"},
+                       {"ql_se", "QL (Swedish)"},
+                       {"ql_fi", "QL (Finnish)"},
                        {"thor8", "CST Thor 8"}});
       schema
           .add_enum("rom", "ROM", "Choose the system ROM.", "js",
@@ -867,6 +897,10 @@ public:
                     {{"mgg", "MGG (QDOS 1.13)"}, {"mf", "MF (QDOS 1.14)"}, {"minerva", "Minerva 1.89"}})
           .for_models({"ql_de"});
       schema
+          .add_enum("rom_se", "ROM", "Choose the system ROM.", "mgs200",
+                    {{"mgs200", "MGS (QDOS 2.00)"}, {"mgs115", "MGS (QDOS 1.15)"}, {"mgs113", "MGS (QDOS 1.13)"}})
+          .for_models({"ql_se"});
+      schema
           .add_enum("thor_rom", "Thor ROM", "Choose the version of CST's own ROM.", "422",
                     {{"422", "4.22"}, {"421", "4.21"}, {"410", "4.10"}})
           .for_models({"thor8"});
@@ -875,7 +909,8 @@ public:
                     {{"none", "None"}, {"scsi", "SCSI hard disk"}})
           .for_models({"thor8"});
       schema.group("Expansion");
-      const std::vector<std::string> sinclairs = {"ql", "ql_us", "ql_de", "ql_es", "ql_it", "ql_gr"};
+      const std::vector<std::string> sinclairs = {"ql",    "ql_us", "ql_de", "ql_es", "ql_it",
+                                                  "ql_gr", "ql_fr", "ql_se", "ql_fi"};
       schema.add_enum("expansion", "Expansion", "Choose what is in the expansion port.", "none",
                       {{"none", "None (128 KB)"},
                        {"ram128", "128 KB RAM (256 KB in all)"},

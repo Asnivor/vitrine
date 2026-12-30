@@ -5,15 +5,15 @@ settled or open. Status first; the hardware reference follows.
 
 ## 1. Status
 
-Built. Six models (British, US, German, Spanish, Italian, Greek) and eleven system ROMs start and take typing. A seventh
-is CST's Thor 8 (§7).
+Built. Nine models (British, US, German, Spanish, Italian, Greek, French, Swedish, Finnish) and sixteen system ROMs start
+and take typing. A tenth is CST's Thor 8 (§7).
 Microdrives, ROM cartridges, expansion RAM, the Trump Card with its disks, both serial ports and the joysticks work;
 41 titles have been run (§10). Memory timing is within 0.5% of the loops measured on a real QL (§4).
 
 Left out or open:
 
 - **Danish QL**: its ROM set has a third chip at $1C000 (`extra.rom`) that has never been dumped, and stops on a black
-  screen without it. **French and Swedish** ROMs haven't been dumped at all.
+  screen without it. The whole image of it on Dilwyn Jones's pages holds the same two chips.
 - **Gold Card**: see §7.
 - **The network** (NET1, NET2): the line is always quiet, and what the machine sends goes nowhere.
 - **60 Hz**: the line at which the picture starts, and so the size of the top border, is a guess (§3).
@@ -227,10 +227,17 @@ SHA-1s are those of the local dumps, which match MAME's `sinclair/ql.cpp`.
 | Spanish, MGE | `mge.ic33`, `mge.ic34` | `bf5af7e53a472d4e9871f182210787d601db0634`, `bd2868656008de85d7c191598588017ae8aa3339` |
 | Italian, MGI | `mge.ic33`, `mgi.ic34` | as MGE, `162b1052737500f3c13497cdf0f813ba006bdae9` |
 | Greek, EFP | `efp.ic33`, `efp.ic34` | `43c1e0215cf540cbbda240b1048910ff55681059`, `f9dc571d2d4f68520b306ecc7516acaeea69ec0d` |
+| French, MGF | `MGF_rom` | `a87123c84377af1dd7361ad97dd4fba127892e98` |
+| Swedish, MGS 2.00 (the default), 1.15, 1.13 | `MGS200_ROM`, `MGS115_ROM`, `MGS113_ROM` | `4c3dba54b85e86ee2da1666c92d2e8d34ddadfdc`, `3e32a6b53c4b5459914749658cd9e10fb717ccfa`, `633feb30c81c1ee9446c0bf8a3c7b1c6ed8129d4` |
+| Finnish, MGY | `MGY.ROM` | `78720ccd365a258698f287075d7038e66c1f6c53` |
 | Danish, MGD (not offered) | `mgd.ic33`, `mgd.ic34` | `dc57939ffb8741e17967a1d2479c339750ec7ff6`, `0ff3046b5276da6639d3fe79b22ae25cc265d540` |
 
 The version MT.INF returns: JS 1.10, JM 1.03, AH 1.02, TB 1.03, Minerva 1.89, JSU 1U10, MF 1.14, MGG 1G13,
 MGE 1E13, EFP 1.13.
+
+The French, Swedish and Finnish ones are whole images of 48K from
+[Dilwyn Jones's QL pages](https://sinclairql.net/djw/qlrom/index.html). Their keys' letters in the core are what the key
+tables in these ROMs (from $B555) give; no photograph of the keyboards was found.
 
 The Thor's ROMs are 4.10 (`ceac6e3de5e83236b7f218ffabbb8ca1cdebc87a`), 4.21 (`c486dc980c9f95d834b765afb11363cd42833d0e`)
 and 4.22 (`3d7b047d45b572cf9784546d2e763919607a4a2d`), the default. The Thor also needs the QL's JS ROM and its 8049.

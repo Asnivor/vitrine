@@ -21,7 +21,7 @@ namespace {
 
 using ql::QlMachine;
 
-constexpr std::string_view kModels[] = {"ql", "ql_us", "ql_de", "ql_es", "ql_it", "ql_gr"};
+constexpr std::string_view kModels[] = {"ql", "ql_us", "ql_de", "ql_es", "ql_it", "ql_gr", "ql_fr", "ql_se", "ql_fi"};
 constexpr std::uint32_t kCode = 0x38000; // free memory once SuperBASIC is running
 constexpr const char* kNoRoms = "The QL's ROMs are not in tests/data/local/firmware/ql";
 
@@ -85,6 +85,8 @@ TEST_CASE("QL: every model starts SuperBASIC and obeys a typed line (local)", "[
     ql.press("Key 7", true);
     ql.press("Key 7", true);
     ql.type("\n");
+  } else if (model == "ql_fr") { // AZERTY: the comma is where the M was
+    ql.type("POKE 229376m77\n");
   } else {
     ql.type("POKE 229376,77\n");
   }
@@ -100,6 +102,8 @@ TEST_CASE("QL: every system ROM starts SuperBASIC (local)", "[ql]") {
                                                              {"ql", "rom", "tb"},
                                                              {"ql", "rom", "minerva"},
                                                              {"ql_de", "rom_de", "mf"},
+                                                             {"ql_se", "rom_se", "mgs113"},
+                                                             {"ql_se", "rom_se", "mgs115"},
                                                              {"ql_de", "rom_de", "minerva"}}));
   CAPTURE(model, rom);
   QlMachine ql({{"model", model}, {setting, rom}});

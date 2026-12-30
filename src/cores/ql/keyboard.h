@@ -14,7 +14,7 @@
 namespace vitrine::cores::ql {
 
 // Which nation's legends the keys carry. The contacts are the same on every QL.
-enum class KeyLegends { English, German, Spanish, Italian };
+enum class KeyLegends { English, German, Spanish, Italian, French, Swedish, Finnish };
 
 // The keyboard's 8 x 8 matrix, with the two joystick sockets wired across it.
 class Keyboard final : public emu::OnScreenKeyboard {
