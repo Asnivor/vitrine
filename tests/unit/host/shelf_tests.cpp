@@ -1076,6 +1076,35 @@ TEST_CASE("The shelf knows an EXL 100's disk by ExelDOS's marks, and a Thomson's
   CHECK((r.machines.front().core == "exl100" && r.machines.front().preset == "exl100-disk"));
 }
 
+TEST_CASE("The shelf knows a Color Computer's disk by its directory, or OS-9's first sector", "[shelf]") {
+  const auto folder = std::filesystem::temp_directory_path() / "vitrine_shelf_disk_basic";
+  constexpr std::size_t kTrack = 18 * 256;
+  std::vector<std::uint8_t> disk(35 * kTrack, 0xFF);
+  const std::size_t directory = 17 * kTrack + 512;
+  std::ranges::copy(std::string_view("GAME    BIN\x02\0\0\0\x10", 16),
+                    disk.begin() + static_cast<std::ptrdiff_t>(directory));
+  const auto machine = [&](std::string_view name) {
+    const auto path = folder / std::filesystem::path(name);
+    write(path, std::as_bytes(std::span(disk)));
+    const auto found = recognise_file(path);
+    return found && found->known() ? found->machines.front().core + ":" + found->machines.front().preset
+                                   : std::string();
+  };
+  CHECK(machine("game.dsk") == "dragon:coco");
+  CHECK(machine("game (Coco 3).dsk") == "dragon:coco3");
+  disk[1000] = 0xB7; // STA $FF99, the third model's video mode
+  disk[1001] = 0xFF;
+  disk[1002] = 0x99;
+  CHECK(machine("game.dsk") == "dragon:coco3");
+  disk[directory + 2] = 0x01; // no name has this
+  CHECK(!machine("game.dsk").starts_with("dragon"));
+  std::ranges::copy(std::string_view("\0\x02\x76\x12", 4), disk.begin()); // 630 sectors
+  disk[0x11] = 0;
+  disk[0x12] = 18;
+  CHECK(machine("game.dsk") == "dragon:coco3");
+  std::filesystem::remove_all(folder);
+}
+
 TEST_CASE("A tape that names no machine still tells which model of the user's it wants", "[shelf][apple2]") {
   // Integer BASIC, which only the first Apple II has: a record of two bytes, its length, and then the program
   constexpr double kRate = 44100;

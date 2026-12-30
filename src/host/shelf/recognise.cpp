@@ -1748,6 +1748,11 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
           std::string_view::npos) {
     return {"dvk"};
   }
+  // OS-9's on a Color Computer: the first sector has the number of sectors, and 18 for those of a track, twice.
+  if (ext == "dsk" && d.size() > 0x12 && (d[0] << 16 | d[1] << 8 | d[2]) * std::uint64_t{256} == size && d[3] == 18 &&
+      d[0x11] == 0 && d[0x12] == 18) {
+    return {"dragon"};
+  }
   // A KC 85's, whose D004 looks for one of these names in the boot sector: a disk for MicroDOS, or one for CAOS.
   if ((ext == "dsk" || ext == "img") && (starts(d, "SYSL\xAF") || starts(d, "SYXL\xAF"))) {
     return {"kc85"};
@@ -2317,6 +2322,51 @@ std::vector<std::uint8_t> whole_file(const std::filesystem::path& path, std::str
   return {bytes, bytes + entry->size()};
 }
 
+// A disk of the Color Computer's Disk BASIC: 18 sectors of 256 bytes a track, and the directory on the 18th. `size`
+// alone rules nearly all others out before the file is read.
+bool has_disk_basic_size(std::uint64_t size) {
+  constexpr std::uint64_t kTrack = 18 * 256;
+  constexpr std::uint64_t kLargestHeader = 5; // a JVC image's, if it has one
+  const std::uint64_t tracks = size / kTrack;
+  return size % kTrack <= kLargestHeader && (tracks == 35 || tracks == 40 || tracks == 70 || tracks == 80);
+}
+bool is_disk_basic_disk(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kTrack = 18 * 256;
+  constexpr std::size_t kGranules = 68;
+  constexpr std::size_t kEntry = 32;
+  if (!has_disk_basic_size(d.size())) {
+    return false;
+  }
+  d = d.subspan(d.size() % kTrack);
+  const std::size_t sides = d.size() / kTrack >= 70 ? 2 : 1;
+  const auto directory = d.subspan(17 * sides * kTrack + 512, 9 * 256);
+  int files = 0;
+  for (std::size_t at = 0; at + kEntry <= directory.size() && directory[at] != 0xFF; at += kEntry) {
+    const auto entry = directory.subspan(at, kEntry);
+    if (entry[0] == 0) { // deleted
+      continue;
+    }
+    const auto name = entry.first(11);
+    if (std::ranges::any_of(name, [](std::uint8_t letter) { return letter < 0x20 || letter > 0x7E; }) ||
+        entry[11] > 3 || (entry[12] != 0 && entry[12] != 0xFF) || entry[13] >= kGranules) {
+      return false;
+    }
+    ++files;
+  }
+  return files != 0;
+}
+// Whether a program writes to what only the Color Computer 3 has: its video mode, its memory map or its palette.
+bool writes_to_gime(std::span<const std::uint8_t> d) {
+  constexpr std::array<std::uint8_t, 5> kStores{0xB7, 0xF7, 0xFD, 0xBF, 0x7F}; // STA, STB, STD, STX, CLR
+  for (std::size_t at = 0; at + 3 <= d.size(); ++at) {
+    if (d[at + 1] == 0xFF && d[at + 2] >= 0x90 && d[at + 2] <= 0xBF &&
+        std::ranges::find(kStores, d[at]) != kStores.end()) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // By the file's header if it says, or else by the names that collectors give their files.
 std::string nes_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
   if (ext == "fds" || starts(start, "FDS\x1A") || starts(start, "*NINTENDO-HVC*", 1)) {
@@ -2680,6 +2730,14 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "dragon" && ext == "ccc") {
     return "coco";
   }
+  if (core == "dragon" && ext == "dsk" && start.size() > 3 && start[0] == 0 && start[3] == 18) {
+    return "coco3"; // OS-9, whose Level 2 most of the disks are for
+  }
+  if (core == "dragon" && ext == "dsk" && has_disk_basic_size(size)) {
+    if (const auto disk = whole_file(path, name); is_disk_basic_disk(disk)) {
+      return has("coco 3") || has("coco3") || writes_to_gime(disk) ? "coco3" : "coco";
+    }
+  }
   if (core == "thomson") {
     for (const std::string_view model : {"mo5", "mo6", "to8", "to9", "to7"}) {
       if (has("(" + std::string(model) + ")") || has("_" + std::string(model) + ".")) {
@@ -2860,6 +2918,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   constexpr std::uint64_t kLargestTeledisk = 1'000'000; // of the disks looked for; it has to be unpacked to be known
   if (cores.empty() && ext == "td0" && size < kLargestTeledisk && !devices::exeldos_sectors(whole_file(path)).empty()) {
     cores = {"exl100"};
+  }
+  if (cores.empty() && ext == "dsk" && has_disk_basic_size(size) && is_disk_basic_disk(whole_file(path, name))) {
+    cores = {"dragon"};
   }
   if (cores.empty() ? entry->cores == std::vector<std::string>{"atarist"} : cores.front() == "atarist") {
     // The TT's and the Falcon's disks are an ST's in every byte but the program: TOSEC's names say which, or the folder.

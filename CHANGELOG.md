@@ -21,6 +21,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Elektronika BK takes a second joystick, a stereo Covox and the SMK-512 disk controller, whose 512K of memory the newest games need.
 - On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
 - The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
+- Disks for the Tandy Color Computer are recognised in a games folder, and start on a Color Computer 3 if they need one.
 - The Pravetz 8M shows its Cyrillic letters.
 - The Dimension 68000 has its bitmap graphics, 640 x 240 dots, in colour and in black and white.
 - Three electronic games in their later versions: Entex's Space Invader in the grey case, QuizKid Racer and Tandy's Computerized Arcade.

@@ -188,8 +188,8 @@ Before the fixes, 8 of the 42 failed with ?IO ERROR (short leaders, and Brock's 
 - **Games run** (2026-12-13, after the review's fixes): Asteroids (Glen Hewlett's 512K transcode) loads, decompresses
   and plays its attract mode in the GIME's graphics; Pacdude Monster Maze (512K) loads to its first question; Canyon
   Climber (a CoCo 1/2 game) plays in the VDG-compatible modes. Earlier tests used `RUNM`, which RS-DOS reads as `RUN`
-  (`?UL ERROR`): a machine-language program is `LOADM"NAME":EXEC`. Still open: **Lode Runner Beta 4.1** (Mark
-  McDougall) stops after its `EXEC` with BASIC's screen still showing, cause not found; Glen Hewlett's Pac-Man
+  (`?UL ERROR`): a machine-language program is `LOADM"NAME":EXEC`. Lode Runner Beta 4.1 (Mark McDougall) loads
+  for 40 seconds, asks for the kind of monitor and plays. Glen Hewlett's Pac-Man
   transcode asks for the arcade's `PACMAN.5E` on its disk, by design.
 
 ## Open items
