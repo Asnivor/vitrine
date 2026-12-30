@@ -112,6 +112,7 @@ On the B-64 unless it says otherwise.
 |---|---|
 | Centipede | Plays from the second joystick in all directions, with fire and sound |
 | Armageddon | Plays from the first joystick |
+| Hammm... | Plays from the first joystick (`J`). It shows its demonstration, with ghosts and no player, until a key is pressed |
 | Turbo Jack, Vili a bányász, Astro Blaster | Play, with sound; Vili on the A-64 (its text is scrambled on a B) |
 | 338 recordings (`.ptp`, or `.pri` where there is no `.ptp`) | 336 load and start |
 | `Angol.pri`, `Vegyes.pri` | Refused as not a `.pri` program. They are parts of a set; not looked into |
