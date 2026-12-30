@@ -537,7 +537,7 @@ colours of modes 2 and 7, three tones and every key.
 
   The DSP runs at 6 MHz against the 2 MHz CPU, a channel every eight clocks, and its 46,875 Hz stereo sample goes
   into the machine's synth at a quarter of its range. Ample, Hybrid's software (a ROM or the Music System disc),
-  isn't included, and nothing has yet been played with it. Tested on the DSP (levels, pan, disable, underflow,
+  isn't included, and runs. Tested on the DSP (levels, pan, disable, underflow,
   state) and on a Model B: a square wave and a channel written over the bus sound on the left and not on the
   right.
 
