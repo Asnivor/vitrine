@@ -28,9 +28,10 @@ struct FloatResult {
 };
 
 // `control` is FCR31: its rounding, and whether a result that is too small may become zero.
+// `by_host` always asks the host's own flags, to test the quicker way against.
 // The same everywhere: what the host's processors do differently (which NaN, and when a result is tiny) is done here.
 template <class Bits> // std::uint32_t, a single, or std::uint64_t, a double
-[[nodiscard]] FloatResult arithmetic(Arithmetic operation, Bits a, Bits b, std::uint32_t control);
+[[nodiscard]] FloatResult arithmetic(Arithmetic operation, Bits a, Bits b, std::uint32_t control, bool by_host = false);
 [[nodiscard]] FloatResult double_to_single(std::uint64_t bits, std::uint32_t control);
 [[nodiscard]] FloatResult single_to_double(std::uint32_t bits);
 template <class Bits>

@@ -9,6 +9,7 @@
 #include <bit>
 #include <initializer_list>
 #include <memory>
+#include <random>
 #include <span>
 #include <vector>
 
@@ -383,4 +384,50 @@ TEST_CASE("VR4300: its state", "[vr4300]") {
   }
   CHECK(other->cpu.gpr(3) == 77);
   CHECK(other->cpu.clocks() == board.cpu.clocks());
+}
+
+namespace {
+
+template <class Bits>
+void check_quick(std::uint64_t seed) {
+  using vitrine::devices::vr4300::Arithmetic;
+  std::mt19937_64 random(seed);
+  constexpr int kDigits = sizeof(Bits) == 4 ? 23 : 52;
+  constexpr int kExponents = sizeof(Bits) == 4 ? 8 : 11;
+  // Any number, numbers with few digits (so that results are exact now and then), and numbers close to one.
+  const auto number = [&]() -> Bits {
+    Bits bits = static_cast<Bits>(random());
+    const std::uint64_t kind = random() % 8;
+    if (kind >= 2) {
+      const Bits exponent = static_cast<Bits>((Bits{1} << (kExponents - 1)) - 16 + random() % 32);
+      bits = static_cast<Bits>((bits & ((Bits{1} << kDigits) - 1)) | exponent << kDigits |
+                               (random() & 1) << (sizeof(Bits) * 8 - 1));
+    }
+    if (kind >= 5) {
+      bits &= ~((Bits{1} << (kDigits - static_cast<int>(random() % 12))) - 1);
+    }
+    return kind == 7 && random() % 4 == 0 ? static_cast<Bits>(bits & Bits{1} << (sizeof(Bits) * 8 - 1)) : bits;
+  };
+  int exact = 0;
+  for (int count = 0; count < 400'000; ++count) {
+    const Bits a = number();
+    const Bits b = number();
+    const auto operation = static_cast<Arithmetic>(count % 5);
+    const auto quick = vitrine::devices::vr4300::arithmetic<Bits>(operation, a, b, 0x1000000);
+    const auto host = vitrine::devices::vr4300::arithmetic<Bits>(operation, a, b, 0x1000000, true);
+    exact += quick.raised == 0 ? 1 : 0;
+    if (quick.bits != host.bits || quick.raised != host.raised) {
+      INFO(count % 5 << " of " << std::hex << a << " and " << b);
+      REQUIRE(quick.bits == host.bits);
+      REQUIRE(quick.raised == host.raised);
+    }
+  }
+  CHECK(exact > 20'000);
+}
+
+} // namespace
+
+TEST_CASE("VR4300: results without the host's flags are the same as with them", "[vr4300]") {
+  check_quick<std::uint32_t>(1);
+  check_quick<std::uint64_t>(2);
 }

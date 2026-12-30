@@ -202,6 +202,33 @@ std::intptr_t Vr4300Recompiler<Link>::one_in_slot(Cpu* cpu, std::intptr_t word, 
   return on ? 1 : 0;
 }
 
+template <class Link>
+template <int kFormat>
+std::intptr_t Vr4300Recompiler<Link>::float_now(Cpu* cpu, std::intptr_t instruction) {
+  const auto word = static_cast<std::uint32_t>(instruction);
+  vr4300::FloatResult result{};
+  if constexpr (kFormat == 0x10) {
+    result = cpu->template float_result<std::uint32_t>(word);
+  } else if constexpr (kFormat == 0x11) {
+    result = cpu->template float_result<std::uint64_t>(word);
+  } else {
+    result = cpu->float_result_from_integer(word);
+  }
+  const std::uint32_t enabled = (cpu->control_ >> vr4300::kEnableShift & 0x1F) | vr4300::kUnimplemented;
+  if ((result.raised & enabled) != 0) {
+    return 0;
+  }
+  std::uint32_t control = (cpu->control_ & ~vr4300::kCauseBits) | result.raised << vr4300::kCauseShift |
+                          result.raised << vr4300::kFlagShift;
+  if ((word & 63) >= 0x30) {
+    control = (control & ~vr4300::kCondition) | (result.bits != 0 ? vr4300::kCondition : 0);
+  } else {
+    cpu->f_[word >> 6 & 31] = result.bits;
+  }
+  cpu->control_ = control;
+  return 1;
+}
+
 // ---- one block ----
 
 template <class Link>
@@ -272,10 +299,7 @@ std::uint32_t Vr4300Recompiler<Link>::own_clocks(std::uint32_t word) {
     }
   }
   if (op == 0x11 && rs(word) >= 0x10) {
-    if (function == 0x03 || function == 0x04) {
-      return rs(word) == 0x11 ? 58 : 29;
-    }
-    return function < 0x30 ? 8 : 1;
+    return function == 0x06 ? 1 : 1 + Cpu::float_clocks(word);
   }
   return 1;
 }
@@ -1035,6 +1059,19 @@ void Vr4300Recompiler<Link>::floating_point(std::uint32_t word) {
       break;
     }
     [[fallthrough]];
+  case 0x14:
+  case 0x15: {
+    // The host keeps the program's registers through a call, and this one leaves them alone.
+    e.move(Size::k64, t(0), Emitter::saved(0));
+    e.move(Size::k64, t(1), number(word));
+    const void* const function = rs(word) == 0x10   ? reinterpret_cast<const void*>(&float_now<0x10>)
+                                 : rs(word) == 0x11 ? reinterpret_cast<const void*>(&float_now<0x11>)
+                                                    : reinterpret_cast<const void*>(&float_now<0x14>);
+    e.call(function, 2);
+    interpret_if(e.jump_if(When::kEqual, Width::k64, t(0), number(0)), word);
+    clocks_ += own_clocks(word);
+    return;
+  }
   default:
     interpret(word);
     return;

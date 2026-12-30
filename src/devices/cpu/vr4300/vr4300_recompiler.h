@@ -104,6 +104,10 @@ private:
   static std::intptr_t one(Cpu* cpu, std::intptr_t word, std::intptr_t pc, std::intptr_t rest);
   static std::intptr_t one_in_slot(Cpu* cpu, std::intptr_t word, std::intptr_t pc, std::intptr_t rest);
 
+  // An instruction of the floating-point unit: 0, with nothing done, if there is an exception.
+  template <int kFormat>
+  static std::intptr_t float_now(Cpu* cpu, std::intptr_t word);
+
   void make_frame();
   void drop_all();
   // The number of the unit for a line with these words, a new one if need be. 0 if there is no more room.

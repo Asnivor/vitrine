@@ -8,6 +8,7 @@ e4500a5579214f1236e09016e2267b181cdbb859, `ares/n64/cpu`, and put into Vitrine's
 | File | What it holds |
 |---|---|
 | `vr4300.h`, `vr4300.inl` | the processor, a template on the machine it is in |
+| `vr4300_recompiler.{h,inl}` | code made at run time in the interpreter's place (`use_recompiler()`), with the same state after every run; see `cpu/recompiler/README.md` |
 | `vr4300_float.{h,cpp}` | its floating point on the host's, with the same results on every host |
 
 **What is there:** every instruction, with 64-bit and 32-bit addressing in the three modes; the translation table of 32 pairs
@@ -26,5 +27,12 @@ to be cached; the exact address, not its word's, is noted when a part of a word 
 
 **Left out:** the watch exception, and the waits between an instruction and the one that needs its result.
 
-**Tests:** `tests/vr4300_tests.cpp`. All the processor's tests of n64-systemtest 2.0.2 pass (30 December 2026, on a board of
-memory only); those that fail there are of the console's other chips.
+**The recompiler:** a block goes through known code from its first instruction to a jump that is always taken, 64
+instructions at most. Loads and stores that hit the data cache through the first segment are done in place in kernel mode;
+floating point calls a function; the rest, and whatever might raise an exception, is the interpreter's. Mapped and uncached
+data, coprocessor 0 and the cache instruction are always its. A machine's `Link` gives `peek_line()`, which reads code ahead
+without any effect.
+
+**Tests:** `tests/vr4300_tests.cpp`, and `tests/vr4300_recompiler_tests.cpp`, which runs 300 made-up programs in both ways and
+compares everything. All the processor's tests of n64-systemtest 2.0.2 pass (30 December 2026, on a board of
+memory only), with the interpreter and with the recompiler; those that fail there are of the console's other chips.

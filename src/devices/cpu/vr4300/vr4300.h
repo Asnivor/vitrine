@@ -169,7 +169,10 @@ private:
   void floating_point(std::uint32_t op);
   template <class Bits>
   void float_operation(std::uint32_t op);
-  void float_from_integer(std::uint32_t op, std::int64_t value);
+  template <class Bits>
+  [[nodiscard]] vr4300::FloatResult float_result(std::uint32_t op) const;
+  [[nodiscard]] vr4300::FloatResult float_result_from_integer(std::uint32_t op) const;
+  [[nodiscard]] static std::uint32_t float_clocks(std::uint32_t op);
   void coprocessor2(std::uint32_t op);
   void cache_operation(std::uint32_t op);
 

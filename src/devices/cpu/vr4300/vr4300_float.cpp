@@ -163,31 +163,171 @@ std::uint32_t operand(Bits bits) {
   return is_nan(bits) ? kInvalid : 0;
 }
 
+// The value has to be below 2^53, so its whole part and what is left over are exact.
 template <class Float>
-Float whole(Float value, Rounding rounding) {
+std::int64_t whole(Float value, Rounding rounding) {
+  const auto part = static_cast<std::int64_t>(value);
+  const Float rest = value - static_cast<Float>(part);
   switch (rounding) {
   case Rounding::kZero:
-    return std::trunc(value);
+    return part;
   case Rounding::kUp:
-    return std::ceil(value);
+    return part + (rest > 0 ? 1 : 0);
   case Rounding::kDown:
-    return std::floor(value);
+    return part - (rest < 0 ? 1 : 0);
   case Rounding::kNearest:
     break;
   }
-  const Float below = std::floor(value);
-  const Float rest = value - below;
-  const bool odd = std::fmod(below, Float{2}) != 0;
-  return rest > Float{0.5} || (rest == Float{0.5} && odd) ? below + 1 : below;
+  const Float size = std::fabs(rest);
+  if (size > Float{0.5} || (size == Float{0.5} && (part & 1) != 0)) {
+    return part + (rest < 0 ? -1 : 1);
+  }
+  return part;
+}
+
+// ---- without the host's flags ----
+// Setting and reading those takes longer than the work itself. When the control register asks for the nearest number,
+// as the host has it anyway, and no number is near the ends of its range, what was lost can be worked out exactly.
+
+template <class Bits>
+struct Range;
+template <>
+struct Range<std::uint32_t> { // all but the lowest exponent of normal numbers, whose results may have been rounded up
+  static constexpr std::uint32_t kLow = 0x01000000u, kHigh = 0x7F800000u;
+};
+template <>
+struct Range<std::uint64_t> { // so far from the ends that no part of a product can leave them
+  static constexpr std::uint64_t kLow = 0x2000000000000000u, kHigh = 0x5FF0000000000000u;
+};
+template <class Bits>
+constexpr bool in_range(Bits bits) {
+  return magnitude(bits) - Range<Bits>::kLow < Range<Bits>::kHigh - Range<Bits>::kLow;
+}
+
+// The part of a + b that `sum` doesn't have (Knuth).
+double lost_in_sum(double a, double b, double sum) {
+  const double back = sum - a;
+  return (a - (sum - back)) + (b - back);
+}
+// The part of a * b that `product` doesn't have (Dekker).
+double lost_in_product(double a, double b, double product) {
+  constexpr double kSplit = 0x1p+27 + 1;
+  const double wide_a = a * kSplit;
+  const double wide_b = b * kSplit;
+  const double high_a = wide_a - (wide_a - a);
+  const double high_b = wide_b - (wide_b - b);
+  const double low_a = a - high_a;
+  const double low_b = b - high_b;
+  return ((high_a * high_b - product) + high_a * low_b + low_a * high_b) + low_a * low_b;
+}
+
+// Whether that could be done; both operands are in range or zero.
+bool quick(Arithmetic operation, std::uint32_t left, std::uint32_t right, FloatResult& result) {
+  const double a = std::bit_cast<float>(left);
+  const double b = std::bit_cast<float>(right);
+  double exact = 0;
+  bool lost = false;
+  float rounded = 0;
+  // Twice the digits and two more: rounding first to a double and then to a single gives the nearest single.
+  switch (operation) {
+  case Arithmetic::kAdd:
+    exact = a + b;
+    lost = lost_in_sum(a, b, exact) != 0;
+    rounded = static_cast<float>(exact);
+    break;
+  case Arithmetic::kSubtract:
+    exact = a - b;
+    lost = lost_in_sum(a, -b, exact) != 0;
+    rounded = static_cast<float>(exact);
+    break;
+  case Arithmetic::kMultiply:
+    exact = a * b;
+    rounded = static_cast<float>(exact);
+    break;
+  case Arithmetic::kDivide:
+    if (b == 0) {
+      return false;
+    }
+    exact = a / b;
+    rounded = static_cast<float>(exact);
+    lost = double{rounded} * b != a;
+    break;
+  default:
+    if (a < 0) {
+      return false;
+    }
+    exact = std::sqrt(a);
+    rounded = static_cast<float>(exact);
+    lost = double{rounded} * double{rounded} != a;
+    break;
+  }
+  const auto bits = std::bit_cast<std::uint32_t>(rounded);
+  if (!in_range(bits) && exact != 0) {
+    return false;
+  }
+  result = {bits, lost || double{rounded} != exact ? kInexact : 0};
+  return true;
+}
+
+bool quick(Arithmetic operation, std::uint64_t left, std::uint64_t right, FloatResult& result) {
+  const double a = std::bit_cast<double>(left);
+  const double b = std::bit_cast<double>(right);
+  double rounded = 0;
+  double lost = 0;
+  switch (operation) {
+  case Arithmetic::kAdd:
+    rounded = a + b;
+    lost = lost_in_sum(a, b, rounded);
+    break;
+  case Arithmetic::kSubtract:
+    rounded = a - b;
+    lost = lost_in_sum(a, -b, rounded);
+    break;
+  case Arithmetic::kMultiply:
+    rounded = a * b;
+    lost = lost_in_product(a, b, rounded);
+    break;
+  case Arithmetic::kDivide: {
+    if (b == 0) {
+      return false;
+    }
+    rounded = a / b;
+    const double back = rounded * b;
+    lost = (a - back) - lost_in_product(rounded, b, back);
+    break;
+  }
+  default: {
+    if (a < 0) {
+      return false;
+    }
+    rounded = std::sqrt(a);
+    const double back = rounded * rounded;
+    lost = (a - back) - lost_in_product(rounded, rounded, back);
+    break;
+  }
+  }
+  const auto bits = std::bit_cast<std::uint64_t>(rounded);
+  if (!in_range(bits) && (rounded != 0 || (a != 0 && b != 0 && operation >= Arithmetic::kMultiply))) {
+    return false;
+  }
+  result = {bits, lost != 0 ? kInexact : 0};
+  return true;
 }
 
 } // namespace
 
 template <class Bits>
-FloatResult arithmetic(Arithmetic operation, Bits a, Bits b, std::uint32_t control) {
+FloatResult arithmetic(Arithmetic operation, Bits a, Bits b, std::uint32_t control, bool by_host) {
   using F = Format<Bits>;
   using Float = typename F::Float;
   const bool two = operation <= Arithmetic::kDivide;
+  if (!by_host && (control & kRoundBits) == 0 && operation <= Arithmetic::kSquareRoot &&
+      (in_range(a) || magnitude(a) == 0) && (!two || in_range(b) || magnitude(b) == 0)) {
+    FloatResult result{};
+    if (quick(operation, a, b, result)) {
+      return result;
+    }
+  }
   std::uint32_t raised = operand(a) | (two ? operand(b) : 0);
   if ((raised & kUnimplemented) != 0) {
     return {0, kUnimplemented};
@@ -214,14 +354,21 @@ FloatResult arithmetic(Arithmetic operation, Bits a, Bits b, std::uint32_t contr
   }
   return finish(result, raised, tiny, control);
 }
-template FloatResult arithmetic(Arithmetic, std::uint32_t, std::uint32_t, std::uint32_t);
-template FloatResult arithmetic(Arithmetic, std::uint64_t, std::uint64_t, std::uint32_t);
+template FloatResult arithmetic(Arithmetic, std::uint32_t, std::uint32_t, std::uint32_t, bool);
+template FloatResult arithmetic(Arithmetic, std::uint64_t, std::uint64_t, std::uint32_t, bool);
 
 FloatResult double_to_single(std::uint64_t bits, std::uint32_t control) {
   using F = Format<std::uint32_t>;
   std::uint32_t raised = operand(bits);
   if (raised != 0) {
     return {F::kNan, raised};
+  }
+  if ((control & kRoundBits) == 0) {
+    const auto value = std::bit_cast<double>(bits);
+    const auto single = static_cast<float>(value);
+    if (in_range(std::bit_cast<std::uint32_t>(single)) || value == 0) {
+      return {std::bit_cast<std::uint32_t>(single), double{single} != value ? kInexact : 0};
+    }
   }
   const Host host(control);
   const auto convert = [](double from) {
@@ -257,13 +404,12 @@ FloatResult to_integer(Bits bits, Rounding rounding, bool is_long) {
   if (is_long ? std::fabs(value) >= Float{0x1p+53} : value >= Float{0x1p+31} || value < -Float{0x1p+31}) {
     return {0, kUnimplemented};
   }
-  const Float result = whole(value, rounding);
-  if (!is_long && result >= Float{0x1p+31}) {
+  const std::int64_t integer = whole(value, rounding);
+  if (!is_long && integer >= std::int64_t{1} << 31) {
     return {0, kUnimplemented};
   }
-  const auto integer = static_cast<std::int64_t>(result);
   return {is_long ? static_cast<std::uint64_t>(integer) : static_cast<std::uint32_t>(integer),
-          result != value ? kInexact : 0};
+          static_cast<Float>(integer) != value ? kInexact : 0};
 }
 template FloatResult to_integer(std::uint32_t, Rounding, bool);
 template FloatResult to_integer(std::uint64_t, Rounding, bool);
@@ -274,6 +420,12 @@ FloatResult from_integer(std::int64_t value, std::uint32_t control) {
   constexpr std::int64_t kLimit = std::int64_t{1} << 55;
   if (value >= kLimit || value < -kLimit) {
     return {0, kUnimplemented};
+  }
+  constexpr std::int64_t kExact = std::int64_t{1} << 53;
+  if ((control & kRoundBits) == 0 && value <= kExact && value >= -kExact) {
+    const auto exact = static_cast<double>(value);
+    const auto result = static_cast<Float>(exact);
+    return {std::bit_cast<Bits>(result), double{result} != exact ? kInexact : 0};
   }
   const Host host(control);
   const volatile std::int64_t from = value;

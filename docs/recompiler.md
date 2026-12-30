@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The recompiler: design
 
-Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026; see "What has been learned". The Saturn doesn't get one (below); the PlayStation's R3000A and the Nintendo 64's VR4300 follow once those cores are in.
+Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026, and the Nintendo 64's VR4300 has its translation since 30 December, ahead of that core; see "What has been learned". The Saturn doesn't get one (below); the PlayStation's R3000A is decided when that core is in.
 
 ## What it is for
 
@@ -10,7 +10,7 @@ Pippin too. All others stay with interpreters, which are simpler and fast enough
 
 | Processor | Machines | Guest |
 |---|---|---|
-| VR4300 | Nintendo 64 | MIPS III, 64 bits, FPU, TLB |
+| VR4300 | Nintendo 64 | MIPS III, 64 bits, FPU, TLB; done |
 | RSP | Nintendo 64 | MIPS I with vectors of eight halfwords |
 | SH-4 | Dreamcast | 32 bits, FPU with vectors, store queues |
 | Allegrex | PlayStation Portable | MIPS II, FPU, matrix unit |
@@ -30,6 +30,20 @@ Pippin too. All others stay with interpreters, which are simpler and fast enough
 
 - **Blocks must be let in by their certain time, not their longest.** The Pippin has an event every 330 clocks. Counting every access as a miss, a block of 32 instructions seldom fitted, and the interpreter did nearly everything. Now only the time without misses counts at the start, and after a miss the block looks again.
 - **What a system does decides what must be quick.** The Pippin's spends its time in Apple's 68000 emulator: jumps through registers into other pages, additions that note an overflow, words at odd addresses. Each needed its own quick way.
+- **A processor with its cache's contents needs no marks on memory.** The VR4300's code is made from the lines of its emulated cache. A line's address and words name a unit, the unit has the entries of the blocks that begin in it, and each line of the cache knows its unit's number. A refill or a cache instruction only clears that number. A block that goes on into the next line checks that line's number there.
+- **The clocks of a cache's misses can't be known beforehand**, so a load or store is translated for the hit alone, and all else is the interpreter's.
+- **Floating point cost the most in the host's control register**, set and read around each operation. Rounding to the nearest, the lost part of a result can be worked out exactly instead (`vr4300_float.cpp`), which halves the time, in the interpreter as well.
+
+The VR4300 on a busy Ryzen 7 5800X, in millions of the guest's clocks a second (the console has 93.75):
+
+| Program | Interpreter | Recompiler |
+|---|---|---|
+| Counting in a loop | 63 | 3,000 |
+| Calls with a stack | 71 | 1,500 |
+| Copying, with cache misses | 820 | 2,200 |
+| Mostly single-precision arithmetic | 88 | 190 |
+| n64-systemtest, mostly exceptions | 165 | 216 |
+
 - `CodePages` (pages with an entry for each instruction) took the place of the `BlockTable` below, and blocks go to one another through its entries.
 
 ## What makes the host's code: sljit
@@ -105,7 +119,7 @@ nearest, may be done by the host in place, with a test that sends everything els
 1. The shared part with sljit, tested by itself. Done.
 2. The PowerPC 603, because the Pippin is there to try it on. Done, and measured further.
 3. ~~The SH-2 of the Saturn~~: measured on 29 December 2026 and left. Virtua Fighter 2 runs at 85 to 105 frames a second on a Ryzen 7 5800X, where the console shows 60. The two processors take 58% of that time, the VDP2 21%, the sound 19%. They take turns about every 17 instructions, because they share a bus and each sees what the other writes, so that a translated stretch would hardly begin before it had to stop. One function for each instruction with its registers' fields known (instead of nested switches) gained nothing either.
-4. The R3000A, if the PlayStation needs it, and the VR4300, which has the most to gain, once their cores are in. Then the RSP.
+4. The VR4300: done. The R3000A, if the PlayStation needs it. Then the RSP, once the Nintendo 64's core is in.
 5. The SH-4 and the Allegrex with their cores.
 
 ## What the interpreters must do for it

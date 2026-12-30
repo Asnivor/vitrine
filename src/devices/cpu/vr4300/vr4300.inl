@@ -1422,9 +1422,6 @@ void Vr4300<Link>::arithmetic(vr4300::FloatResult result, unsigned to, std::uint
 template <class Link>
 template <class Bits>
 void Vr4300<Link>::float_operation(std::uint32_t op) {
-  using vr4300::Arithmetic;
-  using vr4300::Rounding;
-  constexpr bool kDouble = sizeof(Bits) == 8;
   const unsigned to = op >> 6 & 31;
   const unsigned function = op & 63;
   if (function == 0x06) { // MOV, which raises nothing and takes both halves
@@ -1432,51 +1429,82 @@ void Vr4300<Link>::float_operation(std::uint32_t op) {
     return;
   }
   control_ &= ~vr4300::kCauseBits;
+  const vr4300::FloatResult result = float_result<Bits>(op);
+  if (function >= 0x30) {
+    if (raise(result.raised)) {
+      control_ = (control_ & ~vr4300::kCondition) | (result.bits != 0 ? vr4300::kCondition : 0);
+    }
+    return;
+  }
+  arithmetic(result, to, float_clocks(op));
+}
+
+// What an instruction in format S or D gives, and nothing done with it yet.
+template <class Link>
+template <class Bits>
+vr4300::FloatResult Vr4300<Link>::float_result(std::uint32_t op) const {
+  using vr4300::Arithmetic;
+  using vr4300::Rounding;
+  constexpr bool kDouble = sizeof(Bits) == 8;
+  const unsigned function = op & 63;
   const auto a = static_cast<Bits>(f_[first_operand(op >> 11 & 31)]);
   const auto b = static_cast<Bits>(f_[op >> 16 & 31]);
   if (function < 0x08) {
     static constexpr std::array<Arithmetic, 8> kOperations{
         Arithmetic::kAdd,        Arithmetic::kSubtract, Arithmetic::kMultiply, Arithmetic::kDivide,
         Arithmetic::kSquareRoot, Arithmetic::kAbsolute, Arithmetic::kAdd,      Arithmetic::kNegate};
-    static constexpr std::array<std::array<std::uint8_t, 8>, 2> kClocks{
-        {{2, 2, 4, 28, 28, 0, 0, 0}, {2, 2, 7, 57, 57, 0, 0, 0}}};
-    arithmetic(vr4300::arithmetic<Bits>(kOperations[function], a, b, control_), to, kClocks[kDouble][function]);
-    return;
+    return vr4300::arithmetic<Bits>(kOperations[function], a, b, control_);
   }
   if (function < 0x10) { // ROUND, TRUNC, CEIL and FLOOR, to L and to W
-    arithmetic(vr4300::to_integer<Bits>(a, static_cast<Rounding>(function & 3), function < 0x0C), to, 4);
-    return;
+    return vr4300::to_integer<Bits>(a, static_cast<Rounding>(function & 3), function < 0x0C);
   }
   if (function >= 0x30) {
-    const vr4300::FloatResult result = vr4300::compare<Bits>(a, b, function & 15);
-    if (raise(result.raised)) {
-      control_ = (control_ & ~vr4300::kCondition) | (result.bits != 0 ? vr4300::kCondition : 0);
-    }
-    return;
+    return vr4300::compare<Bits>(a, b, function & 15);
   }
-  const auto rounding = static_cast<Rounding>(control_ & vr4300::kRoundBits);
   if (function == 0x24 || function == 0x25) { // CVT.W and CVT.L
-    arithmetic(vr4300::to_integer<Bits>(a, rounding, function == 0x25), to, 4);
-  } else if (function == 0x20 && kDouble) { // CVT.S.D
-    arithmetic(vr4300::double_to_single(a, control_), to, 1);
-  } else if (function == 0x21 && !kDouble) { // CVT.D.S
-    arithmetic(vr4300::single_to_double(static_cast<std::uint32_t>(a)), to, 0);
-  } else {
-    raise(vr4300::kUnimplemented);
+    return vr4300::to_integer<Bits>(a, static_cast<Rounding>(control_ & vr4300::kRoundBits), function == 0x25);
   }
+  if (function == 0x20 && kDouble) { // CVT.S.D
+    return vr4300::double_to_single(a, control_);
+  }
+  if (function == 0x21 && !kDouble) { // CVT.D.S
+    return vr4300::single_to_double(static_cast<std::uint32_t>(a));
+  }
+  return {0, vr4300::kUnimplemented};
 }
 
+// The same for the formats W and L.
 template <class Link>
-void Vr4300<Link>::float_from_integer(std::uint32_t op, std::int64_t value) {
-  control_ &= ~vr4300::kCauseBits;
-  const unsigned to = op >> 6 & 31;
+vr4300::FloatResult Vr4300<Link>::float_result_from_integer(std::uint32_t op) const {
+  const std::uint64_t from = f_[first_operand(op >> 11 & 31)];
+  const std::int64_t value =
+      (op >> 21 & 31) == 0x14 ? static_cast<std::int32_t>(from) : static_cast<std::int64_t>(from);
   if ((op & 63) == 0x20) {
-    arithmetic(vr4300::from_integer<std::uint32_t>(value, control_), to, 4);
-  } else if ((op & 63) == 0x21) {
-    arithmetic(vr4300::from_integer<std::uint64_t>(value, control_), to, 4);
-  } else {
-    raise(vr4300::kUnimplemented);
+    return vr4300::from_integer<std::uint32_t>(value, control_);
   }
+  if ((op & 63) == 0x21) {
+    return vr4300::from_integer<std::uint64_t>(value, control_);
+  }
+  return {0, vr4300::kUnimplemented};
+}
+
+// The clocks after an instruction's first.
+template <class Link>
+std::uint32_t Vr4300<Link>::float_clocks(std::uint32_t op) {
+  const unsigned format = op >> 21 & 31;
+  const unsigned function = op & 63;
+  if (format >= 0x14) {
+    return 4;
+  }
+  if (function < 0x08) {
+    static constexpr std::array<std::array<std::uint8_t, 8>, 2> kClocks{
+        {{2, 2, 4, 28, 28, 0, 0, 0}, {2, 2, 7, 57, 57, 0, 0, 0}}};
+    return kClocks[format & 1][function];
+  }
+  if (function < 0x10 || function == 0x24 || function == 0x25) {
+    return 4;
+  }
+  return function == 0x20 ? 1 : 0;
 }
 
 template <class Link>
@@ -1536,10 +1564,9 @@ void Vr4300<Link>::floating_point(std::uint32_t op) {
     float_operation<std::uint64_t>(op);
     break;
   case 0x14:
-    float_from_integer(op, static_cast<std::int32_t>(moved));
-    break;
   case 0x15:
-    float_from_integer(op, static_cast<std::int64_t>(moved));
+    control_ &= ~vr4300::kCauseBits;
+    arithmetic(float_result_from_integer(op), op >> 6 & 31, float_clocks(op));
     break;
   default:
     float_unimplemented();
