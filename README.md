@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/Asnivor/vitrine/actions/workflows/tests.yml"><img src="https://github.com/Asnivor/vitrine/actions/workflows/tests.yml/badge.svg?branch=develop" alt="Tests"></a>
-  <a href="https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml"><img src="https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml/badge.svg?branch=develop" alt="Nightly build"></a>
+  <a href="https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml"><img src="https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml/badge.svg?branch=main" alt="Nightly build"></a>
   <a href="https://github.com/Asnivor/vitrine/releases/latest"><img src="https://img.shields.io/github/v/release/Asnivor/vitrine?label=release" alt="Newest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue" alt="Licence: GPL-3.0-or-later"></a>
 </p>
