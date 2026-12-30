@@ -232,6 +232,7 @@ void Machine::execute_frame(bool render) {
   last_frame_cycles_ = kFrameCycles;
   cpu.TotalExecutedCycles -= kFrameCycles;
   frame_base_ += kFrameCycles;
+  printer.run_to(now());
   if (render_) {
     render_picture();
   }
@@ -400,9 +401,9 @@ std::uint8_t Machine::in(std::uint16_t port) {
           value = mdcr_.port_input(now_tape_units());
         }
       }
-      return value;
+      return value | LinePrinter::kFastStrap;
     }
-    return mdcr_.port_input(now_tape_units());
+    return mdcr_.port_input(now_tape_units()) | LinePrinter::kFastStrap;
   }
   if (p >= 0x70 && p <= 0x7F && config_.model == Model::P2000T) {
     return width80_ ? 1 : 0;
@@ -431,6 +432,7 @@ void Machine::out(std::uint16_t port, std::uint8_t v) {
     }
   } else if (p <= 0x1F) {
     port_10_ = v;
+    printer.set_line((v & 0x80) != 0, now());
     keyboard_int_enable_ = (v & 0x40) != 0;
     const std::int64_t t = now_tape_units();
     mdcr_.wda((v & 0x01) != 0);
@@ -693,6 +695,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     cpu.sync_state(ar);
     ctc_.sync_state(ar);
     mdcr_.sync_state(ar);
+    printer.sync_state(ar);
     synth_.sync_state(ar);
     beeper_.sync_state(ar);
     if (disk_board_) {
