@@ -85,7 +85,10 @@ TEST_CASE("Media: the small machines' programs show where they go", "[media][pro
     fill(image, 0xF0, 0x21);
     add(image, {2, 2, 0x00, 0x60});
     CHECK(media::open_medium(image, "monitor.rom").format()->id == "rom");
-    CHECK(media::open_medium(image, "program.cmd").format()->id == "trs80cmd"); // where its name agrees
+    const auto named = media::open_medium(image, "program.cmd"); // nor by its name: no program has records of C3h
+    CHECK((named.format() == nullptr || named.format()->id != "trs80cmd"));
+    image[5] = 0x10; // one of the kinds that DOS passes over
+    CHECK(media::open_medium(image, "program.cmd").format()->id == "trs80cmd");
   }
   SECTION("Z 1013") {
     add(image, {0x00, 0x01, 0x3F, 0x01, 0x10, 0x01});

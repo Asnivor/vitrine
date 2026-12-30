@@ -374,6 +374,9 @@ int trs80_cmd(Data d, std::uint64_t size) {
   if (!program) {
     return kNo;
   }
+  if (program->odd_records) {
+    return kNo; // no program has them; other files, whose bytes happen to add up, nearly always
+  }
   // it starts in what it loads, or its blocks follow one another
   std::size_t loaded = 0, following = 0, next = 0;
   bool starts_inside = false;
@@ -384,7 +387,7 @@ int trs80_cmd(Data d, std::uint64_t size) {
     starts_inside |= program->start && *program->start >= block.address && *program->start < next;
   }
   const bool whole = starts_inside || (following >= 2 && following * 2 >= program->blocks.size());
-  return whole && !program->odd_records && loaded * 2 + 64 >= size ? kContents : kSize; // 64: a small one's name and such
+  return whole && loaded * 2 + 64 >= size ? kContents : kSize; // 64: a small one's name and such
 }
 // ".0200/A9": an address and a byte, as they are typed to the monitor
 bool osi_text(Data d) {

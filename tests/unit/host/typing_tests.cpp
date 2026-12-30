@@ -1228,7 +1228,10 @@ TEST_CASE("An Apple 1's tape says itself where it belongs", "[typing]") {
     std::ranges::copy(start, out.data.begin());
     return out;
   };
-  const auto trek = host::apple1_tape(std::vector{record(182, {0x00, 0x03, 0x00, 0x30}), record(0x2D00, {0x82})});
+  auto page = record(182, {0x00, 0x03, 0x00, 0x30});
+  page.data[0x80] = 0x5C; // the program starts at 075C
+  page.data[0x81] = 0x07;
+  const auto trek = host::apple1_tape(std::vector{page, record(0x2D00, {0x82})});
   CHECK(trek.ranges == "004A.00FFR0300.2FFFR");
   CHECK(trek.start == "E2B3R");
   const auto basic = host::apple1_tape(std::vector{record(0x1000, {0x4C, 0xB0, 0xE2, 0xAD})});
@@ -1236,7 +1239,11 @@ TEST_CASE("An Apple 1's tape says itself where it belongs", "[typing]") {
   CHECK(basic.start == "E000R");
   CHECK(host::apple1_tape(std::vector{record(0x100, {0x4C, 0xB0, 0xE2, 0xAD})}).ranges.empty());
   CHECK(host::apple1_tape(std::vector{record(182, {0x00, 0x03, 0x00, 0x02}), record(0x2D00, {})}).ranges.empty());
-  CHECK(host::apple1_tape(std::vector{record(182, {0x00, 0x03, 0x00, 0x30})}).ranges.empty());
+  CHECK(host::apple1_tape(std::vector{page}).ranges.empty());
+  CHECK(host::apple1_tape(std::vector{page, record(0x1000, {})}).ranges.empty()); // only the end of its program
+  auto life = record(0x681, {});                                                  // with a click after it
+  std::ranges::copy(std::array<std::uint8_t, 4>{0x8D, 0xFC, 0x02, 0x8E}, life.data.begin() + 0x20);
+  CHECK(host::apple1_tape(std::vector{life}).start == "0400R");
   CHECK(host::apple1_tape({}).ranges.empty());
 }
 

@@ -217,7 +217,10 @@ Apple1Tape apple1_tape(std::span<const Apple2TapeRecord> records) {
   if (size(first) == kBasicPage && records.size() > 1) {
     const std::size_t end = first.data[2] | first.data[3] << 8;
     const std::size_t length = size(records[1]);
-    if (end > length + 0x100) {
+    constexpr std::size_t kProgram = 0xCA - 0x4A; // where BASIC keeps the program's start
+    const std::size_t program = first.data[kProgram] | first.data[kProgram + 1] << 8;
+    // a program that begins before the tape's bytes do isn't whole on it
+    if (end > length + 0x100 && program >= end - length && program < end) {
       return {std::format("004A.00FFR{:04X}.{:04X}R", end - length, end - 1), "E2B3R"};
     }
     return {};
@@ -236,7 +239,8 @@ Apple1Tape apple1_tape(std::span<const Apple2TapeRecord> records) {
       {0x100, 0, {0xA2, 0x08, 0xBD, 0x91}, "0300.03FFR", "0300R"},    // Mastermind
   };
   for (const Known& known : kKnown) {
-    if (size(first) == known.size && std::ranges::equal(known.bytes, std::span(first.data).subspan(known.at, 4))) {
+    const bool right_size = size(first) == known.size || size(first) == known.size + 1; // a click at the end
+    if (right_size && std::ranges::equal(known.bytes, std::span(first.data).subspan(known.at, 4))) {
       return {std::string(known.ranges), std::string(known.start)};
     }
   }
