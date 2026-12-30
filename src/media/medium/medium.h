@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -59,6 +60,9 @@ struct Medium {
 
 // Finds a file by its path in a volume ("S/Startup-Sequence", in any case); nullopt if it isn't there.
 [[nodiscard]] std::optional<FileEntry> find_file(const FilingSystem& files, std::string_view path);
+
+// The resource fork of a Macintosh's or an Apple IIGS's file, listed beside it in the same folder; nullptr if it has none.
+[[nodiscard]] const FileEntry* resource_fork(std::span<const FileEntry> folder, const FileEntry& file);
 // `name` made safe for this computer's folders: no separators, no reserved names, nothing that could leave the folder.
 [[nodiscard]] std::string safe_file_name(std::string_view name);
 

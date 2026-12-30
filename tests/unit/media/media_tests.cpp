@@ -495,6 +495,8 @@ TEST_CASE("Media: Macintosh disks, flat and with folders, and both forks", "[med
     CHECK(files.read(list[0]).bytes == file);
     CHECK(list[1].kind == "resource fork");
     CHECK(files.read(list[1]).bytes == resource);
+    CHECK(media::resource_fork(list, list[0]) == &list[1]);
+    CHECK(media::resource_fork(list, list[1]) == nullptr);
   }
   SECTION("HFS") {
     Bytes d(819200);

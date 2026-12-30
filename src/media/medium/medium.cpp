@@ -1072,6 +1072,12 @@ std::optional<FileEntry> find_file(const FilingSystem& files, std::string_view p
   }
 }
 
+const FileEntry* resource_fork(std::span<const FileEntry> folder, const FileEntry& file) {
+  const auto it = std::ranges::find_if(
+      folder, [&](const FileEntry& e) { return e.kind == "resource fork" && e.name == file.name + ".rsrc"; });
+  return it != folder.end() && !file.folder ? &*it : nullptr;
+}
+
 std::string safe_file_name(std::string_view name) {
   std::string out;
   for (const char c : name) {

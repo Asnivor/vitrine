@@ -360,6 +360,12 @@ int extract(const media::Medium& m, const Options& o) {
     }
     found = true;
     host::save_files(*v->files, one ? &*one : nullptr, folder, saved);
+    if (one) {
+      const auto fork = media::find_file(*v->files, o.path + ".rsrc");
+      if (fork && media::resource_fork({&*fork, 1}, *one) != nullptr) {
+        host::save_files(*v->files, &*fork, folder, saved);
+      }
+    }
   }
   if (!found) {
     throw std::runtime_error(o.path + " isn't on it");

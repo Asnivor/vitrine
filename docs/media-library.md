@@ -265,7 +265,7 @@ to 64 MB. They have been tried so:
 | HDOS | the Heathkit's hard-sectored disks (H8D) | no |
 | CP/M on the Heathkit's and the IMSAI's disks | H8D and the IMSAI's DSK, their sectors put in CP/M's order | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | the Color Computer's only |
-| Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
+| Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc`, and is saved with it | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 
 Tapes are read the same way. Each file the machine's ROM saved is put together from its header and its blocks, and says so if a
