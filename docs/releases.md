@@ -33,7 +33,7 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
    heading: `## 0.1.0 (2027-01-15)`.
 2. Open a pull request from `develop` to `main`, and merge it with a merge commit.
 3. Run the **Release** workflow (`release.yml`) from `main`. It stops if the version was released before or its section has no date.
-   On GitHub's own machines it builds the Windows and Linux packages, starts each on a fresh machine (it must show the bare
+   On GitHub's own machines it builds the Windows, Linux and macOS (ARM) packages, starts each on a fresh machine (it must show the bare
    version), and makes a draft release with them, their checksums and the changelog's section.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
 5. Run the **Site** workflow with **publish** ticked.
@@ -42,7 +42,11 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
 
 **A trial** (`release.yml` with **trial** ticked) does all this from any branch and doesn't mind a changelog without a date. It ends as a
 draft named `trial-0.1.0-<run>`, never `v0.1.0`; delete the draft afterwards. While the repository is private a run costs minutes
-from the monthly allowance, and Windows minutes count twice.
+from the monthly allowance: a Windows minute counts twice, a macOS minute ten times.
+
+**The first run is the slow one.** Each run keeps vcpkg's built packages and every compiled file (ccache) in the repository's Actions
+cache, and the next compiles only what has changed since (`.github/actions/build-machine`). GitHub lets a run see the caches of
+its own branch and of `main` only, drops those not used for a week, and keeps 10 GB in all.
 
 The dev builds (`dev-build.yml`) are made from any commit of `develop` and are published under their number, `v0.1.0-dev.2611`.
 

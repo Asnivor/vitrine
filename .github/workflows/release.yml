@@ -3,7 +3,7 @@
 
 name: Release
 
-# Makes the release that `main` is at: builds the Windows and Linux packages, checks that they run and show the bare
+# Makes the release that `main` is at: builds the Windows, Linux and macOS packages, checks that they run and show the bare
 # version, and publishes them as v<version> (the version in CMakeLists.txt) with that version's section of CHANGELOG.md.
 # See docs/releases.md.
 #
@@ -11,7 +11,7 @@ name: Release
 # tag of its own (trial-<version>-<run>), so that it can't be taken for the release.
 #
 # By hand only, on GitHub's own machines. While the repository is private their minutes come out of the monthly allowance,
-# and Windows minutes count twice.
+# where Windows minutes count twice and macOS minutes ten times.
 
 on:
   workflow_dispatch:
@@ -41,7 +41,6 @@ permissions:
   contents: read
 
 env:
-  VCPKG_DISABLE_METRICS: 1
   VITRINE_RELEASE: 1  # the programs show the bare version (cmake/VitrineBuildVersion.cmake)
 
 jobs:
@@ -52,7 +51,6 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
-      baseline: ${{ steps.version.outputs.baseline }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -76,201 +74,118 @@ jobs:
           {
             echo "version=$version"
             echo "tag=$tag"
-            echo "baseline=$(jq -r '."builtin-baseline"' vcpkg.json)"
           } >> "$GITHUB_OUTPUT"
 
-  windows:
-    name: Windows package
+  package:
+    name: ${{ matrix.name }} package
     needs: check
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, machine: windows-2025, preset: win-msvc-release, package: windows-x64 }
+          - { name: Linux, machine: ubuntu-24.04, preset: linux-gcc-release, package: linux-x64 }
+          - { name: macOS, machine: macos-15, preset: macos-release, package: macos-arm64 }
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 300
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # vcpkg at the manifest's baseline. Its built packages are saved straight after Configure, which builds them: a job
-      # that fails later would otherwise keep nothing.
-      - name: vcpkg
-        shell: bash
-        env:
-          BASELINE: ${{ needs.check.outputs.baseline }}
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/vcpkg"
-          git clone --filter=tree:0 https://github.com/microsoft/vcpkg.git "$root"
-          git -C "$root" checkout -q "$BASELINE"
-          "$root/bootstrap-vcpkg.bat" -disableMetrics
-          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
-          {
-            echo "VCPKG_ROOT=$root"
-            echo "VCPKG_BINARY_SOURCES=clear;files,$RUNNER_TEMP/vcpkg-cache,readwrite"
-          } >> "$GITHUB_ENV"
-
-      - name: Restore vcpkg packages
-        id: cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-release-windows-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-release-windows-
-
-      - name: MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      - name: Ninja
-        uses: seanmiddleditch/gha-setup-ninja@v6
+      - name: Build machine
+        id: machine
+        uses: ./.github/actions/build-machine
 
       # without the tests: tests.yml runs them before a release
       - name: Configure
         shell: pwsh
-        run: |
-          cmake --preset win-msvc-release -DVITRINE_BUILD_TESTS=OFF
-          if ($LASTEXITCODE -ne 0) { throw "configure failed" }
+        run: cmake --preset ${{ matrix.preset }} -DVITRINE_BUILD_TESTS=OFF
 
+      # Both kinds of cache are saved as soon as there is something to save, not at the job's end: a job that fails later
+      # would otherwise keep nothing, and the next run would start from the beginning.
       - name: Save vcpkg packages
-        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ steps.machine.outputs.packages-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
-          path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-release-windows-${{ hashFiles('vcpkg.json') }}
+          path: ${{ runner.temp }}/packages
+          key: ${{ steps.machine.outputs.packages-key }}
 
       - name: Build
         shell: pwsh
-        run: |
-          cmake --build --preset win-msvc-release
-          if ($LASTEXITCODE -ne 0) { throw "the build failed" }
+        run: cmake --build --preset ${{ matrix.preset }}
 
-      - name: Package
+      - name: How much was compiled before
+        if: ${{ always() }}
         shell: pwsh
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
-        run: |
-          $name = "vitrine-$env:VERSION-windows-x64"
-          cmake --install build/win-msvc-release --prefix "dist/$name"
-          if ($LASTEXITCODE -ne 0) { throw "the install failed" }
-          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
+        run: ccache --show-stats
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: dist/vitrine-*.zip
-          if-no-files-found: error
-          retention-days: 3
-
-  linux:
-    name: Linux package
-    needs: check
-    runs-on: ubuntu-24.04
-    timeout-minutes: 300
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      # what SDL is built against (its docs/README-linux.md), and what vcpkg's ports build with
-      - name: Development packages
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ninja-build autoconf autoconf-archive automake libtool libltdl-dev \
-            pkg-config nasm libasound2-dev libpulse-dev libpipewire-0.3-dev libjack-dev libsndio-dev libx11-dev libxext-dev \
-            libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev \
-            libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev libthai-dev \
-            libwayland-dev libdecor-0-dev liburing-dev
-
-      - name: vcpkg
-        env:
-          BASELINE: ${{ needs.check.outputs.baseline }}
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/vcpkg"
-          git clone --filter=tree:0 https://github.com/microsoft/vcpkg.git "$root"
-          git -C "$root" checkout -q "$BASELINE"
-          "$root/bootstrap-vcpkg.sh" -disableMetrics
-          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
-          {
-            echo "VCPKG_ROOT=$root"
-            echo "VCPKG_BINARY_SOURCES=clear;files,$RUNNER_TEMP/vcpkg-cache,readwrite"
-          } >> "$GITHUB_ENV"
-
-      - name: Restore vcpkg packages
-        id: cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-release-linux-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-release-linux-
-
-      - name: Configure
-        run: cmake --preset linux-gcc-release -DVITRINE_BUILD_TESTS=OFF
-
-      - name: Save vcpkg packages
-        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      - name: Save compiled files
+        if: ${{ always() && steps.machine.outcome == 'success' }}
         uses: actions/cache/save@v4
         with:
-          path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-release-linux-${{ hashFiles('vcpkg.json') }}
+          path: ${{ runner.temp }}/objects
+          key: ${{ steps.machine.outputs.objects-key }}
 
-      - name: Build and package
+      - name: Package
+        shell: bash
         env:
-          VERSION: ${{ needs.check.outputs.version }}
+          NAME: vitrine-${{ needs.check.outputs.version }}-${{ matrix.package }}
         run: |
           set -euo pipefail
-          scripts/package.sh --no-test linux-gcc-release
-          mv build/linux-gcc-release/packages/*.tar.gz "dist/vitrine-$VERSION-linux-x64.tar.gz"
+          cmake --install build/${{ matrix.preset }} --prefix "dist/$NAME" --strip
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then 7z a -bso0 "$NAME.zip" "$NAME"; else tar -czf "$NAME.tar.gz" "$NAME"; fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linux
-          path: dist/vitrine-*.tar.gz
+          name: ${{ matrix.package }}
+          path: |
+            dist/vitrine-*.zip
+            dist/vitrine-*.tar.gz
           if-no-files-found: error
           retention-days: 3
 
   # On a fresh machine, without the sources or the compiler's environment: do the packages start, and as which version?
-  try-windows:
-    name: Try the Windows package
-    needs: [check, windows]
-    runs-on: windows-2025
+  try:
+    name: Try the ${{ matrix.package }} package
+    needs: [check, package]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { machine: windows-2025, package: windows-x64 }
+          - { machine: ubuntu-24.04, package: linux-x64 }
+          - { machine: macos-15, package: macos-arm64 }
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: windows
-      - shell: pwsh
+          name: ${{ matrix.package }}
+
+      - name: Unpack and start it
+        shell: bash
         env:
           VERSION: ${{ needs.check.outputs.version }}
-        run: |
-          Expand-Archive "vitrine-$env:VERSION-windows-x64.zip" -DestinationPath unpacked
-          $cli = (Get-ChildItem unpacked -Recurse -Filter vitrine-cli.exe | Select-Object -First 1).FullName
-          $shown = & $cli --version
-          if ($LASTEXITCODE -ne 0 -or $shown -ne "vitrine-cli $env:VERSION") { throw "--version says '$shown'" }
-          & $cli verify-determinism --core testcore --frames 300
-          if ($LASTEXITCODE -ne 0) { throw "the test core failed" }
-          "$shown, $((& $cli list-cores | Select-String '^\S+  -  ').Count) systems"
-
-  try-linux:
-    name: Try the Linux package
-    needs: [check, linux]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: linux
-      - env:
-          VERSION: ${{ needs.check.outputs.version }}
+          NAME: vitrine-${{ needs.check.outputs.version }}-${{ matrix.package }}
         run: |
           set -euo pipefail
-          mkdir unpacked && tar -xzf "vitrine-$VERSION-linux-x64.tar.gz" -C unpacked
-          cli=$(find unpacked -name vitrine-cli -type f | head -n 1)
-          shown=$("$cli" --version)
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z x -bso0 "$NAME.zip"
+            cli="$NAME/vitrine-cli.exe"
+          else
+            tar -xzf "$NAME.tar.gz"
+            cli="$NAME/bin/vitrine-cli"
+          fi
+          shown=$("$cli" --version | tr -d '\r')
           if [ "$shown" != "vitrine-cli $VERSION" ]; then echo "::error::--version says '$shown'"; exit 1; fi
           "$cli" verify-determinism --core testcore --frames 300
-          echo "$shown, $("$cli" list-cores | grep -cE '^[^ ]+  -  ') systems"
+          "$cli" list-cores > cores.txt
+          echo "$shown, $(grep -cE '^[^ ]+  -  ' cores.txt) systems"
 
   publish:
     name: Publish
-    needs: [check, windows, linux, try-windows, try-linux]
+    needs: [check, package, try]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
