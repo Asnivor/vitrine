@@ -48,8 +48,8 @@ def read(path):
 
 
 # ---- Markdown, as much of it as our pages use ----
-def inline(text):
-    kept = []
+def inline(text, kept=None):
+    kept = [] if kept is None else kept  # (a link's text shares the list: a picture in it is kept already)
 
     def keep(made):
         kept.append(made)
@@ -58,7 +58,7 @@ def inline(text):
     text = re.sub(r"`([^`]+)`", lambda m: keep(f"<code>{esc(m[1])}</code>"), text)
     text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: keep(f'<img src="{esc(m[2])}" alt="{esc(m[1])}" loading="lazy">'), text)
     text = re.sub(r"\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)",
-                  lambda m: keep(f'<a href="{esc(m[2])}">{inline(m[1])}</a>'), text)
+                  lambda m: keep(f'<a href="{esc(m[2])}">{inline(m[1], kept)}</a>'), text)
     text = esc(text).replace("&#x27;", "'").replace("&quot;", '"')
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", text)

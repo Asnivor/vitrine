@@ -16,6 +16,10 @@ The programs aren't signed, so your system may warn you the first time.
 
 Every night there is also a [development build](https://github.com/Asnivor/vitrine/releases) with the newest changes, if there were any. It is less tested than a release.
 
+How the last automatic runs went:
+
+[![The tests](https://github.com/Asnivor/vitrine/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/Asnivor/vitrine/actions/workflows/tests.yml) [![The nightly build](https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml/badge.svg?branch=main)](https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml)
+
 ## Versions, saved states and movies
 
 When only the last number changes (0.1.0 to 0.1.1), the release has fixes alone, and your saved states and movies should keep working.
