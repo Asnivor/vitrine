@@ -7,6 +7,7 @@
 
 #include "cores/amstradcpc/tests/cpc_test_support.h"
 
+#include <cstdio>
 #include <set>
 
 using namespace cpc_test;

@@ -24,6 +24,7 @@
 
 #include "devices/sound/sid/residfp/Integrator6581.h"
 
+#include <cmath>
 #include <cstdint>
 
 #ifdef SLOPE_FACTOR

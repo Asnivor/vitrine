@@ -43,6 +43,7 @@
 #include <array>
 #include <cctype>
 #include <charconv>
+#include <cmath>
 #include <exception>
 #include <format>
 #include <map>

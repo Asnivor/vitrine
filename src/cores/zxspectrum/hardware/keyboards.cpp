@@ -3,6 +3,7 @@
 
 #include "cores/zxspectrum/hardware/keyboards.h"
 
+#include <algorithm>
 #include <span>
 #include <string>
 

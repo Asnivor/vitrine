@@ -6,6 +6,8 @@
 
 #include "cores/pc88/video.h"
 
+#include <algorithm>
+
 namespace vitrine::cores::pc88 {
 namespace {
 constexpr std::uint32_t kPalette[] = {0xff000000, 0xff0000ff, 0xffff0000, 0xffff00ff,
