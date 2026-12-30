@@ -744,30 +744,75 @@ bool CdImage::read_data(std::int32_t lba, std::span<std::uint8_t, kDataSectorByt
   return true;
 }
 
-CdImage::QBytes CdImage::position_q(std::int32_t lba) const {
-  const auto patch = positions_.find(lba);
-  if (patch != positions_.end()) {
-    return patch->second;
-  }
-  if (const auto* track = track_at(lba)) {
-    const auto& source = sources_[static_cast<std::size_t>(track - tracks_.data())];
-    if (source.subcode != Source::Subcode::None && lba >= source.first && lba - source.first < source.chd_frames) {
-      const auto* frame = source.chd->frame(source.chd_frame + static_cast<unsigned>(lba - source.first));
-      if (frame) {
-        const auto* symbols = frame + kRawSectorBytes;
-        QBytes received{};
-        if (source.subcode == Source::Subcode::Packed) {
-          std::copy_n(symbols + 12, received.size(), received.begin());
-        } else {
-          for (unsigned bit = 0; bit < received.size() * 8; ++bit) {
-            received[bit / 8] |= static_cast<std::uint8_t>(((symbols[bit] >> 6) & 1) << (7 - bit % 8));
-          }
-        }
-        if ((received[0] & 15) == 1) {
-          return received;
-        }
-      }
+// ECMA-130 22.3.6: x^16 + x^12 + x^5 + 1 from zero, written inverted.
+bool CdImage::good_crc(const QBytes& q, std::uint8_t high, std::uint8_t low) {
+  constexpr unsigned kPolynomial = 0x1021;
+  unsigned crc = 0;
+  for (const auto byte : q) {
+    crc ^= static_cast<unsigned>(byte) << 8;
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = ((crc << 1) ^ ((crc & 0x8000) != 0 ? kPolynomial : 0)) & 0xFFFF;
     }
+  }
+  return ((static_cast<unsigned>(high) << 8) | low) == (crc ^ 0xFFFF);
+}
+
+std::optional<CdImage::AlteredPosition> CdImage::stored_q(std::int32_t lba) const {
+  const auto* track = track_at(lba);
+  if (track == nullptr) {
+    return std::nullopt;
+  }
+  const auto& source = sources_[static_cast<std::size_t>(track - tracks_.data())];
+  if (source.subcode == Source::Subcode::None || lba < source.first || lba - source.first >= source.chd_frames) {
+    return std::nullopt;
+  }
+  const auto* frame = source.chd->frame(source.chd_frame + static_cast<unsigned>(lba - source.first));
+  if (frame == nullptr) {
+    return std::nullopt;
+  }
+  const auto* symbols = frame + kRawSectorBytes;
+  std::array<std::uint8_t, 12> received{}; // with the CRC
+  if (source.subcode == Source::Subcode::Packed) {
+    std::copy_n(symbols + received.size(), received.size(), received.begin());
+  } else {
+    for (unsigned bit = 0; bit < received.size() * 8; ++bit) {
+      received[bit / 8] |= static_cast<std::uint8_t>(((symbols[bit] >> 6) & 1) << (7 - bit % 8));
+    }
+  }
+  if ((received[0] & 15) != 1) {
+    return std::nullopt;
+  }
+  AlteredPosition position;
+  std::copy_n(received.begin(), position.q.size(), position.q.begin());
+  const bool no_crc = received[10] == 0 && received[11] == 0; // an image made without it
+  position.valid = no_crc || good_crc(position.q, received[10], received[11]);
+  return position;
+}
+
+bool CdImage::position_valid(std::int32_t lba) const {
+  if (const auto altered = positions_.find(lba); altered != positions_.end()) {
+    return altered->second.valid;
+  }
+  const auto stored = stored_q(lba);
+  return !stored || stored->valid;
+}
+
+CdImage::QBytes CdImage::reported_q(std::int32_t lba) const {
+  constexpr int kFurthestBack = 75;
+  for (int back = 0; back < kFurthestBack; ++back) {
+    if (position_valid(lba - back)) {
+      return position_q(lba - back);
+    }
+  }
+  return position_q(lba);
+}
+
+CdImage::QBytes CdImage::position_q(std::int32_t lba) const {
+  if (const auto altered = positions_.find(lba); altered != positions_.end()) {
+    return altered->second.q;
+  }
+  if (const auto stored = stored_q(lba)) {
+    return stored->q;
   }
   const auto q = subcode_q(lba);
   return {static_cast<std::uint8_t>((q.control << 4) | 1), q.track == 0xaa ? q.track : bcd(q.track),
@@ -790,7 +835,7 @@ void CdImage::load_subcode(std::span<const std::uint8_t> bytes, bool sbi) {
     }
     return static_cast<int>(n);
   };
-  std::map<std::int32_t, QBytes> records;
+  std::map<std::int32_t, AlteredPosition> records;
   while (!bytes.empty()) {
     if (bytes.size() < 4) {
       throw std::runtime_error("Truncated subcode address");
@@ -804,11 +849,12 @@ void CdImage::load_subcode(std::span<const std::uint8_t> bytes, bool sbi) {
     }
     auto [it, inserted] = records.try_emplace(lba);
     if (inserted && type != 1) {
-      it->second = position_q(lba);
+      it->second.q = position_q(lba);
     }
-    // LSD stores the complete packet, including the two CRC bytes.
+    // An .lsd has the whole packet with its CRC. An .sbi leaves the CRC out, since it lists only sectors where it is wrong.
     const unsigned start = type == 1 ? 0 : type == 2 ? 3 : 7;
-    std::copy_n(bytes.data() + (sbi ? 4 : 3), type == 1 ? 10 : 3, it->second.begin() + start);
+    std::copy_n(bytes.data() + (sbi ? 4 : 3), type == 1 ? 10 : 3, it->second.q.begin() + start);
+    it->second.valid = !sbi && good_crc(it->second.q, bytes[13], bytes[14]);
     bytes = bytes.subspan(size);
   }
   positions_ = std::move(records);

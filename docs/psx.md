@@ -191,14 +191,37 @@ disc images passed the sector 4 region check. The drive estimates a second
 to acquire a licence mark in the lead-in. A fresh Test 04h measurement in
 the program area clears the counters without changing GetID.
 
-For discs with altered Q positions, keep a matching `.sbi` or `.lsd`
-beside the image or cue sheet, using the same filename stem. GetlocP
-and GetQ use the supplied bytes, including unusual BCD values. The
-reader also accepts Q positions from CHD tracks marked RW or RW_RAW.
-All 30 local images declare NONE. In particular, the European MediEvil
-and Spyro – Year of the Dragon (Rev 1) images need their own matching
-sidecars. Neither file was available. Synthetic sidecar tests pass,
-but playback with stored CHD subcode remains unverified.
+### LibCrypt
+
+About a hundred PAL games are protected by LibCrypt. Sixteen sectors of the
+disc's fourth minute carry altered Q positions whose CRC is wrong. The drive
+passes over a position with a wrong CRC, so GetlocP repeats the one before,
+and the game builds a key from where that happens.
+
+`CdImage` takes the altered positions from a `.sbi` or `.lsd` file with the
+image's name beside it, or from CHD tracks marked RW or RW_RAW. An `.sbi`
+has no CRC, since it lists only sectors where it is wrong; an `.lsd` has it
+and it is checked. `reported_q` gives the last position with a good CRC.
+None of the 30 local images has this data. *MediEvil* and *Spyro: Year of
+the Dragon* (Rev 1), both European, need it. Tests use synthetic files.
+
+`LibcryptWatch` tells the user when the data is needed and missing. It knows
+the protection by what it does, without a list of games: it asks for the
+position at all sixteen places and nowhere between them (*Spyro* does so
+nine times at each while it starts). Vitrine ships no subchannel files, keys
+or patches.
+
+### Modchips
+
+The sync setting `modchip` adds a chip that sends the licence mark in the
+disc's place: "Permanent" repeats it every 248 ms, "Stealth" sends it only
+while the drive looks for it in the lead-in. Later games count the marks with
+Test 04h and 05h outside the lead-in, and refuse a permanent chip. GetID then
+gives the console's own region. The BIOS of Japanese consoles and the PAL
+PS one has a second check of the disc's licence text, which a chip alone
+doesn't pass (psx-spx, CDROM Protection). A chip does nothing about LibCrypt.
+A disc without licence text (homebrew) picks the preset "modchip" when it is
+started from the shelf.
 
 ## Clocks and display
 

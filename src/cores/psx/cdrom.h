@@ -4,6 +4,7 @@
 
 #include "emu/state_archive.h"
 
+#include "cores/psx/libcrypt.h"
 #include "cores/psx/models.h"
 #include "cores/psx/xa.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
@@ -18,10 +19,16 @@ class Cdrom {
 public:
   using Disc = devices::optical::CdImage;
   static constexpr unsigned kSector = 451584;
+  static constexpr unsigned kChipPeriod = 8'399'462; // 62 bits of 4 ms
   static unsigned disc_region(const Disc& disc);
-  void configure(const Model& model) { model_ = &model; }
+  void configure(const Model& model, Modchip chip = Modchip::None) {
+    model_ = &model;
+    chip_ = chip;
+    chip_delay_ = kChipPeriod;
+  }
   void insert(const Disc* disc, bool restored, bool cold);
   void advance(unsigned clocks);
+  unsigned quiet() const; // the clocks before which it can't interrupt
   unsigned read(unsigned port);
   void write(unsigned port, unsigned value);
   bool irq() const { return (enable_ & interrupt_) != 0; }
@@ -30,6 +37,8 @@ public:
   unsigned mode() const { return mode_; }
   unsigned interrupt() const { return interrupt_; }
   int position() const { return position_; }
+  // The game looks for LibCrypt's subchannel data, and the disc image has none.
+  bool protection_missing() const { return libcrypt_.data_missing(); }
   bool request() const { return remaining_ != 0; }
   unsigned dma_read();
   std::array<int, 2> sample();
@@ -43,6 +52,7 @@ private:
   void complete();
   void sector();
   void test();
+  bool licensed() const { return chip_ != Modchip::None || model_->accepts(region_); }
   void stop();
   void seek();
   unsigned seek_time() const;
@@ -50,7 +60,10 @@ private:
   unsigned data();
 
   const Disc* disc_ = nullptr;
+  LibcryptWatch libcrypt_;
   const Model* model_ = &kModels[0];
+  Modchip chip_ = Modchip::None;
+  unsigned chip_delay_ = kChipPeriod;
   unsigned region_ = 0;
   unsigned marks_ = 0, mark_delay_ = 0;
   bool lead_in_ = false;

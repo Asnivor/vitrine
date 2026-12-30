@@ -47,6 +47,7 @@ void Cdrom::insert(const Disc* disc, bool restored, bool cold) {
   const bool replacing = !cold && disc_ && disc && disc_ != disc;
   disc_ = disc;
   region_ = disc ? disc_region(*disc) : 0;
+  libcrypt_.reset();
   if (restored) {
     return;
   }
@@ -308,7 +309,7 @@ void Cdrom::execute() {
     // ReadN and ReadS reject an audio disc or a foreign licence before
     // the normal acknowledgement unless Setmode enables CD-DA reads.
     if (!play && (mode_ & 1) == 0 &&
-        (disc_->tracks().front().kind == TrackKind::Audio || !model_->accepts(region_))) {
+        (disc_->tracks().front().kind == TrackKind::Audio || !licensed())) {
       error(0x40);
       break;
     }
@@ -379,7 +380,8 @@ void Cdrom::execute() {
     }
     break;
   case 0x11: {
-    const auto q = disc_->position_q(last_);
+    const auto q = disc_->reported_q(last_);
+    libcrypt_.asked(*disc_, last_);
     respond(kAck, {q[1], q[2], q[3], q[4], q[5], q[7], q[8], q[9]});
     break;
   }
@@ -441,10 +443,11 @@ void Cdrom::complete() {
       respond(kError, {8, 0x40, 0, 0, 0, 0, 0, 0});
     } else if (disc_->tracks().front().kind == TrackKind::Audio) {
       respond(kError, {10, 0x90, 0, 0, 0, 0, 0, 0});
-    } else if (!model_->accepts(region_)) {
+    } else if (!licensed()) {
       respond(kError, {10, 0x80, 0x20, 0, 0, 0, 0, 0});
     } else {
-      respond(kComplete, {status_, 0, 0x20, 0, 'S', 'C', 'E', region_ ? region_ : 'A'});
+      const auto mark = model_->accepts(region_) && region_ != 0 ? region_ : static_cast<unsigned>(model_->home());
+      respond(kComplete, {status_, 0, 0x20, 0, 'S', 'C', 'E', mark});
     }
     return;
   }
@@ -554,12 +557,29 @@ std::array<int, 2> Cdrom::sample() {
   return {mix(0), mix(1)};
 }
 
+unsigned Cdrom::quiet() const {
+  unsigned clocks = ~0u;
+  for (const unsigned delay : {ack_delay_, second_delay_, sector_delay_}) {
+    if (delay != 0 && interrupt_ == 0) {
+      clocks = std::min(clocks, delay);
+    }
+  }
+  return clocks;
+}
+
 void Cdrom::advance(unsigned clocks) {
   if (mark_delay_ != 0) {
     mark_delay_ -= std::min(clocks, mark_delay_);
-    if (mark_delay_ == 0 && region_ != 0) {
+    if (mark_delay_ == 0 && (region_ != 0 || chip_ != Modchip::None)) {
       marks_ = 1;
     }
+  }
+  if (chip_ == Modchip::Permanent) {
+    if (clocks >= chip_delay_) {
+      marks_ = (marks_ + 1) & 255;
+      chip_delay_ += kChipPeriod;
+    }
+    chip_delay_ -= clocks;
   }
   // Hold a completed event while an older response awaits acknowledgement.
   while (clocks != 0 && (ack_delay_ || second_delay_ || sector_delay_)) {
@@ -598,7 +618,10 @@ void Cdrom::advance(unsigned clocks) {
 }
 
 void Cdrom::sync_state(emu::StateArchive& archive) {
-  archive.section("CDROM", 3, [&] {
+  archive.section("CDROM", 4, [&] {
+    if (archive.section_version() >= 4) {
+      archive.sync("chip_delay", chip_delay_);
+    }
     archive.sync("lead_in", lead_in_);
     archive.sync("marks", marks_);
     archive.sync("mark_delay", mark_delay_);

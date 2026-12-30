@@ -159,7 +159,7 @@ TEST_CASE("PlayStation CD licence marks are confined to the lead-in", "[psx][psx
   acknowledge(drive, 2);
 }
 
-TEST_CASE("PlayStation GetlocP preserves raw subchannel positions", "[psx][psxcd][cd]") {
+TEST_CASE("PlayStation GetlocP passes over the positions that LibCrypt spoilt", "[psx][psxcd][cd]") {
   auto disc = disc_image("Europe");
   const std::array<std::uint8_t, 18> sbi{'S', 'B', 'I', 0, 0, 2, 0, 2, 0, 0, 0xf8, 0, 2, 0, 3, 0, 2, 0x81};
   disc.load_subcode(sbi, true);
@@ -167,9 +167,11 @@ TEST_CASE("PlayStation GetlocP preserves raw subchannel positions", "[psx][psxcd
   CHECK(disc.position_q(1)[9] == 1);
   Cdrom drive;
   drive.insert(&disc, false, true);
+  CHECK_FALSE(disc.position_valid(0));
+  CHECK(disc.position_valid(1));
   drive.write(1, 0x11);
   drive.advance(0xc4e1);
-  for (unsigned byte : {1, 1, 0, 0, 0xf8, 0, 2, 0x81}) {
+  for (unsigned byte : {1, 0, 0, 0, 1, 0, 1, 0x74}) { // the sector before, as if the head hadn't moved on
     CHECK(drive.read(1) == byte);
   }
   acknowledge(drive, 3);
@@ -179,6 +181,10 @@ TEST_CASE("PlayStation GetlocP preserves raw subchannel positions", "[psx][psxcd
   disc.load_subcode(lsd, false);
   CHECK(disc.position_q(0)[5] == 0x88);
   CHECK(disc.position_q(0)[9] == 0x91);
+  CHECK_FALSE(disc.position_valid(0));
+  const std::array<std::uint8_t, 15> whole{0, 2, 0, 0x41, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0x28, 0x32}; // nothing altered
+  disc.load_subcode(whole, false);
+  CHECK(disc.position_valid(0));
   CHECK_THROWS(disc.load_subcode(std::span(lsd).first(14), false));
 }
 
@@ -193,6 +199,82 @@ TEST_CASE("PlayStation disc bundles opt into matching subcode files", "[psx][psx
   const auto disc = cd_from_image(*bundle, true);
   CHECK(disc->position_q(1)[9] == 0x41);
   CHECK(disc->subcode_q(1).absolute.frame == 1);
+}
+
+TEST_CASE("PlayStation LibCrypt checks are noticed on a disc without its subchannel data", "[psx][psxcd]") {
+  using vitrine::cores::psx::LibcryptWatch;
+  auto disc = Cdrom::Disc::from_iso(std::vector<std::uint8_t>(2048 * 16'100));
+  LibcryptWatch watch;
+  const auto check = [&] {
+    for (const int sector : LibcryptWatch::kSectors) {
+      for (int at = sector - 3; at <= sector + 5; ++at) {
+        watch.asked(disc, at);
+      }
+    }
+    return watch.data_missing();
+  };
+  CHECK_FALSE(watch.data_missing());
+  CHECK(check());
+  watch.reset();
+  for (int sector = 13'000; sector < 16'100; ++sector) { // a game that streams through
+    watch.asked(disc, sector);
+  }
+  CHECK_FALSE(watch.data_missing());
+  // 03:08:05 with a bit changed in each time, as an .sbi has it
+  const std::array<std::uint8_t, 18> sbi{'S', 'B', 'I', 0, 3, 8, 5, 1, 0x41, 1, 1, 3, 6, 4, 0, 3, 8, 4};
+  disc.load_subcode(sbi, true);
+  watch.reset();
+  CHECK_FALSE(check());
+}
+
+TEST_CASE("PlayStation modchips send the licence mark in the disc's place", "[psx][psxcd]") {
+  using vitrine::cores::psx::Modchip;
+  const auto unmarked = disc_image("");
+  const auto european = disc_image("Europe");
+  const auto count_marks = [](Cdrom& drive) { // as games that look for a chip do, once past the lead-in
+    const auto ask = [&](unsigned function) {
+      drive.write(0, 0);
+      drive.write(2, function);
+      drive.write(1, 0x19);
+      drive.advance(0xc4e1);
+    };
+    ask(4);
+    acknowledge(drive, 3);
+    for (int part = 0; part < 100; ++part) {
+      drive.advance(Cdrom::kSector);
+    }
+    ask(5);
+    const auto marks = drive.read(1);
+    acknowledge(drive, 3);
+    return marks;
+  };
+  for (const auto chip : {Modchip::None, Modchip::Permanent, Modchip::Stealth}) {
+    for (const auto* disc : {&unmarked, &european}) {
+      Cdrom drive;
+      drive.configure(vitrine::cores::psx::kModels[0], chip); // an American console
+      drive.insert(disc, false, true);
+      drive.write(1, 0x1a);
+      drive.advance(0xc4e1);
+      acknowledge(drive, 3);
+      drive.advance(0x4a00);
+      if (chip == Modchip::None) {
+        acknowledge(drive, 5);
+        continue;
+      }
+      for (unsigned byte : {2u, 0u, 0x20u, 0u, unsigned{'S'}, unsigned{'C'}, unsigned{'E'}, unsigned{'A'}}) {
+        CHECK(drive.read(1) == byte);
+      }
+      acknowledge(drive, 2);
+      drive.write(1, 0x15); // a seek leaves the lead-in
+      drive.advance(0xc4e1);
+      acknowledge(drive, 3);
+      for (int part = 0; part < 100; ++part) {
+        drive.advance(Cdrom::kSector);
+      }
+      acknowledge(drive, 2);
+      CHECK((count_marks(drive) != 0) == (chip == Modchip::Permanent));
+    }
+  }
 }
 
 TEST_CASE("PlayStation models select the controller date and disc region", "[psx][psxcd][psxmodels]") {

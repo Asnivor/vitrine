@@ -1,0 +1,34 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+## What you need
+
+A disc image, and the BIOS of the console you choose, which Vitrine can't include. Put the BIOS file in the firmware folder.
+
+## Which model
+
+A PlayStation only plays discs made for its own part of the world. Choose a model ending in 1 for American discs, 2 for European ones (they run at 50 Hz)
+and 0 for Japanese ones. When you start a game from the list, Vitrine reads the region from the disc and picks the model.
+
+## Starting a game
+
+Insert the disc and the console starts it after its logo. A disc can be a CHD file, an ISO, or a cue sheet with its files beside it. With a music CD, or
+no disc, you get the console's CD player and memory card manager.
+
+## European games that need an extra file
+
+About a hundred European games check data that most disc images leave out (the protection is called LibCrypt). Without it they start, and go wrong later:
+the game may hang, or a level can't be finished. Vitrine tells you when a game asks for the data and it isn't there. Put the disc's `.sbi` or `.lsd` file
+in the same folder as the image, with the same name, and insert the disc again.
+
+## Modchips
+
+In the machine's settings you can fit a modchip. It lets the console start homebrew, discs from other regions and copies without Sony's licence mark. Use
+"Stealth": some later games refuse to run when they find the older, permanent kind.
+
+## Controls
+
+The first pad is on the keyboard and on the first gamepad. In the machine's settings you can plug in something else: the DualShock, a mouse, a light gun,
+a NeGcon, a dance mat, or a multitap for more pads.
+
+## Saved games
+
+Games save to the memory cards. Each console has two, and Vitrine keeps them for you. You can also insert a card as an `.mcr` or `.mcd` file.

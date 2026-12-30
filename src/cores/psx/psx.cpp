@@ -125,6 +125,11 @@ std::vector<std::byte> firmware_bytes(const CoreCreateParams& params, const Mode
                            dumps[1].label + ".");
 }
 
+Modchip selected_chip(const CoreCreateParams& params) {
+  const auto& chip = params.sync_settings.get_string("modchip");
+  return chip == "permanent" ? Modchip::Permanent : chip == "stealth" ? Modchip::Stealth : Modchip::None;
+}
+
 class Debug final : public CpuDebug {
 public:
   explicit Debug(Board& board) : board_(board) {}
@@ -238,7 +243,8 @@ class Machine final : public MachineBase {
 public:
   explicit Machine(const CoreCreateParams& params)
       : MachineBase("PlayStation", Board::kClock, 566140), model_(selected_model(params)),
-        rom_(firmware_bytes(params, model_)), board_(std::make_unique<Board>(rom_, model_)) {
+        rom_(firmware_bytes(params, model_)), message_(params.message), chip_(selected_chip(params)),
+        board_(std::make_unique<Board>(rom_, model_, chip_)) {
     controls_.connect(ports_, controller_, params.sync_settings, model_.dualshock);
     board_->attach(ports_);
     add_power_buttons();
@@ -268,6 +274,12 @@ public:
     const auto cycles = static_cast<int>(board_->run_field());
     polled_ = ports_.polled;
     render_audio_ = flags.render_audio;
+    if (message_ && board_->drive().protection_missing()) {
+      message_("This game is copy-protected (LibCrypt) and will go wrong later on: the disc image lacks the "
+               "subchannel data it checks. Put its .sbi or .lsd file beside the image, with the same name, and insert "
+               "the disc again.");
+      message_ = {}; // once
+    }
     advance_clock(cycles);
     return end_frame(flags, cycles);
   }
@@ -336,7 +348,7 @@ private:
 
   void power_on() override {
     std::destroy_at(board_.get());
-    std::construct_at(board_.get(), rom_, model_);
+    std::construct_at(board_.get(), rom_, model_, chip_);
     ports_.reset();
     board_->attach(ports_);
     board_->drive().insert(disc_, false, true);
@@ -347,6 +359,8 @@ private:
 
   const Model& model_;
   std::vector<std::byte> rom_;
+  MessageSink message_;
+  Modchip chip_;
   bool render_audio_ = false;
   std::unique_ptr<Board> board_;
   Debug debug_{*board_};
@@ -411,7 +425,12 @@ public:
     return kParts;
   }
 
-  std::vector<MachinePreset> presets() const override { return model_presets(sync_schema()); }
+  std::vector<MachinePreset> presets() const override {
+    auto presets = model_presets(sync_schema());
+    presets.push_back({"modchip", "SCPH-5501 with a modchip", "For discs without a licence mark, such as homebrew",
+                       {{"model", "scph5501"}, {"modchip", "stealth"}}});
+    return presets;
+  }
 
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {
@@ -421,6 +440,11 @@ public:
         options.push_back({model.id, model.label});
       }
       schema.add_enum("model", "Model", "Console and regional BIOS", "scph5501", std::move(options));
+      schema.add_enum("modchip", "Modchip",
+                      "A chip that lets the console start discs from other regions and copies without a licence mark. "
+                      "Some later games refuse to run with a permanent one. It doesn't help with LibCrypt",
+                      "none",
+                      {{"none", "None"}, {"permanent", "Permanent (early chips)"}, {"stealth", "Stealth"}});
       Controls::settings(schema);
       return schema;
     }();

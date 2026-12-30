@@ -6,6 +6,14 @@
 
 namespace vitrine::cores::psx {
 
+// A chip soldered to the board that sends the licence mark in the disc's place. It does nothing about a disc's own
+// protection (LibCrypt), and games of 1999 and later that look for a mark outside the lead-in refuse a permanent one.
+enum class Modchip {
+  None,
+  Permanent, // the first ones: the mark all the time
+  Stealth,   // the mark at power-on and after the lid was opened
+};
+
 struct Model {
   const char* id;
   const char* label;
@@ -15,6 +23,10 @@ struct Model {
   bool early_gpu;
   bool dualshock;
 
+  // The letter that ends the mark which the console's own discs carry: SCEI, SCEA or SCEE.
+  char home() const {
+    return region == 'I' || region == 'A' || region == 'E' ? region : pal() ? 'E' : std::string_view(firmware).back() == 'j' ? 'I' : 'A';
+  }
   bool pal() const { return std::string_view(firmware).back() == 'e'; }
   bool accepts(unsigned mark) const {
     return region == 'D' || (mark != 0 && (region == 'Y' || region == 'W' || mark == static_cast<unsigned>(region)));

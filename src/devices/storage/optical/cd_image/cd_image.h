@@ -93,6 +93,11 @@ public:
   // medium for drives which report the received bytes directly.
   using QBytes = std::array<std::uint8_t, 10>;
   [[nodiscard]] QBytes position_q(std::int32_t lba) const;
+  // Whether those bytes agree with their CRC. LibCrypt's altered sectors don't, and a drive passes over them.
+  [[nodiscard]] bool position_valid(std::int32_t lba) const;
+  // What a drive over the sector reports: the last position with a good CRC, at the sector or before it.
+  [[nodiscard]] QBytes reported_q(std::int32_t lba) const;
+  // The altered Q data of a disc's few protected sectors, from an .sbi or an .lsd file.
   void load_subcode(std::span<const std::uint8_t> bytes, bool sbi);
 
 private:
@@ -113,7 +118,13 @@ private:
   };
 
   std::vector<CdTrack> tracks_;
-  std::map<std::int32_t, QBytes> positions_;
+  struct AlteredPosition {
+    QBytes q;
+    bool valid = false;
+  };
+  std::map<std::int32_t, AlteredPosition> positions_;
+  static bool good_crc(const QBytes& q, std::uint8_t high, std::uint8_t low);
+  [[nodiscard]] std::optional<AlteredPosition> stored_q(std::int32_t lba) const; // from the CHD's subcode
   std::vector<Source> sources_; // one a track
   std::int32_t leadout_ = 0;
 };

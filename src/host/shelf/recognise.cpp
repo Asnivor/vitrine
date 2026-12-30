@@ -2538,10 +2538,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     return n.find("(j") != std::string::npos || n.find("peanj") != std::string::npos ? "laseractivejp" : "laseractive";
   }
   if (core == "psx") {
+    bool whole = false;
     for (const unsigned offset : {4u * 2048, 4u * 2352 + 24, 4u * 2352 + 16}) {
       if (start.size() < offset + 80) {
         continue;
       }
+      whole = true;
       std::string licence(start.begin() + offset, start.begin() + offset + 80);
       std::erase(licence, ' ');
       if (licence.find("Europe") != licence.npos) {
@@ -2553,6 +2555,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       if (licence.find("EntertainmentInc.") != licence.npos || licence.find("Japan") != licence.npos) {
         return "scph5500";
       }
+    }
+    if (whole && ext != "exe" && ext != "psexe" && ext != "cpe") {
+      return "modchip"; // a disc with no licence text: homebrew
     }
     return has("(japan") || has("(asia") ? "scph5500" : has("(europe") || has("(pal)") ? "scph5502" : "scph5501";
   }
