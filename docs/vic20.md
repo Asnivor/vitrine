@@ -145,7 +145,7 @@ The flash chips are Vitrine's own model (`devices/nvram/am29f040`, with the S29G
 was written offers it back as a raw image (the GUI's written-media prompt); the Mega-Cart's battery RAM is the
 core's SaveRam (`Vic20-MegaCart-nvram`), kept between sessions and given to whichever Mega-Cart goes in. Tests:
 `vic20_cart_tests.cpp` (each type's registers on built images; VICE's `fetest` on an FE3 and the UltiMem's
-`banktest` on a booted machine). Not tried: real Mega-Cart, FE3, VFP and UltiMem menus (no image to hand; the FE3's
+`banktest` on a booted machine). The UltiMem's own menu comes up from its author's sample images, 512K and 8M. Not tried: real Mega-Cart, FE3 and VFP menus (no image to hand; the FE3's
 firmware is source only, ops/FE3-Firmware, built with dasm).
 
 ## 7. Controls and settings

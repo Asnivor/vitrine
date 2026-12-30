@@ -36,30 +36,69 @@ KeyCap special(const char* control, const char* label, float width = 1.0f) {
 
 } // namespace
 
+// As a photograph of a 64K one shows it (docs/microbee.md), with the cursor keys of the later machines beside the space
+// bar.
 std::vector<emu::KeyboardRow> keyboard_rows() {
   std::vector<emu::KeyboardRow> rows(5);
-  rows[0].keys = {special("Key Escape", "ESC", 1.25f), key("Key 1", "1", "!"), key("Key 2", "2", "\""),
-                  key("Key 3", "3", "#"),               key("Key 4", "4", "$"), key("Key 5", "5", "%"),
-                  key("Key 6", "6", "&"),               key("Key 7", "7", "'"), key("Key 8", "8", "("),
-                  key("Key 9", "9", ")"),               key("Key 0", "0"),      key("Key Colon", ":", "*"),
-                  key("Key Semicolon", ";", "+"),       key("Key Minus", "-", "=")};
-  rows[1].keys = {special("Key Tab", "TAB", 1.25f), key("Key Q", "Q"), key("Key W", "W"), key("Key E", "E"),
-                  key("Key R", "R"),                key("Key T", "T"), key("Key Y", "Y"), key("Key U", "U"),
-                  key("Key I", "I"),                key("Key O", "O"), key("Key P", "P"), key("Key At", "@", "`"),
-                  key("Key Left Bracket", "[", "{"), key("Key Right Bracket", "]", "}"),
-                  key("Key Backslash", "\\", "|")};
-  rows[2].keys = {special("Key Lock", "LOCK", 1.5f), key("Key A", "A"), key("Key S", "S"), key("Key D", "D"),
-                  key("Key F", "F"),                 key("Key G", "G"), key("Key H", "H"), key("Key J", "J"),
-                  key("Key K", "K"),                 key("Key L", "L"), key("Key Caret", "^", "~"),
-                  key("Key Comma", ",", "<"),        key("Key Period", ".", ">"), key("Key Slash", "/", "?"),
+  rows[0].indent = 0.5f;
+  rows[0].keys = {
+      special("Key Escape", "ESC"), key("Key 1", "1", "!"),     key("Key 2", "2", "\""),
+      key("Key 3", "3", "#"),       key("Key 4", "4", "$"),     key("Key 5", "5", "%"),
+      key("Key 6", "6", "&"),       key("Key 7", "7", "'"),     key("Key 8", "8", "("),
+      key("Key 9", "9", ")"),       key("Key 0", "0"),          key("Key Colon", ":", "*"),
+      key("Key Minus", "-", "="),   key("Key Caret", "^", "~"), special("Key Backspace", "BACK SPACE", 1.5f)};
+  rows[1].indent = 0.9f;
+  rows[1].keys = {special("Key Tab", "TAB"),
+                  key("Key Q", "Q"),
+                  key("Key W", "W"),
+                  key("Key E", "E"),
+                  key("Key R", "R"),
+                  key("Key T", "T"),
+                  key("Key Y", "Y"),
+                  key("Key U", "U"),
+                  key("Key I", "I"),
+                  key("Key O", "O"),
+                  key("Key P", "P"),
+                  key("Key Left Bracket", "[", "{"),
+                  key("Key Right Bracket", "]", "}"),
+                  special("Key Linefeed", "LINE FEED"),
                   special("Key Return", "RETURN", 1.5f)};
-  rows[3].keys = {shift("Key Shift", "SHIFT", 1.75f), key("Key Z", "Z"), key("Key X", "X"), key("Key C", "C"),
-                  key("Key V", "V"),                   key("Key B", "B"), key("Key N", "N"), key("Key M", "M"),
-                  special("Key Backspace", "BACKSPACE", 1.25f), special("Key Linefeed", "LINE FEED", 1.25f),
+  rows[2].indent = 0.25f;
+  rows[2].keys = {shift("Key Ctrl", "CTRL", 1.0f),
+                  special("Key Lock", "LOCK"),
+                  key("Key A", "A"),
+                  key("Key S", "S"),
+                  key("Key D", "D"),
+                  key("Key F", "F"),
+                  key("Key G", "G", "BEL"),
+                  key("Key H", "H"),
+                  key("Key J", "J"),
+                  key("Key K", "K"),
+                  key("Key L", "L"),
+                  key("Key Semicolon", ";", "+"),
+                  key("Key At", "@", "`"),
+                  key("Key Backslash", "\\", "|"),
+                  special("Key Delete", "DEL"),
                   special("Key Break", "BREAK")};
-  rows[4].keys = {special("Key Ctrl", "CTRL", 1.5f), special("Key Up", "UP"), special("Key Down", "DOWN"),
-                  special("Key Left", "LEFT"),       special("Key Right", "RIGHT"),
-                  key("Key Space", "", "", 6.0f),    special("Key Delete", "DEL", 1.25f)};
+  rows[3].indent = 0.9f;
+  rows[3].keys = {shift("Key Shift", "SHIFT", 1.75f),
+                  key("Key Z", "Z"),
+                  key("Key X", "X"),
+                  key("Key C", "C"),
+                  key("Key V", "V"),
+                  key("Key B", "B"),
+                  key("Key N", "N"),
+                  key("Key M", "M"),
+                  key("Key Comma", ",", "<"),
+                  key("Key Period", ".", ">"),
+                  key("Key Slash", "/", "?"),
+                  shift("Key Shift", "SHIFT", 1.75f),
+                  special("Reset", "RESET")};
+  rows[4].indent = 3.5f;
+  rows[4].keys = {key("Key Space", "", "", 8.5f),      key("", "", "", 0.5f),
+                  special("Key Left", "\xE2\x86\x90"), special("Key Down", "\xE2\x86\x93"),
+                  special("Key Up", "\xE2\x86\x91"),   special("Key Right", "\xE2\x86\x92")};
+  rows[4].keys.front().modifier = true;
   return rows;
 }
 

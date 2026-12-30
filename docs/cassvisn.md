@@ -46,10 +46,13 @@ Monster Block, Monster Mansion, Elevator Panic. The course switch stays where it
 - **Slanted edges** are not in the pattern ROMs as dumped. PD777 lists the characters by game, and so does this core.
 - **The colours** are PD777's, which were taken from pictures of a console.
 
+DISP is on while the picture is drawn: a game does its work in the vertical blank with it off, turns it on, waits for the picture's lines and
+turns it off at the next blank, once in every frame. No game draws a line with it off, so what one looks like isn't known.
+
 ## Checked
 
 - `[upd777]`: the processor. `tests/roms/cassvisn`: a cartridge of ours, which tries the processor and shows the keys, a dial and the picture.
-- `[cassvisn]`: eleven of the twelve cartridges (local).
+- `[cassvisn]`: all eleven cartridges that were sold (local). A twelfth, *Grand Champion*, was never released.
 
 ## Open items
 

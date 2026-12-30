@@ -69,7 +69,8 @@ No recordings of its software were found, only ROMs.
 ## 8. Checked with
 
 All four levels start and take input; BASIC L4.1 and L5.1 and the 8K BASIC list and calculate; TRAP shows its menu. A
-BASIC program goes to tape and comes back on level 4.1.
+BASIC program goes to tape and comes back on level 4.1, and by the 8K BASIC's `SAVE ("NAME")` and `LOAD ("NAME")` on level 7.2 (the name in
+brackets; a program that has been loaded runs by itself).
 
 Tests: `[triton]` (`src/cores/triton/tests/`).
 

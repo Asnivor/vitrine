@@ -592,9 +592,10 @@ void Gime::record_body_native() {
       }
       const auto background = palette_[static_cast<std::size_t>(with_attributes ? (attribute & 0x07) : 0)];
       const auto foreground = palette_[static_cast<std::size_t>(with_attributes ? 8 + ((attribute >> 3) & 0x07) : 1)];
+      const bool underlined = with_attributes && (attribute & 0x40) != 0;
       const std::uint8_t bits = glyph(character, line_in_row_);
       for (int j = 0; j < 8; ++j) {
-        const bool lit = line_in_row_ == underline_line || ((bits >> (7 - j)) & 1) != 0;
+        const bool lit = (underlined && line_in_row_ == underline_line) || ((bits >> (7 - j)) & 1) != 0;
         put_pixels(left + (i * 8 + j) * xscale, xscale, lit ? foreground : background);
       }
     }

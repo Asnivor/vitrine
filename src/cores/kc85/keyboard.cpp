@@ -49,8 +49,6 @@ constexpr KeyLegendDef kKeys[] = {
     {61, "Key RIGHT", "RIGHT", ""}, {62, "Key F1", "F1", ""},     {63, "Key ENTER", "ENTER", ""},
 };
 
-constexpr float kShiftStickyWidth = 2.0f;
-
 KeyCap make_key(const char* control, const char* label, const char* alt, float width = 1.0f) {
   KeyCap key;
   key.control = control;
@@ -114,52 +112,57 @@ std::map<std::string, std::string> Keyboard::bindings() {
 }
 
 std::vector<emu::KeyboardRow> Keyboard::layout() {
-  // The machine's rows: the typing block (number row, QWERTZ row, home row, shift row), then the
-  // function and control keys of the bottom row.
-  std::vector<KeyboardRow> rows(5);
-  rows[0].keys = {make_key("Key BRK", "BRK", ""), make_key("Key 1", "1", "!"),   make_key("Key 2", "2", "\""),
-                  make_key("Key 3", "3", "#"),    make_key("Key 4", "4", "$"),   make_key("Key 5", "5", "%"),
-                  make_key("Key 6", "6", "&"),    make_key("Key 7", "7", "'"),   make_key("Key 8", "8", "("),
-                  make_key("Key 9", "9", ")"),    make_key("Key 0", "0", "@"),   make_key("Key :", ":", "*"),
-                  make_key("Key -", "-", "="),    make_key("Key CLR", "CLR", "")};
-  rows[1].keys = {make_key("Key Q", "Q", ""),    make_key("Key W", "W", ""),  make_key("Key E", "E", ""),
-                  make_key("Key R", "R", ""),    make_key("Key T", "T", ""),  make_key("Key Z", "Z", ""),
-                  make_key("Key U", "U", ""),    make_key("Key I", "I", ""),  make_key("Key O", "O", ""),
-                  make_key("Key P", "P", ""),    make_key("Key ^", "^", "]"), make_key("Key +", "+", ";"),
-                  make_key("Key DEL", "DEL", "")};
-  rows[2].keys = {make_key("Key STOP", "STOP", ""), make_key("Key A", "A", ""),
-                  make_key("Key S", "S", ""),       make_key("Key D", "D", ""),
-                  make_key("Key F", "F", ""),       make_key("Key G", "G", ""),
-                  make_key("Key H", "H", ""),       make_key("Key J", "J", ""),
-                  make_key("Key K", "K", ""),       make_key("Key L", "L", ""),
-                  make_key("Key ,", ",", "<"),      make_key("Key .", ".", ">"),
-                  make_key("Key /", "/", "?"),      make_key("Key ENTER", "ENTER", "", 2.0f)};
-  KeyCap shift = make_key("Key SHIFT", "SHIFT", "", kShiftStickyWidth);
+  // The rows as a photograph of the KC 85/3's keyboard has them (Wikimedia Commons, "KC 85-3 (VCFB 2022) 04
+  // Keyboard.jpg"): the function keys along the back, and to the right of the letters the arrows, with ENTER below
+  // them.
+  constexpr float kPad = 14.0f; // where the arrows begin
+  const auto letters = [](KeyboardRow& row, const char* keys) {
+    for (const char* key = keys; *key != '\0'; ++key) {
+      const std::string label(1, *key);
+      row.keys.push_back(make_key(("Key " + label).c_str(), label.c_str(), ""));
+    }
+  };
+  const auto pad = [](KeyboardRow& row, float at, KeyCap key) {
+    float width = row.indent;
+    for (const KeyCap& cap : row.keys) {
+      width += cap.width;
+    }
+    row.keys.push_back(make_key("", "", "", at - width));
+    row.keys.push_back(std::move(key));
+  };
+  std::vector<KeyboardRow> rows(6);
+  for (const char* key : {"F1", "F2", "F3", "F4", "F5", "F6", "BRK", "STOP", "INS", "DEL", "CLR", "HOME"}) {
+    rows[0].keys.push_back(make_key((std::string("Key ") + key).c_str(), key, ""));
+    rows[0].keys.back().modifier = true;
+  }
+  rows[0].indent = 0.75f;
+  rows[1].keys = {make_key("Key 1", "1", "!"), make_key("Key 2", "2", "\""), make_key("Key 3", "3", "#"),
+                  make_key("Key 4", "4", "$"), make_key("Key 5", "5", "%"),  make_key("Key 6", "6", "&"),
+                  make_key("Key 7", "7", "'"), make_key("Key 8", "8", "("),  make_key("Key 9", "9", ")"),
+                  make_key("Key 0", "0", "@"), make_key("Key :", ":", "*"),  make_key("Key -", "-", "=")};
+  rows[1].indent = 0.25f;
+  rows[2].indent = 0.75f;
+  letters(rows[2], "QWERTZUIOP");
+  rows[2].keys.push_back(make_key("Key ^", "^", "\u00AC"));
+  rows[3].keys.push_back(make_key("Key SHIFT LOCK", "\u2191\u2193", ""));
+  letters(rows[3], "ASDFGHJKL");
+  rows[3].keys.push_back(make_key("Key +", "+", ";"));
+  rows[3].keys.push_back(make_key("Key _", "_", "|"));
+  KeyCap shift = make_key("Key SHIFT", "SHIFT", "", 1.25f);
   shift.sticky = true;
   shift.modifier = true;
-  rows[3].keys = {shift,
-                  make_key("Key Y", "Y", ""),
-                  make_key("Key X", "X", ""),
-                  make_key("Key C", "C", ""),
-                  make_key("Key V", "V", ""),
-                  make_key("Key B", "B", ""),
-                  make_key("Key N", "N", ""),
-                  make_key("Key M", "M", ""),
-                  make_key("Key _", "_", "\\"),
-                  make_key("Key HOME", "HOME", ""),
-                  make_key("Key INS", "INS", "")};
-  rows[4].keys = {make_key("Key F1", "F1", ""),
-                  make_key("Key F2", "F2", ""),
-                  make_key("Key F3", "F3", ""),
-                  make_key("Key F4", "F4", ""),
-                  make_key("Key F5", "F5", ""),
-                  make_key("Key F6", "F6", ""),
-                  make_key("Key SPACE", "SPACE", "", 5.0f),
-                  make_key("Key SHIFT LOCK", "SHIFT LOCK", ""),
-                  make_key("Key LEFT", "LEFT", ""),
-                  make_key("Key DOWN", "DOWN", ""),
-                  make_key("Key UP", "UP", ""),
-                  make_key("Key RIGHT", "RIGHT", "")};
+  rows[4].keys.push_back(shift);
+  letters(rows[4], "YXCVBNM");
+  rows[4].keys.push_back(make_key("Key ,", ",", "<"));
+  rows[4].keys.push_back(make_key("Key .", ".", ">"));
+  rows[4].keys.push_back(make_key("Key /", "/", "?"));
+  rows[5].indent = 1.5f;
+  rows[5].keys.push_back(make_key("Key SPACE", "SPACE", "", 8.0f));
+  pad(rows[1], kPad + 1.0f, make_key("Key UP", "UP", ""));
+  pad(rows[2], kPad, make_key("Key LEFT", "LEFT", ""));
+  pad(rows[2], kPad + 2.0f, make_key("Key RIGHT", "RIGHT", ""));
+  pad(rows[4], kPad + 1.0f, make_key("Key DOWN", "DOWN", ""));
+  pad(rows[5], kPad + 0.75f, make_key("Key ENTER", "ENTER", "", 1.5f));
   return rows;
 }
 

@@ -17,6 +17,7 @@
 #include "cores/bk/bk.h"
 
 #include "cores/bk/keyboard.h"
+#include "cores/bk/smk512.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
 #include "cores/shared/machine_base.h"
@@ -73,8 +74,9 @@ constexpr int kVisibleLines = 288;
 constexpr int kTopBorder = 20;
 constexpr int kVirtualWidth = 384;
 
-constexpr std::size_t kBlockSize = 0x2000; // the unit the memory map is made of
-constexpr std::size_t kBlocks = 8;
+constexpr std::size_t kBlockSize = 0x1000; // the unit the memory map is made of
+constexpr std::size_t kBlocks = 16;
+constexpr std::size_t kSmkBlock = 8;      // the first that the SMK-512 can take
 constexpr std::size_t kPageSize = 0x4000; // the BK-0011M's
 constexpr std::size_t kSmallRam = 0x8000;
 constexpr std::size_t kLargeRam = 0x20000;
@@ -86,6 +88,9 @@ constexpr std::uint16_t kDiskRomEnd = 0170000;
 // The device registers.
 constexpr std::uint16_t kDiskControl = 0177130;
 constexpr std::uint16_t kDiskData = 0177132;
+constexpr std::uint16_t kHardDisk = 0177740; // the SMK-512's, of eight words
+constexpr std::uint16_t kHardDiskEnd = 0177760;
+constexpr std::uint16_t kNoHardDisk = 0xFFFF; // the data lines are inverted
 constexpr std::uint16_t kKeyboardStatus = 0177660;
 constexpr std::uint16_t kKeyboardData = 0177662; // and the BK-0011M's palette, when written
 constexpr std::uint16_t kScroll = 0177664;
@@ -178,6 +183,9 @@ constexpr std::array<RomPart, 3> kBasic = {{
     {"bk.basic3", "BK-0010-01 BASIC, ROM 3", kTopRom, "b5463f08e7c5f9f5aa31a2e7b6c1ed94fe029d65"},
 }};
 constexpr RomPart kDisk{"bk.disk327", "BK disk controller, 327", kDiskRom, "28eefbb63047b26e4aec104aeeca74e2f9d0276c"};
+constexpr RomPart kDisk326{"bk.disk326", "BK disk controller, 326", kDiskRom,
+                           "14f29dcb0fa81f7f1a8efade0bda66b042e47aba"};
+constexpr RomPart kSmkRom{"bk.smk512", "SMK-512 BIOS 2.05", kDiskRom, "4796f373e343460b2c9acf769fd4ddfa46e6e90f"};
 constexpr RomPart kBos{"bk.bos", "BK-0011M system ROM", kSmallRom, "7e9a30e38d7b78981999821640a68a201bb6df01"};
 constexpr std::array<RomPart, 3> kBasic11 = {{
     {"bk.basic11m0", "BK-0011M BASIC, ROM 1", 2 * kSmallRom, "9d76f3eefd64e032c763fa1ebf9cd3d9bd22317a"},
@@ -216,11 +224,17 @@ public:
     const auto& sync = params.sync_settings;
     disk_fitted_ = sync.get_bool("disk");
     ram_.resize(fast_ ? kLargeRam : disk_fitted_ ? kSmallRam + kDiskRam : kSmallRam);
+    if (disk_fitted_ && sync.get_string("controller") == "smk512") {
+      smk_.emplace(fast_);
+      smk_ram_ = ram_.size();
+      ram_.resize(smk_ram_ + bk::Smk512::kRam);
+    }
     load_rom(params);
     accelerate_ = sync.get_bool("accelerate");
     const std::string sound = sync.get_string("sound");
     ay_fitted_ = sound == "ay";
-    covox_fitted_ = sound == "covox";
+    covox_stereo_ = sound == "covox-stereo";
+    covox_fitted_ = sound == "covox" || covox_stereo_;
     ay_.init(kAyClockHz, clock_hz_, frame_cycles_);
     ay_.set_pan(devices::Ay3891x::Pan::Mono);
     const double bounce = clock_hz_ * (membrane_ ? kMembraneBounce : fast_ ? kFastBounce : kMechanicalBounce);
@@ -228,7 +242,8 @@ public:
     key_seen_after_ = static_cast<std::int64_t>(bounce * kKeyDownShare);
 
     for (std::size_t index = 0; index < kJoystickLines; ++index) {
-      joystick_buttons_[index] = controller_.add_button(kJoystickNames[index], "Joystick");
+      joystick_buttons_[index] =
+          controller_.add_button(kJoystickNames[index], index < kLinesPerJoystick ? "Joystick 1" : "Joystick 2");
     }
     cassette_.add_buttons(controller_);
     add_power_buttons();
@@ -305,7 +320,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("bk", 1, [&] {
+    archive.section("bk", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("pages", pages_);
       archive.sync("palette", palette_);
@@ -315,7 +330,7 @@ public:
       archive.sync("frame_interrupt_due", frame_interrupt_due_);
       archive.sync("frame_interrupt", frame_interrupt_);
       archive.sync("program_due", program_due_);
-      archive.sync("covox_level", covox_level_);
+      archive.sync_array("covox_levels", std::span(covox_levels_));
       cpu_.sync_state(archive);
       video_.sync_state(archive);
       keyboard_chip_.sync_state(archive);
@@ -328,22 +343,30 @@ public:
       if (disk_fitted_) {
         disks_.sync_state(archive);
       }
+      if (smk_) {
+        smk_->sync_state(archive);
+      }
       if (!fast_) {
         program_slot_.sync_state(archive);
       }
       if (archive.is_reading()) {
         map_memory();
+        if (smk_) {
+          map_smk();
+        }
       }
     });
   }
 
 private:
-  static constexpr std::size_t kJoystickLines = 8;
+  static constexpr std::size_t kLinesPerJoystick = 8; // the second is on the port's upper byte
+  static constexpr std::size_t kJoystickLines = 2 * kLinesPerJoystick;
   static constexpr std::array<const char*, kJoystickLines> kJoystickNames = {
-      "P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2", "P1 Fire 3", "P1 Fire 4"};
+      "P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2", "P1 Fire 3", "P1 Fire 4",
+      "P2 Up", "P2 Right", "P2 Down", "P2 Left", "P2 Fire", "P2 Fire 2", "P2 Fire 3", "P2 Fire 4"};
 
   // Where a block of the address space is.
-  enum class Store : std::uint8_t { Nothing, Ram, Rom };
+  enum class Store : std::uint8_t { Nothing, Ram, Rom, ProtectedRam, Machine };
   struct Block {
     Store store = Store::Nothing;
     std::size_t offset = 0;
@@ -377,7 +400,7 @@ private:
     }
     const std::size_t offset = rom_.size();
     rom_.insert(rom_.end(), data->begin(), data->end());
-    rom_.resize((rom_.size() + kBlockSize - 1) / kBlockSize * kBlockSize);
+    rom_.resize((rom_.size() + kSmallRom - 1) / kSmallRom * kSmallRom);
     return offset;
   }
 
@@ -386,28 +409,39 @@ private:
       for (const RomPart& part : kBasic11) { // the pages, first: map_memory() counts them from the start
         add_rom(params, part);
       }
-      blocks_[6] = {Store::Rom, add_rom(params, kBos)};
+      put_rom(12, 2, add_rom(params, kBos));
     }
     if (disk_fitted_) {
-      blocks_[7] = {Store::Rom, add_rom(params, kDisk)};
+      disk_rom_ = add_rom(params, smk_                                                     ? kSmkRom
+                                  : params.sync_settings.get_string("controller") == "326" ? kDisk326
+                                                                                           : kDisk);
+      if (!smk_) { // the SMK-512 says itself where its own is
+        put_rom(14, 1, disk_rom_);
+      }
     }
     if (fast_) {
       return;
     }
-    blocks_[4] = {Store::Rom, add_rom(params, kMonitor)};
+    put_rom(8, 2, add_rom(params, kMonitor));
     if (disk_fitted_) {
       // the board's ROM and RAM take the place of the language
-      blocks_[5] = {Store::Ram, kSmallRam, false};
-      blocks_[6] = {Store::Ram, kSmallRam + kBlockSize, false};
+      for (std::size_t block = 0; block < kDiskRam / kBlockSize && !smk_; ++block) {
+        blocks_[10 + block] = {Store::Ram, kSmallRam + block * kBlockSize, false};
+      }
       return;
     }
     if (params.sync_settings.get_string("rom") == "focal") {
-      blocks_[5] = {Store::Rom, add_rom(params, kFocal)};
-      blocks_[7] = {Store::Rom, add_rom(params, kTests)};
+      put_rom(10, 2, add_rom(params, kFocal));
+      put_rom(14, 2, add_rom(params, kTests));
       return;
     }
     for (std::size_t index = 0; index < kBasic.size(); ++index) {
-      blocks_[5 + index] = {Store::Rom, add_rom(params, kBasic[index])};
+      put_rom(10 + 2 * index, 2, add_rom(params, kBasic[index]));
+    }
+  }
+  void put_rom(std::size_t block, std::size_t count, std::size_t offset) {
+    for (std::size_t index = 0; index < count; ++index) {
+      blocks_[block + index] = {Store::Rom, offset + index * kBlockSize};
     }
   }
 
@@ -422,6 +456,7 @@ private:
     palette_ = kFrameInterruptOff;
     system_written_ = false;
     program_due_ = program_.has_value();
+    reset_smk();
     map_memory();
     cassette_.motor(false);
     restart_requests();
@@ -431,9 +466,16 @@ private:
   // The machines have no reset button; this is the processor's DCLO line.
   void reset_line() override {
     program_due_ = program_.has_value();
+    reset_smk();
     restart_requests();
     cpu_.restart();
     catch_up(cpu_.time());
+  }
+  void reset_smk() {
+    if (smk_) {
+      smk_->reset();
+      map_smk();
+    }
   }
   void restart_requests() {
     ay_.reset();
@@ -464,25 +506,58 @@ private:
     // the page that each code of the page register selects
     constexpr std::array<std::size_t, 8> kPages = {1, 5, 2, 3, 4, 7, 0, 6};
     map_page(0, Store::Ram, 0);
-    map_page(2, Store::Ram, kPages[(pages_ >> 12) & 7]);
+    map_page(4, Store::Ram, kPages[(pages_ >> 12) & 7]);
     constexpr std::array<int, 4> kRomBits = {0, 1, 3, 4};
     for (std::size_t rom = 0; rom < kRomBits.size(); ++rom) {
       if (((pages_ >> kRomBits[rom]) & 1) != 0) {
-        map_page(4, rom < kRomPages ? Store::Rom : Store::Nothing, rom);
+        map_page(8, rom < kRomPages ? Store::Rom : Store::Nothing, rom);
         return;
       }
     }
-    map_page(4, Store::Ram, kPages[(pages_ >> 8) & 7]);
+    map_page(8, Store::Ram, kPages[(pages_ >> 8) & 7]);
   }
   void map_page(std::size_t block, Store store, std::size_t page) {
-    blocks_[block] = {store, page * kPageSize};
-    blocks_[block + 1] = {store, page * kPageSize + kBlockSize};
+    for (std::size_t index = 0; index < kPageSize / kBlockSize; ++index) {
+      blocks_[block + index] = {store, page * kPageSize + index * kBlockSize};
+    }
+  }
+  // What the SMK-512 has in the upper half, over the computer's own.
+  void map_smk() {
+    using bk::Smk512;
+    static_assert(Smk512::kSegment == kBlockSize && kSmkBlock + Smk512::kSegments == kBlocks);
+    for (std::size_t index = 0; index < Smk512::kSegments; ++index) {
+      Block& block = smk_blocks_[index];
+      switch (const int segment = smk_->segment(index); segment) {
+      case Smk512::kMachine:
+        block.store = Store::Machine;
+        break;
+      case Smk512::kNothing:
+        block.store = Store::Nothing;
+        break;
+      case Smk512::kRom:
+        block = {Store::Rom, disk_rom_, false};
+        break;
+      default:
+        block = {smk_->write_protected(index) ? Store::ProtectedRam : Store::Ram,
+                 smk_ram_ + static_cast<std::size_t>(segment) * kBlockSize, false};
+      }
+    }
   }
   // The device registers begin at 177600, and at 170000 beside the disk controller's ROM.
+  // The SMK-512 decides it for itself, and differently for reading and for writing.
   [[nodiscard]] bool is_device(std::uint16_t address) const {
-    return address >= (disk_fitted_ ? kDiskRomEnd : kDeviceBase);
+    return smk_ ? smk_->reads_registers(address) : address >= (disk_fitted_ ? kDiskRomEnd : kDeviceBase);
   }
-  [[nodiscard]] const Block& block_of(std::uint16_t address) const { return blocks_[address / kBlockSize]; }
+  [[nodiscard]] bool writes_device(std::uint16_t address) const {
+    return smk_ ? address >= bk::Smk512::kRegisters : is_device(address);
+  }
+  [[nodiscard]] const Block& block_of(std::uint16_t address) const {
+    const std::size_t block = address / kBlockSize;
+    if (smk_ && block >= kSmkBlock && smk_blocks_[block - kSmkBlock].store != Store::Machine) {
+      return smk_blocks_[block - kSmkBlock];
+    }
+    return blocks_[block];
+  }
 
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
     if (is_device(address)) {
@@ -493,6 +568,7 @@ private:
     const std::size_t offset = block.offset + address % kBlockSize;
     switch (block.store) {
     case Store::Ram:
+    case Store::ProtectedRam:
       return ram_[offset];
     case Store::Rom:
       return rom_[offset];
@@ -517,7 +593,7 @@ private:
     }
   }
   void poke(std::uint16_t address, std::uint8_t value) {
-    if (!is_device(address) && block_of(address).store == Store::Ram) {
+    if (!writes_device(address) && block_of(address).store == Store::Ram) {
       ram_[block_of(address).offset + address % kBlockSize] = value;
     }
   }
@@ -529,7 +605,8 @@ private:
   // ---- the processor's bus ----
   [[nodiscard]] bool has_register(std::uint16_t address) const {
     return address == kKeyboardStatus || address == kScroll ||
-           (disk_fitted_ && (address == kDiskControl || address == kDiskData));
+           (disk_fitted_ && (address == kDiskControl || address == kDiskData)) ||
+           (smk_ && address >= kHardDisk && address < kHardDiskEnd);
   }
   [[nodiscard]] std::int64_t ram_reply(std::int64_t strobe) const {
     return fast_ ? K1801Vp037::reply_at_4_mhz(strobe) : K1801Vp037::reply_at_3_mhz(strobe);
@@ -542,6 +619,7 @@ private:
     }
     switch (block_of(address).store) {
     case Store::Ram:
+    case Store::ProtectedRam:
       return block_of(address).waits ? ram_reply(strobe) : strobe + Cpu::kReadAtOnce;
     case Store::Rom:
       return strobe + Cpu::kReadAtOnce;
@@ -551,7 +629,7 @@ private:
   }
   [[nodiscard]] std::int64_t write_reply(std::uint16_t address, std::int64_t strobe) {
     const auto even = static_cast<std::uint16_t>(address & 0xFFFE);
-    if (is_device(address)) {
+    if (writes_device(address)) {
       // On the BK-0010 a write to 177662 is an error; that is how programs tell the machines apart.
       const bool answers = has_register(even) || (fast_ && even == kKeyboardData);
       return answers ? strobe + Cpu::kWriteAtOnce : devices::kK1801NoReply;
@@ -569,7 +647,7 @@ private:
     if (!is_device(address)) {
       const Block& block = block_of(even);
       const std::uint8_t* bytes =
-          (block.store == Store::Ram ? ram_.data() : rom_.data()) + block.offset + even % kBlockSize;
+          (block.store == Store::Rom ? rom_.data() : ram_.data()) + block.offset + even % kBlockSize;
       if (block.store == Store::Ram) {
         debug_.ram_access(even, false);
       }
@@ -594,7 +672,7 @@ private:
     case kSystemPort:
       return read_system_port();
     default:
-      return 0;
+      return smk_ && even >= kHardDisk && even < kHardDiskEnd ? kNoHardDisk : 0;
     }
   }
 
@@ -602,7 +680,7 @@ private:
     catch_up(time);
     tape_skip_.wrote(address, value);
     const auto even = static_cast<std::uint16_t>(address & 0xFFFE);
-    if (!is_device(address)) {
+    if (!writes_device(address)) {
       std::uint8_t* bytes = start_ram_write(even, time);
       bytes[0] = static_cast<std::uint8_t>(value & 0xFF);
       bytes[1] = static_cast<std::uint8_t>(value >> 8);
@@ -610,17 +688,25 @@ private:
     }
     debug_.port_write(even, static_cast<std::uint8_t>(value & 0xFF));
     debug_.port_write(static_cast<std::uint16_t>(even + 1), static_cast<std::uint8_t>(value >> 8));
+    if (smk_ && smk_->shadows_registers()) {
+      const std::size_t at = block_of(even).offset + even % kBlockSize;
+      ram_[at] = static_cast<std::uint8_t>(value & 0xFF);
+      ram_[at + 1] = static_cast<std::uint8_t>(value >> 8);
+    }
     write_device(even, value, true);
   }
 
   void write_byte(std::uint16_t address, std::uint8_t value, std::int64_t time) {
     catch_up(time);
     tape_skip_.wrote(address, value);
-    if (!is_device(address)) {
+    if (!writes_device(address)) {
       *start_ram_write(address, time) = value;
       return;
     }
     debug_.port_write(address, value);
+    if (smk_ && smk_->shadows_registers()) {
+      ram_[block_of(address).offset + address % kBlockSize] = value;
+    }
     write_device(static_cast<std::uint16_t>(address & 0xFFFE),
                  static_cast<std::uint16_t>((address & 1) != 0 ? value << 8 : value), false);
   }
@@ -642,6 +728,9 @@ private:
     switch (address) {
     case kDiskControl:
       disks_.controller().write_control(value, clock_);
+      if (smk_ && smk_->write_control(value)) {
+        map_smk();
+      }
       break;
     case kDiskData:
       disks_.controller().write_data(value, clock_);
@@ -764,7 +853,7 @@ private:
     cassette_.motor((value & kMotorOff) == 0);
   }
 
-  // ---- 177714: a joystick, and one of the sound boards ----
+  // ---- 177714: two joysticks, and one of the sound boards ----
   void write_user_port(std::uint16_t value, bool word) {
     if (ay_fitted_) {
       // the port's outputs are inverted; a word selects a register and a byte writes it
@@ -777,9 +866,13 @@ private:
       }
     } else if (covox_fitted_) {
       constexpr int kLevelsPerVolume = 32767 / 3 / 100;
-      const int level = (value & 0xFF) * covox_volume_ * kLevelsPerVolume / 0xFF;
-      synth_.add_delta(sound_time(), level - covox_level_, level - covox_level_);
-      covox_level_ = level;
+      const auto level = [&](unsigned byte) {
+        return static_cast<std::int32_t>(byte & 0xFF) * covox_volume_ * kLevelsPerVolume / 0xFF;
+      };
+      const std::int32_t left = level(value);
+      const std::int32_t right = covox_stereo_ ? level(value >> 8u) : left;
+      synth_.add_delta(sound_time(), left - covox_levels_[0], right - covox_levels_[1]);
+      covox_levels_ = {left, right};
     }
   }
 
@@ -879,10 +972,15 @@ private:
 
   bool accelerate_ = true;
   bool disk_fitted_ = false;
+  std::size_t disk_rom_ = 0;
+  std::optional<bk::Smk512> smk_;
+  std::size_t smk_ram_ = 0; // where the board's begins
+  std::array<Block, bk::Smk512::kSegments> smk_blocks_{};
   bool ay_fitted_ = false;
   bool covox_fitted_ = false;
+  bool covox_stereo_ = false; // the upper byte is a second one, for the right
   int covox_volume_ = 0;
-  int covox_level_ = 0;
+  std::array<std::int32_t, 2> covox_levels_{};
   std::array<std::size_t, kJoystickLines> joystick_buttons_{};
   std::uint16_t joystick_ = 0;      // set again at the start of every frame
   std::int64_t key_seen_after_ = 0; // how long a key is down before 177716 shows it
@@ -949,9 +1047,13 @@ public:
           "The floppy controller with two drives. On a BK-0010 its ROM and 16K of RAM take the place of the "
           "language: S160000 in the monitor starts a disk.",
           false);
+      schema.add_enum("controller", "Disk controller's type",
+                      "The usual one with one of its two ROMs, or AltPro's SMK-512, which has 512K of memory for the "
+                      "programs that ask for it.",
+                      "327", {{"327", "ROM 327"}, {"326", "ROM 326"}, {"smk512", "SMK-512"}});
       schema.add_enum("sound", "Sound board",
-                      "What is plugged into the user's port beside the joystick: an AY sound chip or a Covox.", "none",
-                      {{"none", "None"}, {"ay", "AY-3-8910"}, {"covox", "Covox"}});
+                      "What is plugged into the user's port beside the joysticks: an AY sound chip or a Covox.", "none",
+                      {{"none", "None"}, {"ay", "AY-3-8910"}, {"covox", "Covox"}, {"covox-stereo", "Stereo Covox"}});
       schema.add_bool(
           "accelerate", "Accelerate cassette loading",
           "The loaders' waiting loops are cut short while a tape plays; the memory loaded is identical. Off, "
@@ -989,6 +1091,8 @@ public:
       add(kFocal, false);
       add(kTests, false);
       add(kDisk, false);
+      add(kDisk326, false);
+      add(kSmkRom, false);
       add(kBos, false);
       for (const RomPart& part : kBasic11) {
         add(part, false);
@@ -1015,6 +1119,14 @@ public:
     bindings["P1 Fire 2"] = "Pad1 B";
     bindings["P1 Fire 3"] = "Pad1 X";
     bindings["P1 Fire 4"] = "Pad1 Y";
+    bindings["P2 Up"] = "Pad2 Up, Pad2 LStickUp";
+    bindings["P2 Down"] = "Pad2 Down, Pad2 LStickDown";
+    bindings["P2 Left"] = "Pad2 Left, Pad2 LStickLeft";
+    bindings["P2 Right"] = "Pad2 Right, Pad2 LStickRight";
+    bindings["P2 Fire"] = "Pad2 A";
+    bindings["P2 Fire 2"] = "Pad2 B";
+    bindings["P2 Fire 3"] = "Pad2 X";
+    bindings["P2 Fire 4"] = "Pad2 Y";
     return bindings;
   }
 

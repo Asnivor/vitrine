@@ -218,6 +218,8 @@ tvc cart * : itself
 vector06 rommodule * : itself
 vic20 cartridge * : itself
 videobrain cartridge * : itself
+videobrain tape * : never, a tape holds data that a cartridge asks for
+videobrain tape2 * : never, the second recorder is there to save on
 x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself
@@ -326,6 +328,13 @@ laser500 disk1 * : itself
 
 # Put into memory at once, running. (By their kind: not each tried.)
 altair program * : itself
+# A card starts what it carries; a ROM module stands in for the firmware's; .hex and .com start themselves inside
+# the core; .bas is typed into BASIC by loading.cpp
+rc2014 cf * : by its contents
+rc2014 rom * : itself
+rc2014 program hex : itself
+rc2014 program com : by its contents
+rc2014 program bas : by its contents
 amstradcpc snapshot * : itself
 jukebox ay * : itself
 jupace snapshot * : itself

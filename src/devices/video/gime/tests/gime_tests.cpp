@@ -5,11 +5,11 @@
 // lines the video modes make.
 
 #include "devices/video/gime/gime.h"
-
 #include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -125,6 +125,34 @@ TEST_CASE("GIME: a native text mode draws its characters", "[gime]") {
   rig.write(0xFF9A, 0x12);
   rig.run_frame();
   CHECK(rig.colour(0, 0) == 0x12);
+}
+
+TEST_CASE("GIME: only characters with the attribute are underlined", "[gime]") {
+  Rig rig;
+  rig.write(0xFF90, 0x40);
+  rig.write(0xFF9D, 0x00);
+  rig.write(0xFF9E, 0x00);
+  rig.write(0xFF98, 0x03); // text, eight lines a row
+  rig.write(0xFFB0, 0x00);
+  rig.write(0xFFB1, 0x3F);
+  rig.write(0xFFB8, 0x3F); // the first ink of the attributes
+  constexpr std::uint8_t kUnderline = 0x40;
+  for (std::size_t i = 0; i < 160; i += 2) {
+    rig.ram()[i] = 0x20;
+    rig.ram()[i + 1] = 0x00;
+  }
+  rig.ram()[1] = kUnderline;
+  constexpr int kLastLine = 24 + 7;
+  rig.write(0xFF99, 0x15); // 80 columns with attributes
+  rig.run_frame();
+  CHECK(rig.colour(Gime::kWideBorder, kLastLine) == 0x3F);
+  CHECK(rig.colour(Gime::kWideBorder, kLastLine - 1) == 0x00);
+  CHECK(rig.colour(Gime::kWideBorder + 8, kLastLine) == 0x00);
+  // Without attributes nothing is.
+  std::fill_n(rig.ram().begin(), 160, std::uint8_t{0x20});
+  rig.write(0xFF99, 0x14);
+  rig.run_frame();
+  CHECK(rig.colour(Gime::kWideBorder, kLastLine) == 0x00);
 }
 
 TEST_CASE("GIME: a native graphics mode draws its palette's colours", "[gime]") {

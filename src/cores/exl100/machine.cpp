@@ -96,6 +96,7 @@ void Machine::reset(bool power) {
   mailbox_wx319_ = 0;
   page_latch1_ = false;
   page_latch2_ = false;
+  page_latches_count_ = false;
   key_rows_.fill(0);
   stick_channels_ = {-1, -1};
   for (auto& t : transmitters_) {
@@ -319,12 +320,14 @@ std::uint8_t Machine::cart_byte(std::uint16_t address) const {
 }
 
 // The Exeltel's 0200-7FFF, by its page: bit 0 of its number is bit 2 of port B turned over, bit 1 is set by a read of
-// 0138 and cleared by a write there, and bit 2 by 0139 likewise. Its internal ROM looks for something to start on pages
-// 1 (the Exeldisk's memory), 6, 4 and 2. The French system ROM says itself that its upper half is page 2 and its lower
-// page 3; the cartridge is page 6. The system ROM has to be on pages 0 and 1 as well: the write that brings in the 64K
-// Exelmemoire's volume B clears bit 1 too, and CROS goes back to the system ROM from there.
+// 0138 and cleared by a write there, and bit 2 by 0139 likewise. Bits 1 and 2 count only while bit 6 of 0140 is high,
+// which the ROM's page routine sets for pages 2 to 7. Its internal ROM looks for something to start on pages 1 (the
+// Exeldisk's memory), 6, 4 and 2. The French system ROM says itself that its upper half is page 2 and its lower page 3;
+// the cartridge is page 6. The system ROM has to be on pages 0 and 1 as well: the write that brings in the 64K
+// Exelmemoire's volume B clears bit 1 too, and CROS goes back to the system ROM from there. With bit 6 low, page 0 is
+// the 64K Exelmemoire's other half: CROS 1.1 chooses it, then reads 0138 for volume A and expects to be on it still.
 std::uint8_t Machine::exeltel_window_read(std::uint16_t address) const {
-  if (!page_latch2_) {
+  if (!page_latch2_ || !page_latches_count_) {
     const std::size_t offset = (page_line() ? 0x8000u : 0u) | (address & 0x7fffu);
     return offset < system_rom_.size() ? system_rom_[offset] : 0xff;
   }
@@ -356,6 +359,9 @@ std::uint8_t Machine::peek_bus(std::uint16_t address) const {
   }
   if (exelmemoire_) {
     if (const auto value = exelmemoire_->read(address)) {
+      return *value;
+    }
+    if (const auto value = low_memory_in() ? exelmemoire_->read_low(address) : std::nullopt) {
       return *value;
     }
   }
@@ -392,6 +398,9 @@ void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
   }
   if (exelmemoire_) {
     exelmemoire_->write(address, value);
+    if (low_memory_in()) {
+      exelmemoire_->write_low(address, value);
+    }
   }
   if (address >= 0xc000 && address <= 0xc7ff) {
     ram_[address - 0xc000] = value;
@@ -413,6 +422,9 @@ std::uint8_t Machine::main_read(std::uint16_t address) {
   }
   if (exelmemoire_) {
     if (const auto value = exelmemoire_->read(address)) {
+      return *value;
+    }
+    if (const auto value = low_memory_in() ? exelmemoire_->read_low(address) : std::nullopt) {
       return *value;
     }
   }
@@ -465,6 +477,9 @@ void Machine::main_write(std::uint16_t address, std::uint8_t value) {
   }
   if (exelmemoire_) {
     exelmemoire_->write(address, value);
+    if (low_memory_in()) {
+      exelmemoire_->write_low(address, value);
+    }
   }
   if (address >= 0xc000 && address <= 0xc7ff) {
     ram_[address - 0xc000] = value;
@@ -491,6 +506,9 @@ void Machine::main_write(std::uint16_t address, std::uint8_t value) {
     break;
   case 0x0139:
     page_latch2_ = false;
+    break;
+  case 0x0140:
+    page_latches_count_ = (value & 0x40) != 0;
     break;
   default:
     break;
@@ -625,7 +643,7 @@ void SubLink::instruction_start(std::uint16_t, std::uint8_t, bool) {}
 void SubLink::port_out(int port, std::uint8_t value) { machine_->sub_port_out(port, value); }
 
 void Machine::sync_state(emu::StateArchive& archive) {
-  archive.section("machine", 4, [&] {
+  archive.section("machine", 5, [&] {
     archive.sync("main_time", main_time_);
     archive.sync("sub_time", sub_time_);
     archive.sync("frame_base", frame_base_);
@@ -641,9 +659,10 @@ void Machine::sync_state(emu::StateArchive& archive) {
     if (archive.section_version() >= 2) {
       archive.sync("page_latch1", page_latch1_);
       archive.sync("page_latch2", page_latch2_);
-      if (archive.section_version() < 4) {
-        bool enable = false; // no longer kept
-        archive.sync("page_enable", enable);
+      if (archive.section_version() != 4) {
+        archive.sync("page_enable", page_latches_count_);
+      } else { // version 4 went without it
+        page_latches_count_ = page_latch1_ || page_latch2_;
       }
     }
     archive.sync_array("ram", std::span(ram_));

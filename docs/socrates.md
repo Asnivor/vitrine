@@ -19,10 +19,14 @@ keyboard has no wire, and a pad at either end for two players.
   Back is MENU.
 - **The pads:** the arrows and Right Ctrl, or the first gamepad, for the left one; the keypad, or the second gamepad, for the right one.
 - **The mouse** is always there. CAD Professor Maus wants it.
+- **The speech module** is plugged in, in the model's language, when its ROMs are there; the setting "Speech module" takes it out. It has a volume of
+  its own. The chip is Toshiba's TC8802 (`src/devices/sound/tc8802`).
 
 ## Notes
 
 - The voices' third register makes sounds that nobody has described. It is silent.
+
+The voice's tone: the speech chip's loudness and coefficient tables were never read out. They are estimates, fitted to a recording.
 
 ## Open items
 
@@ -32,8 +36,9 @@ In the issue tracker, under [`core: socrates`](https://github.com/Asnivor/vitrin
 
 - `tests/roms/socrates`, a ROM of our own: the RAM's banks through both windows, the ROM's and a cartridge's, the interrupt, the beam's bits, both
   voices, colours that change from line to line, the pads, keys and the mouse.
-- `[socrates]`: the menu of each model, and all eight cartridges (local).
+- `[socrates]`: the menu of each model, all eight cartridges, and that the module says its greeting in English and German (local).
 
 ## Sources
 
-MAME's `src/mame/vtech/socrates.cpp` and `socrates_a.cpp` (BSD-3-Clause, Jonathan Gevaryahu, with dumping help from Kevin Horton).
+MAME's `src/mame/vtech/socrates.cpp` and `socrates_a.cpp` (BSD-3-Clause, Jonathan Gevaryahu, with dumping help from Kevin Horton), and its
+`src/devices/sound/tc8802.cpp` for the speech (pull request 16403, BSD-3-Clause, Jonathan Gevaryahu and Klaus Hotsummer).

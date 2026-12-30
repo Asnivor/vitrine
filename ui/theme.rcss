@@ -1602,16 +1602,18 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.elwro .lg-main1.word { left: 0dp; right: 0dp; bottom: 12dp; font-size: 9dp; text-align: center; }
 .osk.elwro .lg-top1 { left: 0dp; right: 0dp; top: 3dp; font-size: 11dp; text-align: center; }
 
-/* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
+/* The Microbee: a dark grey case, cream keys with dark legends, the modifiers black with cream ones; the shifted
    symbol top left, the character below it, words small. */
-.osk.microbee { background-color: #b8a98ef2; border-color: #9b8d75; }
+.osk.microbee { background-color: #45474df2; border-color: #2c2e32; }
 .osk.microbee .osk-row { height: 48dp; }
 .osk.microbee .osk-key {
-  height: 44dp; border-radius: 4dp; color: #f4ecd8;
-  background-color: #38322c; border: 1dp #554d43; border-bottom-color: #1d1a17; border-right-color: #2a2621;
+  height: 44dp; border-radius: 4dp; color: #26241f;
+  background-color: #e4dcc4; border: 1dp #f0ead6; border-bottom-color: #a89f86; border-right-color: #c4bba2;
 }
-.osk.microbee .osk-key:hover { background-color: #484139; }
-.osk.microbee .osk-key.modifier { background-color: #2b2622; border-color: #403a33; border-bottom-color: #141210; }
+.osk.microbee .osk-key:hover { background-color: #f1ead5; }
+.osk.microbee .osk-key.modifier {
+  background-color: #222327; color: #ece2b8; border-color: #3b3c41; border-bottom-color: #0f1012;
+}
 .osk.microbee .osk-key.modifier:hover { background-color: #37312b; }
 .osk.microbee .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.microbee .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }

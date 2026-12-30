@@ -110,6 +110,10 @@ public:
     }
   }
 
+  // Goes on as `other` is now: its motor, speed, head and turn, but not its disk. For one drive that two controllers
+  // with clocks of their own share, each with a FloppyDrive of its own.
+  void continue_from(const FloppyDrive& other);
+
   void sync_state(emu::StateArchive& ar);
 
 private:

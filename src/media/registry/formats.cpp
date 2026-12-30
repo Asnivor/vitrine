@@ -758,6 +758,7 @@ const auto kFormats = std::to_array<Format>({
              }
              return used > 0 ? kContents : kNo; }, "it has an Atari partition table"},
     Format{"hdf", "hard disk", Kind::HardDisk, "hdf hda hdd img hdv hds h0 raw cf", "", nullptr, ""},
+    Format{"rc2014cf", "CompactFlash card (RC2014)", Kind::HardDisk, "cf ide", "rc2014", nullptr, ""},
     Format{"hdz", "HDZ (a compressed HDF)", Kind::HardDisk, "hdz", "amiga", nullptr, ""},
     Format{"rshdf", "RS-IDE hard disk", Kind::HardDisk, "hdf", "", [](Data d, std::uint64_t) {
              return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},
@@ -1146,6 +1147,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"iq151text", "BASIC as text (IQ 151)", Kind::Tape, "bas txt mon", "iq151", nullptr, ""},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
+    Format{"rc2014hex", "HEX program (RC2014)", Kind::Program, "hex", "rc2014", whole<intel_hex>,
+            "its records are Intel HEX"},
+    Format{"rc2014bas", "BASIC as text (RC2014)", Kind::Program, "bas", "rc2014", nullptr, ""},
     Format{"altairhex", "HEX program (Altair, IMSAI)", Kind::Program, "hex", "altair", whole<intel_hex>,
            "it is in Intel's hexadecimal format"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,
@@ -1206,11 +1210,12 @@ const auto kFormats = std::to_array<Format>({
            [](Data d, std::uint64_t size) {
              return size >= 0x100 && size <= 0x8000 && d.size() >= 3 && d[0] == 0xC5 &&
                             std::uint64_t{d[1]} * 256 + d[2] < size ? kSize : kNo; }, kBySize},
-    Format{"tvgcprogram", "Program (TV Games Computer)", Kind::Program, "tvc", "tvgc",
+    Format{"tvgcprogram", "Program (TV Games Computer)", Kind::Program, "tvc", "tvgc vc4000",
            [](Data d, std::uint64_t size) {
              return size > 5 && size <= 0x1800 && d.size() >= 2 && d[0] == 2 && d[1] >= 0x08 && d[1] < 0x20 ? kSize : kNo;
            }, kBySize},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
+    Format{"rc2014com", "CP/M program (RC2014 made card)", Kind::Program, "com", "rc2014", nullptr, ""},
     Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {

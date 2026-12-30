@@ -35,7 +35,7 @@ TEST_CASE("Instructor 50 keys, display and running a program", "[instructor50]")
   machine.run(3);
   press_keys(machine, "RUN");
   machine.run(5);
-  CHECK(machine.peek(0x100) != 0);
+  CHECK(cores::testing::counting(machine, 0x100));
   press_keys(machine, "MON");
   const auto stopped = machine.peek(0x100);
   machine.run(5);

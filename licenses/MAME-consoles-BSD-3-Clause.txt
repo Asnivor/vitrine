@@ -41,6 +41,7 @@ MAME files for the consoles with cartridges:
   src/mame/ljn/videoart.cpp (hap)
   src/devices/cpu/m6805/m6805.cpp, m68705.cpp, m68705.h (Aaron Giles, Vas Crabb)
   src/mame/vtech/socrates.cpp, socrates_a.cpp (Jonathan Gevaryahu)
+  src/devices/sound/tc8802.cpp, tc8802.h, of pull request 16403 (Jonathan Gevaryahu, Klaus Hotsummer)
   src/devices/bus/nes/ (Fabio Priuli)
   src/mame/nintendo/gb.cpp (Wilbert Pol, the Mega Duck), src/devices/bus/gameboy/rom.cpp (Vas Crabb)
 src/devices/sound/rp2c33_snd.cpp, rp2c33_snd.h (cam900, Brad Smith, Brezza)

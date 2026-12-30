@@ -274,6 +274,11 @@ struct Firmware {
         }
         character = pravetz_character_set(model, character, later);
       } else {
+        // The 8M's chip has four sets. The last one is laid out like the 82's, Latin capitals and then Cyrillic ones.
+        constexpr std::size_t kCharacterSet = 0x800;
+        if (own.size() > kCharacterSet) {
+          own.erase(own.begin(), own.end() - static_cast<std::ptrdiff_t>(kCharacterSet));
+        }
         turn_rows(own);
         character = std::move(own);
       }

@@ -80,8 +80,8 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "PC-88VA's dictionary (vadic.rom)",
        false,
        {{"5ba1f3578d0aaacdaf7194a80e6d520c81ae55fb", 524288, "vadic.rom"}}},
-      // The machine's own, vasubsys.rom, has not been found: its hash is from MAME's list. The PC-8801MA's, whose unit is
-      // the same, stands in for it (Disks adds the one command that it lacks).
+      // The PC-8801MA's, whose unit is the same, can stand in for the machine's own (Disks adds the two commands that it
+      // lacks), but some games need the real one.
       {"pc88va.disk_unit",
        "Disk unit ROM (vasubsys.rom, or the PC-8801MA's pc80s31k_ma_disk.rom)",
        true,

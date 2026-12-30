@@ -102,7 +102,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [x] | Watara Supervision (done: the `svision` core, [svision.md](svision.md)) | **ready** | none needed: the cartridges are the programs | yes: 68 cartridges (MAME `svision`) | yes: MAME's driver and Potator | the 65C02 |
 | [x] | Gamate (done: the `gamate` core, [gamate.md](gamate.md)) | **ready** | yes, works (`gamate`, UMC and BIT) | yes: 61 cards (MAME `gamate`) | yes: Kevtris's *Gamate Inside* notes and MAME's driver | the 6502; a new video chip and AY sound layout |
 | [x] | ZX Evolution (TS-Conf) | **ready** | yes (`pentevo`, `tsconf`) | yes: demos and games on its site; MAME's list not counted | yes: [TS-Conf's papers](https://prods.tslabs.info/), manual on archive.org | `tsconf` core, 2026-12-25 |
-| [ ] | RC2014 | **ready** | yes: nine sets work; RomWBW is AGPL-3 | yes: any CP/M program | yes: modules' schematics | the Z80, SIO, CP/M; it needs a serial terminal |
+| [x] | RC2014 (done: the `rc2014` core, [rc2014.md](rc2014.md)) | **ready** | yes: nine sets work; RomWBW is AGPL-3 | yes: any CP/M program | yes: modules' schematics | the Z80, SIO, CP/M; it needs a serial terminal |
 | [x] | Aquarius+ | **ready** | yes: MIT, may ship; `aquariusp` works | yes: with its firmware, and the Aquarius's 63 | yes: [wiki](https://github.com/fvdhoef/aquarius-plus/wiki) | done: the `aquariusplus` core ([aquariusplus.md](aquariusplus.md)) |
 | [ ] | MEGA65 (the `mega65` core is written, [mega65.md](mega65.md)) | **waits for its ROM** | only the Open ROMs are here; the machine's own ROM (BASIC 65), which its programs want, is behind a login | yes: 25 TOSEC files | yes | the `c65` core |
 | [ ] | Foenix (C256, F256K) | good, with a gap | kernel on GitHub, no licence stated | some: on GitHub, not counted | yes: the F256 manual, CC-BY-SA | the 65C02; the 65816 from the IIGS |
@@ -339,5 +339,5 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 ### Skipped before
 
-No usable ROMs were found for the ComPAN 8, Baby 2650, Sony SMC-70 and Casio FP-1000, and no software for the NEC PC-100, MUPID II,
+No usable ROMs were found for the ComPAN 8, Baby 2650 and Sony SMC-70 (the FP-1000 is done, 2026-12-29), and no software for the NEC PC-100, MUPID II,
 Irisha and PEL Galeb.

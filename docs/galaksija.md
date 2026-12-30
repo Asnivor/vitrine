@@ -162,9 +162,9 @@ SHA-1s were computed with `sha1sum` and match MAME's `ROM_START (galaxy)` and `R
   `Key .`, `Key /`, `Key Up`, `Key Down`, `Key Left`, `Key Right`, `Key Space`, `Key Enter`,
   `Key Break`, `Key Repeat`, `Key Delete`, `Key List`, `Key Shift` — named for the legends on the
   machine's key caps. `*` is Shift + `Key :`; the controller exposes the keys, not characters.
-- **On-screen keyboard:** `.osk.galaksija` in the real rows: the number row; QWERTYUIOP;
-  ASDFGHJKL and `;` `:`; SHIFT ZXCVBNM `,` `=` `.` `/`; LIST, a wide SPACE, DELETE, REPEAT, BREAK,
-  ENTER and the four arrows. Special keys use the modifier colour and SPACE/ENTER/SHIFT are wide.
+- **On-screen keyboard:** `.osk.galaksija` in the rows of a photograph of the machine (Wikimedia Commons,
+  *Desktop computer GALAKSIJA, 1983.jpg*): BRK ends the number row, the up and down arrows are left of Q and A, DEL and
+  STOP/LIST are at the right, a SHIFT is at either end of the lowest row of letters, and the space bar is alone.
 - **Tape:** `Play Tape`, `Stop Tape`, `Rewind Tape`, `Next Tape Block`, `Prev Tape Block`.
 - **Power:** `Reset` and `Power`.
 - **Default PC bindings:** Return is Enter, Space is Space, Left/Right Shift are Shift, Backspace

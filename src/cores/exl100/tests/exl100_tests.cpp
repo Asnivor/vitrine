@@ -838,6 +838,23 @@ TEST_CASE("The Spanish Exeltel comes to its menu with an Exelmemoire (local)", "
   CHECK(vram_has_text(*session, "CONEXION"));
 }
 
+TEST_CASE("The 64K Exelmemoire's other half is the Exeltel's page 0 (local)", "[exl100]") {
+  if (!std::filesystem::exists(kLocal / "firmware/exl100/exelmemoire_64k.rom")) {
+    SKIP("no local CROS 1.1");
+  }
+  auto session = boot("Exeltel", "ES", "none", "64k");
+  run(*session, 300);
+  CHECK(vram_has_text(*session, "CONEXION"));
+  const auto kept = session->core().service<emu::SaveRam>()->save_ram();
+  REQUIRE(kept.size() == 65536);
+  // CROS keeps its registers there, and the machine starts again with what the battery kept
+  CHECK(std::ranges::any_of(std::span(kept).subspan(0x8200, 0x100), [](std::uint8_t b) { return b != 0; }));
+  auto again = boot("Exeltel", "ES", "none", "64k");
+  again->core().service<emu::SaveRam>()->load_save_ram(kept);
+  run(*again, 300);
+  CHECK(vram_has_text(*again, "CONEXION"));
+}
+
 TEST_CASE("The Exeltel starts ExelBASIC from its cartridge slot (local)", "[exl100]") {
   const auto basic = read_file(kBasicRom);
   if (basic.empty()) {

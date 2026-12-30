@@ -477,7 +477,7 @@ constexpr Shifted kShifted[] = {
     {"qx10", '<', "Less Than"},
     {"qx10", ']', "Shift+Greater Than"},
     {"qx10", '[', "Shift+Less Than"},
-    {"qx10", '^', "Caret"},
+    {"qx10", '^', "Shift+Caret"},
     {"m20", '"', "Shift+2"},
     {"m20", '#', "Shift+3"},
     {"m20", '$', "Shift+4"},
@@ -960,8 +960,9 @@ Typist::Typist(emu::Core& core, std::string_view system)
       system == "mbc55x" || system == "dmv" || system == "rainbow" || system == "swtpc" || system == "altair680" ||
       system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "hp85" ||
       system == "cromemco" || system == "abc1600" || system == "p2000c" || system == "hp150" || system == "pyldin" ||
+      system == "fp1100" ||                              // the FP-1000 is Spanish
       (system == "ql" && find("Left Shift") != kNone) || // the Thor's keyboard
-      (system == "ibmpc" && find(":") != kNone)) {     // the ES-1840's
+      (system == "ibmpc" && find(":") != kNone)) {       // the ES-1840's
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
   learn_shifted(core.service<emu::OnScreenKeyboard>());
@@ -991,6 +992,8 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
     return control.starts_with("Pad ") || control.starts_with("Key Pad ");
   };
   const auto layout = keyboard->keyboard_layout();
+  const bool spanish = std::ranges::any_of(
+      layout, [](const auto& row) { return std::ranges::find(row.keys, "Ñ", &emu::KeyCap::label) != row.keys.end(); });
   for (const auto& row : layout) {
     for (const auto& key : row.keys) {
       const std::size_t button = find(key.control);
@@ -1005,7 +1008,8 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
         const char c = key.label.front();
         legends_[c] = {button};
         legends_[static_cast<char>(std::tolower(static_cast<unsigned char>(c)))] = {button};
-        const bool two_cases = system_ == "abc1600" || system_ == "psion3"; // a Unix's names, a word processor's text
+        // a Unix's names, a word processor's text, and an FP-1000 that starts with small letters
+        const bool two_cases = system_ == "abc1600" || system_ == "psion3" || spanish;
         if (two_cases && std::isupper(static_cast<unsigned char>(c)) != 0 && shift != kNone) {
           legends_[c] = {shift, button};
         }

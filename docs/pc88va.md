@@ -89,14 +89,18 @@ characters are blank.
 ## 8. Disks
 
 Each drive takes D88, FDI, XDF, HDM and raw images. Two owners share the drives: the processor, through the controller
-at port 1B8, and the disk unit's own Z80, as on a PC-8801. The unit's ROM is the PC-8801MA's, because the VA's own
-(`vasubsys.rom`) hasn't been found.
+at port 1B8, and the disk unit's own Z80, as on a PC-8801. They are one pair of drives, though the core keeps a copy for
+each: when port 1B0 changes hands, the motors, speeds, heads and turn go across with them (`Disks::hand_over`).
 
-The MA's ROM knows commands below 25h only, and the VA's main ROM uses two more. At power-on it sends 25h and waits,
-without a limit, for two bytes: the drives' density bits, laid out as in port 1B2, and whether the motors are turning
-(E000:60CD in the VA2's ROM). When it gives the drives back it sends 26h and the same two bytes (E000:708F). `Disks`
-adds both to its copy of the MA's ROM, in the free space at 1FC0. It answers 25h with two zeros, after which the main ROM
-starts the motors and sets the density itself. What the real unit answers is not known.
+The unit has a ROM of its own (`vasubsys.rom`). It is the PC-8801MA's with a new command loop at 172E, which knows two more
+commands. At power-on the VA's main ROM sends 25h and waits, without a limit, for two bytes: the drives' density bits, laid
+out as in port 1B2, and whether the motors are turning (E000:60CD in the VA2's ROM). From then on the unit refuses its disk
+commands. When the main ROM gives the drives back it sends 26h and the same two bytes (E000:708F). The motors are turning
+at the hand-over, which the main processor counts on.
+
+The PC-8801MA's ROM can stand in for it, but knows commands below 25h only. `Disks` adds both to its copy of that ROM, in the
+free space at 1FC0. It answers 25h with two zeros, after which the main ROM starts the motors and sets the density itself.
+*Sorcerian* needs the VA's own: it stays black with the MA's.
 
 ## 9. What was run
 

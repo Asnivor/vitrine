@@ -14,6 +14,7 @@
 #include <array>
 #include <cstdint>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -126,6 +127,23 @@ TEST_CASE("FP-1100 BASIC calculates (local)", "[fp1100][local]") {
   type(machine, "POKE &HC000,6*7\n");
   machine.run(30);
   CHECK(machine.peek(0xC000) == 42);
+  cores::testing::check_controls(machine);
+}
+
+TEST_CASE("FP-1000: a Spanish keyboard and one plane of memory (local)", "[fp1100][local]") {
+  TestMachine machine("fp1100", "fp1000");
+  machine.run(kBasicFrames);
+  CHECK(machine.lit_pixels() > 1000); // the Z80 calls the second processor while that tests itself
+  machine.press({"Key Caps"});        // it starts with small letters
+  type(machine, "POKE &HC000,6");
+  machine.press_shifted("Key Shift", "Key 0"); // "*", which a Japanese one has beside the return key
+  type(machine, "7\n");
+  machine.run(30);
+  CHECK(machine.peek(0xC000) == 42);
+  CHECK(machine.session().core().service<emu::MemoryDomains>()->find("Video RAM")->size() == 0x4000);
+  const auto video = machine.session().core().video();
+  const std::span pixels(video.pixels, static_cast<std::size_t>(video.pitch) * static_cast<std::size_t>(video.height));
+  CHECK(std::ranges::all_of(pixels, [](std::uint32_t p) { return p == 0xFF000000u || p == 0xFFFFFFFFu; }));
   cores::testing::check_controls(machine);
 }
 

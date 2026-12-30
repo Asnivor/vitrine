@@ -657,6 +657,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon" || core == "cromemco") {
     return nullptr; // the terminal's screen is built into it
   }
+  if (core == "rc2014") {
+    return nullptr; // the picture is the terminal's screen, or the TMS9918A card's own
+  }
   if (core == "heathkit" || core == "advantage" || core == "hp150") {
     return nullptr; // the screen is built into the machine
   }

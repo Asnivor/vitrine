@@ -832,6 +832,11 @@ void Upd7801<Link, Cmos>::write_special(int index, std::uint8_t value) {
     link_.write_port(kPortC, value);
     break;
   case 3:
+    // The choice of the edge comes before what detects it: choosing the level that the pin has is an edge too. The
+    // FP-1000's second processor lives by that, whose self-test lasts longer than the Z80 takes to call it.
+    if (((mask_ ^ value) & kInt2Rising) != 0 && int2_ == ((value & kInt2Rising) != 0)) {
+      requests_ |= kInt2;
+    }
     mask_ = value & 0x3F;
     break;
   case 4:

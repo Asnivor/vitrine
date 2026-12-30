@@ -4,6 +4,7 @@
 // The Elektronika BK: its ROMs boot and answer the keyboard, tapes load in real time and accelerated and read back,
 // programs start, and states replay.
 
+#include "cores/bk/smk512.h"
 #include "cores/shared/tests/test_machine.h"
 
 #include <catch2/catch_approx.hpp>
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <set>
 #include <string>
 #include <string_view>
@@ -160,7 +162,9 @@ TEST_CASE("BK user port: a joystick, an AY and a Covox (local)", "[bk][local]") 
     CHECK(word_at(machine, kSeen) == 0);
     int expected = 0;
     int line = 1;
-    for (const char* name : {"P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2"}) {
+    for (const char* name :
+         {"P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2", "P1 Fire 3", "P1 Fire 4", "P2 Up",
+          "P2 Right", "P2 Down", "P2 Left", "P2 Fire", "P2 Fire 2", "P2 Fire 3", "P2 Fire 4"}) {
       machine.press({name}, 2, 2);
       expected |= line;
       line *= 2;
@@ -177,6 +181,20 @@ TEST_CASE("BK user port: a joystick, an AY and a Covox (local)", "[bk][local]") 
     machine.insert("program", bin_file(01000, {0005200, 0010037, kPort, 0000774}), "test.bin");
     machine.run(kStartFrames);
     CHECK(rises(machine) > 100);
+  }
+  SECTION("the stereo Covox has the port's upper byte on the right") {
+    TestMachine machine("bk", "bk-0010-01", {{"sound", std::string("covox-stereo")}});
+    // ADD #400,R0; MOV R0,@#177714; and again: a sawtooth in the upper byte alone
+    machine.insert("program", bin_file(01000, {0062700, 0400, 0010037, kPort, 0000773}), "test.bin");
+    machine.run(kStartFrames);
+    const auto samples = machine.session().core().audio().samples;
+    int left = 0;
+    int right = 0;
+    for (std::size_t at = 2; at + 1 < samples.size(); at += 2) {
+      left += std::abs(samples[at] - samples[at - 2]);
+      right += std::abs(samples[at + 1] - samples[at - 1]);
+    }
+    CHECK(left * 20 < right);
   }
 }
 
@@ -279,6 +297,49 @@ TEST_CASE("BK-0011M palettes and black and white (local)", "[bk][local]") {
   machine.session().put_settings(settings);
   machine.run(1);
   CHECK(colours_of(machine) == std::set<std::uint32_t>{0xFF000000u, 0xFFFFFFFFu});
+}
+
+TEST_CASE("SMK-512: the layouts of its memory", "[bk]") {
+  using cores::bk::Smk512;
+  Smk512 board(true);
+  CHECK(board.segment(0) == Smk512::kNothing);
+  CHECK(board.segment(2) == 6);
+  CHECK(board.segment(7) == Smk512::kRom);
+  CHECK_FALSE(board.reads_registers(0177716)); // the start address is in the ROM
+  CHECK_FALSE(board.write_control(0140));      // nothing without the pattern before it
+  CHECK_FALSE(board.write_control(0146));
+  CHECK(board.write_control(0140));
+  CHECK(board.segment(0) == Smk512::kMachine);
+  CHECK(board.segment(6) == Smk512::kRom);
+  CHECK(board.segment(7) == 7);
+  CHECK(board.reads_registers(0177716));
+  CHECK_FALSE(board.reads_registers(0176776));
+  // the page's bits are 10, 2, 3 and 0
+  for (const auto& [bits, page] : {std::pair{02000, 1}, {4, 2}, {010, 4}, {1, 8}, {02015, 15}}) {
+    board.write_control(6);
+    CHECK(board.write_control(static_cast<std::uint16_t>(0120 | bits)));
+    CHECK(board.segment(3) == page * 8 + 3);
+  }
+  board.write_control(6);
+  board.write_control(0100);
+  CHECK(board.write_protected(0));
+  CHECK_FALSE(board.write_protected(1));
+  CHECK(board.shadows_registers());
+}
+
+TEST_CASE("SMK-512: a game that needs its memory (local)", "[bk][local]") {
+  const auto disk = cores::testing::kLocalData / "bk0010/catalogue/unpacked/BKPORTAL_V0.2/BKPORTAL_V0.2.IMG";
+  if (!std::filesystem::exists(disk)) {
+    SKIP("no BK-Portal here");
+  }
+  TestMachine machine("bk", "bk-0011m", {{"controller", std::string("smk512")}});
+  machine.insert_file("disk1", disk);
+  machine.run(1000);
+  machine.press({"Key Enter"}, 6, 250);
+  machine.press({"Key Down"}, 6, 30);
+  machine.press({"Key Enter"}, 6);
+  // the title, whose name is in big green letters
+  CHECK(machine.run_until([&] { return machine.lit_pixels() > 15'000; }, 2000));
 }
 
 TEST_CASE("BK states round-trip and replay (local)", "[bk][local]") {

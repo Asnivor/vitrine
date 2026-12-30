@@ -73,6 +73,8 @@ private:
     std::int32_t wait = 0; // lines before it shows
     std::int32_t row = 0;
     std::int32_t repeats = 0;      // of the row
+    std::int32_t left = -1;        // the dot of this line that it begins at
+    std::int32_t shown = 0;        // the row that this line shows
     std::int32_t complete_at = -1; // the dot of this line at which its last row is over
     bool showing = false;
     bool copy = false; // the first is over
@@ -80,6 +82,7 @@ private:
 
   void begin_line();
   void put_objects();
+  void put_row(std::size_t index);
   void put_grid(int line);
   void put_digits(int line);
   void draw_dot(std::size_t dot);

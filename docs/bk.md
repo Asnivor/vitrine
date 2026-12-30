@@ -12,7 +12,7 @@ Built (2026-12-23):
   BK-0011M's two screens and sixteen palettes; 48.828 Hz, with the border.
 - **Keyboard.** The flat one and the mechanical one, with Latin and Russian legends in the machines' rows.
 - **Sound.** The speaker, an AY-3-8910 or a Covox on the user's port, and the cassette output.
-- **Joystick.** On the user's port, eight lines.
+- **Joysticks.** Two on the user's port, eight lines each.
 - **Media.** Cassettes as a signal through the ROM (`.bin`, WAV, CSW), recording, `.bin` files straight into memory, and
   two disk drives (`.bkd`, `.img`).
 - **Services.** Memory domains, registers, PDP-11 disassembler, tracer and hooks, on-screen keyboard, tape and disk
@@ -43,10 +43,15 @@ Built (2026-12-23):
   that write is a bus error, which is how programs tell them apart.
 - **177716.** The cassette's output of two bits, which is also the speaker, its motor and input, and whether a key is
   down.
-- **177714.** The user's port: the joystick when read, the AY or the Covox when written. The AY has the wiring of D.
+- **177714.** The user's port: the joysticks when read, the first in the lower byte and the second in the upper; the AY or the
+  Covox when written. The stereo Covox has a converter on each byte, as the JoyVox adapter does. That the lower one is the left
+  channel is a guess. The AY has the wiring of D.
   Nerobeev and A. Sorokin's circuit, and its clock of 12 MHz / 7.
 - **STOP** interrupts through vector 4.
-- **Disk.** The 1801VP1-128 with two drives of 80 tracks, two sides and ten sectors of 512 bytes.
+- **Disk.** The 1801VP1-128 with two drives of 80 tracks, two sides and ten sectors of 512 bytes. Its ROM is 327 or 326. The
+  SMK-512 (AltPro, 1997) has the same drives, a BIOS that the machine starts from, and 512K of memory. A word with 6 in its low
+  four bits and then the layout, written to 177130, put one of sixteen pages of 32K at 100000 in one of eight ways: with the
+  board's ROM, as memory throughout, or beside the machine's own.
 
 ## 4. Firmware
 
@@ -57,8 +62,8 @@ All local only: no permission to redistribute has been found. The ids, sizes and
 
 "Key ..." buttons carry the keyboard's legends. The keys along the top, which the BK has instead of function keys, are
 on the numeric keypad and the editing keys. ЗАГЛ and СТР, the two that set and clear the capitals, РУС and ЛАТ are keys
-of their own. `P1 Up`, `P1 Right`, `P1 Down`, `P1 Left` and `P1 Fire` to `P1 Fire 4` are the joystick's lines, bits 0 to
-7. Then the tape's six buttons, `Reset` and `Power`. The machines have no reset button: `Reset` is the processor's own
+of their own. `P1 Up`, `P1 Right`, `P1 Down`, `P1 Left` and `P1 Fire` to `P1 Fire 4` are the first joystick's lines, bits 0 to
+7, and `P2 ...` the second's, bits 8 to 15. Then the tape's six buttons, `Reset` and `Power`. The machines have no reset button: `Reset` is the processor's own
 line.
 
 ## 6. Settings
@@ -68,7 +73,8 @@ line.
 | `model` | sync | `bk-0010-01` | |
 | `rom` | sync | by model | `focal` or `basic`; the BK-0011M has its own |
 | `disk` | sync | BK-0011M | The disk controller |
-| `sound` | sync | `none`, BK-0011M `ay` | `ay` or `covox` |
+| `controller` | sync | `327` | `327`, `326` or `smk512` |
+| `sound` | sync | `none`, BK-0011M `ay` | `ay`, `covox` or `covox-stereo` |
 | `accelerate` | sync | on | Shortens the loaders' waiting loops |
 | `monitor` | cosmetic | `colour` | `mono` shows all 512 dots of a line |
 | `volume`, `port_volume`, `tape_volume` | cosmetic | 50, 75, 0 | |
@@ -99,10 +105,16 @@ What to type is in §8.
   `B11-LOADER` that isn't on them. ANDOS and MKDOS also start on a BK-0010-01 with the controller.
 - **Speed.** 19 times real time or more in a release build. The sound is as long as the picture.
 
+- **The SMK-512.** *BK-Portal*, *Zak McKracken* and *Maniac Mansion* (all 2026), which need its memory, start on a BK-0011M, and
+  ANDOS starts from it on a BK-0010-01 too. ROM 326 starts ANDOS on both.
+- **The user's port.** *The Goonies* (GRF, 2023) and the music disk *Forgotten AY* (KUVO, 2023) play on the AY, the player of the
+  CSI Covox disk on the Covox, and *Pong Charged* (Manwe, 2021) on the Covox while the joystick alone works its menus and its
+  game. They come from github.com/kalininskiy/bk-catalog. *Cybernoid*'s disk has an MKDOS that shows drive A's directory.
+
 ### What to type
 
 - **A `.bin` program** starts by itself. The BK-0011M has no slot for one.
-- **A disk** starts by itself on a BK-0011M. On the others, with the controller: `S160000`, Enter.
+- **A disk** starts by itself on a BK-0011M, and on any of them with the SMK-512. On the others, with the usual controller: `S160000`, Enter.
 - **A tape** is loaded by the monitor, since BASIC's `BLOAD` finds only names of six letters and `.BIN`. In BASIC type
   `MO`, in FOCAL `P M`, and Enter; then `M`, Enter, the name as it is on the tape, small letters too (the key СТР), Enter,
   and Play. If the program doesn't start itself, `S` and Enter start it. A `.bin` file in the tape slot has its file's

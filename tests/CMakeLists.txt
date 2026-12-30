@@ -328,6 +328,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/cd_image/tests/cd_image_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc88_tape/tests/pc88_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/upd1771/tests/upd1771_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/tc8802/tests/tc8802_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/upd7752/tests/upd7752_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc6001_tape/tests/pc6001_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/t77/tests/t77_tests.cpp
@@ -385,6 +386,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/nas_dos/tests/nas_dos_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/poly_mini/tests/poly_mini_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rc2014/tests/rc2014_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/horizon/tests/horizon_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sage2/tests/sage2_tests.cpp
@@ -513,6 +515,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vip/tests/vip_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/elf2/tests/elf2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/panel_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/start_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/kim1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/sym1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/aim65_tests.cpp

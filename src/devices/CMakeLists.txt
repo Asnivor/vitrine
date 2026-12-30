@@ -129,6 +129,8 @@ add_library(vitrine_devices STATIC
   storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
+  sound/tc8802/tc8802.cpp
+  sound/tc8802/tc8802.h
   sound/upd7752/upd7752.cpp
   storage/tape/formats/m100_co/m100_co_format.cpp
   storage/tape/formats/m100_co/m100_co_format.h

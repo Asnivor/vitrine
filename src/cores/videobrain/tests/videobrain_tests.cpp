@@ -8,10 +8,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -96,6 +98,62 @@ TEST_CASE("VideoBrain cartridges run (local)", "[videobrain]") {
     machine.run(kStartFrames);
     CHECK(machine.lit_pixels() > 500);
   }
+}
+
+// A database of one record goes to the tape, and comes back from it on another machine.
+TEST_CASE("VideoBrain: the Information Manager and the Expander 1's recorders (local)", "[videobrain][tape]") {
+  const auto enter = [](TestMachine& machine, std::string_view text, const char* ending = "Key Next") {
+    for (const char letter : text) {
+      machine.press({letter == ' ' ? std::string("Key Space") : std::string("Key ") + letter});
+      machine.run(10);
+    }
+    machine.press({ending});
+    machine.run(60);
+  };
+  const auto cartridge = kCartridges / "infoman/infoman.bin";
+  constexpr int kTapeFrames = 2000; // half a minute, most of it the leader
+
+  TestMachine writer("videobrain", kModel);
+  writer.insert_file("cartridge", cartridge);
+  const auto blank = writer.session().core().service<emu::TapeDeckStatus>()->blank_tape();
+  REQUIRE(blank.has_value());
+  writer.insert("tape2", blank->image, "blank.csw");
+  writer.run(300);
+  writer.press({"Record Tape 2"});
+  enter(writer, "ENTER");
+  enter(writer, "TEST");
+  enter(writer, "ITEM");
+  enter(writer, "", "Key Shift");
+  enter(writer, "??E", "Key Shift"); // 008
+  enter(writer, "");
+  enter(writer, "A");
+  enter(writer, "", "Key Special");
+  enter(writer, "Y");
+  writer.run(kTapeFrames);
+  enter(writer, "APPLE");
+  writer.run(kTapeFrames);
+  enter(writer, "", "Key Special");
+  writer.run(kTapeFrames);
+  const auto tape = writer.session().core().service<emu::MediaBay>()->written(writer.slot("tape2"), 0);
+  REQUIRE(tape.has_value());
+
+  const auto holds_apple = [](TestMachine& machine) {
+    const std::vector<std::uint8_t> apple = {0x11, 0x25, 0x25, 0x27, 0x0B}; // in the keyboard's codes
+    const auto ram = machine.memory(0x0C00, 0x0400);
+    return !std::ranges::search(ram, apple).empty();
+  };
+
+  TestMachine reader("videobrain", kModel);
+  reader.insert_file("cartridge", cartridge);
+  reader.insert("tape", tape->image, "test." + tape->extension);
+  reader.run(300);
+  reader.press({"Play Tape"});
+  enter(reader, "REVIEW");
+  reader.run(kTapeFrames);
+  CHECK_FALSE(holds_apple(reader));
+  enter(reader, "PRINT ALL");
+  reader.run(kTapeFrames);
+  CHECK(holds_apple(reader));
 }
 
 TEST_CASE("VideoBrain replays (local)", "[videobrain]") {

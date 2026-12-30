@@ -191,4 +191,18 @@ TEST_CASE("JVC/VDK: JVC extreme sector, side and size fields are bounded", "[jvc
   CHECK(disk.sides() == 2);
 }
 
+TEST_CASE("JVC/VDK: an OS-9 disk without a header says how many sides it has", "[jvc_vdk][floppy]") {
+  constexpr std::size_t kSize = 40 * 2 * 18 * 256;
+  std::vector<std::uint8_t> image(kSize, 0);
+  image[1] = kSize / 256 >> 8;
+  image[2] = kSize / 256 & 0xFF;
+  image[3] = 18;
+  image[0x12] = 18;
+  CHECK(flux_from_jvc(image).sides() == 1);
+  image[0x10] = 3;
+  const auto disk = flux_from_jvc(image);
+  CHECK(disk.sides() == 2);
+  CHECK(disk.cylinders() == 40);
+}
+
 } // namespace vitrine::devices

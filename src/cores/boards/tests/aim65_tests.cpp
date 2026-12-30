@@ -53,7 +53,7 @@ TEST_CASE("AIM 65 starts, displays and runs", "[aim65]") {
     machine.run(2);
     press_keys(machine, "G RETURN", 6, 10);
     machine.run(20);
-    CHECK(machine.peek(0x310) != 0);
+    CHECK(cores::testing::counting(machine, 0x310));
   }
 }
 

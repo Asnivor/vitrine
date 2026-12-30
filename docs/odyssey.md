@@ -234,4 +234,3 @@ channel. Inspected all twelve card pictures with Lua-controlled knobs and
 the 600th frame. [allcores], [starts], [catalogue] and the test ROM inventory
 passed, as did the complete [testrom] run on retry. [media] exits 1 in the
 standalone short-tape parser test, reproduced independently of this core.
-See [the run log](odyssey-progress.md) for the commands.

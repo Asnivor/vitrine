@@ -6,7 +6,10 @@
 
 #include "cores/fp1100/keyboard.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <iterator>
+#include <string_view>
 
 namespace vitrine::cores::fp1100 {
 namespace {
@@ -19,6 +22,45 @@ constexpr std::uint8_t kRed = MatrixKey::kModifier | MatrixKey::kAccent;
 MatrixKey gap(float width) { return {"", "", "", "", -1, 0, "", width}; }
 
 } // namespace
+
+// A Spanish FP-1000's legends, by what its ROM shows for each key: the third is what it gives where the Japanese
+// machine has its kana. What that key itself says on it isn't known.
+std::vector<MatrixRow> spanish_rows() {
+  struct Legend {
+    const char* control;
+    const char* label;
+    const char* shifted;
+    const char* accent;
+  };
+  static constexpr Legend kLegends[] = {
+      {"Key 1", "1", "!", ""},    {"Key 2", "2", "\"", ""}, {"Key 3", "3", "₧", ""},  {"Key 4", "4", "$", ""},
+      {"Key 5", "5", "%", ""},    {"Key 6", "6", "&", ""},  {"Key 7", "7", "'", ""},  {"Key 8", "8", "(", ""},
+      {"Key 9", "9", ")", ""},    {"Key 0", "0", "*", ""},  {"Key -", "-", "_", "°"}, {"Key ^", "=", "+", "£"},
+      {"Key Yen", "¿", "¡", "¨"}, {"Key Q", "Q", "", "Â"},  {"Key W", "W", "", "Ê"},  {"Key E", "E", "", "Î"},
+      {"Key R", "R", "", "Ô"},    {"Key T", "T", "", "Û"},  {"Key Y", "Y", "", "Ä"},  {"Key U", "U", "", "Ë"},
+      {"Key I", "I", "", "Ï"},    {"Key O", "O", "", "Ö"},  {"Key P", "P", "", "Ü"},  {"Key @", "/", "?", "¡"},
+      {"Key [", "º", "ª", "Ø"},   {"Key A", "A", "", "Á"},  {"Key S", "S", "", "É"},  {"Key D", "D", "", "Í"},
+      {"Key F", "F", "", "Ó"},    {"Key G", "G", "", "Ú"},  {"Key H", "H", "", "À"},  {"Key J", "J", "", "È"},
+      {"Key K", "K", "", "Ì"},    {"Key L", "L", "", "Ò"},  {"Key ;", "Ñ", "", "Ù"},  {"Key :", "'", "`", "Ñ"},
+      {"Key ]", "¨", "^", "Æ"},   {"Key Z", "Z", "", "Ç"},  {"Key X", "X", "", "Ĳ"},  {"Key C", "C", "", "¤"},
+      {"Key V", "V", "", "µ"},    {"Key B", "B", "", "ª"},  {"Key N", "N", "", "º"},  {"Key M", "M", "", "ƒ"},
+      {"Key ,", ",", "<", "§"},   {"Key .", ".", ">", "β"}, {"Key /", ";", ":", "¿"}, {"Key _", "@", "ç", "Å"},
+      {"Key Kana", "ÀÉ", "", ""},
+  };
+  auto rows = keyboard_rows();
+  for (auto& row : rows) {
+    for (auto& key : row.keys) {
+      if (const auto* legend = std::ranges::find_if(
+              kLegends, [&](const Legend& entry) { return std::string_view(entry.control) == key.control; });
+          legend != std::end(kLegends)) {
+        key.label = legend->label;
+        key.shifted = legend->shifted;
+        key.third = legend->accent;
+      }
+    }
+  }
+  return rows;
+}
 
 std::vector<MatrixRow> keyboard_rows() {
   return {{{gap(3.0f),

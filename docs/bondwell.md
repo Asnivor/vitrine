@@ -72,7 +72,7 @@ A `.com` file gets a disk of its own. Put a system disk in drive A and the progr
 
 ## 7. Firmware
 
-Local only; the SHA-1s are in [firmware.md](firmware.md#bondwell-2-12-and-14-bondwell). MAME's sets are `bw2`, `bw12` and
+Local only; the SHA-1s are in [firmware.md](firmware.md#bondwell-bondwell). MAME's sets are `bw2`, `bw12` and
 `bw14`.
 
 ## 8. References

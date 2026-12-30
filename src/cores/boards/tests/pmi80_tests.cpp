@@ -32,7 +32,7 @@ TEST_CASE("PMI-80 keys, display and running a program", "[pmi80]") {
   CHECK(machine.memory(0x1C00, 7) == kCounter);
   press_keys(machine, "RE EX EX 1 C 0 0 =");
   machine.run(5);
-  CHECK(machine.peek(0x1C80) != 0);
+  CHECK(cores::testing::counting(machine, 0x1C80));
 }
 
 TEST_CASE("PMI-80 programs from files", "[pmi80]") {

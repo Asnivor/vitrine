@@ -1,6 +1,10 @@
 {
   "core": "vc4000",
-  "firmware": {},
+  "firmware": {
+    "vc4000.hobby": {
+      "file": "hobby.bin"
+    }
+  },
   "cases": [
     {
       "name": "each key and stick, and the picture's 256 frames",
@@ -377,6 +381,32 @@
         "audio": "cbef839df09281e0",
         "memory": "e3b14bcf6f0fd554",
         "lag_frames": 4
+      }
+    },
+    {
+      "name": "the Hobby Module and a program in its memory",
+      "sync": {
+        "model": "apvs",
+        "hobby": "true"
+      },
+      "media": {
+        "program": "hobbyprog.tvc"
+      },
+      "frames": 60,
+      "keys": [],
+      "text": {
+        "domain": "Module RAM",
+        "wanted": [
+          "MODULE RAM",
+          "PROGRAM STARTED"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "fb8232309ad0fb6d",
+        "audio": "0fe0b045b9c166ad",
+        "memory": "c727872c977ae405",
+        "lag_frames": 60
       }
     }
   ]

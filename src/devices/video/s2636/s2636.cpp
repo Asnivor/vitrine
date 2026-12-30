@@ -111,6 +111,11 @@ void S2636::write(std::uint8_t address, std::uint8_t value) {
 
 bool S2636::tick() {
   if (line_ < kHeight && dot_ < kWidth) {
+    for (std::size_t index = 0; index < kObjects; ++index) {
+      if (objects_[index].left == dot_) {
+        put_row(index);
+      }
+    }
     draw_dot(static_cast<std::size_t>(dot_));
   }
   ++dot_;
@@ -157,6 +162,7 @@ void S2636::begin_line() {
 void S2636::put_objects() {
   for (std::size_t index = 0; index < kObjects; ++index) {
     Object& object = objects_[index];
+    object.left = -1;
     if (!object.showing) {
       if (object.wait > 0) {
         --object.wait;
@@ -167,19 +173,26 @@ void S2636::put_objects() {
     }
     const std::size_t base = base_of(index);
     const int size = 1 << ((registers_[kSizes] >> (2 * index)) & 3);
-    const unsigned bits = registers_[base + static_cast<std::size_t>(object.row)];
-    const int left = registers_[base + (object.copy ? kCopyAcross : kAcross)] + kObjectDelay;
-    const int right = left + 8 * size;
-    for (int x = left; x < std::min(right, kWidth); ++x) {
-      if (((bits << ((x - left) / size)) & 0x80) != 0) {
-        layers_[static_cast<std::size_t>(x)] |= static_cast<std::uint8_t>(1u << index);
-      }
-    }
+    object.left = registers_[base + (object.copy ? kCopyAcross : kAcross)] + kObjectDelay;
+    object.shown = object.row;
     if (++object.repeats >= size) {
       object.repeats = 0;
       if (++object.row == kRows) {
-        object.complete_at = std::min(right, kLineClocks - 1);
+        object.complete_at = std::min(object.left + 8 * size, kLineClocks - 1);
+        object.wait = (registers_[base + kCopyDown] + 1) & 0xFF; // FF puts them against each other
       }
+    }
+  }
+}
+
+// The beam comes to an object, whose row is only now read.
+void S2636::put_row(std::size_t index) {
+  const Object& object = objects_[index];
+  const int size = 1 << ((registers_[kSizes] >> (2 * index)) & 3);
+  const unsigned bits = registers_[base_of(index) + static_cast<std::size_t>(object.shown)];
+  for (int x = object.left; x < std::min(object.left + 8 * size, kWidth); ++x) {
+    if (((bits << ((x - object.left) / size)) & 0x80) != 0) {
+      layers_[static_cast<std::size_t>(x)] |= static_cast<std::uint8_t>(1u << index);
     }
   }
 }
@@ -189,7 +202,6 @@ void S2636::complete(std::size_t index) {
   object.complete_at = -1;
   object.showing = false;
   object.copy = true;
-  object.wait = (registers_[base_of(index) + kCopyDown] + 1) & 0xFF; // FF puts them against each other
   registers_[kHits] |= static_cast<std::uint8_t>(8u >> index);
   interrupt_ = true;
 }
@@ -288,7 +300,7 @@ void S2636::clock_sound() {
 }
 
 void S2636::sync_state(emu::StateArchive& archive, std::string_view name) {
-  archive.section(name, 1, [&] {
+  archive.section(name, 2, [&] {
     archive.sync_array("registers", std::span(registers_));
     archive.sync_array("layers", std::span(layers_));
     archive.sync_array("picture", std::span(picture_));
@@ -302,6 +314,10 @@ void S2636::sync_state(emu::StateArchive& archive, std::string_view name) {
       archive.sync(prefix + "_complete_at", object.complete_at);
       archive.sync(prefix + "_showing", object.showing);
       archive.sync(prefix + "_copy", object.copy);
+      if (!archive.is_reading() || archive.section_version() >= 2) {
+        archive.sync(prefix + "_left", object.left);
+        archive.sync(prefix + "_shown", object.shown);
+      }
     }
     archive.sync("line", line_);
     archive.sync("dot", dot_);
@@ -316,6 +332,7 @@ void S2636::sync_state(emu::StateArchive& archive, std::string_view name) {
     dot_ = std::clamp<std::int32_t>(dot_, 0, kLineClocks - 1);
     for (Object& object : objects_) {
       object.row = std::clamp<std::int32_t>(object.row, 0, kRows);
+      object.shown = std::clamp<std::int32_t>(object.shown, 0, kRows - 1);
     }
   }
 }

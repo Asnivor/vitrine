@@ -11,5 +11,7 @@ namespace vitrine::cores::fp1100 {
 
 // The keyboard: lines 1 to 12, and on each the contact of bit 7 is a key that interrupts.
 [[nodiscard]] std::vector<MatrixRow> keyboard_rows();
+// The same with the legends of the Spanish FP-1000 whose ROMs exist.
+[[nodiscard]] std::vector<MatrixRow> spanish_rows();
 
 } // namespace vitrine::cores::fp1100

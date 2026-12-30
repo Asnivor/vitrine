@@ -93,6 +93,9 @@ From Radio Shack's *Model 4/4P Technical Reference Manual*, whose section number
   `HRGTEST/CMD` and BASICG 1.01, and Lode Runner (tcdev's conversion).
 - **The 4P** has no BASIC and no cassette port. Its boot ROM, switched by port 9C over the RAM below &1000, starts the
   disk. Map I's lower 16K is RAM that cannot be written, where a Model III disk's loader puts the Model III ROMs.
+  They come from the file `MODELA/III`. Hold F3 and P at the start with a disk that has it, such as Misosys's LS-DOS
+  6.3.1H: the ROM loads them, asks for the disks to be switched, and starts the Model III disk at Enter. TRSDOS 1.3 was
+  seen to start that way. Without P it starts the same disk again.
 
 The local `trs80m4p_loader_hack.rom` (504 bytes) is not a dump of any Tandy chip, so it is not declared.
 

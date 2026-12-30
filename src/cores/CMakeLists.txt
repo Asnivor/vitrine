@@ -678,6 +678,8 @@ add_library(vitrine_videobrain STATIC
   videobrain/cartridge.h
   videobrain/controls.cpp
   videobrain/controls.h
+  videobrain/expander1.cpp
+  videobrain/expander1.h
   videobrain/videobrain.cpp
   videobrain/videobrain.h)
 target_link_libraries(vitrine_videobrain PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
@@ -1375,6 +1377,7 @@ vitrine_target_defaults(vitrine_atari2600)
 
 add_library(vitrine_vc4000 STATIC
   vc4000/effects.h
+  vc4000/program.h
   vc4000/sticks.h
   vc4000/vc4000.cpp
   vc4000/vc4000.h)
@@ -2045,6 +2048,7 @@ add_library(vitrine_bk STATIC
   bk/bk.cpp
   bk/bk.h
   bk/keyboard.cpp
+  bk/smk512.cpp
   bk/keyboard.h)
 target_link_libraries(vitrine_bk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_bk)
@@ -3919,6 +3923,19 @@ add_library(vitrine_svision STATIC
 target_link_libraries(vitrine_svision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_svision)
 target_link_libraries(vitrine_cores PRIVATE vitrine_svision)
+
+add_library(vitrine_rc2014 STATIC
+  rc2014/memory.cpp
+  rc2014/memory.h
+  rc2014/modules.cpp
+  rc2014/modules.h
+  rc2014/rc2014.cpp
+  rc2014/rc2014.h
+  rc2014/serial.cpp
+  rc2014/serial.h)
+target_link_libraries(vitrine_rc2014 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_rc2014)
+target_link_libraries(vitrine_cores PRIVATE vitrine_rc2014)
 
 add_library(vitrine_cerberus STATIC
   cerberus/board.h

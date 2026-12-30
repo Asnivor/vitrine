@@ -58,7 +58,7 @@ TEST_CASE("KIM-1 programs from files start with GO", "[kim1]") {
   machine.run(30);
   CHECK(digits_shown(machine) == "0200E6");
   press_keys(machine, "GO");
-  CHECK(machine.peek(0x10) != 0);
+  CHECK(cores::testing::counting(machine, 0x10));
 }
 
 TEST_CASE("KIM-1 replays exactly", "[kim1]") {

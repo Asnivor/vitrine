@@ -174,6 +174,11 @@ TEST_CASE("uPD7801: the timer interrupts, EI waits an instruction and SKIT looks
   CHECK(polled.cpu.requests() == 0);
   polled.run(2);
   CHECK((polled.cpu.psw & Cpu::kSkip) == 0);
+
+  Board late({0x69, 0x3D, 0x4D, 0xC3, 0x4D, 0xC3}); // MVI A,3D; MOV MK,A, twice
+  late.cpu.set_int2(true);
+  late.run(2); // a rising edge is wanted now, and the pin is high
+  CHECK(late.cpu.requests() == Cpu::kInt2);
 }
 
 TEST_CASE("uPD7801: the serial port takes and sends eight bits by an outside clock", "[upd7801]") {

@@ -13,7 +13,7 @@
 namespace vitrine::cores::exl100 {
 namespace {
 
-constexpr std::uint16_t kRam = 0x8000, kRamEnd = 0xC000, kRom = 0xD000, kRomEnd = 0xF000;
+constexpr std::uint16_t kLow = 0x0200, kRam = 0x8000, kRamEnd = 0xC000, kRom = 0xD000, kRomEnd = 0xF000;
 
 } // namespace
 
@@ -34,6 +34,16 @@ std::optional<std::uint8_t> Exelmemoire::read(std::uint16_t address) const {
 void Exelmemoire::write(std::uint16_t address, std::uint8_t value) {
   if (address >= kRam && address < kRamEnd) {
     ram_[static_cast<std::size_t>(volume_) * kVolume + (address - kRam)] = value;
+  }
+}
+
+std::optional<std::uint8_t> Exelmemoire::read_low(std::uint16_t address) const {
+  return volumes_ > 1 && address >= kLow && address < kRam ? std::optional(low_[address]) : std::nullopt;
+}
+
+void Exelmemoire::write_low(std::uint16_t address, std::uint8_t value) {
+  if (volumes_ > 1 && address >= kLow && address < kRam) {
+    low_[address] = value;
   }
 }
 
@@ -92,23 +102,34 @@ std::optional<emu::MediaBay::Written> Exelmemoire::written(std::size_t index) co
 
 std::vector<std::uint8_t> Exelmemoire::save_ram() const {
   const auto& own = queue_.current() ? own_ : ram_;
-  return {own.begin(), own.begin() + static_cast<std::ptrdiff_t>(size())};
+  std::vector<std::uint8_t> result(own.begin(), own.begin() + static_cast<std::ptrdiff_t>(size()));
+  if (volumes_ > 1) {
+    result.insert(result.end(), low_.begin(), low_.end());
+  }
+  return result;
 }
 
 void Exelmemoire::load_save_ram(std::span<const std::uint8_t> data) {
   auto& own = queue_.current() ? own_ : ram_;
   own.fill(0);
-  if (data.size() == size()) {
-    std::ranges::copy(data, own.begin());
+  low_.fill(0);
+  if (data.size() >= size()) {
+    std::ranges::copy(data.first(size()), own.begin());
+  }
+  if (volumes_ > 1 && data.size() == size() + low_.size()) { // a file from before Vitrine had this half is without it
+    std::ranges::copy(data.subspan(size()), low_.begin());
   }
 }
 
 void Exelmemoire::sync_state(emu::StateArchive& archive) {
-  archive.section("exelmemoire", 1, [&] {
+  archive.section("exelmemoire", 2, [&] {
     sync_queue(archive);
     archive.sync_array("ram", std::span(ram_));
     archive.sync_array("own", std::span(own_));
     archive.sync("volume", volume_);
+    if (archive.section_version() >= 2) {
+      archive.sync_array("low", std::span(low_));
+    }
   });
 }
 

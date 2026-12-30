@@ -160,7 +160,9 @@ Keyboard controls are `Key A`..`Key Z`, `Key 0`..`Key 9`, `Key At`, `Key Left Br
 `Key Linefeed`, `Key Return`, `Key Lock`, `Key Break`, `Key Space`, `Key Up`, `Key Down`,
 `Key Left`, `Key Right`, `Key Ctrl`, `Key Shift`; tape `Play Tape`, `Stop Tape`, `RTZ Tape`,
 `Next Tape Block`, `Prev Tape Block`; `Reset` and `Power`. The on-screen keyboard is in the
-machine's rows (number row, QWERTY, ASDF, ZXCV, space/cursor row) with double legends.
+machine's rows and legends, after a photograph of a 64K one in the Melbourne Museum (Wikimedia Commons, *Microbee,
+Melbourne Museum.jpg*) and Microbee Technology's leaflet on its replacement keyboard. The cursor keys beside the space bar
+are the later machines'.
 
 ## 7. Settings
 

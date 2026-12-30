@@ -9,8 +9,9 @@ It has four objects of 8 by 10 dots, doubled up to eight times, that come again 
 
 - `picture()` has 184 by 269 colours, a bit each for red, green and blue. The circuit between the chip and the encoder that inverts the
   grid's and the screen's colours is included: `set_plain()` turns it off.
-- What an object shows in a line is settled as the line begins, colours and collisions as the beam comes to them. An object is complete,
-  and interrupts, when the last dot of its last row is over.
+- Where an object stands is settled as the line begins; its row of dots, the colours and the collisions as the beam comes to them. An object
+  is complete, and interrupts, when the last dot of its last row is over. The gap to its next copy is taken as that last line begins. The
+  Hobby Module's monitor (`docs/vc4000.md`) shows both: it changes its letters by counting cycles, and misses the beam otherwise.
 - The status registers are cleared when they are read and when the vertical reset ends, which also takes the interrupt back.
 - The analogue inputs are converted during the picture, so `set_pot()`'s value shows from the next vertical reset on.
 - Half a wave of the tone is as many lines as its register says and one more, and a new value waits for the next half.

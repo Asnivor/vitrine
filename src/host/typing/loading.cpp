@@ -90,7 +90,10 @@ std::string dai_command(Bytes data) {
 }
 
 // The single-board computers: a program file stands in memory by itself, and its start in the monitor's place for it.
-std::string board_command(std::string_view core, std::string_view ext, Bytes data) {
+std::string board_command(std::string_view core, std::string_view model, std::string_view ext, Bytes data) {
+  if (core == "lc80" && model != "lc80_2" && one_of(ext, "hex txt bin")) {
+    return "~800{ADR}{EX}"; // these monitors play a tune and greet their user first
+  }
   if (core == "kim1" && one_of(ext, "kim wav csw")) {
     // the decimal mode off, any program's number, and the monitor's own loader
     std::string script = "~60{AD}00{F}1{DA}00{AD}17{F}9{DA}00{AD}1873{GO}{Play}{Tape}";
@@ -117,13 +120,15 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"sym1", "kim hex ptp txt bin prg", "~60{CR}{GO}{CR}"},
       {"aim65", "kim hex ptp txt bin prg", "~400{G}{RETURN}"},
       {"tec1", "hex txt bin", "~150{GO}"},
-      {"pmi80", "hex txt bin", "~60{EX}{=}"},
+      {"pmi80", "hex txt bin", "~60{EX}{EX}{=}"},
       {"et3400", "hex txt bin", "~60{D}{0}{0}{0}{0}"},
-      {"lc80", "hex txt bin", "~200{EX}"},
+      {"lc80", "hex txt bin", "~200{ADR}{EX}"},
       {"mpf1", "hex txt bin", "~100{PC}{GO}"},
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
       {"instructor50", "pgm hex txt bin", "~60{RUN}"},
+      {"vc4000", "tvc", "~100{P1 7}~15{P1 0}"},
+      {"vc4000", "wav csw", "~100{P1 1}~15{P1 0}{Play}{Tape}~60{P1 0}"},
       {"tvgc", "tvc pgm", "~60{Start}~30{PC}~15{Plus}"},
   };
   for (const Board& board : kBoards) {
@@ -2057,6 +2062,46 @@ std::string lviv_tape(Bytes data) {
                           : "";
 }
 
+// A CP/M program put on a made card: the Small Computer Monitor's CPM command loads CP/M from the card, and CP/M runs
+// the program by its name at the A> prompt. The made card holds eight letters of the name, in capitals.
+std::string rc2014_cpm_program(std::string_view name, std::string_view model) {
+  if (model != "pro" && model != "mini") {
+    return {};
+  }
+  std::string base(name);
+  if (const auto slash = base.find_last_of("/\\"); slash != std::string::npos) {
+    base.erase(0, slash + 1);
+  }
+  if (const auto dot = base.rfind('.'); dot != std::string::npos) {
+    base.erase(dot);
+  }
+  base = base.substr(0, 8);
+  for (char& c : base) {
+    if (c >= 'a' && c <= 'z') {
+      c = static_cast<char>(c - 'a' + 'A');
+    }
+  }
+  return "~120cpm\n~450" + base + "\n";
+}
+
+// An RC2014's BASIC as text: the core puts the text into the terminal's input at the line's own speed once the
+// firmware is at its prompt, and the RTS handshake holds it back while BASIC's buffer is full. The script answers the
+// boot question and waits long enough for BASIC to take every line, then runs the program.
+std::string rc2014_basic(Bytes data, std::string_view model) {
+  if (model == "zed") {
+    return {}; // RomWBW's machines have CP/M, not Microsoft BASIC
+  }
+  // The core starts streaming the text 200 frames after it goes in; the script answers the boot question first,
+  // waits for the streaming to end, then runs the program.
+  const std::uint64_t paste_frames = 80 + data.size() / 6;
+  if (model == "pro") {
+    // the Small Computer Monitor's "basic", then Return at BASIC's "Memory top ?"
+    return "~80basic\n~60\n~" + std::to_string(24 + paste_frames) + "RUN\n";
+  }
+  // the BASIC of the switchable ROM: Return at "Memory top?"
+  return "~80\n~" + std::to_string(132 + paste_frames) + "RUN\n";
+}
+
 // A Nascom's .nas is lines of "1000 21 00 08 ...": the program starts at the first one's address.
 std::string nascom_snapshot(Bytes data) {
   constexpr unsigned kRom = 0xC000; // what goes higher is BASIC's or an extension's
@@ -2088,8 +2133,10 @@ std::string nascom_disk(Bytes data) {
 }
 
 // An ExelDOS disk, at the DOS's prompt: nothing if its INIT.SYS runs a program; the one program it has, a game in machine
-// code by the disk's EXEC or one in BASIC from the cartridge; or else the list of its files.
-std::string exeldos_disk(Bytes data) {
+// code by the disk's EXEC or one in BASIC from the cartridge; or else the list of its files. An Exeltel has the cartridge on
+// another page, and its DOS doesn't find BASIC by itself, so INIT.SYS can't start a program in BASIC there.
+std::string exeldos_disk(Bytes data, std::string_view model) {
+  const bool exeltel = model == "Exeltel";
   const auto disk = devices::exeldos_sectors(data);
   if (disk.empty()) {
     return "";
@@ -2099,24 +2146,32 @@ std::string exeldos_disk(Bytes data) {
     return std::ranges::find_if(files,
                                 [&](const auto& file) { return file.name == name && file.extension == extension; });
   };
+  const std::string prompt = exeltel ? "~1500" : "~900";
+  const auto basic = [&](std::string_view name) {
+    return prompt + (exeltel ? "ROM 6" : "ROM 4") + "\n~200\nLOAD {SHIFT}{3}100." + std::string(name) +
+           ".BAS{SHIFT}{3}\n~900\nRUN\n";
+  };
   if (const auto init = named("INIT", "SYS"); init != files.end()) {
     const auto lines = devices::exeldos_read(disk, *init);
-    if (!std::ranges::search(lines, std::string_view("RUN="), {}, {}, [](char c) {
-           return static_cast<std::uint8_t>(c);
-         }).empty()) {
-      return "";
+    const std::string text(lines.begin(), lines.end());
+    if (const auto run = text.find("RUN="); run != std::string::npos) {
+      constexpr std::string_view kLoadRun = "RUN=LOADRUN ";
+      if (!exeltel || !text.substr(run).starts_with(kLoadRun)) {
+        return "";
+      }
+      const auto name = text.substr(run + kLoadRun.size());
+      return basic(name.substr(0, name.find_first_of(std::string_view(". \r\n\0", 5))));
     }
   }
   const auto only = [&](std::string_view extension) {
     const auto is = [&](const auto& file) { return file.extension == extension; };
     return std::ranges::count_if(files, is) == 1 ? std::ranges::find_if(files, is)->name : std::string();
   };
-  const std::string prompt = "~900";
   if (const auto name = only("BIN"); !name.empty() && named("EXEC", "OBJ") != files.end()) {
     return prompt + "EXEC " + name + "\n";
   }
   if (const auto name = only("BAS"); !name.empty()) {
-    return prompt + "ROM 4\n~200\nLOAD {SHIFT}{3}100." + name + ".BAS{SHIFT}{3}\n~900\nRUN\n";
+    return basic(name);
   }
   return prompt + "DIR\n";
 }
@@ -2427,6 +2482,20 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     }
     return "~60P" + title + "\n";
   }
+  if (core == "rc2014") {
+    if (ext == "bas") {
+      return rc2014_basic(data, model);
+    }
+    if (ext == "com") {
+      return model == "zed" ? std::string("~1") : rc2014_cpm_program(name, model);
+    }
+    if (one_of(ext, "img cf ide")) {
+      // the Pro's and the Mini's CP/M is loaded by the Small Computer Monitor's CPM command; RomWBW boots itself
+      const bool scm = model == "pro" || (model == "mini" && sync.get_bool("cpm_upgrade"));
+      return scm ? std::string("~120cpm\n") : std::string("~1");
+    }
+    return std::string{}; // .hex and .rom start themselves in the core
+  }
   if (core == "altair680") { // the monitor's J to where the tape begins; BASIC's three questions take a Return each
     return "~120J0000~150\n~60\n~60\n";
   }
@@ -2635,6 +2704,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lviv" && (tape || one_of(ext, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5"))) {
     return lviv_tape(data);
   }
+  if (core == "bk" && one_of(ext, "bkd img dsk") && sync.get_string("controller") == "smk512") {
+    return ""; // the machine starts from its BIOS, and that starts the disk
+  }
   if (core == "nascom" && ext == "cas" && !data.empty()) {
     return nascom_tape(data);
   }
@@ -2657,7 +2729,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return sync.get_bool("cdos") ? "~150{Key Brk+Reset}{Key Brk*60}" : "";
   }
   if (core == "exl100" && (dump || one_of(ext, "fd td0"))) {
-    return exeldos_disk(data);
+    return exeldos_disk(data, model);
   }
   if (core == "exl100" && one_of(ext, "cram bkp")) {
     return model == "EXL100" && devices::exelmemoire_wants_basic(data) ? "~200CALL EXEC{SHIFT}{5}32768{SHIFT}{#}\n"
@@ -2847,7 +2919,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "multi8" && tape) {
     return multi8_tape(data);
   }
-  if (const auto board = board_command(core, ext, data); !board.empty()) {
+  if (const auto board = board_command(core, model, ext, data); !board.empty()) {
     return board;
   }
   const auto takes = [&](const Loading& row) {

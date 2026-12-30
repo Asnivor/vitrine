@@ -17,9 +17,25 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The RC759 Piccoline, the computer of Danish schools in the 1980s. It runs Concurrent CP/M-86 and Concurrent DOS, with colour programs, turtle graphics and the GEM desktop.
 - The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
 - The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
+- The Elektronika BK takes a second joystick, a stereo Covox and the SMK-512 disk controller, whose 512K of memory the newest games need.
+- On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
+- The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
+- The Pravetz 8M shows its Cyrillic letters.
 - The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.
 - The Amstrad CPC can have the AMX mouse, for *AMX Art*, *Stop Press* and other programs that know it.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
+- The PC-88VA works with its own disk unit ROM, which *Sorcerian* needs. Before, only the PC-8801's would do.
+- The Radofin 1292 can have the Hobby Module, with which its owners wrote programs of their own and kept them on tape. It needs its ROM.
+- The Socrates talks, in English or as Professor Weiss-Alles in German. It needs the ROMs of its speech module.
+- The VideoBrain has its Expander 1 with two cassette recorders, so *Money Minder*, *Information Manager* and the APL cartridge can save and load.
+- The keyboards on the screen for the KC 85 and the Galaksija have their keys where the real ones do.
+- Hybrid Technology's Music 5000 and 4000 software runs on the BBC Micro.
+- The MicroBee's on-screen keyboard has the real machine's keys in their real places, and its colours.
+- The Tesla PMI-80 takes programs for its second ROM socket, and a program file starts by itself on it and on the LC 80.
+- The Casio FP-1000, the FP-1100's smaller sister without colours, with the Spanish keyboard and letters of the one whose ROMs have survived.
+- The NABU PC runs the NABU Network of 1984 as it was, menus and all, from the preserved files.
+- The Casio PV-2000 can have its memory cartridges, the OR-104 and the OR-116, which give BASIC 4K or 16K more.
+- The RC2014, the Z80 computer that people build from kits: the Classic, Mini II, Pro and Zed. They run BASIC, CP/M and RomWBW on a terminal in colour, and can have a video card, a sound card and a CompactFlash card.
 - The Nascom 2 has floppy disks, with NAS-DOS or CP/M, and Lucas Logic's Advanced Video Card for colour and 80 columns.
 - The Super-80R and Super-80V start CP/M and the Super-80 DOS from floppy disks.
 - The Cerberus 2080 and 2100, a hobby computer of 2021 with a Z80 and a 6502 that take turns.

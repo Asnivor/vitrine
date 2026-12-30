@@ -146,6 +146,8 @@ private:
   void speech_at(std::int64_t absolute_cycle);
   void set_speaker(bool high, std::int64_t absolute_cycle);
   [[nodiscard]] bool page_line() const { return (main_port_b_ & 0x04) != 0; }
+  // Whether the 64K Exelmemoire's lower half is in at 0200-7FFF: on the Exeltel's page 0.
+  [[nodiscard]] bool low_memory_in() const { return exelmemoire_ && exeltel_ && page_line() && !page_latches_count_; }
   [[nodiscard]] std::uint8_t cart_byte(std::uint16_t address) const;
   [[nodiscard]] std::uint8_t exeltel_window_read(std::uint16_t address) const;
   static std::int64_t microseconds_to_cycles(std::uint32_t microseconds);
@@ -191,6 +193,7 @@ private:
   // 64 KiB system ROM, the cartridge on page 6, or open bus on pages 2-3 and 7.
   bool page_latch1_ = false;
   bool page_latch2_ = false;
+  bool page_latches_count_ = false; // bit 6 of 0140
 
   // Timing, in shared 2.4576 MHz cycles.
   std::int64_t main_time_ = 0;

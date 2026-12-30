@@ -397,6 +397,21 @@ TEST_CASE("PV-2000: BASIC answers PRINT 6*7 with 42 (local)", "[pv2000][local]")
   CHECK(text.find(" 42 ") != std::string::npos);
 }
 
+TEST_CASE("PV-2000: BASIC finds the memory cartridges' memory (local)", "[pv2000][local]") {
+  if (!have_bios()) {
+    SKIP("no PV-2000 BIOS in tests/data/local/firmware");
+  }
+  const auto top = [](const char* cartridge) {
+    auto s = boot_basic({{"memory_cartridge", cartridge}});
+    const auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+    REQUIRE(bus != nullptr);
+    return bus->peek(0x74B7) | (bus->peek(0x74B8) << 8); // where the BIOS keeps the last address it found
+  };
+  CHECK(top("none") == 0x7FFF);
+  CHECK(top("or104") == 0x8FFF);
+  CHECK(top("or116") == 0xBFFF);
+}
+
 TEST_CASE("PV-2000: the frame rate is NTSC and sound fills the frame", "[pv2000]") {
   auto s = boot();
   const auto rate = s->core().refresh_rate();
