@@ -76,7 +76,7 @@ bool is_wav(std::span<const std::uint8_t> data) {
   return data.size() >= 12 && std::memcmp(data.data(), "RIFF", 4) == 0 && std::memcmp(data.data() + 8, "WAVE", 4) == 0;
 }
 
-std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data) {
+std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data, WavReading reading) {
   using namespace tape_detail;
   if (!is_wav(data)) {
     throw TapeFormatError("this is not a WAV file");
@@ -138,7 +138,11 @@ std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data) {
     return sum / channels;
   };
   const int only = channels > 1 ? data_channel(channels, frames, sample) : kAllChannels;
-  const auto mono = [&](std::size_t f) { return only == kAllChannels ? average(f) : sample(f, only); };
+  const auto level_at = [&](std::size_t f) { return only == kAllChannels ? average(f) : sample(f, only); };
+  const auto back = static_cast<std::size_t>(std::ceil(reading.slope * sample_rate));
+  const auto mono = [&](std::size_t f) {
+    return back == 0 ? level_at(f) : level_at(f) - level_at(f > back ? f - back : 0);
+  };
 
   // The recording's overall level, so the hysteresis never shrinks to the hiss through a long
   // silent leader.
@@ -153,7 +157,7 @@ std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data) {
       dc0 += (s - dc0) * dc_alpha;
       floor = std::max(floor, std::abs(s - dc0));
     }
-    floor *= 0.15;
+    floor *= reading.overall;
   }
 
   TapeBlock t;
@@ -171,8 +175,8 @@ std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data) {
     const double mag = std::abs(v);
     peak = mag > peak ? mag : peak * peak_decay;
     since += tstates_per_sample;
-    // A tenth of the recent peak either side of zero, and never less than the floor.
-    const double band = std::max(peak * 0.1, floor);
+    // Either side of zero, and never less than the floor.
+    const double band = std::max(peak * reading.recent, floor);
     const bool flip = level ? v < -band : v > band;
     if (flip && peak > 1e-4) {
       t.add_period(static_cast<int>(std::nearbyint(since)), level);

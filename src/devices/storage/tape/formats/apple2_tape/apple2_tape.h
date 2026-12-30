@@ -23,6 +23,9 @@ struct Apple2TapeRecord {
 // The records on a recording of an Apple II cassette, up to `limit` of them. Noise before a record's tone does no harm.
 [[nodiscard]] std::vector<Apple2TapeRecord> read_apple2_tape(std::span<const TapeBlock> tape, std::size_t limit);
 
+// A WAV's signal, read the way that loses fewest of its records.
+[[nodiscard]] std::vector<TapeBlock> read_apple2_wav(std::span<const std::uint8_t> wav);
+
 enum class Apple2TapeKind : std::uint8_t {
   kNothing,      // no record that can be read
   kIntegerBasic, // two bytes, a program's length, before the program

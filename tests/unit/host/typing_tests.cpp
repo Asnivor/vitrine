@@ -1206,7 +1206,32 @@ TEST_CASE("An Apple II's tape is loaded by the kind of its records", "[typing][a
   CHECK(apple2_tape_script(std::vector{record({0x4C, 0x03, 0x08, 0x60}, 20)}, false) ==
         "~100{Ctrl+Reset}~60CALL -151\n~30{}800.803R 800G{Play}~810\n");
   CHECK(apple2_tape_script(std::vector{record({0x12, 0x34, 0x56, 0x78}, 20)}, true).empty()); // nobody knows where
+  // the first copy has lost its first bit, and the program after it isn't one to type a line for
+  auto spoilt = record({0x41, 0x09, 0xFC, 0x40}, 9);
+  spoilt.good = false;
+  CHECK(apple2_tape_script(
+            std::vector{spoilt, record({0xB6, 0x96, 0xB1, 0x91}, 33), record({0x20, 0x84, 0xFE, 0x20}, 90)}, true) ==
+        "~100{Reset}~60{}2000.2200R 2000G{Play}~5010\n");
   CHECK(apple2_tape_script({}, true).empty());
+}
+
+TEST_CASE("An Apple 1's tape says itself where it belongs", "[typing]") {
+  const auto record = [](std::size_t size, std::initializer_list<std::uint8_t> start) {
+    devices::Apple2TapeRecord out;
+    out.data.assign(size - 1, 0); // the last byte is taken for a sum
+    std::ranges::copy(start, out.data.begin());
+    return out;
+  };
+  const auto trek = host::apple1_tape(std::vector{record(182, {0x00, 0x03, 0x00, 0x30}), record(0x2D00, {0x82})});
+  CHECK(trek.ranges == "004A.00FFR0300.2FFFR");
+  CHECK(trek.start == "E2B3R");
+  const auto basic = host::apple1_tape(std::vector{record(0x1000, {0x4C, 0xB0, 0xE2, 0xAD})});
+  CHECK(basic.ranges == "E000.EFFFR");
+  CHECK(basic.start == "E000R");
+  CHECK(host::apple1_tape(std::vector{record(0x100, {0x4C, 0xB0, 0xE2, 0xAD})}).ranges.empty());
+  CHECK(host::apple1_tape(std::vector{record(182, {0x00, 0x03, 0x00, 0x02}), record(0x2D00, {})}).ranges.empty());
+  CHECK(host::apple1_tape(std::vector{record(182, {0x00, 0x03, 0x00, 0x30})}).ranges.empty());
+  CHECK(host::apple1_tape({}).ranges.empty());
 }
 
 TEST_CASE("Loading: an HP Series 80 disk's one program is run, and more are listed", "[starts]") {

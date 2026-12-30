@@ -27,4 +27,14 @@ namespace vitrine::host {
 // Whether the tape wants the first Apple II: Integer BASIC, or a part of the memory, as most of its time.
 [[nodiscard]] bool wants_first_apple2(std::span<const devices::Apple2TapeRecord> records);
 
+// The Apple 1's interface writes the same signal, without a sum. What its monitor is told: the parts of the memory to
+// load ("0300.0FFFR") and where the program starts ("E2B3R" for a BASIC program, before RUN).
+struct Apple1Tape {
+  std::string ranges;
+  std::string start;
+};
+// From what is on the tape. Apple's BASIC tapes begin with BASIC's own page from 004A: the end of its memory is there, and
+// the program lies right before it. The others are known by some of their bytes. Empty: nobody knows where it belongs.
+[[nodiscard]] Apple1Tape apple1_tape(std::span<const devices::Apple2TapeRecord> records);
+
 } // namespace vitrine::host

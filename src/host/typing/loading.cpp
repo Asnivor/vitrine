@@ -503,14 +503,6 @@ std::string rk_command(Bytes d) {
   return d.size() < at + 2 ? std::string("G\n") : std::format("G{:X}\n", d[at] << 8 | d[at + 1]);
 }
 
-// An Apple 1's monitor takes a tape's length and what to do with it only as addresses, so its tapes have them on the
-// label, and their files in the name: "Life (1976)(Apple)[2000.21FFR, 2000R]", or "[4A.00FFR300.FFFR, E2B3R]" for a
-// BASIC program, whose interpreter goes on at E2B3 with what is in memory.
-struct Apple1Tape {
-  std::string ranges; // what the cassette interface's program is told
-  std::string start;  // what the monitor is told then
-};
-
 constexpr std::string_view kApple1Basic = "E2B3";
 
 // Addresses with their dots and an R, or nothing. Each has four digits: the cassette interface's program shifts them
@@ -547,7 +539,10 @@ std::string apple1_addresses(std::string_view text) {
   return whole;
 }
 
-Apple1Tape apple1_tape(std::string_view name) {
+// An Apple 1's monitor takes a tape's length and what to do with it only as addresses, so its tapes have them on the
+// label, and their files in the name: "Life (1976)(Apple)[2000.21FFR, 2000R]", or "[4A.00FFR300.FFFR, E2B3R]" for a
+// BASIC program, whose interpreter goes on at E2B3 with what is in memory.
+Apple1Tape apple1_label(std::string_view name) {
   for (auto open = name.find('['); open != std::string_view::npos; open = name.find('[', open + 1)) {
     const auto close = name.find(']', open);
     if (close == std::string_view::npos) {
@@ -572,8 +567,11 @@ Apple1Tape apple1_tape(std::string_view name) {
   return {};
 }
 
-std::string apple1_script(std::string_view name) {
-  const auto tape = apple1_tape(name);
+std::string apple1_script(std::string_view name, Bytes data, bool csw) {
+  auto tape = apple1_label(name);
+  if (tape.ranges.empty()) {
+    tape = apple1_tape(apple2_records(data, csw));
+  }
   if (tape.ranges.empty()) {
     return {};
   }
@@ -2389,7 +2387,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   const bool dump = one_of(ext, kDumps);
 
   if (core == "apple1") {
-    return tape ? apple1_script(name) : apple1_program_script(data);
+    return tape ? apple1_script(name, data, ext == "csw") : apple1_program_script(data);
   }
   if (core == "apple2" && one_of(ext, "wav csw")) {
     return apple2_tape_script(apple2_records(data, ext == "csw"), model == "II");

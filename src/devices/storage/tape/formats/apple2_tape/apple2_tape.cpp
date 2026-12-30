@@ -3,6 +3,8 @@
 
 #include "devices/storage/tape/formats/apple2_tape/apple2_tape.h"
 
+#include "devices/storage/tape/formats/tape_formats.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -19,6 +21,7 @@ constexpr int kLongestSync = 400 * kMicrosecond2 / 2;
 constexpr int kLongestZero = 750 * kMicrosecond2 / 2; // two half waves from here on
 constexpr int kLongestOne = 1150 * kMicrosecond2 / 2;
 constexpr int kSpoilt = 20;     // half waves of tone that a click costs
+constexpr std::size_t kMostRecords = 64; // on a tape
 constexpr int kLeastTone = 200; // half waves of tone before a record: far fewer than any ROM writes
 
 class Reader {
@@ -72,12 +75,21 @@ private:
       return;
     }
     const int wave = first_half_ + length;
+    const int first = first_half_;
     first_half_ = 0;
     if (wave > kLongestOne) {
+      // the last bit's second half may go on into the silence: its first half tells which it is
+      constexpr int kLastBit = 7;
+      if (bits_ == kLastBit && first <= kLongestOne / 2) {
+        add_bit(first > kLongestZero / 2);
+      }
       end_record();
       return;
     }
-    value_ = static_cast<std::uint8_t>(value_ << 1 | (wave > kLongestZero ? 1 : 0));
+    add_bit(wave > kLongestZero);
+  }
+  void add_bit(bool one) {
+    value_ = static_cast<std::uint8_t>(value_ << 1 | (one ? 1 : 0));
     if (++bits_ == 8) {
       bytes_.push_back(value_);
       bits_ = 0;
@@ -145,6 +157,35 @@ std::vector<Apple2TapeRecord> read_apple2_tape(std::span<const TapeBlock> tape, 
   }
   reader.end();
   return records;
+}
+
+std::vector<TapeBlock> read_apple2_wav(std::span<const std::uint8_t> wav) {
+  struct Reading {
+    std::vector<TapeBlock> tape;
+    std::size_t whole = 0; // bytes in records whose sums are right
+    bool spoilt = true;    // some aren't, or there are none
+  };
+  const auto read = [&](WavReading reading) {
+    Reading out;
+    out.tape = read_wav(wav, reading);
+    const auto records = read_apple2_tape(out.tape, kMostRecords);
+    out.spoilt = records.empty();
+    for (const auto& record : records) {
+      out.whole += record.good ? record.data.size() : 0;
+      out.spoilt = out.spoilt || !record.good;
+    }
+    return out;
+  };
+  Reading best = read({});
+  for (const WavReading& other : {kFineWav, kWavSlope}) {
+    if (!best.spoilt) {
+      break;
+    }
+    if (Reading reading = read(other); reading.whole > best.whole) {
+      best = std::move(reading);
+    }
+  }
+  return std::move(best.tape);
 }
 
 Apple2TapeKind apple2_tape_kind(std::span<const Apple2TapeRecord> records) {

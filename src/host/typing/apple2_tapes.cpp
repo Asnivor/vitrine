@@ -25,7 +25,8 @@ constexpr std::int64_t kTapeClock = 3'500'000;
 constexpr std::int64_t kFrames = 60;
 
 // Tapes whose first record's place can't be seen from it, by its first bytes, with the monitor's line that loads and
-// starts them. From the notes in MAME's software list of Apple II cassettes (apple2_cass.xml, CC0-1.0).
+// starts them. From the notes in MAME's software list of Apple II cassettes (apple2_cass.xml, CC0-1.0), but MicroChess,
+// which is from the tape's own first part.
 struct KnownTape {
   std::array<std::uint8_t, 4> start;
   std::string_view line;
@@ -43,6 +44,7 @@ constexpr KnownTape kKnown[] = {
     {{0xFF, 0xFF, 0xFF, 0xFF}, "3F0.2000R"},               // Tank War
     {{0x38, 0xE9, 0xB0, 0xC9}, "300.1B00R"},               // Music Box, U-Draw
     {{0xA2, 0x00, 0x20, 0x58}, "300.3CFR"},                // Revive
+    {{0x20, 0x84, 0xFE, 0x20}, "2000.2200R 2000G"},        // MicroChess 2.0, whose loader goes on by itself
 };
 
 // What the monitor's line does after it: text that was typed when the tape was made, and is typed again as the tape
@@ -115,6 +117,11 @@ std::span<const Apple2TapeRecord> whole_copy(std::span<const Apple2TapeRecord> r
         return records.subspan(at);
       }
     }
+    for (std::size_t at = 1; at < records.size(); ++at) {
+      if (records[at].good && !memory_line(records.subspan(at)).empty()) {
+        return records.subspan(at); // the spoilt one lacks its beginning too
+      }
+    }
   }
   return records;
 }
@@ -138,7 +145,7 @@ std::string wait_for(const Apple2TapeRecord& last) {
 
 std::vector<Apple2TapeRecord> apple2_records(std::span<const std::uint8_t> image, bool csw) {
   try {
-    return devices::read_apple2_tape(csw ? devices::read_csw(image) : devices::read_wav(image), kRecords);
+    return devices::read_apple2_tape(csw ? devices::read_csw(image) : devices::read_apple2_wav(image), kRecords);
   } catch (const std::exception&) {
     return {}; // inserting it said why
   }
@@ -179,6 +186,45 @@ std::string apple2_tape_script(std::span<const Apple2TapeRecord> tape, bool inte
 bool wants_first_apple2(std::span<const Apple2TapeRecord> records) {
   const auto kind = devices::apple2_tape_kind(whole_copy(records));
   return kind == Apple2TapeKind::kIntegerBasic || kind == Apple2TapeKind::kMemory;
+}
+
+// A tape's addresses from what is on it. Apple's BASIC tapes begin with BASIC's own page from 004A: the end of its
+// memory is there, and the program lies right before it. The others are known by some of their bytes.
+Apple1Tape apple1_tape(std::span<const Apple2TapeRecord> records) {
+  if (records.empty()) {
+    return {};
+  }
+  // the interface writes no sum: what the reader takes for one is the last byte
+  const auto size = [](const Apple2TapeRecord& record) { return record.data.size() + 1; };
+  const auto& first = records.front();
+  constexpr std::size_t kBasicPage = 0x100 - 0x4A;
+  if (size(first) == kBasicPage && records.size() > 1) {
+    const std::size_t end = first.data[2] | first.data[3] << 8;
+    const std::size_t length = size(records[1]);
+    if (end > length + 0x100) {
+      return {std::format("004A.00FFR{:04X}.{:04X}R", end - length, end - 1), "E2B3R"};
+    }
+    return {};
+  }
+  struct Known {
+    std::size_t size;
+    std::size_t at;
+    std::array<std::uint8_t, 4> bytes;
+    std::string_view ranges, start;
+  };
+  static constexpr Known kKnown[] = {
+      {0x1000, 0, {0x4C, 0xB0, 0xE2, 0xAD}, "E000.EFFFR", "E000R"},   // Integer BASIC
+      {0x800, 0, {0x4A, 0x08, 0x20, 0x46}, "0800.0FFFR", "0F3DR"},    // Extended Monitor
+      {0x680, 0x20, {0x8D, 0xFC, 0x02, 0x8E}, "0280.08FFR", "0400R"}, // Life, of 1.6K
+      {0x200, 0, {0xA2, 0x00, 0xA9, 0xA0}, "2000.21FFR", "2000R"},    // Life, of 512 bytes
+      {0x100, 0, {0xA2, 0x08, 0xBD, 0x91}, "0300.03FFR", "0300R"},    // Mastermind
+  };
+  for (const Known& known : kKnown) {
+    if (size(first) == known.size && std::ranges::equal(known.bytes, std::span(first.data).subspan(known.at, 4))) {
+      return {std::string(known.ranges), std::string(known.start)};
+    }
+  }
+  return {};
 }
 
 } // namespace vitrine::host

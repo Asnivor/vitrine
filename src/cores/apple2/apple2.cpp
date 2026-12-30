@@ -1874,7 +1874,7 @@ private:
       return index;
     }
     if (slot == tape_slot_) {
-      auto blocks = extension == "csw" ? devices::read_csw(image) : devices::read_wav(image);
+      auto blocks = extension == "csw" ? devices::read_csw(image) : devices::read_apple2_wav(image);
       const auto index = tapes_.add(std::move(name), hash, Cassette(std::move(blocks)));
       if (!tapes_.current())
         select(slot, index);
