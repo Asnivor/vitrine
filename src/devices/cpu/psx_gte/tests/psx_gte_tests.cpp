@@ -4,6 +4,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
+#include <cstdint>
+
 namespace {
 using vitrine::devices::PsxGte;
 
@@ -44,6 +47,26 @@ TEST_CASE("GTE projects three vertices then measures their signed area", "[psx][
   gte.write(58, 512);
   gte.command(0x80001);
   CHECK(gte.read(63) == 0x80020000);
+}
+
+TEST_CASE("GTE commands that Sony didn't document", "[psx][gte]") {
+  const auto after = [](unsigned opcode) {
+    PsxGte gte;
+    for (unsigned at = 0; at < 63; ++at) {
+      gte.write(at, at * 0x01234567);
+    }
+    const unsigned clocks = gte.command(0x80000 | opcode);
+    std::array<std::uint32_t, 65> state{clocks};
+    for (unsigned at = 0; at < 64; ++at) {
+      state[at + 1] = gte.read(at);
+    }
+    return state;
+  };
+  CHECK((after(0x00) == after(0x01)));
+  CHECK((after(0x1A) == after(0x29)));
+  CHECK((after(0x02) == after(0x3C)));
+  CHECK(after(0x02)[0] == 1);
+  CHECK(after(0x02)[64] == 0);
 }
 
 TEST_CASE("GTE RGB FIFO depth cue and code byte", "[psx][gte]") {
