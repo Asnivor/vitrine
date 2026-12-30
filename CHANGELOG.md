@@ -62,6 +62,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Cerberus 2080 and 2100, a hobby computer of 2021 with a Z80 and a 6502 that take turns.
 - Nuova Elettronica's Z80NE, an Italian kit computer of 1979, from the first model with eight digits for a screen to the last with graphics. It has NE-DOS, tapes and SONE, the magazine's CP/M.
 - The Watara Supervision and the Gamate have slow screens like the other handhelds, so that flickering sprites look as they should.
+- Tape recordings can be AIFF or FLAC files as well as WAV, on every machine with a tape deck.
 - Games open from 7z, RAR and LHA archives as they do from zips, and from a zip inside a zip.
 - ZX Spectrum Next games run straight from the zip they are downloaded in, with their levels and music, and need no system card.
 - The Poly-8813, PolyMorphic's disk computer of 1977. It starts its Exec system and its games from disk images (`.pm`).

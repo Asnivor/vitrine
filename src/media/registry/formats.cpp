@@ -109,7 +109,7 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 #include "devices/storage/tape/formats/x07_tape/x07_tape.h"
-#include "devices/storage/tape/recording/flac.h"
+#include "common/flac.h"
 #include "media/contents/roms.h"
 #include "media/filesystems/filing_system.h"
 #include "media/filesystems/tape/tape_list.h"
@@ -783,7 +783,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"pzx", "PZX", Kind::Tape, "pzx", "", probe<devices::is_pzx>, kHeader},
     Format{"csw", "CSW", Kind::Tape, "csw", "", probe<devices::is_csw>, kHeader},
     Format{"wav", "WAV sound", Kind::Tape, "wav", "", probe<devices::is_wav>, kHeader},
-    Format{"flac", "FLAC sound", Kind::Tape, "flac", "segaai", probe<devices::is_flac>, kHeader},
+    Format{"flac", "FLAC sound", Kind::Tape, "flac", "segaai", probe<is_flac>, kHeader},
     Format{"wv", "WavPack sound", Kind::Tape, "wv", "", probe<devices::is_wavpack>, kHeader},
     Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom acornsys", probe<devices::is_uef>, kHeader},
     Format{"ep128tape", "TAP (ep128emu)", Kind::Tape, "tap", "enterprise", probe<devices::is_ep128_tape>, kHeader},
@@ -1242,6 +1242,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"rar", "RAR archive", Kind::Archive, "rar", "", [](Data d, std::uint64_t) {
              return starts(d, "Rar!\x1A\7") ? kSignature : kNo; }, kHeader},
     // (by its name alone: packed disks of machines with formats of their own, .adz and .sad, begin alike)
+    Format{"aiff", "AIFF sound, which a tape machine gets as a WAV", Kind::Archive, "aif aiff aifc", "",
+           [](Data d, std::uint64_t) {
+             return starts(d, "FORM") && (starts(d, "AIFF", 8) || starts(d, "AIFC", 8)) ? kSignature : kNo; },
+           kHeader},
     Format{"gz", "file packed by gzip, bzip2 or xz", Kind::Archive, "gz tgz bz2 xz", "", nullptr, ""},
 });
 

@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-namespace vitrine::devices {
+namespace vitrine {
 
 [[nodiscard]] bool is_flac(std::span<const std::uint8_t> data);
 
@@ -19,7 +19,7 @@ class FlacFile {
 public:
   static constexpr int kMaxChannels = 8;
 
-  // Finds every block of the file, which must outlive this. Throws TapeFormatError.
+  // Finds every block of the file, which must outlive this. Throws std::runtime_error.
   explicit FlacFile(std::span<const std::uint8_t> data);
 
   [[nodiscard]] int rate() const { return rate_; }
@@ -70,4 +70,4 @@ private:
   std::array<std::vector<std::int32_t>, kMaxChannels> samples_;
 };
 
-} // namespace vitrine::devices
+} // namespace vitrine

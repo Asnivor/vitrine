@@ -67,7 +67,8 @@ std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool
     if (!std::ranges::any_of(zip.names(), may_be_game)) {
       zip.open_inner();
     }
-    const auto names = zip.names();
+    auto names = zip.names();
+    std::erase_if(names, is_macintosh_extra);
     if (auto set = recognise_set(names); set.known()) {
       return set;
     }

@@ -1208,8 +1208,6 @@ target_sources(vitrine_devices PRIVATE
   video/msm6255/msm6255.h
   sound/upd7759/upd7759.cpp
   sound/upd7759/upd7759.h
-  storage/tape/recording/flac.cpp
-  storage/tape/recording/flac.h
   storage/tape/recording/tape_recording.cpp
   storage/tape/recording/tape_recording.h
   cpu/superfx/superfx.cpp

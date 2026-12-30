@@ -14,7 +14,8 @@
 
 namespace vitrine {
 
-// An archive in memory: zip, 7z, RAR, LHA, and a file packed by gzip, bzip2 or xz (or a tar of files inside one).
+// An archive in memory: zip, 7z, RAR, LHA, and a file packed by gzip, bzip2 or xz (or a tar of files inside one). A
+// recording in AIFF or FLAC counts as an archive too, with one file: the same sound as a WAV.
 class ArchiveReader {
 public:
   struct Entry {
@@ -45,6 +46,9 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
+
+// The files that a Macintosh adds to an archive for each of its own ("__MACOSX/._tape.wav"), which hold no file.
+[[nodiscard]] bool is_macintosh_extra(std::string_view name);
 
 // "zip", "7z"...: what the names of archives end in.
 [[nodiscard]] std::span<const std::string_view> archive_extensions();

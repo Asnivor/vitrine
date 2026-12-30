@@ -104,7 +104,7 @@ std::vector<std::size_t> taken(const emu::MediaSlot& slot, std::span<const std::
   std::vector<std::size_t> games;
   std::vector<std::size_t> texts;
   for (std::size_t i = 0; i < names.size(); ++i) {
-    if (!names[i].ends_with('/') && takes(slot, names[i])) {
+    if (!names[i].ends_with('/') && !is_macintosh_extra(names[i]) && takes(slot, names[i])) {
       (extension_of(names[i]) == "txt" ? texts : games).push_back(i);
     }
   }
@@ -121,6 +121,7 @@ struct Unpacked {
 Unpacked unpack(const ArchiveReader& archive) {
   Unpacked out;
   out.names = archive.names();
+  std::erase_if(out.names, is_macintosh_extra);
   std::ranges::sort(out.names);
   out.contents.reserve(out.names.size());
   for (const auto& name : out.names) {

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "devices/storage/tape/recording/flac.h"
+#include "common/flac.h"
 
 #include <cstddef>
 #include <cstdint>

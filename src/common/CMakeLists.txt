@@ -17,6 +17,8 @@ add_library(vitrine_common STATIC
   compress.cpp
   compress.h
   crc32.h
+  flac.cpp
+  flac.h
   hash.cpp
   hash.h
   long_path.cpp
@@ -28,6 +30,8 @@ add_library(vitrine_common STATIC
   sha256.cpp
   sha256.h
   rational.h
+  recording_file.cpp
+  recording_file.h
   xz.cpp
   xz.h
   zip_reader.cpp

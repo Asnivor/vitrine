@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "devices/storage/tape/recording/tape_recording.h"
-
+#include "common/recording_file.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/tape/recording/tape_recording.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -147,6 +147,21 @@ TEST_CASE("A FLAC tape is read from any place in it", "[tape][segaai]") {
   CHECK(tape.at(2 * kBlock - 1).right == 160);
   CHECK(tape.at(-1).left == 0);
   CHECK(tape.at(3 * kBlock).left == 0);
+}
+
+TEST_CASE("A FLAC as a WAV has the same sound", "[tape][recording]") {
+  const auto flac = small_flac();
+  const auto wav = vitrine::recording_to_wav(std::as_bytes(std::span(flac)));
+  CHECK(wav.size() == vitrine::recording_wav_size(std::as_bytes(std::span(flac))));
+  const auto* first = reinterpret_cast<const std::uint8_t*>(wav.data());
+  TapeRecording same({first, first + wav.size()});
+  TapeRecording tape(flac);
+  REQUIRE(same.length() == tape.length());
+  CHECK(same.rate() == tape.rate());
+  for (std::int64_t at = 0; at < tape.length(); ++at) {
+    CHECK(same.at(at).left == tape.at(at).left);
+    CHECK(same.at(at).right == tape.at(at).right);
+  }
 }
 
 TEST_CASE("A WAV tape has its two tracks, or one on both", "[tape][segaai]") {

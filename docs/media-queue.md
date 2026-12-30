@@ -57,6 +57,9 @@ entries to the slot:
   disk this way.
 - An archive that holds nothing for the slot but other archives (and texts and pictures) is looked into one level
   deeper. The files are then named `inner.zip/file`.
+- A recording in AIFF or FLAC counts as an archive with one WAV in it (`common/recording_file.h`), so every tape slot that
+  takes a WAV takes them as well. A slot with `flac` among its own extensions gets the file itself.
+- The extra files that a Macintosh puts into its zips (`__MACOSX`, `._name`) are left out.
 - An archive with a password is refused. RAR archives in several volumes aren't joined.
 - A medium from an archive is named `archive.zip|entry`, BizHawk's notation. Movies use the same
   notation as their path hint, so playback can find the entry again.

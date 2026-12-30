@@ -3,12 +3,12 @@
 
 #include "common/archive_reader.h"
 
+#include "common/recording_file.h"
 #include "common/zip_reader.h"
 
+#include <algorithm>
 #include <archive.h>
 #include <archive_entry.h>
-
-#include <algorithm>
 #include <array>
 #include <cctype>
 #include <format>
@@ -31,6 +31,11 @@ std::string lower_extension(std::string_view name) {
   std::string out(name.substr(dot + 1));
   std::ranges::transform(out, out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   return out;
+}
+
+std::string_view file_part(std::string_view name) {
+  const auto from = name.find_last_of("/\\");
+  return from == std::string_view::npos ? name : name.substr(from + 1);
 }
 
 bool is_about(std::string_view name) {
@@ -131,6 +136,7 @@ Bytes contents(archive* a, std::uint64_t& room) {
 
 struct ArchiveReader::Impl {
   Bytes data;
+  bool recording = false; // data is one
   std::unique_ptr<ZipReader> zip;
   std::vector<Entry> entries;
   // All but a zip are packed as one stream, so the first file read unpacks them all. (Reading it again from its start
@@ -143,6 +149,11 @@ struct ArchiveReader::Impl {
   std::vector<std::pair<std::size_t, std::size_t>> places;
 
   void list(std::string_view name) {
+    if (recording) {
+      name = file_part(name);
+      entries.push_back({std::string(name.substr(0, name.rfind('.'))) + ".wav", recording_wav_size(data), false});
+      return;
+    }
     const auto a = open(data);
     const bool packed_alone = is_packed_stream(data);
     while (auto* entry = next(a.get())) {
@@ -153,8 +164,7 @@ struct ArchiveReader::Impl {
         e.name += '/';
       }
       if (packed_alone && archive_format(a.get()) == ARCHIVE_FORMAT_RAW && !name.empty()) {
-        const auto from = name.find_last_of("/\\");
-        name = from == std::string_view::npos ? name : name.substr(from + 1);
+        name = file_part(name);
         e.name = std::string(name.substr(0, name.rfind('.')));
       }
       entries.push_back(std::move(e));
@@ -180,6 +190,9 @@ struct ArchiveReader::Impl {
     if (zip) {
       return zip->read_at(index);
     }
+    if (recording) {
+      return recording_to_wav(data);
+    }
     if (!tried) {
       unpack();
     }
@@ -192,6 +205,9 @@ struct ArchiveReader::Impl {
   bool open_inner() {
     std::vector<std::size_t> archives;
     for (std::size_t i = 0; i < entries.size(); ++i) {
+      if (is_macintosh_extra(entries[i].name)) {
+        continue;
+      }
       if (has_archive_name(entries[i].name)) {
         archives.push_back(i);
       } else if (!entries[i].folder && !is_about(entries[i].name)) {
@@ -234,6 +250,7 @@ ArchiveReader::ArchiveReader(std::vector<std::byte>&& data, std::string_view nam
     }
   } else {
     impl_->data = std::move(data);
+    impl_->recording = is_packed_recording(impl_->data);
     impl_->list(name);
   }
 }
@@ -277,9 +294,13 @@ std::vector<std::byte> ArchiveReader::read_at(std::size_t index) const {
   return impl_->own(index);
 }
 
+bool is_macintosh_extra(std::string_view name) {
+  return name.starts_with("__MACOSX/") || file_part(name).starts_with("._");
+}
+
 std::span<const std::string_view> archive_extensions() {
-  static constexpr auto kArchives =
-      std::to_array<std::string_view>({"zip", "7z", "rar", "lha", "lzh", "gz", "tgz", "bz2", "xz", "tar"});
+  static constexpr auto kArchives = std::to_array<std::string_view>(
+      {"zip", "7z", "rar", "lha", "lzh", "gz", "tgz", "bz2", "xz", "tar", "aif", "aiff", "aifc", "flac"});
   return kArchives;
 }
 

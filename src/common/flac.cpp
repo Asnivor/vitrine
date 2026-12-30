@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "devices/storage/tape/recording/flac.h"
-
-#include "devices/storage/tape/formats/tape_formats.h"
+#include "common/flac.h"
 
 #include <algorithm>
 #include <bit>
+#include <stdexcept>
 #include <string_view>
 
-namespace vitrine::devices {
+namespace vitrine {
 namespace {
 
 constexpr std::string_view kMark = "fLaC";
@@ -103,19 +102,19 @@ bool is_flac(std::span<const std::uint8_t> data) {
 
 FlacFile::FlacFile(std::span<const std::uint8_t> data) : data_(data) {
   if (!is_flac(data)) {
-    throw TapeFormatError("this is not a FLAC file");
+    throw std::runtime_error("this is not a FLAC file");
   }
   constexpr std::size_t kBlockHeader = 4;
   std::size_t at = kMarkBytes;
   bool last = false;
   while (!last) {
     if (at + kBlockHeader > data.size()) {
-      throw TapeFormatError("the FLAC file is cut short");
+      throw std::runtime_error("the FLAC file is cut short");
     }
     last = (data[at] & 0x80) != 0;
     const int type = data[at] & 0x7F;
-    const std::size_t length = static_cast<std::size_t>(data[at + 1]) << 16 |
-                               static_cast<std::size_t>(data[at + 2]) << 8 | data[at + 3];
+    const std::size_t length =
+        static_cast<std::size_t>(data[at + 1]) << 16 | static_cast<std::size_t>(data[at + 2]) << 8 | data[at + 3];
     at += kBlockHeader;
     if (type == 0 && length >= kStreamInfoBytes && at + kStreamInfoBytes <= data.size()) {
       read_stream_info(at);
@@ -123,14 +122,14 @@ FlacFile::FlacFile(std::span<const std::uint8_t> data) : data_(data) {
     at += length;
   }
   if (rate_ == 0 || block_length_ == 0) {
-    throw TapeFormatError("the FLAC file doesn't say what it holds");
+    throw std::runtime_error("the FLAC file doesn't say what it holds");
   }
   for (int channel = 0; channel < channels_; ++channel) {
     samples_[static_cast<std::size_t>(channel)].assign(static_cast<std::size_t>(block_length_), 0);
   }
   find_blocks(at);
   if (index_.empty()) {
-    throw TapeFormatError("the FLAC file has no sound");
+    throw std::runtime_error("the FLAC file has no sound");
   }
 }
 
@@ -258,8 +257,12 @@ bool FlacFile::decode(const Header& header) {
     std::int32_t& first = samples_[0][index];
     std::int32_t& second = samples_[1][index];
     switch (header.assignment) {
-    case kLeftSide: second = first - second; break;
-    case kSideRight: first += second; break;
+    case kLeftSide:
+      second = first - second;
+      break;
+    case kSideRight:
+      first += second;
+      break;
     default: {
       const std::int32_t side = second;
       const std::int32_t middle = first * 2 + (side & 1);
@@ -380,4 +383,4 @@ bool FlacFile::read_residual(BitReader& reader, int order, std::span<std::int32_
   return true;
 }
 
-} // namespace vitrine::devices
+} // namespace vitrine

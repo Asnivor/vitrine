@@ -329,6 +329,7 @@ Files that are no disk or tape show their parts as files, and what they say of t
 |---|---|
 | LHA, LZH | folders and files, each file's checksum tried. A WHDLoad pack also shows the title, copyright and installer its slave gives |
 | zip, 7z, RAR, a file packed by gzip, bzip2 or xz | folders and files, when there is no image in it |
+| AIFF sound | the same sound as a WAV |
 
 | Cartridges and ROMs | What is shown |
 |---|---|

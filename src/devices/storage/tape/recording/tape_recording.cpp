@@ -32,7 +32,11 @@ std::int16_t to_16_bits(std::int32_t sample, int bits) {
 
 TapeRecording::TapeRecording(std::vector<std::uint8_t> file) : file_(std::move(file)) {
   if (is_flac(file_)) {
-    flac_.emplace(file_);
+    try {
+      flac_.emplace(file_);
+    } catch (const std::runtime_error& e) {
+      throw TapeFormatError(e.what());
+    }
     rate_ = flac_->rate();
     channels_ = flac_->channels();
     length_ = flac_->frames();
