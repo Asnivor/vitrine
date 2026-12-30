@@ -25,6 +25,7 @@
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/s2650_debug.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/vc4000/effects.h"
 #include "cores/vc4000/program.h"
 #include "cores/vc4000/sticks.h"
 #include "devices/cpu/s2650/s2650.h"
@@ -51,6 +52,7 @@ namespace {
 using namespace vitrine::emu;
 using devices::Ay3891x;
 using devices::S2636;
+using vc4000::Effects;
 using vc4000::kPlayers;
 using vc4000::Stick;
 
@@ -194,9 +196,10 @@ public:
       : MachineBase("Elektor TV Games Computer", kClockHz, S2636::kFrameClocks),
         stays_(params.sync_settings.get_string("sticks") == "stay"),
         extended_(params.sync_settings.get_string("model") == "extended"),
-        ram_end_(extended_ ? kExtendedEnd : kBasicEnd), keys_(controller_, key_rows()),
-        reset_key_(keys_.key_index(kResetKey)), sticks_{Stick(controller_, "P1"), Stick(controller_, "P2")},
-        link_{this}, cpu_(link_), cassette_({}, read_cassette, clock_, kClockHz),
+        effects_fitted_(params.sync_settings.get_bool("effects")), ram_end_(extended_ ? kExtendedEnd : kBasicEnd),
+        keys_(controller_, key_rows()), reset_key_(keys_.key_index(kResetKey)),
+        sticks_{Stick(controller_, "P1"), Stick(controller_, "P2")}, link_{this}, cpu_(link_),
+        cassette_({}, read_cassette, clock_, kClockHz),
         program_slot_(
             {"program", "Program (straight into memory)", {"tvc", "pgm"}, false},
             [](std::span<const std::uint8_t> image, const std::string&) { static_cast<void>(read_program(image)); },
@@ -303,6 +306,8 @@ public:
       cpu_.sync_state(archive);
       pvi_.sync_state(archive, "pvi");
     });
+    effects_.sync_state(archive);
+    archive.section("effects_board", 1, [&] { archive.sync("used", effects_used_); });
     for (std::size_t psg = 0; psg < psgs_.size(); ++psg) {
       archive.section("psg" + std::to_string(psg), 1, [&] { psgs_[psg].sync_state(archive); });
     }
@@ -377,6 +382,8 @@ private:
     }
     mixer_ = 0;
     pvi_volume_ = 0;
+    effects_.reset();
+    effects_used_ = false;
   }
 
   // ---- the clock ----
@@ -396,7 +403,11 @@ private:
     constexpr int kSteps = 15;
     constexpr std::uint8_t kPortAOut = 0x40;
     const int steps = (mixer_ & kPortAOut) != 0 ? pvi_volume_ & kSteps : kSteps;
-    const int level = pvi_.sound() ? amplitude_ * steps / kSteps : 0;
+    int part = pvi_.sound() ? Effects::kPart : 0;
+    if (effects_used_) {
+      part = effects_.line(pvi_.sound(), pvi_.sound_off());
+    }
+    const int level = part * amplitude_ / Effects::kPart * steps / kSteps;
     if (level != level_) {
       synth_.add_delta(sound_time(), level - level_, level - level_);
       level_ = level;
@@ -476,6 +487,10 @@ private:
       write_psg((address & 0x10) != 0 ? 1 : 0, address & 0x0F, value);
     } else if (extended_ ? (address & 0x1EC0) == 0x1CC0 : (address & 0x1B80) == 0x1980) {
       cassette_.output((value & 0x80) != 0);
+    } else if (effects_fitted_ && is_keys(address)) {
+      // The monitor clears the register, and the earliest programs know nothing of it: they are to be heard as well.
+      effects_.write(value);
+      effects_used_ = effects_used_ || value != 0;
     }
   }
   void write_psg(std::size_t which, int reg, std::uint8_t value) {
@@ -504,6 +519,7 @@ private:
 
   const bool stays_;
   const bool extended_;
+  const bool effects_fitted_;
   const std::uint16_t ram_end_;
   MatrixKeyboard keys_;
   const std::size_t reset_key_;
@@ -523,7 +539,9 @@ private:
   std::int32_t owed_ = 0; // dots that the CPU is ahead
   std::int32_t level_ = 0;
   int amplitude_ = 0;
-  std::uint8_t mixer_ = 0; // the first generator's registers 7 and 14
+  Effects effects_;
+  bool effects_used_ = false; // by a program, since the reset
+  std::uint8_t mixer_ = 0;    // the first generator's registers 7 and 14
   std::uint8_t pvi_volume_ = 0;
   bool flag_ = false;
   bool reset_key_held_ = false;
@@ -576,9 +594,9 @@ public:
   }
 
   std::span<const ModelParts> parts() const override {
-    static constexpr ModelParts kParts[] = {
-        {"", "Signetics 2650A, 0.89 MHz", "Signetics 2636 PVI", "2636's tone, two AY-3-8910", "5 KB", "cassette"},
-        {"basic", "", "", "2636's tone", "2 KB", ""}};
+    static constexpr ModelParts kParts[] = {{"", "Signetics 2650A, 0.89 MHz", "Signetics 2636 PVI",
+                                             "2636's tone, noise, explosions, two AY-3-8910", "5 KB", "cassette"},
+                                            {"basic", "", "", "2636's tone, noise, explosions", "2 KB", ""}};
     return kParts;
   }
 
@@ -593,6 +611,11 @@ public:
       schema.add_enum("sticks", "Sticks",
                       "Builders took what sticks they found: some spring back and others stay where they are left.",
                       "centre", {{"centre", "Spring back"}, {"stay", "Stay"}});
+      schema.add_bool(
+          "effects", "Noise and explosions",
+          "The small sound board of the VC 4000, which Elektor's later programs use for shots and explosions. "
+          "Without it there is only the tone.",
+          true);
       return schema;
     }();
     return kSync;

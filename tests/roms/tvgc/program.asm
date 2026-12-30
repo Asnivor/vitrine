@@ -2,10 +2,12 @@
 ; Copyright (C) 2026 Vitrine contributors
 ;
 ; A program for the TV Games Computer as a .tvc file: a 2, where it goes, where it starts, and its bytes. It is long
-; enough to reach the PVI's spare bytes and grid, checks what came there, and writes to the text at $0840.
+; enough to reach the PVI's spare bytes and grid, checks what came there, writes to the
+; text at $0840, and has an explosion and then noise with the tone.
         cpu 2650
 TEXT    equ $0840
 PVI     equ $1F00
+EFFECTS equ $1E80
 
         org $0AFB
         db $02
@@ -24,6 +26,14 @@ good:   loda r0,word_good,r1-
         brnr r1,good
         lodi r0,$1A
         stra r0,PVI+$C6
+        lodi r0,$1C
+        stra r0,EFFECTS
+        lodi r1,0
+        lodi r2,30
+boom:   bdrr r1,boom
+        bdrr r2,boom
+        lodi r0,$4C
+        stra r0,EFFECTS
 idle:   bctr un,idle
 bad:    lodi r1,7
 more:   loda r0,word_bad,r1-

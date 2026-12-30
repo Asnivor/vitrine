@@ -20,12 +20,18 @@ book *The TV Games Computer* (1981) had some fifty programs. The book has the ci
 | 19BF, 1DBF | read: the tape in bit 7. The first monitor reads 19BF by mistake, which the extension's switches S3 and S5 allow for |
 | 1D00-1D0F, 1D10-1D1F | the sound generators' registers, written only |
 | 1DFF | written: the tape, by bit 7 |
-| 1E88-1E8E | the keys, a column each, as the VC 4000's keypads |
+| 1E80-1EFF | written: the effects register, as the VC 4000's |
+| 1E88-1E8E | read: the keys, a column each, as the VC 4000's keypads |
 | 1F00-1FFF | the 2636 |
 
 The first board leaves address lines out: the keys and the 2636 come again at 1680 and 1700, and the tape at 1980. Clocks, picture and sticks
 are the VC 4000's ([vc4000.md](vc4000.md)); the generators have 1.773 MHz. The four low bits of the first one's port A set how loud the 2636's
 tone is, once that port is an output.
+
+**The effects register** switches the 2636's tone, a noise and an explosion that dies away. It was an extra to the first board, and Paul
+Holmes' book uses it on page 187 (4 for the tone, 10 for an explosion). Of the 54 programs here, 43 write it. The monitor clears it, which
+would leave the other programs without sound, so here the tone is heard as it is until a program writes something else than 0. The setting
+"Noise and explosions" takes the board out.
 
 ## The keys
 

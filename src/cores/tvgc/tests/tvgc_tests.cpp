@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <initializer_list>
 #include <map>
@@ -103,4 +104,27 @@ TEST_CASE("TV Games Computer: a program replays after going back to a state (loc
   cores::testing::check_replay(machine, 200, [](int frame) -> std::vector<std::string> {
     return frame % 40 < 20 ? std::vector<std::string>{"P1 Left", "Key WCAS"} : std::vector<std::string>{"Key E"};
   });
+}
+
+TEST_CASE("TV Games Computer: an explosion is heard with the small sound board only (real monitor)", "[tvgc]") {
+  // How many of the sound's steps from sample to sample are large, while a program that sets the register runs
+  const auto rustle = [](bool fitted) {
+    TestMachine machine("tvgc", "extended", {{"effects", fitted}});
+    start_monitor(machine);
+    machine.press({"Key MEM"}, 4, 6);
+    type(machine, "0900+0410CC1E801B7E"); // LODI,R0 10; STRA,R0 1E80; BCTR,UN itself
+    machine.press({"Key PC"}, 4, 6);
+    type(machine, "0900+");
+    int count = 0;
+    for (int frame = 0; frame < 20; ++frame) {
+      machine.run(1);
+      const auto samples = machine.session().core().audio().samples;
+      for (std::size_t at = 2; at < samples.size(); at += 2) {
+        count += std::abs(samples[at] - samples[at - 2]) > 200 ? 1 : 0;
+      }
+    }
+    return count;
+  };
+  CHECK(rustle(false) == 0);
+  CHECK(rustle(true) > 1'000);
 }

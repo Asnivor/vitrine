@@ -19,6 +19,7 @@ class Effects {
 public:
   static constexpr std::uint8_t kPlainColours = 0x20;
   static constexpr int kLoudest = 1'600; // of what line() returns
+  static constexpr int kPart = 640;       // of it, the tone alone
 
   void reset() { *this = {}; }
   void write(std::uint8_t value) { value_ = value; }
@@ -67,7 +68,6 @@ private:
   static constexpr std::uint8_t kExplosion = 0x10;
   static constexpr std::uint8_t kNoise = 0x08;
   static constexpr std::uint8_t kTone = 0x04;
-  static constexpr int kPart = 640;
 
   std::uint8_t value_ = 0;
   std::uint32_t noise_ = 1;
