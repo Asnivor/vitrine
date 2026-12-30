@@ -315,26 +315,14 @@ AppleWin source was incorporated. The Pravetz keyboards are from photographs on 
   no specific 65C12 versus Apple 65C02 timing difference. An Apple CPU timing
   comparison remains open.
 
-## Open items
+## Notes
 
 - Compare blanking addresses and double-resolution output
   against hardware. Expand mid-line switch and timing-sensitive software tests.
-- The Disk II's logic state sequencer and weak bits now follow the 341-0028 PROM
-  and the MC3470 amplifier, and the protected WOZ originals boot through it. Not
-  exact yet: head settling time (the phase lines still move the head instantly),
-  writing back to WOZ tracks (their recorded cell time is not the sequencer's bit
-  time), and WOZ FLUX chunks, which are rejected. Extend filesystem reporting and
-  IIc disk-boot coverage.
-- The IIc and Laser 128: nothing is connected to the modem port. Not built: 3.5-inch drives (SmartPort, the EX/2's own),
-  the Laser's expansion slot, the first Laser hardware's keyboard. Choplifter's original on the Laser 128.
-- Compare the hardware
-  keyboard encoder's punctuation and repeat behaviour. Verify WAV and CSW
-  playback with commercial tapes. The shared cassette deck allocates a block
-  description when a tape starts or changes block.
-- The Pravetz character generators (`pravetz82_chr.bin`, `pravetz8m_chr.bin`), the 8M's own Z80 board and the Pravetz 8C.
-- The Mockingboard's speech chips, and the card in an Apple IIGS.
-- For the II to the IIe: serial and Super Serial Card, and the CP/M cards with memory of their own (PCPI's
-  Appli-Card, the ALS CP/M Card). The parallel card's interrupts and switches.
+
+## Open items
+
+In the issue tracker, under [`core: apple2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple2%22).
 
 ## Review notes (main session, 2026-12-12)
 

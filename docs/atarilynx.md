@@ -42,10 +42,9 @@ Option 1 with Pause starts most games again; Option 2 with Pause turns the pictu
 
 **Settings:** the slow panel (games that show something in every other picture need it), the volume.
 
-## Open
+## Open items
 
-- ComLynx, the cable between consoles: the serial line hears only itself.
-- EEPROMs larger than the 93C46, cards with an SD slot, the LNX2 format.
+In the issue tracker, under [`core: atarilynx`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atarilynx%22).
 
 ## Checked
 

@@ -33,10 +33,6 @@ Working notes for the branch `cl/epsonsega`; removed in its last commit.
 2. Sega AI: read the build's results, then run every card and tape. The receiver, tried in Python first, reads every
    Kumon tape's directory with a good sum, and the bursts of the three English tapes that were tried.
 
-## Open questions
+## Open items
 
-- cl/z80lcd has a TF-20 answered by messages for the PX-4 and PX-8 (`cores/shared/epson_drives.h`), which names the HX-20 too: use
-  it here once both are merged. The real one's ROM and boot disk are in `tests/data/local/hx20`.
-- Neither core has a test ROM of our own yet (`tests/roms/missing.txt`), and both stay in `docs/remaining-machines.md` until they
-  run.
-- HX-20 software on tape or disk: none is in the local folder. The listings in `flashx20` go in by the serial port.
+In the issue tracker, under [`core: hx20`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+hx20%22).

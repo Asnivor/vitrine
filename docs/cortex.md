@@ -59,12 +59,13 @@ Local only. The ids, sizes and SHA-1s are in [firmware.md](firmware.md).
 
 Tests: `[cortex]` (`src/cores/cortex/tests/`), `[cortexdsk]` for the images.
 
-## 7. Not done
+## 7. Notes
 
-- **The V9938 board**, which CDOS80 and MDEX80 need, and the TMS2797 board.
-- **The memory mapper** (a TIM99610), the E-bus.
 - **The PSI Comp 80** named beside it in the list of machines is another machine.
-- **A model card**: no free photograph was found.
+
+## Open items
+
+In the issue tracker, under [`core: cortex`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cortex%22).
 
 ## 8. References
 

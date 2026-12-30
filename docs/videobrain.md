@@ -75,9 +75,9 @@ start, cartridges, states and replay; `[f8]`, `[f3853]` and `[uv201]`.
 Our own test ROM, `tests/roms/videobrain/`, runs without anyone's firmware (`[testrom]`):
 the RAM and scratchpad, the UV201's objects, zooms and lists, three tones, the interrupt and timer loops, every key, the joysticks.
 
-## 9. Not done
+## 9. Open items
 
-- **Expander 1**, with its two cassette sockets and serial port. Its ROM is here, but no tape is.
+In the issue tracker, under [`core: videobrain`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+videobrain%22).
 
 ## 10. References
 

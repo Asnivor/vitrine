@@ -95,3 +95,7 @@ Port &C063's bit 7 is set while the keyboard is in ЛАТ; the Agat-9's monitor 
 
 The Agat-9's technical description, the controllers' manuals and the PROM dumps from agatcomp.ru; MAME's Agat drivers
 (BSD-3-Clause), as behaviour.
+
+## Open items
+
+In the issue tracker, under [`core: agat`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+agat%22).

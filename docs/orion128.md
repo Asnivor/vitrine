@@ -114,12 +114,9 @@ AYTST takes the Z80 card for an Orion-Pro unless the byte at its fourth address 
 Tests: `[orion128]` (`src/cores/orion128/tests/`), all with the firmware: every ROM set boots and types, processor speeds,
 colour modes, tapes in both speeds, a game, the AY, disks booted and written, states and replay for every model.
 
-## 9. Not done
+## 9. Open items
 
-- **The monitors with hard disk support** (3.5 for IDE), their interface, the clock at &F760 and the mouse on a serial port.
-- **Programs for the Orion-Pro** were not found, so only its ROMs have been run; its bit-plane modes are untested.
-- **The user's port** has nothing plugged in.
-- **Monitor 2.2, 3.3 and 3.5** stop at their own prompts instead of starting the ROM disk; not looked into.
+In the issue tracker, under [`core: orion128`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+orion128%22).
 
 ## 10. References
 

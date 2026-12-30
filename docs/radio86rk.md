@@ -173,19 +173,15 @@ CSW through `MediaBay::written`.
   11.997 s (the exact 600 / 50.0125 Hz frame time); PNG frames of all four models were inspected
   (prompt, border and font, including the Apogey's highlighted title).
 
-## 10. Open items
+## 10. Notes
 
-1. The MAME variants Radio-86RK 4K, Spektr-001, MS7007, Mikron-2, KR-03 and Impuls-03 are not
-   implemented.
-2. The shared 8275 does not model the 8276's differences or double-spaced rows.
-3. The Mikrosha's cartridge/ROM-disk port (PPI2) is not exposed as a MediaBay slot.
 4. The CPU is instruction-stepped with the superzazu T-state counts; HOLD/DMA freezes it between
    instructions, not mid-instruction, which is invisible in normal operation but a cycle-exact
    mid-instruction bus trace would differ slightly.
-5. The 8275 interrupt line is modelled on the device but not wired to the 8080, as in MAME's
-   Radio-86RK; the Radio-86RK's monitor polls the status register.
 
-6. The Apogey BK-01Ts, the colour model (Emu80: red, green and blue from GPA0, GPA1 and highlight), isn't a model yet.
+## Open items
+
+In the issue tracker, under [`core: radio86rk`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+radio86rk%22).
 
 ## 11. Decisions
 

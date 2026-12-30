@@ -44,12 +44,9 @@ take the left half's keys for one player and the right's for the other.
 - **Programs** straight into memory: `.tvc` (a 2, the address, the start, the bytes) and `.pgm` (all of memory from 0). What such a file has for the
   2636 goes in when the monitor lets the program go, because its own start wipes the chip. Vitrine then presses START, PC and +.
 
-## Open
+## Open items
 
-- Mono, as the book prefers; the generators could be left and right.
-- The volume of the tone against the generators, and the steps of its volume, are guesses: equal steps.
-- Games' cartridges on the extension board's connector.
-- The effects board at 1E80 that the book mentions was never published as part of it.
+In the issue tracker, under [`core: tvgc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tvgc%22).
 
 ## Checked
 

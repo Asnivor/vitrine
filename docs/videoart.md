@@ -19,11 +19,13 @@ memory, which makes 128 by 208 dots in sixteen colours. No sound. A cartridge ha
 - **Page** goes to a cartridge's next picture. **Horizontal** and **Vertical** draw straight lines.
 - After some minutes without a touch the console blanks its picture.
 
-## Open
+## Notes
 
-- The colours are MAME's, taken from photographs and films: the chip's own aren't known.
 - The EF9367's characters, which the console's ROM doesn't use: it has no font here.
-- Which part of its way the slider needs for each colour is taken as equal.
+
+## Open items
+
+In the issue tracker, under [`core: videoart`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+videoart%22).
 
 ## Checked
 

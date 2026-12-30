@@ -8,7 +8,7 @@ the first in colour, with a 68020 or 68030. The later ones are in [their own par
 
 **Status:** all these seven models start to the Finder from floppy, the ones from the Plus on from a SCSI hard disk too. Typing,
 the mouse, sound, writing to disk and original protected disks work. What is missing is under
-[Left out](#left-out).
+[Left out](#open-items).
 
 | Model | RAM | ROM | Drives | Keyboard | SCSI |
 |---|---|---|---|---|---|
@@ -334,17 +334,15 @@ program from the second drive; starting from a hard disk. The devices have their
 - **Everything follows the ROM's own programs** where a chip's behaviour was in doubt: the drive's lines, the Desktop
   Bus's clock.
 
-## Left out
+## Notes
 
-- The SE's external drive and its expansion slot.
-- LocalTalk, printers and modems: the SCC runs, with nothing on its ports.
-- The HD 20, the hard disk on the disk drive port.
-- A second SCSI hard disk.
 - The Desktop Bus transceiver's own program (see `devices/io/adb/README.md`).
-- With the sound on and silent, the resting pulse train leaves a 440 Hz tone 62 dB below full scale (seen on the SE): its
-  41st harmonic, folded by the synthesiser's steps in time.
 - The picture is 512 by 342, with no blank border: a Macintosh's screen has only the black of its tube round it, which
   the bezel draws.
+
+## Open items
+
+In the issue tracker, under [`core: mac`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mac%22).
 
 ## Sources
 

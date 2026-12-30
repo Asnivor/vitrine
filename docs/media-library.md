@@ -460,19 +460,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 
 ## Not yet
 
-- *Possible* says too little for a loose TRS-80 program (CMD): it is given to many files that are none.
-- Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
-- Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
-- The files on the disks above whose sectors alone are shown: the Colour Genie's, the Hector's and others.
-- A Watford DFS disk with 62 files is read, but the reader has never met a real one.
-- UNI-DOS's folders on a +D disk are listed but not opened.
-- An ADF that boots its own way has no filing system, so it stays *likely*.
-- Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB.
-- Writing CHD files, and converting hard disks of more than 2 GB.
-- Partitions added to or taken off a hard disk that has some already.
-- ADFS's new maps and the Amiga's directory caches are read, but only looked over in part when a disk is checked.
-- BASIC of NEC's, Fujitsu's, Sharp's and the KC 85's machines isn't listed.
-- Partitions made on, or taken off, a hard disk that is there already; formatting one larger than 64 MB.
+What the media library can't do yet is in the issue tracker, under [`area: media`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+media%22).
 
 ## Files as what they are
 

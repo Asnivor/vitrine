@@ -34,7 +34,7 @@ have 16 double-density sectors there, of which OS-9's own count of the disk leav
 ROM tries for ever. When such a disk goes in, its first track is written again as it was (`restore_first_track`). A disk
 written to is saved as an HFE, which can hold both densities.
 
-## What is known from where
+## Notes
 
 - MAME's driver: the memory map, the PIAs, the keys, the attributes. Its author had the boot ROM and few documents.
 - The boot ROM and OS-9's CRTC tables: the dot clock and the screen's shape (MAME guesses at 12.288 MHz).
@@ -42,13 +42,8 @@ written to is saved as an HFE, which can hold both densities.
   different order in the modes of two and of sixteen colours.
 - OS-9's device descriptor for `/t1`: the 6551's address, which MAME hasn't found.
 - OS-9's printer driver: the printer's handshake.
-
-## Not known, or not done
-
-- How bright the dark colours were; whether there was a monitor of its own (a colour RGB one is drawn).
-- What the keyboard looked like. The on-screen one follows the matrix's order; no free photograph of the machine was
-  found either, and the Dragon 64's card stands in.
 - What turned the drives' motors: they always turn here.
-- The mouse on PIA1's port A: its wiring isn't known, and it isn't there.
-- The serial port takes what is written and never interrupts, so a program waiting for `/t1` waits.
-- Three other ROMs exist (a test ROM and two more); they aren't offered.
+
+## Open items
+
+In the issue tracker, under [`core: dragonbeta`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dragonbeta%22).

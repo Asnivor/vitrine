@@ -46,3 +46,7 @@ The Pyuuta Mk II of 1984 is left out: no dump of its ROMs is known here.
 
 MAME's `tutor.cpp` (Raphael Nabet) for the memory map and the keys, `tms9995.cpp` (Michael Zapf) for the processor's cycles,
 and the ROMs for the tape.
+
+## Open items
+
+In the issue tracker, under [`core: tutor`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tutor%22).

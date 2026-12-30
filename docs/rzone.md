@@ -38,7 +38,6 @@ The lamp is switched quickly while a program reads the buttons, as they share pi
 - `tests/roms/rzone` has a program of ours for each of the two sorts of cartridge.
 - `[rzone]` runs the three games with their own programs.
 
-## Open
+## Open items
 
-- The colours of both pictures are by eye, and so is how bright the figures are without the lamp.
-- The optional sheets behind the SuperScreen's display.
+In the issue tracker, under [`core: rzone`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+rzone%22).

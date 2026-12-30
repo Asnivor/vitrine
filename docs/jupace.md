@@ -249,11 +249,8 @@ Flutterer game running after `go`, all in a black border on a 4:3 raster. For th
 screenshot of the CAT shows `cat / hi 0013 dict / 012800 bytes free / OK`, and the CLI's PNG dump from the
 saved state shows `hi 42 OK` with the cursor in the input buffer on the black border.
 
-## Open items
+## Notes
 
-- **The speech add-on is untested against real speech software.** It constructs, clocks and its status line
-  works; no Ace speech program was found in the local media to check the sound against (the archive's speech
-  software is thin). The allophone's volume is the chip's own; there is no per-add-on volume setting.
 - **The `.ace` register area's heuristics** are MAME's: a game with rubbish there boots the ROM normally and
   only the memory is replaced. Some archives may need a different memory-size word.
 - **A 60 Hz model**: the Ace was British and there is none in MAME or the manual.
@@ -271,6 +268,10 @@ saved state shows `hi 42 OK` with the cursor in the input buffer on the black bo
     flagged track does not inject the error in the ACIA;
   - the recording is modelled at the ACIA's 8 us serial bits (25,000 per revolution), not the 4 us flux cells,
     because `.dti` stores decoded bytes; flux-level images are not read.
+
+## Open items
+
+In the issue tracker, under [`core: jupace`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+jupace%22).
 
 ## Decisions
 

@@ -67,12 +67,9 @@ and SHA-1s are in [firmware.md](firmware.md).
 Tests `[mpf1]`: both models' keys, steps, files and BASIC, a tape written and read back, a listing printed, speech and piano, states
 and replay. Our own test ROM: `tests/roms/mpf1`.
 
-## 9. Not done
+## 9. Open items
 
-- The EPROM programmer (EPB-MPF), Bardehle's video board, the extra vocabulary ROMs of the speech board (they would be where the
-  printer's ROM is), and more memory than the board has sockets for, which the sound board's music player for the AY needs.
-- The speech has been measured, not listened to. How long the head stays at home and takes to come back is worked out from
-  "0.8 lines a second" and the chart in the printer's manual.
+In the issue tracker, under [`core: mpf1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mpf1%22).
 
 ## 10. References
 

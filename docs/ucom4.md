@@ -36,6 +36,6 @@ light up with the supply: a bid of 3 shows as 300 dollars.
 
 `[ucom4]`: the processor, and the games with their programs. `tests/roms/ucom4`: a program of ours in each game's place.
 
-## 4. Open
+## 4. Open items
 
-- The clocks. Break Free's two buttons beside the paddles do nothing in MAME, so they are not there.
+In the issue tracker, under [`core: ucom4`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+ucom4%22).

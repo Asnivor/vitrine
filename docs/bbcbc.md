@@ -24,10 +24,9 @@ The buttons are on the on-screen keyboard. On the PC's: A, S, D and F for PASS, 
 diamonds are also up and down); Return for START, Backspace for BACK, Space for the yellow button that says yes, N for the one that says no. A
 gamepad has them all too.
 
-## Open
+## Open items
 
-- How the buttons lie on the real case: the on-screen keyboard follows the order in which MAME gives them keys.
-- Whether the PIO's interrupt is connected. The ROM doesn't use it.
+In the issue tracker, under [`core: bbcbc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+bbcbc%22).
 
 ## Checked
 

@@ -54,13 +54,14 @@ all the way, which is what most games expect.
 *Trak-Ball* as the first controller follows the mouse. The real one makes a stick's voltage out of how fast the ball rolls, and so does this
 one, with the arrow keys as well.
 
-## Open
+## Notes
 
-- How far a stick goes: 4 to 224 of POKEY's counts here, with 114 in the middle. Real sticks differ from each other, and games measure them.
-- The Trak-Ball's scale, 3 counts for each of the mouse's in a frame, is a guess.
 - What the bus has where nothing answers is its last byte.
 - The adapter for Atari 2600 cartridges is a 2600: the `atari2600` core.
-- The later model's audio input at the cartridge isn't there.
+
+## Open items
+
+In the issue tracker, under [`core: atari5200`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atari5200%22).
 
 ## Checked
 

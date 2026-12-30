@@ -67,3 +67,7 @@ MAME's driver plays no tape title. All of this was worked out here.
 A tape is a FLAC or WAV file of both tracks: speech and music on the left, data on the right.
 
 Not emulated: recording (the tape is always protected), the Japanese keyboard, the Sound Box, the microphone.
+
+## Open items
+
+In the issue tracker, under [`core: segaai`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+segaai%22).

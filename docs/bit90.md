@@ -13,16 +13,6 @@ Written 2026-12-25. The tests of the core are in `src/cores/bit90/tests/`, our o
 - **Controls:** all 66 keys, RST among them; two ColecoVision controllers with their keypads.
 - **Printer:** through its card, with BASIC 3.0's `COPY ON`.
 
-Open:
-
-- The RS-232 card (an 8251 at ports 44h and 45h) and the ColecoVision's other controllers (steering wheel, roller) aren't
-  fitted.
-- BASIC 3.1 prints only through a later card with a ROM of its own (it looks for AAh and 55h at &7FFA and calls &7800),
-  of which no copy is known. Programs that drive the plain card themselves print with either version.
-- The cards for more memory that went inside later boards are not told apart from the outside card.
-- How a cartridge and the memory card share the bus when a program turns the card on is assumed: the cartridge wins.
-- The on-screen keyboard shows the BASIC words but not the 69 graphic characters, which our fonts don't have.
-
 ## 2. Use
 
 The start-up picture stays for about 12 seconds before BASIC or a cartridge starts. That is the machine's own doing.
@@ -76,3 +66,7 @@ are Bit Corporation's and aren't shipped.
 Bit Corporation's circuit diagrams and Operation Manual (1984), as kept with technical notes and programs by
 [b3rendsh](https://github.com/b3rendsh/bit90); the machine's ROMs; MAME's `src/mame/coleco/coleco.cpp`; a photograph for the
 keyboard.
+
+## Open items
+
+In the issue tracker, under [`core: bit90`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+bit90%22).

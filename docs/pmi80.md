@@ -45,9 +45,9 @@ All local only: no permission to redistribute them has been found. The ids, size
 
 Tests `[pmi80]`: keying in, running, files, states and replay. Our own test ROM: `tests/roms/pmi80`.
 
-## 8. Not done
+## 8. Open items
 
-- No PMI-80 program tape was found to try.
+In the issue tracker, under [`core: pmi80`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pmi80%22).
 
 ## 9. References
 

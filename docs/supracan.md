@@ -38,8 +38,6 @@ console they take the bus after the present bus cycle.
 - `tests/roms/supracan`: our own three ROMs and a cartridge of 64K: memories, transfers, interrupts, sound, both controllers, all layers, in 320 and 256 dots.
 - `[supracan]` starts the eleven cartridges that are at hand. Rebel is missing.
 
-## Open
+## Open items
 
-- When in a line the picture's registers and memory are read; here a line is drawn when it begins.
-- How long the timer's steps are in the modes A201h and A20Fh, and the waits of the sound's memory: Funacan's values, not measured.
-- A limit on the sprites in a line, and interlace, which Boom Zoo may ask for.
+In the issue tracker, under [`core: supracan`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+supracan%22).

@@ -169,22 +169,14 @@ Revival disk's directory, and CP/M's green sign-on with its `A>` prompt. A GUI c
 rows with its red control keys and the keywords below the letters, in the TV bezel. 600 frames dump 12.05 s
 of audio at 48 kHz with the boot beep.
 
-## Open items
+## Notes
 
-- **The picture is not passed through `crt_monitor`**: it is drawn as the machine's own raster (see the
-  decisions). A monitor profile for the shared CRT model would be the next step if the picture's look needs
-  it.
-- **The 512 x 480 video expansion** is out of scope (as the brief says); the 6845 register set is read live,
-  so a program that reprograms it mid-frame shows the effect, but no expansion hardware exists.
-- **The printer and the UART** (COM8017 on the 48K/96K) are out of scope.
-- **The 128K's `TAPE n` speeds**: the ROM sets them; the `.tap` reader fixes the tape's speed to the model
-  (4000/8000 Hz). A 48K tape on a 128K at `TAPE 3` would need the speed setting; not modelled as a sync
-  setting.
-- **The Danish/Scorpion extension ROMs** are selectable but only smoke-tested (the machines boot).
-- **Colour accuracy**: the eight pens are MAME's 3-bit RGB levels; the real monitor's phosphors and the
-  RF modulator's filtering are not modelled (no composite/TV decoding option, unlike the C64 or MSX).
 - **The interrupt is one per field, latched**; MAME gives the VSYNC's whole (three-line) level. A program
   that counts interrupts inside the pulse would see one here and up to three there.
+
+## Open items
+
+In the issue tracker, under [`core: lynx`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+lynx%22).
 
 ## Decisions
 

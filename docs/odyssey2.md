@@ -60,12 +60,10 @@ listens to is its own affair, so the first gamepad moves both until the second p
 - `[i8244]`, `[ef9340]`, `[odyssey2]`; `tests/roms/odyssey2`, our own BIOS, cartridge, character set and module's program, on five models and
   with both modules.
 
-## Open
-
-- The service test cartridges' two digits aren't shown.
-- MAME's list of what two overlapping characters look like is empty too: nobody has measured it.
-- The Videopac+'s character set is made from the data sheet; no dump of the chip is known.
-- The C7420's tapes were not tried with a real recording.
-- The Videopac's black and white (N60) and built-in (N20) relatives are not models.
+## Notes
 
 Sources: MAME's driver, chips and list of cartridges (BSD-3-Clause); BizHawk's O2Hawk (MIT) for the shapes.
+
+## Open items
+
+In the issue tracker, under [`core: odyssey2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+odyssey2%22).

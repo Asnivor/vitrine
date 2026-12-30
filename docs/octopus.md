@@ -74,15 +74,14 @@ number row, as the PC's function keys are Vitrine's. The on-screen keyboard show
 `octopus.rom`, version 18B (16K, SHA-1 `41b8729c4c9074914fd4ea181c8b6d4805ee2b93`). It may not be redistributed. MAME's `octopus`
 set has it.
 
-## 8. Open items
+## 8. Notes
 
-- The graphics card (its own ROM is in MAME's set, its hardware isn't documented), the IBM-compatibility board, the network, the
-  8087, a second hard disk and the tape streamer.
-- Nothing is connected to the serial ports.
-- What the second half of the letters' memory does isn't in the manual, and what the switches' three spare bits read isn't known.
 - The keys' repeat is the software's. The beeper has been measured, not compared by ear.
 - `UTEST` 0.2 is for an earlier board with the disk controller elsewhere, so its floppy disk test fails.
-- No photograph with a free licence has been found, so its card has none.
+
+## Open items
+
+In the issue tracker, under [`core: octopus`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+octopus%22).
 
 ## 9. Sources
 

@@ -148,19 +148,17 @@ menu, inside the 576 x 432 picture with its border), the Cross Chase title scree
 monitor, and a Challenger 1P colour-memory picture; 600-frame WAV dumps measure exactly 10.0 s on the two
 60 Hz machines and 12.0 s on the 50 Hz UK101.
 
-## Open items
+## Notes
 
-- **Challenger 1P MF** (`c1pmf`): the OSI 470 single-sided floppy controller, its 6820 PIA and 6850 ACIA
-  and the MF's drive are not implemented (MAME's own driver is marked not working).
-- **Superboard II 610 board**: the optional PIAs at `C704-C70F` return open bus; no RS-232, printer or
-  joystick.
 - **Sound filter**: the Superboard II DAC's CR filter (43 ohm, 0.1 uF) is not modelled separately; its
   ~37 kHz corner is above the audio band.
 - **Accelerated tape position**: after an accelerated load the tape deck's time is ahead of the CPU and
   the deck reports playing until the CPU catches up; stopping the tape clears it.
 - **TOSEC media**: only the `.lod` set is local; there are no MAME software lists for these machines.
-- **Keyboard layout** was reconstructed from MAME's matrix and legends; no local manual photograph was
-  available to confirm the case row spacing.
+
+## Open items
+
+In the issue tracker, under [`core: osi`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+osi%22).
 
 ## Decisions
 

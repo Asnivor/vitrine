@@ -51,12 +51,9 @@ Monster Block, Monster Mansion, Elevator Panic. The course switch stays where it
 - `[upd777]`: the processor. `tests/roms/cassvisn`: a cartridge of ours, which tries the processor and shows the keys, a dial and the picture.
 - `[cassvisn]`: eleven of the twelve cartridges (local).
 
-## Open
+## Open items
 
-- The gun's latch follows from how Big Sports 12 asks for it; it hasn't been measured.
-- What the DISP switch does. Each game turns it on once.
-- The twelfth cartridge, and the words that the program counter never comes to.
-- The Cassette Vision Jr. of 1983 takes the same cartridges, with fewer controls. It isn't a model of its own here.
+In the issue tracker, under [`core: cassvisn`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cassvisn%22).
 
 ## Sources
 

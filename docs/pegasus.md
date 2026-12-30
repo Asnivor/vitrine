@@ -64,10 +64,9 @@ letter of a name. BASIC 1.1: `SAVE` and `LOAD`, which ask for a file name.
 Tests: `[pegasus]` (`src/cores/pegasus/tests/`): the monitors, ROMs from the menu, a program in three ROMs, a round trip on
 tape, states and replay.
 
-## 7. Not done
+## 7. Open items
 
-- **The user port**: nothing is connected to it.
-- **A model card**: no free photograph was found.
+In the issue tracker, under [`core: pegasus`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pegasus%22).
 
 ## 8. References
 

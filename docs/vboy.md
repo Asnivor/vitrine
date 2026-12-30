@@ -40,11 +40,9 @@ is the root of its light. This is worked out in whole numbers: a film is the sam
 
 Cartridges are `.vb` files, with a power of two bytes. A cartridge's RAM is kept for its battery.
 
-## Open
+## Open items
 
-- How long the picture's drawing takes with many or leaning worlds: see its README.
-- The cable to a second console. A byte that is sent goes out in its time, and ones come back.
-- The pad's bit for a flat battery is never set.
+In the issue tracker, under [`core: vboy`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vboy%22).
 
 ## Checked
 

@@ -118,11 +118,9 @@ Tests: `[astrocade]` (`src/cores/astrocade/tests/`), those marked "(local)" with
 Our own test ROM, `tests/roms/astrocade/`, runs without anyone's firmware (`[testrom]`):
 the memory boxes, the split picture's colours, the three voices and noise, the interrupt loops, the keypad and hand controls.
 
-## 9. Not done
+## 9. Open items
 
-- **The ZGRASS keyboard** and the add-ons with a processor of their own.
-- **The light pen** as a pen: only its input is there, for the tape.
-- **The upper 20K of the R&L board**, which needs its own bank switch.
+In the issue tracker, under [`core: astrocade`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+astrocade%22).
 
 ## 10. References
 

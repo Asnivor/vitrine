@@ -96,11 +96,33 @@ From Radio Shack's *Model 4/4P Technical Reference Manual*, whose section number
 
 The local `trs80m4p_loader_hack.rom` (504 bytes) is not a dump of any Tandy chip, so it is not declared.
 
-### Open points
+### Notes
 
-- The hard disk and the RS-232C port are not built.
-- Tandy's `MODELA/III` file, which the 4P needs for Model III mode, is not in the local set, so that mode is untested.
-- Whether the 4P's gate-array board stretches its opcode fetches is not said in the manual; the core does not.
+- ~~**Loading by name**~~ (resolved 2026-12-21): a tape the TRS-80 records loads back with a plain `CLOAD`, by
+  name with `CLOAD"T"` on Level II and the Model III, and `CLOAD"X"` skips it. The Level II ROM parses the quoted
+  name and sets up the load between its A5 sync and its first D3 header pulse (about 2.1 ms), so the first header
+  bit's data pulse arrived just before the ROM reset the cassette input latch at &024C. The core cleared the latch
+  on every write to port &FF, so that reset erased the pulse: the ROM read the first D3 as &53, missed the header
+  and searched on through the program. On the machine the input detector holds the latch's set input through the
+  audio pulse, so the short OUTSIG* reset cannot clear it; the core now keeps the latch set for the two-phase
+  pulse that produced the recorded high run. The recorded bytes and pulse lengths were otherwise the ROM's own
+  CSAVE (A5, D3 D3 D3, `T`, and ~128 us high with ~1.89 ms between zero-bit pulses), and a real `.cas` tape loads
+  by name too.
+- **Disk programs** (resolved at review, 2026-12-13): TRSDOS's file loader works (Disk BASIC loads from the TRSDOS
+  2.1 disk, tested). The AIGAMES disks that failed are LDOS/NEWDOS-format data disks (32-byte directory entries, no
+  system), which TRSDOS 2.1 itself reports as "DIRECTORY READ ERROR"; they need their own DOS.
+- **`SYSTEM`** (resolved at review): the ROM's loader loads machine-language tapes and `/` runs them (Armored Patrol,
+  tested); the earlier failure was the tapes tried, not the loader.
+- **The printer** (`printer`) keeps what it is sent and is always ready: status &3F, which every Level II ROM's LPRINT
+  waits for (&05D1 wants the top four bits to be 3). Until 2026-12-23 the Radio Shack models gave &7F, out of paper, and
+  LPRINT hung.
+- **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
+  The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
+  tape that broke the bits' run. The fast loader is not accelerated.
+
+### Open items
+
+In the issue tracker, under [`core: trs80`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+trs80%22).
 
 ## The Video Genie, the Genie I and II and the HT-1080Z
 
@@ -363,39 +385,6 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
   put in after the start, and the keys;
 - the Aster CT-80 (`ct80_tests.cpp`, tag `[ct80]`): BASIC, a Model I tape, both pictures, the deglitcher, HALT, CP/M and
   its `DIR`, savestates. By hand: CP/M's `STAT`, `ERA`, `SAVE` and drive B, and a tape with the typed start.
-
-## Open items
-
-- ~~**Loading by name**~~ (resolved 2026-12-21): a tape the TRS-80 records loads back with a plain `CLOAD`, by
-  name with `CLOAD"T"` on Level II and the Model III, and `CLOAD"X"` skips it. The Level II ROM parses the quoted
-  name and sets up the load between its A5 sync and its first D3 header pulse (about 2.1 ms), so the first header
-  bit's data pulse arrived just before the ROM reset the cassette input latch at &024C. The core cleared the latch
-  on every write to port &FF, so that reset erased the pulse: the ROM read the first D3 as &53, missed the header
-  and searched on through the program. On the machine the input detector holds the latch's set input through the
-  audio pulse, so the short OUTSIG* reset cannot clear it; the core now keeps the latch set for the two-phase
-  pulse that produced the recorded high run. The recorded bytes and pulse lengths were otherwise the ROM's own
-  CSAVE (A5, D3 D3 D3, `T`, and ~128 us high with ~1.89 ms between zero-bit pulses), and a real `.cas` tape loads
-  by name too.
-- **Disk programs** (resolved at review, 2026-12-13): TRSDOS's file loader works (Disk BASIC loads from the TRSDOS
-  2.1 disk, tested). The AIGAMES disks that failed are LDOS/NEWDOS-format data disks (32-byte directory entries, no
-  system), which TRSDOS 2.1 itself reports as "DIRECTORY READ ERROR"; they need their own DOS.
-- **`SYSTEM`** (resolved at review): the ROM's loader loads machine-language tapes and `/` runs them (Armored Patrol,
-  tested); the earlier failure was the tapes tried, not the loader.
-- **`crt_monitor`**: the picture is drawn straight from the video RAM (white on black, 366/436 virtual height for the
-  right aspect) rather than through the shared beam; its signal would be the next step.
-- **The printer** (`printer`) keeps what it is sent and is always ready: status &3F, which every Level II ROM's LPRINT
-  waits for (&05D1 wants the top four bits to be 3). Until 2026-12-23 the Radio Shack models gave &7F, out of paper, and
-  LPRINT hung.
-- **The Model III's UART** is a stub: it reads as empty and its registers are ignored.
-- **The Model I's drives** turn at exactly 300 rpm, eight of its 25 ms interrupts to a turn, so a disk could lose the same
-  bytes in every retry. The Genies' and the LNW80's turn at 299 rpm for that reason, as the Model 4's do.
-- **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
-  The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
-  tape that broke the bits' run. The fast loader is not accelerated.
-- **The Model III Level I ROM** and its alternate character set are not modelled.
-- **The Model 4**: see its own [open points](#open-points).
-- **Lower case**: the machine displays the stock generator's glyphs; a lower-case modification's ROM is not in the
-  local set.
 
 ## Decisions
 

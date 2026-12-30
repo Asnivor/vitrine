@@ -88,12 +88,6 @@ The light gun plays *Virtua Cop*: it chooses the stage, and hits where it points
 - *Baku Baku Animal* goes back to the console's player if Start is pressed at the caption before its first film: it stops a film that it hasn't
   opened yet, and its answer to any such error is to leave.
 
-## Open
+## Open items
 
-- The ROM cartridges (`sat_cart.zip`) haven't been tried.
-- The CD block's own program (an SH-1's) isn't run. Its commands are done as Ymir has them.
-- No MPEG card, so no Video CDs and no games that need one.
-- The VDP2 draws whole lines: a register changed within a line counts from the next.
-- The SCSP's MIDI lines lead nowhere.
-- The debugger shows the first SH-2; not the second, nor the 68000.
-- BIOS versions that aren't known to the core: the Korean 1.02a and the HiSaturn's 1.03.
+In the issue tracker, under [`core: saturn`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+saturn%22).

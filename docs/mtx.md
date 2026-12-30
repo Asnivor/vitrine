@@ -202,7 +202,7 @@ the SDX reads a disk's catalogue; CP/M boots onto the 80-column board and a stat
 runs. A hidden survey (`[.mtxgames]`, with `VITRINE_MTX_OUT`) loads every GameBase game and keeps its picture.
 The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 cases).
 
-## 10. Open items
+## 10. Notes
 
 - **The FDX: done, with these left.**
   - **Booting a type 07 disk.** The FDX01-V03 PROM boots type 03 (40-track) disks ("Boot B03"). A type 07 disk
@@ -218,15 +218,11 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
     - `Crt80::set_font` takes either the 8K dump or a 4K alpha-only dump.
   - **Writing by DMA** has only run under the PROM's own boot. Formatting and CP/M saves on the FDX are untried.
   - **8" drives** (configs 10-13) aren't emulated: the 8" chain's READY stays low.
-- The RS128's serial ports go nowhere yet: the DART sends into the void and nothing arrives (a host serial
-  link or a file could be wired to it).
-- The Silicon Disc's other three drives (&54-&5F): one is fitted.
-- The CFX-II and the MFX/HRX boards; the CFX's CP/M (its ROM's own start is reached; CP/M from the card not
-  yet tried).
-- Writing a recorded tape back as a .MTX (it is kept as a CSW, which every MTX emulator reads as audio).
-- The TMS9918's 4K/16K address remapping (register 1 bit 7) and external video.
 - VDP test programs written for the MTX (none found; the device's tests stand in).
-- Box art (no libretro set).
+
+## Open items
+
+In the issue tracker, under [`core: mtx`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mtx%22).
 
 ## 11. Decisions
 

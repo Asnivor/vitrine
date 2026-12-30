@@ -69,11 +69,9 @@ With the machine's own ROMs, by hand and in the tests `[tiki100]`, which are ski
 A test ROM of our own (`tests/roms/tiki100`) needs nobody's firmware: it tests the RAM and the
 picture's memory, the three modes, the scroll, the sound chip and every key.
 
-## 9. Not done
+## 9. Open items
 
-- **The 8088 card, the hard disk and the network**: no dump of the card's ROM was found.
-- **The serial ports**: nothing can be connected.
-- **The exact picture timing**: the handbook gives the lines and the frame's rate, not where the border's edges are.
+In the issue tracker, under [`core: tiki100`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tiki100%22).
 
 ## 10. References
 

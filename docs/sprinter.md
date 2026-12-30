@@ -43,3 +43,7 @@ Not there: cards for its two ISA slots, and the prototype Sp97.
 
 Seven BIOS versions, 2.13 to 3.06, are known by their SHA-1s ([firmware.md](firmware.md)). All are local only: no permission to
 redistribute has been found.
+
+## Open items
+
+In the issue tracker, under [`core: sprinter`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+sprinter%22).

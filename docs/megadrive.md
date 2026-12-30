@@ -70,12 +70,13 @@ between the console and the cartridge. `cores/megadrive/mega_32x`:
 - An ordinary cartridge finds the console as if the 32X weren't there.
 - The CD with a 32X on it (six discs) isn't here: no disc was at hand.
 
-## Open
+## Notes
 
-- Light guns (the Menacer and the Justifier), the Activator, the tablet.
-- Pier Solar's board; the Game Genie.
-- The 32X beside a Mega-CD. The TeraDrive isn't here.
 - The YM2612's voices are ymfm's, in time with the chip's own clock.
+
+## Open items
+
+In the issue tracker, under [`core: megadrive`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+megadrive%22).
 
 ## Checked
 

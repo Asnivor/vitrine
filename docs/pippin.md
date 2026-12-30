@@ -46,10 +46,10 @@ the mouse's button in most programs. The ball is an axis of movement, on the mou
   Sokusen, TV Works, the Navigator CD, the Network CD and the Tamagotchi CD-ROM start. The dump of L-Zone that archives have is the Windows
   version's, and is turned away.
 
-## Open
+## Notes
 
-- The processor does one instruction at a time, where the real one often does two, and its caches' waiting is an estimate.
-- The CD drive's seek times are a guess for a quadruple-speed drive of its time.
-- The picture is drawn at the frame's end. The filter that Taos has for televisions is missing.
-- The dock with the floppy drive, the keyboard, the modem and the network.
 - Which of Grand Central's lines the picture's interrupt is on. The ROM doesn't use it.
+
+## Open items
+
+In the issue tracker, under [`core: pippin`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pippin%22).

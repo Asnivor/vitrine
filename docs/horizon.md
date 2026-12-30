@@ -61,3 +61,7 @@ The DOS and BASIC know only capitals, so the keyboard starts with its capitals l
 
 SIMH's `AltairZ80/s100_mdsad.c` by Howard M. Harte (MIT licence) for the controller; MAME's `horizon` software list
 for the disks and its `s100_nsmdsad` set for the PROM (its own driver for the machine isn't working); the PROM's code.
+
+## Open items
+
+In the issue tracker, under [`core: horizon`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+horizon%22).

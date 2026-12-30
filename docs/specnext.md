@@ -109,14 +109,13 @@ Kept in `tests/data/local/specnext`, never committed. All came from public pages
 | `nex/RedPlanet_Next_v1.0.0_EN.zip` | github.com/salvakantero/RedPlanet_Next_EN | GPL-3.0, as GitHub shows it |
 | `sd/sn-emulator-26.11a.zip`: System/Next 26.11a, a card's image of 1 GB with `enNextZX.rom` and `enNxtmmc.rom` | specnext.com/latestdistro | The Next License: exact copies of the whole may be passed on free of charge, never sold; each part's own licence goes first; the ROMs are Amstrad's and Sky's, for emulators by their permission |
 
-## 7. Not done
+## 7. Notes
 
-- **The second SD socket, and the flash memory** behind port &E7: nothing answers, so a core can't be updated.
-- **The clock chip, the UARTs (WiFi and the Pi), the expansion bus**: nothing answers there.
-- **Contention** at 3.5 MHz is for memory only, not for ports.
-- **The tape**: no input.
-- **The AY's left and right mutes** (bits 6 and 5 with the chip's number) do nothing.
 - **Writes to Layer 2's memory** show from the next stretch of the picture that is drawn, not to the pixel.
+
+## Open items
+
+In the issue tracker, under [`core: specnext`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+specnext%22).
 
 ## 8. References
 

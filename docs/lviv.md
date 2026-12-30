@@ -94,11 +94,9 @@ Tests: `[lviv]` (`src/cores/lviv/tests/`), those marked "(local)" with the firmw
 calculating on all three ROMs, the picture's timing, loads in both speeds, a program saved and loaded back, a game started
 from tape, states and replay for both models.
 
-## 9. Not done
+## 9. Open items
 
-- **`.sav` snapshots.** None are among the files here.
-- **The printer** and other uses of the extension slot.
-- **The programs above** that stop, and the second parts that don't end.
+In the issue tracker, under [`core: lviv`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+lviv%22).
 
 ## 10. References
 

@@ -25,13 +25,9 @@ controllers and to play the 2600's cartridges.
 - **The High Score Cartridge** is a setting. It needs its own ROM and keeps its scores as save RAM.
 - The start screen's Pause key is the console's Pause, which a 2600 game sees as the switch for black and white.
 
-## Open
+## Open items
 
-- The expansion module (XM) with its YM2151 and 128K of RAM; the bank sets and the Souper board of new games. An `.a78` header that asks for them is
-  played without.
-- The composite picture's false colours in the modes of 320 dots.
-- MARIA reads a line's lists in one go: a register that a program changes in the middle of that works from the next line.
-- The keyboard and the other things of the cancelled computer version.
+In the issue tracker, under [`core: atari7800`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atari7800%22).
 
 ## Checked
 

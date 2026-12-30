@@ -212,24 +212,17 @@ Checked by hand with `vitrine-cli run --dump` and the GUI capture:
   Highres demo renders its curved image; the Plus GRAPH/PLOT bitmap and the Svetleci Bicikli Plus
   title prompt render in the hi-res mode; a loaded Tetris `.gal` shows its BASIC listing.
 
-## Open items
+## Notes
 
-- **Keyboard physical row order.** The matrix is MAME's (the wiring and key contacts are exact);
-  the on-screen keyboard's assignment of the special keys (LIST, DELETE, REPEAT, BREAK, ENTER and
-  the arrows) to the bottom row is a reconstruction, since no photograph of the real case is local.
-- **Pac Man Plus (Plus TOSEC)** loads and shows its `SCORE`/`LIVES` line, but its playfield was not
-  seen (its runtime may use a display path not yet understood, or be waiting on input). Other Plus
-  software (`Svetleci Bicikli Plus`) runs in hi-res.
-- **Tetris Plus (Plus TOSEC)** has a nonstandard first 16-byte block (`type 0` payload containing a
-  name) and a `type 1` data block; the GTP reader treats both data types as standard waveforms, but
-  its malformed first block would need a specific workaround.
-- Tape recording (`Record Tape`) writes CSW and reloads the recorded BASIC program with `OLD`.
-  Loader acceleration covers GTP blocks only; WAV/CSW play real time.
 - The .gal snapshot loader does not restore the CPU's HALT flag or the latch/video state (MAME's
   snapshot format does not carry them either); after loading, the screen refreshes from the next
   interrupt.
 - The 12 vs 13 glyph rows question: the ROM displays row bits 1..12 (12 scanlines a text row); the
   character ROM's row 13 is not scanned, as in MAME.
+
+## Open items
+
+In the issue tracker, under [`core: galaksija`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+galaksija%22).
 
 ## Decisions
 

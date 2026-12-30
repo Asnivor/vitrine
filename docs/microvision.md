@@ -37,9 +37,6 @@ data lines, a mask option of the chip, and "The cartridge reads the knob".
 `tests/roms/microvision` has a program for each processor that shows the buttons, the knob's time and a pattern, and sounds the
 buzzer. `[microvision]` runs the real cartridges, which are local.
 
-## 5. Open
+## 5. Open items
 
-- The 8021 versions of Block Buster and Bowling, and of others that may exist, aren't dumped.
-- The knob's times and the liquid's speed are estimates. The knob's whole turn covers a little more than Block Buster's
-  paddle needs from wall to wall.
-- The coloured frame and the names of the buttons that each cartridge puts around the display aren't drawn.
+In the issue tracker, under [`core: microvision`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+microvision%22).

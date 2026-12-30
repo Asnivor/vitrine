@@ -59,17 +59,13 @@ was found, so they were read from its cartridges' programs:
 - **MIDI IN** has a small keyboard of seventeen keys from middle C: Q to P, with the black keys on the row of figures. MIDI OUT can be kept as a file.
 - **The microphone** hears nothing.
 
-## Open
+## Notes
 
-- Interrupts of level 2 on Sega's consoles: some books have code for them, but what causes them isn't known.
-- What writing "SEGA" at 800018h does.
-- The lower half of the voice's control port, which holds an attenuation and a choice that isn't known: here every voice plays at full strength.
-- "Keyboard Pico" of Korea stays black. MAME lists it as not working; its number, PICO-KBD, says that it needs a keyboard of its own.
 - Whether the pen gives a place while it is off the board: here it always does.
-- The waits for the RAM's refresh are the Mega Drive's; nobody has measured the Pico's.
-- The three cartridges whose sets have pictures of the pages: showing them beside the television's.
 
-- The Copera: which sound goes through which echo, the levels of its chips against each other, the microphone.
+## Open items
+
+In the issue tracker, under [`core: pico`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pico%22).
 
 ## Checked
 

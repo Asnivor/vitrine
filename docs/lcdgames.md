@@ -151,12 +151,12 @@ Shuttle Voyage, Thief in Garden and Space Adventure begin as calculators: Mode g
 - `[lcdgames]`: games of each kind with their own programs play and go back to a state.
 - `tests/roms/lcdgames`: the programs and drawings of `tests/roms/gamewatch` with the wiring of six games.
 
-## 5. Open
+## 5. Notes
 
-- **Superkubiki** hasn't been tried, as its files aren't here.
 - **Not there**: Elektronika's Basketbol, which has lamps in place of a display; Konami's Splinter Speaks, Star Trek: 25th
   Anniversary and Top Gun: Second Mission, whose speech chip isn't dumped; Nelsonic's watches with an SM530, another processor.
-- The colour of Ninja Gaiden's lamp is a guess.
 - Altair's dosimeter has nothing to measure: its lines read as nought.
-- The printed scenery behind the glass isn't shown, as with the Game & Watch.
-- All games here take the 83 milliseconds of the Game & Watch for a figure to turn dark. Nobody has measured a Tiger or a Konami.
+
+## Open items
+
+In the issue tracker, under [`core: lcdgames`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+lcdgames%22).

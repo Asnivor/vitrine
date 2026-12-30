@@ -105,10 +105,12 @@ input twice (`verify-determinism`).
 - **52K** is the default, as most of today's programs need more than Apple sold.
 - **Every key repeats nothing**: the encoders of the time had a separate REPEAT key at most.
 
-## 10. Open
+## 10. Notes
 
-- The 6800 that the board could take, and the CFFA1 and Juke-Box cards.
-- Star Trek (1976)[p] doesn't load: its recording has a drop-out after 30 seconds, and four bits are lost there.
 - Two local tapes of Computerland of Nashua's ("Nightmare #6", one "Hamurabi") have no addresses in their names. Hamurabi's
   is one block of 117D bytes of BASIC lines, without the zero page that Apple's own tapes put first; how it was loaded
   isn't known.
+
+## Open items
+
+In the issue tracker, under [`core: apple1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple1%22).

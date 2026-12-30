@@ -111,12 +111,10 @@ in a hole too.
 - `[gamewatch]`: games of each chip with their own programs start, play, beep and go back to a state.
 - `tests/roms/gamewatch`: programs and drawings of ours for each chip, with one display and two.
 
-## 6. Open
-
-- **The printed scenery** behind the glass, and the coloured strips on it, aren't in the drawings, so the figures stand on plain
-  grey. They would have to be drawn by us, for each game.
-- The melody and speed of an instruction in the SM511 and SM512 are as MAME worked them out from the games, not from a manual.
-- The time that the liquid takes, which a slow film of a game would settle.
-- The New Wide Screen Climber hasn't been tried, as its melody's file isn't here.
+## 6. Notes
 
 The other makers' games on the same chips are the core `lcdgames`: [lcdgames.md](lcdgames.md).
+
+## Open items
+
+In the issue tracker, under [`core: gamewatch`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gamewatch%22).

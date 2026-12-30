@@ -53,13 +53,13 @@ has for the player. The console's program says how it is held, by the sign that 
 
 "Headphones" is on: stereo, and the Color's better samples. Without them the small speaker plays, and Sound changes how loud it is.
 
-## Open
+## Notes
 
-- The screen's own signs (the battery, the speaker, how the console is held) aren't drawn.
-- The SwanCrystal starts with the Color's program; its own isn't at hand.
-- The cable to a second console, and what plugs in there: the WonderBorg, the WonderWave.
-- Benesse's Pocket Challenge V2, which is a WonderSwan with other keys.
 - The chips' own open points are in their READMEs.
+
+## Open items
+
+In the issue tracker, under [`core: wonderswan`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+wonderswan%22).
 
 ## Checked
 

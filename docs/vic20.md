@@ -223,15 +223,11 @@ screen looked at:
 Test media (local only, `tests/data/local/vic20/`): TOSEC's VIC-20 set (2012-04-23, archive.org
 `Commodore_VIC20_TOSEC_2012_04_23`), unpacked by kind in `tosec/`, the test files in `media/`.
 
-## 10. Open items
+## 10. Notes
 
 - The shift register under an external CB1 clock (modes 3 and 7: nothing on the VIC-20 drives one) and CB1 as its
   clock output aren't modelled.
-- Tokra's $9000 test at value 36 (§8.2): rechecked 2026-12-12. The jump forward to the "HIJK..." row matches the
-  photograph, and 52 matches throughout; but where the photograph shows a line or two of the row before it, the
-  core draws a whole character row of it. Not changed: what the chip does there isn't known beyond the picture.
-- The banked cartridges' own menus are untried (no images; §6.2); the UltiMem's 16M board; Minimon (a switchable
-  monitor in I/O 2/3, VICE's `minimon.c`); the IEEE-488 and other I/O cartridges.
-- The user port's devices, RS-232.
-- The VIC's own blanking and sync timings aren't documented: the core draws a 4.7 us line sync and broad pulses on
-  three lines near the top of the frame.
+
+## Open items
+
+In the issue tracker, under [`core: vic20`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vic20%22).

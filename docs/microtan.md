@@ -215,29 +215,22 @@ prompt glyph in the black-bordered 256 x 256 area; `--dump` WAV of 600 frames is
 (50.08 Hz). Astro Fighter, Moon Cresta and Space Invasion snapshots show their chunky-graphics
 title screens; Breakout shows its menu. `--frames 600` gives the expected 12 s at 50 Hz.
 
-## Open items
+## Notes
 
-* **ETI Space Invasion (`spinveti`)** is not a model: its ROM and character ROM are declared, but
-  its custom keyboard device is not in the reference sources; the TOSEC/TOSEC snapshot of Space
-  Invasion runs on `mt65`.
-* **Microtan 6809 System (`mt6809`)** is out of scope (the 6809 core is not used here).
-* **TANBUG V3B (MPVDU)** needs the MPVDU display board, which is not emulated: selecting it
-  leaves the picture blank.
-* **High-resolution graphics card (`tanhrg`)** is not implemented.
 * **The `.A` XBUG/assembler tape file format** (e.g. TUGPRO.A) is not loaded by BASIC (BASIC
   appends `.B`); BASIC's `.B` files and the XBUG tape routines load and save.
-* **Microtan bus slot devices** other than TANEX, TANRAM and Bulldog (spare RAM/ROM boards, RTC,
-  MPVDU, VID8082, TUG boards) are not modelled.
 * **The 6551 ACIA** is the shared register-only model (no baud timing or serial medium); its
   status is 0x10 as supplied, which makes TANBUG V2.3's reset probe clear its keypad flag when a
   TANEX is fitted.
 * **MT006 keypad with TANEX fitted**: TANBUG V2.3 disables its own keypad scanner when its ACIA
   probe sees no DSR/DCD; games and snapshots read the keypad directly and work with the option.
   On a bare machine the keypad drives TANBUG's prompt.
-* The `mt65_rom` software-list alternatives (patched BASIC, DASM, dvword, e2prog, xbug 53, etc.)
-  are not exposed as selectable ROM images; only the default TANEX ROM set is used.
 * Snapshot M65 format is implemented from MAME's layout (16-byte &BFF0 block, only the first four
   written); no local M65-format file exercises it (local snapshots are all 8263-byte DMP).
+
+## Open items
+
+In the issue tracker, under [`core: microtan`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+microtan%22).
 
 ## Decisions
 

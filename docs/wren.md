@@ -17,9 +17,6 @@ reads them back; the system disk's menu and the Executive Desktop run. The tests
 - **Settings:** the clock's date at power-on, the memory, the monitor (its own amber one, or a colour one on the RGB socket)
   and the volume.
 
-Open: the modem, the serial and the printer sockets lead nowhere; paddles; no photograph with a free licence was found
-(Commons, 2026-12-28).
-
 ## 2. Loading
 
 | File | What to do |
@@ -49,3 +46,7 @@ bytes (E5h and 1Ah) in the third track in both readings to tell which one it has
 ## 5. Firmware
 
 Two ROMs of 8K, `wren.u105` and `wren.u120`, both required ([`firmware.md`](firmware.md)).
+
+## Open items
+
+In the issue tracker, under [`core: wren`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+wren%22).

@@ -76,13 +76,9 @@ Barcode Battler Senki and Doraemon 2 to 4. Type a card's digits with the number 
 sends is from nocash's fullsnes, and Lupin III's own routine reads all three lengths of code from it; the reader itself has no dump and isn't emulated.
 "Automatic" is a pad in each, and the mouse in the first one for Mario Paint.
 
-## Open
+## Open items
 
-- The other chips of cartridges, as above. No cartridge with Sharp's clock and no memory pack was at hand.
-- The sets of MAME's list whose program is in two or more ROMs: the parts have to be joined first.
-- A memory pack in a cartridge with an SA-1; the Satellaview's broadcasts.
-- The first processor chip's fault (a DMA that ends as HDMA begins).
-- The NTT keypad, the twin tap, the rumble pad; the MSU-1.
+In the issue tracker, under [`core: snes`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+snes%22).
 
 ## Checked
 

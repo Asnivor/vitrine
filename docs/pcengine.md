@@ -205,8 +205,4 @@ of the status bar. This case has a regression test.
 
 ## Open items
 
-Confirm sustained play, interrupt edges, palette changes within a scanline,
-video access arbitration, audio gain and phase, the mouse motion protocol
-and save compatibility on hardware. Check long plays and disc changes.
-Memory Base 128 is unimplemented. The local MAME pcectrl.cpp identifies
-the accessory and its pass-through connector but gives no serial protocol.
+In the issue tracker, under [`core: pcengine`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pcengine%22).

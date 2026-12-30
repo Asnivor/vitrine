@@ -241,20 +241,15 @@ Results (2026-12-13, win-msvc-debug): `[pcw]` 9 test cases, 87 assertions, all p
 32 assertions. `[allcores]`, `[osk]`, `[debugger]`, `[firmware]` and `[upd765]` (38 cases, 316,316 assertions) pass.
 The full ctest run passes: 1159 of 1159 (3387 s, -j 3).
 
-## Open items
+## Notes
 
-1. A real single-sided 9512 system disc: the 180K 9512 discs locally are single-sided dumps of double-sided
-   discs, whose loader reads side 1.
-2. A test that boots CP/M, changes disc and runs a game from a non-boot disc (Blagger, Guardian).
-3. LocoScript: no disc locally.
-4. The 9512's Centronics port and its daisywheel printer's interface; a printout from the 8256's printer (the
-   pins are fired already).
 5. *Bounder*, *Loopz* and *Fruity Frank* have code that writes the dk'tronics board's ports, or bytes that look like it,
    but played nothing there in a minute (2026-12-29).
-6. The video wait states: MAME's 47 cycles a line, as a block at the line's start. The gate array's real pattern
-   is unknown.
-7. The frame layout (the flyback's lines, where the 300 Hz ticks fall in the frame) is a reasoned guess.
 8. "2 disc drives" is reported on an 8256 too. This is probably what CP/M says, since it can't tell; unchecked.
+
+## Open items
+
+In the issue tracker, under [`core: pcw`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pcw%22).
 
 ## Decisions
 

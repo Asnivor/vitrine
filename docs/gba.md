@@ -45,10 +45,10 @@ sensor, F for the Famicom Mini games, which look for a second copy of their ROM.
 - Twenty-eight cartridges, each played for a minute, among them *Doom*, *Metroid: Zero Mission*, *Mother 3*, *Golden Sun*, *Payback*, *Boktai 2* with its clock and light
   sensor and *Koro Koro Puzzle* with its tilt sensor. All reach their game.
 
-## Open
+## Notes
 
-- The link cable, and with it a game for several players from one cartridge.
-- The e-Reader and its cards, the Game Boy Player with its motor, the video cartridges' larger ROMs.
-- The motor of *Drill Dozer* and *WarioWare: Twisted!* turns nothing.
 - The console plays Game Boy cartridges too, in another chip. For those there is the Game Boy core.
-- The tests' failures above.
+
+## Open items
+
+In the issue tracker, under [`core: gba`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gba%22).

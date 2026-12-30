@@ -73,6 +73,4 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#ampro-little-board-ampro
 
 ## 10. Open items
 
-- Drives 3 and 4, a second hard disk and the second serial port for anything but a printer.
-- The battery clock that the `SMARTCLK` disk is for.
-- Cards: no free photograph was found (`ui/models/README.md`).
+In the issue tracker, under [`core: ampro`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+ampro%22).

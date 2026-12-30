@@ -38,11 +38,11 @@ leaves, whose address is one that nobody uses, and all four play.
 - `[pockstat]` runs both ROMs and starts the local files: 103 cards and the four `.bin` programs that have a title. Their pictures were looked at one by one.
 - `[arm7tdmi]` and `[psxcard]` are the processor's and the files' own tests.
 
-## Open
+## Notes
 
 - *Metal Gear Solid*'s program says "NO COPY": it is bound to the unit that it was downloaded to.
-- *Poketro* stays at its title.
 - Four homebrew files (*BreakThru*, *PacClone*, *Sample*, *Sporting Clays*) are bare code for a developer's loader, without a title; they aren't taken.
-- The PlayStation as a partner: a unit in its memory card slot, and downloads from a game. Infrared has nobody at the other end.
-- How loud the speaker is and how it sounds; ours is the bare level.
-- The speed of the display's cells is a guess after the Visual Memory's.
+
+## Open items
+
+In the issue tracker, under [`core: pockstat`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pockstat%22).

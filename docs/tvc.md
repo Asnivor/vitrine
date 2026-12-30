@@ -90,9 +90,7 @@ on 2026-12-27: all nine game cartridges of MAME's list start, and some twenty of
 
 ## Open items
 
-* UPM has not been tried: no disk of it is at hand.
-* The printer, and cards other than the HBF, are not there.
-* The tone generator follows MAME's, which says itself that it is imperfect.
+In the issue tracker, under [`core: tvc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tvc%22).
 
 ## Sources
 

@@ -100,13 +100,9 @@ Tests: `[vector06]` (`src/cores/vector06/tests/`): every ROM starts, BASIC, prog
 recording, a disk game, a ROM module, the AY and the Covox by a program of the test's own, the border's dots, states and
 replay.
 
-## 9. Not done
+## 9. Open items
 
-- **No software that uses the Covox** was found here; only a test's own program has sounded it. The sticks have not been
-  tried with a game.
-- **SCRLTST2 and VST** were not compared with published pictures.
-- **A hard disk**, the printer, and the Vector-06C.02.
-- **Which keys** the other boot ROMs look at has not been written down.
+In the issue tracker, under [`core: vector06`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vector06%22).
 
 ## 10. References
 

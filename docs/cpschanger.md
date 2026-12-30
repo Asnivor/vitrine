@@ -40,13 +40,9 @@ L with the second and the third also on B and A. Street Fighter II's kicks are B
 
 "Free play" sets the switch of the boards that have one. The others keep it in their EEPROM, with their own test menu.
 
-## Open
+## Open items
 
-- The boards' other switches (difficulty, lives) stand as they left the factory.
-- The switch for the test menu and the service button.
-- The filters behind the QSound chip and the YM2151.
-- The registers of the CPS-A at the instant when it reads them: here all of a line has those of its start.
-- The raster interrupt of the later CPS-B, which none of these games asks for.
+In the issue tracker, under [`core: cpschanger`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cpschanger%22).
 
 ## Checked
 

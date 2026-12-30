@@ -52,9 +52,9 @@ All local only: no permission to redistribute them has been found. The ids, size
 Tests `[kim1]`: keying in, running, single steps, files, a tape through the monitor, Microchess from its cassette (local), states
 and replay. Our own test ROM: `tests/roms/kim1`.
 
-## 8. Not done
+## 8. Open items
 
-- The teleprinter interface (the 20 mA loop) and what needs it.
+In the issue tracker, under [`core: kim1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+kim1%22).
 
 ## 9. References
 

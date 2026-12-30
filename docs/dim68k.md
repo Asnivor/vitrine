@@ -110,17 +110,6 @@ Looked at: the test ROM's pictures; CP/M's banner and status line; a directory o
 A CP/M-68K system disk in the first drive starts by itself. `BASIC` starts UniBasic; `RUN COLORDEM.BAS` there (in
 capitals: Caps Lock) is Micro Craft's demonstration. The function keys are Alt and a digit.
 
-## Open
+## Open items
 
-- **The processor cards** (6512, Z80, 8086) and the emulator trap at `FFD400`: none is emulated, so the "emulator"
-  disks' Apple II, Kaypro and IBM PC programs don't run. Their PROMs are in the set; their wiring isn't in MAME.
-- **High resolution graphics** (the 24K at `FF2000`): the memory is there, nothing is drawn from it. MAME hasn't it
-  either.
-- **Mixed mode** (the video control's bit 0): the last four rows are drawn as text, by the Apple II's rule; the
-  number of rows is assumed, and no program that uses the mode was at hand.
-- The blocks of colour are two to a byte side by side, as MAME draws them; whether the real ones are one above the
-  other, as an Apple II's, is not known.
-- The keyboard's option pins are assumed (above). The cursor keys send their codes; what CP/M does with them at its
-  prompt is nothing visible.
-- The game port, the serial port's other end, the DUART's interrupt (nothing has asked for it).
-- The other eight titles of the list were not run one by one.
+In the issue tracker, under [`core: dim68k`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dim68k%22).

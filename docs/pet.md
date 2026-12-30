@@ -195,15 +195,7 @@ bus's loop, the characters and every key.
 
 ## Open items
 
-- The 8296-D and 8296-GD, regional keyboard variants, a SuperPET's serial line, and optional expansion boards beyond the 8096
-  memory card.
-- Measurements of the original board's snow pattern, analog monitor geometry and discrete 50 Hz timing.
-  The core models a deterministic glyph-bus disturbance for snow and uses an approximation for the monitor.
-- The 2031, 2040 and 3040 drives, a second unit (device 9), and hard disks (D9060, D9090). A disk's own bits (G64, copy-protected
-  disks) don't go into the dual drives.
-- The second datasette, preservation of asymmetric TAP v2 half-waves and wider coverage of real
-  tape and turbo-loader images. The local TOSEC set has PRG and D64 samples.
-- User-port peripherals and IEEE printers.
+In the issue tracker, under [`core: pet`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pet%22).
 
 ## Decisions
 

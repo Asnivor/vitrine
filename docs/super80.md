@@ -176,17 +176,16 @@ green title and prompt centred on black in 384 x 240, the R/V models the 6845 te
 Cross Chase its title screen (`CROSS CHASE / FABRIZIO CARUSO / LURE THE ENEMIES INTO THE MINES / USE I J K L SPACE`);
 600 frames give 12.0 s of 48 kHz stereo WAV (12.012 s on the V).
 
-## 10. Open items
+## 10. Notes
 
-- **Disks:** the latch's drives C and D aren't fitted, and its 2 MHz bit (8-inch drives) is untried: no 8-inch disk is known. The
-  283 programs of MAME's `super80_quik` list aren't in the archives that we could look in.
 - The cassette loader's 600-baud software-list WAVs were decoded correctly; the ROM's own default baud is 300, so
   the test sets BDF8/BDF9 to 7C/02 as a user would. Real cassettes at 400/600 baud can be selected the same way.
-- The exact real-hardware video raster/frame rate of the original is given as 50 Hz here (MAME's comment says
-  48.8 Hz and models half-speed via a toggled HALT); the core models the half-frame DMA steal at 50 Hz as the brief
-  asks.
 - The loader acceleration skips the monitor's delay loops and polling waits; a loader written differently (not using
   those loops) loads in real time even with the setting on, which is safe.
+
+## Open items
+
+In the issue tracker, under [`core: super80`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+super80%22).
 
 ## 11. Decisions
 

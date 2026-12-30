@@ -72,15 +72,9 @@ A setting for each port overrules what the game's entry says.
 The first console's chip has no picture of 224 lines and masks a table's address where the later one doesn't. Micro Machines and other late games
 of Codemasters need the later one: on the first their titles are torn, as they are on the real console. Choose a Master System II for them.
 
-## Open
+## Open items
 
-- The Graphic Board and its paint program (its cartridge starts); Terebi Oekaki, an SG-1000 game with a tablet; RAM on
-  SG-1000 cartridges, which the `sc3000` core has.
-- The store display unit with its sixteen slots; the tablet and the handheld Handy Boy, which are the same console in another case.
-- The Game Gear's cable between two consoles, its television tuner, and the X-Terminator, which goes between a cartridge and the console.
-- The Sports Pad's other way of working (the Japanese games'), in which it times itself.
-- The table of games has no 3-D entry: the glasses are put on by hand.
-- The composite picture's colour smears, which some games draw with.
+In the issue tracker, under [`core: sms`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+sms%22).
 
 ## Checked
 

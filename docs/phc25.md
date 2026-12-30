@@ -78,12 +78,9 @@ Tests: `[phc25]` (`src/cores/phc25/tests/` and the tape format's own), those mar
 the field's timing, text and graphics, `PLAY`, the joysticks, the tape at both speeds, the programs, saving, the printer
 and states.
 
-## 9. Not done
+## 9. Open items
 
-- **No tape of the Japanese model's own** has been found. Its BASIC starts, calculates and shows its kana.
-- **MAP-1010**, a program in the software list, is not among the files.
-- **The loop that polls ESC** while the tape is searched is not accelerated.
-- **A model card.** Commons has no photograph of the machine.
+In the issue tracker, under [`core: phc25`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+phc25%22).
 
 ## 10. References
 

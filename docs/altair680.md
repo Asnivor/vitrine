@@ -13,14 +13,6 @@ Tried and working:
 - **The PROM monitor**: `M` shows and changes memory, `J` jumps.
 - **Altair 680 BASIC** 1.1 (revision 3.2, the paper tape version): its three questions, and it calculates.
 
-Open:
-
-- The front panel's switches and lamps are not there: the machine is the one that starts into its monitor.
-- A tape is put straight into the memory. The monitor's own `L`, which reads it through the terminal's port, and the
-  cassette interface (KCACR) are not offered; nor is the cassette BASIC, which talks to that interface.
-- The terminal is the Heath H19 of the Altair 8800 here. Two straps at F002h tell the monitor what kind of terminal
-  it has; they read 0.
-
 ## 2. Use
 
 - The monitor's prompt is a full stop. `M0100` shows a byte, and two digits change it; `J0000` jumps.
@@ -44,3 +36,7 @@ Open:
   Miodrag Milanovic and Robbbert), from which the memory map and the clock are: see `THIRD-PARTY-NOTICES.md`.
 - [The Altair 680's software at deramp.com](https://deramp.com/downloads/altair/software/altair_680/): BASIC, its
   manual, VTL-2 and more.
+
+## Open items
+
+In the issue tracker, under [`core: altair680`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+altair680%22).

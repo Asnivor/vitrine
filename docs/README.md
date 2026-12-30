@@ -15,11 +15,11 @@ All working documents for the project live here. **When you add a document, add 
 | [releases.md](releases.md) | `develop` and `main`, version numbers, how to make a release, and what to settle before the repository is public |
 | [machines.md](machines.md) | Every machine that Vitrine emulates, by maker, with its models |
 | [media-queue.md](media-queue.md) | Media queues per slot (multi-tape and multi-disk games), and media inside zip archives |
-| [backlog.md](backlog.md) | Requested features not yet scheduled (model images, monitor overlays, on-screen keyboard, animated datacorder...) |
+| [backlog.md](backlog.md) | The requests of October to December 2026 and what became of them; new ones go to the issue tracker |
 | [video-dump-parity.md](video-dump-parity.md) | Video dumps: the checklist for parity with BizHawk's dump settings, writers and ffmpeg presets |
 | [emulation-thread.md](emulation-thread.md) | Design: emulation on its own thread (backlog 29): why (a slow present or frame starves the sound), the Session owned by the emulation thread, calls and posts, the published status, the order of work |
 | [core-audit.md](core-audit.md) | Every core against the standard core's checklist (determinism, settings, firmware, services, licence headers, documents, model cards, presets): the table and the gaps (backlog 25) |
-| [open-items.md](open-items.md) | Every core's unfinished work in one place: the most wanted fixes, each core's open-items section with its headlines, and what isn't recorded elsewhere |
+| [open-items.md](open-items.md) | Where to find what is open: the issue tracker and its labels |
 | [issues.md](issues.md) | The issue tracker: what gets an issue, the labels, and what to do with issues that others open |
 | [wanted-media.md](wanted-media.md) | The firmware, media, documents and photographs we could not find, for the user to locate: a running list, one line a file. |
 | [firmware.md](firmware.md) | Every ROM and firmware file each system can use, generated from the cores' declarations (`vitrine-cli firmware --markdown`): required or optional, shipped or not, and the known dumps with sizes and SHA-1s |
@@ -114,7 +114,6 @@ into that repo and will drift.
 | [einstein.md](einstein.md) | The Tatung Einstein TC-01 and Einstein 256 core (status first): the machine and MOS 1.2/1.21, the Z80 at 4 MHz and the ROM switch, the TMS9929A, the AY's ports as the keyboard, the CTC, the new shared Z80 PIO, the 8251, the ADC joysticks and the interrupt daisy chain, the WD1770 and 3" disks, the controls, settings, media, firmware (SHA-1), tests, open items and decisions |
 | [osborne.md](osborne.md) | The Osborne 1 and Executive core (status first): its banks and the flip-flops that switch the ROM in, the devices in memory, the 52-column picture and the SCREEN-PAC, the disks in both densities, controls, settings, media, open items and decisions |
 | [kaypro.md](kaypro.md) | The Kaypro II, 4, 10 and 2X (status first): the two boards, the disks moved with HALT and NMI, the WD1002 hard disk, the keyboard's own 8049, controls, settings, media, the models left out and decisions |
-| [cpm2-progress.md](cpm2-progress.md) | The second group of CP/M machines: what is done and what is left |
 | [xerox820.md](xerox820.md) | The Xerox 820 and 820-II and the Ferguson Big Board (status first): the monitor's bank, the disks of both sizes, the 820-II's marked characters, the keyboard's own 8748, controls, settings, media, open items |
 | [ampro.md](ampro.md) | The Ampro Little Boards (status first): the terminal, floppy formats, setting up a SCSI hard disk, settings, media and open items |
 | [idpartner.md](idpartner.md) | The Iskra Delta Partner (status first): the text and graphics processors, the SASI hard disk, the keyboard, controls, settings, media and open items |

@@ -37,8 +37,10 @@ the file is a drawing after the screen, and MAME marks it as a bad dump for that
 - `[cp1610]`, `[ay38800]`, `[champion2711]`, and `tests/roms/champion2711`: our own program, characters and cartridge.
 - The console's own games and the four cartridges start with the real ROMs.
 
-## Open
+## Notes
 
-- The colours are MAME's, which are the Intellivision's. No measurement is known.
 - What a byte of 80h-BFh shows on the table isn't known. No program seen uses one.
-- The first turn after switching on is shorter on the hardware (5,360 of the chip's clocks instead of 7,752).
+
+## Open items
+
+In the issue tracker, under [`core: champion2711`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+champion2711%22).

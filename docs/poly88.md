@@ -96,3 +96,7 @@ MAME's `poly88.cpp`, `poly88_m.cpp` and `polyvti.cpp` (BSD-3-Clause) for the map
 monitor's own code for what it expects of the tape, and the disk ROMs' for the disk controller; PolyMorphic's *System
 Programmer's Guide* and *Confidence Test* manuals; [deramp.com](https://deramp.com/downloads/polymorphic/) for the
 tapes.
+
+## Open items
+
+In the issue tracker, under [`core: poly88`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+poly88%22).

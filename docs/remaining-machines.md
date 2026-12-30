@@ -4,6 +4,8 @@ Drawn up on 2026-12-23 and last checked against `src/cores/` on 2026-12-24, and 
 microcomputers and Soviet computers and its categories of Z80 and 6502 machines. Consoles are
 left out. Who does what, and what is parked, is in [remaining-machines-plan.md](remaining-machines-plan.md).
 
+**The list that is kept up is the issue tracker's, under [`new machine`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+machine%22).** This page is the survey of December 2026.
+
 ## Machines of their own
 
 | Where | Machines |

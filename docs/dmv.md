@@ -38,18 +38,21 @@ second processor in slot 7 (an 8088, later a 68008), and interfaces in the other
 `40-41` the keyboard's 8741; `50-51` uPD765; `80-83` 8253; `A0-A1` uPD7220; `D0-D7` the other processor; `E0-E7` the bank.
 The slots' ports are `30-3F`, `60-7F`, `B0-CF`.
 
-## What was decided, and what isn't known
+## Notes
 
 - **The picture's timing.** The board's dot clock isn't in the documents read so far. The monitor is given 50 pictures a second,
   which the 8253's motor counter is clocked by, and the lines the uPD7220 is set to share them evenly. The uPD7220's own clock
   is two to each word of a line, whatever that makes in MHz: the ROM tells the chip to draw outside the picture only, and with
   a clock that didn't fit the lines (2.5 MHz at first, MAME's guess) it found time for that in the vertical blank alone.
-- **The uPD7220's DMA requests** (channel 2 of the 8237) aren't modelled: the shared chip has none.
 - **The index hole** on bit 7 of port 13 is driven; MAME leaves it low.
 - **The keyboard's rows** are those of a photograph on Wikimedia Commons (`NCR-Decision-Mate-V--Museum-Enter-6094763.jpg`):
   fifteen function keys over the typewriter's keys, five over the numeric pad, and the cursor's keys in the pad's top row.
 - Monochrome and colour boards each need their own ROM ("M" or "C" before the version), and the setting takes the right one.
 - **Function keys** have no keys of the PC's keyboard by default, since those are Vitrine's own; the on-screen keyboard has them.
+
+## Open items
+
+In the issue tracker, under [`core: dmv`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dmv%22).
 
 ## Firmware
 
@@ -85,13 +88,6 @@ The media tool doesn't list the files on the machine's CP/M disks yet: its disk 
 
 `src/cores/dmv/tests/dmv_tests.cpp` (local firmware and disks): the ROM's message without a disk on both boards, CP/M-80 to its
 prompt and DIR, every key at the prompt, a second system disk, determinism with a savestate halfway, the controls.
-
-## Open items
-
-- MS-DOS past its backup questions (it wants a second, blank disk), and GW-BASIC.
-- Games and the graphics programs of the software list (DR Graph, the GSX test) haven't been looked at.
-- The other modules: K210 (printer), K211-K213 and K801 (RS-232), K803 (clock), K806 (mouse), K012 (hard disk), K235 (8088 or V20
-  with an interrupt controller), K234 (68008, for CP/M-68K).
 
 ## References
 

@@ -53,3 +53,7 @@ want the ROMs in `tests/data/local/firmware/riscpc`.
 `tests/roms/riscpc` is a test ROM of our own, with a case for each model: DRAM and VRAM, the cache and the translation table,
 six depths of colour, both kinds of sound, timers, the keyboard and the mouse. It is 16K, which the core takes because a chip
 smaller than its socket shows there again and again.
+
+## Open items
+
+In the issue tracker, under [`core: riscpc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+riscpc%22).

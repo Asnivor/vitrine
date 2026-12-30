@@ -61,8 +61,8 @@ is committed.
   - fixes: SPEN reads 0 with no pen (the manual says "normally low", and SimCoupe agrees), bit 7 is
     the border's SOFF (SimCoupe), and HPEN steps at the start of the right border with the ASIC's
     line counter, not 64 T later with the raster (SimCoupe, MiSTer).
-- **Open items:**
-  - ~~**Debug services**~~ **done 2026-11-03:** `Debuggable`, `Disassembler`, `Tracer` and `ExecHooks` (exec, step
+- **Details of what was added:**
+  - **Debug services (2026-11-03):** `Debuggable`, `Disassembler`, `Tracer` and `ExecHooks` (exec, step
     and port-write hooks), as the CPC has them, so the GUI's CPU and trace windows and `--trace` work on the SAM.
   - **Plan exit tests (2026-10-30):** Batz'n'Ball (SAD) and the full Prince of Persia (DSK) boot by themselves and
     reach their title screens (`[samcoupe][local]`); the start-up screen's video digest is pinned
@@ -77,13 +77,8 @@ is committed.
     (SDL's relative mode: hidden, held in the window); the menu, or anything that stops the machine, gives it
     back. For every machine with a relative mouse (the C64's 1351 too). Not yet tried by hand: clicks can't be
     driven in the automated runs.
-  - **The accuracy pass (S6):** demos with mid-line effects, timing tests, comparison with SimCoupe's
-    screen and register traces on the same input. Re-check the MAME-derived defaults (the SPEN bit was
-    one).
   - **A light pen or gun (SPEN):** when one is added, the ROM's raster sync is skipped, as on the real
     machine.
-  - **Peripherals (S7):** ~~the Dallas clock~~, ~~the printer to a file~~, the Blue Alpha sampler (an input),
-    ~~the Atom IDE (HDF)~~, ~~the Atom Lite~~, ~~the VoiceBox~~, ~~MIDI out~~.
   - **MIDI out (2026-11-02):** a write to &FD sends a byte (320 us at 31.25 kbaud). The ASIC holds TXFMST
     (LPEN bit 1) from the write until 32 us after the MIDI-out interrupt, which is low in STATUS bit 4 for 16 us
     near the byte's end, on a 32-cycle grid (SimCoupe's timings, from Dave Laundon's measurements; read, not
@@ -717,3 +712,7 @@ All of these are compatible with GPL-3.0-or-later. None is GPL-2.0-only.
 3. **The models:** SAM Coupé 256K, SAM Coupé 512K and SAM Élite.
 4. **S0 first:** finish and commit the +D/DISCiPLE work (its WD1772 and the MGT format), then go
    straight on to the SAM.
+
+## Open items
+
+In the issue tracker, under [`core: samcoupe`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+samcoupe%22).

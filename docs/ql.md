@@ -208,9 +208,6 @@ from the circuit diagrams and the text of *Thor Technical Guide* and from what R
 - **SCSI.** The ROM knows one drive, the Rodime RO652 of 20 MB (41,820 blocks), and uses the first 32,767. It formats only when the
   name begins with a star: `FORMAT "win1_*name"`.
 - **Read back.** Floppy disks formatted, written and read; the hard disk formatted and listed; *The Pawn* starts by itself.
-- **Open.** The mouse's directions follow the diagram but haven't been tried with a program; a battery that keeps the clock's memory
-  between sessions; the Microdrive bump of the case isn't fitted, so there are no such slots; the Thor 20, 21 (68020) and the XVI, whose
-  own keyboard processor's program hasn't been found.
 
 ## 8. Firmware
 
@@ -281,3 +278,7 @@ Cartridges without a `boot` file start with `LRUN mdv1_name_boot`; `DIR mdv1_` g
 - The Trump Card's ROM hides only its own 32K of RAM (§7).
 - Known leftover checksums are repaired on loading; the user's cartridge would otherwise not load on any QL.
 - Sound, keyboard and serial input are whatever the 8049's own ROM does.
+
+## Open items
+
+In the issue tracker, under [`core: ql`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+ql%22).

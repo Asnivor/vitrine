@@ -38,13 +38,13 @@ doesn't tell, so the core knows them by their SHA-1; the setting *RAM in the car
 The arrow keys, Z and X for the two buttons, or a gamepad. The console's own keys are 0 to 9, Backspace for CL and Return for EN, on a
 gamepad Back and Start; P or the right shoulder button is Pause.
 
-## Open
+## Notes
 
-- The RAM in the cartridges is empty after each start; whether batteries kept it, and in which, wasn't looked into. Savestates have it.
-- The dump of the characters was made from the screen.
 - The sound chip's noise interrupts, which its ROM doesn't use as far as is known.
-- The speed of Yeno's picture is MAME's guess.
-- *Nebula* and *Soccer* were made twice; the second dumps weren't at hand.
+
+## Open items
+
+In the issue tracker, under [`core: scv`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+scv%22).
 
 ## Checked
 

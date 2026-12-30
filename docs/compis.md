@@ -72,10 +72,9 @@ Our own test ROM (`tests/roms/compis`) tests RAM, the graphics chip's memory and
 timers, the 8255, the 8274, the clock, the 8087, the keyboard both ways and every key, with a program of ours in the
 keyboard.
 
-## 9. Not done
+## 9. Open items
 
-- **The cassette port** and **the hard disk** (a SASI board).
-- **The second expansion place** on the board, and what went into it.
+In the issue tracker, under [`core: compis`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+compis%22).
 
 ## 10. References
 

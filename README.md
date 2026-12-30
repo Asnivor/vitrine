@@ -201,7 +201,7 @@ but WAV needs [ffmpeg](https://ffmpeg.org) on the PATH.
 The documentation index is [docs/README.md](docs/README.md): a document for each machine (its models,
 hardware, firmware, tests and open items), the design notes (the jukebox, RZX, the tape-to-disk tool, media
 queues, ULAplus, the media library, branding), research (Ferranti's ULA archive, the FDC test suites), the register of
-[open items](docs/open-items.md) across the cores, and the decisions log.
+[open items](docs/open-items.md) in the issue tracker, and the decisions log.
 
 ## Status
 

@@ -41,12 +41,6 @@ Worker: Vitrine contributors; branch `ds/tvc`; 2026-12-18.
 11. **Verification**: `./scripts/build.ps1 -NoTest -Target vitrine_tests` (exit 0);
     `vitrine_tests.exe "[tvc]"` - 11 test cases, 300 assertions, all passed (about 108 s).
 
-## Open / next
+## Open items
 
-* Fix the recorded-SAVE LOAD round trip (ROM calibration margin for the recorded waveform;
-  bytes/levels/order are captured correctly).
-* Try a local HBF/DOS disk image for disk boot and DOS SAVE/LOAD; otherwise keep the formatted
-  disk unit test.
-* Loader acceleration (no-op setting not offered) and a verified TVC keyboard photograph for the
-  OSK/default bindings.
-* Joystick bit wiring confirmation against hardware.
+In the issue tracker, under [`core: tvc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tvc%22).

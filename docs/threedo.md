@@ -68,12 +68,10 @@ Not read: Opera and FreeDO (no commercial use), 3DO_MiSTer and portfolio_os (no 
 - **The pads** hang one behind the other and are read by a transfer that Madam does. The first word that comes in is what went out; then two pads a word.
 - **The kept memory** (32K) starts blank, as FFh; the system formats it.
 
-## Open
+## Notes
 
-- **Times that nobody has measured**, so guessed: the memory's (2 ticks for a first word, 1 for the next), the ROM's (12 a word), the cel engine's (its
-  words, and a pixel each 25 MHz clock, two where it reads the frame buffer) and what a transfer from the drive costs (2 ticks a word).
-- The pixel processor's multiplier choice 2 follows MAME, not the patent: Demolition Man showed it to MAME's author.
-- European and further Japanese models: their ROMs aren't here, and 50 Hz isn't written.
-- The mouse, the light gun, the joystick with a scale and the FZ-1's MPEG module are missing.
-- Random low bits for the display's fixed palette, 480-line lists, the slipstream input and the memory's fences aren't there.
 - LCE and ACE, which only make the real engine faster, are ignored.
+
+## Open items
+
+In the issue tracker, under [`core: threedo`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+threedo%22).

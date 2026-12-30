@@ -24,12 +24,13 @@ bit 7 reads the picture's HS. Port 2's bits 1 to 4 read the controls.
 
 The arrow keys, Z or Space (A), X or Return (Start, which is B in a game) and P (Pause), or a gamepad's stick, A, B or Start, and Back.
 
-## Open
+## Notes
 
-- How fast the sound dies away is MAME's guess: a hundredth less each millisecond.
 - The U4's second input capture and its compares' output pins, which none of the six games uses.
-- Inufuto's new games, on a cartridge with an MC6803, 32K of ROM and 8K of RAM, which weren't at hand.
-- What the picture shows without a cartridge: here an empty memory, on the console whatever the open bus gives.
+
+## Open items
+
+In the issue tracker, under [`core: ctvboy`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+ctvboy%22).
 
 ## Checked
 

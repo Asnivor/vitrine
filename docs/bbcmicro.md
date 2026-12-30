@@ -556,8 +556,6 @@ colours of modes 2 and 7, three tones and every key.
   - Torch's C-series (a BBC in a case of its own with this card) has no preset: no free photograph of one was found, and
     its own ROMs weren't looked at.
 
-### Still to do
+### Open items
 
-- Nothing from b2's own tests.
-- **The Music 5000 with Ample:** the hardware is built (above), but no Ample software has been run on it.
-- **FSD:** the loader is built, but no FSD file has been tried.
+In the issue tracker, under [`core: bbcmicro`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+bbcmicro%22).

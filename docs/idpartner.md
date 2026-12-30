@@ -75,6 +75,4 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#iskra-delta-partner-idpa
 
 ## 9. Open items
 
-- The first Partner of 1984, whose screen is a serial terminal's, and the 1F/G.
-- The mouse and the keyboard's own lamps other than Caps Lock.
-- A drawn front, a card (no free photograph was found).
+In the issue tracker, under [`core: idpartner`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+idpartner%22).

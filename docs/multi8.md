@@ -85,12 +85,9 @@ BASIC's first screen and the colours agree with photographs of a real machine's.
 
 Tests: `[multi8]` (`src/cores/multi8/tests/`), those marked "(local)" with the firmware.
 
-## 9. Not done
+## 9. Open items
 
-- **Disks.** The ROM of the disk interface isn't dumped.
-- **The RS-232C** plug and the option ROM cartridge.
-- **The keyboard's own behaviour** beyond what the ROM asks of it.
-- **A model card.** Commons has no photograph of the machine.
+In the issue tracker, under [`core: multi8`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+multi8%22).
 
 ## 10. References
 

@@ -139,19 +139,14 @@ registered with CTest; the `.slow` loader test is run directly). The `[osk]`, `[
   GPL-3.0-or-later), the 8255 (Vitrine), the 6522 (b2, GPL-3.0), the 8271 (beebjit, GPL-3.0), the
   tape deck (BizHawk, MIT/GPL-3.0) and UEF reader (beebjit, GPL-3.0), `StereoSynth` (BizHawk).
 
-## Open items
-
-1. **The leader wait** (the kernel's loop at &FB8E, which counts a block's leader tone) still runs on the CPU at tape
-   speed; only the byte routine is accelerated. Accelerating the leader the same way would cut the time between
-   blocks too.
-2. **The test once typed `*LOAD` without a name**, which takes the kernel's nameless path (skipping named blocks),
-   so nothing loaded; a named load (`*LOAD"INDEX"`) is now the test, and it loads.
+## Notes
 
 3. **The disk pack's DOS** was tried by hand on 2026-12-29: `*DOS`, `*CAT`, a BASIC program saved to the disk and in the
    catalogue afterwards. No test does the whole of it.
-4. **The 6522** is instantiated and clocked but has no printer or other peripheral wired.
-5. **Colour card palette** is the VDG's nominal colours; a measured Atom Colour Card palette would be
-   better.
+
+## Open items
+
+In the issue tracker, under [`core: atom`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atom%22).
 
 ## Decisions
 

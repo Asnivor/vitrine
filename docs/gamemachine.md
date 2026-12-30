@@ -27,11 +27,13 @@ down. In Shooting Gallery the keys stand for the digits above them.
 - **Speed**: not certain. The chip's clock is an RC oscillator. The hand-held one runs at the 4.4 MHz that Sean Riddle
   measured, the table-top one at MAME's 4.2 MHz, which videos of it suggest.
 
-## Open
+## Notes
 
-- The clocks, above.
-- Where the keys of the hand-held one lie: the drawing's arrangement follows the wiring and the calculator's order.
 - MAME notes digits that stay lit after a crash in Grand Prix. That is the program's.
+
+## Open items
+
+In the issue tracker, under [`core: gamemachine`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gamemachine%22).
 
 ## Checked
 

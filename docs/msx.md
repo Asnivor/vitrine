@@ -256,7 +256,7 @@ are left to the host's hotkeys, and are on the on-screen keyboard.
 **Lesson.** Konami's 16K games (Yie Ar Kung-Fu, Road Fighter) have a blank moment between their logo and their
 title, and the European BIOS's 3.6-second banner moved it onto the survey's one sample. Hence the sampling.
 
-## 10. Open items
+## 10. Notes
 
 Konami's 64K Sound Cartridges are selected in each cartridge-slot mapper setting:
 **Konami Sound Cartridge (Snatcher)** for banks 0-7, or **Konami Sound Cartridge (SD Snatcher)** for banks 8-15.
@@ -266,19 +266,16 @@ The mode register (&BFFE-&BFFF, as MAME's `msx_cart_konami_sound_device`) makes 
 bits 0 and 1 banks 0 and 1, bit 2 bank 2 only with bit 5) and selects SCC+ mode (bit 5): the SCC at &9800 while bank 2
 holds &3F in SCC mode, the SCC+ at &B800 while bank 3 has bit 7 set in SCC+ mode. A bank number outside the
 cartridge's range maps nothing.
+- Aleste's disk works on every model since 2026-12-27: the disk ROM showed at &8000 as well as at &4000, so the BIOS
+  started it twice and it took twice the memory. At &8000 only the controller's registers show now.
+- *007 - A View to a Kill* restarted in a loop: with one drive the disk ROM also keeps memory for a pretend second
+  one, and the game's files load over it. On a real machine Ctrl is held at power-on to drop it, and Vitrine's own disk
+  start does that since 2026-12-28 (400 frames: 250 is too short on every model). *Demonia* and *007* start with it, and so
+  does a disk that asks for Ctrl on its screen.
 
-- ~~A tape the MSX records loads back with a byte wrong~~ (fixed 2026-12-21: CSW files played 0.46% fast; backlog 34).
-- **More mappers:** Game Master 2, Zemina's, Panasoft, the Konami
-  synthesiser's DAC.
-- **Cartridges still failing** (good dumps): Harry Fox MSX Special, Ski Command [a2] and Soukoban (no header), Scope
-  On.
-- **Disks that crash** back to the banner: Hype, Pacman 84 (of the sample).
-- **Other disk interfaces:** National/Panasonic's at &7FB8, Spectravideo's SVI-738, Toshiba's. A DMK image format.
-- **Loader acceleration's other loops:** the header search at &1B34 and the level waits that check STOP. Today's
-  acceleration covers the two timing loops.
-- **The printer port:** no character set translation.
-- **More on-screen keyboard layouts:** per maker (the Spectravideo's joystick-shaped cursor keys, the Philips's
-  separate cursor block).
+## Open items
+
+In the issue tracker, under [`core: msx`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+msx%22).
 
 ## 11. Decisions
 
@@ -376,20 +373,6 @@ The MSX1 DSK formats and write-back apply. For DOS 2 insert the kernel cartridge
 Final Windows debug verification passed 19 MSX tests, 9 V9938 tests, 11 TMS9918 tests and the all-cores
 contract test. Full CTest had 1173 passes and one unrelated FFmpeg skip. See [the progress log](msx2-progress.md)
 for commands, diagnosis and individual results.
-
-### Open items
-
-- Raster changes are line-granular. CPU VRAM wait lengths are estimates. Video standard is fixed at startup.
-  Sprite collision timing, mixed modes and command edge cases need hardware comparison.
-  Light pen, trackball, expansion VRAM and external video are absent.
-- RTC alarm and 12-hour operation, and the bundled productivity suites remain open.
-- Aleste's disk works on every model since 2026-12-27: the disk ROM showed at &8000 as well as at &4000, so the BIOS
-  started it twice and it took twice the memory. At &8000 only the controller's registers show now.
-- *007 - A View to a Kill* restarted in a loop: with one drive the disk ROM also keeps memory for a pretend second
-  one, and the game's files load over it. On a real machine Ctrl is held at power-on to drop it, and Vitrine's own disk
-  start does that since 2026-12-28 (400 frames: 250 is too short on every model). *Demonia* and *007* start with it, and so
-  does a disk that asks for Ctrl on its screen.
-- F-1 Spirit 3D Special's opening disk stalled on both MSX2+ models. Further TOSEC testing is needed.
 
 ### MSX2 firmware
 

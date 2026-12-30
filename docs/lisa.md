@@ -174,18 +174,14 @@ runs it on each model.
 Not in them: the disk drives and the hard disk, the mouse, the clock as it runs, turning the machine off, and the 800K
 drive's controller. The tests with the real firmware have the disks.
 
-## Open
+## Notes
 
-- Pascal Workshop 1.0's disk 1 doesn't start from the drive: the hourglass stays, with a blank hard disk or without.
-- The Office System's LisaDraw disk for the Lisa 1 ends in error 10735 when it is started from. It is probably not a
-  disk to start from.
-- Workshop 3.0 ends in error 10735 without a hard disk; the other set of it, `lworkbs3`, does so with a blank one too.
 - The list's `macwrkxl` ends in error 38, as its image has no tags. The first disk of Larix does too; why wasn't looked
   into.
-- Office System 3.0's picture is garbled on the XL.
-- No 800K disk has been read in the XL's 800K drive: MacWorks XL 3.0 didn't start System 3.0's. Whether the drive or
-  this MacWorks is the reason isn't known.
-- The Lisa's expansion slots are empty: no parallel card, so one hard disk.
+
+## Open items
+
+In the issue tracker, under [`core: lisa`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+lisa%22).
 
 ## Speed
 

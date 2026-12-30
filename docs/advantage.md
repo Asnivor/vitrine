@@ -18,10 +18,6 @@ keyboard's and the disks' every time. `tests/roms/advantage` is our own test ROM
 - **Media:** two 5.25-inch drives with hard-sectored disks (`.nsi`): 35 tracks, ten sectors of 512 bytes, one side or two.
 - **Settings:** the boot PROM (revision B or A), the mains frequency (the picture keeps step with it), and the screen's colour.
 
-Open: the slots are empty (North Star sold serial and parallel boards, a floating-point board, a hard disk and an 8088
-board); the second processor's program was never dumped, so `aux_processor.cpp` does what the manual says that it does; no
-photograph with a free licence was found (Commons, 2026-12-29).
-
 ## 2. Loading
 
 Put a system disk in the first drive. After its tests (ten seconds) the machine asks `LOAD SYSTEM`, and `Return` starts the
@@ -64,3 +60,7 @@ The sector's number is 15 from the middle of the last sector until the next begi
 The boot PROM, `advantage.rom_b` (required) or `advantage.rom_a`, 4K each ([`firmware.md`](firmware.md)). Both come from
 [nsci-advantageroms](https://github.com/k0x2e/nsci-advantageroms). Revision B first tries by itself to start a disk of
 another kind, whose second byte is 76h; none of the known ones is.
+
+## Open items
+
+In the issue tracker, under [`core: advantage`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+advantage%22).

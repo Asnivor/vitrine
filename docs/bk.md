@@ -108,19 +108,14 @@ What to type is in §8.
   and Play. If the program doesn't start itself, `S` and Enter start it. A `.bin` file in the tape slot has its file's
   name in capitals.
 
-## 9. Not done
+## 9. Notes
 
-- **The BK-0011** (without the M), whose ROMs aren't here.
-- **The disk controller's other ROMs**, 253 and 326, and the controllers with memory or a hard disk of their own (SMK-64
-  and SMK-512, A16M).
 - **Files taken out of a disk** without their address (`.cod`, `.ovl` and others in the TOSEC's sets): they can't be
   placed in memory without the system they belong to.
-- **The mouse, the printer and the serial line.**
-- **MKDOS's panels** open on drives C and D, which aren't there, and show an error; how to turn them to drive A hasn't
-  been found, so its reading of a directory is untested.
-- **The AY, the Covox and the joystick** have been tried with small programs of our own (the tone has the right pitch, and
-  each of the joystick's lines its bit), not yet with a game.
-- **RESET** doesn't restart the picture's counters as it does on the real machine.
+
+## Open items
+
+In the issue tracker, under [`core: bk`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+bk%22).
 
 ## 10. References
 

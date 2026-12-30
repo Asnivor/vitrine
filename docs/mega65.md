@@ -141,19 +141,6 @@ characters from the queue at $D610.
 - **The serial drive's number** is 8 at first, for the Open ROMs. BASIC 65 has the built-in drive at 8: the preset with its
   ROM gives the serial drive 10.
 
-## Open
+## Open items
 
-- With ROM 920413 (28 December 2026) Mega Invaders, Snake 65, MegaQix, Ms. Pac-Man, Chopper 65, Dark Reaper, Peg Solitaire and
-  Nobana's Wonderland start from their disks. *Elite 65* 1.1 stays on a black screen with a green border, *Unicone* draws its
-  picture scrambled, and *Metris* stops at "LOADING METRIS".
-- The VIC-IV: the raster rewrite buffer at double height, alpha blending, changes inside a raster. A sprite's Y is
-  counted from the text's first raster (Y 50), not through Xemu's NTSC correction.
-- The DMA controller's modulo, line drawing and "spiral" mode. The audio DMA's sine wave and cross volumes; its
-  samples are fetched by the clock, not in the processor's idle cycles.
-- The typing queue: no repeat of a held key; the ASCII characters of ALT and MEGA with a key.
-- Setting the clock, the SD card, Ethernet, the 16-bit digital audio registers.
-- The cycle counts at 40.5 MHz are the 4510's plus one for each read of data.
-- The launcher card is the C65's, standing in: the one photograph of a MEGA65 on Commons has a doubtful claim of
-  authorship (`ui/models/README.md`).
-- `docs/media-library.md` is by format, and Commodore's rows there (D81, D64, G64, PRG, P00) are the MEGA65's too.
-- The hypervisor's DOS calls, the freezer.
+In the issue tracker, under [`core: mega65`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mega65%22).

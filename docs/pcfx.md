@@ -41,12 +41,6 @@ together, as the real one does.
   Return to Zork, Shanghai, Sparkling Feather, Super Power League and Team Innocent reach their titles or go into the game. Same Game FX says that it
   needs an adapter, as it is for the PC-FXGA.
 
-## Open
+## Open items
 
-- Chip-chan Kick! can be played, but its title screen is split in the wrong places, and there are lines of noise where the
-  menus split the picture.
-
-- What the processor waits for the picture's memories, and the drive's seek times, which are a guess.
-- The smoothing of a packed picture's colours, and moving it against the sync.
-- The PC-FXGA, the card for PCs, with its 3D chip HuC6273.
-- A multitap: none is known to have been sold.
+In the issue tracker, under [`core: pcfx`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pcfx%22).

@@ -59,15 +59,13 @@ A file for another board is refused with its number.
 
 "Controllers" is chosen by the file if it is NES 2.0. For an old file choose the Zapper, the paddle or four players in the machine's settings.
 
-## Open
+## Notes
 
-- Family BASIC's keyboard, the Family Trainer mat and other things for the Famicom's expansion port.
-- How fast a card goes through the Datach's reader isn't measured: other emulators' 1000 cycles for the narrowest bar.
-- Boards of later pirated games and collections (the numbers 90, 163, 176, 178, 209, 211, 224 and others), `.unf` files, writing to UNROM 512's flash.
-- The speech chips of Jaleco's and Bandai's baseball games, whose contents aren't dumped.
-- The Disk System's plug at the back, and disks with a copy protection that lies in the gaps.
-- The 2C02's decay of its sprite memory, and what the consoles' different 2A03 and 2C02 revisions do.
 - Nintendo's Vs. System and PlayChoice are arcade machines and aren't taken.
+
+## Open items
+
+In the issue tracker, under [`core: nes`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+nes%22).
 
 ## Checked
 

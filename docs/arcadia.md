@@ -41,14 +41,15 @@ The stick is the arrow keys or a gamepad's; the second player has I, J, K and L.
 a gamepad. X is 1, B is 3, Y is 5, LB Clear, RB Enter. Start starts, Back is Select, and LT is Option. Emerson's sticks are switches, the MPT-03's
 and the Palladium's turn potentiometers: a gamepad's stick gives all values in between on every model.
 
-## Open
+## Notes
 
-- That a fetch takes the bus for exactly one line is worked out from the wait in *3D Bowling*. No measurement was found.
-- Where a line's first dot stands on the television isn't known. The characters are put in the middle.
-- Whether Bandai's console has the gates behind FLAG: assumed, as *Dr. Slump*, sold in Japan alone, uses it.
 - The sticks can be read more than once in a vertical reset here. The chip's manual says once.
 - The Tele-Fever is said to have memory at 1000 and 1200 of its own. No game is known to use it.
 - Two more controllers can be plugged into Emerson's console. Nothing used them.
+
+## Open items
+
+In the issue tracker, under [`core: arcadia`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+arcadia%22).
 
 ## Checked
 

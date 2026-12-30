@@ -82,12 +82,9 @@ BASIC 3.4 alone: calculates, draws lines in the graphics pages, and `SOUND` is h
 
 Tests: `[poly1]` (`src/cores/poly1/tests/`).
 
-## 8. Not done
+## 8. Open items
 
-- **The Proteus's Z80**, and with it CP/M.
-- **More than one Poly** on the network.
-- **The serial port's** cassette interface.
-- **A model card**: no free photograph was found.
+In the issue tracker, under [`core: poly1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+poly1%22).
 
 ## 9. References
 

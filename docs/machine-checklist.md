@@ -7,6 +7,7 @@ Every machine we know of that Vitrine hasn't got and nobody has been given, from
 Tick one when it is merged, and write "scheduled" beside it when it gets a group. What there is of firmware, software and documents
 decides the order.
 
+- **What is still to do** is in the issue tracker, under [`new machine`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+machine%22), a machine an issue. This page keeps what was found out about each.
 - **MAME's names** are of its ROM sets and software lists of 2026-12. What is there stays on the PC, never in the repository.
 - **Ready**: ROMs, software and documents are all found, or what is missing hardly matters. **Good, with a gap**: one of the three is partly missing. **Thin**: two are.
   **Blocked**: it can't do anything yet with what was found.

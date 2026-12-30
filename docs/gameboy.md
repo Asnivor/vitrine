@@ -47,12 +47,13 @@ right stick, turn the console. Both sides of the cross at once count as neither.
 The first Game Boy, the Pocket and the Light can have the colours that the Color gives older games (`palette`): by the game's title, or one of the
 twelve sets that the Color offers under its logo. The background and both palettes of objects each have their own four.
 
-## Open
+## Notes
 
-- The link cable, the printer, infrared.
-- MBC6 (Net de Get), TPP1, TAMA5 (Tamagotchi 3) and the odd boards of unlicensed cartridges.
 - The Super Game Boy is a cartridge of the [Super Nintendo](snes.md), with this core's chip in it.
-- The motor isn't passed on to a gamepad.
+
+## Open items
+
+In the issue tracker, under [`core: gameboy`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gameboy%22).
 
 ## Checked
 

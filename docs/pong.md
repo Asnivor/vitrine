@@ -224,27 +224,18 @@ Each is a value of the `model` sync setting.
 
   The RGB values are approximations of the table's NTSC colour names.
 
-### Atari Home Pong and Super Pong: left out
+### Notes
 
 Atari's Home Pong (C-100) and Super Pong (C-140) are **not** modelled. `atpong2.txt` gives only their model numbers,
 years, that the C-100 played one game and the C-140 four, and that Atari made its own chip with digital on-screen
 scoring and sound. It gives no timing, no picture sizes or positions, no game rules, no scoring or sound behaviour,
 and the reference set has no screenshots of either. There is not enough for an honest model.
-
-### Left out, and open items
-
-- Launcher cards for the Telstar and the colour and two-axis consoles: Commons has no photograph that fits.
-- The documentation site's screenshots for this core (`tools/site/shots.py --core pong`): left for the same reason;
-  `site/catalogue.json` and `docs/machines.md` are up to date.
-- The seventh "handicap" game (no game pin grounded): not in the data sheet.
-- The data book's external circuits: random speed/angles (figure 13), black and white bats on a grey background
-  (figure 16), the four-player configuration (figures 17 and 18), the rifle interface (figure 9) and the VHF
-  modulator (figure 10).
-- The AY-3-8515 itself as a part: only its colour table is modelled, in the core.
-- Colours for the rifle games (not in the page 25 table).
-- The AY-3-8610 "Superstar" and its relatives.
 - The two-axis models' vertical range for horizontal motion is their own half of the net, as page 20's restriction
   says; the exact mechanical limits of the pots are not given.
+
+### Open items
+
+In the issue tracker, under [`core: pong`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pong%22).
 
 ## Controls
 

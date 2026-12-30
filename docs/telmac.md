@@ -72,10 +72,9 @@ All local only: no permission to redistribute has been found. The ids, sizes and
 Tests `[telmac]`: each monitor, CHIP-8 programs on all three, the 2000's colour memory and backgrounds, its tone, a tape
 saved and loaded in both speeds with the same memory, states and replay.
 
-## 8. Not done
+## 8. Open items
 
-- The Telmac 1800's own ROM, if one turns up.
-- The Telmac 2000E, a version with a full keyboard and Tiny BASIC: no dump.
+In the issue tracker, under [`core: telmac`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+telmac%22).
 
 ## 9. References
 

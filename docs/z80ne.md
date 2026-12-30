@@ -216,14 +216,7 @@ and `Games_NEDOS` are for the graphics model. Those two games disks hold no syst
 
 ## Open items
 
-- `editasm/edtasm.dmk` comes back to the loader's message. Its directory begins with "$OOT" where the others have "BOOT",
-  so the dump itself may be bad.
-- `sone/sone_hd.dmk` is for SONE's hard disk (LX683), which isn't emulated.
-- `bioritmi`'s three machine-code tapes weren't loaded in sequence.
-- Tapes load in real time only.
-- The on-screen keyboard has no style of its own.
-- The LX390 keeps a drive's motor on for 3 seconds after its last use; the core for as long as it is selected.
-- The printer isn't connected.
+In the issue tracker, under [`core: z80ne`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+z80ne%22).
 
 ## Decisions
 

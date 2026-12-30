@@ -70,9 +70,10 @@ Shuriken, Stinger, Agon Z80 Forth, and the commands comp, disassemble, font, mem
 `src/cores/agon/tests`: the ESP32's program by itself (`vdp_tests.cpp`) and the machine (`agon_tests.cpp`), which needs no local files.
 `tests/roms/agon` is our own program for the eZ80's flash: the memory, twenty modes, each waveform, each key.
 
-## Open
+## Notes
 
-- Cards for the launcher: no free photograph was found. The makers' own pictures are under a licence that asks for "Agon" in
-  the name of what uses them.
 - BBC BASIC 3 for the eZ80's 24-bit mode isn't put on a card by itself; a card or a zip that has it works.
-- A real board to compare the drawing's speed with.
+
+## Open items
+
+In the issue tracker, under [`core: agon`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+agon%22).

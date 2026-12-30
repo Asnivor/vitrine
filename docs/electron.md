@@ -321,14 +321,4 @@ booted with SHIFT+BREAK to its title).
 
 ## 10. Open items
 
-- **Expansions still to do** (MAME's `bus/electron`, none of them with media or ROMs in TOSEC): the Plus 2 and the
-  Rombox (more cartridge slots, ROM sockets, a VIA user port), the Sidewinder, the Mode 7 display unit (a 6845 and
-  an SAA5050 whose picture replaces the ULA's), the M2105 (speech and a modem), the 68000 second processor, the
-  ElkSD64/128 (SD cards), and the Advanced Plus 5, RS423, Tube and ElkSD cartridges. These need ROMs Vitrine doesn't
-  have, or a second picture, or a second processor; their MAME models are local in
-  `tests/data/local/electron/ref`.
-- **The Cumana's own catalogue** (beyond its title) and an original Cumana disc to check against.
-- **The ULA's fine timing** (2026-12-12): the RTC interrupt and VSYNC moved two ticks earlier, display end
-  confirmed, against ElectronFpga's captures (§9). Still unchecked: the CPU's IRQ sampling against the stopped
-  clock. ULA "snow" (none on the Electron, as far as is known) not modelled.
-- The tape and disc surveys' failures (§9.1).
+In the issue tracker, under [`core: electron`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+electron%22).

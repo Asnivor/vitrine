@@ -13,9 +13,6 @@ Written 2026-12-23. The hardware was first tried in a prototype with the machine
   `.wav` and `.csw`; saving to both.
 - **Controls:** all the keys, the four function keys on the PC's keypad. A parallel printer.
 
-Open: the serial interface answers but isn't connected; 8-inch drives; the colours are MAME's reading of the colour PROM,
-as the schematic, the PROM and the manual contradict each other.
-
 ## 2. Loading
 
 | File | What to do |
@@ -54,3 +51,7 @@ BASIC 1.1; CP/M 2.2 with BIOS 2.0 (`DIR`, `PIP`); Cross Chase of 2020 and of 202
 
 MAME's `src/mame/ausnz/excali64.cpp` (BSD-3-Clause, Robbbert); the machine's ROM and CP/M; a photograph of the machine
 for the keyboard.
+
+## Open items
+
+In the issue tracker, under [`core: excalibur64`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+excalibur64%22).

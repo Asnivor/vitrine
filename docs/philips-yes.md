@@ -63,10 +63,9 @@ status line's clock.
 Our own test ROM (`tests/roms/yes`) tests RAM, the four kinds of picture on three monitors, the timers of both chips,
 DMA, the disk controller's registers, the beeper and every key.
 
-## 8. Not done
+## 8. Open items
 
-- **The expansion board's clock, mouse and hard disk.** The BIOS finds them absent.
-- **Anything on the serial port.** What is sent goes nowhere.
+In the issue tracker, under [`core: yes`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+yes%22).
 
 ## 9. References
 

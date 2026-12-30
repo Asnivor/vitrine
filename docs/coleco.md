@@ -77,15 +77,15 @@ drives alone: Up, Down, the second button and the keypad go to the second socket
 Opcode's module of 2012, on by default as old games don't notice it: an AY-3-8910 at ports 50 to 52, 24K of RAM at 2000-7FFF once bit 0 of
 port 53 is set, and 8K in the ROM's place while bit 1 of port 7F is clear. Many new games need it.
 
-## Open
+## Notes
 
-- How long a step's interrupt lasts (11 us here, as in MAME) and how long the lines show it (100 us) nobody has measured.
-- What an EEPROM or the Super Game Cartridge's flash memory keeps is lost with the power: only the EEPROM is written at all.
 - Expansion Module #1, which plays Atari 2600 cartridges, is a machine by itself: that is the `atari2600` core.
 - The Dina and its kin have a second socket, for SG-1000 cartridges, and then work as that console. How the machine changes over isn't
   documented, and MAME doesn't do it either; the `sc3000` core plays them.
-- *Super Sketch*, the Kid Vid and the light gun aren't there.
-- Splice's ROM isn't at hand, so its own start picture hasn't been seen.
+
+## Open items
+
+In the issue tracker, under [`core: coleco`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+coleco%22).
 
 ## Checked
 

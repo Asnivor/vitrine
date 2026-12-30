@@ -68,3 +68,7 @@ octal digits), and the IMSAI its monitor, which waits for the space bar.
 
 MITS' manuals, the ROMs and boot sectors, disassembled, and MAME's drivers. Nothing was compared with a real machine. The
 FIF's timing and its error codes are guesses.
+
+## Open items
+
+In the issue tracker, under [`core: altair`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+altair%22).

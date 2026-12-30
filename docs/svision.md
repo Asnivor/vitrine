@@ -159,10 +159,11 @@ Run with Start pressed at intervals, and the pictures looked at (28 December 202
 | untchble | 64K | logo, then Untouchable shooter |
 | wittycat | 64K | logo, then Witty Cat platform |
 
-## Open items
+## Notes
 
-- The link port between two machines, and the TV-Link (its own ROM, `tvlink/9307kba-1.u2`, isn't used).
-- The greys are MAME's. The glass is as slow as the Mega Duck's (a dot goes half of its way in a picture), by eye; "Slow LCD"
-  turns that off.
 - A copy to anywhere but the video RAM does nothing here. On the real machine it fails and spoils the RAM.
 - The size and scroll registers' start values aren't known; every game sets them.
+
+## Open items
+
+In the issue tracker, under [`core: svision`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+svision%22).

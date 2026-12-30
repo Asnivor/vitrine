@@ -203,18 +203,8 @@ the detail): READ DELETED DATA reads on through normal sectors to EOT, setting C
 next stage depends on; and the CT Raw importer pairs its revolutions' sync marks by content, so a stray
 sync no longer makes an ID field weak.
 
-## 7. Status and open items
+## 7. Notes
 
-Done:
-- every model boots;
-- the shared devices above;
-- the core's services: media, tape deck, disc panel, drive sounds, debugger, disassembler, tracer,
-  hooks, on-screen keyboard;
-- CPCHawk's tests, ported (`src/cores/amstradcpc/tests/`, 106 cases plus two slow ones), except the
-  CRTC Shaker suites (as agreed);
-- the host mouse drives pointer axes (light guns, mice) in the GUI (`App::pointer_axes()`).
-
-Open:
 - ~~**Speed.**~~ (2026-10-18) Profiled (gprof, Linux GCC release, 1,500 frames): the CRT monitor's
   `video_clock`, called for each of the 320,000 16 MHz pixels a frame, was 42% of the time; the Z80
   10%, the Gate Array's `output_byte` 8%, the CRTC 2%. The monitor now takes most pixels by an inline
@@ -230,6 +220,10 @@ Open:
   with darker word keys; the 464 charcoal keys with green word keys and a blue keypad, ENTER and
   RETURN; the 664 light keys with pale blue word keys and blue cursor keys (shapes `cpc`, `cpc464`,
   `cpc664`; a key's third colour is `KeyCap::accent`). The 464 and 664 use the 6128's layout.
+
+## Open items
+
+In the issue tracker, under [`core: amstradcpc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+amstradcpc%22).
 
 ## 8. The KC compact
 

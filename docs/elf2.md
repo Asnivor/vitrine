@@ -56,10 +56,9 @@ Intel HEX file of the same program.
 Tests `[elf2]`: a program keyed in with the switches, the display and the IN key's flag (these two need no files); the
 monitor's commands, a tape saved and loaded, games, CHIP-8 programs, Tiny BASIC, states and replay.
 
-## 8. Not done
+## 8. Open items
 
-- The full BASIC board, the EPROM burner, the colour board and the text-to-speech board: no dumps.
-- The light pen.
+In the issue tracker, under [`core: elf2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+elf2%22).
 
 ## 9. References
 

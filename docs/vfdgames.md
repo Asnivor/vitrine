@@ -109,10 +109,10 @@ Some of Coleco's games are chosen by the button that is held first after the pow
 memory on the display, and tries the memory, sums, the patterns' instruction, the timer and the interrupts. `[vfdgames]` tries the
 tables, the display's brightness and, with the local files, every game: it lights up, changes and beeps.
 
-## 5. Open
+## 5. Notes
 
-- Galaxian's whine for a diving alien (Coleco) comes from parts beside the processor, which aren't modelled.
-- MAME has no drawing of the displays of Wantame Game Man, Kiteyo Parman, Toukon Juohmaru, Go Go Dynaman, Gakken's Defender, Pucki & Monsters and Bombman.
-- Gakken's own Frogger has another program than Coleco's, which nobody has read out.
-- The knob of Entex's Turtles and Stargate that sets the speed isn't here; they run as in its middle.
 - NEC's games with lamps (Tactix, Name That Tune, Fabulous Fred, Mini-Vid Break Free) are in [ucom4.md](ucom4.md). Still open is Mattel's Computer Gin.
+
+## Open items
+
+In the issue tracker, under [`core: vfdgames`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vfdgames%22).

@@ -77,7 +77,7 @@ cartridges including Air Sea Attack, Astro Pinball, Auto Chase, Chopper Rescue, 
 Deep Sea Adventure, Hapmon, Locomotive, Mouse Puzzle, Planet Defender, Police Jump, Soccer,
 Sonic Invader, Tank Attack and Tennis. Soccer needed a longer run to reach the World Cup pitch.
 
-## References and limits
+## Notes
 
 MAME's BSD-3-Clause `src/mame/vtech/crvision.cpp` (Wilbert Pol and Curt Coder) supplies the
 board wiring and matrix. Fabio Priuli's BSD-3-Clause `src/devices/bus/crvision/rom.cpp` and
@@ -90,9 +90,6 @@ Track 17 is blank. A sector list survives on track 19, but a scratch copy with a
 directory entry has not yielded a playable game. Disk writes remain unverified. Printer output, expansion
 RAM boards and intermediate 16-way joystick positions are unimplemented. The local collection
 has no commercial cassette images. External recordings may need speed adjustment.
-
-## Open items
-
 - **The Laser tape speed.** Laser BASIC loads its own CSAVE recording only with playback at 107% (the
   `tape_speed` default for the computers). On the real machine a recording loads at normal speed, so a
   timing or polarity difference between the recording (CA2) and playback (inverted CA1) paths is
@@ -115,8 +112,7 @@ has no commercial cassette images. External recordings may need speed adjustment
   chain and the print matches the 6502 datasheet, so a faithful 6502 model gives this phase at
   100%; it only lands in the loader's other accepted window at about 95% or 104-107% tape speed.
   This matches MAME's note that the Manager "can load its own recordings if you try a few times".
-- **Laser DOS disks.** DOS boots and `DIR` reads the disk, but the only test image (Kaarme) has an
-  empty catalogue, and a reconstructed directory entry has not loaded a playable program. A good
-  Laser DOS disk image is needed; disk writes are unverified.
-- **No commercial cassette images** in the local collection, so external recordings are untested.
-- Printer output, the expansion RAM boards and the 16-way joystick's in-between positions.
+
+## Open items
+
+In the issue tracker, under [`core: crvision`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+crvision%22).

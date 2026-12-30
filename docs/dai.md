@@ -86,11 +86,13 @@ The game shelf types these by itself, but for the `G`, whose address isn't in th
 Tests: `[dai]` (`src/cores/dai/tests/`), those marked "(local)" with the firmware: the picture's modes, BASIC's answers,
 the paddles, a `.dai` file loaded accelerated and not, states and replay. `[dai_tape]`'s tests are with the tape format.
 
-## 9. Not done
+## 9. Notes
 
-- **AM9511.** The mathematics chip, an option BASIC uses if it is there.
-- **Disk drives** and other cards on the outside bus, and the serial port's printer.
 - **Dai Runner**, above.
+
+## Open items
+
+In the issue tracker, under [`core: dai`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dai%22).
 
 ## 10. References
 

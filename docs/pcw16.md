@@ -66,6 +66,4 @@ Local only: the flash memory as the machine was sold, `pcw045.sys` in MAME's set
 
 ## 8. Open items
 
-- The hard disk that its system has a driver for (IDE, at ports 08h and 10h), and anything on the free serial port.
-- The jumpers (taken as two flash chips with a wait) and the brightness of the three greys are assumed.
-- No free photograph for its card.
+In the issue tracker, under [`core: pcw16`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pcw16%22).

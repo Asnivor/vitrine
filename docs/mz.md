@@ -293,25 +293,8 @@ remain limited to the older machines.
   `mz80_v.cpp` and cassette format `mz_cas.cpp` (BSD-3-Clause). See
   [third-party notices](../THIRD-PARTY-NOTICES.md).
 
-## Checks and limits
+## Notes
 
-The Windows debug build passed 17 cases tagged `[mz]` (120 assertions), including 8 `[mzdisk]`
-cases (63 assertions): FSMZ/CP/M/MRS catalogues, the MZ-1E05 ROM booting the real MZ-800 BASIC
-disk to `IPL IS LOADING MZ.2Z046`, a synthetic FSMZ disk booted through the ROM whose payload
-writes a directory sector, formats a track with Write Track and adds `NEWFILE`, write-back through
-`MediaBay::written`, savestate restore of the disk writes, reset, and deterministic replay with
-the interface fitted; MZ-80FD boots a synthetic raw FM disk to its payload. `[floppy]` passed 116
-cases (1,618,659 assertions), including the new WD1791/READY and inverted-bus WD1772 tests. CLI
-`disk-info` listed the FSMZ catalogue (5 files, 170K free) and the MZ CP/M SD/HD catalogues
-(MZ-800 CP/M 4.1 and Martin 1.44M). A CLI PNG dump of the MZ-700 with the MZ-1E05 and the
-MZ-800 BASIC disk showed the monitor's `*F` prompt and `IPL IS LOADING MZ.2Z046` in white on the
-blue screen inside the black border. Local cases skip without their dumps.
-
-* The supplied MAME MZ-700 driver maps four direction bits on E008. Both sets of player controls
-  currently feed those bits. Fire controls use spare row 9 contacts as an approximation. Independent
-  MZ-1X03 signalling and trigger wiring remain unverified.
-* Both colour ROM sets currently use the PAL raster. The active line is fetched as a unit. The WAIT
-  window approximates BLNK with the active picture. The A's origin follows the monitor work area.
 * The local Games directory contained 84 MZF files. Header sizes matched all 84. Only the two games
   above were run. Sampled cassette playback and recording still need hardware capture comparisons.
 * **MZ-1E05:** the ROM is a bootstrap only (there is no format or DOS code in the 4K); the MZ-800
@@ -322,12 +305,10 @@ blue screen inside the black border. Local cases skip without their dumps.
   CP/M 4.1 and Martin 1.44M list; the Lemmings sample's directory is unreadable (empty catalogue).
   The MB8876's exact READY/drive-select timing beyond the ROM's poll is inferred from the
   disassembly.
-* **MZ-80FD:** no real image or DOS exists locally; the ports F8–FB protocol is inferred from the
-  1K ROM and only the boot read command (&70) is modelled. Write, format and the MZ-80FI/O card's
-  drive-select details beyond the ROM's accesses are open. The boot ROM's 1K file is mapped at
-  F000–F3FF; the upper half of the file (the ROM map's second 512 bytes) is not executed by the
-  boot path.
-* **MZ-1E14 Quick Disk** remains unbuilt for the MZ-700.
+
+## Open items
+
+In the issue tracker, under [`core: mz`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mz%22).
 
 ## Decisions
 

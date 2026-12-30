@@ -196,25 +196,14 @@ models and of Vexed, Cross Chase, munch and the 56K/128K CP/M prompts were looke
 `[allcores]` debugger and OSK checks pass. The launcher lists `microbee` with maker "Applied
 Technology".
 
-## 10. Open items
+## 10. Notes
 
-- Models: 256TC, Teleterm, Premium PC85, 128K Premium, Premium Plus and the Swedish variants
-  (also the 256TC's new keyboard/scan CPU), premium video (attribute RAM inverse/flash, PCG
-  banks), and the 16K Standard's small-font/40-column modes where the 2K character ROM has no
-  small set.
-- External cartridge/PAK/NET sockets (`.mbp`/`.mbn` software-list files); built-in PAK/NET ROMs
-  are emulated.
-- `.bin` quickload decoding (`z80bin`), and tape recording/write-back (the deck supports record
-  but the Microbee's `SAVE` path is not wired/tested).
 - The 56K/64K and 128K disk monitors' diagnostics; `mbee128` PAL is the BAD_DUMP silver.u39 as
   MAME uses.
-- Printer handshake fidelity (bytes are collected on PIO A/ARDY; the older serial printer is not
-  emulated).
-- Disk step-rate timing uses the shared chip's rates for a 1 MHz clock on a 2 MHz FDC clock (data
-  and search timing are real-time); `.ds40`/`.ds80` side order is an assumption (`.img` is
-  side-major).
-- Keyboard physical row layout was reconstructed from MAME's matrix legends (no manual photo in
-  the local data); a photograph should confirm the top-row legends.
+
+## Open items
+
+In the issue tracker, under [`core: microbee`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+microbee%22).
 
 ## 11. Decisions
 

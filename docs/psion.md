@@ -51,10 +51,9 @@ A program pack is taken up when ON/CLEAR is pressed in the main menu: it adds it
 The letters, Shift, Space and the arrows are the PC's. MODE is Tab, DEL is Backspace and EXE is Enter. A digit is Shift with
 the letter below it.
 
-## Left out
+## Open items
 
-The devices for the top slot (Comms Link, bar code and card readers, the printer), flash packs, the battery's end, and the
-CM's and LA's sisters made for shops and post offices, whose ROMs or keyboards are not the ones here.
+In the issue tracker, under [`core: psion2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+psion2%22) and [`core: psion3`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+psion3%22).
 
 ## Sources
 

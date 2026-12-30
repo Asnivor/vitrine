@@ -48,17 +48,14 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
   cartridge is there, or nothing. The ROM looks that way whether there is a cartridge to start, and sets the bit when it calls itself again.
 - **The boot ROM** runs as it is, and checks the cartridge with the GPU.
 
-## Open
+## Notes
 
-- The debugger follows the 68000 only.
-- The Team Tap (four controllers on a port), the rotary controller, the light gun, the keyboard, the network and the voice modem.
-- EEPROMs of 256 bytes and more, which some later cartridges have.
-- Interlaced pictures: the two fields are shown one after the other, not woven.
 - Within a slice the order of the accesses is the priorities', not the real one, to 64 ticks (2.4 µs).
 - The Jaguar CD's subcode registers keep what is written and do no more; nothing in the unit's ROM reads them back. Reading errors don't happen.
-- How long its drive takes for an answer, to spin up and to seek isn't known: the times are ours, of the size of a drive of its day. The ROM waits for as long
-  as it takes. Its answers to a pause and its end (0100h here) are made up too; the ROM ignores them.
-- The Memory Track, the cartridge that keeps the discs' saves.
+
+## Open items
+
+In the issue tracker, under [`core: jaguar`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+jaguar%22).
 
 ## Checked
 

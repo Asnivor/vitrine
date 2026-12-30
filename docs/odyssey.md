@@ -174,7 +174,7 @@ Pong-Story's game list. They don't supply paper cards, dice, timers or scores.
 |States|6|Ask a state question and steer to the answer. The tile numbers are alphabetical, Alabama to Wyoming.|
 |Tennis|3|Serve into the opposite service box and use tennis scoring.|
 
-## Models, decisions and open items
+## Notes
 
 * `odyssey` follows 1TL200BLAK. `bk12` follows the revised sheets. At 6.2 V use
   5.5 V headroom. The vertical delay pair becomes 300k x 0.15 uF = 45 ms.
@@ -218,9 +218,10 @@ Pong-Story's game list. They don't supply paper cards, dice, timers or scores.
   500 uses coloured figures whose shapes and collision extents are missing.
   None supplies enough detail for a separate circuit here. The 300 uses
   GI's AY-3-8500 and belongs with the Pong chips.
-* Launcher photographs in ui/models/odyssey are deferred to the main session.
-  No processor, instruction services, memory bus, firmware or test ROM exists.
-  The inventory already excludes cores with empty firmware lists.
+
+## Open items
+
+In the issue tracker, under [`core: odyssey`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+odyssey%22).
 
 ## Verification
 

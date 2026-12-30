@@ -67,12 +67,9 @@ what is plugged in by turns: a joystick has one, a pair of paddles two.
 The console's switches: Reset (Return, Start), Select (Tab, Back), the difficulties (F and V, LB and RB; B at the start) and
 Colour (B, LT).
 
-## Open
+## Open items
 
-- CompuMate, MindLink, Kid Vid, trak-balls, the light gun, QuadTari and AtariVox.
-- RAM is cleared at power on. On the console it is anything, and some games take their chance from it.
-- The colours are Stella's standard ones. An NTSC console's hues also depend on a trimmer in it.
-- The makes of TIA differ in rare cases; the setting "TIA" has those that Stella describes.
+In the issue tracker, under [`core: atari2600`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atari2600%22).
 
 ## Checked
 

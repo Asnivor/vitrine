@@ -19,7 +19,6 @@ interpreter. IS-DOS 1.0 boots from the MAME set's `isdos.zip`, `:DIR` lists its 
 and `COPY EXDOS.INI TEST.INI` saves a file that survives a reset and comes out through `MediaBay::written`. The
 Reset button now warm-starts EXOS (from the Word Processor it resumes the WP, from IS-DOS it returns to `A>`).
 Program files (`.com`, `.bas`) load from a disk made in memory (2026-12-27).
-Open: the key matrix's labels, wait states and the tape loader's acceleration (below).
 
 ## The machines
 
@@ -150,37 +149,20 @@ interrupt time bases, a tone; the colour format/bias, a pixel-mode LPT line, the
 `[dave]` also covers the sound's polynomial counters, distortion, the counter swap, every filter and
 ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 
-## Open items
+## Notes
 
 1. ~~**The key matrix's labels**~~ (done 2026-12-27): rows 5 and 7 to 9 had wrong names, Ctrl, Lock and Alt were
    missing, and the joystick pressed number keys. The matrix now follows EXOS 2.1's table (0x2F25: a column's ten rows
    together, from column 7 to column 0), checked by pressing every key at IS-DOS's prompt. What is left: the
    joysticks' second and third lines (B6 bits 1 and 2), for which no program is known.
-2. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
-   access costs a fixed two cycles rather than waiting for Nick's slot.
 3. ~~**The BASIC cartridge with EXDOS**~~ (done 2026-12-19): with EXDOS fitted the cartridge is media slot 2 (disk 0,
    tape 1). The IS-DOS disk boots IS-DOS (date and time prompts), its `BASIC` command starts the cartridge, and
    `SAVE "T.BAS"` writes the program to the disk (written back), which `LOAD "T.BAS"` reads after a reset and `RUN`s
    to 42; a savestate then replays (test).
-4. **Tape loader acceleration** for EXOS's tape loader: not built, so a game takes the minutes that it took. Real tapes in
-   ep128emu's format (TOSEC's `.tap`; `devices/storage/tape/formats/ep128_tape/`) load since 2026-12-28: *Nodes of Yesod*,
-   *Airwolf* and *3D Star Fighter*. ~~**The SAVE round trip does not load yet**~~ (done
-   2026-12-21, its test now `[enterprise]`). What was wrong: Dave's selectable interrupt clocked by a tone channel
-   latched only on the rising edge of B4 bit 0, so it came every second tone-0 overflow. EXOS drives its tape output
-   and times its tape input with that interrupt (and HALTs on it): the recorded half-pulses were twice the hardware
-   length (leader ~424 us instead of ~212 us; bit half-pulses ~343 us and ~504 us instead of ~172 us and ~252 us)
-   and the reader's HALT timing ran at half rate too. Dave now latches on every overflow, as Dave's documentation (A7 bits
-   5-6: every underflow toggles bit 0 and sets bit 1) and MAME's `dave_device::update_tone_channel` have it; the
-   recorded leader half-pulses are 212 us (EXOS's table: 34h leader, 2Ah bit 1, 3Eh bit 0, 56h sync). The tape
-   output is Dave's left-hand output, as MAME's `dave_lh_w` wires it (the cassette level is whether the left D/A is
-   non-zero; followed here for the left channel's D/A mode, register 7 bit 3 with the level in register 8),
-   recorded while REMOTE 1 runs; B7 carries only the serial lines. IS-BASIC's `SAVE "T"` to a blank CSW now loads
-   back on a fresh machine and `RUN`s to 42. The test also found that IS-BASIC drops the first keys after it starts
-   (a Return first fixes it).
-5. **Program files**: `.com` and `.bas` done 2026-12-27 (Media, above). Not yet: `.dtf` (fourteen unreleased Spectrum
-   conversions, packed for one loader), programs for IS-DOS (`CD 20`-style `.com` files without EXOS's header, such as
-   Infocom's; they need the IS-DOS system disk), EXOS's kind 6 (a system extension: *Cyrus Chess II*), and the
-   EXOS-module `.tap`. A program outside a zip is put on the disk alone, without the files beside it.
+
+## Open items
+
+In the issue tracker, under [`core: enterprise`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+enterprise%22).
 
 ## Decisions
 

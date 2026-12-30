@@ -51,13 +51,14 @@ Without a cartridge the console shows its own menu, with a calendar, a horoscope
 "Start-up picture" off leaves the console's name out at the start. "Panel's colours" and "Slow LCD" are how the picture looks. The paler colours are our
 own mixture and weren't measured.
 
-## Open
+## Notes
 
-- The cable to a second console, the wireless unit, and the link to a Dreamcast.
 - The registers B4 to B7 only keep what is written to them.
-- The batteries are always full.
-- How long a dot takes on the two panels is a guess.
 - The devices' own open points are in their READMEs.
+
+## Open items
+
+In the issue tracker, under [`core: ngp`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+ngp%22).
 
 ## Checked
 

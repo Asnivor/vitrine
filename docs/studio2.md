@@ -41,12 +41,14 @@ The MPT-02 runs the Studio II's cartridges, and the Studio II those made for it 
 2K for 0800. `.st2` says for each 256 bytes where they go. A cartridge starts by itself, and most then wait for a digit on the
 left keypad.
 
-## Open
+## Notes
 
-- What the Visicom's Q sounds: 300 Hz is MAME's guess. Its colours are MAME's.
-- Whether the Visicom's and the MPT-02's memory answers at more addresses than those the programs use.
 - The Studio II's oscillator varies from one to the next.
 - The MPT-02 without games of its own isn't a model: it does nothing without a cartridge, and is the same with one.
+
+## Open items
+
+In the issue tracker, under [`core: studio2`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+studio2%22).
 
 ## Checked
 

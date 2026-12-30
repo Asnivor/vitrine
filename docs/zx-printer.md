@@ -60,6 +60,6 @@ slowed by contended I/O, is under 100 T-states, so dots don't smear into their n
 - Not with the +D (local: the +D's ROM): the message names the ZX Printer.
 - Determinism with the printer fitted.
 
-## Not done
+## Open items
 
-- Fuse also writes a text file, matching each character row against the character set. It isn't done here.
+In the issue tracker, under [`core: zxspectrum`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+zxspectrum%22).

@@ -56,6 +56,9 @@ research. Don't leave them only in chat or scatter them elsewhere in the tree.
 - Record settled decisions in its decisions log.
 - [`docs/implementation-plan.md`](docs/implementation-plan.md) is the master plan.
 
+**What is open lives in the GitHub issue tracker** ([`docs/issues.md`](docs/issues.md)), not in documents. Check an item against the code before
+opening it, label it (`core: <id>`, `area: …`, its kind), name it in the commit that settles it ("Fixes #12"), and comment on it as work goes on.
+
 Docs that cite AIHawk `file:line` anchors will drift. Treat them as starting points.
 
 ---

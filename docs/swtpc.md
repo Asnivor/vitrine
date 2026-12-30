@@ -21,16 +21,6 @@ Tried and working:
   single-density and of a double-density disk.
 - **MIKBUG** on the MP-C card (the `model` setting): its prompt, the memory command and the card's echo, at 300 baud.
 
-Open:
-
-- Programs on cassette or paper tape (S-records through the serial line, the AC-30) have no slot.
-- The games disks hold BASIC programs; with two drives, FLEX and BASIC must be on one disk to run them from the other.
-  `6800BAS.DSK` is not a system disk.
-- The disk card's motor timer isn't modelled: the drives turn all the time. The 6800's DC-3 card is
-  single density only.
-- The MP-T timer and the MP-L printer card are absent. FLEX 9 says "Timer not available" and goes on.
-- The 6809 has the one memory size, and neither UniFLEX nor OS-9 has been tried on it.
-
 ## 2. Use
 
 - The monitor's prompt is `$`. **D** starts the disk in drive 0; a disk chosen at the start does that by itself.
@@ -96,3 +86,7 @@ and branches is taken for such a disk, as MAME does.
 - The DC-4's schematic, and FLEX's own disk driver (`DISK2.0.TXT`), both at deramp.com.
 - [Michael Holley's SWTPC pages](https://deramp.com/swtpc.com/) and the
   [FLEX disk images](https://deramp.com/downloads/swtpc/software/FLEX/) kept at deramp.com.
+
+## Open items
+
+In the issue tracker, under [`core: swtpc`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+swtpc%22).

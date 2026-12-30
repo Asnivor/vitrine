@@ -88,11 +88,9 @@ joystick, `NMI` the button on the case that stops a program. Then the tape's but
 Tests: `[ondra]` (`src/cores/ondra/tests/`) and `[ondra_tap]`. Those marked "(local)" need the firmware. `tests/roms/ondra` is our own
 test ROM, which needs none.
 
-## 9. Not done
+## 9. Open items
 
-- **Typed signs** other than digits, which are on the letters' keys.
-- **Tool 80** for MIKOS stops with a black screen after its first part: open.
-- **The network** that ViLi and OndraSD load through, and the 4 MHz modification that Ondra+ knows.
+In the issue tracker, under [`core: ondra`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+ondra%22).
 
 ## 10. References
 

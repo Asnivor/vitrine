@@ -21,12 +21,6 @@ Tried and working:
 - **The monitor**: bytes into the memory, a run, and a tape saved by one machine and loaded by another.
 - **The speaker**, with its two pitches.
 
-Open:
-
-- A ROM with "Dreamsoft 1" is known only as a bad dump and is left out.
-- No recording of an original tape was found: the cassette was tried only with tapes that the machine wrote itself.
-- The sound was measured, not listened to.
-
 ## 2. Use
 
 - A program goes straight into the memory at 0200h, as MAME's quick load does, and starts by itself. By hand: the
@@ -61,3 +55,7 @@ picture here, so that a program has the rest of the frame: where it really is in
   partly ported: see `THIRD-PARTY-NOTICES.md`.
 - [Michael Bauer's DREAM 6800 archive](http://www.mjbauer.biz/DREAM6800.htm), with the articles and CHIPOS's listing.
   CHIPOS is said there to be in the public domain; the ROMs are local firmware all the same until that is checked.
+
+## Open items
+
+In the issue tracker, under [`core: dream6800`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dream6800%22).

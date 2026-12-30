@@ -25,11 +25,13 @@ liquid crystal does; how long is a guess.
 
 The arrow keys; Z and X for B and A, Return for START, Backspace for SELECT; or a gamepad.
 
-## Open
+## Notes
 
 - The processor's serial port, analogue inputs and counter pins aren't there; no known game is said to use them.
-- Whether the glass heeds the drivers' first line and the order of their columns: the first is heeded here, the second isn't.
-- The contrast control and the batteries' voltage.
+
+## Open items
+
+In the issue tracker, under [`core: gamemaster`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gamemaster%22).
 
 ## Checked
 

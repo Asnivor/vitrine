@@ -78,11 +78,13 @@ found in owners' machines; some programs need one of them, and TOSEC's names say
 
 A test ROM of our own for the HomeLab 2 and one for the others (`tests/roms/homelab`).
 
-## 8. Not done
+## 8. Notes
 
-- The printer, the BraiLab's disks and the BraiLab Plus.
-- **The launcher's card**: Wikimedia Commons has no photograph of any of them.
 - The keys' places on the on-screen keyboard are a typewriter's: owners built their own cases.
+
+## Open items
+
+In the issue tracker, under [`core: homelab`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+homelab%22).
 
 ## 9. References
 

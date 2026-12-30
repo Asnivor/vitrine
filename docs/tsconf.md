@@ -60,13 +60,9 @@ Seen to work with the ROM of 28 July 2024 (2026-12-25):
 
 Neither may be shipped: they have Sinclair's and TR-DOS's code in them, and TS-Labs' repository has no licence.
 
-## 6. Open
+## 6. Open items
 
-- The copper and the other additions of the later EvoMAX3 board: no program for them was found.
-- The IDE hard disk, the serial ports, the General Sound card and the FT812 graphics chip.
-- The mouse's wheel.
-- The board's other configuration, NedoPC's own BaseConf.
-- `.spg` 1.1 files aren't tried: every one found is 1.0.
+In the issue tracker, under [`core: tsconf`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+tsconf%22).
 
 ## 7. Sources
 

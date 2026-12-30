@@ -38,8 +38,6 @@ These six are all that Entex sold; Battleship and Turtles were announced.
 `tests/roms/selectagame` has a program for each processor that lights every grid, shows every button and switch and sounds the
 loudspeaker. `[selectagame]` runs the real cartridges, which are local.
 
-## 5. Open
+## 5. Open items
 
-- The overlay that each cartridge lays over the display and the buttons isn't drawn.
-- Space Invader 2 is meant to be seen from the home side; the picture doesn't turn round.
-- The TMS1670's clock is worked out from the resistor and the capacitor, not measured.
+In the issue tracker, under [`core: selectagame`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+selectagame%22).

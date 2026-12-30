@@ -99,11 +99,9 @@ it; Pasopia Derby's on the 7 after 1,215 and 4,010.
 
 **Speed.** Both run at some 230 frames a second in a release build, 3.8 times real time.
 
-## 9. Not done
+## 9. Open items
 
-- The version with the liquid crystal display, the printer, the PA7234 PAC expander and the 4K PAC.
-- Joysticks, which T-BASIC7 reads from a PAC of their own (its ROM knows the name `STICK`).
-- A photograph for the model cards: none is freely licensed.
+In the issue tracker, under [`core: pasopia`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pasopia%22).
 
 ## 10. References
 

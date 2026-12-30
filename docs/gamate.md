@@ -137,7 +137,4 @@ digits and *Insect War*'s title is ragged: both are so on the real machine, says
 
 ## Open items
 
-- The link between two machines. Nothing is received, and what is sent goes nowhere.
-- The colours are MAME's, by eye from films of the machine. The glass is as slow as the Mega Duck's (a dot
-  goes half of its way in a picture), by eye; "Slow LCD" turns that off.
-- Whether the card's chip compares the text.
+In the issue tracker, under [`core: gamate`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gamate%22).

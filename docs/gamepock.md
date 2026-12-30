@@ -27,10 +27,13 @@ liquid crystal does; how long is a guess.
 The arrow keys; A, S, Z and X for the four buttons as they lie, Return for START, Backspace for SELECT; or a gamepad. A cartridge takes about three
 seconds to start.
 
-## Open
+## Notes
 
 - The instructions that the uPD78C06 lacks do what a uPD7801 does here.
-- The contrast control, the batteries' voltage, port A's bit 0.
+
+## Open items
+
+In the issue tracker, under [`core: gamepock`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gamepock%22).
 
 ## Checked
 

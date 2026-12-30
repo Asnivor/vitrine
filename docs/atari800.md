@@ -201,11 +201,10 @@ Failing, and why:
 - GTIA: phantom P/M DMA (the bytes left on the bus by ANTIC's missed fetches), pseudo mode E.
 - POKEY: serial output timing (when SEROUT reaches the shift register).
 
-## 10. Open items
+## 10. Notes
 
 - The 5200 SuperSystem has a core of its own on these parts: `atari5200.md`.
-- Acid800's remaining failures (above): ANTIC's abnormal DMA, the hi-res collision bug, phantom P/M DMA, pseudo
-  mode E, POKEY's serial output timing, DLI timing's last case.
-- POKEY: the keyboard's phantom keys.
-- FSK turbo chunks (pwm*).
-- The 850 interface, printers.
+
+## Open items
+
+In the issue tracker, under [`core: atari800`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+atari800%22).

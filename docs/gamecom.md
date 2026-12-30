@@ -32,8 +32,10 @@ covers what is below; smaller ones repeat.
 - By eye, 29 December 2026: the console's menu and all 23 cartridges start, on both models; the pen opens the menu's
   entries; with two cartridges in, the menu shows both labels.
 
-## Open
+## Notes
 
-- The link cable and the modem.
-- The speed of the display's cells, for the trail that moving things leave, is by eye.
 - What isn't known of the chip: see its README.
+
+## Open items
+
+In the issue tracker, under [`core: gamecom`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gamecom%22).

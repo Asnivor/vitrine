@@ -32,9 +32,6 @@ through the five parts, says yes, chooses the second mode and presses A. Shorter
 - `[vmu]` runs both real ROMs and starts all 72 local games. The loading script's keys start them too, looked at one by one.
 - The timing of instructions, interrupts and timers is libevmu's, whose author measured it on units.
 
-## Open
+## Open items
 
-- Two units plugged into each other, and the unit in a controller. The serial ports have nobody at the other end.
-- `.vmi` files, which only say what a `.vms` is, are not read. A `.vms` of data (a saved game) isn't taken.
-- How loud the buzzer is and how it sounds; ours is the bare tone.
-- The speed of the display's cells: nine tenths of the way in 0.13 s, after libevmu's measurement.
+In the issue tracker, under [`core: vmu`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vmu%22).

@@ -239,15 +239,7 @@ a game and draws nothing.
 
 ## 10. Open items
 
-- **The SV-806 80-column card.** Its two character ROMs are declared; the card (an MC6845, 2K of RAM at &F000 and the
-  ports &50/&51/&58) is not built, and the frontend has no second screen for it.
-- **ZCPR3.** `zcpr3.zip` (ZCPR3 CP/M) loads its boot code to &D500 but stays on a black screen; not yet diagnosed.
-- **The other cards:** the SV-802 Centronics printer, the SV-805 RS-232, the SV-601/602/603 expander boxes.
-- **Flash loading** of CAS blocks (the payload is parsed and kept, but the BIOS's byte reader is not answered from it).
-- **The composite television** decoder is the MSX's, reused unchanged; its PAL subcarrier against this crystal was not
-  checked against a photograph.
-- **The SVI-318's built-in cursor joystick** is the cursor keys only; its paddle input (PPI port A bits 0-3) is not
-  modelled.
+In the issue tracker, under [`core: svi`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+svi%22).
 
 ## 11. Decisions
 

@@ -37,7 +37,10 @@ stick, for either hand, and the two sets are wired to each other. "Reset" switch
 `tests/roms/advision` has programs of ours for both processors and a cartridge, which fill the picture with a pattern, show the
 controls in it and sound every order. `[advision]` tests the mirror by itself, and the real cartridges, which are local.
 
-## 6. Open
+## 6. Notes
 
 - The expansion port, which nothing ever used.
-- The sound processor's clock comes from a resistor and a capacitor, and the mirror's speed from its motor: both are typical values.
+
+## Open items
+
+In the issue tracker, under [`core: advision`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+advision%22).

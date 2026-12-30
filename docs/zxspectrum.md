@@ -332,4 +332,4 @@ Sources: the TS2068 Technical Manual, Fuse (GPL-2.0-or-later) and libspectrum's 
 
 ## Open items
 
-The core's unfinished work is listed with every other core's in [open-items.md](open-items.md).
+

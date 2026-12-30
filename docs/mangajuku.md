@@ -67,7 +67,6 @@ their cartridges have a slot of their own for one: that is the second slot here.
 - By eye: the drawing program's list, the four design cartridges' titles, and the five games past their two notices into
   their menus with the pen.
 
-## Open
+## Open items
 
-- The infrared link between two consoles: the light goes nowhere, and none arrives.
-- Weak batteries.
+In the issue tracker, under [`core: mangajuku`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mangajuku%22).

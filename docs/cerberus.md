@@ -287,13 +287,13 @@ Nothing that was run failed to start.
 9. A banner file without 0x0A is drawn as a 38-column grid (the maker's `cerbicon.img`), one with 0x0A as lines
    (`icon2080.img`).
 
-## Open items
+## Notes
 
-- The 2080's picture and wait states are the 2100's; no 2080 CPLD equations were available.
-- The expansion slot (XSLC, XBUSREQ/ACK, XIRQ) does nothing.
-- CAT's access time and the SD card's time are estimates; no real board was timed.
 - A `.prg` start types `basic6502`, waits 1.2 s, `LOAD "NAME"`, waits 0.3 s and `RUN`: tried with `MAZE.PRG`
   (the maze is drawn). `SLIDESH.PRG` needs its `.scr` files beside it, which a card made for one program does
   not have; a real card image with the maker's files has them.
 - The 6502 BASIC's second `SAVE`/`BLOAD`/`BSAVE` paths and BBC BASIC's file commands were not tried beyond `CHAIN`.
-- Long names in CAT differ from the Arduino SD library's 8.3 names.
+
+## Open items
+
+In the issue tracker, under [`core: cerberus`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cerberus%22).

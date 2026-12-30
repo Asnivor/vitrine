@@ -71,9 +71,6 @@ controller: press the disc on the title screen, then 1 to 3 and Enter.
 - `[ay38900]`, `[ay3891x]`, `[sp0256]`, `[intellivision]`, and `tests/roms/intellivision`: our own EXEC, graphics ROM, computer ROMs and
   cartridge, which test the memories, the STIC's registers, a frame's length, two objects' interactions, the pages and every kind of control.
 
-## Open
+## Open items
 
-- PAL: the AY-3-8900 and the machines with it.
-- A row of cards that the STIC misses because the processor kept the bus too long. On the hardware the last row is shown again.
-- The Keyboard Component of 1981, and Quest, which was for it.
-- In foreground/background mode an object's colour bit 3 counts for the graphics ROM's shapes too; BizHawk has it for the graphics RAM's only.
+In the issue tracker, under [`core: intellivision`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+intellivision%22).

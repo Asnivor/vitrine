@@ -73,11 +73,9 @@ BASIC program goes to tape and comes back on level 4.1.
 
 Tests: `[triton]` (`src/cores/triton/tests/`).
 
-## 9. Not done
+## 9. Open items
 
-- **The disk system** and its CP/M: no ROMs or disks were found.
-- **8K BASIC's `SAVE`**: it wants an argument no manual at hand explains; the monitor's `O` was used.
-- **A model card**: no free photograph was found.
+In the issue tracker, under [`core: triton`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+triton%22).
 
 ## 10. References
 

@@ -22,18 +22,6 @@ Tried and working:
 - **Programs:** WordStar 3.30 (its menu), CalcStar 1.47a, Easy-Draw and Picasso (their first screens), Slideshow 002.
 - **Games:** Zork I, Galactic Empire, Cash Man, Demon Seed, Time Bandit 1.1.
 
-Open:
-
-- The dumps of Time Bandit, Major Motion and Mudpies marked `[cp]` are DOS programs, to be run from drive B under Sanyo's
-  DOS. They load, and stop at their protection: it wants track 1, of which TeleDisk kept only pieces (three sectors, two
-  of them with bad checksums). Other sectors of these dumps are damaged or missing too.
-- The CGA board is not built. "Video Board Boot Disk" wants it.
-- The serial card and the 8087 are not built either.
-- No software for the MBC-555-3's 720K drives was found. A 360K disk starts in them.
-- The keyboard's own program is known only from a bad dump. The codes here are MAME's, and those of the GRAPH key were
-  read off the pictures in the user's guide.
-- The sound was measured, not listened to.
-
 ## 2. Use
 
 - A disk starts by itself. DOS asks for the date and the time: press Enter twice.
@@ -84,3 +72,7 @@ socket, and the motor's delay of 1.68 seconds.
   [Time Bandit 1.1](https://archive.org/details/time-bandit-1.1-for-sanyo-mbc-55x)
 
 The ROM, `mbc55x.rom-1.20`, is Sanyo's and isn't shipped.
+
+## Open items
+
+In the issue tracker, under [`core: mbc55x`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mbc55x%22).

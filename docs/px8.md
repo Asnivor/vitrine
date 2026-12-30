@@ -55,3 +55,7 @@ estimate (45 ms for a message, 100 ms to find a sector, 15 ms for a step).
 - MAME's `px8.cpp` and `px8_m.cpp` (Curt Coder, Dirk Best).
 - F. J. Kraan's pages on the PX-8 and Epson's serial protocol (electrickery.nl).
 - The main ROM, disassembled for the points above.
+
+## Open items
+
+In the issue tracker, under [`core: px8`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+px8%22).

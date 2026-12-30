@@ -20,14 +20,13 @@ keyboard has no wire, and a pad at either end for two players.
 - **The pads:** the arrows and Right Ctrl, or the first gamepad, for the left one; the keypad, or the second gamepad, for the right one.
 - **The mouse** is always there. CAD Professor Maus wants it.
 
-## Open
+## Notes
 
-- **Speech.** The module with Toshiba's TC8802 can't be plugged in: how the chip keeps its speech isn't documented. Its ROMs are dumped.
-- **The processor's speed.** The picture takes the RAM from it for part of the time, and nobody has measured which cycles. It runs at nine twentieths
-  of its clock, as in MAME.
-- **The receiver's chip** was never read out. How soon a held key counts again is a guess.
 - The voices' third register makes sounds that nobody has described. It is silent.
-- The touch pad, and the Video Painter of 1991 with the same gate array, whose tablet speaks to a chip that isn't dumped.
+
+## Open items
+
+In the issue tracker, under [`core: socrates`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+socrates%22).
 
 ## Checked
 

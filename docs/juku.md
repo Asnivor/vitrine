@@ -86,13 +86,9 @@ the mouse. Then `Reset` and `Power`.
 Tests: `[juku]` (`src/cores/juku/tests/`). Those marked "(local)" need the firmware. `tests/roms/juku` is our own
 test ROM, which needs none.
 
-## 9. Not done
+## 9. Open items
 
-- **Cassettes.** The ROM no. 32 has routines for them, but no image was found and no document says how the interface is
-  wired, so there is no tape slot.
-- **The RAM disk** that Digger stops for the want of: open.
-- **Single-sided disks** of 409600 bytes: none was found to try.
-- **The school's network** on the serial port, and the printer: nothing is on either.
+In the issue tracker, under [`core: juku`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+juku%22).
 
 ## 10. References
 

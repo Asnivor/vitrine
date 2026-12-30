@@ -24,12 +24,9 @@ The Game Boy's chip, 8K of RAM and 8K for the picture. What is different:
 
 The arrow keys, X and Z for A and B, Return for START, Backspace for SELECT; or a gamepad.
 
-## Open
+## Open items
 
-- How the chip leaves its registers when the power comes on, and whether it has the first Game Boy's faults.
-- The Super QuiQue and the other learning computers with a keyboard, and their cartridge (Bilder Lexikon).
-- Duck Adventures starts, but its first level is a jumble. MAME marks it as working in part.
-- The link cable. The panel's speed is a guess.
+In the issue tracker, under [`core: megaduck`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+megaduck%22).
 
 ## Checked
 

@@ -76,3 +76,7 @@ header; for any other the number is 0. An H8T is a tape's bytes without its sign
 
 MAME's drivers and the listings of the ROMs. Nothing was compared with a real machine. The rate at which the terminal's keys
 repeat is unverified.
+
+## Open items
+
+In the issue tracker, under [`core: heathkit`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+heathkit%22).

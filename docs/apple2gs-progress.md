@@ -21,7 +21,6 @@ state of the work.
 - The IWM and the Z8530 are the Macintosh core's as well (joined 2026-12-22).
 - `CoreFactory::parts()` came to main after this branch was cut: the core needs its rows.
 
-## Open
+## Open items
 
-- `344s0047.bin`, the Mega II's eight-language character ROM, is not local. The US set stands in.
-- The older `apple2` core draws hi-res colours a quarter turn out (`HCOLOR=1` orange, not green). This core's are right.
+In the issue tracker, under [`core: apple2gs`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+apple2gs%22).

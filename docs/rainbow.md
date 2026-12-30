@@ -30,13 +30,6 @@ Tried and working:
 - **Windows 1.03** for the Rainbow, which Digital never sold: the MS-DOS Executive, Notepad, the clock and the clipboard,
   with a Microsoft mouse.
 
-Open:
-
-- The dump of CP/M-86/80 1.1 lacks a sector on tracks 1 and 2 and stops. `rb100dia.td0` has its data on the wrong side.
-- WPS, MBASIC-86, Set-Up's saved settings, 132 columns and smooth scrolling have had only a short look or none.
-- The extended communications option, the Corvus network and the 8087 aren't built.
-- The sound was measured, not listened to.
-
 ## 2. Use
 
 - The self-test takes some 25 seconds (15 on the 100-A). Then a menu asks for a drive: **A** to **D**, or **W** for the
@@ -97,3 +90,7 @@ test told three things that the Programmer's Guide has otherwise or leaves out:
 - [bsdimp's rainbow100](https://github.com/bsdimp/rainbow100): WUTIL 3.2 and Windows, with its
   [story](https://bsdimp.blogspot.com/2017/05/rainbow-100-windows-10-disks-redux.html).
 - [Venix for the Rainbow](https://archive.org/details/dec-rainbow-venix-software).
+
+## Open items
+
+In the issue tracker, under [`core: rainbow`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+rainbow%22).

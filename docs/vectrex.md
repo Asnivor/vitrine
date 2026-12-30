@@ -46,16 +46,13 @@ The second socket takes other things:
   has the motor, the hole that the program waits for, and the colours, which are not the same for all games. The setting *3D Imager
   shows* gives both eyes' pictures side by side, one of them, red and cyan, or the bare screen.
 
-## Open
+## Notes
 
-- The overlays: coloured sheets that came with the cartridges. They are the makers' artwork, so Vitrine has none; a way to load a
-  picture of one's own is missing.
-- The motor's strength and the wheel's inertia are MAME's guesses. The beam's sharpness and response are ours, by eye.
-- The integrators don't drift, and the levels that the converter leaves behind don't sag.
-- Memory in cartridges (the *Animaction* one had some), the VecVoice, VecVox and the one-wire EEPROMs of later cartridges.
 - The /FIRQ line, which nothing here pulls.
-- A drawing of its case as a bezel.
-- The *Spectrum I+*, an advertising display built from it (MAME has it).
+
+## Open items
+
+In the issue tracker, under [`core: vectrex`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vectrex%22).
 
 ## Checked
 

@@ -61,9 +61,11 @@ Everything about the picture, the frame, the switches and the debugger is as in 
 
 `[pic165x]`: the processor, and the games with their programs. `tests/roms/pic165x`: a program of ours in each game's place.
 
-## 4. Open
+## 4. Notes
 
-- Not here: Caprice's Pro-Action Baseball and U.S. Games' Programmable Baseball. Their programs are dumped, but nobody has written
-  down where their 36 lights lie on the field. Ramtex' Space Invaders and VTech's Soccer 2 aren't dumped.
 - The order and colours of Match Me's lights follow its case; the brightness of a ball carrier on the sports fields is the display's
   own, by how long the chip lights it.
+
+## Open items
+
+In the issue tracker, under [`core: pic165x`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+pic165x%22).

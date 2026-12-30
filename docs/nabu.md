@@ -70,11 +70,9 @@ joysticks, `Paddle 1` to `Paddle 4` the paddles. Then `Reset` and `Power`.
 Snake, Frogger and a packet file from the network; CP/M 2.2 and 3 from disks; two hard disk images from nabunetwork.com
 (`hdd_boot.zip`, and `hdd_leo2_mbasic.zip` with MBASIC), which the ROM starts.
 
-## 9. Not done
+## 9. Open items
 
-- **The serial card**, and the 80-column card that some CP/M disks want.
-- **The network of the time**: the original cycles weren't found on public pages, so only single programs were tried.
-- **Later adapters' commands** (RetroNET's files and streams).
+In the issue tracker, under [`core: nabu`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+nabu%22).
 
 ## 10. References
 

@@ -61,12 +61,9 @@ Our own test ROM (`tests/roms/mindset`) tests RAM, the video memory, each pictur
 mailboxes, both sound channels, the record of a PC's ports and every key, with programs of ours for the controllers
 too.
 
-## 8. Not done
+## 8. Open items
 
-- **Cartridges**: Bitsavers has a dump of the video titler's and of the hard disk's, neither tried.
-- **The serial, printer and modem modules**, and smaller memories.
-- **Coprocessor:** copies from right to left, and the report of collisions.
-- **Pictures from outside** (the video input that titles are laid over).
+In the issue tracker, under [`core: mindset`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+mindset%22).
 
 ## 9. References
 

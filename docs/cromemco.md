@@ -41,3 +41,7 @@ H19's three ROMs. The cards' address PROM (74904) isn't dumped and isn't needed.
 ## Sources
 
 MAME's `src/mame/cromemco/mcb216.cpp` (BSD-3-Clause, Robbbert).
+
+## Open items
+
+In the issue tracker, under [`core: cromemco`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cromemco%22).

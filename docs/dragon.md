@@ -183,24 +183,18 @@ leaderless blocks found):
 
 Before the fixes, 8 of the 42 failed with ?IO ERROR (short leaders, and Brock's Kingdom's leaderless blocks).
 
-## 10. Open items
+## 10. Notes
 
-- Stewart Orchard's tmgtest and the VDG/SAM glitch tests: not public; ask the Dragon community.
-- PAK snapshots; Delta DOS's controller; a third and fourth drive (the WD1772 model has two).
-- ~~Accelerated tape loading~~ **Done 2026-12-12:** the sync setting "Accelerate loaders" (on, as on the other
-  cores). On entry to BASIC's BITIN and CBIN (known by their bytes wherever they are: the Dragon 32's and the 32K
-  mode's at &BDA5/&BDAD, the Dragon 64's 64K mode's at &BCAA/&BCB2, Color BASIC 1.0-1.2's at &A755/&A749), the routine runs outside the CPU as XRoar's fast loading does: the
-  pulse-width count in the same direct-page bytes, A, B and the flags as the ROM leaves them, the tape moved on by the
-  cycles the routine would take (16 ticks each), then the ROM's RTS; the machine's clock stands still. Only with
-  interrupts masked, as the ROM reads tape. Leader sync and the motor delay still run in the ROM. Chuckie Egg's
-  CLOADM takes 98 frames against 4,601, and memory is byte-for-byte the real-time load's (test "Dragon: loader
-  acceleration loads a tape the same, sooner"; the 64K mode: "the Dragon 64's 64K-mode BASIC loads tapes
-  accelerated too").
-- The CoCo's RS-232 (bit-banged; XRoar traps the ROM's print routine for its printer), the Color Computer 1 and 2B
-  (the 6847T1), PAL CoCos.
-- The Dragon 64's ACIA is registers only: nothing sent or received.
-- The cartridge port's sound (the mux's cartridge input) is silent: no sound cartridge is modelled.
-- Open questions 13-15 ([open-questions.md](open-questions.md)).
+- **Games run** (2026-12-13, after the review's fixes): Asteroids (Glen Hewlett's 512K transcode) loads, decompresses
+  and plays its attract mode in the GIME's graphics; Pacdude Monster Maze (512K) loads to its first question; Canyon
+  Climber (a CoCo 1/2 game) plays in the VDG-compatible modes. Earlier tests used `RUNM`, which RS-DOS reads as `RUN`
+  (`?UL ERROR`): a machine-language program is `LOADM"NAME":EXEC`. Still open: **Lode Runner Beta 4.1** (Mark
+  McDougall) stops after its `EXEC` with BASIC's screen still showing, cause not found; Glen Hewlett's Pac-Man
+  transcode asks for the arcade's `PACMAN.5E` on its disk, by design.
+
+## Open items
+
+In the issue tracker, under [`core: dragon`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+dragon%22).
 
 ## 6. The Tandy Color Computer 3
 
@@ -291,25 +285,6 @@ deterministically from a savestate. `coco3_media_tests.cpp`: Disk BASIC boots, R
 (Arkanoid), the loader's menu runs, a machine-language file loads into RAM, and a CoCo 1/2 game's disk lists and
 loads. `src/devices/video/gime/tests/gime_tests.cpp` has nine cases on the chip itself. All of the dragon core's
 25 cases pass (1000 assertions) in the debug build.
-
-### 6.8 Open items
-
-- **Games run** (2026-12-13, after the review's fixes): Asteroids (Glen Hewlett's 512K transcode) loads, decompresses
-  and plays its attract mode in the GIME's graphics; Pacdude Monster Maze (512K) loads to its first question; Canyon
-  Climber (a CoCo 1/2 game) plays in the VDG-compatible modes. Earlier tests used `RUNM`, which RS-DOS reads as `RUN`
-  (`?UL ERROR`): a machine-language program is `LOADM"NAME":EXEC`. Still open: **Lode Runner Beta 4.1** (Mark
-  McDougall) stops after its `EXEC` with BASIC's screen still showing, cause not found; Glen Hewlett's Pac-Man
-  transcode asks for the arcade's `PACMAN.5E` on its disk, by design.
-- **Mid-line raster effects**: the GIME's registers are latched when a line starts, so a palette, scroll,
-  resolution or border change made mid-line takes effect on the next line (MAME models the line itself).
-- **Interlaced modes** (CRES 3) are drawn as CRES 2; the 2-8 MB upgrade's &FF9B bank register is not modelled;
-  MOCH (monochrome composite) and BPI (the composite phase) are recorded but not applied; the "infinite" field
-  (&FF99 LPF 2) is drawn as 192 lines.
-- **The character generator's lower case and &00-&1F** are Vitrine's, not the chip's (see §6.2).
-- **OS-9 Level 2** has no system disk in the local set: a test for it would skip. The Sierra adventures are OS-9
-  data disks, so they cannot be booted without one.
-- The GIME's external interrupt inputs (EI0-EI2) are not connected: the CoCo 3 wires the keyboard to PIA0 and the
-  cartridge's NMI straight to the CPU.
 
 ### 6.9 Decisions
 

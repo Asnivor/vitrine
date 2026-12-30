@@ -59,11 +59,9 @@ prompt, `/rd>`, on the RAM disk. `dir`, `cd /f0` (drive 1), `help`; a program is
 
 Tests: `[applix]` (`src/cores/applix/tests/`).
 
-## 7. Not done
+## 7. Open items
 
-- **The hard disk** on the card's SCSI port, the serial ports' other ends, the mouse.
-- **Software.** One disk is all that was found; what its start-up file asks for (`games/display/signon`) isn't on it.
-- **A model card**: no free photograph was found.
+In the issue tracker, under [`core: applix`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+applix%22).
 
 ## 8. References
 

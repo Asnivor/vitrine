@@ -37,20 +37,16 @@ sides; and it tells densities apart by trying 500 kbit/s first, so the uPD765 ga
 track recorded at another rate reads no address marks. The ARM3's cache hits now let queued MEMC DMA proceed (it used
 to pile up and stall the CPU for thousands of clocks at once, starving the floppy's FIQ).
 
-Open items:
-- ~~**An empty drive on the Super I/O machines**~~ (fixed 2026-12-21): `*CAT` with no disc hung the A5000, A3010,
+Notes:
+
+- **An empty drive on the Super I/O machines** (fixed 2026-12-21): `*CAT` with no disc hung the A5000, A3010,
   A3020 and A4000. The Digital Input Register's disk-changed bit read as set for an empty drive (as MAME's 82C710
   has it); RISC OS 3.11's ADFS then never gave up, where with the bit clear it tries the drive and says "Drive empty",
   as the real machines do (tests `[emptydrive]`). Why the hardware differs from MAME is not known. (The ARM250
   machines' keys, once thought ignored, work: test presses of one frame were lost because RISC OS 3.11 on the A3010 is slow to acknowledge
   the keyboard's bytes; the keyboard now keeps a press until it has sent it, as its own controller does, and a press
   of a few frames, as anyone's, types normally.)
-- **Hard discs**: the A540's SCSI, a second drive on the others, and formatting with Acorn's HForm, which was not to hand.
-- **The A540's 16 MB** (slave MEMCs), the A4 portable, the 8051 keyboard firmware (the protocol is emulated instead),
-  podules (the joystick interfaces for the A3000 and A5000 among them), serial, printer, Econet.
-- **IPF** is accepted and decoded through Vitrine's IPF reader, but no Archimedes IPF was to hand to test it.
 - **Lag frames** count KART reads, and RISC OS reads the keyboard only when it sends something, so most frames lag.
-- **Timing**: the timing-sensitive demos and games have not been checked against the data manual's cycle counts.
 
 This document records what a core needs and what is to hand. The references, firmware and media listed below are
 downloaded outside the repository, or in the gitignored `tests/data/local`.
@@ -157,3 +153,7 @@ nearly all the games; then the A5000 (ARM3, 82C710); then the ARM250 machines. T
 Phases 1 to 4 fit one Codex (Astra) worker under the auto-resume wrapper, with the brief pointing at section 4's
 folders. The CPU is the largest part and the most checkable: it could go first as its own run, merged and reviewed
 before the machine starts.
+
+## Open items
+
+In the issue tracker, under [`core: archimedes`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+archimedes%22).

@@ -34,14 +34,13 @@ has no ROM at all. The console's own ROM of 512K has the loader, and the games c
 From neocd_libretro's comments: the clock of 12.084 MHz and 59.598 blanks a second, the drive's 64.6466 interrupts a second, the watchdog, the DMA, and
 the interrupts' levels.
 
-## Open
+## Notes
 
-- The DMA's words as a program, its speed on the CDZ, and the 68000's waits.
-- Bus errors in the holes of the map: they read as whatever was on the bus.
-- The drive's time for a seek, which is the Mega-CD's, and for the tray.
-- The answer to the CDZ's question about the disc: 2 here, which most discs want. Twinkle Star Sprites is said to want 15.
 - The two consoles' link, and the memory card, which this console doesn't have.
-- A disc's subcode with graphics.
+
+## Open items
+
+In the issue tracker, under [`core: neogeocd`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+neogeocd%22).
 
 ## Checked
 

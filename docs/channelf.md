@@ -60,10 +60,11 @@ timer, as Saba's chess and today's cartridges do; Fairchild's never look there. 
 `[channelf]`: the time a dot is written, the backgrounds, the notes, the boards, the ROM's games on every model and eleven cartridges.
 `tests/roms/channelf`: a program of ours, and a cartridge that tests the RAM and the timer.
 
-## 6. Open
+## 6. Notes
 
-- How the later consoles' chips (9101, 9102, 9111) count: the lines of the European ones, and the third tone. No drawing of
-  their insides is known; they are given the first ones' behaviour.
 - On a cartridge with a 3853 the XDC instruction swaps the data counter in that chip alone, and the console's two ROMs keep theirs.
   Here all swap.
-- The colours are BizHawk's. A measurement of the video levels against the resistors in the drawing would settle them.
+
+## Open items
+
+In the issue tracker, under [`core: channelf`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+channelf%22).

@@ -89,11 +89,9 @@ The BBC BASIC 1.10a disk says "Incorrect computer system"; why isn't known.
 Our own test ROM (`tests/roms/nimbus`) tests every bank of RAM in both maps, the video memory, each mode and update,
 the timers, DMA, the 8031's mailbox, the sound and the voice chip, and every key.
 
-## 9. Not done
+## 9. Open items
 
-- **The network** (RM's, on the 8031) and what is stored on a server.
-- **The 562-line screen** of 80 columns by 25 rows in a taller cell: its registers are kept, its timing isn't.
-- **The serial port and the printer** have nothing plugged in.
+In the issue tracker, under [`core: nimbus`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+nimbus%22).
 
 ## 10. References
 

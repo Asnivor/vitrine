@@ -292,9 +292,4 @@ screenshot only); the ULA's timing follows the MiSTer core's reconstruction and 
 
 ## 10. Open items
 
-- The Pravetz 8D's Disk II (§2).
-- The Telestrat: nothing on its serial port (so the Minitel programs have nobody to talk to), no way to put in another cartridge's ROM (the
-  one that makes it an Atmos isn't among the known dumps), drives C and D, `.prg` files (Cross Chase, for a much later system), no free
-  photograph for its card.
-- Oricutron's snapshot format.
-- The slow tape encoding for a .TAP (not recorded in the format).
+In the issue tracker, under [`core: oric`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+oric%22).

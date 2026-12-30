@@ -183,3 +183,7 @@ The local software lists and ROM and media observations informed the
 boot checks. Run `vitrine_tests "[fm7]"` for bus, drawing, T77, keyboard,
 audio, saved-state and media tests. Local cases skip without their files.
 The [progress log](fm7-progress.md) records build and regression results.
+
+## Open items
+
+In the issue tracker, under [`core: fm7`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+fm7%22).

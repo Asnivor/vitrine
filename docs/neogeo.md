@@ -44,14 +44,13 @@ banks.
 - **The Mahjong controller** with 21 buttons, by itself for the games that were made for it, or by the setting.
 - **The memory card** of 2K is in its slot unless it is taken out in the settings. It is saved for each cartridge, together with a board's battery.
 
-## Open
+## Notes
 
-- The dots of a wrong colour while a program writes colours into the picture.
-- The link between two consoles (Riding Hero, League Bowling, Thrash Rally); four players on the Kizuna board.
-- Bootlegs with boards of their own, and their encryption.
-- Sets that aren't in MAME's form. A zip of more than 64 MB isn't found by the game shelf, but it can be put in by hand.
 - The arcade's boards (MVS) and the Neo Geo CD, which is an entry of its own.
-- One memory card for all games: here each cartridge has its own.
+
+## Open items
+
+In the issue tracker, under [`core: neogeo`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+neogeo%22).
 
 ## Checked
 

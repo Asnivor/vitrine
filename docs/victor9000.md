@@ -32,10 +32,13 @@ Our own test ROM (`tests/roms/victor9000`) needs nobody's. It tests RAM, the dis
 brightness, the codec, and shows the keys. The two small processors have programs of ours and the disk controller a table of
 ours, so what their real ones do isn't tested by it, only the wiring.
 
-## 5. Not done
+## 5. Notes
 
-- The hard disk (MAME's `victor9k_hdc.cpp`), the IEEE-488 port's devices, recording with the codec.
 - A2R images; those found are of disks that are here as `.img` too.
+
+## Open items
+
+In the issue tracker, under [`core: victor9000`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+victor9000%22).
 
 ## 6. Sources
 

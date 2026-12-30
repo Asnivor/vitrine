@@ -49,10 +49,9 @@ All local only: no permission to redistribute them has been found. The ids, size
 
 Tests `[sym1]`: both monitors: keying in, running, files, states and replay. Our own test ROM: `tests/roms/sym1`.
 
-## 8. Not done
+## 8. Open items
 
-- A terminal on the serial lines, which BASIC and RAE-1 need, and the oscilloscope output.
-- The pad's order of rows was taken from drawings: the one free photograph shows the board without its pad.
+In the issue tracker, under [`core: sym1`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+sym1%22).
 
 ## 9. References
 

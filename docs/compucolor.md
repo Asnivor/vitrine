@@ -86,10 +86,9 @@ The order of the blocks within a cell is confirmed by the lines and shapes that 
 Our own test ROM, `tests/roms/compucolor/`, runs without anyone's firmware (`[testrom]`):
 the RAM, the screen's colours and both character ROMs, the TMS5501's timers and serial port, the keyboard.
 
-## 9. Not done
+## 9. Open items
 
-- **The serial printer** on the port that the disks share.
-- **The add-on sound boxes** that a few programs know.
+In the issue tracker, under [`core: compucolor`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+compucolor%22).
 
 ## 10. References
 

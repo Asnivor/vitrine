@@ -69,10 +69,10 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#otrona-attache-attache).
 - MAME `src/mame/otrona/attache.cpp` (BSD-3-Clause, Barry Rodewald). Notices in `THIRD-PARTY-NOTICES.md`.
 - The listing of the start-up ROM, which we disassembled.
 
-## 9. Open items
+## 9. Notes
 
-- The Attache 8:16: its 8086 board, high-resolution display and other character ROM (all dumped; no disk for it found).
-- The cursor is a reversed block, which is a guess, as is what it does beside the attributes.
-- The keyboard doesn't repeat a key that is held.
 - `SQ.COM` on MAME's system disk is blank in the dump.
-- A drawn front, a card (no free photograph was found).
+
+## Open items
+
+In the issue tracker, under [`core: attache`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+attache%22).

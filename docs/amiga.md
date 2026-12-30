@@ -375,27 +375,14 @@ above). The options as they were put:
 
    The first is the one to build when the user wants it.
 
-Open items:
-- ~~Exec and trace hooks~~ (done 2026-12-21: a step hook in vAmiga's Moira feeds Lua's exec hook and the trace logger;
+Notes:
+
+- **Exec and trace hooks** (done 2026-12-21: a step hook in vAmiga's Moira feeds Lua's exec hook and the trace logger;
   the step hook with the stack pointer and the interrupts taken, as the jukebox's ripper uses, done 2026-12-22: Moira
   marks where it takes an interrupt, and the next instruction, the handler's first, comes with `interrupt` set; the
   stack pointer is A7, the supervisor's in a handler).
-- ~~**The A1000**~~ (done 2026-12-22, below).
-- **AGA:** vAmiga's Lisa is marked partial, its 68020 is table-timed; no AGA regression media yet (vAmigaTS's AGA
-  tests are the candidate). The A1200's IDE is vAmiga's generic controller (upstream 6.0b2 has native ATA). The CD32
-  and CDTV need Vitrine's own CD hardware ([research/amiga-expansion.md](research/amiga-expansion.md)).
-- ~~Other disk formats~~ (done 2026-12-22: EXE and IMG in the floppy drives; vAmiga's IMG is 720 KB only).
-- **IPF:** weak bits (the extended ADF can't carry them), and **Datastorm** (SPS 1555): its loader reads its tracks
-  cleanly but keeps re-reading cylinder 1 and recalibrating, the same from a plain ADF of its sectors, so the cause is
-  not the IPF conversion.
-- **Hard disks:** a disk over 128 MB would be left out of vAmiga's snapshot, so a state
-  could not restore it; every savestate and rewind point carries the whole disk, which is costly for large disks.
-- ~~**vAmigaTS** as a regression suite~~ (2026-12-22: `src/cores/amiga/tests/vamigats_tests.cpp`, below).
 - **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A
   pack's disk is built again whenever it goes in, and a savestate carries it whole like any hard disk.
-- **Peripherals** (research 2026-12-20, decided later): the CD32 pad, the four-player parallel adapter, two- and
-  three-button sticks, more hard disks, a null-modem link; see the backlog. The Action Replay done 2026-12-29. The A570 done
-  2026-12-22 (above); the CDTV's remote is still open (its section).
 - **Borders** (2026-12-22): the core's cosmetic setting "Borders" (Show, the default, or Crop). With Crop the core
   reports the frame's display window beside its picture (`VideoView::used`, from vAmiga's
   `DeniseDebugger::vitrineViewPort`) and `host::PictureCrop` shows the smallest area of the picture's own shape round
@@ -500,8 +487,6 @@ A500+ and A600 (ECS); AGA later, from MAME's BSD-3 `amigaaga.cpp` and the AGA do
 6. **A5: the A1000, A2000, A500+ and A600** (ECS Agnus and Denise, 1 MB chip RAM, the RTC, Gayle).
 7. **A6 (later): AGA** (A1200, A4000, CD32) from MAME's BSD-3 code and the AGA documentation; 68020/030 in Moira.
 
-## 7. Open questions
+## 7. Open items
 
-- AROS's free Kickstart replacement (AROS Public License, MPL-1.1-based) as bundled firmware: a separate file, not
-  linked, but its licence needs checking before anything ships.
-- Copy-protected originals: extended ADF covers most; IPF needs a licence-clean decoder.
+In the issue tracker, under [`core: amiga`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+amiga%22).

@@ -20,12 +20,9 @@ of the keys, low, and port A reads it.
 The arrow keys and Space, or a gamepad's stick and A. The keys 1 to 14 are 1 to 0, `-`, `=`, Backspace and Return; Return or Start (14)
 starts most games. The on-screen keyboard has them all.
 
-## Open
+## Open items
 
-- The clock, the kind of video chip and the size of its memory are MAME's guesses. The Z80 has no wait states here.
-- Whether the RAM and the chips' addresses repeat.
-- *Mastermind* and *Reversi* aren't dumped, as far as is known. MAME's list also names 22 new games by Inufuto, which weren't at hand.
-- A picture of the case as an on-screen keyboard.
+In the issue tracker, under [`core: myvision`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+myvision%22).
 
 ## Checked
 

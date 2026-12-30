@@ -30,14 +30,13 @@ Tandy's block diagram of the production machine (B000492, "Project 513", October
   the second chip's channels 0 and 1, and so do they here.
 - **The ports at 23Ch** answer as Microsoft's InPort mouse does (DEh), and can raise its interrupt, as in MAME.
 
-## Open
+## Notes
 
-- Which mixer channels are the YMF262's and the disc's: both play at a fixed level.
-- The 32K of RAM with a battery that the diagram has beside "Bob": where it is isn't known, and nothing was seen to look for it.
-- The microphone and its converter; the PS/2 port's mouse and keyboard; a second hand control; the modem; the "video upgrade" slot.
 - What "Bob"'s registers do. The ROM keeps its restart code in numbers 5 and 6.
-- The waits of the video memory and the ports, the disc's seek times and the samples' exact clock aren't measured.
-- A card of its own for each game, as there were more to buy.
+
+## Open items
+
+In the issue tracker, under [`core: vis`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+vis%22).
 
 ## Checked
 

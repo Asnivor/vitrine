@@ -45,11 +45,9 @@ player and its remote control aren't there.
 krikzz measured the console for a Mega-CD in an FPGA. Where its sources and ares differ, this follows them: the times of the decoder's interrupt, the
 graphics processor's order of accesses, who waits for the word RAM, what registers read as.
 
-## Open
+## Open items
 
-- **CD+G**: images don't have the subcode's channels R to W, so discs with graphics only sound.
-- The 32X with a CD.
-- A disc of another region than the console's: the BIOS takes it for a music CD, and nothing tells the user why.
+In the issue tracker, under [`core: megadrive`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+megadrive%22).
 
 ## Checked
 

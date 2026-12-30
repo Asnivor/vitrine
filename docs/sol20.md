@@ -65,3 +65,7 @@ CASE is down at power-on (a setting). `SA NAME 100 1FF` saves; the second record
 MAME's driver and what SOLOS does. The tape decoder's method was tried in Python on 36 recordings of the archive's and read
 them; the core's own hasn't run. Nothing was compared with a real Sol-20: REPEAT's rate (about fifteen a second) and the
 Music System's filter are guesses.
+
+## Open items
+
+In the issue tracker, under [`core: sol20`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+sol20%22).
