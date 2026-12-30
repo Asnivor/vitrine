@@ -1362,6 +1362,24 @@ bool is_geneve_system(std::span<const std::uint8_t> d) {
   return false;
 }
 
+// An Orion-128 disk whose system the Z80 card's monitor 3.5 starts: OS-DOS 3 for 60K, which has its name in the first
+// sector, or one of the ACP/M family. OS-DOS 2 for 48K prints through the monitor into a page that isn't shown there, and
+// needs the ROM disk's DOS.
+bool orion_system_disk(std::span<const std::uint8_t> d) {
+  constexpr std::uint8_t kJump = 0xC3;
+  constexpr std::size_t kSector = 0x400;
+  if (d.size() < 2 * kSector || d[0] != kJump) {
+    return false;
+  }
+  const std::size_t code = static_cast<std::size_t>(d[1] | (d[2] << 8));
+  if (code >= kSector) {
+    return false;
+  }
+  using namespace std::string_view_literals;
+  return starts(d, "OS-DOS 6", 0x20) || starts(d, "\x21\x00\xCB"sv, code) || starts(d, "\x21\xDB\x00"sv, code) ||
+         starts(d, "\xF3\x31\xC0"sv, code);
+}
+
 // A disk of the Z80NE: the preset that starts it, by the first instructions of its system. The 5.5K floppy BASIC's
 // disks are known by the shape of their first track, a disk of files by the name in z80ne.com's ImageDisk files. Empty
 // for any other. A DMK has each byte twice.
@@ -2502,6 +2520,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint8_t kJump = 0xC3;
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
+  }
+  if (core == "orion128" && ext == "odi") {
+    return orion_system_disk(start) ? "z80-card-2-disk" : "";
   }
   if (core == "hp150") {
     constexpr std::uint64_t kFloppyMost = 1024 * 1024;

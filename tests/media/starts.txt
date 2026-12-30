@@ -443,7 +443,8 @@ nascom tape cas : by its contents
 nascom disk1 dsk img imd td0 : by its contents
 # NAS-DOS is told to start the disk; CP/M's boot ROM needs nothing
 # R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind
-orion128 disk1 odi : never, the ROM disk's ALT33 or BOOT reads it
+# OS-DOS 3 and ACP/M by the monitor the shelf chooses; ORDOS and OS-DOS 2 disks want the ROM disk's ALT33 or DOS
+orion128 disk1 odi : itself
 orion128 tape csw rk rko wav : never, the ROM disk's CH4 reads it
 pc6001 drive_0 * : itself, or by the menu of a machine with drives
 pegasus tape csw wav : never, BASIC is a cartridge of its own, and LOAD asks for the name

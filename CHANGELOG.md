@@ -25,6 +25,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
   and some forty more. *Harry Fox MSX Special* starts.
 - Disk BASIC on the Philips P2000M can save programs.
 - Tape recordings made at low sample rates load more reliably.
+- Orion-128 disks with OS-DOS 3 or ACP/M start by themselves, games disks among them.
 - PK-01 Lviv games in several files load as one tape, and BASIC games that need an extension get it when it is in the same folder.
 - An MSX1's disk drive can be fitted in cartridge slot 2, which a few disks need (*Hype*).
 - Oric disk images whose checksums were never filled in can be read (*Magnetix*).

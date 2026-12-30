@@ -364,6 +364,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(fm11(0x20, 0x20).preset == "ad2");
   CHECK(fm11(0x00, 0xEB).preset == "ex-2d");
   // a Z80NE's disk by the first instructions of its system, which a DMK has twice over
+  // an Orion-128 disk with a system that monitor 3.5 starts, by the first sector's code or name
+  const auto orion = [](std::vector<std::uint8_t> code, std::string_view system) {
+    std::vector<std::uint8_t> disk(819200);
+    disk[0] = 0xC3;
+    disk[1] = 0x30;
+    std::ranges::copy(system, disk.begin() + 0x20);
+    std::ranges::copy(code, disk.begin() + 0x30);
+    return host::preset_of("orion128", "a.odi", "a.odi", disk, disk.size());
+  };
+  CHECK(orion({0x31, 0x00, 0x01}, "OS-DOS 60K") == "z80-card-2-disk");
+  CHECK(orion({0x21, 0x00, 0xCB}, "") == "z80-card-2-disk");
+  CHECK(orion({0x31, 0x00, 0x01}, "") == "");
   const auto z80ne = [](std::vector<std::uint8_t> code) {
     std::vector<std::uint8_t> image(0x1000);
     image[1] = 40;
