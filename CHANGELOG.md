@@ -28,6 +28,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - Orion-128 disks with OS-DOS 3 or ACP/M start by themselves, games disks among them.
 - PK-01 Lviv games in several files load as one tape, and BASIC games that need an extension get it when it is in the same folder.
 - *Duck Adventures* for the Mega Duck shows its first world.
+- *Elite 65* and *Unicone* run on the MEGA65.
 - PocketStation programs start by themselves again. The clock's setting could hang before.
 - The menus of *Chip-chan Kick!* on the PC-FX are drawn whole.
 - Agat disks of 840K start on the Agat-9, which nearly all of them need, and four protected game collections kept as `.nib` files run.

@@ -12,7 +12,8 @@ its pictures show sprites and bitplanes. The Open ROMs' BASIC is
 the C64's and knows neither the built-in drive nor the SD card.
 
 With the machine's own ROM, 920413 (28 December 2026), BASIC 65 starts, takes its keys, shows the date and runs games from their
-disks in the built-in drive.
+disks in the built-in drive, *Elite 65* 1.1 and *Unicone* among them. *Metris* 1.10 needs an older ROM: once unpacked it jumps to $FF32,
+which held an entry of the KERNAL's table then; in 920413 the table begins at $FF3B and the byte there is $FF.
 
 ## The machine that is modelled
 
@@ -84,7 +85,9 @@ unit ($D768-$D77F).
 
 **The hypervisor.** reset() does what Hyppo does before it lets a ROM run: the ROM at $20000, write-protected, its C64
 characters copied for the VIC-IV, the MEGA65's registers showing with the values of a started machine. Of its calls,
-getversion, geterrorcode and the two that protect the ROM or not are answered; every other fails with "no such trap".
+getversion, geterrorcode and the three that protect the ROM or not (one of them turns the protection round) are answered; every other fails with "no such trap".
+
+**Attic RAM** holds $FF at power-on, as in Xemu. *Elite 65* searches a row of a table there for an $FF and never ends if there is none.
 
 **The picture.** The VIC-IV draws 800 dots a raster, of which the 720 in the middle are given out, on 576 rasters
 (PAL) or 480 (NTSC), for a 4:3 screen. A raster is drawn from the registers as they are when it ends. The monitor is

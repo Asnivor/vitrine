@@ -162,7 +162,7 @@ void Vic4::update_vertical() {
   const int scroll_x = registers_[kControl2] & 7, scroll_y = registers_[kControl1] & 7;
   const bool wide = (registers_[kControlB] & kH640) != 0;
   set_word(kTextX, 0x0F, word(kSideBorder, 0x3F) + 2 * scroll_x - (wide ? kVic3TextShift : 0));
-  row_count_ = effective_v400() ? 49 : 24;
+  registers_[kDisplayRows] = effective_v400() ? 49 : 24; // the last row: a program may write any other
   if ((registers_[kControl1] & k25Rows) != 0) {
     set_word(kTopBorder, 0x0F, kRasterCorrection + top - first);
     set_word(kBottomBorder, 0x0F, kRasterCorrection + display_height - top - first - 1);
@@ -439,7 +439,7 @@ void Vic4::draw_text(std::uint32_t* out, bool counts) {
     out[x] = colours[background];
   }
   int x = text_x;
-  if (display_row_ <= row_count_) {
+  if (display_row_ <= registers_[kDisplayRows]) {
     const bool chary16 = (registers_[kControlD] & 0x10) != 0 && (control_b & kBitplanes) == 0 && !effective_v400();
     const Glyphs glyphs = glyph_source(chary16 && (raster_ & 1) != 0);
     std::uint32_t colour_at = static_cast<std::uint32_t>(word(kColourPointer, 0xFF) + display_row_ * line_step);
@@ -822,7 +822,7 @@ bool Vic4::end_raster() {
 }
 
 void Vic4::sync_state(emu::StateArchive& ar) {
-  ar.section("Vic4", 1, [&] {
+  ar.section("Vic4", 2, [&] {
     ar.sync_array("Registers", std::span(registers_));
     ar.sync_array("Red", std::span(palette_bytes_[0]));
     ar.sync_array("Green", std::span(palette_bytes_[1]));
@@ -839,7 +839,11 @@ void Vic4::sync_state(emu::StateArchive& ar) {
     ar.sync("Raster", raster_);
     ar.sync("Character row", char_row_);
     ar.sync("Display row", display_row_);
-    ar.sync("Row count", row_count_);
+    if (ar.section_version() < 2) {
+      int row_count = registers_[kDisplayRows];
+      ar.sync("Row count", row_count);
+      registers_[kDisplayRows] = static_cast<std::uint8_t>(row_count);
+    }
     ar.sync("Blink frames", blink_frames_);
     ar.sync("Blink on", blink_on_);
     ar.sync_array("Line", std::span(line_));

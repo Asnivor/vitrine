@@ -55,7 +55,7 @@ constexpr std::uint8_t kChannelOn = 0x80, kChannelLoop = 0x40, kChannelUnsigned 
 
 // ---- the hypervisor's calls: trap, then the function in A ----
 constexpr unsigned kTrapDos = 0x00, kTrapMachine = 0x01;
-constexpr std::uint8_t kGetVersion = 0x00, kGetErrorCode = 0x38;        // of trap $00
+constexpr std::uint8_t kGetVersion = 0x00, kGetErrorCode = 0x38, kToggleRomWriteProtect = 0x70; // of trap $00
 constexpr std::uint8_t kRomWriteProtect = 0x00, kRomWriteEnable = 0x02;  // of trap $01
 constexpr std::uint8_t kNoSuchTrap = 0xFF;
 // The version that getversion gives: Hyppo 1.16 and its DOS 1.2, as release 0.96's.
@@ -169,7 +169,7 @@ void Machine::power_on() {
   }
   std::fill(ram.begin() + kChipRam, ram.end(), std::uint8_t{0});
   std::ranges::fill(colour_ram, std::uint8_t{0});
-  std::ranges::fill(attic, std::uint8_t{0});
+  std::ranges::fill(attic, std::uint8_t{0xFF}); // Elite 65 looks for an $FF where it has written nothing
   std::copy_n(colour_ram.begin(), kColourMirrorEnd - kColourMirror, ram.begin() + kColourMirror);
   cycles = 0;
   cpu_cycles = 0;
@@ -938,6 +938,12 @@ void Machine::trap(unsigned number) {
     done = true;
   } else if (number == kTrapMachine && (function == kRomWriteProtect || function == kRomWriteEnable)) {
     rom_protected_ = function == kRomWriteProtect;
+    rebuild_map();
+    done = true;
+  } else if (number == kTrapDos && function == kToggleRomWriteProtect) {
+    rom_protected_ = !rom_protected_;
+    constexpr std::uint8_t kProtected = 0x04; // the answer's bit; the others mean nothing
+    cpu.A = rom_protected_ ? kProtected : 0;
     rebuild_map();
     done = true;
   }

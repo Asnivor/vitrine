@@ -62,6 +62,15 @@ TEST_CASE("VIC-IV: the hot registers follow $D018, $D031 and the video bank", "[
   CHECK(bench.vic.screen_address() == 0x4400);
 }
 
+TEST_CASE("VIC-IV: $D07B is the last row of text, of any number", "[mega65][vic4]") {
+  Bench bench;
+  CHECK(bench.vic.peek(0x7B) == 24);
+  bench.vic.write(0x7B, 59);
+  CHECK(bench.vic.text_rows() == 60);
+  bench.vic.write(0x31, 0xE8); // V400, by the hot registers
+  CHECK(bench.vic.peek(0x7B) == 49);
+}
+
 TEST_CASE("VIC-IV: the key at $D02F chooses the registers that show", "[mega65][vic4]") {
   Bench bench;
   bench.key(0x00, 0x00);

@@ -7,7 +7,7 @@
 ;   - the DMA controller's enhanced lists: a fill of the screen, one of the colour RAM at $FF80000, a copy to the
 ;     attic RAM at $8000000 and back
 ;   - the 45GS02: Q (NEG NEG), flat pointers (NOP), MAP with a megabyte
-;   - the arithmetic unit, the hypervisor's getversion, and the ROM's write protection with the call that lifts it
+;   - the arithmetic unit, the hypervisor's getversion, and the ROM's write protection with the calls that lift it
 ;   - how many times a loop runs in a frame at 40 MHz and at 1 MHz, and the VIC-II's last raster line
 ;   - two sprites, one over the text and one of two-bit dots over the first, and what they hit
 ;   - two bitplanes of 640 dots, shown for 25 frames
@@ -260,6 +260,30 @@ start:  sei
 .written: lda #$00              ; and protected again
         sta $D641
         clv
+        lda #$70                ; the older call turns it round: writable, which A's bit 2 says, and protected again
+        sta $D640
+        clv
+        and #$04
+        beq .open
+        inc FAULT
+.open:  lda #$5A
+        eom
+        sta (FAR),z
+        lda #$70
+        sta $D640
+        clv
+        and #$04
+        bne .shut
+        inc FAULT
+.shut:  lda #$A5
+        eom
+        sta (FAR),z
+        eom
+        lda (FAR),z
+        cmp #$5A
+        beq .turned
+        inc FAULT
+.turned:
         lda #lo(t_rom)
         ldx #hi(t_rom)
         jsr result
