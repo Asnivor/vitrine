@@ -83,8 +83,8 @@ boots a cartridge the same way: inserting one powers the machine on into it. The
 (the `F3 31` signature at &0000, ROM &7B26) is not used: a cartridge's board makes it unnecessary.
 
 **The SV-806** (`text_card`, from MAME's `sv806.cpp`): a 6845 at 2 MHz with characters of 8 dots, 2K of picture memory
-that takes the RAM's place from &F000 while bit 0 of port &58 is set, and a 4K ROM of 256 characters by 16 lines,
-whose first is the space (ASCII less 32) and whose upper half is the same in inverse. The
+that takes the RAM's place from &F000 while bit 0 of port &58 is set, and a 4K ROM of 256 characters by 16 lines: 96 of them ASCII
+less 32, the same in inverse from &60, and graphics from &C0. The
 cursor fills its lines. The card has a monitor socket of its own; Vitrine shows one of the two pictures (`screen`: by
 itself the card's once a program has set its 6845 up). CP/M 2.22 and 2.24 find the card and move to it, and ZCPR3
 writes to nothing else. The registers count once a frame: a program that changed them within one would not be shown
