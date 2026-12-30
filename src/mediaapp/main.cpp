@@ -39,6 +39,8 @@ vitrine::frontend::MediaApp::Options parse(int argc, char** argv) {
       options.alone = true;
     } else if (arg == "--do") {
       options.steps = value();
+    } else if (arg == "--about") {
+      options.about = value();
     } else if (arg == "--capture") {
       options.capture = vitrine::frontend::path_from_utf8(value());
     } else if (arg == "--capture-size") {

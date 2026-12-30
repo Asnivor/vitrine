@@ -11,6 +11,7 @@
 #include "common/archive_reader.h"
 #include "common/hash.h"
 #include "common/md5.h"
+#include "common/legal.h"
 #include "common/version.h"
 #include "cores/jupace/dti.h"
 #include "cores/registry.h"
@@ -2300,6 +2301,9 @@ int main(int argc, char** argv) {
 #endif
   if (argc >= 2 && (std::string_view(argv[1]) == "--version" || std::string_view(argv[1]) == "-v")) {
     std::printf("vitrine-cli %s\n", vitrine::version::full());
+    for (const auto& line : vitrine::legal::notice()) {
+      std::printf("\n%s\n", line.c_str());
+    }
     return kExitOk;
   }
   g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();

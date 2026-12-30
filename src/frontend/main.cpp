@@ -69,6 +69,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       }
     } else if (arg == "--choose-core") {
       options.choose_core = value;
+    } else if (arg == "--about") {
+      options.about = value.empty() ? "about" : value;
     } else if (arg == "--media-tool") {
       options.media_tool = true; // given several times: several files
       if (!value.empty()) {

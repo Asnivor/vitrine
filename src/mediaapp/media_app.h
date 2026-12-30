@@ -29,6 +29,7 @@ public:
     // for screenshots: what to click (host::MediaDesk::act_all), and a picture of the window at any size, drawn off the
     // screen, after which the program ends
     std::string steps;
+    std::string about; // the About window, open on this page (window/about_window.h)
     std::filesystem::path capture;
     int capture_width = 1280, capture_height = 720;
     float capture_scale = 1.0F;

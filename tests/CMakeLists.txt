@@ -13,6 +13,7 @@ add_executable(vitrine_tests
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp
   unit/common/hash_tests.cpp
+  unit/common/legal_tests.cpp
   unit/common/xz_tests.cpp
   unit/common/long_path_tests.cpp
   unit/common/rational_tests.cpp

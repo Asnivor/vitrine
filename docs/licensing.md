@@ -93,3 +93,10 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 | Arculator | GPL-2.0 only ("Licensed under GPL v2.0") | **Not usable.** |
 | ArcEm: `armemu.c`, `arminit.c`, `armsupp.c`, `armcopro.c` (ARM's ARMulator) | GPL-2.0-or-later | Usable. ArcEm's own `arch/` files name no version and point to a GPL v2 COPYING: **not usable**. |
 | vAmigaTS | GPL-3.0 | Test data only (local, not committed). |
+
+## In the programs
+
+The GPL (section 5(d)) asks a program with an interface to show its copyright, that it has no warranty, that it may be passed on and how to
+read the licence. The About window (`src/window/about_window`, shared by `vitrine` and `vitrine-media`) and `vitrine-cli --version` show
+that from `src/common/legal`. The window also shows `LICENSE` and every row of `THIRD-PARTY-NOTICES.md`, read from the files beside the
+program, so a new row needs nothing more.

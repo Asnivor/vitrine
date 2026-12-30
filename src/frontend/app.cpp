@@ -829,6 +829,9 @@ App::App(Options options)
   if (!options_.find_music.empty()) {
     start_music_scan(std::vector<std::filesystem::path>{path_from_utf8(options_.find_music.c_str())});
   }
+  if (!options_.about.empty()) {
+    ui_->about().open(options_.about);
+  }
   if (options_.media_tool) {
     open_media_tool(options_.media_tool_files);
     media_desk_->act_all(options_.media_tool_do);
@@ -1077,6 +1080,12 @@ void App::handle_event(SDL_Event& event) {
         ui_->reveal_menu_button();
       }
     }
+  }
+  // Escape closes the About window, unless the machine runs
+  if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && ui_->about().is_open() &&
+      state_ != State::Running && state_ != State::Halted) {
+    ui_->about().close();
+    return;
   }
   // the media tool's keys, while it is open over everything; Escape closes it once it has no use for it
   if (event.type == SDL_EVENT_KEY_DOWN && ui_->media_tool().is_open() && !capture_ && state_ != State::Running &&

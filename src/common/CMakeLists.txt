@@ -21,6 +21,8 @@ add_library(vitrine_common STATIC
   flac.h
   hash.cpp
   hash.h
+  legal.cpp
+  legal.h
   long_path.cpp
   long_path.h
   md5.cpp

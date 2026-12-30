@@ -653,12 +653,12 @@ from its vcpkg port's own copyright file when the package is built (`cmake/Vitri
 |---|---|---|
 | SDL3 | zlib | window, input, audio, GPU (GUI) |
 | SDL3_image | zlib | UI image loading (GUI) |
-| libmt32emu (Munt) | LGPL-2.1-or-later, with BSD-3-Clause parts | the Roland MT-32 and CM-32L |
+| libmt32emu (Munt) | LGPL-2.1-or-later, with BSD-3-Clause parts | the Roland MT-32 and CM-32L. Copyright (C) 2003, 2004, 2005, 2006, 2008, 2009 Dean Beeler, Jerome Fisher; Copyright (C) 2011-2022 Dean Beeler, Jerome Fisher, Sergey V. Mikayev |
 | libpng | libpng licence | PNG decoding, via SDL3_image (GUI) |
 | libspng | BSD-2-Clause | PNG decoding, via SDL3_image (GUI) |
 | zlib | zlib | compression, via libpng/FreeType (GUI) |
 | RmlUi | MIT | user interface (GUI) |
-| FreeType | FreeType License (FTL) | font rendering, via RmlUi (GUI) |
+| FreeType | FreeType License (FTL) | font rendering, via RmlUi (GUI). Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved |
 | Dear ImGui | MIT | debug tool windows (GUI) |
 | bzip2, Brotli | bzip2 licence, MIT | via FreeType (GUI) |
 | robin-hood-hashing, itlib | MIT | via RmlUi (GUI) |
@@ -666,7 +666,7 @@ from its vcpkg port's own copyright file when the package is built (`cmake/Vitri
 | zstd | BSD-3-Clause | savestate and rewind compression |
 | curl (libcurl) | curl licence (MIT-style) | artwork downloads from ZXInfo / Spectrum Computing |
 | OpenSSL | Apache-2.0 | TLS for libcurl on Linux (Windows uses its own Schannel) |
-| libjpeg-turbo | IJG, BSD-3-Clause, zlib | JPEG decoding, via SDL3_image (GUI): box art and media scans; JPEG encoding (image sequence dumps) |
+| libjpeg-turbo | IJG, BSD-3-Clause, zlib | JPEG decoding, via SDL3_image (GUI): box art and media scans; JPEG encoding (image sequence dumps). This software is based in part on the work of the Independent JPEG Group |
 | miniz | MIT | zip files: savestates, movies, media archives |
 | libarchive | BSD-2-Clause | media in 7z, RAR, LHA, gzip, bzip2 and xz archives |
 | zlib, bzip2, liblzma (XZ Utils) | zlib, bzip2-1.0.6, 0BSD | unpacking, for libarchive |

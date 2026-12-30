@@ -56,7 +56,7 @@
       </div>
       <div class="no-match" data-if="no_match && !shelf_open">No machine matches “{{ query }}”.</div>
       <div class="start-foot">
-        <div>Vitrine {{ version }}  ·  GPL-3.0-or-later</div>
+        <div class="start-about" title="About Vitrine, and its licences" data-event-click="open_about()">Vitrine {{ version }}  ·  About</div>
         <div class="start-tool" data-event-click="open_media_tool()">Media tool</div>
         <div class="start-tool" title="Every machine's ROM files" data-event-click="open_firmware(true)">All firmware</div>
         <div class="start-count" data-if="!shelf_open">{{ count }}</div>

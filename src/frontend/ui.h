@@ -10,6 +10,7 @@
 #include "frontend/picture_viewer.h"
 #include "frontend/cartridge_panel.h"
 #include "frontend/disk_panel.h"
+#include "window/about_window.h"
 #include "window/media_tool.h"
 #include "frontend/music_browser.h"
 #include "frontend/now_playing.h"
@@ -200,6 +201,7 @@ public:
   [[nodiscard]] TapeDiskTool& tape_disk_tool();
   [[nodiscard]] ReshootTool& reshoot_tool();
   [[nodiscard]] MediaTool& media_tool();
+  [[nodiscard]] AboutWindow& about();
   [[nodiscard]] MusicBrowser& music_browser();
   [[nodiscard]] NowPlaying& now_playing();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).

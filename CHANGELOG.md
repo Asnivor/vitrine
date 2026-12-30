@@ -12,6 +12,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The picture looks like a CRT from the start, in the bezel of the machine's own monitor where Vitrine has one. Handhelds and portable computers show the dots of their liquid crystal screens instead. View > Picture style has plain pixels.
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
+- An About window, from the start screen, the Machine menu and the media tool, shows the licence and everything Vitrine is built with.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
 - Keys that you hold on the Otrona Attaché repeat, as on the real one.
 - Sony's PlayStation and PS one, in 45 models from the first Japanese one of 1994 to the Net Yaroze. Discs start on a console of their own region.

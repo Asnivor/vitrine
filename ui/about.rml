@@ -1,0 +1,36 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>About</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The About window (window/about_window) of Vitrine and vitrine-media: the version, the notices that the GPL asks for,
+     the licence and what the program is built with. -->
+<body id="about" data-model="about">
+  <div class="td-backdrop" data-event-click="close()"/>
+  <div class="about-window">
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-name">{{ program }}</div>
+        <div class="about-version">Version {{ version }}</div>
+      </div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+    <div class="about-tabs">
+      <div class="pill" data-class-selected="page == 'about'" data-event-click="show('about')">About</div>
+      <div class="pill" data-class-selected="page == 'licence'" data-event-click="show('licence')">Licence</div>
+      <div class="pill" data-class-selected="page == 'components'" data-event-click="show('components')">What it is built with</div>
+      <div class="about-space"/>
+      <div class="button small secondary" data-if="has_folder" data-event-click="folder()">Open the licences' folder</div>
+    </div>
+    <div id="about-text" data-class-licence="page == 'licence'">
+      <div class="about-row" data-for="row : rows">
+        <div class="group-heading" data-if="row.heading != ''">{{ row.heading }}</div>
+        <div class="row-label" data-if="row.title != ''">{{ row.title }}</div>
+        <div class="about-words">{{ row.text }}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</rml>

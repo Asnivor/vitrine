@@ -3,6 +3,7 @@
 
 #include "window/media_tool.h"
 
+#include "window/about_window.h"
 #include "window/key_names.h"
 
 #include <RmlUi/Core.h>
@@ -234,6 +235,7 @@ struct MediaTool::Impl {
   int follow = 0; // loops until the row with the cursor is scrolled into view: it has to be laid out first
 
   Rml::String page, selected, selected_about, note, label, undo, redo, naming, copy_title, question;
+  std::unique_ptr<AboutWindow> about; // Place::Alone
   bool alone = false, split = false, converted = false, labelled = false, can_convert = false, busy = false;
   bool changed = false, can_copy = false;
   // of the pane that has the keyboard
@@ -605,6 +607,10 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
     return args.size() > n ? args[n].Get<int>() : otherwise;
   };
   // act(action, which, pane)
+  if (s.alone) {
+    s.about = std::make_unique<AboutWindow>(context, ui_dir, "Vitrine Media");
+  }
+  ctor.BindEventCallback("about", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { open_about(); });
   ctor.BindEventCallback("act", [&s, number](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
     if (args.empty()) {
       return;
@@ -872,6 +878,12 @@ void MediaTool::close() {
   }
 }
 
+void MediaTool::open_about(const std::string& page) {
+  if (impl_->about != nullptr) {
+    impl_->about->open(page);
+  }
+}
+
 void MediaTool::raise() { impl_->document->PullToFront(); }
 
 bool MediaTool::is_open() const { return impl_->document->IsVisible(); }
@@ -903,6 +915,12 @@ void MediaTool::update() {
 
 bool MediaTool::key(const SDL_KeyboardEvent& key) {
   auto& s = *impl_;
+  if (s.about != nullptr && s.about->is_open()) { // it covers the desk, whose keys wait
+    if (key.key == SDLK_ESCAPE) {
+      s.about->close();
+    }
+    return true;
+  }
   const auto name = key_name(key);
   const auto* focus = s.context->GetFocusElement();
   const bool typing = focus != nullptr && focus->GetTagName() == "input" && focus->IsVisible(true);

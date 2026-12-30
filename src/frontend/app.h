@@ -78,6 +78,7 @@ public:
     double beam = 0;                        // CRT-like motion as if the display made this many refreshes a frame
     std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
+    std::string about;                                  // open the About window at start, on this page (window/about_window.h)
     bool media_tool = false;                            // open the media tool at start...
     std::vector<std::filesystem::path> media_tool_files; // ...with these
     std::vector<std::filesystem::path> games;            // start this game, on the machine it is for

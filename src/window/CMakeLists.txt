@@ -7,6 +7,8 @@ find_package(SDL3 CONFIG REQUIRED)
 find_package(SDL3_image CONFIG REQUIRED)
 
 add_library(vitrine_window STATIC
+  about_window.cpp
+  about_window.h
   desk_dialogs.cpp
   desk_dialogs.h
   file_dialogs.cpp

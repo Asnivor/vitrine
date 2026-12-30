@@ -5681,3 +5681,22 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-note { margin-top: 10dp; font-size: 12dp; color: #c9d1e0; word-break: break-word; }
 .start-tool { margin-left: 16dp; color: #a3adbf; cursor: pointer; }
 .start-tool:hover { color: #ffffff; }
+.start-about { cursor: pointer; }
+.start-about:hover { color: #ffffff; }
+
+/* ---- the About window (about.rml) ------------------------------------------------------------------ */
+
+.about-window {
+  position: absolute; left: 50%; width: 760dp; max-width: 94%; margin-left: -380dp; top: 8%; bottom: 8%; box-sizing: border-box;
+  padding: 18dp 22dp; display: flex; flex-direction: column; border-radius: 12dp; background-color: #121620; border: 1dp #283044;
+}
+@media (max-width: 800dp) { .about-window { left: 3%; margin-left: 0; } }
+.about-window > div { flex: 0 0 auto; }
+.about-version { margin-top: 2dp; font-size: 12dp; color: #9aa3b5; }
+.about-tabs { display: flex; flex-direction: row; align-items: center; margin: 14dp 0 10dp 0; }
+.about-tabs .pill { margin: 0 8dp 0 0; }
+.about-space { flex: 1; }
+.about-window > #about-text { flex: 1 1 0; overflow-y: auto; }
+.about-row { padding: 7dp 14dp 7dp 0; }
+.about-words { margin-top: 2dp; font-size: 13dp; line-height: 19dp; color: #a9b2c3; white-space: pre-wrap; word-break: break-word; }
+#about-text.licence .about-words { font-family: "JetBrains Mono"; font-size: 11dp; line-height: 16dp; }
