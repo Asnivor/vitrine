@@ -5698,5 +5698,6 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .about-space { flex: 1; }
 .about-window > #about-text { flex: 1 1 0; overflow-y: auto; }
 .about-row { padding: 7dp 14dp 7dp 0; }
+.about-row .group-heading { margin: 10dp 0 8dp 0; }
 .about-words { margin-top: 2dp; font-size: 13dp; line-height: 19dp; color: #a9b2c3; white-space: pre-wrap; word-break: break-word; }
 #about-text.licence .about-words { font-family: "JetBrains Mono"; font-size: 11dp; line-height: 16dp; }
