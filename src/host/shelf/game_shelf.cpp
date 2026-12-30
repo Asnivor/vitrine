@@ -4,6 +4,7 @@
 #include "host/shelf/game_shelf.h"
 
 #include "common/archive_reader.h"
+#include "common/zip_reader.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
@@ -99,7 +100,8 @@ std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool
   }
   if (is_archive(path)) {
     if (size > kLargestZip) {
-      return std::nullopt;
+      auto set = recognise_set(zip_file_names(path)); // a Neo Geo's largest cartridges
+      return set.known() ? std::optional(std::move(set)) : std::nullopt;
     }
     ArchiveReader zip(read_file(path), name);
     if (!std::ranges::any_of(zip.names(), may_be_game)) {

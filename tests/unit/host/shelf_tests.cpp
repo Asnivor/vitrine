@@ -1083,6 +1083,52 @@ TEST_CASE("A game's name is read from its file's", "[shelf]") {
   CHECK(game_name("(bracketed) name.tap").title == "(bracketed) name");
 }
 
+TEST_CASE("Shelf: a zip too large to be read is known by the names in it", "[shelf]") {
+  const auto folder = std::filesystem::temp_directory_path() / "vitrine_shelf_large";
+  std::filesystem::create_directories(folder);
+  // as large as it says only on paper: a hole, then the archive's list, whose places are counted from the file's start
+  constexpr std::uint32_t kHole = 65u * 1024 * 1024;
+  std::string list;
+  const auto number = [&](std::uint32_t value, int bytes) {
+    for (int byte = 0; byte < bytes; ++byte) {
+      list.push_back(static_cast<char>(value >> (8 * byte)));
+    }
+  };
+  for (const std::string name : {"271-c1.c1", "271-m1.m1", "271-p1.p1"}) {
+    list += "PK\x01\x02";
+    number(20, 2);
+    number(20, 2);
+    number(0, 4);
+    number(0, 4); // flags, method, time, date
+    for (int field = 0; field < 3; ++field) {
+      number(0, 4); // the sum and both sizes
+    }
+    number(static_cast<std::uint32_t>(name.size()), 2);
+    for (int field = 0; field < 4; ++field) {
+      number(0, 4); // nothing more, and its place
+    }
+    list += name;
+  }
+  const auto size = static_cast<std::uint32_t>(list.size());
+  list += "PK\x05\x06";
+  number(0, 4);
+  number(3, 2);
+  number(3, 2);
+  number(size, 4);
+  number(kHole, 4);
+  number(0, 2);
+  const auto path = folder / "samsho5.zip";
+  {
+    std::ofstream out(path, std::ios::binary);
+    out.seekp(kHole);
+    out.write(list.data(), static_cast<std::streamsize>(list.size()));
+  }
+  const auto found = host::recognise_file(path);
+  std::filesystem::remove(path);
+  REQUIRE(found.has_value());
+  CHECK(found->machines.front().core == "neogeo");
+}
+
 TEST_CASE("The shelf finds games in folders, keeps sets together and remembers what was chosen", "[shelf]") {
   const auto root = std::filesystem::temp_directory_path() / "vitrine-shelf-test";
   std::filesystem::remove_all(root);

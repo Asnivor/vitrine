@@ -4,6 +4,7 @@
 #include "common/zip_reader.h"
 
 #include <cstring>
+#include <fstream>
 #include <miniz.h>
 #include <stdexcept>
 #include <utility>
@@ -32,15 +33,44 @@ ZipReader::~ZipReader() {
   }
 }
 
-std::vector<std::string> ZipReader::names() const {
+namespace {
+
+std::vector<std::string> names_in(mz_zip_archive& zip) {
   std::vector<std::string> out;
-  const mz_uint count = mz_zip_reader_get_num_files(&impl_->zip);
+  const mz_uint count = mz_zip_reader_get_num_files(&zip);
   for (mz_uint i = 0; i < count; ++i) {
     char name[512];
-    mz_zip_reader_get_filename(&impl_->zip, i, name, sizeof name);
+    mz_zip_reader_get_filename(&zip, i, name, sizeof name);
     out.emplace_back(name);
   }
   return out;
+}
+
+std::size_t read_from_file(void* opaque, mz_uint64 offset, void* buffer, std::size_t bytes) {
+  auto& file = *static_cast<std::ifstream*>(opaque);
+  file.clear();
+  file.seekg(static_cast<std::streamoff>(offset));
+  file.read(static_cast<char*>(buffer), static_cast<std::streamsize>(bytes));
+  return static_cast<std::size_t>(file.gcount());
+}
+
+} // namespace
+
+std::vector<std::string> ZipReader::names() const { return names_in(impl_->zip); }
+
+std::vector<std::string> zip_file_names(const std::filesystem::path& path) {
+  std::error_code error;
+  const auto size = std::filesystem::file_size(path, error);
+  std::ifstream file(path, std::ios::binary);
+  mz_zip_archive zip{};
+  zip.m_pRead = read_from_file;
+  zip.m_pIO_opaque = &file;
+  if (error || !file || !mz_zip_reader_init(&zip, size, 0)) {
+    return {};
+  }
+  auto names = names_in(zip);
+  mz_zip_reader_end(&zip);
+  return names;
 }
 
 std::vector<ZipReader::Entry> ZipReader::entries() const {
