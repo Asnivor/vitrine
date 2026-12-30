@@ -5,6 +5,7 @@
 #include "common/zip_reader.h"
 #include "cores/psx/board.h"
 #include "cores/psx/controls.h"
+#include "cores/psx/disc_id.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/machine_base.h"
@@ -13,6 +14,10 @@
 #include <algorithm>
 #include <memory>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace vitrine::cores {
 namespace psx {
@@ -123,6 +128,19 @@ std::vector<std::byte> firmware_bytes(const CoreCreateParams& params, const Mode
   }
   throw std::runtime_error(std::string(model.label) + " needs 512K BIOS firmware, " + file + " or " +
                            dumps[1].label + ".");
+}
+
+// The subchannel file that LibCrypt checks, from the user's firmware folder. Only European games have it.
+std::vector<std::uint8_t> protected_subcode(const FirmwareProvider& find, const Cdrom::Disc& disc,
+                                            std::string_view name) {
+  const auto id = disc_id(disc);
+  if (!find || id.serial.size() < 3 || id.serial[2] != 'E') {
+    return {};
+  }
+  const auto image = name.substr(0, std::min(name.rfind('.'), name.size()));
+  auto names = std::string(kSubcodeFirmware) + id.serial + ' ' + id.date + '|';
+  names.append(image).append("|").append(id.serial);
+  return find(names).value_or(std::vector<std::uint8_t>{});
 }
 
 Modchip selected_chip(const CoreCreateParams& params) {
@@ -252,6 +270,9 @@ public:
     bay_.attach(program_slot_);
     bay_.attach(card1_);
     bay_.attach(card2_);
+    disc_slot_.find_subcode([find = params.firmware](const Cdrom::Disc& disc, std::string_view name) {
+      return protected_subcode(find, disc, name);
+    });
     Ports::format(blank_);
     connect_cards();
     offer<SaveRam>(battery_);
@@ -276,8 +297,8 @@ public:
     render_audio_ = flags.render_audio;
     if (message_ && board_->drive().protection_missing()) {
       message_("This game is copy-protected (LibCrypt) and will go wrong later on: the disc image lacks the "
-               "subchannel data it checks. Put its .sbi or .lsd file beside the image, with the same name, and insert "
-               "the disc again.");
+               "subchannel data it checks. Put its .sbi or .lsd file beside the image, with the same name, or in "
+               "the firmware folder, and insert the disc again.");
       message_ = {}; // once
     }
     advance_clock(cycles);

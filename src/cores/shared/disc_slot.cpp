@@ -6,10 +6,12 @@
 #include "common/hash.h"
 #include "devices/storage/optical/cd_image/cd_bundle.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <fstream>
 #include <ios>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 namespace vitrine::cores {
@@ -19,8 +21,26 @@ DiscSlot::DiscSlot(std::string id, std::string label, Insert insert, bool subcod
       subcode_(subcode) {}
 
 std::size_t DiscSlot::add(std::vector<std::uint8_t> image, std::string name) {
-  const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
-  return enqueue(std::move(name), hash, devices::optical::cd_from_image(image, subcode_));
+  std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
+  auto disc = devices::optical::cd_from_image(image, subcode_);
+  look_up_subcode(disc, hash, name);
+  return enqueue(std::move(name), hash, std::move(disc));
+}
+
+void DiscSlot::add_subcode(Disc& disc, std::uint64_t& identity, std::span<const std::uint8_t> bytes) {
+  constexpr std::string_view kSbi = "SBI";
+  auto altered = std::make_shared<devices::optical::CdImage>(*disc);
+  altered->load_subcode(bytes, std::ranges::equal(bytes.first(std::min(bytes.size(), kSbi.size())), kSbi));
+  identity ^= fnv1a64(std::as_bytes(bytes));
+  disc = std::move(altered);
+}
+
+void DiscSlot::look_up_subcode(Disc& disc, std::uint64_t& identity, std::string_view name) const {
+  if (subcode_ && find_subcode_ && !disc->has_subcode()) {
+    if (const auto bytes = find_subcode_(*disc, name); !bytes.empty()) {
+      add_subcode(disc, identity, bytes);
+    }
+  }
 }
 
 std::shared_ptr<const devices::optical::CdImage> DiscSlot::read_disc(const std::filesystem::path& path) {
@@ -53,12 +73,10 @@ std::optional<std::size_t> DiscSlot::add_file(const std::filesystem::path& path,
       if (!file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(size))) {
         throw std::runtime_error("Cannot read CD subcode file");
       }
-      auto patched = std::make_shared<devices::optical::CdImage>(*disc);
-      patched->load_subcode(bytes, suffix[1] == 's' || suffix[1] == 'S');
-      identity ^= fnv1a64(std::as_bytes(std::span(bytes)));
-      disc = std::move(patched);
+      add_subcode(disc, identity, bytes);
       break;
     }
+    look_up_subcode(disc, identity, name);
   }
   return enqueue(std::move(name), identity, std::move(disc));
 }

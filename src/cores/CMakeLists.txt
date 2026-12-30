@@ -3976,6 +3976,8 @@ add_library(vitrine_psx STATIC
   psx/board.h
   psx/cdrom.cpp
   psx/cdrom.h
+  psx/disc_id.cpp
+  psx/disc_id.h
   psx/controls.cpp
   psx/controls.h
   psx/dma.cpp

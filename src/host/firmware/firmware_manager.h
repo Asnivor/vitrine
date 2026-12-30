@@ -60,6 +60,13 @@ public:
   // second share a walk through the folders.
   [[nodiscard]] emu::FirmwareProvider provider(std::span<const emu::FirmwareRequirement> requirements);
 
+  // The subchannel file (.sbi, .lsd) of a copy-protected disc, anywhere in the two folders, by the disc's names, the
+  // surest first (emu::kSubcodeFirmware). A file is a disc's when it is called as the disc is, or has its serial number
+  // in its name in any usual way: "SLES-02965", "SLES_029.65", "Game [SLES-02965]". A serial with a date after it is
+  // one pressing's: "SCES-02835 20001012".
+  [[nodiscard]] static std::optional<std::vector<std::uint8_t>>
+  find_subcode(std::span<const std::filesystem::path> folders, std::string_view names);
+
   // Which of these requirements a file is a known dump of, if any (hashing it only if its size
   // matches one).
   struct Identified {

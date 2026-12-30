@@ -198,18 +198,26 @@ disc's fourth minute carry altered Q positions whose CRC is wrong. The drive
 passes over a position with a wrong CRC, so GetlocP repeats the one before,
 and the game builds a key from where that happens.
 
-`CdImage` takes the altered positions from a `.sbi` or `.lsd` file with the
-image's name beside it, or from CHD tracks marked RW or RW_RAW. An `.sbi`
+The altered positions come from the image itself (CHD tracks marked RW or
+RW_RAW), else from a `.sbi` or `.lsd` file with the image's name beside it,
+else from one anywhere in the firmware folders
+(`FirmwareManager::find_subcode`). There a file is the disc's if it has the
+image's name, or the disc's serial from SYSTEM.CNF in its name. Two pressings
+of *Spyro: Year of the Dragon* share a serial, a length and nothing of the
+key: a file named by the serial and the volume's date (`SCES-02835 00001024`)
+is for that pressing only, and comes first. The key counts towards the disc's
+identity in states. An `.sbi`
 has no CRC, since it lists only sectors where it is wrong; an `.lsd` has it
 and it is checked. `reported_q` gives the last position with a good CRC.
-None of the 30 local images has this data. *MediEvil* and *Spyro: Year of
+None of the 30 local images has this data; *MediEvil* and *Spyro: Year of
 the Dragon* (Rev 1), both European, need it. Tests use synthetic files.
 
 `LibcryptWatch` tells the user when the data is needed and missing. It knows
 the protection by what it does, without a list of games: it asks for the
 position at all sixteen places and nowhere between them (*Spyro* does so
-nine times at each while it starts). Vitrine ships no subchannel files, keys
-or patches.
+nine times at each while it starts). The public packages
+have no subchannel files, keys or patches. `scripts/pack-firmware.ps1` puts
+the local ones into the private firmware zip.
 
 ### Modchips
 
@@ -349,6 +357,16 @@ comparison only. The renderer still outputs the original colour levels.
 VBLANK.png contains a BMP. The reference pictures have no field numbers,
 so the table gives the smallest mismatch observed for moving images too.
 52 of 72 pictures matched. A picture match alone says nothing about audio.
+
+The other twenty don't show faults in the renderer. In the still pictures
+every polygon edge that falls between two pixels is rounded down, one pixel
+to the left of ours: the first triangle's row 9 is pixel 63 there and 64
+here. The console rounds up, as `gpu/triangle` shows, which was captured
+from one and matches exactly, and as Mednafen does. So the pictures come
+from an emulator. Texture positions and lines differ in the same way: half a
+texel, where `gpu/uv-interpolation` matches the console exactly.
+PRINTGPU, hit-green, Cube and PSXNICCC are animations whose field isn't
+known; they look right.
 
 | Program | Picture |
 | --- | --- |

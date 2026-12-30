@@ -17,7 +17,8 @@ no disc, you get the console's CD player and memory card manager.
 
 About a hundred European games check data that most disc images leave out (the protection is called LibCrypt). Without it they start, and go wrong later:
 the game may hang, or a level can't be finished. Vitrine tells you when a game asks for the data and it isn't there. Put the disc's `.sbi` or `.lsd` file
-in the same folder as the image, with the same name, and insert the disc again.
+in the same folder as the image, with the same name, or anywhere in the firmware folder, and insert the disc again. In the firmware folder the file can
+have the image's name or the serial number that is printed on the disc: `SLES-02965.sbi`. A `.chd` that holds the data itself needs no file.
 
 ## Modchips
 

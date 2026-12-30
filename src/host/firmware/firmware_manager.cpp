@@ -6,9 +6,13 @@
 #include "common/sha1.h"
 
 #include <algorithm>
+#include <array>
+#include <cctype>
 #include <fstream>
 #include <iterator>
 #include <set>
+#include <string_view>
+#include <utility>
 
 namespace vitrine::host {
 
@@ -30,6 +34,11 @@ const emu::KnownDump* known(const emu::FirmwareRequirement& req, const std::stri
     }
   }
   return nullptr;
+}
+
+std::string utf8(const std::filesystem::path& path) {
+  const auto name = path.u8string();
+  return {name.begin(), name.end()};
 }
 
 std::vector<std::uint8_t> read_all(const std::filesystem::path& path) {
@@ -218,7 +227,12 @@ std::optional<std::vector<std::uint8_t>> FirmwareManager::read(const FirmwareRes
 
 emu::FirmwareProvider FirmwareManager::provider(std::span<const emu::FirmwareRequirement> requirements) {
   std::vector<emu::FirmwareRequirement> reqs(requirements.begin(), requirements.end());
-  return [this, reqs = std::move(reqs)](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+  // (A core may ask for a disc's subchannel file long after it was made, so that must not need this manager.)
+  return [this, reqs = std::move(reqs), folders = std::array{user_dir_, bundled_dir_}](
+             std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+    if (id.starts_with(emu::kSubcodeFirmware)) {
+      return find_subcode(folders, id.substr(emu::kSubcodeFirmware.size()));
+    }
     for (const auto& r : reqs) {
       if (r.id == id) {
         return read(resolve_from(recent_files(), std::span(&r, 1), nullptr).front());
@@ -226,6 +240,65 @@ emu::FirmwareProvider FirmwareManager::provider(std::span<const emu::FirmwareReq
     }
     return std::nullopt;
   };
+}
+
+std::optional<std::vector<std::uint8_t>> FirmwareManager::find_subcode(std::span<const std::filesystem::path> folders,
+                                                                       std::string_view names) {
+  constexpr std::uintmax_t kLargest = 1u << 20;
+  // Letters and digits only, in one case
+  const auto plain = [](std::string_view name) {
+    std::string out;
+    for (const unsigned char c : name) {
+      if (c >= 0x80 || std::isalnum(c) != 0) {
+        out.push_back(static_cast<char>(std::tolower(c)));
+      }
+    }
+    return out;
+  };
+  const auto is_serial = [](std::string_view name) {
+    return name.size() == 9 && name[0] == 's' &&
+           std::ranges::all_of(name.substr(4), [](unsigned char c) { return std::isdigit(c) != 0; });
+  };
+  const auto one_pressing = [&](std::string_view stem) { // a serial and a date
+    return stem.size() == 17 && is_serial(stem.substr(0, 9)) &&
+           std::ranges::all_of(stem.substr(9), [](unsigned char c) { return std::isdigit(c) != 0; });
+  };
+  std::vector<std::pair<std::string, std::filesystem::path>> files;
+  for (const auto& folder : folders) {
+    std::error_code ec;
+    for (auto it = std::filesystem::recursive_directory_iterator(folder, ec);
+         !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+      const auto suffix = plain(utf8(it->path().extension()));
+      std::error_code file_error;
+      if ((suffix == "sbi" || suffix == "lsd") && it->is_regular_file(file_error) &&
+          it->file_size(file_error) <= kLargest && !file_error) {
+        files.emplace_back(plain(utf8(it->path().stem())), it->path());
+      }
+    }
+  }
+  std::ranges::sort(files); // the same choice on every machine
+  const auto choose = [&](const std::string& name) -> const std::filesystem::path* {
+    for (const auto& [stem, path] : files) {
+      if (stem == name) {
+        return &path;
+      }
+    }
+    for (const auto& [stem, path] : files) {
+      if (is_serial(name) && stem.find(name) != std::string::npos && !one_pressing(stem)) {
+        return &path;
+      }
+    }
+    return nullptr;
+  };
+  while (!names.empty()) {
+    const auto end = std::min(names.find('|'), names.size());
+    const auto name = plain(names.substr(0, end));
+    names.remove_prefix(std::min(end + 1, names.size()));
+    if (const auto* path = name.empty() ? nullptr : choose(name)) {
+      return read_all(*path);
+    }
+  }
+  return std::nullopt;
 }
 
 std::optional<FirmwareManager::Identified> FirmwareManager::identify(

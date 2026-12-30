@@ -37,9 +37,20 @@ public:
   // The whole of a disc's file. Throws std::runtime_error when it can't be read.
   [[nodiscard]] static std::shared_ptr<const devices::optical::CdImage> read_disc(const std::filesystem::path& path);
 
+  // Finds the subchannel file (.sbi or .lsd) of a disc whose image has none and none beside it; empty if there is none.
+  using FindSubcode =
+      std::function<std::vector<std::uint8_t>(const devices::optical::CdImage& disc, std::string_view name)>;
+  void find_subcode(FindSubcode find) { find_subcode_ = std::move(find); }
+
 private:
   void changed(bool restored) override;
 
+  using Disc = std::shared_ptr<const devices::optical::CdImage>;
+  // The disc with its positions altered as the file has them, which count towards what the disc is.
+  static void add_subcode(Disc& disc, std::uint64_t& identity, std::span<const std::uint8_t> bytes);
+  void look_up_subcode(Disc& disc, std::uint64_t& identity, std::string_view name) const;
+
+  FindSubcode find_subcode_;
   Insert insert_;
   bool subcode_;
 };

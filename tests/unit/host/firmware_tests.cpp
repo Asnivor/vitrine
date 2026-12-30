@@ -10,11 +10,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -50,6 +52,32 @@ void put(const std::filesystem::path& p, const std::vector<std::uint8_t>& data) 
 std::string sha(const std::vector<std::uint8_t>& d) { return sha1_hex(std::as_bytes(std::span(d))); }
 
 } // namespace
+
+TEST_CASE("A disc's subchannel file is found anywhere in the firmware folders, by its name or serial", "[firmware]") {
+  const TempDir user("sbi-user"), bundled("sbi-bundled");
+  const std::array folders{user.path, bundled.path};
+  const auto found = [&](std::string_view names) {
+    const auto bytes = host::FirmwareManager::find_subcode(folders, names);
+    return bytes ? static_cast<int>(bytes->front()) : -1;
+  };
+  CHECK(found("SCES-02835 20001012|Game (Europe)|SCES-02835") == -1);
+  put(bundled.path / "psx/sbi/SCES_028.35.SBI", {1});
+  put(user.path / "deep/er/SLES-02965 Another Game (Disc 1).sbi", {2});
+  put(user.path / "SLES-029.txt", {9});
+  CHECK(found("SCES-02835 20001012|Game (Europe)|SCES-02835") == 1);
+  CHECK(found("SLES-02965 20000101|x|SLES-02965") == 2);
+  CHECK(found("SLES-12965 20000101|x|SLES-12965") == -1);
+  // one pressing's file is for that pressing alone, and comes first there
+  put(user.path / "SCES-02835 20001012.sbi", {3});
+  CHECK(found("SCES-02835 20001012|x|SCES-02835") == 3);
+  CHECK(found("SCES-02835 20000908|x|SCES-02835") == 1);
+  put(user.path / "SLES-03189 102 Dogs.sbi", {5});
+  CHECK(found("SLES-03189 20001001|x|SLES-03189") == 5);
+  // a file called as the disc is
+  put(user.path / "game (europe).lsd", {4});
+  CHECK(found("SCES-02835 20000908|Game (Europe)|SCES-02835") == 4);
+  CHECK(found("|Game (Europe)|") == 4);
+}
 
 // A mistyped SHA-1 matches no file, so the firmware is silently "missing" (the Master's MOS 3.50 ViewSheet was
 // declared one digit short).

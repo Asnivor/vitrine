@@ -820,6 +820,11 @@ CdImage::QBytes CdImage::position_q(std::int32_t lba) const {
           bcd(q.absolute.minute), bcd(q.absolute.second), bcd(q.absolute.frame)};
 }
 
+bool CdImage::has_subcode() const {
+  return !positions_.empty() ||
+         std::ranges::any_of(sources_, [](const Source& s) { return s.subcode != Source::Subcode::None; });
+}
+
 void CdImage::load_subcode(std::span<const std::uint8_t> bytes, bool sbi) {
   constexpr std::array<std::uint8_t, 4> kHeader{'S', 'B', 'I', 0};
   if (sbi) {

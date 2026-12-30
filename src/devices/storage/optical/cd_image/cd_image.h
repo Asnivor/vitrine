@@ -99,6 +99,8 @@ public:
   [[nodiscard]] QBytes reported_q(std::int32_t lba) const;
   // The altered Q data of a disc's few protected sectors, from an .sbi or an .lsd file.
   void load_subcode(std::span<const std::uint8_t> bytes, bool sbi);
+  // Whether the image has subchannel data of its own: such a file's, or a CHD's.
+  [[nodiscard]] bool has_subcode() const;
 
 private:
   static CdImage from_sheet(std::string_view cue,

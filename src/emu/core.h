@@ -53,6 +53,9 @@ struct FirmwareRequirement {
 
 // Returns the firmware's bytes, or nullopt if it could not be resolved.
 using FirmwareProvider = std::function<std::optional<std::vector<std::uint8_t>>(std::string_view firmware_id)>;
+// An id that begins so asks for a copy-protected disc's subchannel file (.sbi, .lsd) by the disc's names, the surest
+// first: "subcode:SCES-02835 20001012|My Game (Europe)|SCES-02835". A core may ask for one whenever a disc is put in.
+inline constexpr std::string_view kSubcodeFirmware = "subcode:";
 using MessageSink = std::function<void(std::string_view message)>;
 
 // Only valid during CoreFactory::create(): a core copies what it needs and keeps no references.

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 #include "cores/psx/cdrom.h"
+#include "cores/psx/disc_id.h"
+#include "cores/shared/disc_slot.h"
 #include "devices/storage/optical/cd_image/cd_bundle.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -199,6 +202,43 @@ TEST_CASE("PlayStation disc bundles opt into matching subcode files", "[psx][psx
   const auto disc = cd_from_image(*bundle, true);
   CHECK(disc->position_q(1)[9] == 0x41);
   CHECK(disc->subcode_q(1).absolute.frame == 1);
+}
+
+TEST_CASE("PlayStation finds a protected disc's subchannel file in the firmware", "[psx][cdrom]") {
+  constexpr std::size_t kSector = 2048;
+  std::vector<std::uint8_t> image(30 * kSector);
+  const auto text = [&](std::size_t at, std::string_view value) {
+    std::ranges::copy(value, image.begin() + static_cast<std::ptrdiff_t>(at));
+  };
+  image[16 * kSector] = 1;
+  text(16 * kSector + 1, "CD001");
+  text(16 * kSector + 813, "2000101215300000");
+  image[16 * kSector + 156 + 2] = 20;
+  image[20 * kSector] = 46; // the directory's one record
+  image[20 * kSector + 2] = 22;
+  image[20 * kSector + 32] = 12;
+  text(20 * kSector + 33, "SYSTEM.CNF;1");
+  text(22 * kSector, "BOOT = cdrom:\\sces_028.35;1\r\nTCB = 4\r\n");
+  const auto id = vitrine::cores::psx::disc_id(vitrine::devices::optical::CdImage::from_iso(image));
+  CHECK(id.serial == "SCES-02835");
+  CHECK(id.date == "20001012");
+
+  const std::vector<std::uint8_t> sbi{'S', 'B', 'I', 0, 0, 2, 1, 1, 0x41, 1, 1, 0, 0, 9, 0, 0, 2, 0x41};
+  std::string asked;
+  bool altered = false;
+  vitrine::cores::DiscSlot slot(
+      "cdrom", "CD-ROM",
+      [&](const vitrine::devices::optical::CdImage* disc, bool) {
+        altered = disc != nullptr && !disc->position_valid(1);
+      },
+      true);
+  slot.find_subcode([&](const auto&, std::string_view name) {
+    asked = name;
+    return sbi;
+  });
+  slot.select(slot.add(image, "Game (Europe).iso"));
+  CHECK(asked == "Game (Europe).iso");
+  CHECK(altered);
 }
 
 TEST_CASE("PlayStation LibCrypt checks are noticed on a disc without its subchannel data", "[psx][psxcd]") {
