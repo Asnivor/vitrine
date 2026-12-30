@@ -234,10 +234,13 @@ that don't show it. The game shelf gives Integer BASIC and memory tapes the firs
 is read eight times as fast (`accelerate`), while the picture and the sound keep their pace.
 
 Most recordings hold their program twice, and some have lost a part of the first copy, where the ROM says `ERR`. The first
-copy that is whole is loaded: RETURN is pressed during its tone. Of MAME's 248 recordings (`apple2_cass`), 214 have a script. The
+copy that is whole is loaded: RETURN is pressed during its tone. A WAV of a worn tape is read in three ways, and the one that gives the
+most whole records is taken (its README says how). Of MAME's 248 recordings (`apple2_cass`), 214 have a script. The
 others are sound only, are too damaged, or hold a part of the memory whose address isn't known. Of 21 tried, 18
 loaded. *Andromeda Conquest* and *Hires Playground* are damaged in every copy, and *Gammon Gambler* wants an Apple II+ in
-high resolution before it loads.
+high resolution before it loads. Ten commercial cassettes recorded by Brutal Deluxe
+all start: *Gunfight*, *Apple Invaders*, *Adventure 1*, *Planetoids*, *Typing Tutor*, *Escape*, *Tank War*, *Bridge
+Challenger*, *Checker King* and *MicroChess 2.0*.
 
 The IIc, IIc Plus and Ivel Ultra have no cassette slot. Savestates record device timing and require the
 matching source media.

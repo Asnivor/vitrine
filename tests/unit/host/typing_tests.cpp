@@ -1206,6 +1206,12 @@ TEST_CASE("An Apple II's tape is loaded by the kind of its records", "[typing][a
   CHECK(apple2_tape_script(std::vector{record({0x4C, 0x03, 0x08, 0x60}, 20)}, false) ==
         "~100{Ctrl+Reset}~60CALL -151\n~30{}800.803R 800G{Play}~810\n");
   CHECK(apple2_tape_script(std::vector{record({0x12, 0x34, 0x56, 0x78}, 20)}, true).empty()); // nobody knows where
+  // Bridge Challenger, whose first part starts itself and loads the BASIC program behind it
+  CHECK(apple2_tape_script(std::vector{record({0x20, 0x00, 0xFF, 0xAA}, 12), record({0x31, 0x32}, 26), record(program, 30)},
+                           true) == "~100{Reset}~60{}30.3FFFR{Play}~330\n");
+  // Tank War, which asks for a key when it is in
+  CHECK(apple2_tape_script(std::vector{record({0xFF, 0xFF, 0xFF, 0xFF}, 20)}, true) ==
+        "~100{Reset}~60{}3F0.2000R{Play}~810\n{Tape@23}{Ctrl+Y}~5\n");
   // the first copy has lost its first bit, and the program after it isn't one to type a line for
   auto spoilt = record({0x41, 0x09, 0xFC, 0x40}, 9);
   spoilt.good = false;

@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <exception>
 #include <format>
+#include <iterator>
 #include <string_view>
 #include <vector>
 
@@ -30,21 +31,22 @@ constexpr std::int64_t kFrames = 60;
 struct KnownTape {
   std::array<std::uint8_t, 4> start;
   std::string_view line;
+  std::string_view then = {}; // typed once it is in
 };
 constexpr KnownTape kKnown[] = {
-    {{0x4C, 0x4D, 0x29, 0x2E}, "2400.3340R 2400G"},        // Air Traffic Controller
-    {{0x4C, 0x00, 0x10, 0xA0}, "200.C000R"},               // Bomber
-    {{0x20, 0x43, 0x08, 0xA0}, "800.3FA4R 800G"},          // Acquire
-    {{0xA9, 0x00, 0x85, 0x00}, "800.1FFFR 1000G"},         // Galaxian
-    {{0x20, 0x00, 0xFF, 0xAA}, "30.3FFFR"},                // Bridge Challenger, whose first record is short
-    {{0xFF, 0xFF, 0xFF, 0xBA}, "30.7FFFR"},                // Missile Command
-    {{0xA9, 0x00, 0xA2, 0x89}, "4000.85FFR 4000G"},        // Othello
-    {{0xAD, 0x52, 0xC0, 0xA9}, "800.1E66R 800G"},          // Planetoids
-    {{0xA0, 0x00, 0x84, 0x3C}, "100.140R 800.9600R 100G"}, // Raster Blaster
-    {{0xFF, 0xFF, 0xFF, 0xFF}, "3F0.2000R"},               // Tank War
-    {{0x38, 0xE9, 0xB0, 0xC9}, "300.1B00R"},               // Music Box, U-Draw
-    {{0xA2, 0x00, 0x20, 0x58}, "300.3CFR"},                // Revive
-    {{0x20, 0x84, 0xFE, 0x20}, "2000.2200R 2000G"},        // MicroChess 2.0, whose loader goes on by itself
+    {{0x4C, 0x4D, 0x29, 0x2E}, "2400.3340R 2400G"},          // Air Traffic Controller
+    {{0x4C, 0x00, 0x10, 0xA0}, "200.C000R"},                 // Bomber
+    {{0x20, 0x43, 0x08, 0xA0}, "800.3FA4R 800G"},            // Acquire
+    {{0xA9, 0x00, 0x85, 0x00}, "800.1FFFR 1000G"},           // Galaxian
+    {{0x20, 0x00, 0xFF, 0xAA}, "30.3FFFR"},                  // Bridge Challenger, whose first record is short
+    {{0xFF, 0xFF, 0xFF, 0xBA}, "30.7FFFR"},                  // Missile Command
+    {{0xA9, 0x00, 0xA2, 0x89}, "4000.85FFR 4000G"},          // Othello
+    {{0xAD, 0x52, 0xC0, 0xA9}, "800.1E66R 800G"},            // Planetoids
+    {{0xA0, 0x00, 0x84, 0x3C}, "100.140R 800.9600R 100G"},   // Raster Blaster
+    {{0xFF, 0xFF, 0xFF, 0xFF}, "3F0.2000R", "{Ctrl+Y}~5\n"}, // Tank War, whose text asks for it
+    {{0x38, 0xE9, 0xB0, 0xC9}, "300.1B00R"},                 // Music Box, U-Draw
+    {{0xA2, 0x00, 0x20, 0x58}, "300.3CFR"},                  // Revive
+    {{0x20, 0x84, 0xFE, 0x20}, "2000.2200R 2000G"},          // MicroChess 2.0, whose loader goes on by itself
 };
 
 // What the monitor's line does after it: text that was typed when the tape was made, and is typed again as the tape
@@ -71,14 +73,18 @@ bool basic_pointers(std::span<const Apple2TapeRecord> records) {
 
 std::string range(unsigned from, std::size_t size) { return std::format("{:X}.{:X}R", from, from + size - 1); }
 
+const KnownTape* known_tape(std::span<const std::uint8_t> data) {
+  const auto* found = std::ranges::find_if(kKnown, [&](const KnownTape& known) {
+    return data.size() >= known.start.size() && std::ranges::equal(known.start, data.first(known.start.size()));
+  });
+  return found != std::end(kKnown) ? found : nullptr;
+}
+
 // The monitor's line for a part of the memory, or nothing.
 std::string memory_line(std::span<const Apple2TapeRecord> records) {
   const auto& data = records.front().data;
-  for (const KnownTape& known : kKnown) {
-    if (data.size() >= known.start.size() &&
-        std::ranges::equal(known.start, std::span(data).first(known.start.size()))) {
-      return std::string(known.line);
-    }
+  if (const KnownTape* known = known_tape(data)) {
+    return std::string(known->line);
   }
   if (typed_text(data)) {
     return range(0x200, data.size());
@@ -101,6 +107,10 @@ std::string memory_line(std::span<const Apple2TapeRecord> records) {
 // The records from the first copy that can be read. Many a recording has lost some of its first one, where the ROM says
 // ERR; the second was made for that.
 std::span<const Apple2TapeRecord> whole_copy(std::span<const Apple2TapeRecord> records) {
+  if (!records.empty() && records.front().good && devices::apple2_tape_kind(records) == Apple2TapeKind::kMemory &&
+      !memory_line(records).empty()) {
+    return records; // a loader, whatever follows
+  }
   for (std::size_t at = 0; at + 1 < records.size(); ++at) {
     const auto rest = records.subspan(at);
     if (devices::apple2_tape_kind(rest) != Apple2TapeKind::kMemory && rest[0].good && rest[1].good) {
@@ -180,7 +190,13 @@ std::string apple2_tape_script(std::span<const Apple2TapeRecord> tape, bool inte
   }
   const std::string line = memory_line(records);
   const std::string to_monitor = integer ? "" : "CALL -151\n~30";
-  return line.empty() ? "" : start + to_monitor + "{}" + line + play_to(records[0]);
+  if (line.empty()) {
+    return {};
+  }
+  const KnownTape* known = known_tape(records.front().data);
+  const std::string then =
+      known != nullptr && !known->then.empty() ? wait_for(records[0]) + std::string(known->then) : "";
+  return start + to_monitor + "{}" + line + play_to(records[0]) + then;
 }
 
 bool wants_first_apple2(std::span<const Apple2TapeRecord> records) {
