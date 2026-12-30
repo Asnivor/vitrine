@@ -92,6 +92,22 @@ TEST_CASE("Ondra games start from recordings (local)", "[ondra][local]") {
   CHECK(machine.lit_pixels() > 1000);
 }
 
+// Its first block has a short leader and a pulse half as long again as it should be.
+TEST_CASE("Ondra: MIKOS loads Tool 80 whole from a recording at 22 kHz (local)", "[ondra][local]") {
+  TestMachine machine("ondra", "tesla");
+  machine.run(kStartFrames);
+  machine.insert_file("tape", kData / "mikos/Tool_80.wav");
+  machine.press({"Key L"});
+  machine.press({"Key Enter"});
+  machine.run(50);
+  machine.press({"Key Enter"});
+  machine.run(20);
+  machine.press({"Play Tape"}, 1, 0);
+  CHECK(machine.run_until([&] { return !tape_playing(machine); }, 4000));
+  machine.run(100);
+  CHECK(machine.lit_pixels() > 1000); // the program's name and prompt; it is dark while it reads
+}
+
 TEST_CASE("Ondra states round-trip and replay (local)", "[ondra][local]") {
   for (const char* socket : {"none", "melodik"}) {
     DYNAMIC_SECTION(socket) {

@@ -7,12 +7,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -392,6 +394,34 @@ TEST_CASE("WAV: a stereo tape with something else on the second track", "[tape]"
   CHECK(recording(2, same) == one_track);
   CHECK(recording(2, silent) == one_track);
   CHECK(recording(2, other) == one_track);
+}
+
+TEST_CASE("WAV: edges are placed between the samples", "[tape]") {
+  constexpr int kRate = 22050;
+  constexpr double kTone = 2350; // a half wave of 4.7 samples
+  std::vector<std::uint8_t> wav{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' '};
+  put32(wav, 16);
+  put16(wav, 1);
+  put16(wav, 1);
+  put32(wav, kRate);
+  put32(wav, kRate);
+  put16(wav, 1);
+  put16(wav, 8);
+  wav.insert(wav.end(), {'d', 'a', 't', 'a'});
+  put32(wav, kRate);
+  for (int at = 0; at < kRate; ++at) {
+    wav.push_back(
+        static_cast<std::uint8_t>(std::lround(128 + 100 * std::sin(2 * std::numbers::pi * kTone * at / kRate))));
+  }
+  const auto periods = read_wav(wav).front().periods;
+  constexpr double kHalfWave = 3'500'000 / (2 * kTone);
+  constexpr double kSample = 3'500'000.0 / kRate;
+  REQUIRE(periods.size() > 4000);
+  double worst = 0;
+  for (std::size_t i = 100; i + 100 < periods.size(); ++i) {
+    worst = std::max(worst, std::abs(periods[i] - kHalfWave));
+  }
+  CHECK(worst < 0.1 * kSample);
 }
 
 TEST_CASE("Real tapes in tests/data/local parse", "[tape][local]") {

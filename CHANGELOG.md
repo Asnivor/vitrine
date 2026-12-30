@@ -24,6 +24,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - MSX cartridges with a battery keep your saved games without a setting: *Hydlide II*, *Xanadu*, *Wizardry*, *Royal Blood*
   and some forty more. *Harry Fox MSX Special* starts.
 - Disk BASIC on the Philips P2000M can save programs.
+- Tape recordings made at low sample rates load more reliably.
 - An MSX1's disk drive can be fitted in cartridge slot 2, which a few disks need (*Hype*).
 - Oric disk images whose checksums were never filled in can be read (*Magnetix*).
 - The Galaksija Plus's graphics no longer have a stray strip at the right edge, and *Pac Man Plus* starts in the mode it needs.

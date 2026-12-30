@@ -163,7 +163,7 @@ std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data, WavReading r
   TapeBlock t;
   t.type = TapeBlockType::WavRecording;
   t.set_block_id(0);
-  double dc = 0, peak = 0, since = 0;
+  double dc = 0, peak = 0, since = 0, before = 0;
   bool level = false;
   for (std::size_t f = 0; f < frames; ++f) {
     const double s = mono(f);
@@ -179,10 +179,13 @@ std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data, WavReading r
     const double band = std::max(peak * reading.recent, floor);
     const bool flip = level ? v < -band : v > band;
     if (flip && peak > 1e-4) {
-      t.add_period(static_cast<int>(std::nearbyint(since)), level);
+      // Where between the two samples the edge is: at 22 kHz a whole sample is a fifth of many machines' short pulse.
+      const double beyond = std::clamp((v - (level ? -band : band)) / (v - before), 0.0, 1.0) * tstates_per_sample;
+      t.add_period(static_cast<int>(std::nearbyint(since - beyond)), level);
       level = !level;
-      since = 0;
+      since = beyond;
     }
+    before = v;
   }
   // A tenth of a second of silence at the final level.
   t.add_period(static_cast<int>(std::nearbyint(since + kTStatesPerSecond / 10)), level);

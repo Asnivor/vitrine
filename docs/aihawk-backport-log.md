@@ -1069,3 +1069,13 @@ ends the command normally.
 
 **Evidence:** the P2000M's Disk BASIC gives TC and then returns from its transfer routine; its interrupt handler drops the wait
 loop's return address, so an interrupt before the return left it waiting, and `SAVE` failed with "Disk I/O error".
+
+## 2026-12-30 07:55 +0000: WAV tapes: edges between the samples
+
+**What:** an edge was put on the first sample past it, so a pulse's length was right to a whole sample only: 45 us at 22 kHz, where
+many machines' short pulse is 200 us. The edge is placed between the two samples now, by where the line between them crosses.
+
+**Vitrine:** `src/devices/storage/tape/formats/wav/wav_format.cpp`, the loop that makes the periods.
+
+**Evidence:** Tool 80 for the Tesla Ondra (22 kHz) lost its first block and never started; it loads now. `tape_tests.cpp` has a
+tone whose half waves are 4.7 samples long.
