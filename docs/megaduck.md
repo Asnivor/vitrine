@@ -16,7 +16,7 @@ The Game Boy's chip, 8K of RAM and 8K for the picture. What is different:
   panel.
 - NR12, NR22, NR42 and NR43 have their halves swapped, and NR32's level goes from a quarter up to all.
 - A cartridge has up to 32K, or banks: writing to 0001 changes the upper 16K, or writing to B000 all 32K. An image doesn't say which, so both
-  work.
+  work. A 0 in 0001 chooses bank 1: *Duck Adventures* does that for its first world, whose maps lie there.
 
 **Settings:** the slow panel, the volume.
 

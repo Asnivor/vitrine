@@ -27,6 +27,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - Tape recordings made at low sample rates load more reliably.
 - Orion-128 disks with OS-DOS 3 or ACP/M start by themselves, games disks among them.
 - PK-01 Lviv games in several files load as one tape, and BASIC games that need an extension get it when it is in the same folder.
+- *Duck Adventures* for the Mega Duck shows its first world.
 - Agat disks of 840K start on the Agat-9, which nearly all of them need, and four protected game collections kept as `.nib` files run.
 - An MSX1's disk drive can be fitted in cartridge slot 2, which a few disks need (*Hype*).
 - Oric disk images whose checksums were never filled in can be read (*Magnetix*).

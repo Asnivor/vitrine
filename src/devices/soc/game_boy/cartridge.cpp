@@ -259,7 +259,8 @@ void GameBoyCartridge::update_banks() {
     set_rom_banks(bank_[0] * 2U, bank_[0] * 2U + 1);
     break;
   case Board::MegaDuck:
-    set_rom_banks(bank_[0] * 2U, bank_[1]);
+    // Duck Adventures chooses bank 0 for its first world, whose maps are in bank 1.
+    set_rom_banks(bank_[0] * 2U, std::max(unsigned{bank_[1]}, 1U));
     break;
   case Board::Mmm01: {
     const Mmm01& chip = mmm01_;

@@ -134,7 +134,11 @@ start:  ld sp,$FFFE
         ld e,a
         dec d
         jr nz,.bank
-        ld a,e
+        xor a                   ; 0 chooses bank 1
+        ld [$0001],a
+        ld a,[$4000]
+        xor $01
+        or e
         push af
         ld hl,both              ; and both halves, from the RAM
         ld de,$C400
