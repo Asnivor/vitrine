@@ -32,12 +32,17 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
    The tests are green on all platforms (`tests.yml`), and `CHANGELOG.md`'s section says what is new. Put the date in its
    heading: `## 0.1.0 (2027-01-15)`.
 2. Open a pull request from `develop` to `main`, and merge it with a merge commit.
-3. Run the **Release** workflow on `main`. It stops if the version was released before or its section has no date. It
-   builds the Windows and Linux packages, and makes a draft release with them, their checksums and the changelog's section.
+3. Run the **Release** workflow (`release.yml`) from `main`. It stops if the version was released before or its section has no date.
+   On GitHub's own machines it builds the Windows and Linux packages, starts each on a fresh machine (it must show the bare
+   version), and makes a draft release with them, their checksums and the changelog's section.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
 5. Run the **Site** workflow with **publish** ticked.
 6. Back on `develop`: `python tools/release/release.py --start 0.3.0` starts the changelog's next section. The number in
    `CMakeLists.txt` stays that of the release.
+
+**A trial** (`release.yml` with **trial** ticked) does all this from any branch and doesn't mind a changelog without a date. It ends as a
+draft named `trial-0.1.0-<run>`, never `v0.1.0`; delete the draft afterwards. While the repository is private a run costs minutes
+from the monthly allowance, and Windows minutes count twice.
 
 The dev builds (`dev-build.yml`) are made from any commit of `develop` and are published under their number, `v0.1.0-dev.2611`.
 

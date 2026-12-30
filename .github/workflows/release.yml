@@ -3,18 +3,33 @@
 
 name: Release
 
-# Makes the release that `main` is at: builds the Windows and Linux packages, tags the commit v<version> (the version in
-# CMakeLists.txt) and publishes them with the version's section of CHANGELOG.md. See docs/releases.md.
+# Makes the release that `main` is at: builds the Windows and Linux packages, checks that they run and show the bare
+# version, and publishes them as v<version> (the version in CMakeLists.txt) with that version's section of CHANGELOG.md.
+# See docs/releases.md.
 #
-# By hand only, on the user's own build machines, as the other workflows are while the repository is private. Those
-# machines must not serve a public repository (anyone's pull request could run on them): docs/releases.md says what
-# changes then.
+# A trial does the same from any branch and doesn't mind a changelog without a date. It always ends as a draft, under a
+# tag of its own (trial-<version>-<run>), so that it can't be taken for the release.
+#
+# By hand only, on GitHub's own machines. While the repository is private their minutes come out of the monthly allowance,
+# and Windows minutes count twice.
 
 on:
   workflow_dispatch:
     inputs:
+      trial:
+        description: "A trial: from any branch, always a draft, never v<version>"
+        type: boolean
+        default: false
       draft:
         description: "Leave it as a draft, to look at first"
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      trial:
+        type: boolean
+        default: false
+      draft:
         type: boolean
         default: true
 
@@ -27,70 +42,110 @@ permissions:
 
 env:
   VCPKG_DISABLE_METRICS: 1
-  CMAKE_BUILD_PARALLEL_LEVEL: 4
   VITRINE_RELEASE: 1  # the programs show the bare version (cmake/VitrineBuildVersion.cmake)
 
 jobs:
-  windows:
-    name: Windows package
-    runs-on: [self-hosted, X64, vm]
-    timeout-minutes: 300
+  check:
+    name: Ready to release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      baseline: ${{ steps.version.outputs.baseline }}
     steps:
-      - name: Only from main
-        if: ${{ github.ref != 'refs/heads/main' }}
-        shell: pwsh
-        run: throw "a release is made from main, and this is ${env:GITHUB_REF_NAME}"
-
-      # As in tests.yml: a link to the test data goes before anything cleans the checkout.
-      - name: Unlink test data
-        shell: pwsh
-        run: |
-          $l = Join-Path $env:GITHUB_WORKSPACE "tests\data\local"
-          if ((Test-Path $l) -and (Get-Item $l -Force).LinkType) { cmd /c rmdir "$l" }
-
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          clean: false
-
-      - name: Clean (keeping build/)
-        shell: pwsh
-        run: git clean -ffdx -e /build/ -e /tests/data/local
 
       - name: The version, and what is new in it
         id: version
-        shell: pwsh
+        env:
+          TRIAL: ${{ inputs.trial }}
         run: |
-          python tools/release/release.py --check
-          if ($LASTEXITCODE -ne 0) { throw "the version isn't ready to release" }
-          "version=$(python tools/release/release.py --version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          set -euo pipefail
+          version=$(python3 tools/release/release.py --version)
+          if [ "$TRIAL" = "true" ]; then
+            python3 tools/release/release.py --check || echo "::warning::not ready to release, which a trial doesn't mind"
+            tag="trial-$version-$GITHUB_RUN_NUMBER"
+          else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::a release is made from main, and this is $GITHUB_REF_NAME"; exit 1; fi
+            python3 tools/release/release.py --check
+            tag="v$version"
+          fi
+          python3 tools/release/release.py --notes > /dev/null
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "baseline=$(jq -r '."builtin-baseline"' vcpkg.json)"
+          } >> "$GITHUB_OUTPUT"
 
+  windows:
+    name: Windows package
+    needs: check
+    runs-on: windows-2025
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # vcpkg at the manifest's baseline. Its built packages are saved straight after Configure, which builds them: a job
+      # that fails later would otherwise keep nothing.
       - name: vcpkg
-        shell: pwsh
+        shell: bash
+        env:
+          BASELINE: ${{ needs.check.outputs.baseline }}
         run: |
-          if (-not $env:VCPKG_ROOT -or -not (Test-Path "$env:VCPKG_ROOT/vcpkg.exe")) { throw "VCPKG_ROOT isn't a vcpkg" }
-          $safe = $env:VCPKG_ROOT.Replace('\', '/')
-          "GIT_CONFIG_COUNT=1`nGIT_CONFIG_KEY_0=safe.directory`nGIT_CONFIG_VALUE_0=$safe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          set -euo pipefail
+          root="$RUNNER_TEMP/vcpkg"
+          git clone --filter=tree:0 https://github.com/microsoft/vcpkg.git "$root"
+          git -C "$root" checkout -q "$BASELINE"
+          "$root/bootstrap-vcpkg.bat" -disableMetrics
+          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
+          {
+            echo "VCPKG_ROOT=$root"
+            echo "VCPKG_BINARY_SOURCES=clear;files,$RUNNER_TEMP/vcpkg-cache,readwrite"
+          } >> "$GITHUB_ENV"
+
+      - name: Restore vcpkg packages
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-release-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-release-windows-
 
       - name: MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
+      - name: Ninja
+        uses: seanmiddleditch/gha-setup-ninja@v6
+
+      # without the tests: tests.yml runs them before a release
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake --preset win-msvc-release -DVITRINE_BUILD_TESTS=OFF
+          if ($LASTEXITCODE -ne 0) { throw "configure failed" }
+
+      - name: Save vcpkg packages
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-release-windows-${{ hashFiles('vcpkg.json') }}
+
       - name: Build
         shell: pwsh
         run: |
-          cmake --preset win-msvc-release
-          if ($LASTEXITCODE -ne 0) { throw "configure failed" }
           cmake --build --preset win-msvc-release
           if ($LASTEXITCODE -ne 0) { throw "the build failed" }
 
       - name: Package
         shell: pwsh
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           $name = "vitrine-$env:VERSION-windows-x64"
           cmake --install build/win-msvc-release --prefix "dist/$name"
@@ -106,31 +161,62 @@ jobs:
 
   linux:
     name: Linux package
-    needs: windows  # it checks the version first
-    runs-on: [self-hosted, Linux, X64, vm-linux]
+    needs: check
+    runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
-      - name: Unlink test data
-        run: |
-          l="$GITHUB_WORKSPACE/tests/data/local"
-          if [ -L "$l" ]; then rm "$l"; fi
-
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          clean: false
 
-      - name: Clean (keeping build/)
-        run: git clean -ffdx -e /build/ -e /tests/data/local
+      # what SDL is built against (its docs/README-linux.md), and what vcpkg's ports build with
+      - name: Development packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ninja-build autoconf autoconf-archive automake libtool libltdl-dev \
+            pkg-config nasm libasound2-dev libpulse-dev libpipewire-0.3-dev libjack-dev libsndio-dev libx11-dev libxext-dev \
+            libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev \
+            libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev libthai-dev \
+            libwayland-dev libdecor-0-dev liburing-dev
+
+      - name: vcpkg
+        env:
+          BASELINE: ${{ needs.check.outputs.baseline }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/vcpkg"
+          git clone --filter=tree:0 https://github.com/microsoft/vcpkg.git "$root"
+          git -C "$root" checkout -q "$BASELINE"
+          "$root/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
+          {
+            echo "VCPKG_ROOT=$root"
+            echo "VCPKG_BINARY_SOURCES=clear;files,$RUNNER_TEMP/vcpkg-cache,readwrite"
+          } >> "$GITHUB_ENV"
+
+      - name: Restore vcpkg packages
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-release-linux-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-release-linux-
+
+      - name: Configure
+        run: cmake --preset linux-gcc-release -DVITRINE_BUILD_TESTS=OFF
+
+      - name: Save vcpkg packages
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-release-linux-${{ hashFiles('vcpkg.json') }}
 
       - name: Build and package
         env:
-          VERSION: ${{ needs.windows.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           set -euo pipefail
-          rm -rf build/linux-gcc-release/packages
           scripts/package.sh --no-test linux-gcc-release
-          mkdir -p dist
           mv build/linux-gcc-release/packages/*.tar.gz "dist/vitrine-$VERSION-linux-x64.tar.gz"
 
       - uses: actions/upload-artifact@v4
@@ -140,17 +226,58 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # On a fresh machine, without the sources or the compiler's environment: do the packages start, and as which version?
+  try-windows:
+    name: Try the Windows package
+    needs: [check, windows]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - shell: pwsh
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          Expand-Archive "vitrine-$env:VERSION-windows-x64.zip" -DestinationPath unpacked
+          $cli = (Get-ChildItem unpacked -Recurse -Filter vitrine-cli.exe | Select-Object -First 1).FullName
+          $shown = & $cli --version
+          if ($LASTEXITCODE -ne 0 -or $shown -ne "vitrine-cli $env:VERSION") { throw "--version says '$shown'" }
+          & $cli verify-determinism --core testcore --frames 300
+          if ($LASTEXITCODE -ne 0) { throw "the test core failed" }
+          "$shown, $((& $cli list-cores | Select-String '^\S+  -  ').Count) systems"
+
+  try-linux:
+    name: Try the Linux package
+    needs: [check, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir unpacked && tar -xzf "vitrine-$VERSION-linux-x64.tar.gz" -C unpacked
+          cli=$(find unpacked -name vitrine-cli -type f | head -n 1)
+          shown=$("$cli" --version)
+          if [ "$shown" != "vitrine-cli $VERSION" ]; then echo "::error::--version says '$shown'"; exit 1; fi
+          "$cli" verify-determinism --core testcore --frames 300
+          echo "$shown, $("$cli" list-cores | grep -cE '^[^ ]+  -  ') systems"
+
   publish:
-    name: Tag and publish
-    needs: [windows, linux]
-    runs-on: [self-hosted, Linux, X64, vm-linux]
+    name: Publish
+    needs: [check, windows, linux, try-windows, try-linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: write  # the tag and the release
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          clean: false
 
       - uses: actions/download-artifact@v4
         with:
@@ -160,14 +287,22 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.windows.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
+          TRIAL: ${{ inputs.trial }}
           DRAFT: ${{ inputs.draft }}
           PACKAGES: ${{ runner.temp }}/packages
         run: |
           set -euo pipefail
           python3 tools/release/release.py --notes > "$PACKAGES/notes.md"
           (cd "$PACKAGES" && sha256sum vitrine-"$VERSION"-* > SHA256SUMS)
+          title="Vitrine $VERSION"
           options=()
-          if [ "$DRAFT" = "true" ]; then options+=(--draft); fi
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Vitrine $VERSION" \
+          if [ "$TRIAL" = "true" ]; then
+            title="Trial of $title (not a release)"
+            options+=(--draft --prerelease)
+          elif [ "$DRAFT" = "true" ]; then
+            options+=(--draft)
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$title" \
             --notes-file "$PACKAGES/notes.md" "${options[@]}" "$PACKAGES"/vitrine-"$VERSION"-* "$PACKAGES/SHA256SUMS"
