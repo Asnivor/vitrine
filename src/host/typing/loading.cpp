@@ -1496,7 +1496,7 @@ std::string hp_disk(Bytes data, std::string_view name, bool hp86) {
     if (programs.empty()) {
       return {};
     }
-    // the HP-86B looks for a program to start for fifteen seconds, and then has the disk as its mass storage
+    // the HP-86B and HP-87XM look for a program to start for fifteen seconds, and then has the disk as its mass storage
     const std::string start = hp86 ? "~1000" : "~300MASS STORAGE IS \":D700\"\n~200";
     return start + (programs.size() == 1 ? "LOAD \"" + programs.front() + "\"\n~600RUN\n" : std::string("CAT\n"));
   } catch (const std::exception&) {
@@ -2528,8 +2528,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "husky" && model != "HUSKY") {
     return hunter_file(data, name, sync.get_string("rate"));
   }
-  if (core == "hp85" && one_of(ext, "lif hpi dsk") && (model == "hp86b" || sync.get_string("hpib") != "none")) {
-    return hp_disk(data, name, model == "hp86b");
+  if (core == "hp85" && one_of(ext, "lif hpi dsk") && (one_of(model, "hp86b hp87xm") || sync.get_string("hpib") != "none")) {
+    return hp_disk(data, name, one_of(model, "hp86b hp87xm"));
   }
   if (core == "advantage") { // after its tests the PROM asks for a system; the other disks have none
     return devices::starts_advantage(data) ? "~600\n" : "";

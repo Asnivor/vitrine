@@ -113,6 +113,7 @@ constexpr int kHeight86 = 240;
 constexpr int kFrameCycles86 = kLineDots86 * 261 / kDotsACycle;
 constexpr int kPictureCycles86 = kLineDots86 * kHeight86 / kDotsACycle;
 constexpr int kVideoAccessCycles86 = 2;     // 24 of the crystal's cycles
+constexpr std::size_t kRamSize85b = 0x10000; // the HP-85B: 32K as the HP-85 with its module, and 32K behind them
 constexpr std::size_t kRamSize86 = 0x20000; // 128K, of which the processor sees 32K itself
 constexpr std::size_t kVideoSize86 = 0x4000;
 constexpr std::size_t kCharactersSize86 = 0x500; // ten rows for each of 128
@@ -333,26 +334,44 @@ struct Roms {
   std::array<std::uint8_t, kHpibRomSize> hpib{}; // the interface's 8049
 };
 
-[[nodiscard]] bool is_86(const SettingsValues& sync) { return sync.get_string("model") == "hp86b"; }
+// The HP-87XM is an HP-86B with its screen in the case: the same ROMs, memory and ports.
+[[nodiscard]] bool is_87(const SettingsValues& sync) { return sync.get_string("model") == "hp87xm"; }
+[[nodiscard]] bool is_86(const SettingsValues& sync) { return sync.get_string("model") == "hp86b" || is_87(sync); }
+[[nodiscard]] bool is_85b(const SettingsValues& sync) { return sync.get_string("model") == "hp85b"; }
+[[nodiscard]] const char* model_name(const SettingsValues& sync) {
+  return is_87(sync) ? "HP-87XM" : is_86(sync) ? "HP-86B" : is_85b(sync) ? "HP-85B" : "HP-85";
+}
+[[nodiscard]] std::size_t ram_size(const SettingsValues& sync) {
+  return is_86(sync) ? kRamSize86 : is_85b(sync) ? kRamSize85b : kRamSize;
+}
 // The HP-86B has the HP-IB interface built in; the HP-85 takes it as a module.
 [[nodiscard]] bool has_hpib(const SettingsValues& sync) { return is_86(sync) || sync.get_string("hpib") == "82937"; }
 
 Roms load_roms(const CoreCreateParams& params) {
   const bool hp86 = is_86(params.sync_settings);
+  const bool hp85b = is_85b(params.sync_settings);
   const auto take = [&](const char* id, std::span<std::uint8_t> into) {
     const auto data = params.firmware ? params.firmware(id) : std::nullopt;
     if (!data || data->size() != into.size()) {
-      throw std::runtime_error(std::string(hp86 ? "The HP-86B" : "The HP-85") + " needs its ROMs (" + id +
+      throw std::runtime_error(std::string("The ") + model_name(params.sync_settings) + " needs its ROMs (" + id +
                                "): see the firmware manager.");
     }
     std::copy(data->begin(), data->end(), into.begin());
   };
   Roms roms;
   roms.characters.resize(hp86 ? kCharactersSize86 : kCharactersSize);
-  take(hp86 ? "hp86b.sys1" : "hp85.sys1", std::span(roms.system).subspan(0x0000, kBankSize));
-  take(hp86 ? "hp86b.sys2" : "hp85.sys2", std::span(roms.system).subspan(0x2000, kBankSize));
-  take(hp86 ? "hp86b.sys3" : "hp85.sys3", std::span(roms.system).subspan(0x4000, kBankSize));
-  take(hp86 ? "hp86b.rom000" : "hp85.rom000", roms.bank0);
+  const auto system = std::span(roms.system);
+  if (hp85b) {
+    take("hp85b.sys", system);
+    take("hp85b.rom000", roms.bank0);
+    take("hp85b.rom320", roms.mass_storage);
+    take("hp85b.rom321", roms.electronic_disk);
+  } else {
+    take(hp86 ? "hp86b.sys1" : "hp85.sys1", system.subspan(0x0000, kBankSize));
+    take(hp86 ? "hp86b.sys2" : "hp85.sys2", system.subspan(0x2000, kBankSize));
+    take(hp86 ? "hp86b.sys3" : "hp85.sys3", system.subspan(0x4000, kBankSize));
+    take(hp86 ? "hp86b.rom000" : "hp85.rom000", roms.bank0);
+  }
   take(hp86 ? "hp86b.chargen" : "hp85.chargen", roms.characters);
   if (hp86) {
     take("hp86b.rom001", roms.graphics);
@@ -384,11 +403,12 @@ class Hp85 final : public MachineBase, private OnScreenKeyboard, private DriveLi
 
 public:
   explicit Hp85(const CoreCreateParams& params)
-      : MachineBase(is_86(params.sync_settings) ? "HP-86B" : "HP-85", kClockHz,
+      : MachineBase(model_name(params.sync_settings), kClockHz,
                     is_86(params.sync_settings) ? kFrameCycles86 : kFrameCycles),
-        is86_(is_86(params.sync_settings)), has_hpib_(has_hpib(params.sync_settings)),
-        ram_end_(is86_ || params.sync_settings.get_string("memory") == "32" ? kPorts : kRamEnd16),
-        roms_(load_roms(params)), ram_(is86_ ? kRamSize86 : kRamSize, 0), video_(is86_ ? kVideoSize86 : kVideoSize, 0),
+        is86_(is_86(params.sync_settings)), has_emc_(is86_ || is_85b(params.sync_settings)),
+        has_hpib_(has_hpib(params.sync_settings)),
+        ram_end_(has_emc_ || params.sync_settings.get_string("memory") == "32" ? kPorts : kRamEnd16),
+        roms_(load_roms(params)), ram_(ram_size(params.sync_settings), 0), video_(is86_ ? kVideoSize86 : kVideoSize, 0),
         cpu_(*this), keyboard_(controller_, is86_ ? keyboard_rows86() : keyboard_rows()), tape_(kClockHz),
         tape_slot_(tape_), disk_unit_(kDiskUnitAddress), hpib_(roms_.hpib, disk_unit_, kClockHz),
         disk_slot1_(disk_unit_, 0, disk_slot("1")), disk_slot2_(disk_unit_, 1, disk_slot("2")),
@@ -530,7 +550,7 @@ public:
       archive.sync("crt_due", crt_due_);
       archive.sync("tone_on", tone_on_);
       archive.sync("tone_due", tone_due_);
-      if (is86_) {
+      if (has_emc_) {
         archive.sync_array("emc_pointers", std::span(emc_pointers_));
         archive.sync("emc_span", emc_span_);
         archive.sync("emc_multibyte", emc_multibyte_);
@@ -665,6 +685,8 @@ private:
     banks_[0] = roms_.bank0.data();
     if (is86_) {
       banks_[kRomGraphics] = roms_.graphics.data();
+    }
+    if (has_emc_) {
       banks_[kRomMassStorage] = roms_.mass_storage.data();
       banks_[kRomElectronicDisk] = roms_.electronic_disk.data();
     }
@@ -1255,6 +1277,9 @@ private:
     if (is86_ && port >= kCrt86First) {
       return read_port86(port);
     }
+    if (has_emc_ && port >= kEmcFirst && port <= kEmcLast) {
+      return read_emc(static_cast<std::uint8_t>(port & 7));
+    }
     if (is86_ && port >= kCrtsad && port <= kPrtdat && port != kClksts && port != kClkdat) {
       return 0xFF; // the HP-85's screen, tape and printer aren't there (the timers between them are)
     }
@@ -1305,6 +1330,10 @@ private:
   void write_port(std::uint8_t port, std::uint8_t value) {
     if (is86_ && port >= kCrt86First) {
       write_port86(port, value);
+      return;
+    }
+    if (has_emc_ && port >= kEmcFirst && port <= kEmcLast) {
+      write_emc(static_cast<std::uint8_t>(port & 7), value);
       return;
     }
     if (is86_ && port >= kCrtsad && port <= kPrtdat && port != kClksts && port != kClkdat) {
@@ -1410,7 +1439,7 @@ private:
   // The memory controller follows the processor: DRP says how many bytes a multi-byte instruction moves, and the
   // opcode's lowest bit whether this one is such.
   void opcode_fetched(std::uint8_t opcode) {
-    if (!is86_) {
+    if (!has_emc_) {
       return;
     }
     if ((opcode & 0xC0) == 0x40) {
@@ -1419,7 +1448,7 @@ private:
     emc_multibyte_ = (opcode & 0x01) != 0;
   }
   void burst_start(bool address_read) {
-    if (!is86_) {
+    if (!has_emc_) {
       return;
     }
     address_read_ = address_read;
@@ -1441,7 +1470,8 @@ private:
   [[nodiscard]] bool light_on() const override { return tape_.moving() || disk_light_; }
   [[nodiscard]] std::string light_label() const override { return is86_ || disk_light_ ? "Disk" : "Tape"; }
 
-  const bool is86_;
+  const bool is86_;    // the HP-86B and HP-87XM: their picture, and no tape or printer
+  const bool has_emc_; // the extended memory controller: those two, and the HP-85B
   const bool has_hpib_;
   const std::uint16_t ram_end_;
   Roms roms_;
@@ -1540,7 +1570,8 @@ public:
                                 "HP Series 80",
                                 "Vitrine contributors",
                                 "Hewlett-Packard's desk-top computers for the laboratory, with HP's own processor and "
-                                "BASIC: the HP-85 with its screen, tape drive and printer in one case, and the HP-86B.",
+                                "BASIC: the HP-85 with its screen, tape drive and printer in one case, and the larger "
+                                "HP-86 and HP-87 with their 80-column screens.",
                                 "Hewlett-Packard",
                                 1980};
     return kInfo;
@@ -1551,6 +1582,14 @@ public:
         {"hp85", "HP Capricorn (1MB1), 613 kHz", "HP 1MA5: 32 by 16 characters, 256 by 192 dots, a 5-inch tube",
          "beeper", "16K, 32K with the 82903A module",
          "DC100 tape cartridge, six ROMs in the drawer, thermal printer; disks with the 82937A module"},
+        {"hp85b", "HP Capricorn (1MB1), 613 kHz", "HP 1MA5: 32 by 16 characters, 256 by 192 dots, a 5-inch tube",
+         "beeper", "64K: 32K of it through the extended memory controller",
+         "DC100 tape cartridge, an electronic disk in memory, six ROMs in the drawer, thermal printer; disks with the "
+         "82937A module"},
+        {"hp87xm", "HP Capricorn (1MB1), 613 kHz",
+         "80 by 16 or 24 characters, 400 or 544 by 240 dots, on a wide tube in its case", "beeper",
+         "128K through the extended memory controller",
+         "two 270K disk drives on the HP-IB (82901), six ROMs in the drawer, an electronic disk in memory"},
         {"hp86b", "HP Capricorn (1MB1), 613 kHz",
          "80 by 16 or 24 characters, 400 or 544 by 240 dots, on the 82913A monitor", "beeper",
          "128K through the extended memory controller",
@@ -1562,13 +1601,18 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "", "hp85", {{"hp85", "HP-85A"}, {"hp86b", "HP-86B"}});
-      schema.add_enum("hpib", "HP-IB interface",
-                      "The HP-85's 82937A module with an 82901 disk unit of two drives; the Mass Storage ROM must be "
-                      "in the drawer as well. The HP-86B has the interface built in.",
-                      "none", {{"none", "Not fitted"}, {"82937", "82937A and two disk drives"}});
-      schema.add_enum("memory", "Memory", "The HP-85's: the 82903A module adds 16K. The HP-86B has 128K.", "16",
-                      {{"16", "16K"}, {"32", "32K (82903A module)"}});
+      schema.add_enum("model", "Model", "", "hp85",
+                      {{"hp85", "HP-85A"}, {"hp86b", "HP-86B"}, {"hp85b", "HP-85B"}, {"hp87xm", "HP-87XM"}});
+      schema
+          .add_enum("hpib", "HP-IB interface",
+                    "The 82937A module with an 82901 disk unit of two drives; the HP-85A needs the Mass Storage ROM "
+                    "in its drawer as well.",
+                    "none", {{"none", "Not fitted"}, {"82937", "82937A and two disk drives"}})
+          .for_models({"hp85", "hp85b"});
+      schema
+          .add_enum("memory", "Memory", "The 82903A module adds 16K.", "16",
+                    {{"16", "16K"}, {"32", "32K (82903A module)"}})
+          .for_models({"hp85"});
       return schema;
     }();
     return kSync;
@@ -1595,39 +1639,55 @@ public:
          true,
          {{"fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85", 0x400, "HP-85 printer's characters"}}},
         {"hp85.hpib",
-         "HP-IB interface's 8049 (82937A, and the HP-86B)",
+         "HP-IB interface's 8049 (82937A, HP-86B, HP-87XM)",
          false,
          {{"44dfc8c3f431cd37a270b094f1db751214009214", 0x800, "1820-2437"}}},
+        {"hp85b.sys",
+         "System ROMs (HP-85B)",
+         false,
+         {{"211403ddc0749d5f527483d867dd3151f0ff64f7", 0x6000, "HP-85B 0000 to 5FFF"}}},
+        {"hp85b.rom000",
+         "System ROM 0 (HP-85B)",
+         false,
+         {{"12ff0f7b5c29e24387ccd65ebcc4d22ef69a5b9e", 0x2000, "HP-85B ROM 0"}}},
+        {"hp85b.rom320",
+         "Mass storage ROM (HP-85B)",
+         false,
+         {{"5df1c8db98a8dcfab7dbe25b598f6f6ae0b4e01e", 0x2000, "HP-85B ROM 320"}}},
+        {"hp85b.rom321",
+         "Electronic disk ROM (HP-85B)",
+         false,
+         {{"06aadb93846c08534aecdfc6889d896ad445ff56", 0x2000, "HP-85B ROM 321"}}},
         {"hp86b.sys1",
-         "System ROM 1 (HP-86B)",
+         "System ROM 1 (HP-86B, HP-87XM)",
          false,
          {{"cc420742a5f03c466484a5063e0abcbc084bf298", 0x2000, "HP-86B 0000"}}},
         {"hp86b.sys2",
-         "System ROM 2 (HP-86B)",
+         "System ROM 2 (HP-86B, HP-87XM)",
          false,
          {{"760bef9c482f562677f80b18d6163a19ee7aea1c", 0x2000, "HP-86B 2000"}}},
         {"hp86b.sys3",
-         "System ROM 3 (HP-86B)",
+         "System ROM 3 (HP-86B, HP-87XM)",
          false,
          {{"209c91b9b972ab514c600752e2e4af68f984612e", 0x2000, "HP-86B 4000"}}},
         {"hp86b.rom000",
-         "System ROM 0 (HP-86B)",
+         "System ROM 0 (HP-86B, HP-87XM)",
          false,
          {{"2b291607de101c7206bfae9520a18f1009929e9b", 0x2000, "HP-86B ROM 0"}}},
         {"hp86b.rom001",
-         "Graphics ROM (HP-86B)",
+         "Graphics ROM (HP-86B, HP-87XM)",
          false,
          {{"e0fe840f9740bdb455fe1872869671f8712b7cff", 0x2000, "HP-86B ROM 1"}}},
         {"hp86b.rom320",
-         "Mass storage ROM (HP-86B)",
+         "Mass storage ROM (HP-86B, HP-87XM)",
          false,
          {{"e37ac61364830cfa214e6d1b9942cc1cde6ad01f", 0x2000, "HP-86B ROM 320"}}},
         {"hp86b.rom321",
-         "Electronic disk ROM (HP-86B)",
+         "Electronic disk ROM (HP-86B, HP-87XM)",
          false,
          {{"67711de228cc48a78d04b13f0a1c91dc26f7e87c", 0x2000, "HP-86B ROM 321"}}},
         {"hp86b.chargen",
-         "Characters (HP-86B)",
+         "Characters (HP-86B, HP-87XM)",
          false,
          {{"6b2ecef96906ead99cd688e54c507611747c8687", 0x500, "HP-86B characters"}}},
     };

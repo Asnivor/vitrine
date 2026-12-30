@@ -13,7 +13,6 @@ SHA-1.
 
 | Machine | What | Why |
 |---|---|---|
-| HP-87 | its system ROMs | not in MAME's sets; twenty option ROMs of the HP-85 and HP-87 are here (28 December 2026); the HP-85 and HP-86B are built |
 | North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the machine is built (29 December 2026) with a stand-in of ours, which passes North Star's own tests; the real program would settle its timing |
 | FM R-50 | its ROMs | not found |
 | NEC PC-8201A | the American machine's ROM | the one here (`pc8201rom.rom`, MAME's) is a German machine's, and T-Word and The Ultimate ROM II refuse it. They start on the PC-8201 |

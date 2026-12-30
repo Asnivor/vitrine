@@ -18,4 +18,6 @@ The HP-86B is a second model in the same class (`is86_`): its memory controller,
 - `disk_slot.h`: a drive of the 82901 disk unit as a slot; the HP-IB interface and the unit are devices
   (`devices/io/hp82937`, `devices/storage/drives/hp_amigo`).
 
-Not here: the HP-87, other I/O modules, bigger disk units.
+The HP-87XM is the HP-86B with its screen in the case, and the HP-85B an HP-85 with the memory controller (`has_emc_`).
+
+Not here: the first HP-87, other I/O modules, bigger disk units.

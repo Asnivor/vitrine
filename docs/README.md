@@ -395,7 +395,7 @@ into that repo and will drift.
 | [altair680.md](altair680.md) | The Altair 680b core (status first): the PROM monitor on a terminal, Altair 680 BASIC from a tape of S-records, what is open (the front panel, cassettes) |
 | [swtpc.md](swtpc.md) | The SWTPC 6800 and 6809 core (status first): SWTBUG, MIKBUG and S-BUG on a terminal, FLEX 2 and 9 and TSC BASIC from disks, the boot sector that is numbered 0, what is open |
 | [pyldin.md](pyldin.md) | The Pyldin-601 core (status first): UniDOS from floppies and the ROM disk, UniBASIC, the keys' ROM, what is not there |
-| [hp85.md](hp85.md) | The HP-85 core (status first): the Capricorn processor, BASIC, the tape unit and its HTI cartridges, the ROM drawer, the printer's paper, what is not there (the HP-86 and 87, disks) |
+| [hp85.md](hp85.md) | The HP-85 core (status first): the Capricorn processor, BASIC, the tape unit and its HTI cartridges, the ROM drawer, the printer's paper, disks, the HP-85B, HP-86B and HP-87XM, what is not there |
 | [sage2.md](sage2.md) | The Sage II core (status first): the 68000 board with its terminal, the p-System and CP/M-68K from floppies, decisions and what is not there |
 | [concept.md](concept.md) | The Corvus Concept core (status first): the 68000 workstation with its page-sized picture, CCOS from 8-inch floppies, the keyboard's codes, decisions and what is not there |
 | [dim68k.md](dim68k.md) | The Micro Craft Dimension 68000 core (status first): what its set has, CP/M-68K from floppies, the keyboard's codes, decisions and what is not there |
