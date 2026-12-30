@@ -2491,7 +2491,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     return "exl100-exelmemoire";
   }
   if (core == "m5" && ext == "cas" && start.size() > kM5TapeType) { // BASIC-F and G want more memory than its 4K
-    return start[kM5TapeType] == 0x60 || start[kM5TapeType] >= 0x80 ? "m5-em5" : "";
+    // an archive, maybe of a whole side for more than one BASIC
+    const bool cassette = path.extension() != ".cas" && path.extension() != ".CAS";
+    return cassette || start[kM5TapeType] == 0x60 || start[kM5TapeType] >= 0x80 ? "m5-em5" : "";
   }
   if (core == "m5" && (ext == "dsk" || ext == "img" || ext == "edsk")) { // the Brno board's drives have 80 tracks
     constexpr std::uint64_t kLargestFd5 = 400'000;

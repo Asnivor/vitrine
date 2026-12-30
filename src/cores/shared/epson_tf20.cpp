@@ -19,7 +19,8 @@ enum Port : std::uint8_t { kSerial = 0xF0, kRomOff = 0xF6, kSwitches = 0xF7, kMo
 } // namespace
 
 EpsonTf20::EpsonTf20(std::span<const std::uint8_t> rom)
-    : DiskDrives(kGeometry, {"img", "ima", "dsk", "d88"}, {devices::FloppyDriveProfile::kFloppy525, "5.25inch"}) {
+    : DiskDrives(kGeometry, {"img", "ima", "dsk", "d88", "imd", "td0"},
+                 {devices::FloppyDriveProfile::kFloppy525, "5.25inch"}) {
   if (rom.size() != kRomSize) {
     throw std::runtime_error("The TF-20 needs its ROM of 2K");
   }

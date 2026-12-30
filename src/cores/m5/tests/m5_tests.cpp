@@ -869,7 +869,7 @@ TEST_CASE("M5: one side of a cassette kept as a file for each program is one tap
     return d;
   };
   const auto one = cas(1), two = cas(2), ten = cas(10);
-  const std::vector<emu::NamedFile> side{{"side/10_C.CM.cas", ten}, {"side/1_A.BF.cas", one}, {"side/2_B.VM.cas", two}};
+  const std::vector<emu::NamedFile> side{{"side/", {}}, {"side/10_C.CM.cas", ten}, {"side/1_A.BF.cas", one}, {"side/2_B.VM.cas", two}};
   const auto joined = cores::m5::join_m5_cas(side);
   REQUIRE(joined.has_value());
   REQUIRE(joined->size() == 16 + 3 * 34);

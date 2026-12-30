@@ -164,6 +164,9 @@ std::vector<devices::TapeBlock> read_m5_cas(std::span<const std::uint8_t> data, 
 std::optional<std::vector<std::uint8_t>> join_m5_cas(std::span<const emu::NamedFile> files) {
   std::map<int, std::span<const std::uint8_t>> by_number;
   for (const auto& file : files) {
+    if (file.name.ends_with('/')) {
+      continue; // a folder of the archive
+    }
     const auto slash = file.name.find_last_of("/\\");
     const std::string name = slash == std::string::npos ? file.name : file.name.substr(slash + 1);
     int number = 0;

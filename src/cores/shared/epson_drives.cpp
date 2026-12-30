@@ -26,7 +26,8 @@ constexpr int kMotorMs = 5000; // for how long the motor goes on
 } // namespace
 
 EpsonDrives::EpsonDrives(int clock_hz, int message_ms)
-    : DiskDrives(kGeometry, {"img", "ima", "dsk", "d88"}, {devices::FloppyDriveProfile::kFloppy525, "5.25inch"}),
+    : DiskDrives(kGeometry, {"img", "ima", "dsk", "d88", "imd", "td0"},
+                 {devices::FloppyDriveProfile::kFloppy525, "5.25inch"}),
       clock_hz_(clock_hz), message_ms_(message_ms) {
   reply_.reserve(kRecord + 1);
 }
