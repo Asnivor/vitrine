@@ -2657,6 +2657,8 @@ target_link_libraries(vitrine_trs80m2 PUBLIC vitrine::emu PRIVATE vitrine_cores_
 vitrine_target_defaults(vitrine_trs80m2)
 
 add_library(vitrine_m5 STATIC
+  m5/brno.cpp
+  m5/brno.h
   m5/keyboard.cpp
   m5/keyboard.h
   m5/m5.cpp

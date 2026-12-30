@@ -15,6 +15,46 @@
       "file": "fd5.bin",
       "offset": 0,
       "size": 16384
+    },
+    "m5.basic_f": {
+      "file": "module.bin",
+      "offset": 0,
+      "size": 20480
+    },
+    "m5.krx_2": {
+      "file": "module.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "m5.basic_i": {
+      "file": "module.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "m5.krx_4": {
+      "file": "module.bin",
+      "offset": 16384,
+      "size": 16384
+    },
+    "m5.basic_g": {
+      "file": "module.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "m5.krx_6": {
+      "file": "module.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "m5.krx_7": {
+      "file": "module.bin",
+      "offset": 16384,
+      "size": 16384
+    },
+    "m5.brno": {
+      "file": "module.bin",
+      "offset": 0,
+      "size": 16384
     }
   },
   "cases": [
@@ -472,9 +512,9 @@
         ]
       },
       "digests": {
-        "video": "24fbec5512adc6ab",
-        "audio": "3b6cc5d104349814",
-        "memory": "d672e67782ab518f",
+        "video": "0fe545f7147c4f38",
+        "audio": "5674103e1ba33646",
+        "memory": "facab63864e16920",
         "lag_frames": 181
       }
     },
@@ -509,9 +549,9 @@
         ]
       },
       "digests": {
-        "video": "01011b8bb55f1c73",
-        "audio": "046e57fef7647bfb",
-        "memory": "6114017845e4c005",
+        "video": "494087bf92fd0317",
+        "audio": "23307fd14feab409",
+        "memory": "b289a2d60473df83",
         "lag_frames": 232
       }
     },
@@ -547,9 +587,91 @@
       },
       "digests": {
         "video": "8c40cc45ac867266",
-        "audio": "b256f8adea6db0f3",
-        "memory": "a8507d3dec324181",
+        "audio": "a0fa823dab9ea755",
+        "memory": "bdd8586a5e1825cc",
         "lag_frames": 420
+      }
+    },
+    {
+      "name": "the 64KBF",
+      "sync": {
+        "expansion": "64KBF"
+      },
+      "frames": 200,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "01: 0304050607",
+          "05: FFE0E21213",
+          "DONE"
+        ]
+      },
+      "digests": {
+        "video": "a3bd8ab9ede44c0a",
+        "audio": "45e198d77961479e",
+        "memory": "afc2b58973c1d4e5",
+        "lag_frames": 200
+      }
+    },
+    {
+      "name": "the 64KRX",
+      "sync": {
+        "expansion": "64KRX"
+      },
+      "frames": 200,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "20: 60616263E0",
+          "DONE"
+        ]
+      },
+      "digests": {
+        "video": "9255be6086ab54e1",
+        "audio": "45e198d77961479e",
+        "memory": "2029affd59f0fd1a",
+        "lag_frames": 200
+      }
+    },
+    {
+      "name": "the 64KRX with MSX BASIC",
+      "sync": {
+        "expansion": "64KRX-MSX"
+      },
+      "frames": 200,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "40: 404142E044",
+          "DONE"
+        ]
+      },
+      "digests": {
+        "video": "731c7e1a7d91a635",
+        "audio": "45e198d77961479e",
+        "memory": "2bc7382f8c44dab3",
+        "lag_frames": 200
+      }
+    },
+    {
+      "name": "the Brno board",
+      "sync": {
+        "expansion": "Brno"
+      },
+      "frames": 200,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PAGES 00",
+          "ROM E2FF",
+          "DISK 55AA"
+        ]
+      },
+      "digests": {
+        "video": "90d7e42c6608003a",
+        "audio": "45e198d77961479e",
+        "memory": "913e5b83739a3e8a",
+        "lag_frames": 200
       }
     }
   ]

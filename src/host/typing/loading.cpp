@@ -1047,6 +1047,29 @@ bool named_by(std::string_view name, std::string_view file) {
          (dot != std::string_view::npos && named_by(name, file.substr(dot + 1)));
 }
 
+// A Sord M5's. The Brno board's own disk starts from its ROM's menu, and has its programs on drive C. On an FD-5's,
+// BASIC-F starts *BOOT* by itself; the first program on another is loaded and run.
+std::string m5_disk(Bytes data, std::string_view name, bool brno) {
+  if (brno) {
+    return "~150\n~100\n~250DIR C:\n";
+  }
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto files = medium.volumes.front().files->list();
+      if (std::ranges::any_of(files, [](const auto& file) { return file.name == "*BOOT*"; })) {
+        return "";
+      }
+      if (const auto program = std::ranges::find(files, "BASIC", &media::FileEntry::kind); program != files.end()) {
+        return "~200OLD \"" + program->name + "\"\n~300RUN\n";
+      }
+    }
+  } catch (const std::exception&) {
+    // damaged: whatever is on it can be tried by hand
+  }
+  return ""; // BASIC-F has no command that lists a disk
+}
+
 // An Acorn System's disk, laid out as the BBC's: Break starts one that has a boot option; from another, its BASIC is
 // run, or without one its catalogue is shown.
 std::string acorn_system_disk(Bytes data) {
@@ -2652,6 +2675,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   // these three have their BASIC cartridge put in as well
   if (core == "m5" && tape) {
     return "~200CHAIN\n{Play}"; // loads and runs
+  }
+  if (core == "m5" && (dump || one_of(ext, "dsk edsk img"))) {
+    return m5_disk(data, name, sync.get_string("expansion") == "Brno");
   }
   if (core == "geneve") {
     return ""; // its boot ROM starts the system on the disk

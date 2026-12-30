@@ -74,6 +74,9 @@ std::optional<emu::MediaBay::Written> DiskSlot::written(std::size_t index) const
     return captured;
   }
   const std::string& extension = slot_.extensions.front();
+  if (extension == "edsk") {
+    return emu::MediaBay::Written{devices::edsk_from_flux(disk), extension};
+  }
   return emu::MediaBay::Written{extension == "d88" ? devices::d88_from_flux(disk) : raw_from_flux(disk, geometry_),
                                 extension};
 }

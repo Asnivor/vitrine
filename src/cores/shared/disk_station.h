@@ -40,8 +40,8 @@ struct DiskMechanism {
 // format (its sectors one after another, cylinder by cylinder with the sides together).
 class DiskSlot final : public QueuedSlot<std::shared_ptr<devices::FluxDisk>> {
 public:
-  // `extensions[0]` names the format a changed disk is saved in: D88, or the raw one, which has no header and whose
-  // geometry says what is in it.
+  // `extensions[0]` names the format a changed disk is saved in: D88, an Extended DSK (edsk), or the raw one, which has
+  // no header and whose geometry says what is in it.
   DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive,
            bool two_steps_for_40_tracks = false)
       : QueuedSlot(with_flux_images(std::move(slot))), geometry_(geometry), drive_(drive),

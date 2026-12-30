@@ -5,6 +5,7 @@
 // runs are deterministic and savestates replay; cartridges load; a TOSEC tape loads through the monitor's OLD in
 // real time and accelerated, to the same memory.
 
+#include "cores/m5/m5_tape.h"
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -13,6 +14,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <cstdio>
@@ -21,8 +23,8 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
-#include <sstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -148,11 +150,12 @@ std::string screen_text(host::Session& s) {
   auto* md = s.core().service<emu::MemoryDomains>();
   auto* vram = md->find("VRAM");
   auto* regs = md->find("VDP Registers");
-  const int base = (regs->peek(3) << 10) & 0x3C00;
+  const int base = (regs->peek(2) << 10) & 0x3C00;
+  const int columns = (regs->peek(1) & 0x10) != 0 ? 40 : 32; // the text mode's
   std::string out;
   for (int y = 0; y < 24; ++y) {
-    for (int x = 0; x < 32; ++x) {
-      const auto c = vram->peek(static_cast<std::uint64_t>(base + y * 32 + x));
+    for (int x = 0; x < columns; ++x) {
+      const auto c = vram->peek(static_cast<std::uint64_t>(base + y * columns + x));
       out.push_back(c >= 32 && c < 127 ? static_cast<char>(c) : ' ');
     }
     out.push_back('\n');
@@ -732,4 +735,148 @@ TEST_CASE("M5: a run with the FD-5 fitted is deterministic and a savestate halfw
   c->load_state(state);
   run(*c, 120);
   CHECK(c->digest() == expected);
+}
+
+namespace {
+
+const std::filesystem::path kDlabi = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/m5/dlabi";
+
+bool have_all(std::initializer_list<const char*> ids) {
+  return std::ranges::all_of(ids, [](const char* id) { return have_monitor(id); });
+}
+
+// Runs until the screen shows `text`.
+bool shows(host::Session& s, std::string_view text, int frames = 600) {
+  const auto idle = s.make_input();
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+    if (screen_text(s).find(text) != std::string::npos) {
+      return true;
+    }
+  }
+  UNSCOPED_INFO(screen_text(s));
+  return false;
+}
+
+std::vector<std::uint8_t> brno_disk() {
+  const auto file = kDlabi / "mame/unpacked/brno_boot_cpm.dsk";
+  return std::filesystem::exists(file) ? read_file(file) : std::vector<std::uint8_t>{};
+}
+
+} // namespace
+
+TEST_CASE("M5: the 64KBF module has BASIC-F in it (local)", "[m5][m5modules][local]") {
+  if (!have_all({"m5.monitor_eu", "m5.basic_f"})) {
+    SKIP("the ROMs aren't in tests/data/local/firmware");
+  }
+  auto s = boot("Europe", {{"expansion", "64KBF"}});
+  REQUIRE(shows(*s, "Basic-F"));
+  type(*s, "print 6*7\n");
+  CHECK(shows(*s, "42", 60));
+}
+
+TEST_CASE("M5: the 64KRX module's menu starts its BASICs (local)", "[m5][m5modules][local]") {
+  if (!have_all({"m5.monitor_eu", "m5.basic_i", "m5.krx_2", "m5.krx_4", "m5.basic_g", "m5.krx_6", "m5.krx_7"})) {
+    SKIP("the ROMs aren't in tests/data/local/firmware");
+  }
+  SECTION("Sord's") {
+    auto s = boot("Europe", {{"expansion", "64KRX"}});
+    REQUIRE(shows(*s, "BOOT"));
+    press(*s, {"Key Return"});
+    CHECK(shows(*s, "BASIC G"));
+  }
+  SECTION("MSX BASIC") {
+    auto s = boot("Europe", {{"expansion", "64KRX-MSX"}});
+    REQUIRE(shows(*s, "MSX"));
+    run(*s, 30);
+    for (int i = 0; i < 3; ++i) {
+      press(*s, {"Key Slash"});
+      run(*s, 10);
+    }
+    press(*s, {"Key Return"});
+    CHECK(shows(*s, "MSX BASIC version"));
+  }
+}
+
+TEST_CASE("M5: the Brno board starts CP/M from its disk (local)", "[m5][m5modules][local]") {
+  const auto disk = brno_disk();
+  if (disk.empty() || !have_all({"m5.monitor_eu", "m5.brno"})) {
+    SKIP("the ROMs or the disk aren't in tests/data/local");
+  }
+  auto s = boot("Europe", {{"expansion", "Brno"}});
+  auto* bay = s->core().service<emu::MediaBay>();
+  bay->add(2, disk, "brno.dsk");
+  run(*s, 150);
+  press(*s, {"Key Return"});
+  run(*s, 100);
+  press(*s, {"Key Return"});
+  REQUIRE(shows(*s, "A>"));
+  type(*s, "dir c:\n");
+  REQUIRE(shows(*s, "PACMAN"));
+  run(*s, 200); // it takes no keys while the disk turns
+
+  SECTION("a state goes on as the machine did") {
+    const auto state = s->save_state();
+    type(*s, "c:\nmsx pacman\n");
+    run(*s, 400);
+    const auto digest = s->digest();
+    s->load_state(state);
+    type(*s, "c:\nmsx pacman\n");
+    run(*s, 400);
+    CHECK(s->digest() == digest);
+  }
+  SECTION("a file copied to its disk is there after a restart") {
+    for (const char* line : {"c:\n", "ren zzz.msx=chess.msx\n", "dir z*.*\n"}) {
+      type(*s, line);
+      run(*s, 200);
+    }
+    REQUIRE(shows(*s, "ZZZ"));
+    run(*s, 200); // the motor stops
+    const auto written = bay->written(2, 0);
+    REQUIRE(written.has_value());
+    auto again = boot("Europe", {{"expansion", "Brno"}});
+    again->core().service<emu::MediaBay>()->add(2, written->image, "brno." + written->extension);
+    run(*again, 150);
+    press(*again, {"Key Return"});
+    run(*again, 100);
+    press(*again, {"Key Return"});
+    REQUIRE(shows(*again, "A>"));
+    type(*again, "dir c:z*.*\n");
+    CHECK(shows(*again, "ZZZ"));
+  }
+}
+
+TEST_CASE("M5: Sord's own FD-5 disk runs (local)", "[m5][fd5][local]") {
+  const auto file = kLocal / "m5/fd5/fd5_gen.dsk";
+  if (!std::filesystem::exists(file) || !have_all({"m5.monitor_jp", "m5.basic_f"}) || !have_fd5()) {
+    SKIP("the ROMs or the disk aren't in tests/data/local");
+  }
+  auto s = boot("Japan", {{"expansion", "64KBI"}, {"fd5", "true"}});
+  insert(*s, 0, kBasicF);
+  s->core().service<emu::MediaBay>()->add(2, read_file(file), "fd5.dsk");
+  REQUIRE(shows(*s, "Ready"));
+  type(*s, "old \"init\"\n");
+  run(*s, 200);
+  type(*s, "run\n");
+  CHECK(shows(*s, "Init Program", 1500));
+}
+
+TEST_CASE("M5: one side of a cassette kept as a file for each program is one tape", "[m5]") {
+  const auto cas = [](std::uint8_t mark) {
+    std::vector<std::uint8_t> d{'S', 'O', 'R', 'D', 'M', '5', 0, 'x', 0, 0, 0, 0, 0, 0, 0, 0, 0x48, 0x1F};
+    d.resize(d.size() + 31, mark);
+    d.push_back(0);
+    return d;
+  };
+  const auto one = cas(1), two = cas(2), ten = cas(10);
+  const std::vector<emu::NamedFile> side{{"side/10_C.CM.cas", ten}, {"side/1_A.BF.cas", one}, {"side/2_B.VM.cas", two}};
+  const auto joined = cores::m5::join_m5_cas(side);
+  REQUIRE(joined.has_value());
+  REQUIRE(joined->size() == 16 + 3 * 34);
+  CHECK((*joined)[16 + 2] == 1);
+  CHECK((*joined)[16 + 34 + 2] == 2);
+  CHECK((*joined)[16 + 68 + 2] == 10);
+  CHECK(cores::m5::read_m5_cas(*joined, 560.0).size() == 3);
+  const std::vector<emu::NamedFile> games{{"Pooyan.cas", one}, {"Gutang.cas", two}};
+  CHECK_FALSE(cores::m5::join_m5_cas(games).has_value());
 }

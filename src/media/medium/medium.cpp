@@ -179,6 +179,7 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
                                    open_rt11,
                                    open_sega_dos,
                                    open_nas_dos,
+                                   open_fd5_dos,
                                    open_exeldos,
                                    open_trdos,
                                    open_ti99_dos,
@@ -850,6 +851,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
         m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
       } else if (f->id == "nasdos") {
         m.layout = FluxLayout{80, whole->size() > devices::NasDos::kSide ? 2 : 1, 16, 256, 1, 0};
+      } else if (f->id == "fd5") {
+        m.layout = FluxLayout{40, 1, 16, 256, 1, 0};
       } else if (f->id == "exeldos") {
         m.layout = FluxLayout{80, whole->size() > devices::ExelDos::kSide ? 2 : 1, 16, 256, 0, 0};
       } else if (f->id == "pm") {

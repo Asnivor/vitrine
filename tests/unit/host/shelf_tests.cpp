@@ -916,6 +916,45 @@ TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
   std::filesystem::remove(file);
 }
 
+TEST_CASE("A Sord M5's tape has the BASIC put in that it was written for", "[shelf]") {
+  const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-m5.cas";
+  const auto& factory = *cores::find_core("m5");
+  SessionOptions options;
+  options.firmware = [](std::string_view id) {
+    return std::optional(std::vector<std::uint8_t>(id == "m5.basic_g" ? 0x4000 : id == "m5.basic_f" ? 0x5000 : 0x2000));
+  };
+  const auto put_in = [&](std::uint8_t type) {
+    auto tape = bytes(std::string("SORDM5") + std::string(10, '\0') + "\x48\x1F" + static_cast<char>(type));
+    tape.resize(16 + 34);
+    write(file, std::as_bytes(std::span(tape)));
+    Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
+                    options);
+    return insert_game(session, std::span(&file, 1)).companion + " " +
+           recognise("g/x.cas", "x.cas", tape, tape.size()).machines.front().preset;
+  };
+  CHECK(put_in(0x20) == "BASIC-I ");
+  CHECK(put_in(0x03) == "BASIC-I "); // machine code
+  CHECK(put_in(0x60) == "BASIC-G m5-em5");
+  CHECK(put_in(0x82) == "BASIC-F m5-em5");
+  std::filesystem::remove(file);
+}
+
+TEST_CASE("A Sord M5's disk goes to the drive it is for", "[shelf]") {
+  std::vector<std::uint8_t> fd5(40 * 16 * 256);
+  const auto table =
+      bytes(std::string_view("\x28\0\0\1\0\x10\0\x80\2\0\x0D\0\0\x1D\0\0\x44\0\0\x08\0\0\x0C\0\0\x1E", 26));
+  std::ranges::copy(table, fd5.begin() + 0x1C);
+  const auto machine = [](std::span<const std::uint8_t> disk) {
+    const auto found = recognise("g/x.dsk", "x.dsk", disk, disk.size()).machines.front();
+    return found.core + "/" + found.preset;
+  };
+  CHECK(machine(fd5) == "m5/m5-fd5");
+  std::vector<std::uint8_t> brno(860'416);
+  std::ranges::copy(bytes("EXTENDED CPC DSK File\r\nDisk-Info\r\n"), brno.begin());
+  std::ranges::copy(bytes("SYR"), brno.begin() + 0x200);
+  CHECK(machine(brno) == "m5/m5-brno");
+}
+
 TEST_CASE("A Bally tape has the BASIC of its speed put in", "[shelf]") {
   const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-bally";
   std::filesystem::create_directories(dir);

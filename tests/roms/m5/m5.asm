@@ -48,6 +48,17 @@ KEYLINES equ 8
         call vdp_screen
         ld hl,t_title
         call print
+        ld hl,$2000             ; a module with our own ROM in it is tested by that (module.asm)
+        ld a,(hl)
+        cp 'V'
+        jr nz,.itself
+        inc hl
+        ld a,(hl)
+        cp 'M'
+        ld ix,print
+        ld iy,hex
+        jp z,$2002
+.itself:
         pop bc
         pop af
         push bc

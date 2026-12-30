@@ -13,6 +13,8 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <array>
+#include <charconv>
+#include <map>
 #include <string>
 
 namespace vitrine::cores::m5 {
@@ -20,7 +22,7 @@ namespace vitrine::cores::m5 {
 namespace {
 
 constexpr std::array<std::uint8_t, 6> kMagic = {'S', 'O', 'R', 'D', 'M', '5'};
-constexpr std::size_t kFileHeader = 16;  // "SORDM5" then ten zero bytes
+constexpr std::size_t kFileHeader = 16;  // "SORDM5", a zero and nine bytes more
 constexpr int kFirstLeaderBits = 8192;   // a long run of 1s before the first record (the ROM waits for the motor)
 constexpr int kRecordLeaderBits = 1024;  // and a shorter one before each later record
 
@@ -33,12 +35,7 @@ bool magic_at(std::span<const std::uint8_t> d) {
       return false;
     }
   }
-  for (std::size_t i = kMagic.size(); i < kFileHeader; ++i) {
-    if (d[i] != 0) {
-      return false;
-    }
-  }
-  return true;
+  return d[kMagic.size()] == 0; // (what follows may say who made the file)
 }
 
 // A period at `half` T-states with the running fraction carried, so a long run keeps its exact rate.
@@ -98,11 +95,16 @@ std::vector<devices::TapeBlock> read_m5_cas(std::span<const std::uint8_t> data, 
   if (!is_m5_cas(data)) {
     throw devices::TapeFormatError("Not a Sord M5 CAS file: it doesn't start with \"SORDM5\"");
   }
-  // Block starts: each &48 &1F (the monitor's header mark) after the file header.
+  // Block starts: each header record (&48 &1F), found by going from record to record.
   std::vector<std::size_t> starts;
-  for (std::size_t i = kFileHeader; i + 1 < data.size(); ++i) {
+  for (std::size_t i = kFileHeader; i + 1 < data.size();) {
     if (data[i] == 0x48 && data[i + 1] == 0x1F) {
       starts.push_back(i);
+      i += 2 + 31 + 1;
+    } else if (data[i] == 0x44) {
+      i += 2 + (data[i + 1] == 0 ? std::size_t{256} : data[i + 1]) + 1;
+    } else {
+      ++i;
     }
   }
   if (starts.empty()) {
@@ -157,6 +159,28 @@ std::vector<devices::TapeBlock> read_m5_cas(std::span<const std::uint8_t> data, 
     out.push_back(std::move(b));
   }
   return out;
+}
+
+std::optional<std::vector<std::uint8_t>> join_m5_cas(std::span<const emu::NamedFile> files) {
+  std::map<int, std::span<const std::uint8_t>> by_number;
+  for (const auto& file : files) {
+    const auto slash = file.name.find_last_of("/\\");
+    const std::string name = slash == std::string::npos ? file.name : file.name.substr(slash + 1);
+    int number = 0;
+    const auto [end, error] = std::from_chars(name.data(), name.data() + name.size(), number);
+    if (error != std::errc{} || end == name.data() + name.size() || *end != '_' || !is_m5_cas(file.data) ||
+        !by_number.emplace(number, file.data).second) {
+      return std::nullopt;
+    }
+  }
+  if (by_number.size() < 2) {
+    return std::nullopt;
+  }
+  std::vector<std::uint8_t> joined(by_number.begin()->second.begin(), by_number.begin()->second.begin() + kFileHeader);
+  for (const auto& [number, data] : by_number) {
+    joined.insert(joined.end(), data.begin() + kFileHeader, data.end());
+  }
+  return joined;
 }
 
 } // namespace vitrine::cores::m5

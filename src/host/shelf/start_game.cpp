@@ -191,6 +191,21 @@ bool p2000_disk_starts(Session& session, const std::filesystem::path& file,
   });
 }
 
+// What the first program on a Sord M5's tape says it is (20 BASIC-I, 60 BASIC-G, 80 and more BASIC-F, the first few
+// machine code), or 0 when the tape is a recording.
+int m5_tape_type(Session& session, const std::filesystem::path& file) {
+  constexpr std::string_view kMark = "SORDM5";
+  constexpr std::size_t kType = 0x12;
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = media_slot_for(file, *bay);
+  const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+  if (read.empty() || read.front().data.size() <= kType ||
+      !std::equal(kMark.begin(), kMark.end(), read.front().data.begin())) {
+    return 0;
+  }
+  return read.front().data[kType];
+}
+
 // Whether an ExelDOS disk has programs in BASIC, which want the cartridge.
 bool exeldos_basic(Session& session, const std::filesystem::path& file) {
   const auto* bay = session.core().service<emu::MediaBay>();
@@ -202,7 +217,28 @@ bool exeldos_basic(Session& session, const std::filesystem::path& file) {
 
 const std::vector<Companion>& companions() {
   static const std::vector<Companion> kCompanions{
-      {"m5", "tape", "cart", {{"m5.basic_i", "BASIC-I.bin"}}, "BASIC-I", nullptr},
+      {"m5",
+       "tape",
+       "cart",
+       {{"m5.basic_g", "BASIC-G.bin"}},
+       "BASIC-G",
+       [](Session& session, const std::filesystem::path& file) { return m5_tape_type(session, file) == 0x60; }},
+      {"m5",
+       "tape",
+       "cart",
+       {{"m5.basic_f", "BASIC-F.bin"}},
+       "BASIC-F",
+       [](Session& session, const std::filesystem::path& file) { return m5_tape_type(session, file) >= 0x80; }},
+      {"m5",
+       "tape",
+       "cart",
+       {{"m5.basic_i", "BASIC-I.bin"}},
+       "BASIC-I",
+       [](Session& session, const std::filesystem::path& file) {
+         const int type = m5_tape_type(session, file);
+         return type != 0x60 && type < 0x80;
+       }},
+      {"m5", "disk", "cart", {{"m5.basic_f", "BASIC-F.bin"}}, "BASIC-F", nullptr},
       // a machine-code tape loads from the monitor, as it does without a ROM-PAC
       {"sorcerer",
        "tape",

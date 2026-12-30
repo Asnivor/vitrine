@@ -27,6 +27,9 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The PC-88VA works with its own disk unit ROM, which *Sorcerian* needs. Before, only the PC-8801's would do.
 - The C64 and C128 take the early freezer cartridges: the Action Replay 1 to 4, the Super Snapshot 2 to 4 and the
   Snapshot 64.
+- The Sord M5 can have the memory modules that were made for it in Czechoslovakia: the 64KBF with BASIC-F, the 64KRX with
+  three BASICs or MSX BASIC, and the Brno board with a megabyte, two disk drives and CP/M. Its tapes and disks start with the
+  BASIC they were written for.
 - The TI-99/4 of 1979, the first model, with its small calculator keys and its Equation Calculator.
 - The SYM-1's key pad has RST and the DEBUG keys in their real places.
 - The CDTV has its remote control's Stop, Play, Rewind and Forward keys, on the keyboard's media keys.

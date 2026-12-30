@@ -13,6 +13,7 @@
 #include "cores/m5/m5.h"
 
 #include "common/hash.h"
+#include "cores/m5/brno.h"
 #include "cores/m5/keyboard.h"
 #include "cores/m5/m5_tape.h"
 #include "devices/cpu/z80/z80.h"
@@ -71,7 +72,7 @@ constexpr double kHalfOneTstates = kHalfOneCpu * 3'500'000.0 / kCpuHzExact;
 constexpr double kTapeTurbo = 1.5;
 
 enum class Model { Japan, Europe };
-enum class Expansion { None, EM5, KBI64 };
+enum class Expansion { None, EM5, KBI64, KBF64, KRX64, Brno };
 
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
@@ -80,10 +81,17 @@ const SettingsSchema& sync_schema_instance() {
                "The Sord M5 as sold in Japan (NTSC, 60 Hz, the Japanese monitor ROM) or in Europe (PAL, 50 Hz).",
                "Japan", {{"Japan", "Sord M5 (Japan, NTSC)"}, {"Europe", "Sord M5 (Europe, PAL)"}});
     s.add_enum("expansion", "Memory expansion",
-               "The RAM module in the expansion port: none (the machine's own 4K), Sord's EM-5 (32K at &8000), "
-               "or the EM-64/64KBI 64K module, whose ROM/RAM switch is port &6C. The 64KBF and 64KRX need their "
-               "own ROMs, which are not here.",
-               "None", {{"None", "None (4K)"}, {"EM5", "EM-5 (32K)"}, {"64KBI", "EM-64/64KBI (64K)"}});
+               "The module in the expansion port. Sord's EM-5 has 32K. The others have 64K, and were made in "
+               "Czechoslovakia: the 64KBI, the 64KBF with BASIC-F in it, and the 64KRX with either BASIC-I, F and G or "
+               "MSX BASIC. The Brno board has a megabyte and two disk drives, and runs CP/M.",
+               "None",
+               {{"None", "None (4K)"},
+                {"EM5", "EM-5 (32K)"},
+                {"64KBI", "EM-64/64KBI (64K)"},
+                {"64KBF", "64KBF (64K, BASIC-F)"},
+                {"64KRX", "64KRX (64K, BASIC-I, F and G)"},
+                {"64KRX-MSX", "64KRX (64K, MSX BASIC)"},
+                {"Brno", "Brno board (1M, two disk drives)"}});
     s.add_bool("auto_tape", "Auto-load/stop tape",
                "The tape plays and stops as the monitor turns the cassette's motor on and off (port &50 bit 1).",
                true);
@@ -93,7 +101,9 @@ const SettingsSchema& sync_schema_instance() {
     s.add_bool("printer", "Printer", "A printer on the Centronics port, printing to a file.", false);
     s.add_bool("fd5", "FD-5 floppy unit",
                "Sord's FD-5 floppy disk unit on the expansion port: its own Z80, a uPD765 and one 3-inch drive, "
-               "linked to the M5 through the 8255 at ports &70-&73. It needs the FD-5 ROM (m5.fd5).", false);
+               "linked to the M5 through the 8255 at ports &70-&73. It needs the FD-5 ROM (m5.fd5), and doesn't go "
+               "with the Brno board, which has drives of its own.",
+               false);
     return s;
   }();
   return schema;
@@ -121,7 +131,20 @@ struct Setup {
   bool pal = false;
   bool fd5 = false;
   std::vector<std::uint8_t> fd5_rom; // 16K
+  // A module's own ROMs. The 64KBF's: BASIC-F, 20K. The 64KRX's: 8K each for &2000 and &4000, then 32K for &8000.
+  // The Brno board's: 8K each of its own and BASIC-I.
+  std::vector<std::uint8_t> module_rom;
+  bool krx_msx = false; // the 64KRX's switch: MSX BASIC in the place of BASIC-F and G
 };
+
+std::vector<std::uint8_t> module_rom(const CoreCreateParams& params, const char* id, std::size_t size) {
+  auto rom = params.firmware ? params.firmware(id) : std::nullopt;
+  if (!rom || rom->size() != size) {
+    throw std::runtime_error(std::string("This memory expansion needs its ROM (") + id +
+                             "): see the firmware manager.");
+  }
+  return std::move(*rom);
+}
 
 Setup make_setup(const CoreCreateParams& params) {
   const auto& sync = params.sync_settings;
@@ -129,14 +152,32 @@ Setup make_setup(const CoreCreateParams& params) {
   s.model = sync.get_string("model") == "Europe" ? Model::Europe : Model::Japan;
   s.pal = s.model == Model::Europe;
   const auto& e = sync.get_string("expansion");
-  s.expansion = e == "EM5" ? Expansion::EM5 : e == "64KBI" ? Expansion::KBI64 : Expansion::None;
+  s.expansion = e == "EM5"     ? Expansion::EM5
+                : e == "64KBI" ? Expansion::KBI64
+                : e == "64KBF" ? Expansion::KBF64
+                : e == "Brno"  ? Expansion::Brno
+                : e == "None"  ? Expansion::None
+                               : Expansion::KRX64;
   auto rom = params.firmware ? params.firmware(monitor_id(s.model)) : std::nullopt;
   if (!rom || rom->size() != 0x2000) {
     throw std::runtime_error(std::string("The Sord M5 needs its monitor ROM (") + monitor_id(s.model) +
                              "): see the firmware manager.");
   }
   s.monitor = std::move(*rom);
-  s.fd5 = sync.get_bool("fd5");
+  if (s.expansion == Expansion::KBF64) {
+    s.module_rom = module_rom(params, "m5.basic_f", 0x5000);
+  } else if (s.expansion == Expansion::KRX64) {
+    s.module_rom = module_rom(params, "m5.krx_2", 0x2000);
+    const bool msx = s.krx_msx = e == "64KRX-MSX";
+    for (const auto& [id, size] : {std::pair{"m5.basic_i", 0x2000}, std::pair{msx ? "m5.krx_6" : "m5.krx_4", 0x4000},
+                                   std::pair{msx ? "m5.krx_7" : "m5.basic_g", 0x4000}}) {
+      const auto part = module_rom(params, id, static_cast<std::size_t>(size));
+      s.module_rom.insert(s.module_rom.end(), part.begin(), part.end());
+    }
+  } else if (s.expansion == Expansion::Brno) {
+    s.module_rom = module_rom(params, "m5.brno", 0x4000);
+  }
+  s.fd5 = sync.get_bool("fd5") && s.expansion != Expansion::Brno;
   if (s.fd5) {
     auto fd5 = params.firmware ? params.firmware("m5.fd5") : std::nullopt;
     if (!fd5 || fd5->size() != 0x4000) {
@@ -305,7 +346,12 @@ public:
     empty_.assign(0x1000, 0xFF);
     if (setup_.expansion == Expansion::EM5) {
       xram_.assign(0x8000, 0);
-    } else if (setup_.expansion == Expansion::KBI64) {
+    } else if (setup_.expansion == Expansion::Brno) {
+      brno_ = std::make_unique<m5::BrnoBoard>(kCpuHz);
+      for (const auto& slot : brno_->bay().slots()) {
+        media_slots_.push_back(slot);
+      }
+    } else if (setup_.expansion != Expansion::None) {
       xram_.assign(0x10000, 0);
     }
     const auto& sync = params.sync_settings;
@@ -493,6 +539,9 @@ public:
           }
         }
       });
+      if (brno_) {
+        brno_->sync_state(ar);
+      }
       cpu_.sync_state(ar);
       vdp_.sync_state(ar);
       ctc_.sync_state(ar);
@@ -555,11 +604,14 @@ public:
     case 0x50:
       return status();
     case 0x60:
-      if (p == 0x6C) {
-        return static_cast<std::uint8_t>(ram_mode_ & 1);
+      if (p == 0x6C && setup_.expansion == Expansion::KBI64) {
+        return ram_mode_;
       }
       return 0xFF;
     case 0x70:
+      if (brno_) {
+        return brno_->read(p, t);
+      }
       if (fd5_ && p <= 0x73) {
         return static_cast<std::uint8_t>(ppi_.read(p & 3));
       }
@@ -599,12 +651,24 @@ public:
     case 0x50:
       com_write(v, t);
       return;
-    case 0x60:
-      if (p == 0x6C) {
-        set_ram_mode(v);
+    case 0x30:
+      if (p == 0x30 && setup_.expansion == Expansion::KBF64) {
+        set_ram_mode(v & 7);
       }
       return;
+    case 0x60:
     case 0x70:
+      if (brno_) {
+        if (brno_->write(port, v, t)) {
+          rebuild_map();
+        }
+        return;
+      }
+      if (p == 0x6C && setup_.expansion == Expansion::KBI64) {
+        set_ram_mode(v & 1);
+      } else if (p == 0x7F && setup_.expansion == Expansion::KRX64) {
+        set_ram_mode(v);
+      }
       if (fd5_ && p <= 0x73) {
         switch (p & 3) {
         case 0:
@@ -730,13 +794,15 @@ public:
       ram_[i] = (i & 0x80) == 0 ? 0x00 : 0xFF;
     }
     std::fill(xram_.begin(), xram_.end(), std::uint8_t{0xFF});
+    if (brno_) {
+      brno_->power_on();
+    }
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
     vdp_.power_on();
     sn_.reset(true);
     ctc_.reset();
-    ram_mode_ = 0;
     ack_vector_ = 0xFF;
     if (fd5_) {
       ppi_.reset();
@@ -753,7 +819,10 @@ public:
     cpu_.ResetLine();
     vdp_.reset();
     ctc_.reset();
-    ram_mode_ = 0;
+    ram_mode_ = setup_.expansion == Expansion::KRX64 ? 0xFF : 0;
+    if (brno_) {
+      brno_->reset(now());
+    }
     motor_ = false;
     if (fd5_) {
       ppi_.reset();
@@ -819,18 +888,106 @@ public:
       }
       return;
     }
-    map_cart();
+    if (setup_.expansion == Expansion::KBF64) {
+      map_kbf();
+    } else if (setup_.expansion == Expansion::KRX64) {
+      map_krx();
+    } else if (brno_) {
+      map_brno();
+    } else {
+      map_cart();
+    }
+  }
+
+  // The module's memory in a page of the processor's; the machine's own 4K keeps its place.
+  void map_module(std::size_t page, bool readable, bool writable) {
+    if (page == 7) {
+      return;
+    }
+    if (readable) {
+      read_[page] = xram_.data() + page * 0x1000;
+    }
+    write_[page] = writable ? xram_.data() + page * 0x1000 : nullptr;
+  }
+
+  // The 64KBF: port &30 chooses one of eight arrangements of the monitor, BASIC-F and the module's 64K. A read may come
+  // from a ROM while the write goes to the memory behind it.
+  void map_kbf() {
+    constexpr std::size_t kNone = 0, kMonitor = 2, kBasic = 7; // the first page that isn't a ROM's
+    struct Mode {
+      std::size_t rom_end;    // reads below it come from the ROMs
+      std::size_t write_from; // writes from it on reach the module
+    };
+    static constexpr std::array<Mode, 7> kModes = {
+        {{kBasic, 7}, {kNone, 0}, {kMonitor, 0}, {kNone, 7}, {kNone, 4}, {kBasic, 0}, {kMonitor, 0}}};
+    if (ram_mode_ >= kModes.size()) { // 7: the whole space is left to other hardware
+      read_[0] = read_[1] = empty_.data();
+      return;
+    }
+    const Mode& mode = kModes[ram_mode_];
+    for (std::size_t p = 0; p < 16; ++p) {
+      map_module(p, p >= mode.rom_end, p >= mode.write_from);
+      if (p >= 2 && p < mode.rom_end) {
+        read_[p] = setup_.module_rom.data() + (p - 2) * 0x1000;
+      }
+    }
+    if (ram_mode_ == 6) { // a cartridge in the second slot stands in for BASIC-F
+      for (std::size_t p = 2; p < 7; ++p) {
+        read_[p] = (p - 1) * 0x1000 <= cart_.size() ? cart_.data() + (p - 2) * 0x1000 : empty_.data();
+      }
+    }
+  }
+
+  // The 64KRX: each bit of port &7F puts a ROM over 8K of the module's 64K (16K for the two high ones); what is written
+  // always reaches the memory.
+  void map_krx() {
+    const auto* rom = setup_.module_rom.data();
+    const bool msx = setup_.krx_msx;
+    for (std::size_t p = 0; p < 16; ++p) {
+      map_module(p, true, true);
+    }
+    const auto over = [&](int bit, std::size_t page, std::size_t pages, const std::uint8_t* from) {
+      if ((ram_mode_ >> bit & 1) != 0) {
+        for (std::size_t p = 0; p < pages; ++p) {
+          read_[page + p] = from + p * 0x1000;
+        }
+      }
+    };
+    over(0, 0, 2, setup_.monitor.data());
+    over(1, 2, 2, rom);
+    over(2, 4, 2, rom + 0x2000);
+    over(msx ? 6 : 4, 8, 4, rom + 0x4000);
+    over(msx ? 7 : 5, 12, 4, rom + 0x8000);
+  }
+
+  void map_brno() {
+    const bool memory_only = brno_->memory_only();
+    if (memory_only || !brno_->memory_closed()) {
+      for (std::size_t p = memory_only ? 0 : 2; p < 16; ++p) {
+        if (p != 7 || memory_only) {
+          read_[p] = write_[p] = brno_->memory(p);
+        }
+      }
+    }
+    if (memory_only) {
+      return;
+    }
+    if (!cart_.empty()) {
+      map_cart();
+      return;
+    }
+    const std::size_t rom = brno_->rom() == m5::BrnoBoard::Rom::BasicI ? m5::BrnoBoard::kRomSize : 0;
+    for (std::size_t p = 0; p < 2; ++p) {
+      read_[2 + p] = setup_.module_rom.data() + rom + p * 0x1000;
+      write_[2 + p] = nullptr;
+    }
   }
 
   void set_ram_mode(std::uint8_t v) {
-    if (setup_.expansion != Expansion::KBI64) {
-      return;
+    if (v != ram_mode_) {
+      ram_mode_ = v;
+      rebuild_map();
     }
-    if ((v & 1) == (ram_mode_ & 1)) {
-      return;
-    }
-    ram_mode_ = v & 1;
-    rebuild_map();
   }
 
   // ---- port &50: the cassette's input and the Centronics status; its output and the motor ----
@@ -954,6 +1111,9 @@ public:
   }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (brno_ && slot >= kDiskSlot) {
+      return brno_->bay().add(slot - kDiskSlot, std::move(image), std::move(name));
+    }
     if (slot == kCartSlot) {
       // pad to 4K so each page is whole
       const std::size_t padded = (image.size() + 0xFFF) & ~std::size_t{0xFFF};
@@ -999,6 +1159,10 @@ public:
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (brno_ && slot >= kDiskSlot) {
+      brno_->bay().select(slot - kDiskSlot, index);
+      return;
+    }
     if (slot == kCartSlot) {
       if (!index && !cart_.empty()) {
         cart_.clear();
@@ -1024,6 +1188,10 @@ public:
   }
 
   void remove(std::size_t slot, std::size_t index) override {
+    if (brno_ && slot >= kDiskSlot) {
+      brno_->bay().remove(slot - kDiskSlot, index);
+      return;
+    }
     if (slot == kCartSlot) {
       select(slot, std::nullopt);
       return;
@@ -1049,6 +1217,9 @@ public:
     in_deck_ = tapes_.current();
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (brno_ && slot >= kDiskSlot) {
+      return brno_->bay().queue(slot - kDiskSlot);
+    }
     if (slot == kCartSlot) {
       return cart_.empty() ? std::vector<std::string>{} : std::vector<std::string>{cart_name_};
     }
@@ -1058,6 +1229,9 @@ public:
     return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (brno_ && slot >= kDiskSlot) {
+      return brno_->bay().current(slot - kDiskSlot);
+    }
     if (slot == kCartSlot) {
       return cart_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
@@ -1067,10 +1241,16 @@ public:
     return slot == kTapeSlot ? tapes_.current() : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    if (brno_ && slot >= kDiskSlot) {
+      return brno_->bay().write_protected(slot - kDiskSlot);
+    }
     const auto* e = slot == kDiskSlot && fd5_ ? disks_.current_entry() : nullptr;
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
   bool set_write_protected(std::size_t slot, bool on) override {
+    if (brno_ && slot >= kDiskSlot) {
+      return brno_->bay().set_write_protected(slot - kDiskSlot, on);
+    }
     const auto* e = slot == kDiskSlot && fd5_ ? disks_.current_entry() : nullptr;
     if (e == nullptr) {
       return false;
@@ -1094,9 +1274,15 @@ public:
   // A flux dump's files, one for each track, make a disk together.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                                      std::span<const NamedFile> files) const override {
-    return slot == kDiskSlot ? devices::merge_flux_streams(files) : std::nullopt;
+    if (slot == kTapeSlot) {
+      return m5::join_m5_cas(files);
+    }
+    return slot >= kDiskSlot ? devices::merge_flux_streams(files) : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (brno_ && slot >= kDiskSlot) {
+      return brno_->bay().written(slot - kDiskSlot, index);
+    }
     if (slot == kDiskSlot) {
       if (!fd5_ || index >= disks_.entries().size() || !disks_.entries()[index].value->has_writes()) {
         return std::nullopt;
@@ -1160,13 +1346,18 @@ public:
 
   // ---- DriveLight, DriveActivity, DiskInfo ----
   [[nodiscard]] bool light_on() const override {
-    return deck_.playing() || (fd5_ && (fd5_->fdc().active() || fd5_->drive().motor_on));
+    return deck_.playing() || (brno_ && brno_->disks().busy()) ||
+           (fd5_ && (fd5_->fdc().active() || fd5_->drive().motor_on));
   }
   [[nodiscard]] std::string light_label() const override {
-    return fd5_ && (fd5_->fdc().active() || fd5_->drive().motor_on) ? "Disk" : "Tape";
+    const bool disk = brno_ ? brno_->disks().busy() : fd5_ && (fd5_->fdc().active() || fd5_->drive().motor_on);
+    return disk ? "Disk" : "Tape";
   }
 
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
+    if (brno_) {
+      return brno_->disks().drives();
+    }
     if (!fd5_) {
       return {};
     }
@@ -1179,8 +1370,11 @@ public:
     a.step_ms = d.track_to_track_ms();
     return {a};
   }
-  [[nodiscard]] int disk_drives() const override { return fd5_ ? 1 : 0; }
+  [[nodiscard]] int disk_drives() const override { return brno_ ? brno_->disks().disk_drives() : fd5_ ? 1 : 0; }
   [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    if (brno_) {
+      return brno_->disks().disk_live(drive);
+    }
     if (!fd5_ || drive != 0) {
       return {};
     }
@@ -1188,6 +1382,9 @@ public:
     return DiskInfo::Live{d.current_cylinder(), d.motor_on};
   }
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
+    if (brno_) {
+      return brno_->disks().disk_report(drive);
+    }
     if (!fd5_ || drive != 0) {
       return std::nullopt;
     }
@@ -1407,6 +1604,10 @@ public:
         domain_ptrs_.push_back(&fd5_ram_domain_);
         domain_ptrs_.push_back(&fd5_rom_domain_);
       }
+      if (brno_ || !xram_.empty()) {
+        module_domain_.rebind(brno_ ? brno_->all_memory() : xram_);
+        domain_ptrs_.push_back(&module_domain_);
+      }
     }
     return domain_ptrs_;
   }
@@ -1440,9 +1641,9 @@ protected:
     case ServiceId::CartridgeInfo:
       return static_cast<CartridgeInfo*>(this);
     case ServiceId::DriveActivity:
-      return fd5_ ? static_cast<DriveActivity*>(this) : nullptr;
+      return fd5_ || brno_ ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::DiskInfo:
-      return fd5_ ? static_cast<DiskInfo*>(this) : nullptr;
+      return fd5_ || brno_ ? static_cast<DiskInfo*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -1495,6 +1696,7 @@ private:
 
   // the FD-5 disk unit and its drive's media
   std::unique_ptr<Fd5> fd5_;
+  std::unique_ptr<m5::BrnoBoard> brno_;
   MediaQueue<std::shared_ptr<devices::FluxDisk>> disks_;
   std::optional<std::size_t> in_drive_;
   mutable const devices::FluxDisk* report_disk_ = nullptr;
@@ -1531,6 +1733,7 @@ private:
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain vram_domain_{"VRAM", {}};
   ByteSpanDomain bios_domain_{"Monitor ROM", {}, false};
+  ByteSpanDomain module_domain_{"Expansion RAM", {}};
   ByteSpanDomain fd5_ram_domain_{"FD-5 RAM", {}};
   ByteSpanDomain fd5_rom_domain_{"FD-5 ROM", {}, false};
   CartDomain cart_domain_;
@@ -1683,6 +1886,20 @@ public:
                        {{"model", emu::SettingValue(std::string("Japan"))},
                         {"expansion", emu::SettingValue(std::string("64KBI"))},
                         {"fd5", emu::SettingValue(true)}}});
+    const auto module = [&](const char* id, const char* label, const char* description, const char* expansion) {
+      presets.push_back({id,
+                         label,
+                         description,
+                         {{"model", emu::SettingValue(std::string("Europe"))},
+                          {"expansion", emu::SettingValue(std::string(expansion))}}});
+    };
+    module("m5-64kbf", "Sord M5 with the 64KBF", "The European M5 with 64K and BASIC-F in one module.", "64KBF");
+    module("m5-64krx", "Sord M5 with the 64KRX",
+           "The European M5 with 64K and three BASICs in one module, chosen from a menu.", "64KRX");
+    module("m5-64krx-msx", "Sord M5 with the 64KRX and MSX BASIC",
+           "The European M5 with 64K, and MSX BASIC in the module's menu.", "64KRX-MSX");
+    module("m5-brno", "Sord M5 with the Brno board",
+           "The European M5 with a megabyte and two disk drives, which runs CP/M.", "Brno");
     return presets;
   }
 
@@ -1693,14 +1910,16 @@ public:
                                 "Sord M5",
                                 "Vitrine contributors",
                                 "The Sord M5 home computer (Japan or Europe): BASIC-I/G/F and game cartridges, "
-                                "tapes on its cassette deck, and the FD-5 floppy disk unit on its expansion port.",
-                                "Sord", 1982};
+                                "tapes on its cassette deck, the FD-5 floppy disk unit, memory modules with BASIC or "
+                                "MSX BASIC in them, and the Brno board with CP/M.",
+                                "Sord",
+                                1982};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9918A", "Texas Instruments SN76489A", "4K",
-         "cartridge, cassette, 3-inch disk (NEC uPD765A)"},
+         "cartridge, cassette, 3-inch disk (NEC uPD765A) or two 3.5-inch disks (Western Digital WD2797)"},
         {"Europe", "", "Texas Instruments TMS9929A", "", "", ""},
     };
     return kParts;
@@ -1726,6 +1945,34 @@ public:
          "BASIC-I cartridge (8K), put in for a tape that is started",
          false,
          {{"d11f7623919ee593e275e9f00f8a4acf7aed3cf5", 8192, "BASIC-I (198x)(Sord)(JP)", S::Ideal}}},
+        {"m5.basic_f",
+         "BASIC-F cartridge (20K), put in for a tape or disk in BASIC-F, and part of the 64KBF module",
+         false,
+         {{"9942b8f05a441b5dee7ab31ec5b8a643f7e268b8", 20480, "BASIC-F (198x)(Sord)(JP)", S::Ideal}}},
+        {"m5.krx_2",
+         "64KRX module: windows and BASIC-F's third part (8K)",
+         false,
+         {{"cd67d65fb51cdb3a47cc8350a878a77360a353c8", 8192, "krx_rom2.rom (MAME's 64krx)", S::Ideal}}},
+        {"m5.krx_4",
+         "64KRX module: BASIC-F (16K)",
+         false,
+         {{"be930946e7cd5f0f3e803792906e087cce122703", 16384, "krx_rom4.rom (MAME's 64krx)", S::Ideal}}},
+        {"m5.basic_g",
+         "BASIC-G cartridge (16K), put in for a tape in BASIC-G, and part of the 64KRX module",
+         false,
+         {{"071fa84c7b10d9d7841c504564825609ebf66140", 16384, "BASIC-G (198x)(Sord)(JP)", S::Ideal}}},
+        {"m5.krx_6",
+         "64KRX module: MSX BASIC, first part (16K)",
+         false,
+         {{"d8bf96fc4016e245fd84d713fd988dd503a38d0b", 16384, "krx_rom6.rom (MAME's 64krx)", S::Ideal}}},
+        {"m5.krx_7",
+         "64KRX module: MSX BASIC, second part (16K)",
+         false,
+         {{"9527236af9dd0db25498f4029793703ba8672af5", 16384, "krx_rom7.rom (MAME's 64krx)", S::Ideal}}},
+        {"m5.brno",
+         "Brno board: its own ROM and BASIC-I (16K)",
+         false,
+         {{"91f6ba97e85a2b3a317689635d425ee97413bbe3", 16384, "brno_rom12.rom (MAME's m5p_brno)", S::Ideal}}},
     };
     return kFirmware;
   }

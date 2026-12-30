@@ -76,6 +76,10 @@ TEST_CASE("Media: Opus Discovery disks give their files (local)", "[media][local
   each_disk("zx/opus", ".opd", [](const media::Medium& m) { CHECK(files_on(m) >= 4); });
 }
 
+TEST_CASE("Media: a Sord FD-5 disk gives its files (local)", "[media][local]") {
+  each_disk("m5/fd5", ".dsk", [](const media::Medium& m) { CHECK(files_on(m) == 6); });
+}
+
 TEST_CASE("Media: Didaktik disks give their files (local)", "[media][local]") {
   each_disk("zx/d80", ".d80", [](const media::Medium& m) { CHECK(files_on(m) >= 6); });
 }

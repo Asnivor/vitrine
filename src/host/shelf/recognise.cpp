@@ -11,8 +11,9 @@
 #include "devices/storage/drives/hp_amigo/hp150_disk.h"
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
-#include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/exeldos/exeldos.h"
+#include "devices/storage/floppy/formats/fd5_dos/fd5_dos.h"
+#include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
@@ -1332,6 +1333,16 @@ bool has_long_dmk_tracks(std::span<const std::uint8_t> d) {
   return d.size() >= kHeader && (d[2] | d[3] << 8) >= kLong;
 }
 
+constexpr std::size_t kM5TapeType = 0x12; // what a .cas of the Sord M5 says its first program is
+
+// A disk that the Sord M5's Brno board starts from: its first sector begins with SYR.
+bool starts_m5_brno(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kFirstSector = 0x200; // in a DSK
+  constexpr std::string_view kMark("SYR\0", 4);
+  return starts(d, starts(d, "EXTENDED") || starts(d, "MV - CPC") ? kMark : std::string_view("SYR\0\xEA\xC1", 6),
+                starts(d, "EXTENDED") || starts(d, "MV - CPC") ? kFirstSector : 0);
+}
+
 // The contents' machines, or nothing where they don't tell.
 // A disk of the TI-99/4A's kind (its first sector says DSK) with the Geneve's system on it.
 bool is_geneve_system(std::span<const std::uint8_t> d) {
@@ -1713,6 +1724,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
+  }
+  if ((ext == "dsk" || ext == "img" || ext == "edsk") && (devices::is_fd5_disk(d) || starts_m5_brno(d))) {
+    return {"m5"};
   }
   if ((ext == "fd" || ext == "img") && devices::is_exeldos_disk(d, size)) {
     return {"exl100"};
@@ -2471,6 +2485,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "exl100" && (ext == "cram" || ext == "bkp")) {
     return "exl100-exelmemoire";
+  }
+  if (core == "m5" && ext == "cas" && start.size() > kM5TapeType) { // BASIC-F and G want more memory than its 4K
+    return start[kM5TapeType] == 0x60 || start[kM5TapeType] >= 0x80 ? "m5-em5" : "";
+  }
+  if (core == "m5" && (ext == "dsk" || ext == "img" || ext == "edsk")) { // the Brno board's drives have 80 tracks
+    constexpr std::uint64_t kLargestFd5 = 400'000;
+    return starts_m5_brno(start) || size > kLargestFd5 ? "m5-brno" : "m5-fd5";
   }
   if (core == "nascom" && (ext == "dsk" || ext == "img")) {
     return devices::is_nas_dos_disk(start, size) ? "nascom2-nasdos" : "nascom-2-cp-m";

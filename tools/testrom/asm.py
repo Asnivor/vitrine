@@ -5,7 +5,8 @@
     python tools/testrom/asm.py <source.asm> <out.bin> [--size N] [--fill BYTE] [--list <file>]
 
 One instruction a line; `;` starts a comment; `name:` is a label, `.name` one local to the last full label.
-Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include, font.
+Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include, font, phase, dephase.
+`phase address` to `dephase`: code that will be copied to that address before it runs. It goes on where it is in the ROM.
 `font stride[, inverse][, mirror][, tall][, narrow][, ruled][, packed][, raised][, fours]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
 inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every line twice;
 ruled: the last of the bytes full, for an underline;
@@ -210,9 +211,10 @@ class Assembler:
     def emit(self, data):
         for b in data:
             if self.passno == 2:
-                if self.pc in self.out:
-                    raise AsmError(f"${self.pc:04X} is written twice")
-                self.out[self.pc] = b
+                at = self.pc - self.moved
+                if at in self.out:
+                    raise AsmError(f"${at:04X} is written twice")
+                self.out[at] = b
             self.pc += 1
 
     def data(self, args):
@@ -245,7 +247,13 @@ class Assembler:
             sys.path.insert(0, HERE)
             self.cpu = importlib.import_module("cpu_" + args[0].lower())
         elif op == "org":
+            if self.moved:
+                raise AsmError("org inside a phase")
             self.pc = self.value(args[0])
+        elif op in ("phase", "dephase"):
+            self.pc -= self.moved
+            self.moved = self.value(args[0]) - self.pc if op == "phase" else 0
+            self.pc += self.moved
         elif op == "db":
             self.emit(self.data(args))
         elif op == "dw":
@@ -275,7 +283,7 @@ class Assembler:
     def file(self, path):
         with open(path, encoding="utf-8") as f:
             for number, text in enumerate(f, 1):
-                start = self.pc
+                start, moved = self.pc, self.moved
                 try:
                     self.line(text, os.path.dirname(path))
                 except (AsmError, ValueError) as e:
@@ -284,12 +292,13 @@ class Assembler:
                         e.placed = True
                     raise e
                 if self.passno == 2:
-                    code = " ".join(f"{self.out[a]:02X}" for a in range(start, min(self.pc, start + 8)) if a in self.out)
+                    code = " ".join(f"{self.out[a - moved]:02X}" for a in range(start, min(self.pc, start + 8))
+                                    if a - moved in self.out)
                     self.listing.append(f"{start:04X}  {code:<24} {text.rstrip()}")
 
     def assemble(self, path):
         for self.passno in (1, 2):
-            self.pc, self.scope, self.changed = 0, "", False
+            self.pc, self.moved, self.scope, self.changed = 0, 0, "", False
             self.file(path)
         if self.changed:
             raise AsmError("a label moved between the passes")

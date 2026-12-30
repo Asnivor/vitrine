@@ -126,6 +126,7 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sega_dos(std::shared_ptr<const Source> source); // the SF-7000's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_polymorphic(std::shared_ptr<const Source> source); // the Poly-8813's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_exeldos(std::shared_ptr<const Source> source);  // the EXL 100's
+[[nodiscard]] std::unique_ptr<FilingSystem> open_fd5_dos(std::shared_ptr<const Source> source);  // the Sord M5's FD-5
 [[nodiscard]] std::unique_ptr<FilingSystem> open_nas_dos(std::shared_ptr<const Source> source);  // a side of a Nascom 2's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_abc_dos(std::shared_ptr<const Source> source);  // the Luxor ABCs'
 [[nodiscard]] std::unique_ptr<FilingSystem> open_hdos(std::shared_ptr<const Source> source);     // Heath's

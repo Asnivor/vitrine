@@ -690,6 +690,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/fm11/fm11_raw.h
   storage/floppy/formats/cpm/cpm_disks.cpp
   storage/floppy/formats/exeldos/exeldos.cpp
+  storage/floppy/formats/fd5_dos/fd5_dos.cpp
   storage/floppy/formats/nas_dos/nas_dos.cpp
   storage/floppy/formats/cpm/cpm_disks.h
   storage/floppy/formats/disk_formats.h
