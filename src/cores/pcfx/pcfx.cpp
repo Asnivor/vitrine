@@ -537,9 +537,10 @@ private:
   }
   void catch_up(std::int64_t time) {
     while (synced_ < time) {
-      synced_ = std::max(synced_, std::min(time, next_event()));
+      const std::int64_t next = next_event(); // the tiles' own news isn't among them
+      synced_ = std::max(synced_, std::min(time, next));
       run_tiles();
-      if (synced_ < next_event()) {
+      if (synced_ < next) {
         continue;
       }
       timer_.run_to(synced_);
