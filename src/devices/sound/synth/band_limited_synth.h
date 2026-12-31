@@ -40,6 +40,16 @@ public:
   void sync_state(emu::StateArchive& ar, std::string_view tag);
 
 private:
+  friend class StereoSynth;
+
+  // The output sample that a step's kernel begins at, and how far into it the step is.
+  struct Place {
+    int index;
+    int phase;
+  };
+  [[nodiscard]] Place place_of(std::uint32_t time) const;
+  void add_delta(Place place, int delta);
+
   std::vector<float> deltas_;
   double factor_ = 1.0;
   double offset_ = 0.0;
@@ -58,14 +68,7 @@ public:
 
   void set_rates(double clock_rate, double sample_rate);
 
-  void add_delta(std::uint32_t time, int left, int right) {
-    if (left != 0) {
-      left_.add_delta(time, left);
-    }
-    if (right != 0) {
-      right_.add_delta(time, right);
-    }
-  }
+  void add_delta(std::uint32_t time, int left, int right);
   // Ends the frame and returns its interleaved stereo samples (valid until the next call).
   std::span<const std::int16_t> end_frame(std::uint32_t time);
   void clear();

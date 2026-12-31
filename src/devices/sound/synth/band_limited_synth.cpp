@@ -42,21 +42,40 @@ BandLimitedSynth::BandLimitedSynth(int max_samples_per_frame)
 void BandLimitedSynth::set_rates(double clock_rate, double sample_rate) { factor_ = sample_rate / clock_rate; }
 
 void BandLimitedSynth::add_delta(std::uint32_t time, int delta) {
-  if (delta == 0) {
-    return;
+  if (delta != 0) {
+    add_delta(place_of(time), delta);
   }
+}
+
+BandLimitedSynth::Place BandLimitedSynth::place_of(std::uint32_t time) const {
   const double pos = offset_ + time * factor_;
-  int index = static_cast<int>(pos);
-  int phase = static_cast<int>((pos - index) * kPhases);
-  phase = std::clamp(phase, 0, kPhases - 1);
-  index = std::max(index, 0);
-  if (index + kWidth >= static_cast<int>(deltas_.size())) {
+  const int index = static_cast<int>(pos);
+  const int phase = static_cast<int>((pos - index) * kPhases);
+  return {index < 0 ? 0 : index, phase < 0 ? 0 : phase >= kPhases ? kPhases - 1 : phase};
+}
+
+void BandLimitedSynth::add_delta(Place place, int delta) {
+  if (place.index + kWidth >= static_cast<int>(deltas_.size())) {
     return;
   }
-  const auto& kernel = kKernel[phase];
-  float* d = deltas_.data() + index;
+  const auto& kernel = kKernel[place.phase];
+  float* d = deltas_.data() + place.index;
+  const auto step = static_cast<float>(delta);
   for (int t = 0; t < kWidth; ++t) {
-    d[t] += kernel[t] * static_cast<float>(delta);
+    d[t] += kernel[t] * step;
+  }
+}
+
+void StereoSynth::add_delta(std::uint32_t time, int left, int right) {
+  if ((left | right) == 0) {
+    return;
+  }
+  const BandLimitedSynth::Place place = left_.place_of(time); // both channels are always at the same time
+  if (left != 0) {
+    left_.add_delta(place, left);
+  }
+  if (right != 0) {
+    right_.add_delta(place, right);
   }
 }
 

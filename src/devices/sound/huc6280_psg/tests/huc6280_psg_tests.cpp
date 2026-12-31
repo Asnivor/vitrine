@@ -27,6 +27,35 @@ TEST_CASE("HuC6280 PSG stereo DDA and 1.5 dB levels", "[pcengine][huc6280_psg]")
   }
 }
 
+TEST_CASE("HuC6280 PSG: of a wave above hearing only the average is heard, and it turns as it did",
+          "[pcengine][huc6280_psg]") {
+  StereoSynth synth;
+  synth.set_rates(21477270, 48000);
+  HuC6280Psg sound;
+  sound.write(1, 0xFF, synth);
+  sound.write(0, 2, synth);
+  sound.write(5, 0xF0, synth);
+  for (std::uint8_t j = 0; j < 32; ++j) {
+    sound.write(6, j < 24 ? 31 : 0, synth);
+  }
+  sound.write(2, 1, synth);
+  sound.write(4, 0x9F, synth);
+  const auto& channel = sound.channels_[2];
+  const int average = channel.left;
+  CHECK(average == (24 * 2880 - 8 * 3072) / 32);
+  sound.run_to(5, synth);
+  CHECK(channel.position == 0);
+  sound.run_to(6, synth);
+  CHECK(channel.position == 1);
+  sound.run_to(6 * 27 + 1, synth);
+  CHECK(channel.position == 27);
+  CHECK(channel.sample == 0);
+  CHECK(channel.remaining == 5);
+  CHECK(channel.left == average);
+  sound.write(2, 4, synth); // low enough to be put out as it is
+  CHECK(channel.left == -3072);
+}
+
 TEST_CASE("HuC6280 PSG wave, modulation and noise periods", "[pcengine][huc6280_psg]") {
   StereoSynth synth;
   synth.set_rates(21477270, 48000);
