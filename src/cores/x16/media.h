@@ -56,7 +56,7 @@ private:
   using Cards = emu::MediaQueue<std::shared_ptr<devices::DiskImage>>;
   using Cartridges = emu::MediaQueue<std::shared_ptr<devices::X16Cartridge>>;
 
-  [[nodiscard]] devices::DiskImage* card(std::size_t slot) const;
+  [[nodiscard]] devices::DiskImage* card_image(std::size_t slot) const;
   void load_card();
 
   devices::SdCard& socket_;
