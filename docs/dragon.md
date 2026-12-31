@@ -125,7 +125,8 @@ cassette keys. Lag = the keyboard was not scanned this frame. The on-screen keyb
 ## 7. Settings
 
 Sync: `model` (Dragon32, Dragon64, CoCo, CoCo3, CoCo3PAL, and the relatives of section 11), `dos` (DragonDOS, SuperDOS, RSDOS, None; per model: DragonDOS on a Dragon,
-RSDOS on the CoCo, as XRoar fits one; a Dragon given RSDOS takes DragonDOS and the other way round), `auto_tape`,
+RSDOS on the CoCo, as XRoar fits one; a Dragon given RSDOS takes DragonDOS and the other way round), `disk_drives`
+(two by default, or four), `auto_tape`,
 `printer` (Centronics for Dragons, serial at 600 baud for CoCo and CoCo 3 models). Cosmetic: `volume`, `palette`
 (the Dragon 64's measured colours, or the data sheet's), `signal` (Auto:
 a Dragon clean, the CoCo composite; Clean; Composite), `artefact` (the CoCo's phase: KBRW, XRoar's default, or KRBW).
@@ -135,10 +136,10 @@ a Dragon clean, the CoCo composite; Clean; Composite), `artefact` (the CoCo's ph
 - **Tape** (`.cas`, `.wav`, `.csw`): the deck follows the motor relay (`auto_tape`). CAS blocks are named from their
   namefile blocks, checksums checked.
 - **Cartridge** (`.rom`, `.ccc`, `.dgn`, `.bin`): 4K to 16K (16K and the 16 bytes of a DGN header), autostarting.
-- **Disks** (with a disk cartridge): two drives, `.vdk`, `.dsk`/`.jvc` (and the flux formats) through
+- **Disks** (with a disk cartridge): two drives by default, or four, `.vdk`, `.dsk`/`.jvc` (and the flux formats) through
   `devices/storage/floppy/formats/jvc_vdk`; written back as VDK or JVC (decision 20).
-- Not yet: PAK snapshots (PC-Dragon's; their format isn't documented anywhere found), Delta DOS's hardware (its
-  cartridge starts but its controller isn't modelled), a fourth drive.
+- Not yet: PAK snapshots (PC-Dragon's; their format isn't documented anywhere found) and Delta DOS's hardware (its
+  cartridge starts but its controller isn't modelled).
 
 ## 9. Tests and results
 

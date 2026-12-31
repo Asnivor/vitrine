@@ -164,7 +164,7 @@ Machine::Machine(Config config)
     ram[0].assign(static_cast<std::size_t>(1) << addr_bits, 0);
   }
 
-  fdc.drives = {&drives_[0], &drives_[1]};
+  fdc.drives = {&drives_[0], &drives_[1], &drives_[2], &drives_[3]};
   if (config_.cart == CartKind::RsDos) {
     fdc.set_1793(true);
   } else {
@@ -1061,7 +1061,7 @@ void Machine::dos_latch(std::uint8_t v) {
     d.motor_on = dos_motor_;
   }
   const int drive = v & 3;
-  fdc.select(drive < 2 ? drive : -1, fdc.selected_side(), (v & 0x08) == 0);
+  fdc.select(drive < config_.drives ? drive : -1, fdc.selected_side(), (v & 0x08) == 0);
   fdc_lines();
 }
 
@@ -1160,8 +1160,17 @@ void Machine::psg_port_changed(bool force) {
   for (auto& d : drives_) {
     d.motor_on = dos_motor_;
   }
-  const int drive = (v & 0x01) != 0 ? 0 : (v & 0x02) != 0 ? 1 : -1;
-  fdc.select(drive, fdc.selected_side(), (v & 0x20) == 0);
+  int drive = -1;
+  if ((v & 0x01) != 0) {
+    drive = 0;
+  } else if ((v & 0x02) != 0) {
+    drive = 1;
+  } else if ((v & 0x04) != 0) {
+    drive = 2;
+  } else if ((v & 0x08) != 0) {
+    drive = 3;
+  }
+  fdc.select(drive < config_.drives ? drive : -1, fdc.selected_side(), (v & 0x20) == 0);
 }
 
 // RS-DOS's latch (XRoar's rsdos.c): bits 0-2 and 6 the drive (1, 2, 3; bit 6 also drive 4), 3 the motor, 5
@@ -1178,7 +1187,7 @@ void Machine::rs_latch(std::uint8_t v) {
   dos_motor_ = (v & 0x08) != 0;
   for (auto& d : drives_) d.motor_on = dos_motor_;
   rs_density_ = (v & 0x20) != 0;
-  fdc.select(drive < 2 ? drive : -1, (v & 0x40) != 0 && drive != 3 ? 1 : 0, !rs_density_);
+  fdc.select(drive < config_.drives ? drive : -1, (v & 0x40) != 0 && drive != 3 ? 1 : 0, !rs_density_);
   if (!rs_density_ && fdc_intrq_) {
     cpu.nmi = true;
   }

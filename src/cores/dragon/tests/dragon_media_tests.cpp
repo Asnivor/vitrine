@@ -9,14 +9,17 @@
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "media/create/blank.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -32,7 +35,7 @@ std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {
 }
 
 std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos, bool printer = false,
-                                    bool accelerate = true) {
+                                    bool accelerate = true, const char* drives = "2") {
   const auto* f = cores::find_core("dragon");
   static host::FirmwareManager fw(firmware_dir(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions o;
@@ -42,6 +45,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   sync.set("dos", dos);
   sync.set("printer", printer);
   sync.set("accelerate_loaders", accelerate);
+  sync.set("disk_drives", drives);
   emu::SettingsValues settings(f->settings_schema());
   settings.set("signal", "Clean");  // (the CoCo's composite decode is slow in a debug build; not what these test)
   return std::make_unique<host::Session>(*f, sync, settings, o);
@@ -253,6 +257,48 @@ TEST_CASE("Dragon: the Tandy Color Computer 2 boots Disk Extended Color BASIC an
   text = screen(*s);
   INFO(text);
   CHECK(text.find("CANYON") != std::string::npos);
+}
+
+TEST_CASE("Dragon: a program is saved to the fourth drive and loaded from it (local)", "[dragon]") {
+  struct Case {
+    const char* model;
+    const char* dos;
+    const char* rom;
+    const char* blank;
+    const char* save;
+    const char* load;
+  };
+  for (const auto& c : {Case{"CoCo", "RSDOS", "disk11.rom", "coco", "SAVE\"T:3\"", "LOAD\"T:3\""},
+                        Case{"Dragon32", "DragonDOS", "ddos10.rom", "dragon", "SAVE\"T:4\"", "LOAD\"T:4\""}}) {
+    INFO(c.dos);
+    if (!std::filesystem::exists(firmware_dir() / c.rom) || !std::filesystem::exists(firmware_dir() / "bas12.rom") ||
+        !std::filesystem::exists(firmware_dir() / "d32.rom")) {
+      SKIP("The CoCo's or the Dragon's ROMs are not in tests/data/local/firmware/dragon");
+    }
+    const auto blanks = media::blanks();
+    const auto blank = std::ranges::find(blanks, std::string_view(c.blank), &media::Blank::id);
+    REQUIRE(blank != blanks.end());
+    const auto image = media::make_blank(*blank, {});
+    auto session = boot(c.model, c.dos, false, true, "4");
+    run(*session, 150);
+    session->insert_media(slot_of(*session, "drive_4"), image, std::string("blank.") + std::string(blank->extension));
+    run(*session, 20);
+    type_line(*session, "10 REM FOURTH");
+    type_line(*session, c.save);
+    run(*session, 300);
+    type_line(*session, "NEW");
+    type_line(*session, "CLS");
+    run(*session, 20);
+    CHECK(screen(*session).find("REM") == std::string::npos);
+    type_line(*session, c.load);
+    run(*session, 300);
+    type_line(*session, "LIST");
+    run(*session, 30);
+    const auto text = screen(*session);
+    INFO(text);
+    CHECK(text.find("10 REM FOURTH") != std::string::npos);
+    CHECK(text.find("ERROR") == std::string::npos);
+  }
 }
 
 TEST_CASE("Dragon: a CoCo ROM pack starts itself (Downland) (local)", "[dragon]") {
