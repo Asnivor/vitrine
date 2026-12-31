@@ -74,6 +74,24 @@ TEST_CASE("CC-40: a cartridge's programs are listed and the first is run", "[cc4
   CHECK(shows(machine, "Use Printer?"));
 }
 
+TEST_CASE("CC-40: battery RAM survives in a new machine", "[cc40][local]") {
+  TestMachine first("cc40", "");
+  auto* memory = first.session().core().service<emu::MemoryDomains>()->find("System Bus");
+  REQUIRE(memory != nullptr);
+  memory->poke(0x0800, 0x5A);
+  memory->poke(0x1000, 0xA5);
+
+  auto* battery = first.session().core().service<emu::SaveRam>();
+  REQUIRE(battery != nullptr);
+  CHECK(battery->save_ram_name() == "CC-40-6K");
+  const auto kept = battery->save_ram();
+
+  TestMachine later("cc40", "");
+  later.session().load_save_ram(kept);
+  CHECK(later.peek(0x0800) == 0x5A);
+  CHECK(later.peek(0x1000) == 0xA5);
+}
+
 TEST_CASE("CC-40: debugger services, trace and disassembly", "[cc40][debugger][local]") {
   TestMachine machine("cc40", "");
   auto& core = machine.session().core();
