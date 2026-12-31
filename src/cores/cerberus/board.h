@@ -165,6 +165,7 @@ private:
   void reset_line();
   void read_input(const InputFrame& input);
   void tick();
+  void pass_quiet();
   void cpu_cycle();
   void instruction(std::uint16_t pc, bool interrupt);
   void update_watching() { watching_ = trace_ || exec_ || step_; }

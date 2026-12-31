@@ -5,6 +5,7 @@
 
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -109,6 +110,18 @@ public:
       --wait_;
     } else {
       work();
+    }
+  }
+  // The pixel clocks in which it only waits, and the passing of so many.
+  [[nodiscard]] int quiet() const {
+    const auto wait = static_cast<std::int64_t>(wait_);
+    return static_cast<int>(std::min<std::int64_t>(
+        {wait, timer_attached_ ? static_cast<std::int64_t>(timer_countdown_) - 1 : wait, std::int64_t{1} << 30}));
+  }
+  void pass(int clocks) {
+    wait_ -= static_cast<decltype(wait_)>(clocks);
+    if (timer_attached_) {
+      timer_countdown_ -= static_cast<decltype(timer_countdown_)>(clocks);
     }
   }
   // A key from the PS/2 keyboard, as the PS2Keyboard library gives it.

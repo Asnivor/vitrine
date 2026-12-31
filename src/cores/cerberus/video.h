@@ -5,6 +5,7 @@
 
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -43,6 +44,15 @@ public:
       v_ = v_ + 1 == kLines ? 0 : v_ + 1;
     }
   }
+  // The pixel clocks in which nothing is latched and no line ends, and the passing of so many.
+  [[nodiscard]] int quiet() const {
+    const int line_end = kLinePixels - 1 - h_;
+    if (h_ >= kActivePixels || v_ >= kActiveLines) {
+      return line_end;
+    }
+    return std::min((kCellPixels - h_ % kCellPixels) % kCellPixels, line_end);
+  }
+  void pass(int clocks) { h_ += clocks; }
   // At the start of a frame the counters are where the hardware's reset put them.
   void restart_frame();
 
