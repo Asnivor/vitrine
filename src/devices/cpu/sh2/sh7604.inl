@@ -560,6 +560,11 @@ void Sh7604<Link>::look_at_loop() {
     inner_ = kNowhere;
   } else if (pc_ == inner_) {
     return;
+  } else if (pc_ == anchor_ && !anchor_known_) { // the second, which did nothing outside
+    anchor_known_ = true;
+    anchor_time_ = time_;
+    anchor_round_ = round();
+    return;
   } else if (pc_ == anchor_) {
     const auto period = static_cast<std::size_t>(time_ - std::exchange(anchor_time_, time_));
     const Round now = round();
@@ -584,8 +589,7 @@ void Sh7604<Link>::look_at_loop() {
   differed_ = 0;
   anchor_ = pc_;
   anchor_deeds_ = deeds_;
-  anchor_time_ = time_;
-  anchor_round_ = round();
+  anchor_known_ = false;
 }
 
 // Whether two rounds differ by a register alone that the loop adds to and doesn't use, or that is the count of a delay.

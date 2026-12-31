@@ -50,12 +50,13 @@ clock at each stop. A debugger that wants each instruction has to switch it off.
 clock. The rules are those of `docs/recompiler.md`; this is what the SH-2 adds.
 
 - Code is made from lines of the emulated cache, for the address, the words and the way. `Sh2Cache::units_` says which are
-  known; whatever changes a line sets its entry to 0. A program outside the cache is the interpreter's.
+  known; whatever changes a line sets its entry to 0. Programs in the cache's own memory (C0000000h), where the 32X's games
+  keep their inner loops, are made from its lines in the same way. A program outside both is the interpreter's.
 - The interpreter fetches a long word at a time, and that marks the line as the last one used, which decides what the cache
   throws out later. The blocks do so where it makes a difference: at a line's beginning, and after an access to data.
 - Late loads, the fetch that an access to memory meets, and the multiplier's time are known when the code is made, or are
   added by it.
-- Reads that are in the cache are done in the code. All others, and all writes, are the interpreter's `read()` and `write()`.
+- Reads from the cache and from its memory are done in the code. All others, and all writes, are the interpreter's `read()` and `write()`.
   For a write the state is complete, because it may stop the processor or raise its NMI.
 - A block goes on after an access only if nothing has happened. If only the limit is close, a careful block takes over: it
   looks at the time before each instruction.

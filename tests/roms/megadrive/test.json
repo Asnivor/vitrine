@@ -601,9 +601,9 @@
         ]
       },
       "digests": {
-        "video": "a744718f5712ec78",
-        "audio": "efddc70b794c2f81",
-        "memory": "027aa671e9096ad8",
+        "video": "e4ed08fe3abb9146",
+        "audio": "49758e900938680a",
+        "memory": "608c2955ea3f02a6",
         "lag_frames": 300
       }
     },
@@ -636,9 +636,9 @@
         ]
       },
       "digests": {
-        "video": "8c0aa40a12aa6294",
-        "audio": "556abd5d0d0d5bcc",
-        "memory": "8987507815511441",
+        "video": "0d59a85ed9eef75b",
+        "audio": "05565ecb3fb16479",
+        "memory": "19cbe7da08169aff",
         "lag_frames": 300
       }
     }

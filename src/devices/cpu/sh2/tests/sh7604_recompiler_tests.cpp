@@ -111,7 +111,8 @@ struct Board {
 // to R11 hold addresses.
 class Programs {
 public:
-  explicit Programs(std::uint32_t seed) : random_(seed) {}
+  // `resident`: half of the cache is memory, and one routine runs there.
+  Programs(std::uint32_t seed, bool resident) : random_(seed), resident_(resident) {}
 
   std::vector<std::uint8_t> make() {
     constexpr std::uint32_t kRoutines = 24, kFirst = 0x1000, kHandler = 0x400, kMain = 0x600;
@@ -139,8 +140,14 @@ public:
       calls_ = std::span(starts).first(routine);
       make_routine();
     }
+    if (resident_) {
+      at_ = kResident;
+      calls_ = {};
+      make_routine();
+      REQUIRE(at_ <= kResident + kResidentBytes);
+    }
     at_ = kMain;
-    write_to(0xFFFFFE92, 0x01, 1); // the cache on
+    write_to(0xFFFFFE92, control(), 1); // the cache on
     write_to(0xFFFFFE10, 0x02, 1); // the free timer's interrupt when it begins again, and its level and vector
     write_to(0xFFFFFE60, 0x0700, 2);
     write_to(0xFFFFFE68, 0x4000, 2);
@@ -148,8 +155,19 @@ public:
     put(0xE000);
     put(0x400E); // LDC: interrupts on
     const std::uint32_t loop = at_;
+    if (resident_) { // the routine may have changed itself
+      literal(1, kResident);
+      literal(2, kCacheMemory);
+      literal(3, kResidentBytes / 4);
+      for (const std::uint32_t op : {0x6416U, 0x2242U, 0x7204U, 0x4310U, 0x8BFAU}) {
+        put(op);
+      }
+      pool();
+    }
     for (std::uint32_t call = 0; call < 12; ++call) {
-      literal(1, starts[number(kRoutines)] | (number(8) == 0 ? 0x20000000U : 0U)); // now and then past the cache
+      literal(1, resident_ && number(3) == 0
+                     ? kCacheMemory
+                     : starts[number(kRoutines)] | (number(8) == 0 ? 0x20000000U : 0U)); // now and then past the cache
       put(0x410B);
       put(0x7200 | number(256));
       if (call % 4 == 3) { // waits for the next exception
@@ -170,6 +188,8 @@ public:
 
 private:
   static constexpr std::uint32_t kFlag = 0xE000, kData = 0x8000;
+  static constexpr std::uint32_t kResident = 0xC000, kResidentBytes = 0x800, kCacheMemory = 0xC0000000;
+  [[nodiscard]] std::uint32_t control() const { return resident_ ? 0x09 : 0x01; }
 
   std::uint32_t number(std::uint32_t below) { return static_cast<std::uint32_t>(random_()) % below; }
   void put(std::uint32_t op) {
@@ -214,7 +234,10 @@ private:
       const std::uint32_t kind = number(16);
       // Half of them where the cache keeps the program's next lines too
       const std::uint32_t place = number(2) == 0 ? number(0x4000) : number(16) << 10 | ((at_ + number(64)) & 0x3FF);
-      literal(reg, (kind == 0 ? 0xC0000000U : kind < 4 ? 0x20000000U : 0U) | kData | (place & ~3U));
+      literal(reg, (kind == 0  ? kCacheMemory | (resident_ ? kResidentBytes : 0)
+                    : kind < 4 ? 0x20000000U
+                               : 0U) |
+                       kData | (place & ~3U));
     }
   }
 
@@ -346,7 +369,7 @@ private:
       break;
     case 11: // a line is thrown out, or all of them
       if (number(4) == 0) {
-        write_to(0xFFFFFE92, 0x11 | number(4) << 1, 1);
+        write_to(0xFFFFFE92, 0x10 | control() | number(4) << 1, 1);
       } else {
         write_to(0x40000000 | number(kSize), 0, 4);
       }
@@ -398,6 +421,7 @@ private:
   }
 
   std::mt19937 random_;
+  bool resident_ = false;
   std::vector<std::uint8_t> memory_ = std::vector<std::uint8_t>(kSize);
   std::uint32_t at_ = 0;
   std::vector<std::pair<std::uint32_t, std::uint32_t>> literals_;
@@ -410,10 +434,10 @@ TEST_CASE("SH-2: the recompiler does what the interpreter does, to the clock", "
   if (!devices::recompiler::Emitter::supported()) {
     SKIP("no code generator for this processor");
   }
-  constexpr std::uint32_t kPrograms = 60;
+  constexpr std::uint32_t kPrograms = 90;
   constexpr int kTurns = 1500;
   for (std::uint32_t seed = 1; seed <= kPrograms; ++seed) {
-    const std::vector<std::uint8_t> program = Programs(seed).make();
+    const std::vector<std::uint8_t> program = Programs(seed, seed % 3 == 0).make();
     Board plain(program), quick(program);
     quick.recompiler = std::make_unique<devices::Sh7604Recompiler<Board>>(quick.cpu, quick, seed % 4 != 0);
     REQUIRE(quick.recompiler->available());

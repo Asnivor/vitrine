@@ -375,6 +375,7 @@ public:
       cd_->set_levels(level * kFmUnits / 2 / (kFull * 100), level * kFmUnits / 4 / (kFull * 100));
     }
     if (x32_) {
+      x32_->use_recompiler(settings.get_bool("recompiler"));
       x32_->set_level(static_cast<int>(settings.get_int("pulses")) * volume * kFmUnits / (kFull * 100));
     }
     filters_ = settings.get_bool("filter");
@@ -1524,6 +1525,11 @@ public:
       schema.add_int("tones", "Tone level", "The tone generator's part, in percent.", 100, 0, 100);
       schema.add_int("cd", "CD level", "The disc's sound and the Mega-CD's samples, in percent.", 100, 0, 100);
       schema.add_int("pulses", "32X level", "The 32X's part, in percent.", 100, 0, 100);
+      schema.add_bool(
+          "recompiler", "32X recompiler",
+          "Translates the programs of the 32X's two processors into this computer's own instructions, which "
+          "is faster. What the console does stays the same.",
+          true);
       return schema;
     }();
     return kSettings;

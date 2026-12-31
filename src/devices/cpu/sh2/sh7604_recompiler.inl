@@ -106,7 +106,9 @@ std::uint32_t Sh7604Recompiler<Link>::know_line(std::uint32_t address) {
   if (const std::uint32_t unit = cache.units_[cache.first_[entry] * 64U + entry]; units_[unit].address == line) {
     return unit; // which it is only while the cache is on
   }
-  const int place = cache.enabled() && address <= Cpu::kOutside ? cache.peek(address) : Sh2Cache::kMiss;
+  const int place = in_data(address)                              ? static_cast<int>(data_place(address))
+                    : cache.enabled() && address <= Cpu::kOutside ? cache.peek(address)
+                                                                  : Sh2Cache::kMiss;
   if (place == Sh2Cache::kMiss) {
     return 0;
   }
@@ -579,6 +581,9 @@ void Sh7604Recompiler<Link>::line_guard(std::size_t index, std::size_t before_in
 template <class Link>
 void Sh7604Recompiler<Link>::touch(std::uint32_t unit) {
   Emitter& e = emitter_;
+  if (in_data(units_[unit].address)) {
+    return; // which has no ages
+  }
   const std::uint32_t way = units_[unit].way;
   const Operand age = state(cpu_.cache_.ages_[units_[unit].address >> 4 & 63]);
   e.move(Size::kU8, t(0), age);
@@ -697,10 +702,14 @@ void Sh7604Recompiler<Link>::go_on_at(std::uint32_t target) {
   Emitter& e = emitter_;
   const std::uint32_t entry = target >> 4 & 63;
   const void* const missing = careful_ ? missing_careful_ : missing_;
-  e.move(Size::kU8, t(0), state(cpu_.cache_.first_[entry]));
-  e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(8)); // 64 lines of a way, 4 bytes each
-  e.math(Math::kAdd, Width::k64, t(0), t(0), Emitter::saved(0));
-  e.move(Size::kU32, t(0), Emitter::at(t(0), distance(cpu_.cache_.units_[entry])));
+  if (in_data(target)) {
+    e.move(Size::kU32, t(0), state(cpu_.cache_.units_[data_place(target)]));
+  } else {
+    e.move(Size::kU8, t(0), state(cpu_.cache_.first_[entry]));
+    e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(8)); // 64 lines of a way, 4 bytes each
+    e.math(Math::kAdd, Width::k64, t(0), t(0), Emitter::saved(0));
+    e.move(Size::kU32, t(0), Emitter::at(t(0), distance(cpu_.cache_.units_[entry])));
+  }
   if (target == start_) {
     Emitter::to(e.jump_if(When::kNotEqual, Width::k64, t(0), number(instructions_[0].unit)), missing);
     e.to(e.jump(), entry_);
@@ -727,11 +736,15 @@ void Sh7604Recompiler<Link>::go_to_register() {
   write_place(place);
   e.move(Size::kU32, t(2), state(cpu_.jump_to_));
   e.math(Math::kShiftRight, Width::k64, t(3), t(2), number(4));
+  e.math(Math::kAnd, Width::k64, t(0), t(3), number(255));
+  e.math(Math::kShiftRight, Width::k64, t(1), t(2), number(29));
+  const Jump data = e.jump_if(When::kEqual, Width::k64, t(1), number(kData));
   e.math(Math::kAnd, Width::k64, t(3), t(3), number(63));
   e.math(Math::kAdd, Width::k64, t(0), t(3), Emitter::saved(0));
   e.move(Size::kU8, t(0), Emitter::at(t(0), distance(cpu_.cache_.first_[0])));
   e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(6));
   e.math(Math::kAdd, Width::k64, t(0), t(0), t(3));
+  e.here(data);
   e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(2));
   e.math(Math::kAdd, Width::k64, t(0), t(0), Emitter::saved(0));
   e.move(Size::kU32, t(0), Emitter::at(t(0), distance(cpu_.cache_.units_[0])));
@@ -815,6 +828,18 @@ void Sh7604Recompiler<Link>::write_way_out(const WayOut& way) {
     break;
   case WayOut::Kind::kLoad: { // not in the cache. The address is in the first scratch register.
     e.here(way.from[0]);
+    // The cache as memory
+    const auto bytes = static_cast<std::intptr_t>(way.site >> kSiteBytes & 7);
+    e.math(Math::kAnd, Width::k32, t(1), t(0), bits(0xE0000000 | static_cast<std::uint32_t>(bytes - 1)));
+    const Jump outside = e.jump_if(When::kNotEqual, Width::k32, t(1), bits(kData << 29));
+    e.math(Math::kAnd, Width::k64, t(1), t(0), number(0xFFF));
+    if (bytes != 4) {
+      e.math(Math::kXor, Width::k64, t(1), t(1), number(4 - bytes)); // the words are the host's
+    }
+    e.math(Math::kAdd, Width::k64, t(1), t(1), Emitter::saved(0));
+    e.move(way.size, Emitter::saved(way.to), Emitter::at(t(1), distance(cpu_.cache_.data_[0])));
+    e.to(e.jump(), way.back);
+    e.here(outside);
     e.here(way.from[1]);
     add_clocks(way.before);
     e.move(Size::k64, t(1), t(0));

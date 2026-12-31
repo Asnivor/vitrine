@@ -20,7 +20,7 @@ namespace vitrine::devices {
 
 // The processor's cache is emulated with what is in it, so code is made from lines of that cache: a Unit is a line with
 // these words at this address in this way, and the code of the blocks that begin in it. Sh2Cache::units has the number
-// of each line's unit while that is known. Programs that run past the cache are the interpreter's.
+// of each line's unit while that is known. Programs elsewhere are the interpreter's.
 //
 // Besides what the interpreter wants, the Link has:
 //   std::int64_t sh2_limit(Sh7604<Link>& cpu);   the clock from which on an instruction may not begin; it may become
@@ -62,6 +62,10 @@ private:
   static constexpr std::uint8_t kVisits = 4, kVisitsCareful = 16;
   static constexpr std::uint32_t kNowhere = Cpu::kNowhere;
   static constexpr std::uint32_t kLine = 16;
+  // Programs run in the cache's own memory too, where a line's place is in its address.
+  static constexpr std::uint32_t kData = 6; // the upper three bits
+  static constexpr bool in_data(std::uint32_t address) { return address >> 29 == kData; }
+  static constexpr std::uint32_t data_place(std::uint32_t address) { return address >> 4 & 0xFF; }
 
   // Why a block came back.
   enum Reason : std::uint8_t {

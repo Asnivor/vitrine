@@ -296,6 +296,7 @@ private:
   std::uint32_t inner_ = kNowhere;  // a loop inside it, that counts
   int differed_ = 0;                // rounds that didn't end as they began
   std::uint32_t anchor_deeds_ = 0;
+  bool anchor_known_ = false; // the next two
   std::int64_t anchor_time_ = 0;
   Round anchor_round_{};
   std::int64_t began_ = 0;           // a round, while it waits

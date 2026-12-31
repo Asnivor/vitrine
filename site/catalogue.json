@@ -114322,6 +114322,12 @@
      "name": "32X level",
      "about": "The 32X's part, in percent.",
      "default": 100
+    },
+    {
+     "key": "recompiler",
+     "name": "32X recompiler",
+     "about": "Translates the programs of the 32X's two processors into this computer's own instructions, which is faster. What the console does stays the same.",
+     "default": true
     }
    ],
    "firmware": [
