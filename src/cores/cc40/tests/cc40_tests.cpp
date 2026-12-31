@@ -74,22 +74,28 @@ TEST_CASE("CC-40: a cartridge's programs are listed and the first is run", "[cc4
   CHECK(shows(machine, "Use Printer?"));
 }
 
-TEST_CASE("CC-40: battery RAM survives in a new machine", "[cc40][local]") {
-  TestMachine first("cc40", "");
-  auto* memory = first.session().core().service<emu::MemoryDomains>()->find("System Bus");
-  REQUIRE(memory != nullptr);
-  memory->poke(0x0800, 0x5A);
-  memory->poke(0x1000, 0xA5);
+TEST_CASE("CC-40: a BASIC program is there when the machine is next switched on", "[cc40][local]") {
+  for (const bool switched_off : {true, false}) {
+    INFO((switched_off ? "OFF was pressed" : "it was left on"));
+    TestMachine first("cc40", "");
+    first.run(150);
+    type(first, "\n~60{Key 1}0 A=6*7\n", 300);
+    if (switched_off) {
+      type(first, "{Key Off}", 60);
+    }
+    auto* battery = first.session().core().service<emu::SaveRam>();
+    REQUIRE(battery != nullptr);
+    CHECK(battery->save_ram_name() == "CC-40-18K");
+    const auto kept = battery->save_ram();
 
-  auto* battery = first.session().core().service<emu::SaveRam>();
-  REQUIRE(battery != nullptr);
-  CHECK(battery->save_ram_name() == "CC-40-6K");
-  const auto kept = battery->save_ram();
-
-  TestMachine later("cc40", "");
-  later.session().load_save_ram(kept);
-  CHECK(later.peek(0x0800) == 0x5A);
-  CHECK(later.peek(0x1000) == 0xA5);
+    TestMachine later("cc40", "");
+    later.session().load_save_ram(kept);
+    later.run(150);
+    CHECK(shows(later, "Memory contents may be lost") != switched_off);
+    type(later, "\n~60RUN\n", 300);
+    type(later, "PRINT A*1001\n", 300);
+    CHECK(shows(later, "42042"));
+  }
 }
 
 TEST_CASE("CC-40: debugger services, trace and disassembly", "[cc40][debugger][local]") {
