@@ -102,6 +102,8 @@ TEST_CASE("Saturn: discs that lean on details of the machine start (local)", "[s
       Disc{"Independence Day (USA)", "us", "", 4200},
       // copies more than there is of the sound's memory, and past the end of the VDP1's
       Disc{"GunBlaze-S (Japan)", "jp", "", 3500},
+      // waits until the drive says that it seeks
+      Disc{"Magical Drop III - Toretate Zoukangou! (Japan) (2M)", "jp", "", 2700},
       // each with half of the game in a cartridge
       Disc{"King of Fighters '95, The (Europe)", "eu", "King of Fighters '95 (mpr-18811-mx)", 1600},
       Disc{"Ultraman - Hikari no Kyojin Densetsu (Japan)", "jp", "Ultraman (mpr-19367-mx)", 4600});

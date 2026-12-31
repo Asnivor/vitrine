@@ -39,7 +39,7 @@ public:
   void write(std::uint32_t offset, std::uint16_t value, std::int64_t now);
 
   void run_to(std::int64_t now);
-  [[nodiscard]] std::int64_t next_event() const { return std::min({command_due_, drive_due_, selectors_due_}); }
+  [[nodiscard]] std::int64_t next_event() const { return std::min({command_due_, drive_due_, selectors_due_, unread_due_}); }
 
   // Whether it has asked for the console's attention since the last question.
   bool take_interrupt() { return std::exchange(raised_, false); }
@@ -173,6 +173,8 @@ private:
   bool raised_ = false, reports_ = false, awaits_reading_ = false;
   std::int64_t command_due_ = 0, drive_due_ = 0;
   std::int64_t selectors_due_ = kNever; // when it has done with resetting its selectors
+  std::int64_t unread_due_ = kNever;    // when it says that the drive reads no data, as it seeks
+  bool seeks_ = false;                  // the command began a seek
   std::uint8_t selectors_reset_ = 0;    // which of them
 
   std::uint8_t status_ = kPause;

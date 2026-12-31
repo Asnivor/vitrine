@@ -127,6 +127,47 @@ TEST_CASE("Saturn's CD block: it still knows where the drive goes while it reset
   CHECK(quickly(0x3100)[2] == 0xFF00);
 }
 
+TEST_CASE("Saturn's CD block: while it seeks, it says that it reads no data", "[saturn_cd]") {
+  Bench bench;
+  bench.drive->set_disc(&bench.disc);
+  bench.run(SaturnCd::kClockHz * 3);
+  bench.command({0x48FC, 0, 0, 0});
+  bench.command({0x3000, 0, 0, 0});
+  constexpr std::uint16_t kReadsData = 0x80;
+  bench.command({0x1080, 150 + 4, 0x80, 2});
+  REQUIRE(bench.wait(4));
+  CHECK((bench.command({0, 0, 0, 0})[0] & kReadsData) != 0);
+  bench.command({0x1080, 150 + 1, 0x80, 2});
+  bench.run(SaturnCd::kClockHz / 1000);
+  CHECK((bench.command({0, 0, 0, 0})[0] & kReadsData) == 0);
+  bench.drive->write(0x08, 0xFFFB, bench.clock);
+  REQUIRE(bench.wait(4));
+  CHECK((bench.command({0, 0, 0, 0})[0] & kReadsData) != 0);
+}
+
+TEST_CASE("Saturn's CD block: it never says that it plays when it reads a single sector", "[saturn_cd]") {
+  constexpr unsigned kPlay = 3, kPause = 1;
+  const auto says_play = [](std::uint16_t sectors) {
+    Bench bench;
+    bench.drive->set_disc(&bench.disc);
+    bench.run(SaturnCd::kClockHz * 3);
+    bench.command({0x48FC, 0, 0, 0});
+    bench.command({0x3000, 0, 0, 0});
+    bench.command({0x1080, 150 + 4, 0x80, sectors});
+    bool plays = false;
+    unsigned status = 0;
+    for (int look = 0; look < 1000 && status != kPause; ++look) {
+      bench.run(SaturnCd::kClockHz / 2000);
+      status = bench.command({0, 0, 0, 0})[0] >> 8 & 15;
+      plays = plays || status == kPlay;
+    }
+    CHECK(status == kPause);
+    return plays;
+  };
+  CHECK_FALSE(says_play(1));
+  CHECK(says_play(3));
+}
+
 TEST_CASE("Saturn's CD block: the drive takes its time to another place", "[saturn_cd]") {
   Bench bench;
   bench.drive->set_disc(&bench.disc);

@@ -54,7 +54,8 @@ void SaturnCd::reset(bool hard, std::int64_t now) {
   nowhere();
   period_ = kIdlePeriod;
   drive_due_ = now;
-  command_due_ = selectors_due_ = kNever;
+  command_due_ = selectors_due_ = unread_due_ = kNever;
+  seeks_ = false;
   selectors_reset_ = 0;
   from_ = to_ = first_ = last_ = 0;
   repeat_mode_ = most_repeats_ = 0;
@@ -193,12 +194,22 @@ std::uint8_t SaturnCd::status(bool as_it_is) const {
   if (!as_it_is && busy_for_ > 0) {
     return kBusy;
   }
-  return ended_ && status_ == kPause ? static_cast<std::uint8_t>(kPlay) : status_;
+  if (ended_ && status_ == kPause) {
+    // All it was asked for came with the first sector: it never says that it plays. Break Point, DJ Wars and Tennis Arena
+    // give up if it does.
+    const bool at_once = seek_ticks_ != 0;
+    return at_once ? kBusy : kPlay;
+  }
+  return status_;
 }
 
 void SaturnCd::run_to(std::int64_t now) {
+  constexpr std::int64_t kOwnClock = 11'289'600;
   while (next_event() <= now) {
-    if (command_due_ <= drive_due_ && command_due_ <= selectors_due_) {
+    if (unread_due_ <= command_due_ && unread_due_ <= drive_due_ && unread_due_ <= selectors_due_) {
+      unread_due_ = kNever;
+      position_flags_ = 0;
+    } else if (command_due_ <= drive_due_ && command_due_ <= selectors_due_) {
       const std::int64_t at = std::exchange(command_due_, kNever);
       const unsigned command = commands_[0] >> 8;
       // While it resets its selectors, it still says where the drive's sectors go, and as before: Independence Day
@@ -208,8 +219,13 @@ void SaturnCd::run_to(std::int64_t now) {
       }
       execute();
       if (command == kResetSelectors && selectors_reset_ != 0) {
-        constexpr std::int64_t kOwnClock = 11'289'600, kLong = 400, kShort = 300;
+        constexpr std::int64_t kLong = 400, kShort = 300;
         selectors_due_ = at + ((selectors_reset_ & 0xAC) != 0 ? kLong : kShort) * kClockHz / kOwnClock;
+      }
+      if (std::exchange(seeks_, false)) {
+        // For a moment it still says that it reads data. The introduction of Magical Drop III waits for that to change.
+        constexpr std::int64_t kMoment = 500;
+        unread_due_ = at + kMoment * kClockHz / kOwnClock;
       }
     } else if (selectors_due_ <= drive_due_) {
       reset_selectors();
@@ -675,6 +691,7 @@ void SaturnCd::file_command(unsigned command) {
 void SaturnCd::nowhere() {
   address_ = kNoAddress;
   position_flags_ = repeats_ = 15;
+  unread_due_ = kNever;
   control_ = track_ = index_ = 0xFF;
 }
 
@@ -712,7 +729,10 @@ void SaturnCd::stand_at(std::uint32_t address) {
 void SaturnCd::seek_to(std::uint32_t address) {
   const std::int64_t here = address_ == kNoAddress ? kLeadInFrames : address_;
   const std::int64_t time = seek_time(address - here);
+  const std::uint8_t reads_data = position_flags_;
   stand_at(address);
+  position_flags_ = reads_data;
+  seeks_ = true;
   repeats_ = 0;
   status_ = kSeek;
   period_ = kSectorPeriod / (control_ == kDataTrack ? speed_ : 1);
@@ -1397,7 +1417,7 @@ bool SaturnCd::play_file(std::uint32_t file, std::uint32_t offset, std::uint8_t 
 // ---------------------------------------------------------------------------------------------------------------------
 
 void SaturnCd::sync_state(emu::StateArchive& archive) {
-  archive.section("saturn_cd", 2, [&] {
+  archive.section("saturn_cd", 3, [&] {
     archive.sync_array("commands", std::span(commands_));
     archive.sync_array("answers", std::span(answers_));
     archive.sync("flags", flags_);
@@ -1413,6 +1433,11 @@ void SaturnCd::sync_state(emu::StateArchive& archive) {
     } else {
       selectors_due_ = kNever;
       selectors_reset_ = 0;
+    }
+    if (archive.section_version() > 2) {
+      archive.sync("unread_due", unread_due_);
+    } else {
+      unread_due_ = kNever;
     }
     archive.sync("status", status_);
     archive.sync("position_flags", position_flags_);
