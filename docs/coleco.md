@@ -48,7 +48,7 @@ The CPU has 3.58 MHz, a third of the picture's crystal, and waits a cycle at eve
 | Activision's | at the start of the file, and a store to FF90 or FFA0 | the first 16K at 8000; at C000 another, by a write to FF90, FFA0 or FFB0 |
 | Super Game Cartridge | at the start of the file, otherwise | four of 8K, the last three by writes to FFFC-FFFE |
 
-Activision's board may have an EEPROM: *The Black Onyx* a 24C02, *Boxxle* a 24C256. The Bit 90 takes all of these too.
+Activision's board may have an EEPROM: *The Black Onyx* a 24C02, *Boxxle* a 24C256. What it holds is kept with the power off, each cartridge's by itself. The Bit 90 takes all of these too.
 
 ## Controllers
 

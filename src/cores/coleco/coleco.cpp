@@ -21,8 +21,10 @@
 
 #include "cores/coleco/coleco.h"
 
+#include "common/sha1.h"
 #include "cores/coleco/controls.h"
 #include "cores/shared/bus_domain.h"
+#include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/coleco_cartridge.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -128,7 +130,12 @@ public:
             {"cartridge", "Cartridge", {"col", "rom", "bin"}, true},
             [](std::span<const std::uint8_t> image, const std::string&) { ColecoCartridge::check(image); },
             [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+              batteries_.remove();
               cartridge_.insert(image);
+              if (const auto kept = cartridge_.kept(); !kept.empty()) {
+                const std::vector<std::uint8_t> erased(kept.size(), 0xFF);
+                batteries_.add(sha1_hex(std::as_bytes(image)), kept, erased);
+              }
               cartridge_domain_.rebind(std::span<std::uint8_t>(cartridge_.image()));
               if (!restored && running_) {
                 power_on(); // it goes in with the power off
@@ -163,6 +170,7 @@ public:
     add_domain(cartridge_domain_);
     add_domain(rom_domain_);
     offer<MediaBay>(bay_);
+    offer<SaveRam>(batteries_);
     offer<OnScreenKeyboard>(*this);
     offer_debugger(debug_);
     put_settings(params.settings);
@@ -205,8 +213,11 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("coleco", 1, [&] {
+    archive.section("coleco", 2, [&] {
       cartridge_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        batteries_.sync_state(archive);
+      }
       cartridge_.sync_state(archive);
       cpu_.sync_state(archive);
       vdp_.sync_state(archive);
@@ -426,6 +437,7 @@ private:
   Tms9918 vdp_;
   coleco::Controls controls_;
   ColecoCartridge cartridge_;
+  CartridgeBatteries batteries_{"ColecoVision-cartridges"}; // the EEPROMs of the cartridges that have one
   ImageSlot cartridge_slot_;
   SlotBay bay_;
   devices::Sn76489 sound_;

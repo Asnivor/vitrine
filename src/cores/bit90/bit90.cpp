@@ -24,8 +24,10 @@
 
 #include "cores/bit90/bit90.h"
 
+#include "common/sha1.h"
 #include "cores/bit90/keyboard.h"
 #include "cores/shared/bus_domain.h"
+#include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/cassette.h"
 #include "cores/shared/coleco_cartridge.h"
 #include "cores/shared/coleco_pad.h"
@@ -137,7 +139,12 @@ public:
             {"cartridge", "Cartridge", {"col", "rom", "bin"}, true},
             [](std::span<const std::uint8_t> image, const std::string&) { ColecoCartridge::check(image); },
             [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+              batteries_.remove();
               cartridge_.insert(image);
+              if (const auto kept = cartridge_.kept(); !kept.empty()) {
+                const std::vector<std::uint8_t> erased(kept.size(), 0xFF);
+                batteries_.add(sha1_hex(std::as_bytes(image)), kept, erased);
+              }
               if (!restored && running_) {
                 power_on(); // it goes in with the power off
               }
@@ -166,6 +173,7 @@ public:
     add_domain(picture_domain_);
     add_domain(rom_domain_);
     offer<MediaBay>(bay_);
+    offer<SaveRam>(batteries_);
     offer<OnScreenKeyboard>(*this);
     offer<TapeDeckStatus>(cassette_);
     offer<DriveLight>(cassette_);
@@ -222,8 +230,11 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("bit90", 1, [&] {
+    archive.section("bit90", 2, [&] {
       cartridge_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        batteries_.sync_state(archive);
+      }
       cartridge_.sync_state(archive);
       cassette_.sync_state(archive);
       cpu_.sync_state(archive);
@@ -451,6 +462,7 @@ private:
   std::size_t reset_key_;
   std::array<ColecoPad, 2> pads_{ColecoPad(controller_, 1), ColecoPad(controller_, 2)};
   ColecoCartridge cartridge_;
+  CartridgeBatteries batteries_{"Bit90-cartridges"}; // the EEPROMs of the cartridges that have one
   ImageSlot cartridge_slot_;
   Cassette cassette_;
   SlotBay bay_;
