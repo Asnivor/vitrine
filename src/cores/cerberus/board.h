@@ -214,6 +214,7 @@ private:
   Media media_{firmware_};
   Keys keys_{controller_};
   Cat cat_;
+  devices::DiskImage* card_ = nullptr; // in the socket during this frame
 
   Z80Bus z80_bus_{*this};
   Z80 z80_{z80_bus_};

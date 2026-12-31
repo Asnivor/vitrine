@@ -31,12 +31,14 @@ public:
   // frequency 0 is silence; duration 0 plays until another tone.
   void tone(unsigned frequency, unsigned long duration_ms);
   // One pixel clock; true when the pin's level changed.
-  bool tick();
+  bool tick() { return sounding() && beat(); }
   [[nodiscard]] bool level() const { return level_; }
   [[nodiscard]] bool sounding() const { return toggles_ != 0 || ending_; }
   void sync_state(emu::StateArchive& archive);
 
 private:
+  bool beat();
+
   std::uint64_t half_ = 0;      // in 640ths of a pixel clock
   std::uint64_t countdown_ = 0; // the same
   std::int64_t toggles_ = 0;    // -1: without end
@@ -99,7 +101,16 @@ public:
   void sync_state(emu::StateArchive& archive);
 
   // One pixel clock of the machine.
-  void tick();
+  void tick() {
+    if (timer_attached_) {
+      count_timer();
+    }
+    if (wait_ > 0) {
+      --wait_;
+    } else {
+      work();
+    }
+  }
   // A key from the PS/2 keyboard, as the PS2Keyboard library gives it.
   void key(std::uint8_t ascii);
   // The card that is in the socket now; a different one leaves nothing read from the old.
@@ -115,6 +126,9 @@ public:
   [[nodiscard]] bool at_rest() const { return step_index_ >= step_count_ && ready_; }
 
 private:
+  void count_timer();
+  void work();
+
   enum class Op : std::uint8_t {
     kPoke,       // a: value, b: address
     kPeek,       // b: address (the value is read and kept in peek_value_)

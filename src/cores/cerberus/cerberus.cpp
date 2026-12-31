@@ -85,6 +85,7 @@ FrameResult Cerberus::run_frame(const InputFrame& input, RunFlags flags) {
   power_held_ = power;
   reset_held_ = reset;
   read_input(input);
+  card_ = media_.image(); // it changes only between frames
   while (frame_cycle_ < kFrameTicks) {
     tick();
   }
@@ -173,8 +174,8 @@ void Cerberus::tick() {
     }
   }
   cat_.tick();
-  if (media_.image() != cat_.card()) {
-    cat_.set_card(media_.image());
+  if (card_ != cat_.card()) {
+    cat_.set_card(card_);
   }
 }
 
