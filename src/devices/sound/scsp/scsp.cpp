@@ -588,7 +588,14 @@ bool Scsp::step() {
   if (!seventh.no_stack) {
     stack_[(stack_at_ - 6U) & 63] = seventh.output;
   }
-  dsp_.step(memory());
+  // The DSP's four steps are spread over the slot's work, where that makes a difference.
+  const bool leaps = dsp_.can_leap();
+  const auto dsp_step = [&] {
+    if (!leaps) {
+      dsp_.step(memory());
+    }
+  };
+  dsp_step();
 
   dsp_.mix(seventh.mix_input, seventh.mix_level == 0 ? 0 : seventh.output * 16 >> (seventh.mix_level ^ 7));
   constexpr unsigned kModulates = 5;
@@ -597,12 +604,12 @@ bool Scsp::step() {
     second.x = stack_[(stack_at_ - 1U + second.modulation_x) & 63];
   }
   fetch_first(before(2));
-  dsp_.step(memory());
+  dsp_step();
 
   if (second.modulation_level >= kModulates) {
     second.y = stack_[(stack_at_ - 1U + second.modulation_y) & 63];
   }
-  dsp_.step(memory());
+  dsp_step();
 
   Slot& first = slots_[slot_];
   noise_ = noise_ >> 1 | ((noise_ >> 5 ^ noise_) & 1) << 16;
@@ -622,7 +629,11 @@ bool Scsp::step() {
     fifth.attenuation = std::min<std::int32_t>(fifth.tremolo_now + fifth.heard_level + fifth.total_level * 4, kSilent);
   }
   attenuate(before(5));
-  dsp_.step(memory());
+  if (leaps) {
+    dsp_.leap(memory());
+  } else {
+    dsp_.step(memory());
+  }
 
   constexpr unsigned kEffects = 16, kInputs = 18;
   add(seventh.output, seventh.direct_level, seventh.direct_pan);

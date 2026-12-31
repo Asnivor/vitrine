@@ -1505,6 +1505,8 @@ target_sources(vitrine_devices PRIVATE
   sound/scsp/scsp.h
   sound/scsp/scsp_dsp.cpp
   sound/scsp/scsp_dsp.h
+  sound/scsp/scsp_dsp_code.cpp
+  sound/scsp/scsp_dsp_code.h
   storage/optical/saturn_cd/saturn_cd.cpp
   storage/optical/saturn_cd/saturn_cd.h
   video/saturn_vdp1/steppers.h
@@ -2027,6 +2029,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6271/tests/huc6271_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6272/tests/huc6272_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/saturn_scu/tests/scu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/scsp/tests/scsp_dsp_code_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/scsp/tests/scsp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/saturn_cd/tests/saturn_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/saturn_vdp1/tests/vdp1_tests.cpp

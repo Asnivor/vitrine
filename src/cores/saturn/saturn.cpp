@@ -271,6 +271,7 @@ public:
   void put_settings(const SettingsValues& settings) override {
     use_recompiler(master_code_, master_, settings.get_bool("recompiler"));
     use_recompiler(slave_code_, slave_, settings.get_bool("recompiler"));
+    sound_.chip().use_recompiler(settings.get_bool("recompiler"));
   }
 
   void sync_state(StateArchive& archive) override {

@@ -44,6 +44,8 @@ public:
 
   void sync_state(emu::StateArchive& archive);
 
+  void use_recompiler(bool on) { dsp_.use_recompiler(on); }
+
 private:
   enum class Phase : std::uint8_t { Attack, Decay1, Decay2, Release };
   enum class Loop : std::uint8_t { Off, Normal, Reverse, Alternate };
