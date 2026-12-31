@@ -434,6 +434,51 @@ TEST_CASE("PV-2000: the frame rate is NTSC and sound fills the frame", "[pv2000]
   CHECK(samples < 49000);
 }
 
+TEST_CASE("PV-2000: clean is the default and composite changes only the picture (local)", "[pv2000][local]") {
+  if (!have_bios()) {
+    SKIP("no PV-2000 BIOS in tests/data/local/firmware");
+  }
+  const auto* f = cores::find_core("pv2000");
+  REQUIRE(f != nullptr);
+  const auto* signal = f->settings_schema().find("signal");
+  REQUIRE(signal != nullptr);
+  CHECK(signal->default_value == emu::SettingValue{std::string("Clean")});
+
+  auto clean = boot();
+  run(*clean, 20);
+  const auto clean_view = clean->core().video();
+
+  auto explicit_clean = boot();
+  emu::SettingsValues clean_settings(f->settings_schema());
+  clean_settings.set("signal", "Clean");
+  explicit_clean->put_settings(clean_settings);
+  run(*explicit_clean, 20);
+  const auto explicit_view = explicit_clean->core().video();
+
+  auto composite = boot();
+  emu::SettingsValues composite_settings(f->settings_schema());
+  composite_settings.set("signal", "Composite");
+  composite->put_settings(composite_settings);
+  run(*composite, 20);
+  const auto composite_view = composite->core().video();
+
+  bool clean_matches = true;
+  bool composite_differs = false;
+  for (int y = 0; y < clean_view.height; ++y) {
+    for (int x = 0; x < clean_view.width; ++x) {
+      const auto i = static_cast<std::size_t>(y) * clean_view.pitch + x;
+      clean_matches = clean_matches && clean_view.pixels[i] == explicit_view.pixels[i];
+      composite_differs = composite_differs || clean_view.pixels[i] != composite_view.pixels[i];
+    }
+  }
+  CHECK(clean_matches);
+  CHECK(composite_differs);
+  CHECK(clean->core().counters().frame == 20);
+  CHECK(composite->core().counters().frame == 20);
+  CHECK(composite_view.width == 284);
+  CHECK(composite_view.height == 243);
+}
+
 TEST_CASE("PV-2000: a run is deterministic and a savestate halfway replays it (local)", "[pv2000][local]") {
   if (!have_bios()) {
     SKIP("no PV-2000 BIOS in tests/data/local/firmware");

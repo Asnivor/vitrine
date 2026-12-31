@@ -147,7 +147,8 @@ without them). They are local only: `tests/data/local/firmware/aquarius/`, never
 **Sync** (fixed per instance): `model` (`NTSC`, `PAL`, `II`), `ram_cart` (`None`, `4K`, `16K`, `32K`; default
 `16K`), `mini_expander` (default true), `quick_disk` (default false), `accelerate_loaders` (default true).
 
-**Cosmetic**: `speaker_volume` (0-100, default 75), `ay_volume` (0-100, default 75).
+**Cosmetic**: `speaker_volume` (0-100, default 75), `ay_volume` (0-100, default 75), `signal` (`Clean` by
+default, or `Composite` for the TEA1002's 16 fixed colours through a television decoder).
 
 ## Media
 

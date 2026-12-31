@@ -97,6 +97,7 @@ public:
   // ---- running ----
   void execute_frame(bool render);
   [[nodiscard]] std::int64_t cycles() const { return now_; }
+  [[nodiscard]] std::int64_t ticks() const { return vdg_time_; }
   [[nodiscard]] int last_frame_cycles() const { return last_frame_cycles_; }
   std::span<const std::int16_t> end_audio_frame();
   void power_on();
@@ -118,6 +119,11 @@ public:
 
   // ---- the picture ----
   [[nodiscard]] const std::vector<std::uint32_t>& picture() const { return picture_; }
+  [[nodiscard]] const std::vector<std::uint8_t>& picture_colours() const { return picture_colours_; }
+  struct Ybr {
+    float y = 0, b_y = 0, r_y = 0;
+  };
+  [[nodiscard]] Ybr ybr(int colour) const;
 
   [[nodiscard]] std::uint8_t latch_value() const { return latch_; }
   [[nodiscard]] std::uint8_t bank() const { return bank_; }
@@ -205,6 +211,7 @@ private:
   // the picture: lines since FS rose
   int out_line_ = 0;
   std::vector<std::uint32_t> picture_;
+  std::vector<std::uint8_t> picture_colours_;
   std::array<std::uint32_t, 16> palette_{};
   int volume_ = 75;
   int sound_level_ = 0;

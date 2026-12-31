@@ -19,5 +19,5 @@ modifications' GPL headers, and MAME's Aquarius, TEA1002, bus and format rows ar
 | `keyboard.cpp/.h` | Aquarius keyboard matrix, key names and on-screen keyboard. |
 | `tests/` | Catch2 boot, media, firmware and determinism tests. |
 
-The shared devices used are Z80, AY-3-8910, Quick Disk, tape deck/formats, TEA1002 and the band-limited synth
-from `src/devices/`.
+The shared devices used are Z80, AY-3-8910, Quick Disk, tape deck/formats, TEA1002, TvDecoder and the band-limited
+synth from `src/devices/`.

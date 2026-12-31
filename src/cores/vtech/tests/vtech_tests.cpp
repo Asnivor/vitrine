@@ -135,6 +135,27 @@ TEST_CASE("VTech: the Laser 200 boots to BASIC (local)", "[vtech]") {
   CHECK(text.find("READY") != std::string::npos);
 }
 
+TEST_CASE("VTech: clean and composite pictures keep the frame count", "[vtech][picture]") {
+  if (!have_roms()) {
+    SKIP("The VTech ROMs are not in tests/data/local/firmware/vtech");
+  }
+  auto session = boot("Laser200");
+  run(*session, 20);
+  const auto clean = session->core().video();
+  std::vector<std::uint32_t> clean_pixels(clean.pixels, clean.pixels + clean.width * clean.height);
+  const std::uint64_t clean_frames = session->core().counters().frame;
+
+  auto settings = session->settings();
+  CHECK(settings.get_string("signal") == "Clean");
+  settings.set("signal", "Composite");
+  session->put_settings(settings);
+  run(*session, 20);
+  const auto composite = session->core().video();
+  std::vector<std::uint32_t> composite_pixels(composite.pixels, composite.pixels + composite.width * composite.height);
+  CHECK(composite_pixels != clean_pixels);
+  CHECK(session->core().counters().frame == clean_frames + 20);
+}
+
 TEST_CASE("VTech: every model boots to BASIC (local)", "[vtech]") {
   if (!have_roms()) {
     SKIP("The VTech ROMs are not in tests/data/local/firmware/vtech");

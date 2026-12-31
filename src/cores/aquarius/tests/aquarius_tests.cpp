@@ -174,6 +174,27 @@ int count_colour(host::Session& session, std::uint32_t colour) {
 
 } // namespace
 
+TEST_CASE("Aquarius: clean and composite pictures keep the frame count", "[aquarius][picture]") {
+  if (!have_firmware()) {
+    SKIP("the Aquarius firmware is not in tests/data/local/firmware");
+  }
+  auto session = boot();
+  run(*session, 20);
+  const auto clean = session->core().video();
+  std::vector<std::uint32_t> clean_pixels(clean.pixels, clean.pixels + clean.width * clean.height);
+  const std::uint64_t clean_frames = session->core().counters().frame;
+
+  auto settings = session->settings();
+  CHECK(settings.get_string("signal") == "Clean");
+  settings.set("signal", "Composite");
+  session->put_settings(settings);
+  run(*session, 20);
+  const auto composite = session->core().video();
+  std::vector<std::uint32_t> composite_pixels(composite.pixels, composite.pixels + composite.width * composite.height);
+  CHECK(composite_pixels != clean_pixels);
+  CHECK(session->core().counters().frame == clean_frames + 20);
+}
+
 TEST_CASE("Aquarius: each model boots to the start screen (local)", "[aquarius][local]") {
   for (const char* model : {"NTSC", "PAL", "II"}) {
     DYNAMIC_SECTION(model) {

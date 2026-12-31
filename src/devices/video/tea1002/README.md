@@ -19,8 +19,8 @@ The Aquarius's colour numbers, as its manual prints them: 0 black, 1 red, 2 gree
 ## What is here
 
 - `tea1002_palette()`: the 16 colours as `0xAARRGGBB`.
+- `tea1002_signal()`: fixed-palette RGB encoded as Y, B-Y and R-Y for `tv_decoder`.
 - `tests/tea1002_tests.cpp`: black and white, the primary colours' values, and the table's shape.
 
-Not modelled: the composite signal itself (the subcarrier, its phase and a TV's decoding). The
-Aquarius core draws the palette's colours; a TV-filter view can be added later in the core, as the MSX
-core does with `devices/video/tv_decoder`.
+The Aquarius core sends these fixed-palette signals through `devices/video/tv_decoder` for its
+composite picture setting.
