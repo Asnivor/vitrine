@@ -646,10 +646,9 @@ void Sh7604<Link>::set_aside() {
     return;
   }
   const std::int64_t began = time_, ready = multiplier_ready_;
+  free_timer_.run_to(began); // it may still stand where it was last read
   const Sh2FreeTimer timer = free_timer_;
-  Sh2FreeTimer current = timer; // the timer itself may stand where it was last read
-  current.run_to(began);
-  const std::int64_t flag = current.next_flag() - period; // a round less: the read is somewhere in it
+  const std::int64_t flag = timer.next_flag() - period; // a round less: the read is somewhere in it
   if (began + period > flag) {
     return; // the loop may end by it: executed round by round, as the time must not run ahead
   }
