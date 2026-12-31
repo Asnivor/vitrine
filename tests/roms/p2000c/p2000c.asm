@@ -36,7 +36,7 @@ STACK   equ $F800
         ld bc,$1000
         ldir
         jp COPY+.away
-.away:  ld a,1                  ; RAM everywhere
+.away:  ld a,2                  ; RAM everywhere, and the clock at its full speed
         out (MEMORY),a
         ld d,0
         ld c,$10
