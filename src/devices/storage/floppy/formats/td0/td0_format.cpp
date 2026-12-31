@@ -286,6 +286,26 @@ bool is_td0(std::span<const std::uint8_t> d) {
   return td0_crc(d.first(kHeader - 2)) == (d[10] | (d[11] << 8));
 }
 
+std::vector<std::uint8_t> without_added_returns(std::span<const std::uint8_t> packed) {
+  constexpr std::uint8_t kReturn = 0x0D, kFeed = 0x0A;
+  constexpr std::size_t kEnough = 16; // in packed data one feed in 256 follows a return by chance
+  std::size_t feeds = 0;
+  std::vector<std::uint8_t> before;
+  before.reserve(packed.size());
+  for (const std::uint8_t byte : packed) {
+    if (byte == kFeed) {
+      if (before.empty() || before.back() != kReturn) {
+        return {packed.begin(), packed.end()};
+      }
+      ++feeds;
+      before.back() = kFeed;
+    } else {
+      before.push_back(byte);
+    }
+  }
+  return feeds >= kEnough ? before : std::vector<std::uint8_t>(packed.begin(), packed.end());
+}
+
 FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
   if (!is_td0(file)) {
     throw DiskFormatError("not a Teledisk image (or its header is damaged)");
@@ -297,7 +317,8 @@ FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
   std::vector<std::uint8_t> unpacked;
   std::span<const std::uint8_t> d = file.subspan(kHeader);
   if (file[0] == 't') {
-    unpacked = Lzhuf(d).unpack();
+    const auto packed = without_added_returns(d);
+    unpacked = Lzhuf(packed).unpack();
     d = unpacked;
   }
   std::size_t at = 0;

@@ -104,6 +104,9 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 // Teledisk (.td0): plain ("TD") or with its "advanced" LZHUF compression ("td").
 [[nodiscard]] bool is_td0(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_td0(std::span<const std::uint8_t> d);
+// Packed data that was once sent as text, which put a return before each line feed: it without them again. Data in which
+// any line feed stands alone comes back as it is.
+[[nodiscard]] std::vector<std::uint8_t> without_added_returns(std::span<const std::uint8_t> packed);
 
 [[nodiscard]] bool is_trd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_trd(std::span<const std::uint8_t> d);
