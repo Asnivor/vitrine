@@ -130,10 +130,12 @@ void DiskSlot::sync_state(emu::StateArchive& archive) {
 
 DiskDrives::DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> extensions, DiskMechanism mechanism)
     : drives_{devices::FloppyDrive(mechanism.profile), devices::FloppyDrive(mechanism.profile)}, mechanism_(mechanism),
-      slots_{
-          DiskSlot({slot_id(0), "Disk drive A", extensions}, geometry, drives_[0], mechanism.two_steps_for_40_tracks),
-          DiskSlot({slot_id(1), "Disk drive B", extensions}, geometry, drives_[1], mechanism.two_steps_for_40_tracks)} {
-}
+      slots_{DiskSlot({slot_id(static_cast<std::size_t>(mechanism.first_slot)),
+                       mechanism.first_slot == 0 ? "Disk drive A" : "Disk drive C", extensions},
+                      geometry, drives_[0], mechanism.two_steps_for_40_tracks),
+             DiskSlot({slot_id(static_cast<std::size_t>(mechanism.first_slot + 1)),
+                       mechanism.first_slot == 0 ? "Disk drive B" : "Disk drive D", extensions},
+                      geometry, drives_[1], mechanism.two_steps_for_40_tracks)} {}
 
 void DiskDrives::attach(SlotBay& bay) {
   for (std::size_t drive = 0; drive < fitted(); ++drive) {

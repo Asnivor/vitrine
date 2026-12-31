@@ -266,7 +266,7 @@ public:
         slave_(slave_link_), keyboard_(controller_,
                                        hx20::find_country(params.sync_settings.get_string("country"),
                                                           params.sync_settings.get_string("model") == kEuropeanModel),
-                                       params.sync_settings.get_string("drives") == "tf20"),
+                                       params.sync_settings.get_string("drives") != "none"),
         printer_(kClockHz), computer_(kClockHz, baud(params)),
         receiver_(static_cast<std::uint32_t>(kClockHz), static_cast<std::uint32_t>(baud(params))),
         serial_slot_(
@@ -318,9 +318,15 @@ public:
     bay_.attach(cartridge_slot_);
     bay_.attach(option_slot_);
 
-    if (sync.get_string("drives") == "tf20") {
-      disk_unit_ = std::make_unique<EpsonTf20>(load_rom(params, kDiskUnitDump, EpsonTf20::kRomSize));
+    if (const auto& drives = sync.get_string("drives"); drives != "none") {
+      disk_unit_ = std::make_unique<EpsonTf20>(load_rom(params, kDiskUnitDump, EpsonTf20::kRomSize),
+                                               EpsonTf20::kFirstAddress, 0);
       disk_unit_->attach(bay_);
+      if (drives == "two_tf20") {
+        disk_unit_second_ = std::make_unique<EpsonTf20>(load_rom(params, kDiskUnitDump, EpsonTf20::kRomSize),
+                                                        EpsonTf20::kSecondAddress, 2);
+        disk_unit_second_->attach(bay_);
+      }
     }
 
     offer_services();
@@ -399,6 +405,9 @@ public:
         from_unit_.sync_state(archive, "from_unit");
         archive.sync("unit_time", unit_time_);
       }
+      if (disk_unit_second_) {
+        disk_unit_second_->sync_state(archive, "epson_tf20_second");
+      }
     });
   }
 
@@ -462,6 +471,9 @@ private:
       unit_time_ = slave_.cycles();
       disk_unit_->power_on();
     }
+    if (disk_unit_second_) {
+      disk_unit_second_->power_on();
+    }
   }
 
   // The button at the side, and what the switch or the clock's alarm do. The memory stays.
@@ -514,6 +526,11 @@ private:
           disk_unit_->run_clock(true, true);
         }
       }
+      if (disk_unit_second_) {
+        for (int cycle = 0; cycle < kOffCycles; ++cycle) {
+          disk_unit_second_->run_clock(true, true);
+        }
+      }
       advance_clock(kOffCycles);
       run_calendar(kOffCycles);
       const bool alarm = rtc_.irq();
@@ -546,9 +563,16 @@ private:
   // The disk unit's line has the processors' clock, sixteen to a bit.
   void run_disk_unit() {
     static_assert(EpsonTf20::kSerialHz == kClockHz);
+    const bool select = (control_ & kUnitSelect) != 0;
     for (; disk_unit_ && unit_time_ < slave_.cycles(); ++unit_time_) {
-      disk_unit_->run_clock(to_unit_.at(unit_time_), (control_ & kUnitSelect) != 0);
-      from_unit_.set(unit_time_, disk_unit_->send_line());
+      const bool sent = to_unit_.at(unit_time_);
+      disk_unit_->run_clock(sent, select);
+      bool answer = disk_unit_->send_line();
+      if (disk_unit_second_) { // it hangs on the first: both hear everything, and the one that is meant answers
+        disk_unit_second_->run_clock(sent, select);
+        answer = answer && disk_unit_second_->send_line();
+      }
+      from_unit_.set(unit_time_, answer);
     }
   }
 
@@ -704,8 +728,10 @@ private:
       constexpr std::uint8_t kPeripheral = 0x40; // the disk unit's line, high at rest
       constexpr std::uint8_t kBay = 0x80;
       const bool bay = cartridge_.inserted() ? cartridge_.output() : microcassette_.counter_line();
+      const bool answer =
+          !disk_unit_ || disk_unit_->answer_line() || (disk_unit_second_ && disk_unit_second_->answer_line());
       return static_cast<std::uint8_t>(kExternalInterrupt | kPowerGood | (key_down() ? 0 : kNoKey) |
-                                       (!disk_unit_ || disk_unit_->answer_line() ? kPeripheral : 0) | (bay ? kBay : 0));
+                                       (answer ? kPeripheral : 0) | (bay ? kBay : 0));
     }
     case 1: {
       constexpr std::uint8_t kMode = 0x80; // 4, latched at reset
@@ -893,6 +919,7 @@ private:
   SerialLine to_slave_;
   SerialLine to_main_;
   std::unique_ptr<EpsonTf20> disk_unit_;
+  std::unique_ptr<EpsonTf20> disk_unit_second_;
   SerialLine to_unit_;
   SerialLine from_unit_;
   std::int64_t unit_time_ = 0;
@@ -1055,8 +1082,9 @@ public:
       schema.add_enum("rom", "ROM", "The European machine has 1.1 only.", "1.1", {{"1.1", "1.1"}, {"1.0", "1.0"}});
       schema.add_enum(
           "drives", "Disk drives",
-          "What is on the high-speed serial line. The TF-20 starts from the system disk in its first drive.", "none",
-          {{"none", "None"}, {"tf20", "TF-20 (two 5.25\" drives)"}});
+          "What is on the high-speed serial line. The TF-20 starts from the system disk in its first drive, and a "
+          "second one from a system disk of its own.",
+          "none", {{"none", "None"}, {"tf20", "TF-20 (two 5.25\" drives)"}, {"two_tf20", "Two TF-20s (four drives)"}});
       schema.add_enum("baud", "Serial speed",
                       "The computer's on the RS-232 port, with eight bits and no parity: LOAD\"COM0:(68N2F)\" for 4800.",
                       "4800",

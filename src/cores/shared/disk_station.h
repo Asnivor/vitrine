@@ -34,6 +34,7 @@ struct DiskMechanism {
   bool two_steps_for_40_tracks = false;
   int first_unit = 0; // the number by which a uPD765 selects the first drive
   int drives = 2;     // how many are fitted: one (the NC200) or two
+  int first_slot = 0; // zero-based offset of this unit's media slots
 };
 
 // One floppy drive's slot: its disks, the one in, and each written disk back as an image of the machine's own raw

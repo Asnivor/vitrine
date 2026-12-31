@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <string_view>
 
 namespace vitrine::cores {
 namespace {
@@ -18,9 +19,10 @@ enum Port : std::uint8_t { kSerial = 0xF0, kRomOff = 0xF6, kSwitches = 0xF7, kMo
 
 } // namespace
 
-EpsonTf20::EpsonTf20(std::span<const std::uint8_t> rom)
+EpsonTf20::EpsonTf20(std::span<const std::uint8_t> rom, std::uint8_t address, std::size_t first_slot)
     : DiskDrives(kGeometry, {"img", "ima", "dsk", "d88", "imd", "td0"},
-                 {devices::FloppyDriveProfile::kFloppy525, "5.25inch"}) {
+                 {devices::FloppyDriveProfile::kFloppy525, "5.25inch", false, 0, 2, static_cast<int>(first_slot)}),
+      address_(address) {
   if (rom.size() != kRomSize) {
     throw std::runtime_error("The TF-20 needs its ROM of 2K");
   }
@@ -115,7 +117,7 @@ std::uint8_t EpsonTf20::Link::ReadHardware(std::uint16_t port) {
     unit.rom_off_ = true;
     return 0xFF;
   case kSwitches:
-    return 0xF0; // drives A and B
+    return unit.address_;
   case kMotors:
     unit.run(unit.fdc_, unit.time_);
     unit.fdc_.terminal_count();
@@ -152,8 +154,8 @@ void EpsonTf20::Link::WriteHardware(std::uint16_t port, std::uint8_t value) {
   }
 }
 
-void EpsonTf20::sync_state(emu::StateArchive& archive) {
-  archive.section("epson_tf20", 1, [&] {
+void EpsonTf20::sync_state(emu::StateArchive& archive, std::string_view name) {
+  archive.section(name, 1, [&] {
     archive.sync_array("ram", std::span(ram_));
     archive.sync("rom_off", rom_off_);
     archive.sync("time", time_);

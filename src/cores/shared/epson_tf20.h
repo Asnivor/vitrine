@@ -16,6 +16,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace vitrine::cores {
 
@@ -24,8 +25,11 @@ public:
   // The clock of the serial line, sixteen to a bit at 38,400 baud. The machines on it have the same.
   static constexpr int kSerialHz = 614'400;
   static constexpr std::size_t kRomSize = 0x800;
+  static constexpr std::uint8_t kFirstAddress = 0xF0;  // its switches: drives A and B
+  static constexpr std::uint8_t kSecondAddress = 0xF1; // C and D, of a second unit that hangs on the first
 
-  explicit EpsonTf20(std::span<const std::uint8_t> rom);
+  explicit EpsonTf20(std::span<const std::uint8_t> rom, std::uint8_t address = kFirstAddress,
+                     std::size_t first_slot = 0);
 
   // Switches it on.
   void power_on();
@@ -36,7 +40,7 @@ public:
   [[nodiscard]] bool answer_line() const { return (serial_.wr(0, 5) & kDtr) != 0; }
 
   [[nodiscard]] bool busy() const override { return fdc_.active(); }
-  void sync_state(emu::StateArchive& archive);
+  void sync_state(emu::StateArchive& archive, std::string_view name = "epson_tf20");
 
 private:
   static constexpr std::uint8_t kDtr = 0x80; // in the serial chip's register 5
@@ -62,6 +66,7 @@ private:
   devices::Upd765 fdc_;
   devices::Z80Dart serial_; // a uPD7201, the same but for modes that aren't used here
   bool rom_off_ = false;
+  std::uint8_t address_ = kFirstAddress;
   std::int64_t time_ = 0; // in the processor's clocks
   std::uint32_t part_ = 0; // of one
   // the character that is coming, and the one that goes out
