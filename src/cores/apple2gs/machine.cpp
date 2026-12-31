@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <bit>
 
+#include "common/least.h"
+
 namespace vitrine::cores::apple2gs {
 
 namespace {
@@ -127,7 +129,7 @@ void Machine::soft_reset() {
 // ---- time ----
 
 void Machine::schedule() {
-  next_event_ = std::min({line_at_, blanking_at_, control_at_, second_at_, sound_at_, serial_.next_event()});
+  next_event_ = least(line_at_, blanking_at_, control_at_, second_at_, sound_at_, serial_.next_event());
 }
 
 void Machine::run_events(std::uint64_t time) {

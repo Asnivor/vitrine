@@ -212,19 +212,40 @@ void HuC6261::draw(int to, const Sources& sources, std::span<std::uint32_t> out)
   const int picture = fast() ? kFastPictureStart : kPictureStart;
   const int end = std::clamp((to - kLeft) / step, 0, kClocks / step);
   int last_dot = -1, last_place = -1;
-  std::uint32_t colour_now = 0;
-  for (; drawn_ < end; ++drawn_) {
-    const int clock = kLeft + drawn_ * step;
-    const int dot = clock / dot_clocks_now;
-    const int place = clock < picture ? -1 : (clock - picture) / kSlowDot;
+  // what the last dot was mixed from: most are like the one before
+  bool mixed = false;
+  std::uint16_t back = 0, front = 0;
+  std::uint32_t king = 0, rainbow = 0, colour_now = 0;
+  // The dot of the HuC6270s and the place in the picture, each with the clock that its next one begins at.
+  int clock = kLeft + drawn_ * step;
+  int dot = clock / dot_clocks_now, next_dot = (dot + 1) * dot_clocks_now;
+  int place = clock < picture ? -1 : (clock - picture) / kSlowDot, next_place = picture + (place + 1) * kSlowDot;
+  for (; drawn_ < end; ++drawn_, clock += step) {
+    while (clock >= next_dot) {
+      ++dot;
+      next_dot += dot_clocks_now;
+    }
+    while (clock >= next_place) {
+      ++place;
+      next_place += kSlowDot;
+    }
     if (dot != last_dot || place != last_place) {
       last_dot = dot;
       last_place = place;
       const bool inside = place >= 0 && place < kPictureWidth;
       const auto index = static_cast<std::size_t>(place);
       const auto at = static_cast<std::size_t>(dot);
-      colour_now = mix(sources.back[at], sources.front[at], inside ? sources.king[index] : 0,
-                       inside ? sources.rainbow[index] : 0);
+      const std::uint16_t new_back = sources.back[at], new_front = sources.front[at];
+      const std::uint32_t new_king = inside ? sources.king[index] : 0;
+      const std::uint32_t new_rainbow = inside ? sources.rainbow[index] : 0;
+      if (!mixed || new_back != back || new_front != front || new_king != king || new_rainbow != rainbow) {
+        mixed = true;
+        back = new_back;
+        front = new_front;
+        king = new_king;
+        rainbow = new_rainbow;
+        colour_now = mix(back, front, king, rainbow);
+      }
     }
     out[static_cast<std::size_t>(drawn_)] = colour_now;
   }
@@ -288,6 +309,32 @@ std::uint32_t HuC6261::mix(std::uint16_t back, std::uint16_t front, std::uint32_
     dot = (front & 15U) | (back & 15U) << 4 | kSprite;
   } else if ((control_ & 0x40) != 0 && ((front ^ kSprite) & kCombine) > kUpperHalf) {
     dot = (front & 15U) | (back & 15U) << 4;
+  }
+
+  if (fast() || cellophane_control_ == 0) { // nothing shows through: the layer in front alone is seen
+    unsigned rank = 0, layer = 0, value = 0;
+    bool direct = false;
+    const auto over = [&](unsigned its_layer, bool its_direct, unsigned its_value) {
+      if (ranks_[its_layer] != 0 && ranks_[its_layer] >= rank) {
+        rank = ranks_[its_layer];
+        layer = its_layer;
+        direct = its_direct;
+        value = its_value;
+      }
+    };
+    if ((dot & 15) != 0) {
+      over((dot & kSprite) != 0 ? kSprites : kTiles, false, dot);
+    }
+    if ((king >> 28) != 0) {
+      over((king >> 28) - 1, (king & kDirect) != 0, king);
+    }
+    if (rainbow != 0) {
+      over(kRainbow, (rainbow & kDirect) != 0, rainbow);
+    }
+    if (rank == 0) {
+      return rgb((control_ & kLayerBits) != 0 ? colour(0) : kBlack);
+    }
+    return rgb(direct ? value & 0xFFFFFF : colour((value & 0xFF) + offset(layer)));
   }
 
   struct Part {

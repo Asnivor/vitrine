@@ -7,6 +7,7 @@
 #include "emu/media_queue.h"
 #include "emu/services.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -36,6 +37,9 @@ public:
   [[nodiscard]] virtual std::optional<emu::MediaBay::Written> written(std::size_t /*index*/) const {
     return std::nullopt;
   }
+  virtual void in_its_file(std::size_t /*index*/) {}
+  [[nodiscard]] virtual std::optional<emu::MediaBay::Written> card() const { return std::nullopt; }
+  [[nodiscard]] virtual std::optional<emu::MediaBay::Written> new_card() const { return std::nullopt; }
   [[nodiscard]] virtual std::optional<bool> write_protected() const { return std::nullopt; }
   virtual bool set_write_protected(bool /*on*/) { return false; }
   [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>>
@@ -80,6 +84,9 @@ public:
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     return at(slot).written(index);
   }
+  void in_its_file(std::size_t slot, std::size_t index) override { at(slot).in_its_file(index); }
+  [[nodiscard]] std::optional<Written> card(std::size_t slot) const override { return at(slot).card(); }
+  [[nodiscard]] std::optional<Written> new_card(std::size_t slot) const override { return at(slot).new_card(); }
   [[nodiscard]] std::optional<std::vector<std::uint8_t>>
   merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override {
     return at(slot).merge_files(files);
@@ -136,8 +143,8 @@ protected:
   // Another medium is in, or none; `restored` when a savestate made the change (the machine's own state follows).
   virtual void changed(bool restored) = 0;
 
-  std::size_t enqueue(std::string name, std::uint64_t hash, T value) {
-    const std::size_t index = queue_.add(std::move(name), hash, std::move(value));
+  std::size_t enqueue(std::string name, std::uint64_t hash, T value, std::uint64_t former = 0) {
+    const std::size_t index = queue_.add(std::move(name), hash, std::move(value), former);
     // A slot that doesn't queue applies its medium at once; the others take the first and keep the rest waiting.
     if (!slot_.queues || !queue_.current()) {
       select(index);
@@ -157,6 +164,14 @@ protected:
   emu::MediaQueue<T> queue_;
 };
 
+// "mcr" for "Games.MCR", or empty.
+[[nodiscard]] inline std::string file_extension(std::string_view name) {
+  const auto dot = name.rfind('.');
+  std::string out(dot == std::string_view::npos ? std::string_view{} : name.substr(dot + 1));
+  std::ranges::transform(out, out.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return out;
+}
+
 // A slot whose media are plain images: a ROM module, or a program put straight into memory. `check` throws
 // std::runtime_error for an image it can't take; `apply` gets the image now in (empty: none).
 class ImageSlot final : public QueuedSlot<std::vector<std::uint8_t>> {
@@ -171,8 +186,10 @@ public:
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
     check_(image, name);
-    const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
-    return enqueue(std::move(name), hash, std::move(image));
+    // a card's file changes whenever a game saves, and a state has the card's contents: it goes by the name
+    const std::uint64_t contents = fnv1a64(std::as_bytes(std::span(image)));
+    const std::uint64_t hash = card_ ? fnv1a64(std::as_bytes(std::span(name))) : contents;
+    return enqueue(std::move(name), hash, std::move(image), contents);
   }
 
   [[nodiscard]] std::optional<std::vector<std::uint8_t>>
@@ -182,6 +199,34 @@ public:
 
   void sync_state(emu::StateArchive& archive) {
     archive.section("slot_" + slot_.id, 1, [&] { sync_queue(archive); });
+  }
+
+  // For a slot that memory cards go into, which the machine writes to.
+  struct Card {
+    // The card that is in, as the kind of file that `image` is; that is empty for the machine's own.
+    std::function<emu::MediaBay::Written(std::span<const std::uint8_t> image, const std::string& name)> as_file;
+    std::function<bool()> changed;     // since it went in
+    std::function<void()> in_its_file; // it needs no keeping any more
+    std::function<emu::MediaBay::Written()> blank;
+  };
+  void holds_cards(Card card) { card_ = std::move(card); }
+  [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override {
+    return card_ && queue_.current() == index && card_->changed() ? card() : std::nullopt;
+  }
+  void in_its_file(std::size_t index) override {
+    if (card_ && queue_.current() == index) {
+      card_->in_its_file();
+    }
+  }
+  [[nodiscard]] std::optional<emu::MediaBay::Written> card() const override {
+    if (!card_) {
+      return std::nullopt;
+    }
+    const auto* entry = queue_.current_entry();
+    return entry != nullptr ? card_->as_file(entry->value, entry->name) : card_->as_file({}, {});
+  }
+  [[nodiscard]] std::optional<emu::MediaBay::Written> new_card() const override {
+    return card_ ? std::optional(card_->blank()) : std::nullopt;
   }
 
 private:
@@ -197,6 +242,7 @@ private:
   Check check_;
   Apply apply_;
   Merge merge_;
+  std::optional<Card> card_;
 };
 
 } // namespace vitrine::cores

@@ -6,7 +6,9 @@
 
 #include "cores/megadrive/mega_32x.h"
 
+#include "common/least.h"
 #include "devices/cpu/sh2/sh7604.h"
+#include "devices/cpu/sh2/sh7604_recompiler.h"
 
 #include <algorithm>
 #include <array>
@@ -139,6 +141,8 @@ public:
     vectors_.resize(kVectorBytes, 0xFF);
     boot_[0].resize(kMasterBytes, 0xFF);
     boot_[1].resize(kSlaveBytes, 0xFF);
+    master_.look_for_waiting(true);
+    slave_.look_for_waiting(true);
   }
 
   // ---- times: the crystal's clocks outside, the SH-2s' inside ----
@@ -189,11 +193,22 @@ public:
 
   void begin_frame(std::int64_t crystal) { frame_start_ = own_time(crystal); }
   void set_level(int level) { gain_ = level; }
+  void use_recompiler(bool on) {
+    for (const auto& [code, cpu] : {std::pair{&master_code_, &master_}, std::pair{&slave_code_, &slave_}}) {
+      if (!on) {
+        code->reset();
+      } else if (*code == nullptr) {
+        if (auto made = std::make_unique<Recompiler>(*cpu, *this); made->available()) {
+          *code = std::move(made);
+        }
+      }
+    }
+  }
 
   void run_to(std::int64_t crystal) {
     const std::int64_t end = own_time(crystal);
     while (reached_ < end) {
-      const std::int64_t next = std::min({end, raster_.blank, raster_.latch, raster_.draw, pulses_.next});
+      const std::int64_t next = least(end, raster_.blank, raster_.latch, raster_.draw, pulses_.next);
       if (next > reached_) {
         run_processors(next);
         reached_ = next;
@@ -327,6 +342,7 @@ public:
   }
 
   // ---- the SH-2s' side ----
+  [[nodiscard]] std::int64_t sh2_limit(const Cpu& /*cpu*/) const { return stalled_ ? 0 : turn_end_; }
   std::uint32_t sh2_read(Cpu& cpu, std::uint32_t address, int bytes, std::int64_t& time) {
     if (address >= 0x06000000 && address < 0x08000000) {
       time = take_bus(time, kMemoryRead); // whatever the size
@@ -345,6 +361,7 @@ public:
     const std::uint16_t word = read_word(cpu, address & ~1U, bytes == 2 ? 3 : (address & 1) != 0 ? 1 : 2, time);
     return bytes == 2 ? word : byte_of(word, address);
   }
+  void sh2_lock(Cpu& /*cpu*/) { asks_lock_ = true; }
   void sh2_read_line(Cpu& cpu, std::uint32_t address, std::span<std::uint32_t, 4> line, std::int64_t& time) {
     if (address >= 0x06000000 && address < 0x06040000) {
       time = take_bus(time, kMemoryRead);
@@ -417,6 +434,8 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
+  using Recompiler = devices::Sh7604Recompiler<Unit>;
+
   // Clocks of the SH-2s; a long word is two accesses save in the memory, whose reads are always of eight words.
   static constexpr int kPlain = 1;
   static constexpr int kCartridge = 8;
@@ -475,26 +494,49 @@ private:
   }
 
   // ---- time ----
-  // Both share one bus. The one that is behind goes on first, so that each sees what the other wrote.
+  // Both share one bus. What one does in its cache is nobody else's business, so it goes on by itself; but before it
+  // uses the bus the other gets as far, so that each sees what the other wrote at its time and waits for its turn.
   void run_processors(std::int64_t end) {
     if (held_) {
       master_.set_time(end);
       slave_.set_time(end);
       return;
     }
-    while (!stalled_) {
-      const bool second = slave_.time() < master_.time();
-      Cpu& cpu = second ? slave_ : master_;
-      const std::int64_t limit = std::min(end, (second ? master_ : slave_).time() + 1);
-      if (cpu.time() >= end) {
-        return;
-      }
-      do {
-        cpu.step();
-      } while (cpu.time() < limit && !stalled_);
+    while (!stalled_ && std::min(master_.time(), slave_.time()) < end) {
+      second_ = slave_.time() < master_.time();
+      leads_ = true;
+      run_processor(second_, end);
+      leads_ = false;
     }
-    master_.set_time(end);
-    slave_.set_time(end);
+    if (stalled_) {
+      master_.set_time(end);
+      slave_.set_time(end);
+    }
+  }
+  void run_processor(bool second, std::int64_t end) {
+    Cpu& cpu = second ? slave_ : master_;
+    Recompiler* const code = (second ? slave_code_ : master_code_).get();
+    turn_end_ = end;
+    while (cpu.time() < end && !stalled_) {
+      if (cpu.waits() && cpu.wait_until(end)) {
+        break;
+      }
+      if (code != nullptr) {
+        code->run();
+      } else {
+        cpu.step();
+      }
+    }
+  }
+  // For an access at `time`. The other one's next may come at the end of an instruction that began before it: then this
+  // one has its place on the bus already.
+  void bring_up_other(std::int64_t time, int clocks) {
+    leads_ = false;
+    wants_ = {.time = time, .clocks = clocks};
+    const std::int64_t end = turn_end_;
+    run_processor(!second_, time);
+    turn_end_ = end;
+    leads_ = true;
   }
   void run_events() {
     if (raster_.blank <= reached_) {
@@ -524,6 +566,26 @@ private:
     }
   }
   std::int64_t take_bus(std::int64_t time, int clocks) {
+    const bool locks = std::exchange(asks_lock_, false);
+    if (std::exchange(locked_, false)) { // nobody comes between
+      bus_free_ = std::max(time, bus_free_) + clocks;
+      return bus_free_;
+    }
+    time = wait_for_bus(time, clocks);
+    locked_ = locks;
+    return time;
+  }
+  std::int64_t wait_for_bus(std::int64_t time, int clocks) {
+    if (leads_ && (second_ ? master_ : slave_).time() < time) {
+      bring_up_other(time, clocks);
+      if (wants_.time == kNever) {
+        return wants_.end;
+      }
+      wants_.time = kNever;
+    } else if (time >= wants_.time) {
+      wants_.end = bus_free_ = std::max(wants_.time, bus_free_) + wants_.clocks;
+      wants_.time = kNever;
+    }
     bus_free_ = std::max(time, bus_free_) + clocks;
     return bus_free_;
   }
@@ -1072,6 +1134,16 @@ private:
   std::array<std::vector<std::uint8_t>, 2> boot_;
   Cpu master_{*this, false};
   Cpu slave_{*this, true};
+  std::unique_ptr<Recompiler> master_code_, slave_code_;
+  std::int64_t turn_end_ = 0; // of the one that runs
+  bool second_ = false;       // which one is ahead, while
+  bool leads_ = false;        // it runs, and not the other to catch up
+  struct Access {
+    std::int64_t time = kNever;
+    std::int64_t end = 0;
+    int clocks = 0;
+  } wants_; // of the one ahead, while the other catches up
+  bool asks_lock_ = false, locked_ = false; // for TAS, which reads and writes; never from one instruction to the next
   std::vector<std::uint16_t> memory_ = std::vector<std::uint16_t>(kMemoryWords);
   std::vector<std::uint16_t> buffers_ = std::vector<std::uint16_t>(kBufferWords * 2);
   std::array<std::uint16_t, 256> colours_{};
@@ -1190,6 +1262,7 @@ Mega32x::~Mega32x() = default;
 void Mega32x::power_on(std::int64_t now) { unit_->power_on(now); }
 void Mega32x::reset(std::int64_t now) { unit_->reset(now); }
 void Mega32x::set_level(int level) { unit_->set_level(level); }
+void Mega32x::use_recompiler(bool on) { unit_->use_recompiler(on); }
 void Mega32x::begin_frame(std::int64_t frame_start) { unit_->begin_frame(frame_start); }
 void Mega32x::run_to(std::int64_t now) { unit_->run_to(now); }
 void Mega32x::end_line(int next, std::int64_t now) { unit_->end_line(next, now); }

@@ -9,9 +9,11 @@
 #include "devices/storage/optical/cd_image/cd_image.h"
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <utility>
 #include <vector>
@@ -37,7 +39,7 @@ public:
   void write(std::uint32_t offset, std::uint16_t value, std::int64_t now);
 
   void run_to(std::int64_t now);
-  [[nodiscard]] std::int64_t next_event() const { return command_due_ < drive_due_ ? command_due_ : drive_due_; }
+  [[nodiscard]] std::int64_t next_event() const { return std::min({command_due_, drive_due_, selectors_due_, unread_due_}); }
 
   // Whether it has asked for the console's attention since the last question.
   bool take_interrupt() { return std::exchange(raised_, false); }
@@ -48,6 +50,7 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
+  static constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
   static constexpr std::uint8_t kNowhere = 0xFF;
   static constexpr std::uint32_t kNoAddress = 0xFF'FFFF;
 
@@ -105,6 +108,7 @@ private:
 
   void execute();
   void selector_command(unsigned command);
+  void reset_selectors();
   void heap_command(unsigned command);
   void file_command(unsigned command);
   void raise(unsigned flags);
@@ -124,6 +128,7 @@ private:
   void stop_at(std::uint8_t status);
   bool begin_play(std::uint32_t from, std::uint32_t to, unsigned repeats);
   void seek_to(std::uint32_t address);
+  void go_on();
   void seek_command(std::uint32_t where);
   [[nodiscard]] std::uint32_t track_start(int track) const;
   [[nodiscard]] std::uint32_t track_last(int track) const;
@@ -168,6 +173,10 @@ private:
   std::uint16_t flags_ = 0, mask_ = 0;
   bool raised_ = false, reports_ = false, awaits_reading_ = false;
   std::int64_t command_due_ = 0, drive_due_ = 0;
+  std::int64_t selectors_due_ = kNever; // when it has done with resetting its selectors
+  std::int64_t unread_due_ = kNever;    // when it says that the drive reads no data, as it seeks
+  bool seeks_ = false;                  // the command began a seek
+  std::uint8_t selectors_reset_ = 0;    // which of them
 
   std::uint8_t status_ = kPause;
   std::uint8_t position_flags_ = 15, repeats_ = 15, control_ = 0xFF, track_ = 0xFF, index_ = 0xFF;
@@ -175,6 +184,7 @@ private:
   std::int64_t period_ = 1;
   std::uint32_t from_ = 0, to_ = 0, first_ = 0, last_ = 0;
   std::uint8_t repeat_mode_ = 0, most_repeats_ = 0;
+  std::uint8_t full_for_ = 0; // reports since it found no room for a sector
   bool plays_file_ = false, full_ = false, ended_ = false, backwards_ = false;
   std::uint8_t scan_count_ = 0, seek_ticks_ = 0, busy_for_ = 0, speed_ = 1;
   std::uint8_t disc_checked_ = 0, mpeg_checked_ = 0;

@@ -134,8 +134,13 @@ is approximate and does not sample screen brightness.
 GunCon A and B use Start and Cross. Hold Start to leave cover in
 Time Crisis and use Trigger to fire. Cross pauses the action.
 
-Slots 2 and 3 import raw 128 KiB memory cards (`.mcr` or `.mcd`).
-Card writes use Vitrine's battery storage.
+The slots `card1` and `card2` take whole cards and single saves in all
+the kinds of file of `devices/storage/memory_card/psx`, also a PSP's
+`.vmp` and a PlayStation 3's `.psv`. A single save goes on an empty card.
+Without a file each slot has a card of its own. What a game writes is
+kept with the battery saves, and is written into the card's file too if
+writing back is on, or if the card was made with **New card**. A state
+goes with a card by its file's name, as the contents change.
 
 ### Programs
 
@@ -258,6 +263,12 @@ includes the lines already displayed. Drawing changes VRAM immediately and
 holds the GPU busy for an estimated interval. Mid-line writes, FIFO timing
 and early CXD8514Q behaviour still need checking.
 
+A normal game draws in 2560 of the 2800 clocks and all 240 lines, which leaves a
+strip at each side. With the setting "Borders" on Crop, as from the start,
+the strips go. Without a bezel nothing else does (`Board::drawn`). In a bezel the
+picture also loses the same share of its lines, about what a television's frame
+hid (`Board::in_sight`), so that it keeps its shape and fills the screen.
+
 In 480-line mode with drawing to the displayed field disabled, fills
 and primitives preserve that field. The psx-spx description leaves the
 exact effect of this bit open. Without protection on GP0(02h), Dance
@@ -330,8 +341,8 @@ compare all 1024 by 512 pixels at 15-bit colour precision.
 | spu/toolbox | Register grid visible at 700 pixels including borders |
 | input/pad | BIOS reports Right and Cross on pad 1 |
 | cdrom/disc-swap | INT5 reports 11h on opening against 01h in the log. Motor status on closure and program messages also differ |
-| cdrom/getloc | Positions differ using Ridge Racer (USA). Original test disc unidentified |
-| cdrom/timing | Command and sector intervals differ. Mean Nop 50467 ticks in the emulator |
+| cdrom/getloc | Same behaviour: after a seek the head goes round just before its place, and after a reset at the start of the disc. Positions differ using Ridge Racer (USA). Original test disc unidentified |
+| cdrom/timing | Pause and the first sector take as long as in the log. The console's other times vary from run to run, ours don't. Mean Nop 50467 ticks in the emulator. The program counts only one overflow of its 524288 ticks |
 | cdrom/terminal | Reaches UART instructions. Interactive command entry untested |
 | mdec/4bit | Exact pixels and decoded bytes. Current executable times out with 32-word blocks instead of the capture's eight |
 | mdec/8bit | Exact pixels and decoded bytes. Same DMA helper discrepancy |

@@ -41,7 +41,7 @@ BIOS 1.32f and the 8031's ROM. The settings memory as delivered is optional; wit
 
 ## 5. Controls
 
-"Key ..." buttons carry the keyboard's legends. F1 to F12 on the host are Vitrine's own, so the Nimbus's F1 to F10 have
+"Key ..." buttons carry the keyboard's legends. F1 to F12 on the host are Vitrine's hotkeys too (Keys in the menu bar says who gets them), so the Nimbus's F1 to F10 have
 left Alt with 1 to 0. `P1 Mouse ...` is the mouse; `P1` and `P2` with a direction or `Fire` are the joysticks.
 
 ## 6. Settings

@@ -5,6 +5,8 @@
 
 #include "devices/sound/scsp/scsp_dsp.h"
 
+#include "devices/sound/scsp/scsp_dsp_code.h"
+
 #include <algorithm>
 #include <bit>
 
@@ -39,12 +41,47 @@ std::uint16_t to_float(std::uint32_t value) {
 
 } // namespace
 
+ScspDsp::ScspDsp() = default;
+ScspDsp::~ScspDsp() = default;
+
 void ScspDsp::reset() {
   // It is six slots ahead of the first one's end, at four steps a slot.
   constexpr std::uint8_t kStart = 0x68;
-  *this = {};
+  codes_ = {};
+  temp_ = {};
+  sound_ = {};
+  coefficients_ = {};
+  addresses_ = {};
+  mix_ = {};
+  effects_ = {};
+  inputs_ = {};
+  ring_ = 0;
+  length_ = 0;
+  input_ = 0;
+  shifter_ = y_ = 0;
+  fraction_ = address_ = decrement_ = 0;
+  half_ = 0;
+  untouched_ = 0xFFFF;
+  reads_ = reads_whole_ = writes_ = false;
+  read_value_ = memory_address_ = 0;
+  write_value_ = 0;
   program_.fill(decode(0));
   at_ = kStart;
+  changed();
+}
+
+void ScspDsp::use_recompiler(bool on) {
+  if (on && code_ == nullptr) {
+    code_ = std::make_unique<ScspDspCode>();
+  } else if (!on) {
+    code_ = nullptr;
+  }
+  changed();
+}
+
+void ScspDsp::changed() {
+  leaps_.fill(false);
+  settles_ = kSettled;
 }
 
 ScspDsp::Instruction ScspDsp::decode(std::uint64_t code) {
@@ -187,14 +224,35 @@ void ScspDsp::step(Memory memory) {
   } else if (writes_) {
     access_memory(memory);
   }
+  count_step(1);
+}
+
+void ScspDsp::leap(Memory memory) {
+  if (at_ < length_) {
+    code_->at(at_)(this, memory.data());
+  }
+  count_step(4);
+}
+
+void ScspDsp::count_step(unsigned steps) {
   constexpr std::uint8_t kSteps = 128;
-  if (++at_ == kSteps) {
-    at_ = 0;
-    half_ ^= 16;
-    untouched_ = 0xFFFF;
-    --decrement_;
+  at_ = static_cast<std::uint8_t>(at_ + steps);
+  if (at_ != kSteps) {
+    return;
+  }
+  at_ = 0;
+  half_ ^= 16;
+  untouched_ = 0xFFFF;
+  --decrement_;
+  if (settles_ != 0 && --settles_ == 0 && code_ != nullptr && code_->available()) {
+    code_->make(*this);
+    for (unsigned piece = 0; piece < leaps_.size(); ++piece) {
+      leaps_[piece] = code_->at(piece * ScspDspCode::kSteps) != nullptr;
+    }
   }
 }
+
+std::intptr_t ScspDsp::packed(std::intptr_t value) { return to_float(static_cast<std::uint32_t>(value)); }
 
 void ScspDsp::mix(unsigned input, std::int32_t value) {
   std::int32_t& place = mix_[input | half_];
@@ -260,6 +318,7 @@ void ScspDsp::write(std::uint32_t offset, std::uint16_t value, std::uint16_t mas
     codes_[index] = (codes_[index] & ~(std::uint64_t{0xFFFF} << shift)) | static_cast<std::uint64_t>(value) << shift;
     program_[index] = decode(codes_[index]);
     find_length();
+    changed();
   } else if (offset < 0xE00) {
     std::int32_t& place = temp_[word >> 1 & 0x7F];
     put(place, 8);
@@ -310,6 +369,7 @@ void ScspDsp::sync_state(emu::StateArchive& archive) {
       at_ &= 0x7F;
       std::ranges::transform(codes_, program_.begin(), decode);
       find_length();
+      changed();
     }
   });
 }

@@ -29,6 +29,7 @@
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ym2610/ym2610.h"
@@ -139,7 +140,7 @@ constexpr std::size_t kMahjongRows = 3;
 constexpr std::size_t kMahjongStart = 19;
 
 // The class is in this file because Moira is built in a private namespace for this core.
-class Machine final : public MachineBase, private SaveRam {
+class Machine final : public MachineBase {
   friend struct SoundLink;
 
 public:
@@ -164,6 +165,9 @@ public:
     }
     add_power_buttons();
     bay_.attach(cartridge_slot_);
+    if (has_card_) {
+      bay_.attach(memory_card_.slot());
+    }
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(sound_domain_);
@@ -171,7 +175,7 @@ public:
     add_domain(colour_domain_);
     add_domain(card_domain_);
     offer<MediaBay>(bay_);
-    offer<SaveRam>(*this);
+    offer<SaveRam>(batteries_);
     offer_debugger(debug_);
     put_settings(params.settings);
     insert({}, true);
@@ -207,8 +211,11 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("neogeo", 1, [&] {
+    archive.section("neogeo", 2, [&] {
       cartridge_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        memory_card_.slot().sync_state(archive);
+      }
       batteries_.sync_state(archive);
       cartridge_.sync_state(archive);
       CpuArchive adapter{archive};
@@ -431,36 +438,18 @@ private:
   // The slot keeps the image for as long as it is in.
   void insert(std::span<const std::uint8_t> image, bool restored) {
     batteries_.remove();
+    memory_card_.connect();
     cartridge_.insert(image);
     picture_.set_graphics(cartridge_.graphics(), cartridge_.characters(), cartridge_.fix_banks());
     play_to(clock_);
     music_.set_samples(cartridge_.samples_a(), cartridge_.samples_b());
     if (const auto memory = cartridge_.kept(); !memory.empty()) {
-      batteries_.insert(sha1_hex(std::as_bytes(image)), memory);
+      batteries_.add(sha1_hex(std::as_bytes(image)), memory);
     }
     has_mahjong_ = chosen_controller_ == "mahjong" || (chosen_controller_ == "auto" && cartridge_.wants_mahjong());
     if (!restored) {
       power_on(); // it goes in with the power off
     }
-  }
-
-  // ---- emu::SaveRam: the memory card, and after it what cartridges keep ----
-  [[nodiscard]] std::string save_ram_name() const override { return "NeoGeo-card"; }
-  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
-    std::vector<std::uint8_t> bytes(card_.begin(), card_.end());
-    const auto others = batteries_.save_ram();
-    bytes.insert(bytes.end(), others.begin(), others.end());
-    return bytes;
-  }
-  void load_save_ram(std::span<const std::uint8_t> data) override {
-    card_.fill(0);
-    if (data.size() >= kCardSize) {
-      std::ranges::copy(data.first(kCardSize), card_.begin());
-      data = data.subspan(kCardSize);
-    } else {
-      data = {};
-    }
-    batteries_.load_save_ram(data);
   }
 
   // ---- power and reset ----
@@ -688,7 +677,7 @@ private:
   SnkLspc picture_;
   Ym2610 music_;
   Cartridge cartridge_{ram_};
-  CartridgeBatteries batteries_{"NeoGeo-cartridges"};
+  CartridgeBatteries batteries_{"NeoGeo-card", "card", kCardSize};
   const std::string chosen_controller_;
   const bool has_card_;
   bool has_mahjong_ = false;
@@ -710,6 +699,12 @@ private:
   std::int64_t frame_end_ = 0;
 
   ImageSlot cartridge_slot_;
+  KeptMemory memory_card_{{"card", "Memory card", {"mem", "mc", "srm", "sav", "bin"}, false},
+                          batteries_,
+                          "card",
+                          std::span(card_),
+                          std::vector<std::uint8_t>(kCardSize),
+                          plain_memory(kCardSize, "mem")};
   SlotBay bay_;
   M68000Debug<Processor> debug_{cpu_, clock_};
   SystemBus bus_{*this};

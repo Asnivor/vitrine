@@ -94,8 +94,7 @@ ROM's other dump (`cgenie_fdc_cgdos_a.c` + `.d`) is MAME's second BIOS; this cor
 
 `default_bindings()` maps the PC keyboard to the letters, digits and punctuation, Return, Home
 (CLEAR), Escape (BREAK), the arrows, Shift, Ctrl, Alt (MOD SEL), Page Down (RPT), Space, and the
-game pads' sticks and buttons. F1-F4 are left for the host's hotkeys (as MSX does); they are on the
-on-screen keyboard and can be remapped.
+game pads' sticks and buttons. F1 to F4 are the PC's, and the light pen's input is Page Up.
 
 ## Settings
 

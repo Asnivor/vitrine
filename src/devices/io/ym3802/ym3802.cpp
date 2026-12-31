@@ -7,6 +7,8 @@
 #include <bit>
 #include <span>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -50,7 +52,7 @@ std::int64_t Ym3802::next_step() const {
   return clock_period_ == 0 ? INT64_MAX : clock_start_ + clock_period_ * (clock_step_ + 1) / clock_steps_;
 }
 
-std::int64_t Ym3802::next_event() const { return std::min({byte_end_, idle_at_, general_at_, next_step()}); }
+std::int64_t Ym3802::next_event() const { return least(byte_end_, idle_at_, general_at_, next_step()); }
 
 void Ym3802::run_to(std::int64_t clock) {
   while (next_event() <= clock) {

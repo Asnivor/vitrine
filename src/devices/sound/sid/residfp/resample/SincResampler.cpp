@@ -307,25 +307,6 @@ SincResampler::~SincResampler()
     delete firTable;
 }
 
-bool SincResampler::input(int32_t input)
-{
-    bool ready = false;
-
-    sample[sampleIndex] = sample[sampleIndex + RINGSIZE] = input;
-    sampleIndex = (sampleIndex + 1) & (RINGSIZE - 1);
-
-    if (unlikely(sampleOffset < (1 << FRACTION_BITS)))
-    {
-        outputValue = fir(sampleOffset >> (FRACTION_BITS - 10));
-        ready = true;
-        sampleOffset += cyclesPerSample;
-    }
-
-    sampleOffset -= 1 << FRACTION_BITS;
-
-    return ready;
-}
-
 void SincResampler::reset()
 {
     std::fill(std::begin(sample), std::end(sample), 0);

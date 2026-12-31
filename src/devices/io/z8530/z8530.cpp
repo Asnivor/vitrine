@@ -7,6 +7,8 @@
 #include <bit>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -165,7 +167,7 @@ void Z8530::update() {
   irq_ = (master_ & kMasterEnable) != 0 && requesting() != 0;
   next_event_ = kNever;
   for (const Channel& channel : channels_) {
-    next_event_ = std::min({next_event_, channel.shift_done, channel.zero_time});
+    next_event_ = least(next_event_, channel.shift_done, channel.zero_time);
   }
 }
 

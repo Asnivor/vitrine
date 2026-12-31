@@ -134,7 +134,7 @@ Keyboard: `Key A`-`Key Z`, `Key 0`-`Key 9`, `Key Space`, `Key RETURN`, `Key Shif
 `Key Minus` (`-`/`=`), `Key Caret` (`^`/`~`), `Key Left Bracket`, `Key Right Bracket`, `Key Backslash`,
 `Key Semicolon`, `Key Colon`, `Key Comma`, `Key Period`, `Key Slash`, `Key Left/Right/Up/Down`, `Key Fire`.
 Tape: `Play Tape`, `Stop Tape`, `RTZ Tape`, `Next Tape Block`, `Prev Tape Block`, `Record Tape`. Power: `Reset`,
-`Power`. The PC bindings are in `default_bindings()`; F-keys stay the host's hotkeys. The on-screen keyboard is the
+`Power`. The PC bindings are in `default_bindings()`; the machine has no F-keys. The on-screen keyboard is the
 five printed rows: ESC 1..0 - ^ BKSP / TAB Q..P [ ] LINE FEED / CTRL A..L ; : @ RETURN / SHIFT Z..M , . / \ SHIFT /
 LOCK REPT SPACE BRK DEL FIRE arrows.
 

@@ -79,6 +79,29 @@ TEST_CASE("Binding to the comma key (SDL names it \",\")", "[host][input]") {
   CHECK(Binding::parse("Backslash").to_string() == "\\");
 }
 
+TEST_CASE("InputChain: a chord's key is the chord's alone", "[host][input]") {
+  emu::ControllerDefinition def("Test");
+  const auto one = def.add_button("Key 1");
+  const auto alt = def.add_button("Key Alt");
+  const auto f1 = def.add_button("Key F1");
+  const auto fire = def.add_button("P1 Fire");
+  const auto pause = def.add_button("P1 Pause");
+  host::InputChain chain(def);
+  chain.set_bindings({{"Key 1", "1"},
+                      {"Key Alt", "Left Alt"},
+                      {"Key F1", "Left Alt+1, F1"},
+                      {"P1 Fire", "Pad1 A"},
+                      {"P1 Pause", "Pad1 A+Pad1 B"}});
+  const auto& chord = chain.latch(held({"Left Alt", "1"}));
+  CHECK(chord.pressed(f1));
+  CHECK_FALSE(chord.pressed(one));
+  CHECK(chord.pressed(alt)); // it went down before
+  CHECK(chain.latch(held({"1"})).pressed(one));
+  const auto& pads = chain.latch(held({"Pad1 A", "Pad1 B"})); // a gamepad's buttons are shared
+  CHECK(pads.pressed(fire));
+  CHECK(pads.pressed(pause));
+}
+
 TEST_CASE("InputChain maps host input onto the core's controls", "[host][input]") {
   const auto& factory = *cores::find_core("testcore");
   emu::ControllerDefinition def("Test");

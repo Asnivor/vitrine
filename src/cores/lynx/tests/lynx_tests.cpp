@@ -497,3 +497,27 @@ TEST_CASE("Lynx: a tape loads through the ROM's loader, accelerated and in real 
     CHECK(nonzero(fast) > 1500);
   }
 }
+
+TEST_CASE("Lynx: a 48K tape loads on the 128K after TAPE 0 (local)", "[lynx][local]") {
+  const auto tape = tosec_file(kTosec / "Applications", "6845p", ".tap");
+  if (tape.empty() || !have_firmware({"lynx.lynx128_1", "lynx.dosrom"})) {
+    SKIP("The local Lynx tape or firmware is absent");
+  }
+  auto s = boot("128K", {{"tap_speed", "48K"}});
+  run(*s, 250);
+  s->insert_media(0, read_file(tape), tape.filename().string());
+  auto* deck = s->core().service<emu::TapeDeckStatus>();
+  type(*s, "TAPE 0\n");
+  run(*s, 20);
+  type(*s, "LOAD\"6845P\"\n");
+  const auto idle = s->make_input();
+  for (int i = 0; i < 5000 && (deck->playing() || i <= 300); ++i) {
+    s->run_frame(idle);
+  }
+  auto* ram = domain(*s, "RAM");
+  std::string memory;
+  for (std::uint64_t a = 0x10000; a < 0x20000; ++a) {
+    memory.push_back(static_cast<char>(ram->peek(a)));
+  }
+  CHECK(memory.find("*** CONSTANTS ***") != std::string::npos);
+}

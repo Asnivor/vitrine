@@ -34,6 +34,7 @@
 #include "emu/media_queue.h"
 
 #include <algorithm>
+#include <array>
 #include <sstream>
 #include <stdexcept>
 
@@ -1159,11 +1160,14 @@ public:
     }
     const int scale = sr_ ? 1 : 2;
     const int left = (kDots - width() * scale) / 2;
-    for (int dot = 0; dot < kDots; ++dot) {
-      const int x = dot - left;
-      const auto colour = visible && x >= 0 && x < width() * scale ? pixels_[x / scale] : 0xFF000000;
-      monitor_.video_clock(colour, dot >= kSyncStart && dot < kSyncEnd, line_ < 3, render);
+    std::array<std::uint32_t, kDots> dots;
+    dots.fill(0xFF000000);
+    if (visible) {
+      for (int x = 0; x < width() * scale; ++x) {
+        dots[left + x] = pixels_[x / scale];
+      }
     }
+    monitor_.video_line(dots.data(), kDots, kSyncStart, kSyncEnd, line_ < 3, render);
   }
 
   // MAME pc6001_v.cpp mk2 screen_update: two planes, with the

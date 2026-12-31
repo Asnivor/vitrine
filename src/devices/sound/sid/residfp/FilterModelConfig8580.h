@@ -69,6 +69,12 @@ protected:
 public:
     static FilterModelConfig8580* getInstance();
 
+    /// Vitrine: getNormalizedVoice(), without a virtual call
+    inline int32_t getOwnNormalizedVoice(float value, uint8_t env) const
+    {
+        return static_cast<int32_t>(getNormalizedValue(value * voice_voltage_range + FilterModelConfig8580::getVoiceDC(env)));
+    }
+
     static inline constexpr double getVref() { return Vref * VOLTAGE_SKEW; }
 };
 

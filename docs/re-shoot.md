@@ -25,6 +25,9 @@ reads it back. It needs a graphics card but no window. It is in the library `vit
 (`bezel.h`) and the choice of a machine's monitor (`monitors.h`), which both `vitrine` and `vitrine-cli` link. The
 lettering is laid out by RmlUi with `ui/bezel.rcss`, the same rules as the window's.
 
+Inside a monitor, the picture is cropped as in the window, where the machine's own Borders setting asks for it. Without a
+monitor nothing is cropped: the video has everything that the machine sends.
+
 Nothing of it reaches the emulation: a filmed video and a plain one come from the same frames, and the sound is the same.
 
 ## In Vitrine
@@ -33,6 +36,16 @@ Nothing of it reaches the emulation: a filmed video and a plain one come from th
 picture move. Tick the looks wanted and press **Make the videos**. They go into the videos folder as `<movie> - <look>`, one
 after another, in the format of the Recording settings. They are made on machines of their own, so the user's machine can
 be played meanwhile; paused, they go faster.
+
+Beside the looks are tabs of settings, drawn from their schemas like the settings screen (`frontend/setting_rows.h`):
+
+- **Your own**: a seventh look, with everything in `film_schema()`. It can start from any of the six, which stay as they
+  are, and is kept in the configuration (`reshoot/look`).
+- **Machine**: the machine's own settings that may change at runtime (Borders, colours), for these videos only.
+- **File**: the Recording settings, the same ones as in Settings.
+
+**Begin here** and **End here** choose a stretch of the movie (`MovieVideo::set_range`). A video is made as things were when
+the button was pressed, whatever is changed after that.
 
 `vitrine --core X --pause-at N --pause-screen reshoot:<movie.vtm>` opens it with that movie.
 
@@ -47,6 +60,7 @@ vitrine-cli play game.vtm --film case --film-set width=2560 --film-set height=14
 
 ## Not done yet
 
-- Looks of the user's own, saved.
+- More than one look of the user's own, and another machine's monitor.
+- CRT-like motion, which needs a video of more pictures a second than the machine makes.
 - Title cards and chapter marks.
 - A CD-based movie's discs are looked for beside the movie, as in playback.

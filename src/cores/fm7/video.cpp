@@ -4,8 +4,10 @@
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/fm7/video.h"
+#include "devices/video/dots/dots.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 
 namespace vitrine::cores::fm7 {
@@ -225,14 +227,13 @@ void Video::mix(int y) {
         bytes[plane] = ram_[page * kPage + plane * kPlane + (address + offsets_[page]) % kPlane];
       }
     }
-    for (int bit = 0; bit < 8; ++bit) {
-      int pen = 0;
-      for (int layer = 0; layer < (analogue_ ? 12 : 3); ++layer) {
-        if ((bytes[layer] & (128 >> bit)) != 0) {
-          pen |= 1 << layer;
-        }
-      }
-      const int x = column * 8 + bit;
+    std::array<devices::Dots, 2> pens{}; // the first eight layers and the last four
+    for (int layer = 0; layer < (analogue_ ? 12 : 3); ++layer) {
+      pens[layer / 8] |= devices::dots_of(static_cast<std::uint8_t>(bytes[layer])) << (layer % 8);
+    }
+    for (int dot = 0; dot < 8; ++dot) {
+      const int x = column * 8 + dot;
+      const std::size_t pen = devices::dot_at(pens[0], dot) | devices::dot_at(pens[1], dot) << 8;
       if (analogue_) {
         pixels_[2 * x] = pixels_[2 * x + 1] = palette_[pen];
       } else {
@@ -248,11 +249,12 @@ void Video::raster(int line, bool render) {
   if (visible && render) {
     mix(y);
   }
-  for (int dot = 0; dot < kDots; ++dot) {
-    const int x = dot - (kDots - 640) / 2;
-    const auto rgb = visible && x >= 0 && x < 640 ? pixels_[x] : kRgb[0];
-    monitor_.video_clock(rgb, dot >= kDots - 76 && dot < kDots - 12, line < 3, render);
+  std::array<std::uint32_t, kDots> dots;
+  dots.fill(kRgb[0]);
+  if (visible) {
+    std::copy_n(pixels_.data(), 640, dots.data() + (kDots - 640) / 2);
   }
+  monitor_.video_line(dots.data(), kDots, kDots - 76, kDots - 12, line < 3, render);
   if (line == kLines - 1) {
     monitor_.end_frame();
   }

@@ -880,12 +880,14 @@ private:
       const auto& table = ((first_raster + y) & 1) != 0 ? odd : even;
       const auto base = static_cast<std::size_t>(y) * static_cast<std::size_t>(w);
       const bool blank_line = line_of_sync(y) <= 9;
-      for (int x = 0; x < w; ++x) {
+      const int from = blank_line ? w : std::min(kVisibleStart, w), to = blank_line ? w : std::min(sync.visible_end, w);
+      for (auto* part : {&sig_y_, &sig_u_, &sig_v_}) {
+        const auto line = part->begin() + static_cast<std::ptrdiff_t>(base);
+        std::fill(line, line + from, 0.0f);
+        std::fill(line + to, line + w, 0.0f);
+      }
+      for (int x = from; x < to; ++x) {
         const auto i = base + static_cast<std::size_t>(x);
-        if (blank_line || x < kVisibleStart || x >= sync.visible_end) {
-          sig_y_[i] = sig_u_[i] = sig_v_[i] = 0.0f;
-          continue;
-        }
         const auto& c = table[row[x] & 0x0F];
         sig_y_[i] = c[0];
         sig_u_[i] = c[1];
@@ -909,16 +911,20 @@ private:
       const bool equalising = k <= 2 || (k >= 6 && k <= 8);
       const bool broad = k >= 3 && k <= 5;
       const std::uint32_t* src = decoded_.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w);
-      for (int x = 0; x < w; ++x) {
-        bool hs;
-        if (equalising) {
-          hs = (x >= kHsyncStart && x < kEqEnd) || (x >= sync.eq_second && x < sync.eq_second_end);
-        } else if (broad) {
-          hs = (x >= kHsyncStart && x < sync.broad_first_end) || (x >= sync.eq_second && x < sync.broad_second_end);
-        } else {
-          hs = x >= kHsyncStart && x < sync.hsync_end;
+      const int first_end = equalising ? kEqEnd : broad ? sync.broad_first_end : sync.hsync_end;
+      const int second = equalising || broad ? sync.eq_second : w;
+      const int second_end = equalising ? sync.eq_second_end : broad ? sync.broad_second_end : w;
+      for (int x = 0; x < w;) {
+        const bool hs = (x >= kHsyncStart && x < first_end) || (x >= second && x < second_end);
+        if (hs || broad) {
+          mon.video_clock(src[x], hs, broad, true);
+          ++x;
+          continue;
         }
-        mon.video_clock(src[x], hs, broad, true);
+        const int next = x < kHsyncStart ? kHsyncStart : x < second ? second : w;
+        const int end = std::min(next, w);
+        mon.video_run(src + x, end - x, true);
+        x = end;
       }
     }
     mon.end_frame();
@@ -1705,22 +1711,42 @@ public:
     return std::make_unique<C64Core>(params);
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
-    // where the C64's keys sit, by position, on a UK PC keyboard; F1-F7 are left to the on-screen
-    // keyboard and remapping (the host's hotkeys use the F-keys)
+    // where the C64's keys sit, by position, on a UK PC keyboard
     std::map<std::string, std::string> b{
-        {"Key Left Arrow", "`"},        {"Key Plus", "-"},             {"Key Minus", "="},
-        {"Key Pound", "\\"},          {"Key Clear/Home", "Home"},    {"Key Insert/Delete", "Backspace"},
-        {"Key Control", "Tab"},         {"Key At", "["},               {"Key Asterisk", "]"},
-        {"Key Up Arrow", "Delete"},     {"Key Restore", "Page Up"},    {"Key Run/Stop", "Escape"},
-        {"Freeze", "Page Down"},  // (a freezer cartridge's button, beside RESTORE)
-        {"Key Lck", "CapsLock"},        {"Key Colon", ";"},            {"Key Semicolon", "'"},
-        {"Key Equal", "#"},             {"Key Return", "Return"},      {"Key Commodore", "Left Ctrl"},
-        {"Key Left Shift", "Left Shift"}, {"Key Right Shift", "Right Shift"},
-        {"Key Comma", ","},             {"Key Period", "."},           {"Key Slash", "/"},
-        {"Key Cursor Up/Down", "Down"}, {"Key Cursor Left/Right", "Right"},
+        {"Key F1", "F1"},
+        {"Key F3", "F3"},
+        {"Key F5", "F5"},
+        {"Key F7", "F7"},
+        {"Key Left Arrow", "`"},
+        {"Key Plus", "-"},
+        {"Key Minus", "="},
+        {"Key Pound", "\\"},
+        {"Key Clear/Home", "Home"},
+        {"Key Insert/Delete", "Backspace"},
+        {"Key Control", "Tab"},
+        {"Key At", "["},
+        {"Key Asterisk", "]"},
+        {"Key Up Arrow", "Delete"},
+        {"Key Restore", "Page Up"},
+        {"Key Run/Stop", "Escape"},
+        {"Freeze", "Page Down"}, // (a freezer cartridge's button, beside RESTORE)
+        {"Key Lck", "CapsLock"},
+        {"Key Colon", ";"},
+        {"Key Semicolon", "'"},
+        {"Key Equal", "#"},
+        {"Key Return", "Return"},
+        {"Key Commodore", "Left Ctrl"},
+        {"Key Left Shift", "Left Shift"},
+        {"Key Right Shift", "Right Shift"},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key Cursor Up/Down", "Down"},
+        {"Key Cursor Left/Right", "Right"},
         {"Key Space", "Space"},
         // the first pad on port 2 (where most games read the joystick), the second on port 1
-        {"P2 Button", "Pad1 A"},        {"P1 Button", "Pad2 A"},
+        {"P2 Button", "Pad1 A"},
+        {"P1 Button", "Pad2 A"},
     };
     c64::ControlPorts::add_bindings(b);
     for (const auto& [p, pad] : {std::pair{"P2 ", "Pad1 "}, std::pair{"P1 ", "Pad2 "}}) {

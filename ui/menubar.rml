@@ -77,6 +77,15 @@
     <div class="mb-item" id="mb-view" data-class-active="anchor == 'view'" data-event-click="dropdown = ''; view()">View</div>
     <div class="mb-item" id="mb-speed" data-class-active="anchor == 'speed'" data-event-click="dropdown = ''; speed()">Speed</div>
     <div class="mb-item" id="mb-settings" data-class-active="anchor == 'settings'" data-event-click="dropdown = ''; settings()">Settings</div>
+    <div class="mb-item" id="mb-keys" data-class-active="dropdown == 'keys'">
+      <span class="mb-label" data-event-click="toggle('keys')">Keys: {{ key_priority_label }}</span>
+      <div class="mb-drop" data-event-click="dropdown = ''" data-if="dropdown == 'keys'">
+        <div class="mb-note">Who gets a key that Vitrine and the machine both use. Remembered for each machine.</div>
+        <div class="item" data-class-ticked="key_priority == 'hotkeys'" data-event-click="set_key_priority('hotkeys')">Vitrine first</div>
+        <div class="item" data-class-ticked="key_priority == 'machine'" data-event-click="set_key_priority('machine')">Machine first</div>
+        <div class="item" data-class-ticked="key_priority == 'both'" data-event-click="set_key_priority('both')">Both</div>
+      </div>
+    </div>
     <div class="mb-item" data-event-click="dropdown = ''; debug()">Debug</div>
   </div>
 </body>

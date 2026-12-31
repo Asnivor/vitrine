@@ -185,7 +185,7 @@ The machine also has "Reset" and "Power". With a joystick interface fitted there
 - Page Up is [+] and Page Down [-];
 - Insert is CAN, End EXIT and Print Screen PTR;
 - keypad / * - are CUT, COPY and PASTE, and the keypad's digits are the cursor pad;
-- the F-keys are left to the host's hotkeys.
+- f1/f2, f3/f4, f5/f6 and f7/f8 are F1, F3, F5 and F7.
 
 The on-screen keyboard's style is `.osk.pcw`.
 

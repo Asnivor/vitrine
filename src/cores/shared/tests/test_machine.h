@@ -50,6 +50,7 @@ public:
                                           std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
     host::SessionOptions options;
     options.firmware = firmware.provider(factory->firmware());
+    options.message = [this](std::string_view text) { told_ = text; };
     emu::SettingsValues values(factory->sync_schema());
     if (!model.empty()) { // a core of one model has no such setting
       values.set("model", model);
@@ -76,6 +77,8 @@ public:
   }
 
   [[nodiscard]] host::Session& session() { return *session_; }
+  // The last message for the user, or nothing.
+  [[nodiscard]] const std::string& told() const { return told_; }
 
   void run(int frames) {
     const auto idle = session_->make_input();
@@ -197,6 +200,7 @@ public:
   }
 
 private:
+  std::string told_;
   std::unique_ptr<host::Session> session_;
 };
 

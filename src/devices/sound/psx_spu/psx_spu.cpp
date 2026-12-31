@@ -101,8 +101,10 @@ unsigned PsxSpu::dma_read() {
   return low | (pop() << 16);
 }
 
+bool PsxSpu::watches() const { return (registers_[kControl / 2] & 0x8040) == 0x8040; }
+
 void PsxSpu::check_irq(unsigned address) {
-  if ((registers_[kControl / 2] & 0x8040) == 0x8040 && (address >> 2) == registers_[kIrqAddress / 2]) {
+  if (watches() && (address >> 2) == registers_[kIrqAddress / 2]) {
     irq_ = true;
   }
 }
@@ -119,7 +121,17 @@ void PsxSpu::transfer() {
 
 unsigned PsxSpu::quiet() const {
   const unsigned control = control_delay_ == 0 ? ~0u : control_delay_;
-  return busy() ? std::min(control, kSlot - phase_) : control;
+  // A transfer interrupts only as it passes the address asked for.
+  return busy() && watches() ? std::min(control, kSlot - phase_) : control;
+}
+
+unsigned PsxSpu::until_request() const {
+  if (request(true) || request(false)) {
+    return 0;
+  }
+  const unsigned control = control_delay_ == 0 ? ~0u : control_delay_;
+  const auto left = static_cast<unsigned>(mode() == kRead ? fifo_.size() - count_ : count_);
+  return busy() ? std::min(control, left * kSlot - phase_) : control;
 }
 
 void PsxSpu::advance(unsigned clocks) {

@@ -10,6 +10,8 @@
 #include <memory>
 #include <span>
 
+#include "common/least.h"
+
 namespace vitrine::cores::jaguar {
 namespace {
 
@@ -63,7 +65,7 @@ std::int64_t Board::begin_slice(std::int64_t now) {
   const int owed = std::max(used_ - length(), 0);
   tom_.run_to(now);
   jerry_.run_to(now);
-  std::int64_t next = std::min({now + kSlice, tom_.next_event(), jerry_.next_event()});
+  std::int64_t next = least(now + kSlice, tom_.next_event(), jerry_.next_event());
   if (cd_unit_) {
     cd_unit_->run_to(now);
     next = std::min(next, cd_unit_->next_event());

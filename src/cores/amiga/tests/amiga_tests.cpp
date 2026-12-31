@@ -16,6 +16,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -326,6 +327,33 @@ TEST_CASE("Amiga: an IPF becomes an extended ADF whose tracks hold AmigaDOS sect
   }
   INFO(report);
   CHECK(bad_tracks == 0);
+}
+
+TEST_CASE("Amiga: a disk of a PC or an Atari ST goes into the drive (local)", "[amiga][amigaipf]") {
+  // every track nothing but an address mark of the PC's format, three times A1 and FE, again and again
+  constexpr int kTracks = 160, kMarks = 500, kBytes = kMarks * 24;
+  std::vector<std::uint8_t> image{'U', 'A', 'E', '-', '1', 'A', 'D', 'F', 0, 0, 0, kTracks};
+  const auto put32 = [&](std::uint32_t value) {
+    for (int shift = 24; shift >= 0; shift -= 8) {
+      image.push_back(static_cast<std::uint8_t>(value >> shift));
+    }
+  };
+  for (int track = 0; track < kTracks; ++track) {
+    put32(1); // as it is on the disk, and not AmigaDOS's
+    put32(kBytes);
+    put32(kBytes * 8);
+  }
+  constexpr std::array<std::uint8_t, 8> kMark{0x44, 0x89, 0x44, 0x89, 0x44, 0x89, 0x55, 0x54};
+  for (int mark = 0; mark < kTracks * kMarks; ++mark) {
+    image.insert(image.end(), kMark.begin(), kMark.end());
+    image.insert(image.end(), 24 - kMark.size(), 0xAA);
+  }
+  auto session = boot();
+  auto* const bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  session->insert_media(slot(*bay, "df0"), image, "st.adf", "st.adf"); // which never came back once
+  run(*session, 5);
+  CHECK(bay->slots()[slot(*bay, "df0")].id == "df0");
 }
 
 TEST_CASE("Amiga 500: Insanity Fight boots from its IPF to the language menu (local)", "[amiga][amigaipf]") {

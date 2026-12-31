@@ -31,6 +31,10 @@ public:
   // Writes atomically (temp file + rename). Throws std::runtime_error on failure.
   void save(const std::filesystem::path& path) const;
 
+  // Everything back to the defaults. The file at `path`, if there is one, is first copied beside itself with the date
+  // in its name, which is returned. Throws, and changes nothing, if that fails.
+  std::filesystem::path reset(const std::filesystem::path& path);
+
   [[nodiscard]] bool get_bool(std::string_view path, bool fallback) const;
   [[nodiscard]] std::int64_t get_int(std::string_view path, std::int64_t fallback) const;
   [[nodiscard]] std::string get_string(std::string_view path, std::string_view fallback) const;

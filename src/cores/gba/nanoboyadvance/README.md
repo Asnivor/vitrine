@@ -10,6 +10,7 @@ What Vitrine changed, so that the core neither allocates memory nor uses files, 
 - Left out: the configuration, the video, audio and input devices, the replacement of Nintendo's sound mixer, the save files and the save states of its own,
   logging. A fault that was logged and ended the program is a `std::logic_error`.
 - `Core` is one class without virtual functions. `Step` runs one instruction, or a wait up to a limit.
+- The drawing passes over the cycles in which nothing happens, and draws the text backgrounds one after the other for as many cycles as nothing changes (`DrawTextBackgrounds()`). The result is the same, checked with 200 games and test programs.
 - `serialization.cc` is ours: every part goes through Vitrine's archive.
 - Saves are plain memory. Flash writes clear bits and don't set them.
 - The clock on a cartridge is our own S-3511 (`devices/rtc/s3511`), behind the pins of `rtc.cc`. It has its interrupt as well.

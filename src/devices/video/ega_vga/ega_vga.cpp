@@ -9,6 +9,8 @@
 #include <bit>
 #include <span>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -407,7 +409,7 @@ void EgaVga::border(int from, int to) {
 void EgaVga::plot(int x, int dots, std::uint8_t color) {
   std::uint32_t* row = drawing_.data() + static_cast<std::ptrdiff_t>(y_) * kMostWidth;
   const std::uint32_t shade = colors_[color & dac_mask_];
-  const int end = std::min({x + dots, kSideBorder + columns_ * character_dots_, drawn_width_});
+  const int end = least(x + dots, kSideBorder + columns_ * character_dots_, drawn_width_);
   for (int at = std::max(x, kSideBorder); at < end; ++at) {
     row[at] = shade;
   }
@@ -616,7 +618,7 @@ std::uint32_t EgaVga::linear_place(std::uint32_t address, bool writing) const {
 
 void EgaVga::put(int x, int dots, std::uint32_t shade) {
   std::uint32_t* row = drawing_.data() + static_cast<std::ptrdiff_t>(y_) * kMostWidth;
-  const int end = std::min({x + dots, kSideBorder + columns_ * character_dots_, drawn_width_});
+  const int end = least(x + dots, kSideBorder + columns_ * character_dots_, drawn_width_);
   for (int at = std::max(x, kSideBorder); at < end; ++at) {
     row[at] = shade;
   }

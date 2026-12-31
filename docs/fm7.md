@@ -42,8 +42,8 @@ in MAME. Reset and Power are separate buttons.
 | Slot | Media | Use |
 |---|---|---|
 | 0 | T77, WAV, CSW | Cassette with ROM motor control. Try `RUN "CAS0:"` for a BASIC game. |
-| 1 | D77, D88, TD0 | Drive 0, the boot drive |
-| 2 | D77, D88, TD0 | Drive 1, the second 5.25-inch drive |
+| 1 | D77, D88, TD0, IMD | Drive 0, the boot drive |
+| 2 | D77, D88, TD0, IMD | Drive 1, the second 5.25-inch drive |
 
 **Tape recording.** Insert a blank tape, enter `10 PRINT 6*7`, press
 Record Tape and type `SAVE "CAS0:X"`. Wait for Ready. Export as CSW,

@@ -10,6 +10,7 @@
 #include "cores/p2000t/cpm_board.h"
 #include "cores/p2000t/disk_board.h"
 #include "cores/p2000t/mdcr.h"
+#include "cores/p2000t/printer.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/io/z80ctc/z80ctc.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -156,6 +157,8 @@ public:
   // the chips
   CpuLink cpu_link;
   Cpu cpu;
+
+  LinePrinter printer{kCpuHz};
 
 private:
   void run_events();

@@ -9,6 +9,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -318,7 +320,7 @@ void Wd33c93::raise(std::uint8_t status, std::int64_t clock) {
 
 // ---- time ----
 
-std::int64_t Wd33c93::next_event() const { return std::min({ready_, interrupt_at_, bus_.next_event()}); }
+std::int64_t Wd33c93::next_event() const { return least(ready_, interrupt_at_, bus_.next_event()); }
 
 void Wd33c93::run_to(std::int64_t clock) {
   for (std::int64_t now = next_event(); now <= clock && now != INT64_MAX; now = next_event()) {

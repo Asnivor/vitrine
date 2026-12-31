@@ -4,13 +4,18 @@
 // The instructions' results are also checked by tests/roms/jaguar on both processors in their machine.
 
 #include "devices/cpu/jrisc/jrisc.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <map>
+#include <random>
 #include <string>
+#include <vector>
 
 namespace {
 using namespace vitrine::devices;
@@ -190,4 +195,82 @@ TEST_CASE("Jaguar RISC: its instructions in Atari's notation", "[jrisc]") {
   CHECK(jaguar_risc_disassemble(0xF03000, {op(38, 0, 2), 0x5678, 0x1234}, false).bytes == 6);
   CHECK(text(op(32, 1, 2), false).starts_with("sat8"));
   CHECK(text(op(32, 1, 2), true).starts_with("subqmod"));
+}
+
+// A step hook keeps rounds from being passed over, so the second of the two executes every one.
+TEST_CASE("Jaguar RISC: loops that wait are passed over to the same clock and state", "[jrisc]") {
+  constexpr std::uint32_t kStart = Dsp::Cpu::kRamStart, kWord = kStart + 0x200;
+  constexpr std::uint16_t kHigh = kWord >> 16, kLow = kWord & 0xFFFF, kTop = kStart >> 16;
+  // The loop is at 100h, and an interrupt goes back to it: movei the loop,r28; jump (r28); addq 1,r30.
+  const std::vector<std::vector<std::uint16_t>> loops{
+      // counts for ever: add r19,r20; addq 1,r25; movei the loop,r27; jump (r27); addqt 3,r3
+      {op(0, 19, 20), op(2, 1, 25), op(38, 0, 27), 0xB100, kTop, op(52, 27), op(3, 3, 3)},
+      // waits for a word: movei the word,r1; load (r1),r2; btst 0,r2; jr back if it is 0; nop
+      {op(38, 0, 1), kLow, kHigh, op(41, 1, 2), op(13, 0, 2), op(53, 25, 2), kNop},
+      // the same, and writes what is there already: store r4,(r5)
+      {op(38, 0, 5), kLow + 16, kHigh, op(47, 5, 4), op(41, 1, 2), op(31, 0, 2), op(53, 24, 2), op(35, 7, 9)},
+      // each round adds what the one before has added, so none may be left out
+      {op(0, 19, 20), op(0, 20, 21), op(53, 29), op(2, 1, 19)},
+      // counts down from 200, then waits
+      {op(35, 25, 3), op(24, 29, 3), op(6, 1, 3), op(53, 30, 1), kNop, op(53, 31), op(2, 1, 4)},
+      // waits for the other bank's r2 to change, and counts: cmp r28,r2; movefa r2,r2; jr back if equal; addqt 1,r0
+      {op(30, 28, 2), op(37, 2, 2), op(53, 29, 1), op(3, 1, 0)},
+      {op(30, 28, 2), op(37, 2, 2), op(53, 29, 2), op(3, 1, 0)},
+      // waits for a count that is looked at
+      {op(3, 1, 0), op(31, 9, 0), op(53, 29, 1), kNop, op(53, 31), op(3, 1, 4)},
+      // the flags are the counter's, and the jump asks them: subq 1,r3; jr back if not 0
+      {op(6, 1, 3), op(53, 30, 1), op(35, 30, 5), op(53, 28), kNop},
+      // asks outside each round
+      {op(41, 6, 7), op(53, 30), op(2, 1, 8)},
+  };
+  std::mt19937 random(2026);
+  const auto below = [&](std::uint32_t count) { return static_cast<std::uint32_t>(random() % count); };
+  for (std::size_t loop = 0; loop < loops.size(); ++loop) {
+    Dsp quick, plain;
+    for (Dsp* const bench : {&quick, &plain}) {
+      for (std::uint32_t index = 0; index < 6; ++index)
+        bench->put(index * 16, {op(38, 0, 28), 0xB100, kTop, op(52, 28), op(2, 1, 30)});
+      for (std::uint32_t at = 0; at < loops[loop].size(); ++at)
+        bench->put(0x100 + at * 2, {loops[loop][at]});
+      bench->cpu.set_reg(1, kWord);
+      bench->cpu.set_reg(6, 0x4000); // outside
+      bench->cpu.set_reg(19, 5);
+      bench->cpu.set_reg(31, kStart + 0x800); // the stack
+      bench->cpu.write_register(0x10, kStart + 0x100);
+      bench->cpu.write_register(0x14, 1);
+    }
+    plain.cpu.set_step_hook([](std::uint32_t /*pc*/) {});
+    const auto state = [](Dsp& bench) {
+      std::vector<std::byte> bytes;
+      auto writer = vitrine::emu::StateArchive::writer(bytes);
+      bench.cpu.sync_state(writer);
+      return bytes;
+    };
+    std::int64_t end = 0;
+    for (int turn = 0; turn < 4000; ++turn) {
+      end = std::max(end, quick.cpu.time()) + 1 + below(below(20) == 0 ? 3000 : 64);
+      const std::uint32_t what = below(200), value = below(3);
+      for (Dsp* const bench : {&quick, &plain}) {
+        bench->cpu.run(end);
+        if (what == 0) // the word that it waits for, for a while
+          bench->cpu.write_ram(kWord, value);
+        else if (what == 1)
+          bench->cpu.set_reg(20, value);
+        else if (what == 2) // back to the loop's start
+          bench->cpu.write_register(0x10, kStart + 0x100);
+        else if (what == 3)
+          bench->cpu.set_time(end + value * 7);
+        else if (what < 8)
+          bench->cpu.interrupt(what & 3);
+        else if (what == 8) // interrupts on, their mask off
+          bench->cpu.write_register(0, 0x1F0);
+      }
+      CAPTURE(loop, turn, what);
+      REQUIRE(quick.cpu.time() == plain.cpu.time());
+      if (what < 9 || turn % 500 == 0) {
+        const bool same = state(quick) == state(plain);
+        REQUIRE(same);
+      }
+    }
+  }
 }

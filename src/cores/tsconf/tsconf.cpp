@@ -16,6 +16,7 @@
 
 #include "cores/tsconf/tsconf.h"
 
+#include "common/least.h"
 #include "cores/ibmpc/at_keys.h"
 #include "cores/ibmpc/keyboard.h"
 #include "cores/shared/bus_domain.h"
@@ -447,7 +448,7 @@ private:
     plan();
   }
   void plan() {
-    next_event_ = std::min({next_line_at(), interrupt_at_, interrupt_until_, dma_.busy() ? dma_.next() : kNever});
+    next_event_ = least(next_line_at(), interrupt_at_, interrupt_until_, dma_.busy() ? dma_.next() : kNever);
   }
   [[nodiscard]] std::int64_t frame_start() const { return clock_ - frame_cycle_; }
   [[nodiscard]] std::int64_t next_line_at() const {

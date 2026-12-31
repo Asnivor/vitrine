@@ -30,7 +30,9 @@
 
 #include "devices/sound/sid/residfp/siddefs-fp.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <cstring>
 
 namespace vitrine::devices::reSIDfp
 {
@@ -131,6 +133,12 @@ public:
      * SID clocking.
      */
     void clock();
+
+    /**
+     * Vitrine: several cycles in one go, with the output after each. Between two steps only the rate counter moves,
+     * and a table of its sequence says where it will be.
+     */
+    void clock(unsigned int cycles, uint8_t* out);
 
     /**
      * Get the Envelope Generator digital output.
@@ -392,6 +400,57 @@ void EnvelopeGenerator::set_exponential_counter()
     case 0x06:
         new_exponential_counter_period = 30;
         break;
+    }
+}
+
+/// The rate counter's sequence: all its values but 0 in their order, and each one's place.
+struct LfsrSequence
+{
+    static constexpr unsigned int LENGTH = 0x7fff;
+
+    uint16_t value[LENGTH];
+    uint16_t place[LENGTH + 1];
+
+    LfsrSequence()
+    {
+        unsigned int lfsr = 0x7fff;
+        place[0] = 0;
+        for (unsigned int i = 0; i < LENGTH; i++)
+        {
+            value[i] = static_cast<uint16_t>(lfsr);
+            place[lfsr] = static_cast<uint16_t>(i);
+            lfsr = (lfsr >> 1) | (((lfsr << 14) ^ (lfsr << 13)) & 0x4000);
+        }
+    }
+};
+
+RESIDFP_INLINE
+void EnvelopeGenerator::clock(unsigned int cycles, uint8_t* out)
+{
+    static const LfsrSequence sequence;
+
+    for (unsigned int done = 0; done < cycles;)
+    {
+        const bool resting = (new_exponential_counter_period | state_pipeline | envelope_pipeline | exponential_pipeline) == 0
+            && !resetLfsr && lfsr != 0 && rate != 0;
+        if (resting)
+        {
+            const unsigned int from = sequence.place[lfsr];
+            const unsigned int to = sequence.place[rate];
+            const unsigned int left = to >= from ? to - from : to + LfsrSequence::LENGTH - from;
+            const unsigned int steps = std::min(left, cycles - done);
+            if (steps != 0)
+            {
+                const unsigned int place = from + steps;
+                lfsr = sequence.value[place < LfsrSequence::LENGTH ? place : place - LfsrSequence::LENGTH];
+                env3 = envelope_counter;
+                std::memset(out + done, envelope_counter, steps);
+                done += steps;
+                continue;
+            }
+        }
+        clock();
+        out[done++] = envelope_counter;
     }
 }
 

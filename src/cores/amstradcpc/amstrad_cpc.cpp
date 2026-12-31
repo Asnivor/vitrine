@@ -1553,6 +1553,13 @@ public:
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     // where the CPC's keys sit, on a UK PC keyboard; the function keypad on the numeric keypad
     std::map<std::string, std::string> b{
+        {"Key PF1", "F1"},
+        {"Key PF2", "F2"},
+        {"Key PF3", "F3"},
+        {"Key PF4", "F4"},
+        {"Key PF5", "F5"},
+        {"Key HELP", "Page Up"},
+        {"Key RUSLAT", "Page Down"},
         {"Key ESC", "Escape"},
         {"Key Dash", "-"},
         {"Key Hat", "="},

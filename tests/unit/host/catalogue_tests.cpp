@@ -54,6 +54,39 @@ TEST_CASE("The site's catalogue is what the cores say", "[catalogue]") {
   CHECK(kept.size() == shown);
 }
 
+// A folder below another one with sources and a README is part of what that README describes.
+TEST_CASE("Every folder of sources has a README", "[catalogue]") {
+  namespace fs = std::filesystem;
+  const fs::path root = fs::path(VITRINE_SOURCE_DIR) / "src";
+  const auto has_sources = [](const fs::path& folder) {
+    for (const auto& file : fs::directory_iterator(folder)) {
+      const fs::path kind = file.path().extension();
+      if (kind == ".cpp" || kind == ".h" || kind == ".cc" || kind == ".hh" || kind == ".hpp") {
+        return true;
+      }
+    }
+    return false;
+  };
+  std::string without;
+  for (auto it = fs::recursive_directory_iterator(root); it != fs::recursive_directory_iterator(); ++it) {
+    if (!it->is_directory()) {
+      continue;
+    }
+    const fs::path& folder = it->path();
+    if (folder.filename() == "tests" || (has_sources(folder) && fs::exists(folder / "README.md"))) {
+      it.disable_recursion_pending();
+    } else if (has_sources(folder) && folder != root / "cores") {
+      const fs::path above = fs::relative(folder, root);
+      const bool described = *above.begin() == "media"; // one README for all of its folders
+      if (!described) {
+        without += "\n" + above.generic_string();
+      }
+    }
+  }
+  INFO(without);
+  CHECK(without.empty());
+}
+
 TEST_CASE("docs/machines.md names every system and model", "[catalogue]") {
   const auto page = read("docs/machines.md");
   for (const auto* core : cores::all_cores()) {

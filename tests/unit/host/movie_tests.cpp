@@ -3,6 +3,8 @@
 
 #include "common/sha1.h"
 #include "cores/registry.h"
+#include "host/avdump/av_dump.h"
+#include "host/avdump/movie_video.h"
 #include "host/input_generator.h"
 #include "host/movie/input_log.h"
 #include "host/movie/movie.h"
@@ -12,7 +14,11 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <chrono>
+#include <cstdint>
 #include <map>
+#include <memory>
+#include <span>
 #include <vector>
 
 using namespace vitrine;
@@ -242,4 +248,42 @@ TEST_CASE("Playback refuses a movie for other sync settings", "[host][movie]") {
   sync.set_assignment("seed=77");
   host::Session other(testcore(), sync, emu::SettingsValues(testcore().settings_schema()));
   CHECK_THROWS_WITH(other.start_playback(movie, {}), ContainsSubstring("different machine settings"));
+}
+
+namespace {
+struct CountedFrames final : host::AvWriter {
+  explicit CountedFrames(std::vector<std::uint64_t>& to) : numbers(to) {}
+  void begin(const host::AvFormat&) override {}
+  void set_frame(std::uint64_t number) override { numbers.push_back(number); }
+  void frame(std::span<const std::uint32_t>) override {}
+  void audio(std::span<const std::int16_t>) override {}
+  void finish() override {}
+  std::vector<std::uint64_t>& numbers;
+};
+} // namespace
+
+TEST_CASE("A video is made of a stretch of a movie", "[host][movie][movievideo]") {
+  auto s = make_session();
+  s.start_recording("tester");
+  auto input = s.make_input();
+  for (int i = 0; i < 40; ++i) {
+    s.run_frame(input);
+  }
+  const auto made = [&](std::uint64_t from, std::uint64_t to) {
+    std::vector<std::uint64_t> numbers;
+    host::MovieVideo video(testcore(), emu::SettingsValues(testcore().settings_schema()), {}, s.movie()->movie(), {},
+                           std::make_unique<host::AvDumper>(std::make_unique<CountedFrames>(numbers)));
+    video.set_range(from, to);
+    while (!video.run(std::chrono::milliseconds(1))) {
+    }
+    return numbers;
+  };
+  const auto whole = made(0, 0);
+  REQUIRE(whole.size() == 40);
+  const auto part = made(10, 25);
+  REQUIRE(part.size() == 15);
+  CHECK(part.front() == whole[10]);
+  CHECK(part.back() == whole[24]);
+  CHECK(made(30, 0).size() == 10);
+  CHECK(made(0, 1000).size() == 40);
 }

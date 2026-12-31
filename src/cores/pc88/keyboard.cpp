@@ -102,7 +102,14 @@ std::vector<emu::KeyboardRow> Keyboard::layout() const {
 }
 
 std::map<std::string, std::string> Keyboard::bindings() {
-  std::map<std::string, std::string> bindings{{"Key RETURN", "Return"},
+  std::map<std::string, std::string> bindings{{"Key ROLLUP", "Page Down"},
+                                              {"Key ROLLDOWN", "Keypad Enter"},
+                                              {"Key KP,", "Numlock"},
+                                              {"Key Henkan", "#"},
+                                              {"Key Kettei", "NonUSBackslash"},
+                                              {"Key PC", "Application"},
+                                              {"Key Zenkaku", "Pause"},
+                                              {"Key RETURN", "Return"},
                                               {"Key SPACE", "Space"},
                                               {"Key SHIFT", "Left Shift"},
                                               {"Key RSHIFT", "Right Shift"},

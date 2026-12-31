@@ -85,7 +85,9 @@ FrameResult Cerberus::run_frame(const InputFrame& input, RunFlags flags) {
   power_held_ = power;
   reset_held_ = reset;
   read_input(input);
+  card_ = media_.image(); // it changes only between frames
   while (frame_cycle_ < kFrameTicks) {
+    pass_quiet();
     tick();
   }
   plan_start();
@@ -153,6 +155,33 @@ void Cerberus::read_input(const InputFrame& input) {
   }
 }
 
+// The clocks before the next one in which a part does something, all but the last of the frame, in one go.
+void Cerberus::pass_quiet() {
+  if (buzzer_.sounding() || card_ != cat_.card()) {
+    return;
+  }
+  const int step = cat_.fast() ? kCpuNumeratorFast : kCpuNumeratorSlow;
+  int clocks = std::min({kFrameTicks - 1 - frame_cycle_, video_.quiet(), cat_.quiet()});
+  if (cpu_go_) {
+    clocks = std::min(clocks,
+                      cpu_stall_ > 0 ? static_cast<int>(cpu_stall_) : (kCpuDenominator - 1 - cpu_accumulator_) / step);
+  }
+  if (clocks <= 0) {
+    return;
+  }
+  clock_ += clocks;
+  frame_cycle_ += clocks;
+  video_.pass(clocks);
+  cat_.pass(clocks);
+  if (cpu_go_) {
+    if (cpu_stall_ > 0) {
+      cpu_stall_ -= static_cast<std::uint32_t>(clocks);
+    } else {
+      cpu_accumulator_ += clocks * step;
+    }
+  }
+}
+
 void Cerberus::tick() {
   ++clock_;
   ++frame_cycle_;
@@ -173,8 +202,8 @@ void Cerberus::tick() {
     }
   }
   cat_.tick();
-  if (media_.image() != cat_.card()) {
-    cat_.set_card(media_.image());
+  if (card_ != cat_.card()) {
+    cat_.set_card(card_);
   }
 }
 

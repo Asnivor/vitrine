@@ -64,34 +64,41 @@ void PsxGpu::load_palette() {
   }
 }
 
-std::uint16_t PsxGpu::texture(int u, int v) {
+PsxGpu::Sampler PsxGpu::sampler() const {
   // E2 replaces selected groups of eight texels, including across page wrap.
   const auto window = settings_[kWindow];
-  const auto wrap = [window](unsigned position, unsigned shift) {
-    const auto mask = ((window >> shift) & 31) << 3;
-    const auto offset = (window >> (shift + 10)) << 3;
-    return ((position & ~mask) | (offset & mask)) & 255;
-  };
-  const unsigned x = wrap(static_cast<unsigned>(u), 0);
-  const unsigned y = wrap(static_cast<unsigned>(v), 5);
+  const auto replaced = [window](unsigned shift) { return ((window >> shift) & 31) << 3; };
   const unsigned page = settings_[kPage];
-  const unsigned depth = std::min(2u, (page >> 7) & 3);
-  const unsigned column = x >> (2 - depth);
-  const auto source = address((page & 15) * 64 + column, (page & 16) * 16 + y);
+  Sampler result;
+  result.keep_x = ~replaced(0) & 255;
+  result.keep_y = ~replaced(5) & 255;
+  result.put_x = replaced(10) & replaced(0);
+  result.put_y = replaced(15) & replaced(5);
+  result.depth = std::min(2u, (page >> 7) & 3);
+  result.left = (page & 15) * 64;
+  result.top = (page & 16) * 16;
+  return result;
+}
+
+inline std::uint16_t PsxGpu::texture(const Sampler& from, int u, int v) {
+  const unsigned x = (static_cast<unsigned>(u) & from.keep_x) | from.put_x;
+  const unsigned y = (static_cast<unsigned>(v) & from.keep_y) | from.put_y;
+  const unsigned column = x >> (2 - from.depth);
+  const auto source = address(from.left + column, from.top + y);
 
   // Each eight-byte entry spans four halfwords. Direct colour uses eight
   // entries per row, indexed colour four (psx-spx Cache entries).
-  const unsigned stride = depth == 2 ? 8 : 4;
+  const unsigned stride = from.depth == 2 ? 8 : 4;
   auto& entry = texture_cache_[(y * stride + ((column / 4) & (stride - 1))) & 255];
   if (entry.tag != (source & ~3u)) {
     entry.tag = source & ~3u;
     std::copy_n(vram_.data() + entry.tag, 4, entry.data.data());
   }
   const auto packed = entry.data[source & 3];
-  if (depth == 2) {
+  if (from.depth == 2) {
     return packed;
   }
-  const unsigned index = depth == 0 ? (packed >> ((x & 3) * 4)) & 15u : (packed >> ((x & 1) * 8)) & 255u;
+  const unsigned index = from.depth == 0 ? (packed >> ((x & 3) * 4)) & 15u : (packed >> ((x & 1) * 8)) & 255u;
   return colours_[index];
 }
 
@@ -131,33 +138,63 @@ PsxGpu::Style PsxGpu::style() const {
   return result;
 }
 
-inline void PsxGpu::shade(const Style& style, int x, int y, const std::array<int, 5>& attributes) {
-  const unsigned texel = style.textured ? texture(attributes[3], attributes[4]) : 0;
-  if (style.textured && texel == 0) {
-    return; // 8000h is opaque black or a blend source, 0000h is transparent.
-  }
-  const unsigned destination = address(static_cast<unsigned>(x), static_cast<unsigned>(y));
-  unsigned colour = texel & 0x7fff;
-  if (!style.raw) {
-    colour = 0;
-    const int dither = style.dither ? kDither[y & 3][x & 3] : 0;
-    for (unsigned shift = 0, i = 0; i < 3; ++i, shift += 5) {
-      const int light = attributes[i] & 255;
-      const int intensity = style.textured ? (static_cast<int>((texel >> shift) & 31) * light) >> 4 : light;
-      colour |= static_cast<unsigned>(std::clamp((intensity + dither) >> 3, 0, 31)) << shift;
+// Some pixels side by side. What kind of drawing it is, is settled outside the loop.
+template <bool kTextured, bool kRaw, bool kTransparent, bool kDithered>
+void PsxGpu::draw_span(const Style& style, const Sampler& from, int y, int begin, int end, Attributes values,
+                       const Attributes& steps) {
+  const unsigned row = address(0, static_cast<unsigned>(y));
+  const bool keeps_marked = (settings_[kMask] & 2) != 0;
+  const unsigned marks = (settings_[kMask] & 1) << 15;
+  const auto at = [&values](unsigned index) { return static_cast<int>(values[index] >> 12); };
+  const auto next = [&] {
+    for (unsigned i = kRaw ? 3 : 0; i < (kTextured ? 5u : 3u); ++i) {
+      values[i] += steps[i];
+    }
+  };
+  for (int x = begin; x < end; ++x, next()) {
+    const unsigned texel = kTextured ? texture(from, at(3), at(4)) : 0;
+    if (kTextured && texel == 0) {
+      continue; // 8000h is opaque black or a blend source, 0000h is transparent.
+    }
+    std::uint16_t& destination = vram_[row | (static_cast<unsigned>(x) & 1023)];
+    unsigned colour = texel & 0x7fff;
+    if constexpr (!kRaw) {
+      colour = 0;
+      const int dither = kDithered ? kDither[y & 3][x & 3] : 0;
+      for (unsigned shift = 0, i = 0; i < 3; ++i, shift += 5) {
+        const int light = at(i) & 255;
+        const int intensity = kTextured ? (static_cast<int>((texel >> shift) & 31) * light) >> 4 : light;
+        colour |= static_cast<unsigned>(std::clamp((intensity + dither) >> 3, 0, 31)) << shift;
+      }
+    }
+    if (kTransparent && (!kTextured || (texel & 0x8000) != 0)) {
+      const unsigned back = destination;
+      const unsigned front = colour;
+      colour = 0;
+      for (unsigned shift = 0; shift < 15; shift += 5) {
+        colour |= static_cast<unsigned>(blend(style.blend, static_cast<int>((back >> shift) & 31),
+                                              static_cast<int>((front >> shift) & 31)))
+                  << shift;
+      }
+    }
+    if (!keeps_marked || (destination & 0x8000) == 0) {
+      destination = static_cast<std::uint16_t>(colour | (texel & 0x8000) | marks);
     }
   }
-  if (style.transparent && (!style.textured || (texel & 0x8000) != 0)) {
-    const unsigned back = vram_[destination];
-    const unsigned front = colour;
-    colour = 0;
-    for (unsigned shift = 0; shift < 15; shift += 5) {
-      colour |= static_cast<unsigned>(
-                    blend(style.blend, static_cast<int>((back >> shift) & 31), static_cast<int>((front >> shift) & 31)))
-                << shift;
+}
+
+PsxGpu::Span PsxGpu::span_for(const Style& style) {
+  const auto pick = [&]<bool kTextured, bool kRaw>() -> Span {
+    if (style.transparent) {
+      return style.dither ? &PsxGpu::draw_span<kTextured, kRaw, true, true>
+                          : &PsxGpu::draw_span<kTextured, kRaw, true, false>;
     }
-  }
-  store(destination, colour | (texel & 0x8000));
+    return style.dither ? &PsxGpu::draw_span<kTextured, kRaw, false, true>
+                        : &PsxGpu::draw_span<kTextured, kRaw, false, false>;
+  };
+  return !style.textured ? pick.operator()<false, false>()
+         : style.raw     ? pick.operator()<true, true>()
+                         : pick.operator()<true, false>();
 }
 
 void PsxGpu::rectangle() {
@@ -180,15 +217,21 @@ void PsxGpu::rectangle() {
   // A reversed sprite starts at the odd texel of a pair. With U=0,
   // gpu/texture-flip shows texels 1, 0, 255, 254 in that order.
   const int start_u = first.attributes[3] | (dx < 0 ? 1 : 0);
-  auto attributes = first.attributes;
   const auto look = style();
+  const auto from = sampler();
+  const auto draw = span_for(look);
+  const int begin = std::max(first.x, static_cast<int>(settings_[kTopLeft] & 1023));
+  const int end = std::min(first.x + width, static_cast<int>(settings_[kBottomRight] & 1023) + 1);
+  Attributes values{}, steps{};
+  for (unsigned i = 0; i < 3; ++i) {
+    values[i] = first.attributes[i] * 4096;
+  }
+  values[3] = (start_u + (begin - first.x) * dx) * 4096;
+  steps[3] = dx * 4096;
   for (int y = 0; y < height; ++y) {
-    attributes[4] = first.attributes[4] + y * dy;
-    for (int x = 0; x < width; ++x) {
-      if (visible(first.x + x, first.y + y)) {
-        attributes[3] = start_u + x * dx;
-        shade(look, first.x + x, first.y + y, attributes);
-      }
+    values[4] = (first.attributes[4] + y * dy) * 4096;
+    if (begin < end && visible(begin, first.y + y)) {
+      (this->*draw)(look, from, first.y + y, begin, end, values, steps);
     }
   }
   const unsigned pixels = static_cast<unsigned>(width * height);
@@ -211,7 +254,6 @@ void PsxGpu::line() {
   // Both endpoints are included. A zero-length segment still draws a dot.
   const int steps = std::max(std::abs(dx), std::abs(dy));
   const int divisor = std::max(1, steps);
-  auto attributes = first.attributes;
   std::array<int, 3> increments{};
   for (unsigned channel = 0; channel < 3; ++channel) {
     increments[channel] = (last.attributes[channel] - first.attributes[channel]) * 4096 / divisor;
@@ -223,14 +265,16 @@ void PsxGpu::line() {
     return shifted / divisor - (shifted % divisor < 0 ? 1 : 0);
   };
   const auto look = style();
+  const auto draw = span_for(look);
   for (int i = 0; i <= steps; ++i) {
     const int x = wrapped(first.x + nearest(i * dx, false));
     const int y = wrapped(first.y + nearest(i * dy, dy > 0));
     if (visible(x, y)) {
+      Attributes values{};
       for (unsigned j = 0; j < 3; ++j) {
-        attributes[j] = first.attributes[j] + ((increments[j] * i + 2048) >> 12);
+        values[j] = (first.attributes[j] + ((increments[j] * i + 2048) >> 12)) * 4096;
       }
-      shade(look, x, y, attributes);
+      (this->*draw)(look, {}, y, x, x + 1, values, {});
     }
   }
   busy_ = 16 + drawing_time(2 * static_cast<unsigned>(steps));
@@ -293,7 +337,7 @@ void PsxGpu::triangle(Vertex first, Vertex second, Vertex third) {
 
   // Affine attributes advance across a span by a constant 12-bit fraction.
   // Keep the initial products wide for long, thin triangles.
-  std::array<std::int64_t, 5> horizontal{}, vertical{};
+  Attributes horizontal{}, vertical{};
   for (unsigned i = 0; i < 5; ++i) {
     const int delta1 = second.attributes[i] - first.attributes[i];
     const int delta2 = third.attributes[i] - first.attributes[i];
@@ -306,6 +350,8 @@ void PsxGpu::triangle(Vertex first, Vertex second, Vertex third) {
     return start.x + (product + (product > 0 ? height - 1 : 0)) / height;
   };
   const auto look = style();
+  const auto from = sampler();
+  const auto draw = span_for(look);
   const unsigned rate = (command_ & 20) != 0 ? 4 : reads_back(look) ? 3 : 2; // half ticks a pixel
   unsigned ticks = 0;
   const int clip_left = static_cast<int>(settings_[kTopLeft] & 1023);
@@ -322,19 +368,12 @@ void PsxGpu::triangle(Vertex first, Vertex second, Vertex third) {
     if (begin >= end || !visible(begin, y)) {
       continue;
     }
-    std::array<std::int64_t, 5> values{};
+    Attributes values{};
     for (unsigned i = 0; i < 5; ++i) {
       values[i] = anchor.attributes[i] * 4096 + 2048 + (begin - shift - anchor.x) * horizontal[i] +
                   (line - anchor.y) * vertical[i];
     }
-    for (int x = begin; x < end; ++x) {
-      std::array<int, 5> attributes{};
-      for (unsigned i = 0; i < 5; ++i) {
-        attributes[i] = static_cast<int>(values[i] >> 12);
-        values[i] += horizontal[i];
-      }
-      shade(look, x, y, attributes);
-    }
+    (this->*draw)(look, from, y, begin, end, values, horizontal);
     ticks += static_cast<unsigned>(end - begin) * rate / 2;
   }
   busy_ += drawing_time(ticks);

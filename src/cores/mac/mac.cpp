@@ -8,6 +8,7 @@
 #include "cores/mac/mac.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/mac/colour_mac.h"
 #include "cores/mac/colour_roms.h"
 #include "cores/mac/keyboard.h"
@@ -664,7 +665,7 @@ public:
       schedule();
     }
   }
-  void schedule() { next_event_ = std::min({via_time_, raster_time_, scc_.next_event()}); }
+  void schedule() { next_event_ = least(via_time_, raster_time_, scc_.next_event()); }
 
   // A line's three events: its picture has been fetched, its sound word is, and the next line starts.
   void raster_event() {

@@ -10,6 +10,7 @@
 #include "emu/types.h"
 
 #include <algorithm>
+#include <bit>
 #include <utility>
 
 namespace vitrine::cores::vic20 {
@@ -385,7 +386,8 @@ void Machine::via_pins(devices::Via6522& v1, devices::Via6522& v2, bool tape_lev
     pb_out &= 0x7F;
   }
   std::uint8_t pa_in = 0xFF, pb_in = 0xFF;
-  for (int col = 0; col < 8; ++col) {
+  const bool any_key = std::bit_cast<std::uint64_t>(m) != 0;
+  for (int col = 0; any_key && col < 8; ++col) {
     const std::uint8_t rows = m[static_cast<std::size_t>(col)];
     if ((pb_out & (1 << col)) == 0) {
       pa_in &= static_cast<std::uint8_t>(~rows);

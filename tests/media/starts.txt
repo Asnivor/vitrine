@@ -123,7 +123,9 @@ jaguar cdrom * : itself
 cassvisn cartridge * : itself
 lk3000 module * : itself
 vis cdrom * : itself
+vis card * : never, it holds saved games
 threedo cdrom * : itself
+threedo memory * : never, it holds saved games
 psx cdrom * : itself
 psx program * : itself
 psx card1 * : never, a memory card holds saved games
@@ -136,6 +138,7 @@ atarilynx cartridge * : itself
 gamemaster cartridge * : itself
 megaduck cartridge * : itself
 neogeo cartridge * : itself
+neogeo card * : never, it holds saved games
 cpschanger cartridge * : itself
 vboy cartridge * : itself
 wonderswan cartridge * : itself
@@ -148,6 +151,8 @@ snes small sgb : itself
 snes small bs : never, what is in a pack is chosen in the Satellaview's own town
 snes small2 * : itself
 megadrive locked * : itself
+megadrive memory * : never, it holds saved games
+megadrive memory_cartridge * : never, it holds saved games
 nes disk * : itself
 odyssey2 cartridge * : itself
 champion2711 cartridge * : itself
@@ -443,7 +448,7 @@ microtan tape csw wav : never, BASIC's and XBUG's loaders want the file's name
 mtx disk1 dsk img mfl mfloppy : itself
 mz quick_disk mzq qd qdf : itself
 mz80b tape csw mtw mzf mzt wav : itself
-nascom tape cas : by its contents
+nascom tape cas tap : by its contents
 nascom disk1 dsk img imd td0 : by its contents
 # NAS-DOS is told to start the disk; CP/M's boot ROM needs nothing
 # R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind
@@ -537,10 +542,14 @@ hp150 harddisk * : itself
 supracan cartridge * : itself
 # PC-FX: the BIOS starts the disc
 pcfx cdrom * : itself
+pcfx memory * : never, it holds saved games
+pcfx card * : never, it holds saved games
 # Pippin: the ROM starts the disc
 pippin cdrom * : itself
 # Saturn: the BIOS starts the disc; a ROM cartridge only holds data for its game's disc
 saturn cdrom * : itself
 saturn cartridge * : never, it only holds data for a game that starts from its disc
+saturn memory * : never, it holds saved games
+saturn memory_cartridge * : never, it holds saved games
 rc759 drive_a * : itself, from a system disk; others are for a computer that runs already
 rc759 drive_b * : never, the machine starts from drive A

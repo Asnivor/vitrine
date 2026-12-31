@@ -13,6 +13,7 @@
 
 #include "cores/osborne/osborne.h"
 
+#include "common/least.h"
 #include "cores/cpm/cpm_machine.h"
 #include "cores/cpm/floppy_board.h"
 #include "cores/osborne/executive.h"
@@ -261,7 +262,7 @@ public:
       (void)acia_.transmit(); // nothing is connected to the serial port
     }
     cpu_.FlagI = ieee_pia_.irqa() || video_pia_.irqa() || acia_.irq();
-    next_sync_ = std::max(time + 1, std::min({next_line_at_, ieee_pia_.next_event(), video_pia_.next_event()}));
+    next_sync_ = std::max(time + 1, least(next_line_at_, ieee_pia_.next_event(), video_pia_.next_event()));
   }
 
 private:

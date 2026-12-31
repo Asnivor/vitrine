@@ -50,6 +50,8 @@ add_library(vitrine_devices STATIC
   cpu/sh2/sh2_units.h
   cpu/sh2/sh7604.h
   cpu/sh2/sh7604.inl
+  cpu/sh2/sh7604_recompiler.h
+  cpu/sh2/sh7604_recompiler.inl
   cpu/sh2/sh_disassembler.cpp
   cpu/sh2/sh_disassembler.h
   cpu/sh2/sh_program.h
@@ -81,8 +83,12 @@ add_library(vitrine_devices STATIC
   storage/optical/mitsumi_cd/mitsumi_cd.h
   storage/memory_card/ds6417/ds6417.cpp
   storage/memory_card/ds6417/ds6417.h
+  storage/memory_card/mega_cd/mega_cd_backup.cpp
+  storage/memory_card/mega_cd/mega_cd_backup.h
   storage/memory_card/psx/psx_card.cpp
   storage/memory_card/psx/psx_card.h
+  storage/memory_card/saturn/saturn_backup.cpp
+  storage/memory_card/saturn/saturn_backup.h
   storage/memory_card/vmu/vmu_flash.cpp
   storage/memory_card/vmu/vmu_flash.h
   sound/dspp/dspp.cpp
@@ -807,6 +813,7 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/wavpack/wavpack_format.h
   storage/tape/tape_block.cpp
   storage/tape/tape_block.h
+  video/dots/dots.h
   video/crt_monitor/crt_monitor.cpp
   video/crt_monitor/crt_monitor.h
   video/multisync_monitor/multisync_monitor.cpp
@@ -818,6 +825,7 @@ add_library(vitrine_devices STATIC
   video/saa5050/saa5050.cpp
   video/saa5050/saa5050.h
   video/saa5050/saa5050_font.inl
+  video/tv_decoder/four.h
   video/tv_decoder/tv_decoder.cpp
   video/tv_decoder/tv_decoder.h
   video/vic2/vic2.cpp
@@ -1097,9 +1105,7 @@ add_library(vitrine_sid STATIC
   sound/sid/residfp/FilterModelConfig8580.cpp
   sound/sid/residfp/FilterModelConfig8580.h
   sound/sid/residfp/Integrator.h
-  sound/sid/residfp/Integrator6581.cpp
   sound/sid/residfp/Integrator6581.h
-  sound/sid/residfp/Integrator8580.cpp
   sound/sid/residfp/Integrator8580.h
   sound/sid/residfp/Limiter.h
   sound/sid/residfp/Noise.h
@@ -1266,6 +1272,7 @@ target_sources(vitrine_devices PRIVATE
   video/mcd212/mcd212.cpp
   video/mcd212/mcd212.h
   video/snes_ppu/layers.cpp
+  video/snes_ppu/rows.cpp
   video/snes_ppu/snes_beam.h
   video/snes_ppu/snes_ppu.cpp
   video/snes_ppu/snes_ppu.h
@@ -1503,6 +1510,8 @@ target_sources(vitrine_devices PRIVATE
   sound/scsp/scsp.h
   sound/scsp/scsp_dsp.cpp
   sound/scsp/scsp_dsp.h
+  sound/scsp/scsp_dsp_code.cpp
+  sound/scsp/scsp_dsp_code.h
   storage/optical/saturn_cd/saturn_cd.cpp
   storage/optical/saturn_cd/saturn_cd.h
   video/saturn_vdp1/steppers.h
@@ -1510,7 +1519,8 @@ target_sources(vitrine_devices PRIVATE
   video/saturn_vdp1/vdp1.h
   video/saturn_vdp2/vdp2.cpp
   video/saturn_vdp2/vdp2.h
-  video/saturn_vdp2/vdp2_draw.cpp)
+  video/saturn_vdp2/vdp2_draw.cpp
+  video/saturn_vdp2/vdp2_picture.h)
 
 # Hudson's PC Engine processor and disassembler.
 target_sources(vitrine_devices PRIVATE
@@ -1810,6 +1820,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/dots/tests/dots_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/multisync_monitor/tests/multisync_monitor_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic2/tests/vic2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ted7360/tests/ted7360_tests.cpp
@@ -1966,6 +1977,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cr560b/tests/cr560b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dspp/tests/dspp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh1/tests/sh7021_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/rh7500/tests/rh7500_tests.cpp
@@ -1980,7 +1992,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/mega_cd/tests/mega_cd_backup_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/psx/tests/psx_card_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/saturn/tests/saturn_backup_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/vmu/tests/vmu_flash_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sega315_5641/tests/sega315_5641_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
@@ -2023,6 +2037,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6271/tests/huc6271_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6272/tests/huc6272_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/saturn_scu/tests/scu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/scsp/tests/scsp_dsp_code_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/scsp/tests/scsp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/saturn_cd/tests/saturn_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/saturn_vdp1/tests/vdp1_tests.cpp

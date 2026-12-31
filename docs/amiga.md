@@ -392,8 +392,8 @@ Notes:
   `DeniseDebugger::vitrineViewPort`) and `host::PictureCrop` shows the smallest area of the picture's own shape round
   it, so bezels fit as before. It widens at once and moves in after 50 steady frames. The frame itself stays 768x574,
   so states, movies and dumps are the same either way. As in BizHawk, a dump records the core's whole frame; Vitrine's
-  "Crop the borders" in the Recording settings (off by default) fixes the dump to the crop in force as it starts
-  (`vitrine-cli --dump-crop WxH+X+Y`). A programmed beam (productivity) is always shown whole.
+  "Crop the borders" in the Recording settings (off by default) starts the dump with the crop in force, and widens it
+  when the machine displays outside it, so that nothing is lost (`vitrine-cli --dump-crop WxH+X+Y` names a fixed one). A programmed beam (productivity) is always shown whole.
 
 ## 1. The machines
 

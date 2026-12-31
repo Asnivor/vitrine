@@ -50,7 +50,7 @@ const std::vector<MatrixRow>& Keyboard::rows() {
         {"Key PF6", "PF6", "", "", 1, 3, "F6", 1.0f, kModifier},
         {"Key PF7", "PF7", "", "", 1, 4, "F7", 1.0f, kModifier},
         {"Key PF8", "PF8", "", "", 1, 5, "F8", 1.0f, kModifier}}},
-      {{{"Key Back Tab", "|←", "", "", 1, 6, "", 1.0f, kModifier},
+      {{{"Key Back Tab", "|←", "", "", 1, 6, "Left Alt", 1.0f, kModifier},
         {"Key 1", "1", "!", "", 1, 7, "1"},
         {"Key 2", "2", "\"", "", 2, 0, "2"},
         {"Key 3", "3", "#", "", 2, 1, "3"},
@@ -131,7 +131,7 @@ const std::vector<MatrixRow>& Keyboard::rows() {
         {"", "", "", "", -1, 0, "", 6.0f},
         {"Key Keypad 0", "0", "", "", 10, 4, "Keypad 0", 2.0f},
         {"Key Keypad .", ".", "", "", 10, 5, "Keypad ."},
-        {"Key Keypad Space", "SPACE", "", "", 10, 6, ""}}}};
+        {"Key Keypad Space", "SPACE", "", "", 10, 6, "Keypad +"}}}};
   return kRows;
 }
 

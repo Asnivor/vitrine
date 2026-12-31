@@ -7,10 +7,11 @@ namespace vitrine::cores::psx {
 template <class Bus> unsigned Dma::step(Bus& bus, std::uint64_t now, Interrupts& interrupts) {
   unsigned best = 8;
   unsigned index = 0;
-  for (unsigned i = 0; i < channels_.size(); ++i) {
+  for (unsigned left = on_; left != 0; left &= left - 1) {
+    const auto i = static_cast<unsigned>(std::countr_zero(left));
     const auto setting = (priority_ >> (4 * i)) & 15;
     const auto& candidate = channels_[i];
-    if ((setting & 8) == 0 || (setting & 7) > best || (candidate.control & kBusy) == 0 || now < candidate.resume) {
+    if ((setting & 8) == 0 || (setting & 7) > best || now < candidate.resume) {
       continue;
     }
     if (candidate.mode() == kReserved || (candidate.mode() == kSlice && (candidate.control & kChop) != 0)) {

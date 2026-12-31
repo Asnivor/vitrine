@@ -35,6 +35,7 @@ public:
 
 private:
   int period(int index) const;
+  bool inaudible(int index) const;
   void output(int index, StereoSynth& synth);
   void clock(int index);
 };

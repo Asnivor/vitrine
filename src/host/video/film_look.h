@@ -22,6 +22,7 @@ struct FilmLook {
   std::string style = "crt";       // sharp, rounded or crt
   bool tube_mask = true;           // the tube's phosphor mask, in the crt style
   bool integer_scaling = false;
+  bool crop = false; // without a monitor: leave the machine's borders out, as far as nothing is displayed there
 
   friend bool operator==(const FilmLook&, const FilmLook&) = default;
 };

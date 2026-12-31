@@ -17,6 +17,12 @@ You can add, delete and rename files on most disk and tape formats. Open two ima
 
 Press **Convert** and choose a format. Some formats can't store everything, such as copy protection or deliberate errors, and the tool tells you what would be lost before it writes the file. For a Gotek or a flux writer, convert to HFE or SCP.
 
+## Memory cards
+
+PlayStation memory cards, the Saturn's and the Mega-CD's backup memories and the Dreamcast's Visual Memory open like disks. You can copy saves between two of a
+kind, delete and rename them, and add single saves: `.mcs`, `.psx` and `.psv` for the PlayStation, `.bup` for the Saturn, `.dci` and `.vms` for the Dreamcast.
+**Convert** turns a card into the format that another emulator needs.
+
 ## Checking and repairing
 
 **Check** looks for damage in a disk's directory and files. If it finds any, you can have it repaired in a new copy. The original isn't touched.

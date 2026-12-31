@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <vector>
@@ -132,4 +133,21 @@ TEST_CASE("TvDecoder: the green switch puts the luma on the green phosphor alone
   CHECK(f.channel(16, 1, 0) == 0);
   CHECK(f.channel(16, 1, 1) > 100);
   CHECK(f.channel(16, 1, 2) == 0);
+}
+
+TEST_CASE("TvDecoder: a line decodes the same whichever lines are done with it", "[tv-decoder]") {
+  for (const auto input : {TvDecoder::Input::LumaChroma, TvDecoder::Input::Composite}) {
+    TvDecoder d(ntsc(input));
+    Frame many(97, 19);
+    for (std::size_t i = 0; i < many.y.size(); ++i) {
+      many.y[i] = static_cast<float>(i * 37 % 101) / 100.0f;
+      many.u[i] = static_cast<float>(i * 53 % 61) / 100.0f - 0.3f;
+      many.v[i] = static_cast<float>(i * 71 % 67) / 100.0f - 0.3f;
+    }
+    Frame few = many;
+    few.h = 3; // fewer than are done at once
+    many.decode(d);
+    few.decode(d);
+    CHECK(std::equal(few.out.begin(), few.out.begin() + 3 * 97, many.out.begin()));
+  }
 }

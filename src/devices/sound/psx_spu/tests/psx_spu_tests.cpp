@@ -42,16 +42,23 @@ TEST_CASE("SPU DMA requests span complete FIFO blocks and preserve halfword orde
     spu->dma_write(0x12340000 + i);
   }
   CHECK_FALSE(spu->request(true));
+  CHECK(spu->until_request() == 1024);
+  CHECK(spu->quiet() > 1024); // nothing interrupts, as no address is asked for
   spu->advance(1023);
   CHECK_FALSE(spu->request(true));
+  CHECK(spu->until_request() == 1);
   spu->advance(1);
   CHECK(spu->request(true));
+  CHECK(spu->until_request() == 0);
   CHECK(spu->ram()[0x81e] == 15);
   CHECK(spu->ram()[0x81f] == 0x1234);
   spu->write(Spu::kAddress, 0x200);
   spu->write(Spu::kControl, 0x30);
-  spu->advance(32 + 1023);
+  spu->advance(32);
+  CHECK(spu->until_request() == 1024);
+  spu->advance(1023);
   CHECK_FALSE(spu->request(false));
+  CHECK(spu->until_request() == 1);
   spu->advance(1);
   REQUIRE(spu->request(false));
   for (unsigned i = 0; i < 16; ++i) {

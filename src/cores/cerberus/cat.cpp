@@ -151,10 +151,7 @@ void Buzzer::tone(unsigned frequency, unsigned long duration_ms) {
   }
 }
 
-bool Buzzer::tick() {
-  if (toggles_ == 0 && !ending_) {
-    return false;
-  }
+bool Buzzer::beat() {
   if (countdown_ > kAvrClockShare) {
     countdown_ -= kAvrClockShare;
     return false;
@@ -299,20 +296,17 @@ void Cat::key(std::uint8_t ascii) {
 
 // ---- the clock -----------------------------------------------------------------------------------
 
-void Cat::tick() {
-  if (timer_attached_) {
-    if (timer_countdown_ > 0) {
-      --timer_countdown_;
-    }
-    if (timer_countdown_ == 0) {
-      cpu_interrupt();
-      timer_countdown_ = kTimerPeriodPclk;
-    }
+void Cat::count_timer() {
+  if (timer_countdown_ > 0) {
+    --timer_countdown_;
   }
-  if (wait_ > 0) {
-    --wait_;
-    return;
+  if (timer_countdown_ == 0) {
+    cpu_interrupt();
+    timer_countdown_ = kTimerPeriodPclk;
   }
+}
+
+void Cat::work() {
   // Steps that cost no memory access run through at once, up to a few; one that reads or writes an address
   // charges its time and leaves.
   for (int budget = 0; budget < 16; ++budget) {

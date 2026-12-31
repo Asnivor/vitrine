@@ -1178,13 +1178,31 @@ public:
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     // where the Dragon's keys sit on a UK PC keyboard
     std::map<std::string, std::string> b{
-        {"Key Colon", "'"},       {"Key SemiColon", ";"},  {"Key Comma", ","},       {"Key Minus", "-"},
-        {"Key Period", "."},      {"Key Slash", "/"},      {"Key At", "["},          {"Key Up", "Up"},
-        {"Key Down", "Down"},     {"Key Left", "Left"},    {"Key Right", "Right"},   {"Key SPACE", "Space"},
-        {"Key ENTER", "Return"},  {"Key CLEAR", "Home, Delete"},                   {"Key BREAK", "Escape, End"},
-        {"Key SHIFT", "Left Shift, Right Shift"}, {"Key ALT", "Left Alt"}, {"Key CTRL", "Left Ctrl"},
-        {"Key PA1", "Right Alt"}, {"Key PA2", "PageUp"}, {"Key PA3", "PageDown"},
-        {"P1 Fire", "Pad1 A"},    {"P2 Fire", "Pad2 A"},
+        {"Key F1", "F1"},
+        {"Key F2", "F2"},
+        {"Key Colon", "'"},
+        {"Key SemiColon", ";"},
+        {"Key Comma", ","},
+        {"Key Minus", "-"},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key At", "["},
+        {"Key Up", "Up"},
+        {"Key Down", "Down"},
+        {"Key Left", "Left"},
+        {"Key Right", "Right"},
+        {"Key SPACE", "Space"},
+        {"Key ENTER", "Return"},
+        {"Key CLEAR", "Home, Delete"},
+        {"Key BREAK", "Escape, End"},
+        {"Key SHIFT", "Left Shift, Right Shift"},
+        {"Key ALT", "Left Alt"},
+        {"Key CTRL", "Left Ctrl"},
+        {"Key PA1", "Right Alt"},
+        {"Key PA2", "PageUp"},
+        {"Key PA3", "PageDown"},
+        {"P1 Fire", "Pad1 A"},
+        {"P2 Fire", "Pad2 A"},
     };
     for (int p = 1; p <= 2; ++p) {
       const auto pad = "Pad" + std::to_string(p) + " ";

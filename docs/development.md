@@ -67,7 +67,10 @@ in `frontend/`.
 **Determinism**
 
 Movies depend on this.
-- No wall clock, threads, uninitialised memory or `std::random_device` in a core.
+- No wall clock, uninitialised memory or `std::random_device` in a core.
+- No threads in a core either, but for `common/ordered_worker.h` where the maintainer has agreed to it (so far the Saturn's picture). Such
+  a thread draws from its own copy of the memory, knows only the orders that it is given, and gives nothing back but the picture. It is
+  waited for at points that the emulation alone decides. The core runs without it too, and a test compares pictures and states of both.
 - Power-on RAM is a fixed pattern or is seeded from SyncSettings.
 - Every RNG is seeded and saved in the state.
 - Frame, lag count and is-lag are part of the state. `reset_counters()` zeroes them.
@@ -81,6 +84,9 @@ Movies depend on this.
 **Porting from ZXHawk and CPCHawk**
 - Keep control names **verbatim** ("Key Caps Shift", "P1 Up", "Play Tape"…), along with their
   ordering. A movie's input log names them.
+- **Every key of a machine has a default key on the PC**, in the same change that adds it. F keys go on the PC's (the host adds
+  F1 to "Key F1" by itself where the core names it). Only keys that restart the machine have none; Reset, Power and the
+  buttons of drives have none either. The `[osk]` test names what is missing and what shares a key.
 - Every core gets a determinism test: save at N/2, run to N, reload, replay, compare frame hashes.
 
 **Shared components layout**
@@ -88,6 +94,9 @@ Movies depend on this.
   `devices/sound/ay3891x/` and `devices/storage/floppy/controllers/upd765/`.
 - **Never** put every component of a type in one flat folder, MAME-style.
 - Each component folder holds its sources, tests and a README recording where it was ported from.
+- Each core's folder has a README too: what each file holds, the devices it is built from, where its parts come from, and a
+  link to its document in `docs/`. The site links every machine to it, and a `[catalogue]` test fails for
+  any folder of sources without one.
 
 **Model cards**
 - Every model a core offers gets its launcher card, `ui/models/<core id>/<model value>.png`, in the same change
@@ -210,6 +219,7 @@ changes only by a pull request from `develop`, when the maintainer asks for a re
 ```
 vitrine-cli list-cores                                   # cores and every setting with allowed values
 vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--record run.json] [--state-text s.txt]
+vitrine-cli run ... --speed-from N [--rewind]            # how fast frames run from N on; `python tools/perf/speed.py` tries every machine
 vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
 vitrine-cli disk-info <image>                          # tracks, sectors, catalogue, protection
 vitrine-cli disassemble --core X --from A --to B [--frames N] [--trace out.txt]  # a listing of the CPU's view (hex addresses)
@@ -245,11 +255,11 @@ Use `--watchdog <s>` on unattended runs.
 
 | Topic | Details |
 |---|---|
-| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab index>]` (View, Speed, Vitrine, Recording, Hotkeys), `machine[:<page>]` (the machine's own sheet: `sync`, `core`, `devices`, `controls`, `hotkeys`), `view`, `media` (`media:recent:<slot>` with that slot's Recent dropdown open), `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `core`: the running system's own menu). `--drag-window <id>:<dx>,<dy>` (`tape`, `disk`, `cartridge`, `keyboard`, `art`) pauses at the `--pause-at` frame and drags that floating window by its bar, through RmlUi's own input (not the system's), to test dragging and the saved place. `--click-keys <frame>:<control>|<control>...` clicks those on-screen keys from that frame, one every 12 frames, through RmlUi's own input; the log says what each click landed on (a document over the keyboard shows up as its `body#...`). `--show-bar 1` keeps the menu bar showing while running (as after a mouse move). `--search <text>` types that into the launcher's search box. `--bezel <id>` draws that bezel (`frontend/bezel.h`) round any machine. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
+| Dev options | `--core <id>` skips the launcher; `--pause-at <frame>` opens the pause menu at that frame; `--pause-screen settings[:<tab index>]` (View, Speed, Vitrine, Recording, Hotkeys), `machine[:<page>]` (the machine's own sheet: `sync`, `core`, `devices`, `controls`, `hotkeys`), `view`, `media` (`media:recent:<slot>` with that slot's Recent dropdown open), `viewer` (the box art enlarged), `tapedisk` (the tape-to-disk tool; `tapedisk:capture` also presses Capture now, `tapedisk:load` Capture as it loads), `states:save` or `states:load` opens that screen on top; `menu:<name>` opens a menu bar dropdown (`machine`, `states`, `movie`, `video`, `keys`, `core`: the running system's own menu); `reset:<what>` does what the settings' reset buttons do (`hotkeys`, `machine`, `machines`, `everything`). `--drag-window <id>:<dx>,<dy>` (`tape`, `disk`, `cartridge`, `keyboard`, `art`) pauses at the `--pause-at` frame and drags that floating window by its bar, through RmlUi's own input (not the system's), to test dragging and the saved place. `--click-keys <frame>:<control>|<control>...` clicks those on-screen keys from that frame, one every 12 frames, through RmlUi's own input; the log says what each click landed on (a document over the keyboard shows up as its `body#...`). `--show-bar 1` keeps the menu bar showing while running (as after a mouse move). `--search <text>` types that into the launcher's search box. `--bezel <id>` draws that bezel (`frontend/bezel.h`) round any machine. `vitrine-cli run ... --save-state <file>` writes a state file, e.g. to fill slots. Use these to drive the GUI into a state for screenshots. **Never send synthetic keypresses**: they reach the user's other windows. |
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |
-| Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu Esc/F12, rewind F4 (hold), toggle rewind Shift+F4, save state F5, next/previous slot F6/Shift+F6, load state F7, fast-forward F8 (hold), turbo Shift+F8 (hold), speed down/up F1/F2, toggle throttle F3, pause Pause/F9, frame advance F10, fullscreen F11/Alt+Enter, swap the joystick ports Shift+F1, the cursor keys as the joystick Shift+F2 (both remembered per game). A more specific chord wins over the hotkeys it contains. |
+| Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu F12, rewind F4 (hold), toggle rewind Shift+F4, save state F5, next/previous slot F6/Shift+F6, load state F7, fast-forward F8 (hold), turbo Shift+F8 (hold), speed down/up F1/F2, toggle throttle F3, pause Pause/F9, frame advance F10, fullscreen F11/Alt+Enter, swap the joystick ports Shift+F1, the cursor keys as the joystick Shift+F2 (both remembered per game). A more specific chord wins over the hotkeys it contains. A key that the machine has as well goes to whom the user chose for that machine (Keys in the menu bar; Vitrine first at the start; Shift+Scroll Lock changes it), so cores bind their F keys to the PC's. |
 | UI | RmlUi documents in `ui/` (`.rml`/`.rcss`, read from the source tree in dev builds). RmlUi follows CSS stacking rules: positioned elements paint above in-flow ones. It does not clip to `border-radius`. |
 | Shaders | HLSL in `shaders/` (`<name>.vert.hlsl` / `<name>.frag.hlsl`), compiled at build time by shadercross to SPIR-V, DXIL and MSL. SDL_GPU registers: vertex uniforms `b0, space1`; fragment textures/samplers `t0/s0, space2`; fragment uniforms `b0, space3`. |
 

@@ -33,7 +33,7 @@ public:
   // The CD's music, once a sample.
   void set_music(std::int16_t left, std::int16_t right);
 
-  [[nodiscard]] std::span<std::uint8_t, kMemory> memory() { return std::span<std::uint8_t, kMemory>(memory_); }
+  [[nodiscard]] std::span<std::uint8_t, kMemory> memory() { return std::span<std::uint8_t, kSpace>(memory_).first<kMemory>(); }
   // Even offsets below 1000h.
   [[nodiscard]] std::uint16_t read(std::uint32_t offset) const;
   void write(std::uint32_t offset, std::uint16_t value, std::uint16_t mask);
@@ -43,6 +43,8 @@ public:
   [[nodiscard]] bool interrupt() const { return (host_pending_ & host_enabled_) != 0; }
 
   void sync_state(emu::StateArchive& archive);
+
+  void use_recompiler(bool on) { dsp_.use_recompiler(on); }
 
 private:
   enum class Phase : std::uint8_t { Attack, Decay1, Decay2, Release };
@@ -99,7 +101,9 @@ private:
   void raise(unsigned interrupt);
   void transfer();
 
-  std::vector<std::uint8_t> memory_ = std::vector<std::uint8_t>(kMemory);
+  // The chip can address twice as much. Nothing is there, and the other half stays 0, so that voices needn't look.
+  static constexpr std::size_t kSpace = kMemory * 2;
+  std::vector<std::uint8_t> memory_ = std::vector<std::uint8_t>(kSpace);
   std::array<Slot, kSlots> slots_{};
   ScspDsp dsp_;
   std::array<std::int16_t, 64> stack_{};

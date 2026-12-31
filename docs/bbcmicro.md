@@ -414,7 +414,7 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   the fields by the pulse's length (half a line over is the upper field), not by the line phase where
   it ends. Mode 7 weaves both fields instead of doubling each, which had blurred it and made it jump
   half a line when the display dropped or repeated a frame (`crt_monitor/README.md`).
-- **BREAK is the PC's Insert key** (Pause is Vitrine's pause hotkey, which won). **Boot on BREAK**
+- **BREAK is the PC's Insert key** (Pause is a hotkey of Vitrine's too). **Boot on BREAK**
   (`boot_on_break`): the keyboard link that reverses SHIFT+BREAK on the A, B and B+ (*FX255 bit 3), or
   *CONFIGURE BOOT on the Master (CMOS byte 16 bit 4): a disc boots at power-on and on BREAK.
 - **An 8K ROM mirrors** in its 16K bank (a 2764 ignores A13), as DFS 0.90 needs.

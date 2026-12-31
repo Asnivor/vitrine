@@ -1208,6 +1208,11 @@ TEST_CASE("Media: a name from a disk can't leave the folder it is copied to", "[
   CHECK(media::safe_file_name("") == "_");
 }
 
+// Memory cards and consoles' memories hold saved games, no other files. Their own tests have those.
+static bool takes_saves_alone(std::string_view id) {
+  return id == "psx-card" || id == "vmu" || id.starts_with("mega-cd-") || id.starts_with("saturn-");
+}
+
 TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it reads back", "[media][edit]") {
   const auto contents = [](std::size_t size, unsigned seed) {
     std::vector<std::uint8_t> v(size);
@@ -1221,6 +1226,9 @@ TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it 
     const auto name = "disk." + std::string(blank.extension);
     const auto empty = vitrine::media::open_medium(vitrine::media::make_blank(blank, {}), name);
     if (empty.volumes.empty() || empty.volumes[0].files == nullptr || !empty.volumes[0].files->can_change()) {
+      continue;
+    }
+    if (takes_saves_alone(blank.id)) {
       continue;
     }
     ++kinds;

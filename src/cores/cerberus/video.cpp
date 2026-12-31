@@ -54,26 +54,12 @@ void Video::latch_cell() {
   token_ = memory_[kVideoMemory + vma];
   row_ = static_cast<std::uint8_t>((v_ % kCellLines) / 2);
   glyph_ = memory_[kCharacterMemory + token_ * 8 + row_];
-}
-
-void Video::tick() {
-  if (h_ < kActivePixels && v_ < kActiveLines) {
-    if ((h_ % kCellPixels) == 0) {
-      latch_cell();
-    }
-    // The shift register is loaded with the byte mirrored, and shifts one dot every two pixel clocks from its
-    // least-significant bit: the byte's bit 7 comes out first, on the left.
-    const int step = (h_ % kCellPixels) / 2;
-    const bool dot = ((glyph_ >> (7 - step)) & 1) != 0;
-    pixels_[static_cast<std::size_t>(v_) * kActivePixels + h_] = dot ? colour_of(token_) : kBlack;
-  }
-  ++h_;
-  if (h_ == kLinePixels) {
-    h_ = 0;
-    ++v_;
-    if (v_ == kLines) {
-      v_ = 0;
-    }
+  // The shift register is loaded with the byte mirrored, and shifts one dot every two pixel clocks from its
+  // least-significant bit: the byte's bit 7 comes out first, on the left. Nothing changes a cell once it is latched.
+  std::uint32_t* const dots = pixels_.data() + static_cast<std::size_t>(v_) * kActivePixels + h_;
+  const std::uint32_t colour = colour_of(token_);
+  for (int dot = 0; dot < kCellPixels; ++dot) {
+    dots[dot] = ((glyph_ >> (7 - dot / 2)) & 1) != 0 ? colour : kBlack;
   }
 }
 

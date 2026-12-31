@@ -4,6 +4,7 @@
 #include "cores/falcon030/falcon030.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/atari030/clocks.h"
 #include "cores/atari030/firmware.h"
 #include "cores/atari030/nvram.h"
@@ -347,7 +348,7 @@ public:
   void schedule() {
     const bool busy = storage_.chip().hard_disk_busy() || scsi_.active();
     const std::int64_t chunk = (busy ? kBusyChunk : kChunk) * kBoardTicks;
-    next_ = std::min({videl_.next_event(), board_time_ + chunk, crossbar_.next_event(), storage_.ide().next_event()});
+    next_ = least(videl_.next_event(), board_time_ + chunk, crossbar_.next_event(), storage_.ide().next_event());
     const int ticks = mfp_.next_timer_event();
     if (ticks != INT_MAX) {
       const std::int64_t wanted = ticks * kMasterClock - mfp_phase_;

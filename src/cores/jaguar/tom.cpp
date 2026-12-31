@@ -6,6 +6,7 @@
 
 #include "cores/jaguar/tom.h"
 
+#include "common/least.h"
 #include "cores/jaguar/board.h"
 
 #include <algorithm>
@@ -219,7 +220,7 @@ std::int64_t Tom::next_event() const {
   std::int64_t next = half_start_ + half_line();
   if (timer_runs_)
     next = std::min(next, timer_ends_);
-  return std::min({next, event_time(kFirstDisplay), event_time(kSecondDisplay), event_time(kLineInterrupt)});
+  return least(next, event_time(kFirstDisplay), event_time(kSecondDisplay), event_time(kLineInterrupt));
 }
 
 void Tom::run_to(std::int64_t time) {
@@ -328,7 +329,7 @@ void Tom::show(int tick, int end) {
   const int row = line_ / 2 - region_.first_row;
   if (row < 0 || row >= region_.rows)
     return;
-  end = std::min({end, tick_of(kDisplayEnds), tick_of(kBlankBegins)});
+  end = least(end, tick_of(kDisplayEnds), tick_of(kBlankBegins));
   const int begin = std::max(tick, tick_of(kBlankEnds));
   const int dot = (reg(kMode) >> 9 & 7) + 1;
   const bool wide = (reg(kMode) & 6) == 2;

@@ -124,14 +124,16 @@ below each letter.
 ## Settings
 
 Sync settings (fixed per instance): `model` (48K, 96K, 128K), `rom_set` (the 48K's two ROM pairs), `rom`
-(the 96K's extension ROM: Original, Scorpion, Danish), `accelerate_loaders` (on), `auto_tape` (on).
+(the 96K's extension ROM: Original, Scorpion, Danish), `accelerate_loaders` (on), `auto_tape` (on), `tap_speed` (the speed of `.tap` files: the model's own, the 48K's
+or the 128K's).
 
 Settings (cosmetic): `volume`, `display` (Colour, or a green-screen monitor).
 
 ## Media
 
 - **Tape** slot: `.tap` (MAME's format - the bytes with no timing, played as 500/1000 Hz square waves at
-  4 kHz on the 48K/96K and 1/2 kHz at 8 kHz on the 128K), plus WAV, CSW and TZX through the shared readers.
+  4 kHz on the 48K/96K and 1/2 kHz at 8 kHz on the 128K, or as `tap_speed` says: a 48K tape on the 128K takes
+  the 48K's speed and `TAPE 0` before `LOAD`), plus WAV, CSW and TZX through the shared readers.
   `LOAD "name"` reads a BASIC file and `MLOAD "name"` a machine-code one; the ROM remembers nothing, so
   names must match exactly (no wildcards, no space between `LOAD` and the quote).
 - **Disk** slots 1 and 2 (96K and 128K only): `.ldf`, the raw sectors of 10 x 512 bytes a track, 40

@@ -11,6 +11,8 @@
 #include <bit>
 #include <climits>
 
+#include "common/least.h"
+
 namespace vitrine::cores::pc98 {
 namespace {
 
@@ -255,8 +257,8 @@ void Board::schedule() {
   serial_event_ = serial == INT64_MAX ? INT64_MAX : serial * kSerialTicks;
   // Once a frame is over its limit no longer counts: the host is about to start the next.
   const std::int64_t limit = frame_over_ ? INT64_MAX : frame_start_ + kLongestFrame;
-  next_event_ = std::min({video_.next_event(), timer_event_, disks_.next_event(), serial_event_, keyboard_.next_event(),
-                          mouse_.next_event(), sound_.next_event(), midi_.next_event(), limit});
+  next_event_ = least(video_.next_event(), timer_event_, disks_.next_event(), serial_event_, keyboard_.next_event(),
+                      mouse_.next_event(), sound_.next_event(), midi_.next_event(), limit);
 }
 
 void Board::catch_up_timer() {

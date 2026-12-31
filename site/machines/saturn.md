@@ -25,7 +25,17 @@ as well as the disc.
 The first pad is on the keyboard and on the first gamepad. In the machine's settings you can plug something else into either port: the 3D pad, a wheel,
 mission sticks, a mouse, a light gun, or the adaptor for six pads.
 
+## Speed
+
+The Recompiler setting is on from the start. It runs the console's programs faster and plays exactly the same. Turn it off only to find out whether a
+problem comes from it.
+
+Second processor for the picture is on as well. It draws the picture on another of your computer's processors, if there are four or more. The picture,
+your recordings and your saved states are the same with it and without it.
+
 ## Saved games
 
 Games save to the console's own memory or to the memory cartridge, and all games share both. The console's menu copies and deletes saves; open it by
 starting without a disc.
+
+To use saves from another emulator, see [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators).

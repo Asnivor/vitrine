@@ -9,6 +9,7 @@
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/machine_base.h"
+#include "cores/shared/psx_card_file.h"
 #include "cores/shared/slot_bay.h"
 
 #include <algorithm>
@@ -323,7 +324,12 @@ public:
   }
 
   VideoView video() const override {
-    return {board_->picture(), board_->width(), board_->height(), board_->width(), 640, 480};
+    VideoView view{board_->picture(), board_->width(), board_->height(), board_->width(), 640, 480};
+    if (crops_borders_) {
+      view.used = board_->in_sight();
+      view.unframed = board_->drawn();
+    }
+    return view;
   }
 
   AudioView audio() const override {
@@ -333,6 +339,7 @@ public:
   void put_settings(const SettingsValues& settings) override {
     recompiler_ = settings.get_bool("recompiler");
     board_->use_recompiler(recompiler_);
+    crops_borders_ = settings.get_string("borders") == "crop";
   }
 
   void sync_state(StateArchive& archive) override {
@@ -364,20 +371,19 @@ private:
 
   ImageSlot card_slot(unsigned i) {
     const auto number = std::to_string(i + 1);
-    return ImageSlot(
-        {"card" + number, "Memory card " + number, {"mcr", "mcd"}},
-        [](auto bytes, const auto&) {
-          if (bytes.size() != Ports::kCardBytes) {
-            throw std::runtime_error("A PlayStation memory card holds 128 KiB.");
-          }
-        },
-        [this, i](auto bytes, const auto&, bool restored) {
-          originals_[i].assign(bytes.begin(), bytes.end());
-          connect_cards();
-          if (!restored) {
-            ports_.card_changed(i);
-          }
-        });
+    ImageSlot slot({"card" + number, "Memory card " + number, kPsxCardExtensions}, check_psx_card,
+                   [this, i](auto bytes, const auto& name, bool restored) {
+                     originals_[i] = devices::psx_card_with(bytes, name);
+                     connect_cards();
+                     if (!restored) {
+                       ports_.card_changed(i);
+                     }
+                   });
+    slot.holds_cards({[this, i](auto file, const auto& name) { return psx_card_as_file(file, name, ports_.cards[i]); },
+                      [this, i] { return battery_.changed(ports_.cards[i]); },
+                      [this, i] { battery_.kept_elsewhere(ports_.cards[i]); },
+                      [] { return psx_card_as_file({}, {}, devices::blank_psx_card()); }});
+    return slot;
   }
 
   void power_on() override {
@@ -399,6 +405,7 @@ private:
   std::array<Motors, 8> motors_{};
   bool render_audio_ = false;
   bool recompiler_ = false;
+  bool crops_borders_ = false; // a cosmetic setting
   std::unique_ptr<Board> board_;
   Debug debug_{*board_};
   Ports ports_;
@@ -495,6 +502,13 @@ public:
                       "Translates the console's programs into this computer's own instructions, which is faster. What "
                       "the console does stays the same.",
                       true);
+      schema.add_enum("borders", "Borders",
+                      "The console leaves a black strip at the left and right of its picture, which a television's "
+                      "frame mostly hid. Crop: without them. In a bezel the picture also loses a few lines at the "
+                      "top and bottom, as it did behind a television's frame, so that it fills the screen. Show: "
+                      "everything that the console sends. Recorded video keeps the whole picture unless Vitrine's "
+                      "settings say otherwise.",
+                      "crop", {{"crop", "Crop"}, {"show", "Show"}});
       return schema;
     }();
     return kSchema;

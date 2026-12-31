@@ -28,13 +28,23 @@ In the machine's settings you can fit a modchip. It lets the console start homeb
 ## Controls
 
 The first pad is a DualShock, on the keyboard and on the first gamepad. If your gamepad has motors, it vibrates when the game asks for it. Some games of 1997
-and 1998 use the sticks only after you press the pad's `Analog` button.
+and 1998 use the sticks only after you press the pad's `Analog` button: push both sticks of your gamepad in, or press Tab. While Analog is off, the left stick does the
+same as the four direction buttons. The console's own menu, which you see without a disc, only works with Analog off.
 
 In the machine's settings you can plug in something else: the plain digital pad, a mouse, a light gun, a neGcon, a dance mat, or a multitap for more pads.
 
 ## Saved games
 
-Games save to the memory cards. Each console has two, and Vitrine keeps them for you. You can also insert a card as an `.mcr` or `.mcd` file.
+Games save to the memory cards. Each console has two of its own, and Vitrine keeps them for you.
+
+You can use your cards from other emulators too, make new ones, and save copies. See [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators). The [media tool](../guide/media-tool.html)
+shows each save's title and icon.
+
+## Picture
+
+Borders is on Crop from the start. The console leaves a black strip at each side of its picture, which the frame of a television mostly hid, so
+Vitrine leaves the strips out. With a bezel round the picture, a few lines at the top and bottom are hidden too, as they were on a television, so that the
+picture fills the screen. Turn the bezel off, or choose Show, if a game writes close to the edge.
 
 ## Speed
 

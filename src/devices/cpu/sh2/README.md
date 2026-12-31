@@ -29,7 +29,43 @@ memory. Beyond that:
 - The divider takes 39 clocks beside the program.
 - DMA has its own time on the bus. In a burst the program waits at its next access outside; otherwise they take turns.
 
+- `TAS` tells the Link, if it has `sh2_lock`, that the bus stays this processor's until it has written.
+
 An access outside takes as long as the Link says.
+
+## Programs that wait
+
+A game's processors spend most of their time in loops of a few instructions that wait for something. A machine can call
+`look_for_waiting(true)`. Then a loop is set aside, and nothing of it is executed, if a round
+
+- reads only registers, the cache and the free timer's flags, and writes nothing;
+- ends with the registers as it began, but for one that it only adds to, or that `dt` counts down in a delay.
+
+`waits()` says so. The machine then calls `wait_until()` in place of `step()`: the time goes to where an instruction would
+have ended. An interrupt, a unit inside that is due, a capture and the delay's end bring the program back by themselves.
+Before anyone looks at the registers the machine calls `wake()`. The tests run such programs both ways and compare the
+clock at each stop. A debugger that wants each instruction has to switch it off.
+
+## The recompiler
+
+`Sh7604Recompiler` (`sh7604_recompiler.*`) shares the interpreter's state and leaves the same after each instruction, to the
+clock. The rules are those of `docs/recompiler.md`; this is what the SH-2 adds.
+
+- Code is made from lines of the emulated cache, for the address, the words and the way. `Sh2Cache::units_` says which are
+  known; whatever changes a line sets its entry to 0. Programs in the cache's own memory (C0000000h), where the 32X's games
+  keep their inner loops, are made from its lines in the same way. A program outside both is the interpreter's.
+- The interpreter fetches a long word at a time, and that marks the line as the last one used, which decides what the cache
+  throws out later. The blocks do so where it makes a difference: at a line's beginning, and after an access to data.
+- Late loads, the fetch that an access to memory meets, and the multiplier's time are known when the code is made, or are
+  added by it.
+- Reads from the cache and from its memory are done in the code. All others, and all writes, are the interpreter's `read()` and `write()`.
+  For a write the state is complete, because it may stop the processor or raise its NMI.
+- A block goes on after an access only if nothing has happened. If only the limit is close, a careful block takes over: it
+  looks at the time before each instruction.
+- MAC, TAS, the byte operations by GBR and what changes SR are the interpreter's, one at a time.
+- A jump back that no write came before goes to `look_at_loop()`, as in the interpreter, so that waiting is still noticed.
+
+The tests run made-up programs both ways and compare the whole state and the clock of each access on the bus.
 
 ## The cache's control register
 

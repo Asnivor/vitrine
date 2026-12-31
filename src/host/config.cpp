@@ -5,6 +5,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <array>
+#include <ctime>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -37,6 +39,26 @@ Config::Config() : impl_(std::make_unique<Impl>()) {}
 Config::~Config() = default;
 Config::Config(Config&&) noexcept = default;
 Config& Config::operator=(Config&&) noexcept = default;
+
+std::filesystem::path Config::reset(const std::filesystem::path& path) {
+  std::filesystem::path copy;
+  if (std::filesystem::exists(path)) {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    std::array<char, 32> stamp{};
+    std::strftime(stamp.data(), stamp.size(), "-%Y%m%d-%H%M%S", &local);
+    copy = path;
+    copy.replace_filename(path.stem().native() + std::filesystem::path(stamp.data()).native() + path.extension().native());
+    std::filesystem::copy_file(path, copy, std::filesystem::copy_options::overwrite_existing);
+  }
+  impl_->root = nlohmann::json::object();
+  return copy;
+}
 
 std::string Config::load(const std::filesystem::path& path) {
   impl_->root = nlohmann::json::object();

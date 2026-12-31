@@ -13,6 +13,7 @@
 #include "cores/m5/m5.h"
 
 #include "common/hash.h"
+#include "common/least.h"
 #include "cores/m5/brno.h"
 #include "cores/m5/keyboard.h"
 #include "cores/m5/m5_tape.h"
@@ -757,7 +758,7 @@ public:
       }
     }
     cpu_.FlagI = interrupt_line();
-    next_sync_ = std::min({ctc_.next_event(), cycle_of(vdp_.next_event()), tape_next});
+    next_sync_ = least(ctc_.next_event(), cycle_of(vdp_.next_event()), tape_next);
     next_sync_ = std::max(next_sync_, t + 1);
   }
 

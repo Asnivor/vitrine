@@ -65,10 +65,18 @@ std::string all_of(const media::CheckReport& report) {
 
 } // namespace
 
+// Memory cards and consoles' memories hold saved games, no other files. Their own tests have those.
+static bool takes_saves_alone(std::string_view id) {
+  return id == "psx-card" || id == "vmu" || id.starts_with("mega-cd-") || id.starts_with("saturn-");
+}
+
 TEST_CASE("Media check: a new disk is sound, and so is one with files on it", "[media][check]") {
   for (const auto& blank : media::blanks()) {
     const auto m = media::open_medium(media::make_blank(blank, {}), "disk." + std::string(blank.extension));
     if (m.volumes.empty() || m.volumes[0].files == nullptr || !m.volumes[0].files->can_change()) {
+      continue;
+    }
+    if (takes_saves_alone(blank.id)) {
       continue;
     }
     INFO(std::string(blank.id));

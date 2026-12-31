@@ -51,6 +51,8 @@ public:
   // The pin that copies the counter.
   void capture(std::int64_t time);
   [[nodiscard]] std::int64_t due() const;
+  // When a flag may come, though nobody asked for an interrupt.
+  [[nodiscard]] std::int64_t next_flag() const;
   [[nodiscard]] bool capture_interrupt() const { return (status_ & enabled_ & 0x80) != 0; }
   [[nodiscard]] bool match_interrupt() const { return (status_ & enabled_ & 0x0C) != 0; }
   [[nodiscard]] bool overflow_interrupt() const { return (status_ & enabled_ & 0x02) != 0; }

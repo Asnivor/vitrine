@@ -291,6 +291,9 @@ void Scsp::raise(unsigned interrupt) {
 // The highest level among those that wait. All from the eighth on share its level.
 unsigned Scsp::interrupt_level() const {
   const unsigned waiting = static_cast<unsigned>(pending_) & enabled_;
+  if (waiting == 0) {
+    return 0;
+  }
   unsigned asked = (waiting & 0xFF) | ((waiting & 0x700) != 0 ? 0x80U : 0U);
   unsigned level = 0;
   for (std::size_t bit = levels_.size(); bit-- > 0;) {
@@ -311,16 +314,18 @@ void Scsp::transfer() {
   const bool zeroes = (transfer_mode_ & kZeroes) != 0, to_memory = (transfer_mode_ & kToMemory) != 0;
   const std::uint32_t count = transfer_length_ == 0 ? 0x800U : transfer_length_ / 2U;
   for (std::uint32_t index = 0; index < count; ++index) {
-    const std::size_t place = transfer_memory_ & (kMemory - 2);
+    const std::size_t place = transfer_memory_ & (kSpace - 2);
     if (to_memory) {
       const std::uint16_t value = zeroes ? std::uint16_t{0} : read(transfer_register_);
-      memory_[place] = static_cast<std::uint8_t>(value >> 8);
-      memory_[place + 1] = static_cast<std::uint8_t>(value);
+      if (place < kMemory) {
+        memory_[place] = static_cast<std::uint8_t>(value >> 8);
+        memory_[place + 1] = static_cast<std::uint8_t>(value);
+      }
     } else if ((transfer_register_ & 0xFFE) != 0x416) {
       write(transfer_register_,
             zeroes ? std::uint16_t{0} : static_cast<std::uint16_t>(memory_[place] << 8 | memory_[place + 1]), 0xFFFF);
     }
-    transfer_memory_ = (transfer_memory_ + 2) & (kMemory - 2);
+    transfer_memory_ = (transfer_memory_ + 2) & (kSpace - 2);
     transfer_register_ = (transfer_register_ + 2) & 0xFFE;
   }
   transfer_length_ = 0;
@@ -448,10 +453,10 @@ std::int16_t Scsp::sample_at(const Slot& slot, std::uint32_t sample, std::uint32
   const std::int32_t whole = extend<11>(static_cast<std::uint32_t>(slot.modulation >> 5));
   const std::int32_t place = extend<17>((sample + static_cast<std::uint32_t>(whole) + (phase >> 6)) & slot.wrap);
   if (slot.eight_bits) {
-    const std::size_t at = (slot.start + static_cast<std::uint32_t>(place)) & (kMemory - 1);
+    const std::size_t at = (slot.start + static_cast<std::uint32_t>(place)) & (kSpace - 1);
     return static_cast<std::int16_t>(memory_[at] << 8);
   }
-  const std::size_t at = (slot.start + static_cast<std::uint32_t>(place) * 2U) & (kMemory - 2);
+  const std::size_t at = (slot.start + static_cast<std::uint32_t>(place) * 2U) & (kSpace - 2);
   return static_cast<std::int16_t>(memory_[at] << 8 | memory_[at + 1]);
 }
 
@@ -585,7 +590,14 @@ bool Scsp::step() {
   if (!seventh.no_stack) {
     stack_[(stack_at_ - 6U) & 63] = seventh.output;
   }
-  dsp_.step(memory());
+  // The DSP's four steps are spread over the slot's work, where that makes a difference.
+  const bool leaps = dsp_.can_leap();
+  const auto dsp_step = [&] {
+    if (!leaps) {
+      dsp_.step(memory());
+    }
+  };
+  dsp_step();
 
   dsp_.mix(seventh.mix_input, seventh.mix_level == 0 ? 0 : seventh.output * 16 >> (seventh.mix_level ^ 7));
   constexpr unsigned kModulates = 5;
@@ -594,12 +606,12 @@ bool Scsp::step() {
     second.x = stack_[(stack_at_ - 1U + second.modulation_x) & 63];
   }
   fetch_first(before(2));
-  dsp_.step(memory());
+  dsp_step();
 
   if (second.modulation_level >= kModulates) {
     second.y = stack_[(stack_at_ - 1U + second.modulation_y) & 63];
   }
-  dsp_.step(memory());
+  dsp_step();
 
   Slot& first = slots_[slot_];
   noise_ = noise_ >> 1 | ((noise_ >> 5 ^ noise_) & 1) << 16;
@@ -619,7 +631,11 @@ bool Scsp::step() {
     fifth.attenuation = std::min<std::int32_t>(fifth.tremolo_now + fifth.heard_level + fifth.total_level * 4, kSilent);
   }
   attenuate(before(5));
-  dsp_.step(memory());
+  if (leaps) {
+    dsp_.leap(memory());
+  } else {
+    dsp_.step(memory());
+  }
 
   constexpr unsigned kEffects = 16, kInputs = 18;
   add(seventh.output, seventh.direct_level, seventh.direct_pan);
@@ -653,7 +669,7 @@ bool Scsp::step() {
 
 void Scsp::sync_state(emu::StateArchive& archive) {
   archive.section("scsp", 1, [&] {
-    archive.sync_array("memory", std::span(memory_));
+    archive.sync_array("memory", memory());
     for (Slot& slot : slots_) {
       archive.sync_array("registers", std::span(slot.registers));
       archive.sync("active", slot.active);

@@ -114,7 +114,8 @@ const emu::SettingsSchema& dump_schema() {
                defaults.audio_sync);
     s.add_bool("crop", "Crop the borders (Vitrine)",
                "When a machine's borders are cropped in the window (its own Borders setting), crop the recording to "
-               "match: to the crop as it starts, the same size to its end. Off: the whole picture.",
+               "match. What the machine displays is never cut, also where a bezel hides its edge: should it draw "
+               "wider later on, the recording goes on in a second file of that size. Off: the whole picture.",
                defaults.crop);
     s.add_bool("capture_osd", "Capture the display",
                "Record the picture as the window shows it: its style, bezel and on-screen messages, at the window's "

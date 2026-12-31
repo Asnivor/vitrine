@@ -32,6 +32,7 @@
 #include <cassert>
 #include <cstdint>
 
+#include "common/least.h"
 #include "devices/sound/sid/residfp/residfp_defs.h"
 #include "devices/sound/sid/residfp/siddefs-fp.h"
 #include "devices/sound/sid/residfp/ExternalFilter.h"
@@ -49,6 +50,7 @@ class Filter;
 class Filter6581;
 class Filter8580;
 class Resampler;
+class TwoPassSincResampler;
 
 /**
  * SID error exception.
@@ -83,6 +85,9 @@ private:
 
     /// Resampler used by audio generation code.
     std::unique_ptr<Resampler> resampler;
+
+    /// Vitrine: the same, where it is the usual kind (so that its calls aren't virtual)
+    TwoPassSincResampler* twoPass = nullptr;
 
     /**
      * External filter that provides high-pass and low-pass filtering
@@ -176,13 +181,11 @@ private:
         voice[2].envelope()->clock();
     }
 
-    /// clock internal and external filters
-    inline int32_t clockFilt()
-    {
-        uint16_t filtOutput = filter->clock(voice[0], voice[1], voice[2]);
-        int32_t exFiltInput = static_cast<int32_t>(filtOutput) + INT16_MIN;
-        return externalFilter.clock(exFiltInput);
-    }
+    /// Vitrine: several cycles at a time (up to BLOCK) of everything before the resampler
+    static constexpr unsigned int BLOCK = 256;
+
+    template<class Kind>
+    void clockBlock(Kind& kind, unsigned int cycles, int32_t* out);
 
     /// scale and limit output
     inline int16_t getOutput()
@@ -412,7 +415,10 @@ public:
 
 #include <algorithm>
 
+#include "devices/sound/sid/residfp/Filter6581.h"
+#include "devices/sound/sid/residfp/Filter8580.h"
 #include "devices/sound/sid/residfp/resample/Resampler.h"
+#include "devices/sound/sid/residfp/resample/TwoPassSincResampler.h"
 
 namespace vitrine::devices::reSIDfp
 {
@@ -432,6 +438,22 @@ void SID::ageBusValue(int n)
     }
 }
 
+template<class Kind>
+RESIDFP_INLINE void SID::clockBlock(Kind& kind, unsigned int cycles, int32_t* out)
+{
+    // the envelopes depend on nothing else, so they go first
+    uint8_t env[3][BLOCK];
+    for (int v = 0; v < 3; v++)
+        voice[v].envelope()->clock(cycles, env[v]);
+
+    for (unsigned int i = 0; i < cycles; i++)
+    {
+        clockWaveGen();
+        const uint16_t filtOutput = kind.clock(kind, voice, env[0][i], env[1][i], env[2][i]);
+        out[i] = externalFilter.clock(static_cast<int32_t>(filtOutput) + INT16_MIN);
+    }
+}
+
 RESIDFP_INLINE
 int SID::clock(unsigned int cycles, int16_t* buf)
 {
@@ -442,17 +464,19 @@ int SID::clock(unsigned int cycles, int16_t* buf)
 
     while (cycles != 0)
     {
-        unsigned int delta_t = std::min(nextVoiceSync, cycles);
+        const unsigned int delta_t = least(nextVoiceSync, cycles, BLOCK);
 
         if (likely(delta_t > 0))
         {
+            int32_t block[BLOCK];
+            if (filter == filter6581)
+                clockBlock(*filter6581, delta_t, block);
+            else
+                clockBlock(*filter8580, delta_t, block);
+
             for (unsigned int i = 0; i < delta_t; i++)
             {
-                clockWaveGen();
-                clockEnvGen();
-
-                int32_t output = clockFilt();
-                if (unlikely(resampler->input(output)))
+                if (unlikely(twoPass != nullptr ? twoPass->input(block[i]) : resampler->input(block[i])))
                 {
                     buf[s++] = getOutput();
                 }
@@ -489,10 +513,11 @@ int SID::clock(int16_t* buf, int bufSize)
             do
             {
                 i++;
-                clockWaveGen();
-                clockEnvGen();
-
-                int32_t output = clockFilt();
+                int32_t output;
+                if (filter == filter6581)
+                    clockBlock(*filter6581, 1, &output);
+                else
+                    clockBlock(*filter8580, 1, &output);
                 if (unlikely(resampler->input(output)))
                 {
                     buf[s++] = getOutput();

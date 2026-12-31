@@ -27,6 +27,7 @@
 #include "cores/megadrive/screen.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/laser_disc_slot.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
@@ -34,12 +35,14 @@
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/ym2612/ym2612.h"
+#include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/video/sega315_5313/sega315_5313.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <map>
 #include <memory>
 #include <optional>
@@ -237,6 +240,9 @@ public:
                    [this](const devices::optical::CdImage* disc, bool restored) {
                      if (cd_) {
                        cd_->insert(disc, restored);
+                       if (disc != nullptr && !restored) {
+                         tell_of_region(*disc);
+                       }
                      }
                    }),
         laser_slot_("cdrom", "LaserDisc or CD",
@@ -267,6 +273,20 @@ public:
     }
     bay_.attach(cartridge_slot_);
     bay_.attach(locked_slot_);
+    if (cd_) {
+      const std::vector<std::string> extensions{"brm", "crm", "srm", "sav", "ram", "bin"};
+      const auto blank = megadrive::formatted_backup();
+      memory_.emplace(MediaSlot{"memory", "The CD unit's memory", extensions, false}, batteries_, "Mega-CD",
+                      cd_->backup_ram(), std::vector<std::uint8_t>(blank.begin(), blank.end()),
+                      cd_memory_format(megadrive::MegaCd::kBackupBytes));
+      bay_.attach(memory_->slot());
+      if (!extra_ram_.empty()) {
+        memory_cartridge_.emplace(MediaSlot{"memory_cartridge", "Backup RAM cartridge", extensions, false}, batteries_,
+                                  "Mega-CD RAM cartridge", std::span(extra_ram_),
+                                  devices::blank_mega_cd_backup(kExtraRamBytes), cd_memory_format(kExtraRamBytes));
+        bay_.attach(memory_cartridge_->slot());
+      }
+    }
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(sound_domain_);
@@ -371,6 +391,7 @@ public:
       cd_->set_levels(level * kFmUnits / 2 / (kFull * 100), level * kFmUnits / 4 / (kFull * 100));
     }
     if (x32_) {
+      x32_->use_recompiler(settings.get_bool("recompiler"));
       x32_->set_level(static_cast<int>(settings.get_int("pulses")) * volume * kFmUnits / (kFull * 100));
     }
     filters_ = settings.get_bool("filter");
@@ -380,9 +401,15 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("megadrive", 1, [&] {
+    archive.section("megadrive", 2, [&] {
       cartridge_slot_.sync_state(archive);
       locked_slot_.sync_state(archive);
+      if (cd_ && archive.section_version() >= 2) {
+        memory_->slot().sync_state(archive);
+        if (memory_cartridge_) {
+          memory_cartridge_->slot().sync_state(archive);
+        }
+      }
       batteries_.sync_state(archive);
       cartridge_.sync_state(archive);
       if (cd_) {
@@ -629,8 +656,37 @@ private:
     }
   }
 
-  void insert(bool restored) {
+  // What the batteries keep, in cartridges and in the CD unit.
+  void connect_batteries() {
     batteries_.remove();
+    std::span<const std::uint8_t> second = megadrive::locked_part(image_);
+    if (second.empty() && !image_.empty() && megadrive::find_game(image_).board == Board::LockOn) {
+      second = locked_image_;
+    }
+    if (const auto memory = cartridge_.kept(); !memory.empty()) {
+      batteries_.insert(sha1_hex(std::as_bytes(std::span(image_))), memory);
+    } else if (const auto other = locked_.kept(); !other.empty()) {
+      batteries_.insert(sha1_hex(std::as_bytes(second)), other);
+    }
+    if (memory_) {
+      memory_->connect();
+    }
+    if (memory_cartridge_) {
+      memory_cartridge_->connect();
+    }
+  }
+  // The CD unit's own memory, or the cartridge's.
+  static KeptMemory::Format cd_memory_format(std::size_t size) {
+    return {[size](auto file) { return devices::mega_cd_backup_of(file, size); },
+            [](auto file, const auto& name, auto memory) {
+              const std::string extension = file_extension(name);
+              const bool same = file.size() == memory.size() && !extension.empty();
+              return MediaBay::Written{
+                  {memory.begin(), memory.end()}, same ? extension : "brm", !file.empty() && !same};
+            }};
+  }
+
+  void insert(bool restored) {
     const megadrive::Game game = image_.empty() ? megadrive::Game{} : megadrive::find_game(image_);
     cartridge_.insert(image_, game);
     // Sonic & Knuckles takes the other slot's cartridge, or the one that is in its own file.
@@ -639,17 +695,7 @@ private:
       second = locked_image_;
     }
     locked_.insert(second, second.empty() ? megadrive::Game{} : megadrive::find_game(second));
-    if (const auto memory = cartridge_.kept(); !memory.empty()) {
-      batteries_.insert(sha1_hex(std::as_bytes(std::span(image_))), memory);
-    } else if (const auto other = locked_.kept(); !other.empty()) {
-      batteries_.insert(sha1_hex(std::as_bytes(second)), other);
-    }
-    if (cd_) {
-      batteries_.add("Mega-CD", cd_->backup_ram(), megadrive::formatted_backup());
-      if (!extra_ram_.empty()) {
-        batteries_.add("Mega-CD RAM cartridge", extra_ram_);
-      }
-    }
+    connect_batteries();
     cartridge_domain_.rebind(image_);
     cartridge_ram_domain_.rebind(cartridge_.kept().empty() ? locked_.kept() : cartridge_.kept());
     const megadrive::Header header = megadrive::read_header(image_);
@@ -667,6 +713,31 @@ private:
       message_((header.regions & Header::kEurope) != 0    ? "This cartridge is for the European console."
                : (header.regions & Header::kAmerica) != 0 ? "This cartridge is for the American console."
                                                           : "This cartridge is for the Japanese console.");
+    }
+  }
+
+  // A Mega-CD's ROM compares the start of a game's code with its own region's, and takes a disc of another for one of
+  // music. That code jumps over itself, further in America's than in Europe's; for the rest the header has to do.
+  void tell_of_region(const devices::optical::CdImage& disc) {
+    using megadrive::Header;
+    constexpr std::size_t kJump = 0x20A;
+    constexpr unsigned kAmericasJump = 0x057A;
+    constexpr unsigned kEuropesJump = 0x0564;
+    std::array<std::uint8_t, devices::optical::kDataSectorBytes> sector{};
+    if (!message_ || !disc.read_data(0, sector) ||
+        !std::string_view(reinterpret_cast<const char*>(sector.data()), 4).starts_with("SEGA")) {
+      return; // music, or no game of Sega's
+    }
+    const unsigned jump = sector[kJump] << 8 | sector[kJump + 1];
+    const unsigned regions = jump == kAmericasJump  ? unsigned{Header::kAmerica}
+                             : jump == kEuropesJump ? unsigned{Header::kEurope}
+                                                    : megadrive::read_header(sector).regions;
+    const unsigned own = model_.pal ? Header::kEurope : model_.abroad ? Header::kAmerica : Header::kJapan;
+    if (regions != 0 && (regions & own) == 0) {
+      const std::string_view of = (regions & Header::kEurope) != 0    ? "European"
+                                  : (regions & Header::kAmerica) != 0 ? "American"
+                                                                      : "Japanese";
+      message_(std::format("This disc is for the {} Mega-CD, and this one doesn't start it. Choose the {} model.", of, of));
     }
   }
 
@@ -1322,6 +1393,7 @@ private:
 
   ImageSlot cartridge_slot_;
   ImageSlot locked_slot_;
+  std::optional<KeptMemory> memory_, memory_cartridge_; // for saved games, with a CD unit
   DiscSlot disc_slot_;
   LaserDiscSlot laser_slot_;
   std::optional<std::size_t> turn_button_;
@@ -1495,6 +1567,11 @@ public:
       schema.add_int("tones", "Tone level", "The tone generator's part, in percent.", 100, 0, 100);
       schema.add_int("cd", "CD level", "The disc's sound and the Mega-CD's samples, in percent.", 100, 0, 100);
       schema.add_int("pulses", "32X level", "The 32X's part, in percent.", 100, 0, 100);
+      schema.add_bool(
+          "recompiler", "32X recompiler",
+          "Translates the programs of the 32X's two processors into this computer's own instructions, which "
+          "is faster. What the console does stays the same.",
+          true);
       return schema;
     }();
     return kSettings;

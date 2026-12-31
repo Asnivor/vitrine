@@ -118,6 +118,9 @@ public:
   // read the same port for something else.
   void seen(bool level) { seen_ = looking_ ? level : seen_; }
 
+  // A wait for an edge was seen less than a window ago.
+  [[nodiscard]] bool loading(std::int64_t now) const { return now < loading_until_; }
+
   void sync_state(emu::StateArchive& archive) {
     archive.section("tape_skip", 1, [&] {
       archive.sync("loading_until", loading_until_);

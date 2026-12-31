@@ -281,6 +281,7 @@ class Integrator8580;
 class Filter8580 final : public Filter
 {
     friend class State;
+    friend class Filter;
 
 private:
     /// VCR + associated capacitor connected to highpass output.
@@ -299,14 +300,19 @@ protected:
 
     void restartIntegrators() override { hpIntegrator.restart(); bpIntegrator.restart(); }
 
-    int32_t getNormalizedMixerVoice(float v, uint8_t env) const override
+    int32_t getNormalizedVoice(float v, uint8_t env) const
+    {
+        return static_cast<const FilterModelConfig8580&>(getConfig()).getOwnNormalizedVoice(v, env);
+    }
+
+    int32_t getNormalizedMixerVoice(float v, uint8_t env) const
     {
         return getNormalizedVoice(v, env);
     }
 
 public:
     Filter8580() :
-        Filter(*FilterModelConfig8580::getInstance(), hpIntegrator, bpIntegrator),
+        Filter(*FilterModelConfig8580::getInstance()),
         hpIntegrator(*FilterModelConfig8580::getInstance()),
         bpIntegrator(*FilterModelConfig8580::getInstance())
     {

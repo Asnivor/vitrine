@@ -3,9 +3,55 @@
 
 Changes that users will notice. For the technical details see the commit history.
 
+## 0.2.0 (2026-12-31)
+
+- Every key of every machine now has a key on your keyboard, function keys included. Before, many computers had no function keys because Vitrine's hotkeys were in the way.
+- **Keys** in the menu bar chooses who gets a key that Vitrine and the machine both use: Vitrine first, Machine first or Both. Each machine remembers its own choice. `Shift+Scroll Lock` changes it too (it was `Scroll Lock`, which many machines need themselves).
+- You can reset the controls of one machine or of all of them, the hotkeys, or everything. The old configuration is kept as a copy.
+- On machines whose function keys are on `Alt` with a number, that number is no longer typed as well.
+- The Saturn and the PlayStation run a good deal faster, which helps older computers most. PlayStation films and games with a lot of program code, such as *Spyro: Year of the Dragon*, gain the most.
+- The Saturn has a recompiler, like the PlayStation (a setting, on from the start). It runs games faster and plays exactly the same.
+- The Saturn's picture is drawn on a second processor of your computer, if it has four or more, which makes 3D games about a fifth faster (a setting, on from the start). Recordings and saved states stay exactly the same.
+- *Mr. Bones* on the Saturn no longer has a white line under its picture.
+- *OutRun*, *Independence Day*, *GunBlaze-S* and *Magical Drop III* start on the Saturn; they stopped at a black screen or the first logo.
+- The PlayStation's picture fills the screen, without the black strips at its sides that a television's frame hid. In a bezel a few lines at the top and bottom are hidden too, as on a television. The new setting Borders shows everything again.
+- Movie > Re-shoot has a seventh style, Your own, with every option for the video: size, monitor, picture style, phosphor mask, scaling and borders. The machine's settings and the file format are there too, and you can make a video of only part of a movie.
+- PlayStation games no longer slow right down while they load their sounds, as Ridge Racer did before its first loading screen.
+- The Saturn, PC-FX, Pippin, Loopy, Super A'Can, Cortex and MPF-II now have a television round their picture, like the other machines.
+- Super Nintendo: old copies of Pilotwings that were changed for a floppy disk copier no longer show a black screen when you fly.
+- A recording with cropped borders no longer loses part of the picture when a program draws wider later on.
+- Saved games from other emulators work in the consoles that save to a memory card or to a memory of their own: PlayStation, PocketStation, Saturn, Mega-CD, Neo Geo, PC-FX, 3DO, Tandy VIS and the Visual Memory. The Media menu has a slot for each. There you can also make a new card, or save a copy of what is in to use elsewhere.
+- The media tool opens memory cards and backup memories of the PlayStation, Saturn, Mega-CD and Dreamcast. It lists the saves, copies them between cards, converts and repairs cards, and makes new ones.
+- Saved games in battery memory and on memory cards are safer. They are written soon after the game saves, not only when you close the machine. When you load an old state or rewind, the newer saves are kept as a dated copy, and your other games' saves stay as they are.
+- Rewind no longer slows down machines with a lot of memory, such as the PlayStation and the Saturn. Another processor of your computer packs its data.
+- The PlayStation's CD drive pauses, restarts and finds its place as the real one does. Loading can take a moment longer than before.
+- 32X games run up to half as fast again, with a recompiler for the 32X's two processors (a setting, on from the start).
+- The VIC-20, the C16 and the Plus/4 run more than twice as fast, and the C64 and the C128 are faster too. So are the other home computers whose picture goes through a television, such as the Apple II, the Dragon and the MSX.
+- The Atari ST, STE and Mega STE run about half as fast again, and so does the MEGA65.
+- Many other machines need less of your computer too. The X68000, the CD-i, the FM-7, the Sharp X1 and MZ-80B, the Nascom and the Ace gain half or more, and the Sorcerer more than doubles. The Amstrad CPC and the Thomson MO6, TO8 and TO9 gain about 40%. The PC-88, the Commodore 65, the BBC Micro and the PC-6001 gain less.
+- Super Nintendo games run about twice as fast. Atari Jaguar games run faster, *Doom* twice as fast. 3DO games that smooth their picture run up to 60% faster, Pippin titles up to a quarter, and some PC Engine games run twice as fast. Game Boy Advance games gain 15 to 60%, the FM Towns about 30%, the PC-88VA up to 20% and the Mega Drive a little.
+- Machines with a floppy controller chip, such as the X68000, the PC-98 and the Amstrad CPC, no longer slow down while their drive reads.
+- The buttons of a gamepad that a machine uses no longer rewind, fast forward or open the menu as well. The Xbox button always opens the menu.
+- On the PlayStation, the left stick moves you while the pad's Analog mode is off. Push both sticks in to switch Analog on or off.
+- What a program prints goes to a printer on the Videoton TVC, the Philips P2000T, the VG 5000 and the Z80NE too.
+- Tapes load faster on the Videoton TVC, the RX-78, the MC-10 and the Alice.
+- The Camputers Lynx 128K can load the 48K's `.tap` files: choose their speed in the settings and type `TAPE 0` first.
+- The FM-11 has all four of its disk drives.
+- The MPF-IP's battery keeps its memory, and the Sprinter keeps the settings of its BIOS 2.13.
+- The Amiga no longer hangs when you put in a disk in a PC's or an Atari ST's format.
+- Neo Geo games in zip files of more than 64 MB are found in a games folder.
+- Packed Teledisk images (`.td0`) that were damaged by a transfer as text can be read, among them programs for the Compis.
+- 32X games kept as `.bin` files are no longer taken for Super A'Can cartridges.
+- The firmware page says which of the included files are the makers' own and which are free replacements. Where a free one is included, the original is optional.
+- A Mega-CD disc of another region tells you so, instead of leaving you at the console's menu.
+- The FM-7 and FM-8 take ImageDisk files (`.imd`), and the Nascom loads BASIC programs from `.tap` files.
+- The Memotech MTX can have up to four Silicon Discs.
+- The Visual Memory takes saved games as `.vms` files.
+- The firmware screen has a tab that shows only the required files you are missing.
+
 ## 0.1.0 (2026-12-30)
 
-The first release. It has more than three hundred systems, the oldest from 1972.
+The first release. It has over 1,300 computers, consoles and handhelds, the oldest from 1972.
 
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.

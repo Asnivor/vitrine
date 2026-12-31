@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Branches, versions and releases
 
-**Status:** written 2026-12-27, in use since 2026-12-29. No release has been made yet.
+**Status:** written 2026-12-27, in use since 2026-12-29. The first release, 0.1.0, was made on 2026-12-30.
 
 ## Branches
 
@@ -40,6 +40,7 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
    models that are new (all of them for the first release, from `site/catalogue.json`), the issues settled (those of its
    milestone; not for the first release) and the commits since the last release.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
+   Changing a draft through the API needs `tag_name` in the same request, or GitHub gives the release a tag of its own making.
 5. Run the **Site** workflow with **publish** ticked. It also closes the release's milestone, and the machines' pages show its
    issues as fixed ([issues.md](issues.md)).
 6. Back on `develop`: `python tools/release/release.py --start 0.3.0` starts the changelog's next section; make a GitHub
@@ -60,4 +61,3 @@ once it is in `main`), each night if it has changed (`nightly.yml`) or by hand, 
 
 - Protect `main`: pull requests only, with the tests green.
 - Workflows of people from outside need an approval before they run (the repository's Actions settings).
-- The status badges in the README show nothing until the tests and a nightly build have run once (#1355).

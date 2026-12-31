@@ -239,6 +239,25 @@ TEST_CASE("VG5000: the prompt answers a typed line on every model (local)", "[vg
   }
 }
 
+TEST_CASE("VG5000: LPRINT goes to the printer (local)", "[vg5000][local]") {
+  if (!have_roms()) {
+    SKIP("The VG-5000 firmware is not in tests/data/local/firmware/vg5000");
+  }
+  auto session = boot("Basic11");
+  run(*session, 120);
+  type_text(*session, "LPRINT 6*7");
+  auto* printer = session->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  auto input = session->make_input();
+  input.set_pressed(*session->controller().find_button("Key Return"), true);
+  std::string printed;
+  for (int frame = 0; frame < 60; ++frame) {
+    session->run_frame(frame < 4 ? input : session->make_input());
+    printed.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(printed.find("42") != std::string::npos);
+}
+
 TEST_CASE("VG5000: RAM expansion options boot (local)", "[vg5000][local]") {
   if (!have_roms()) {
     SKIP("The VG-5000 firmware is not in tests/data/local/firmware/vg5000");

@@ -854,21 +854,17 @@ public:
     // The line sync at the start of the line and the picture after it, as the monitor's PLL sees a
     // line: the CRTC's HSYNC position register (R2) is the signal's own, but a monitor's picture sits
     // after the pulse, so the picture's start is fixed 32 dots in.
-    const int hsync_start = 0;
     const int hsync_width = std::max(1, regs[3] & 0x0F) * 8;
     const int vsync_width = std::max(1, (regs[3] >> 4) & 0x0F);
     for (int line = 0; line < kFrameLines; ++line) {
       const bool v_sync = line < vsync_width;
-      for (int dot = 0; dot < kLineDots; ++dot) {
-        std::uint32_t colour = 0xFF000000u;
-        const int sx = dot - 32;
-        const int sy = line - 28;
-        if (sx >= 0 && sx < kVisibleDots && sy >= 0 && sy < kVisibleLines) {
-          colour = screen_[static_cast<std::size_t>(sy) * kVisibleDots + static_cast<std::size_t>(sx)];
-        }
-        const bool h_sync = dot >= hsync_start && dot < hsync_start + hsync_width;
-        monitor_.video_clock(colour, h_sync, v_sync, true);
+      std::array<std::uint32_t, kLineDots> dots;
+      dots.fill(0xFF000000u);
+      const int y = line - 28;
+      if (y >= 0 && y < kVisibleLines) {
+        std::copy_n(screen_.data() + static_cast<std::size_t>(y) * kVisibleDots, kVisibleDots, dots.data() + 32);
       }
+      monitor_.video_line(dots.data(), kLineDots, 0, hsync_width, v_sync, true);
     }
   }
 
@@ -1574,6 +1570,11 @@ public:
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{
+        {"Key F1", "F1"},
+        {"Key F2", "F2"},
+        {"Key F3", "F3"},
+        {"Key F4", "F4"},
+        {"Key L.P.", "Page Up"},
         {"Key @", "["},
         {"Key Colon", "'"},
         {"Key Semicolon", ";"},
@@ -1594,8 +1595,6 @@ public:
         {"Key Mod Sel", "Left Alt"},
         {"Key Rpt", "Page Down"},
     };
-    // (the host's hotkeys are on the PC's F-keys: F1-F4 are left for the on-screen keyboard and
-    // remapping, as MSX's are)
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);
     }

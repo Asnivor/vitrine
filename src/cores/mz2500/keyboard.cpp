@@ -138,7 +138,9 @@ std::vector<emu::KeyboardRow> Keyboard::layout() const {
 }
 
 std::map<std::string, std::string> Keyboard::bindings() {
-  std::map<std::string, std::string> keys{{"Key RETURN", "Return"},
+  std::map<std::string, std::string> keys{{"Key KJ1", "Numlock"},
+                                          {"Key KJ2", "Keypad Enter"},
+                                          {"Key RETURN", "Return"},
                                           {"Key SPACE", "Space"},
                                           {"Key SHIFT", "Left Shift, Right Shift"},
                                           {"Key CTRL", "Left Ctrl, Right Ctrl"},

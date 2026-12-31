@@ -12,6 +12,7 @@
 
 #include "cores/rc702/rc702.h"
 
+#include "common/least.h"
 #include "cores/cpm/cpm_machine.h"
 #include "cores/cpm/daisy_chain.h"
 #include "cores/cpm/mono_screen.h"
@@ -268,7 +269,7 @@ public:
     }
     cpu_.FlagI = cpm::daisy_request(timers_, serial_, pio_);
     constexpr std::int64_t kSliceCycles = 32;
-    next_sync_ = dma_.active() ? time + 1 : std::min({frame_at_, bell_at_, timers_.next_event(), time + kSliceCycles});
+    next_sync_ = dma_.active() ? time + 1 : least(frame_at_, bell_at_, timers_.next_event(), time + kSliceCycles);
     next_sync_ = std::max(next_sync_, time + 1);
   }
 

@@ -181,7 +181,7 @@ Controls: all keyboard legends as `Key ...` (letters, digits, symbols, `Key F1`-
 `Key Return`, `Key Space`, `Key Left Shift`, `Key Right Shift`, `Key Shift Lock`, `Key C=`, `Key CLR/HOME`,
 `Key INS/DEL`, `Key RUN/STOP`, `Key NORM/GRAPH`, `Key OFF/RVS`, the numeric keypad `Key KP ...`),
 `P1/P2 Up/Down/Left/Right/Fire`, `Reset`, `Power`. `default_bindings()` maps a UK PC keyboard's positions
-(leaving F1-F10 to the host hotkeys and the on-screen keyboard). The launcher card is by maker
+(F1 to F10 on the PC's, `KP ?` on Insert). The launcher card is by maker
 **Commodore**; the 80-column machines use the CBM monitor bezel and the P500 the Commodore 1702 bezel.
 
 ## Media

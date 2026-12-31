@@ -6,6 +6,7 @@
 #include "emu/services.h"
 #include "host/core_settings.h"
 #include "host/firmware/known_crc32.h"
+#include "host/input/default_bindings.h"
 #include "host/session.h"
 #include "host/typing/loading.h"
 #include "media/registry/formats.h"
@@ -188,7 +189,7 @@ nlohmann::ordered_json catalogue_entry(const emu::CoreFactory& core, const Firmw
            {"machine_settings", settings(core.sync_schema(), model_field(core))},
            {"settings", settings(core.settings_schema(), nullptr)},
            {"firmware", firmware_files(core)},
-           {"keys", core.default_bindings()}};
+           {"keys", with_function_keys(core.default_bindings())}};
   if (firmware) {
     if (const auto found = slots(core, firmware(core)); !found.empty()) {
       out["slots"] = as_json(found, out["models"].size());

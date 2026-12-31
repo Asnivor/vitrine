@@ -45,7 +45,8 @@ SHA-1 knows the boards that a header doesn't tell of:
 - Sonic & Knuckles, whose slot on top takes another cartridge: it is a second media slot here.
 - Unlicensed boards with protections, banks or RAM of their own.
 
-What a battery or a serial memory kept is saved for each cartridge by itself.
+What a battery or a serial memory kept is saved for each cartridge by itself. The CD unit's 8K and its cartridge's 128K have slots
+for files of other emulators (`devices/storage/memory_card/mega_cd`).
 
 ## Controllers
 
@@ -60,8 +61,11 @@ Left on Automatic, a port has what the cartridge's header asks for.
 Two SH-2 at three times the 68000's clock (`devices/cpu/sh2`) with 256K, two frame buffers of 128K and sound by the width of pulses, all
 between the console and the cartridge. `cores/megadrive/mega_32x`:
 
-- It runs behind the console and catches up before each access of the 68000 and at the end of each line. The two SH-2s take turns by
-  instruction, so that each sees what the other wrote at its time.
+- It runs behind the console and catches up before each access of the 68000 and at the end of each line. An SH-2 runs by
+  itself while it has all in its cache; before it uses the bus the other one gets as far, so that each sees what the other wrote at its
+  time and waits for its turn. `TAS` keeps the bus from its read to its write, or two that meet by it would each find the lock taken.
+- Their programs are translated into the host's instructions (`Sh7604Recompiler`, the setting "32X recompiler", on from the start), which
+  changes nothing that the console does. *Virtua Fighter*, *Virtua Racing Deluxe* and *Chaotix* run 25 to 50% faster with it.
 - They share one bus, whose accesses take as long as jgenesis measured on a console: 8 clocks a word from the cartridge, 5 from the picture, 10
   for up to 16 bytes from the memory. An SH-2 that reads the cartridge while the 68000 has it (the RV bit) stops until it is given back.
 - The picture's mode, its buffer and each line's address are taken at the chip's own moment in the gap between two lines. The three modes: 256 colours

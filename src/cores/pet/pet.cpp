@@ -1244,12 +1244,16 @@ private:
         if (snow_write_)
           pattern = 0xff;
       }
-      for (int bit = 7; bit >= 0; --bit) {
-        const bool lit = (pattern & (1 << bit)) != 0;
-        if (analog_) {
-          monitor_.video_clock(lit ? (ink_ == kGreen ? 0xffaaaaaa : 0xffc4ccdc) : kBlack, hs, vs, render);
-        } else if (in_view && render) {
-          picture_[y * width_ + x + c * 8 + 7 - bit] = lit ? ink_ : kBlack;
+      if (analog_) {
+        const std::uint32_t light = ink_ == kGreen ? 0xffaaaaaa : 0xffc4ccdc;
+        std::array<std::uint32_t, 8> dots;
+        for (int dot = 0; dot < 8; ++dot) {
+          dots[static_cast<std::size_t>(dot)] = (pattern & (0x80 >> dot)) != 0 ? light : kBlack;
+        }
+        monitor_.video_dots(dots.data(), 8, hs, vs, render);
+      } else if (in_view && render) {
+        for (int dot = 0; dot < 8; ++dot) {
+          picture_[y * width_ + x + c * 8 + dot] = (pattern & (0x80 >> dot)) != 0 ? ink_ : kBlack;
         }
       }
     }
@@ -1608,6 +1612,18 @@ public:
 
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> map{
+        {"Key !", "Left Alt+1"},
+        {"Key $", "Left Alt+4"},
+        {"Key %", "Left Alt+5"},
+        {"Key &", "Left Alt+7"},
+        {"Key (", "Left Alt+9"},
+        {"Key )", "Left Alt+0"},
+        {"Key #", "Left Alt+3"},
+        {"Key '", "Left Alt+'"},
+        {"Key ?", "Left Alt+/"},
+        {"Key @", "Left Alt+2"},
+        {"Key <", "Left Alt+,"},
+        {"Key >", "Left Alt+."},
         {"Key Left Shift", "Left Shift"},
         {"Key Right Shift", "Right Shift"},
         {"Key Shift Lock", "CapsLock"},

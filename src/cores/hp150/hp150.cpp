@@ -6,6 +6,7 @@
 
 #include "cores/hp150/hp150.h"
 
+#include "common/least.h"
 #include "cores/hp150/keyboard.h"
 #include "cores/hp150/video.h"
 #include "cores/shared/amigo_disk_slot.h"
@@ -309,7 +310,7 @@ public:
   }
   [[nodiscard]] std::int64_t next_event() const {
     return std::max(clock_ + 1,
-                    std::min({line_time(line_), bus_chip_.next_event(), keys_.next_event(), next_speaker_edge()}));
+                    least(line_time(line_), bus_chip_.next_event(), keys_.next_event(), next_speaker_edge()));
   }
 
 private:

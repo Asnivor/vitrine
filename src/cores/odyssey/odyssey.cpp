@@ -8,6 +8,7 @@
 #include "devices/video/crt_monitor/crt_monitor.h"
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <memory>
 #include <string>
@@ -115,10 +116,11 @@ public:
           }
         }
       }
+      std::array<std::uint32_t, kLine> dots;
       for (int x = 0; x < kLine; ++x) {
-        const auto white = static_cast<std::uint32_t>(std::min(light[x], 255));
-        tv_.video_clock(0xff000000u | white * 0x10101u, x < kSync, line < 3, flags.render_video);
+        dots[x] = 0xff000000u | static_cast<std::uint32_t>(std::min(light[x], 255)) * 0x10101u;
       }
+      tv_.video_line(dots.data(), kLine, 0, kSync, line < 3, flags.render_video);
       if (shoot && tv_.light_gun_strobe) {
         circuit_.crowbar = true;
       }

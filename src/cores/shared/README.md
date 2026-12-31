@@ -8,6 +8,7 @@ made with them; older cores have their own copies of the same code.
 | File | What it is |
 |---|---|
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
+| `psx_card_file.h` | The files that a PlayStation's memory card comes from and goes back into, for the console and the PocketStation |
 | `image_file_slot.h` | A slot for a hard disk's or a memory card's image that stays in its file |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
 | `coleco_pad.h`, `coleco_cartridge.h` | The ColecoVision's hand controllers and what turns on its others; its cartridge boards, for the machines that take them |
@@ -61,6 +62,7 @@ made with them; older cores have their own copies of the same code.
 | `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `terminal_keyboard.h` | A terminal's keyboard: ASCII with small letters, arrows and repeat |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
+| `kept_memory.h` | A memory for saved games with a slot for files of it, which other emulators read and write too |
 | `cartridge_batteries.h` | What the batteries in a console's cartridges kept, for every cartridge that has been in, as one save RAM |
 | `calendar.h` | A date and time that counts emulated seconds, read from a setting |
 | `bus_domain.h` | The "System Bus" memory domain |

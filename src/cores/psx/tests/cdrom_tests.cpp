@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <string>
 #include <string_view>
+#include <set>
 #include <vector>
 
 namespace {
@@ -98,9 +99,9 @@ TEST_CASE("PlayStation CD Setloc and double-speed ReadN fill a separate DMA FIFO
   drive.write(1, 6);
   drive.advance(0xc4e1);
   acknowledge(drive, 3);
-  // Two periods to settle and one for the first sector. Stop at INT1
+  // To the place and through the first sector. Stop at INT1
   // so the following period starts at a known phase.
-  drive.advance(3 * Cdrom::kSector / 2);
+  drive.advance(Cdrom::kRestart + Cdrom::kLeastSeek + Cdrom::kSector / 2);
   CHECK(drive.read(1) == 0x22);
   CHECK_FALSE(drive.request());
   drive.write(3, 128);
@@ -436,7 +437,7 @@ TEST_CASE("PlayStation CD routes selected real-time audio away from the data FIF
   drive.advance(0xc4e1);
   CHECK(drive.read(1) == 2);
   acknowledge(drive, 3);
-  drive.advance(Cdrom::kSector);
+  drive.advance(2 * Cdrom::kRestart + Cdrom::kLeastSeek + Cdrom::kSector);
   CHECK((drive.read(0) & 0x64) == 0);
   drive.advance(Cdrom::kSector);
   CHECK((drive.read(0) & 0x64) == 4);
@@ -477,7 +478,7 @@ TEST_CASE("PlayStation CD-DA read permission is independent of Play", "[psx][psx
       drive.write(1, command);
       drive.advance(0xc4e1);
       acknowledge(drive, 3);
-      drive.advance(Cdrom::kSector);
+      drive.advance(2 * Cdrom::kRestart + Cdrom::kLeastSeek + Cdrom::kSector);
       acknowledge(drive, 1);
     }
   }
@@ -503,7 +504,7 @@ TEST_CASE("PlayStation CD-DA crosses the implicit first pregap with autopause en
   drive.advance(0xc4e1);
   acknowledge(drive, 3);
   CHECK(drive.position() == -5);
-  drive.advance(2 * Cdrom::kSector);
+  drive.advance(2 * Cdrom::kRestart + Cdrom::kLeastSeek);
   for (int i = -5; i < 0; ++i) {
     drive.advance(Cdrom::kSector);
     CHECK(drive.interrupt() == 0);
@@ -517,10 +518,10 @@ TEST_CASE("PlayStation CD-DA crosses the implicit first pregap with autopause en
 
 TEST_CASE("PlayStation CD-DA reports peaks and pauses at the next track", "[psx][psxcd]") {
   const auto disc = Cdrom::Disc::from_cue(
-      "FILE \"test.bin\" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n TRACK 02 AUDIO\n INDEX 01 00:00:01\n",
+      "FILE \"test.bin\" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n TRACK 02 AUDIO\n INDEX 01 00:00:61\n",
       [](std::string_view) {
-        std::vector<std::uint8_t> bytes(2352 * 2);
-        for (unsigned i = 0; i < 2352; i += 4) {
+        std::vector<std::uint8_t> bytes(2352 * 62);
+        for (unsigned i = 0; i < 2352 * 61; i += 4) {
           bytes[i + 1] = 0xe0;
           bytes[i + 3] = 0x10;
         }
@@ -535,8 +536,8 @@ TEST_CASE("PlayStation CD-DA reports peaks and pauses at the next track", "[psx]
   drive.write(1, 3);
   drive.advance(0xc4e1);
   acknowledge(drive, 3);
-  drive.advance(Cdrom::kSector);
-  for (unsigned byte : {0x82, 1, 1, 0, 2, 0, 0, 0x20}) {
+  drive.advance(2 * Cdrom::kRestart + Cdrom::kLeastSeek + 61 * Cdrom::kSector);
+  for (unsigned byte : {0x82, 1, 1, 0, 2, 0x60, 0, 0x20}) { // the first a while after the seek
     CHECK(drive.read(1) == byte);
   }
   acknowledge(drive, 1);
@@ -554,6 +555,127 @@ TEST_CASE("PlayStation CD-DA reports peaks and pauses at the next track", "[psx]
   drive.advance(Cdrom::kSector);
   CHECK(drive.read(1) == 2);
   acknowledge(drive, 4);
+}
+
+TEST_CASE("PlayStation CD-DA sends its first report a while after a seek", "[psx][psxcd]") {
+  const auto disc = Cdrom::Disc::from_cue("FILE \"tone.bin\" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n",
+                                          [](std::string_view) { return std::vector<std::uint8_t>(2352 * 300, 1); });
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  const auto command = [&drive](unsigned number, std::initializer_list<unsigned> bytes) {
+    for (const unsigned byte : bytes) {
+      drive.write(2, byte);
+    }
+    drive.write(1, number);
+    drive.advance(0xc4e1);
+    acknowledge(drive, 3);
+  };
+  command(14, {4});
+  command(2, {0, 2, 0x20});
+  command(3, {});
+  unsigned sectors = 0;
+  for (; drive.interrupt() == 0 && sectors < 200; ++sectors) {
+    drive.advance(Cdrom::kSector);
+  }
+  CHECK(sectors > 50);
+  CHECK(sectors < 75);
+}
+
+TEST_CASE("PlayStation CD head goes round just before the place it was sent to", "[psx][psxcd]") {
+  const auto disc = Cdrom::Disc::from_cue("FILE \"tone.bin\" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n",
+                                          [](std::string_view) { return std::vector<std::uint8_t>(2352 * 300, 1); });
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  for (const unsigned byte : {0, 3, 0}) {
+    drive.write(2, byte);
+  }
+  drive.write(1, 2);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.write(1, 0x16);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  while (drive.interrupt() == 0) {
+    drive.advance(Cdrom::kSector);
+  }
+  acknowledge(drive, 2);
+  std::set<unsigned> seen;
+  for (int look = 0; look < 20; ++look) {
+    drive.advance(Cdrom::kSector);
+    drive.write(1, 0x11);
+    drive.advance(0xc4e1);
+    std::array<unsigned, 8> place{};
+    for (unsigned& byte : place) {
+      byte = drive.read(1);
+    }
+    acknowledge(drive, 3);
+    CHECK(place[6] == 2); // a second and some sectors, of the disc
+    seen.insert(place[7]);
+  }
+  CHECK(seen == std::set<unsigned>{0x66, 0x67, 0x68, 0x69, 0x70, 0x71, 0x72, 0x73, 0x74});
+}
+
+TEST_CASE("PlayStation CD goes back a few sectors when it pauses", "[psx][psxcd]") {
+  std::vector<std::uint8_t> bytes(2352 * 40);
+  for (unsigned sector = 0; sector < 40; ++sector) {
+    std::uint8_t* at = &bytes[std::size_t{sector} * 2352];
+    std::fill(at + 1, at + 11, std::uint8_t{0xff});
+    at[13] = 2;
+    at[14] = static_cast<std::uint8_t>(sector / 10 * 16 + sector % 10);
+    at[15] = 2;
+  }
+  const auto disc = Cdrom::Disc::from_cue("FILE \"data.bin\" BINARY\n TRACK 01 MODE2/2352\n INDEX 01 00:00:00\n",
+                                          [&bytes](std::string_view) { return bytes; });
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  const auto send = [&drive](unsigned number, std::initializer_list<unsigned> parameters) {
+    for (const unsigned byte : parameters) {
+      drive.write(2, byte);
+    }
+    drive.write(1, number);
+    drive.advance(0xc4e1);
+  };
+  const auto header = [&](unsigned interrupt) {
+    send(0x10, {});
+    std::array<unsigned, 8> place{};
+    for (unsigned& byte : place) {
+      byte = drive.read(1);
+    }
+    acknowledge(drive, interrupt);
+    return place[2];
+  };
+  header(5); // nothing read yet
+  send(14, {1});
+  acknowledge(drive, 3);
+  send(2, {0, 2, 0x20});
+  acknowledge(drive, 3);
+  send(6, {});
+  acknowledge(drive, 3);
+  while (drive.interrupt() == 0) {
+    drive.advance(1000);
+  }
+  for (int sector = 0; sector < 6; ++sector) {
+    acknowledge(drive, 1);
+    drive.advance(Cdrom::kSector);
+  }
+  acknowledge(drive, 1); // 20 to 26
+  send(9, {});
+  acknowledge(drive, 3);
+  while (drive.interrupt() == 0) {
+    drive.advance(1000);
+  }
+  acknowledge(drive, 2);
+  std::set<unsigned> seen;
+  for (int look = 0; look < 30; ++look) {
+    drive.advance(Cdrom::kSector / 2);
+    seen.insert(header(3));
+  }
+  CHECK(seen == std::set<unsigned>{0x16, 0x17, 0x18, 0x19, 0x20, 0x21, 0x22, 0x23, 0x24});
+  send(6, {}); // on, without a new place
+  acknowledge(drive, 3);
+  drive.advance(2 * Cdrom::kRestart + Cdrom::kLeastSeek + Cdrom::kSector);
+  acknowledge(drive, 1);
+  CHECK(header(3) == 0x23);
 }
 
 TEST_CASE("PlayStation PU-18 reports switches and CD chipset", "[psx][psxcd]") {

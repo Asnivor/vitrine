@@ -64,17 +64,17 @@ std::vector<MatrixRow> spanish_rows() {
 
 std::vector<MatrixRow> keyboard_rows() {
   return {{{gap(3.0f),
-            {"Key PF0", "PF0", "", "", 2, 7, "", 1.0f, kAccent},
+            {"Key PF0", "PF0", "", "", 2, 7, "F10", 1.0f, kAccent},
             {"Key PF1", "PF1", "", "", 3, 7, "F1", 1.0f, kAccent},
             {"Key PF2", "PF2", "", "", 4, 7, "F2", 1.0f, kAccent},
             {"Key PF3", "PF3", "", "", 5, 7, "F3", 1.0f, kAccent},
             {"Key PF4", "PF4", "", "", 6, 7, "F4", 1.0f, kAccent},
             gap(1.0f),
             {"Key PF5", "PF5", "", "", 7, 7, "F5", 1.0f, kAccent},
-            {"Key PF6", "PF6", "", "", 8, 7, "", 1.0f, kAccent},
-            {"Key PF7", "PF7", "", "", 9, 7, "", 1.0f, kAccent},
-            {"Key PF8", "PF8", "", "", 10, 7, "", 1.0f, kAccent},
-            {"Key PF9", "PF9", "", "", 11, 7, "", 1.0f, kAccent},
+            {"Key PF6", "PF6", "", "", 8, 7, "F6", 1.0f, kAccent},
+            {"Key PF7", "PF7", "", "", 9, 7, "F7", 1.0f, kAccent},
+            {"Key PF8", "PF8", "", "", 10, 7, "F8", 1.0f, kAccent},
+            {"Key PF9", "PF9", "", "", 11, 7, "F9", 1.0f, kAccent},
             gap(2.5f),
             {"Key Home", "HOME", "CLS", "", 9, 5, "Home", 1.0f, kModifier},
             {"Key Up", "↑", "", "", 8, 5, "Up", 1.0f, kModifier},
@@ -154,7 +154,7 @@ std::vector<MatrixRow> keyboard_rows() {
             {"Key ,", ",", "<", "ネ", 9, 4, ","},
             {"Key .", ".", ">", "ル", 10, 4, "."},
             {"Key /", "/", "?", "メ", 11, 4, "/"},
-            {"Key _", "_", "", "ロ", 12, 3, ""},
+            {"Key _", "_", "", "ロ", 12, 3, "#"},
             {"Key Shift", "SHIFT", "", "", 1, 0, "", 2.5f, kShift},
             gap(0.75f),
             {"Key Keypad 1", "1", "", "", 9, 6, "Keypad 1"},
@@ -167,9 +167,9 @@ std::vector<MatrixRow> keyboard_rows() {
             {"Key Space", "", "", "", 6, 6, "Space", 8.25f},
             gap(3.25f),
             {"Key Keypad 0", "0", "", "", 7, 6, "Keypad 0", 2.0f},
-            {"Key Keypad 000", "000", "", "", 5, 6, ""},
+            {"Key Keypad 000", "000", "", "", 5, 6, "Application"},
             {"Key Keypad .", ".", "", "", 4, 6, "Keypad ."},
-            {"Key Keypad ,", ",", "", "", 3, 6, "", 1.0f, kModifier},
+            {"Key Keypad ,", ",", "", "", 3, 6, "Numlock", 1.0f, kModifier},
             {"Key Enter", "", "", "", 2, 6, "", 1.0f, kModifier}}}};
 }
 

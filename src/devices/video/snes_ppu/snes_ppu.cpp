@@ -119,6 +119,12 @@ void SnesPpu::run(int clocks) {
         return;
       }
     }
+    if (const int together = clocks_together(clocks); together > 0) {
+      run_together(together);
+      beam_.skip(together);
+      clocks -= together - 2;
+      continue;
+    }
     if (beam_.line() <= kLastLine) {
       cycle();
     }
@@ -189,8 +195,6 @@ void SnesPpu::begin_line() {
 }
 
 void SnesPpu::cycle() {
-  constexpr int kLastFind = 1016;
-  constexpr int kLastLayerFetch = 1052;
   constexpr int kLastDot = 1078;
   const int clock = beam_.clock();
   if (clock >= kFirstFetch) {

@@ -21,6 +21,7 @@
 #include "cores/neogeocd/neogeocd.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/neogeocd/drive.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
@@ -184,7 +185,7 @@ public:
     while (clock_ < frame_end_) {
       if (dma_cycles_ > 0) { // the 68000 is off the bus
         constexpr std::int64_t kStep = 256;
-        const auto step = static_cast<int>(std::min({dma_cycles_, kStep, frame_end_ - clock_}));
+        const auto step = static_cast<int>(least(dma_cycles_, kStep, frame_end_ - clock_));
         dma_cycles_ -= step;
         advance(step);
       } else {

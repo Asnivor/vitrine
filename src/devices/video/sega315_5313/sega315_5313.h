@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "common/least.h"
 #include "emu/state_archive.h"
 
 #include <algorithm>
@@ -490,8 +491,8 @@ private:
     const int column_slots = blocks() * kBlockSlots;
     beam_.refresh = false;
     if (beam_.slot < column_slots) {
-      const int block = beam_.slot / kBlockSlots;
-      const int place = beam_.slot % kBlockSlots;
+      const auto slot = static_cast<unsigned>(beam_.slot);
+      const auto block = static_cast<int>(slot / kBlockSlots), place = static_cast<int>(slot % kBlockSlots);
       if (place == 0) {
         begin_column(block);
       }
@@ -534,9 +535,11 @@ private:
         dma_.preload = beam_.wide ? 6 : 4;
       }
     } else {
-      for (Slot& slot : fifo_) {
-        if (!slot.empty() && slot.latency > 0) {
-          --slot.latency;
+      if (!fifo_[0].empty()) { // else none is in
+        for (Slot& slot : fifo_) {
+          if (!slot.empty() && slot.latency > 0) {
+            --slot.latency;
+          }
         }
       }
       if (dma_.active && !beam_.refreshing) {
@@ -551,7 +554,8 @@ private:
 
     const int column_slots = blocks() * kBlockSlots;
     if (beam_.slot < column_slots) {
-      column_access(beam_.slot / kBlockSlots, beam_.slot % kBlockSlots);
+      const auto slot = static_cast<unsigned>(beam_.slot);
+      column_access(static_cast<int>(slot / kBlockSlots), static_cast<int>(slot % kBlockSlots));
       if (beam_.slot == column_slots - 1) {
         fill_border(kLeftBorder + (beam_.wide ? kWideDots : kNarrowDots), kRightBorder);
       }
@@ -672,6 +676,11 @@ private:
 
   void count_across() {
     ++beam_.h;
+    constexpr int kFirstPlain = 0x06, kEndPlain = 0x85; // nothing comes in this part of a line
+    if (beam_.h >= kFirstPlain && beam_.h < kEndPlain && irq_.delay == 0) {
+      settle_interrupts();
+      return;
+    }
     const int next_line = beam_.wide ? 0xA5 : 0x85;
     if (beam_.h == 0x100) {
       beam_.h = 0;
@@ -998,6 +1007,9 @@ private:
     plane_b_.h_scroll = read_word(address + 1) & 0x3FF;
   }
 
+  static void add_word(std::array<std::uint32_t, 4>& words, std::uint32_t newest) {
+    words = {words[1], words[2], words[3], newest};
+  }
   void fetch_mappings(Plane& plane, int block) {
     if (!drawing()) {
       spare_slot();
@@ -1016,8 +1028,7 @@ private:
       const int row = (word & 0x1000) != 0 ? (y & last_line) ^ last_line : y & last_line;
       mapping.address = ((word & 0x7FFU) << (4 + doubled)) + static_cast<unsigned>(row << 1);
       mapping.flipped = (word & 0x0800) != 0;
-      std::ranges::rotate(plane.extras, plane.extras.begin() + 1);
-      plane.extras[3] = (word >> 13 & 7U) * 0x11111111U;
+      add_word(plane.extras, (word >> 13 & 7U) * 0x11111111U);
     }
   }
 
@@ -1033,6 +1044,29 @@ private:
     return flipped ? flip(dots) : dots;
   }
 
+  // Sixteen of the last 32 dots, all but the newest `after`.
+  static std::uint64_t last_dots(const std::array<std::uint32_t, 4>& words, int after) {
+    const std::uint64_t older = std::uint64_t{words[0]} << 32 | words[1];
+    const std::uint64_t newer = std::uint64_t{words[2]} << 32 | words[3];
+    return after == 0 ? newer : newer >> (after * 4) | older << (64 - after * 4);
+  }
+  // Four bits of each word are a dot, the upper ones the first: its colour, and its palette with the priority.
+  static void spread(std::uint32_t colours, std::uint32_t extras, Pixel* to) {
+    constexpr std::uint64_t kOnes = 0x0101010101010101U;
+    const auto bytes = [](std::uint64_t value) {
+      value = (value | value << 16) & 0x0000FFFF0000FFFFU;
+      value = (value | value << 8) & 0x00FF00FF00FF00FFU;
+      return (value | value << 4) & 0x0F0F0F0F0F0F0F0FU;
+    };
+    const std::uint64_t dots = bytes(colours), extra = bytes(extras);
+    const std::uint64_t solid = ((dots + kOnes * 0x0F) >> 4 & kOnes) * 0xFF;
+    const std::uint64_t whole = (dots | (extra & kOnes * 3) << 4) & solid;
+    for (int dot = 0; dot < 8; ++dot) {
+      const int shift = 56 - dot * 8;
+      to[dot] = {static_cast<std::uint8_t>(whole >> shift), (extra >> shift & 4) != 0};
+    }
+  }
+
   // `column` is the pair of tiles, the one left of the picture being the first.
   void fetch_pattern(Plane& plane, int half, int column) {
     if (!drawing()) {
@@ -1040,8 +1074,7 @@ private:
       return;
     }
     const Mapping& mapping = plane.mappings[static_cast<std::size_t>(half)];
-    std::ranges::rotate(plane.colours, plane.colours.begin() + 1);
-    plane.colours[3] = read_pattern(plane.patterns, mapping.address, mapping.flipped);
+    add_word(plane.colours, read_pattern(plane.patterns, mapping.address, mapping.flipped));
     if (half == 0) {
       return;
     }
@@ -1049,9 +1082,16 @@ private:
     const int line_fine = plane.h_scroll & 15;
     // Right of a window at the left, fine scrolling lets the next column in and not the one before.
     const bool window_ends = plane.windowed[0] && !plane.windowed[1] && line_fine != 0;
+    if (!window_ends) {
+      const std::uint64_t dots = last_dots(plane.colours, fine), extras = last_dots(plane.extras, fine);
+      Pixel* const to = &plane.pixels[static_cast<std::size_t>(column * 16)];
+      spread(static_cast<std::uint32_t>(dots >> 32), static_cast<std::uint32_t>(extras >> 32), to);
+      spread(static_cast<std::uint32_t>(dots), static_cast<std::uint32_t>(extras), to + 8);
+      return;
+    }
     for (int dot = 0; dot < 16; ++dot) {
       int back = 15 - dot + fine; // how long ago it was read
-      if (window_ends && dot < line_fine) {
+      if (dot < line_fine) {
         back -= 16;
       }
       const std::size_t word = 3 - static_cast<std::size_t>(back >> 3);
@@ -1293,10 +1333,34 @@ private:
       std::fill_n(out, 16, backdrop());
       return;
     }
+    if (!r_.shadows && !r_.planes_off && r_.forced_plane == 0) {
+      mix_column(static_cast<std::size_t>(block * 16), out);
+      if (r_.left_blank && block == 0) {
+        std::fill_n(out, 8, backdrop());
+      }
+      return;
+    }
     for (int dot = 0; dot < 16; ++dot) {
       const auto x = static_cast<std::size_t>(block * 16 + dot);
       out[dot] = r_.left_blank && x < 8 ? backdrop()
                                         : mix(plane_a_.pixels[16 + x], plane_b_.pixels[16 + x], sprites_.pixels[x]);
+    }
+  }
+
+  // As mix(), where there is no more to it than which of the three is on top: the sprite, then A, then B, but first
+  // those with priority.
+  void mix_column(std::size_t x, std::uint32_t* out) const {
+    const auto ranked = [](const Pixel& pixel, unsigned rank) {
+      const unsigned place = rank + (pixel.priority ? 4U : 0U);
+      return static_cast<std::uint16_t>((pixel.colour & 0xF) != 0 ? place << 8 | pixel.colour : 0U);
+    };
+    const Pixel* const a = &plane_a_.pixels[16 + x];
+    const Pixel* const b = &plane_b_.pixels[16 + x];
+    const Pixel* const s = &sprites_.pixels[x];
+    const std::uint32_t behind = backdrop();
+    for (std::size_t dot = 0; dot < 16; ++dot) {
+      const std::uint16_t top = greatest(ranked(s[dot], 3), ranked(a[dot], 2), ranked(b[dot], 1));
+      out[dot] = top != 0 ? shade(cram_[top & 0x3F], kNormal) : behind;
     }
   }
 

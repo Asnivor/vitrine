@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 CrtMonitor::Profile CrtMonitor::Profile::ctm644(bool visible) {
@@ -470,30 +472,171 @@ void CrtMonitor::video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsy
 // green tube's conversion and the light gun aside, each next pixel only moves the beam, until the
 // half line is reached (the pulses weighed), the line ends, the frame's escape or free-run comes, or
 // the beam moves down to the next scanline. One short of the first of those: that pixel goes slowly.
-int CrtMonitor::quiet_run() const {
-  if (prev_hsync_ || vsync_held_ != 0 || raw_vsync_held_ != 0 || h_pulse_length_ != 0 || tube_ == Tube::Green ||
-      light_gun_v_ >= 0 || field_start_) {
+void CrtMonitor::video_run(const std::uint32_t* colours, int count, bool render) {
+  const bool green = tube_ == Tube::Green;
+  if (!green && quiet_ >= count && count > 0) { // all of it at once, as nearly always
+    const int first = (h_phase_ + 256 + pull_fast_ + pull_slow_ + h_offset_256_) >> 8, width = p_.buffer_width;
+    if (first >= 0 && first + count <= width) {
+      quiet_ -= count;
+      time_pos_v_ += count;
+      since_vsync_ += count;
+      h_phase_ += 256 * count;
+      gun_pos_h_ = first + count - 1;
+      if (render) {
+        const auto place = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(width);
+        std::uint32_t* const row = frame_buffer_.data() + place + first;
+        std::copy_n(colours, count, row);
+        if (double_rows_ && place + static_cast<std::size_t>(width) < frame_buffer_.size()) {
+          std::copy_n(colours, count, row + width);
+        }
+      }
+      return;
+    }
+  }
+  std::uint32_t seen = kBlanked, shown = to_luminance(kBlanked); // the last colour and how the green tube shows it
+  while (count > 0) {
+    const int quiet = green ? calm_run() : quiet_;
+    if (quiet <= 0) {
+      video_clock_slow(*colours++, false, false, render);
+      --count;
+      continue;
+    }
+    const int run = std::min(quiet, count);
+    const int first = (h_phase_ + 256 + pull_fast_ + pull_slow_ + h_offset_256_) >> 8, last = first + run - 1;
+    const int width = p_.buffer_width;
+    if (!green) {
+      quiet_ -= run;
+    }
+    time_pos_v_ += run;
+    since_vsync_ += run;
+    h_phase_ += 256 * run;
+    gun_pos_h_ = std::clamp(last, 0, width - 1);
+    if (render) {
+      const auto luminance = [&](std::uint32_t colour) {
+        if (colour != seen) {
+          seen = colour;
+          shown = to_luminance(colour);
+        }
+        return shown;
+      };
+      const auto draw = [&](std::uint32_t* row) { // what is beyond an end of the row is all drawn at the end
+        const int from = std::clamp(-first, 0, run), to = std::clamp(width - first, from, run);
+        if (from > 0) {
+          row[0] = green ? luminance(colours[from - 1]) : colours[from - 1];
+        }
+        if (green) {
+          std::transform(colours + from, colours + to, row + std::max(first, 0), luminance);
+        } else {
+          std::copy(colours + from, colours + to, row + std::max(first, 0));
+        }
+        if (last >= width) {
+          row[width - 1] = green ? luminance(colours[run - 1]) : colours[run - 1];
+        }
+      };
+      const auto row = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(width);
+      const std::size_t next = row + static_cast<std::size_t>(width);
+      draw(frame_buffer_.data() + row);
+      if (double_rows_ && next < frame_buffer_.size()) {
+        draw(frame_buffer_.data() + next);
+      }
+    }
+    colours += run;
+    count -= run;
+  }
+}
+
+void CrtMonitor::video_line(const std::uint32_t* colours, int count, int sync, int sync_end, bool c_vsync, bool render) {
+  video_dots(colours, sync, false, c_vsync, render);
+  video_dots(colours + sync, sync_end - sync, true, c_vsync, render);
+  video_dots(colours + sync_end, count - sync_end, false, c_vsync, render);
+}
+
+void CrtMonitor::video_sync(const std::uint32_t* colours, int count, bool c_hsync, bool c_vsync, bool render) {
+  while (count > 0) {
+    const int run = std::min(steady_run(c_hsync, c_vsync), count);
+    if (run <= 0) {
+      video_clock_slow(*colours++, c_hsync, c_vsync, render);
+      --count;
+      continue;
+    }
+    const int first = (h_phase_ + 256 + pull_fast_ + pull_slow_ + h_offset_256_) >> 8, last = first + run - 1;
+    const int width = p_.buffer_width;
+    h_phase_ += 256 * run;
+    if (prev_hsync_) {
+      h_pulse_length_ += run;
+    }
+    if (c_vsync) {
+      raw_vsync_held_ += run;
+      vsync_held_ += run;
+    } else {
+      since_vsync_ += run;
+      time_pos_v_ += run;
+    }
+    gun_pos_h_ = std::clamp(last, 0, width - 1);
+    quiet_ = quiet_run();
+    if (render) {
+      const auto row = static_cast<std::size_t>(gun_pos_v_) * static_cast<std::size_t>(width);
+      const std::size_t next = row + static_cast<std::size_t>(width);
+      const int from = std::clamp(first, 0, width - 1), blanked = gun_pos_h_ - from + 1;
+      std::fill_n(frame_buffer_.data() + row + from, blanked, kBlanked);
+      if (double_rows_ && next < frame_buffer_.size()) {
+        std::fill_n(frame_buffer_.data() + next + from, blanked, kBlanked);
+      }
+    }
+    colours += run;
+    count -= run;
+  }
+}
+
+int CrtMonitor::steady_run(bool c_hsync, bool c_vsync) const {
+  const bool steers = c_hsync && h_locked_ && !(p_.h_inhibit_in_vsync && c_vsync);
+  if (p_.v_divider || light_gun_v_ >= 0 || prev_hsync_ != steers || (raw_vsync_held_ != 0) != c_vsync ||
+      (vsync_held_ != 0) != c_vsync || (!c_vsync && field_start_)) {
+    return 0;
+  }
+  std::int64_t run = before_mark(line_period_256());
+  if (!line_weighed_) {
+    run = std::min(run, before_mark(static_cast<std::int64_t>(total_pixels()) * 128));
+  }
+  if (c_vsync) {
+    run = std::min<std::int64_t>(run, v_escape_pixels_ - raw_vsync_held_ - 1);
+    run = std::min<std::int64_t>(run, v_free_run_pixels_ - vsync_held_ - 1);
+  } else {
+    run = std::min(run, before_field_mark());
+  }
+  return run > 0 ? static_cast<int>(run) : 0;
+}
+
+// How many pixels come before h_phase_ reaches a mark; the pixel that reaches it is not among them.
+std::int64_t CrtMonitor::before_mark(std::int64_t mark) const {
+  const std::int64_t gap = mark - h_phase_;
+  return gap <= 0 ? 0 : (gap + 255) / 256 - 1;
+}
+
+// How many come before the field's timebase does something, or the beam's row changes.
+std::int64_t CrtMonitor::before_field_mark() const {
+  const int total = total_pixels();
+  return least(v_escape_pixels_ - since_vsync_ - 1, v_free_run_pixels_ - time_pos_v_ - 1,
+               total - 1 - time_pos_v_ % total);
+}
+
+int CrtMonitor::quiet_run() const { return tube_ == Tube::Green ? 0 : calm_run(); }
+
+int CrtMonitor::calm_run() const {
+  if (prev_hsync_ || vsync_held_ != 0 || raw_vsync_held_ != 0 || h_pulse_length_ != 0 || light_gun_v_ >= 0 || field_start_) {
     return 0;
   }
   if (p_.v_divider && (prev_vsync_ || v_reset_in_ > 0)) {
     return 0;
   }
-  const int total = total_pixels();
-  // pixels j = 1.. until h_phase_ + 256 j reaches a mark; the pixel that reaches it is not quiet
-  const auto before = [&](std::int64_t mark) -> std::int64_t {
-    const std::int64_t gap = mark - h_phase_;
-    return gap <= 0 ? 0 : (gap + 255) / 256 - 1;
-  };
-  std::int64_t run = before(line_period_256());
+  std::int64_t run = before_mark(line_period_256());
   if (p_.v_divider) {
     run = std::min<std::int64_t>(run, divider_window_end() - time_pos_v_ - 1);
   }
   if (!line_weighed_) {
-    run = std::min(run, before(static_cast<std::int64_t>(total) * 128));
+    run = std::min(run, before_mark(static_cast<std::int64_t>(total_pixels()) * 128));
   }
-  run = std::min<std::int64_t>(run, v_escape_pixels_ - since_vsync_ - 1);
-  run = std::min<std::int64_t>(run, v_free_run_pixels_ - time_pos_v_ - 1);
-  run = std::min<std::int64_t>(run, total - 1 - time_pos_v_ % total);  // the same scanline
+  run = std::min(run, before_field_mark());
   return run > 0 ? static_cast<int>(run) : 0;
 }
 
@@ -611,8 +754,7 @@ int CrtMonitor::late_step_weight(int distance) const {
 void CrtMonitor::copy_picture() {
   const int w = h_displayable(), h = v_displayable();
   for (int y = 0; y < h; ++y) {
-    const auto* src = frame_buffer_.data() + static_cast<std::size_t>(y + p_.trim_top) * p_.buffer_width + p_.trim_left;
-    std::copy(src, src + w, output_.data() + static_cast<std::size_t>(y) * w);
+    std::copy_n(picture_row(y), w, output_.data() + static_cast<std::size_t>(y) * w);
   }
 }
 
@@ -627,17 +769,21 @@ void CrtMonitor::end_frame() {
   }
   const int w = h_displayable(), h = v_displayable();
   previous_.resize(output_.size());
-  for (int y = 0; y < h; ++y) {
-    const auto src = static_cast<std::size_t>(y + p_.trim_top) * p_.buffer_width + p_.trim_left;
-    const auto dst = static_cast<std::size_t>(y) * w;
-    for (int x = 0; x < w; ++x) {
-      const std::uint32_t now = frame_buffer_[src + x];
-      const std::uint32_t before = blend_ready_ ? previous_[dst + x] : now;
-      previous_[dst + x] = now;
-      output_[dst + x] = 0xFF000000u | (((now >> 1) & 0x7F7F7F) + ((before >> 1) & 0x7F7F7F));
+  if (!blend_ready_) {
+    for (int y = 0; y < h; ++y) {
+      std::copy_n(picture_row(y), w, previous_.data() + static_cast<std::size_t>(y) * w);
     }
+    blend_ready_ = true;
   }
-  blend_ready_ = true;
+  for (int y = 0; y < h; ++y) {
+    const std::uint32_t* const now = picture_row(y);
+    std::uint32_t* const before = previous_.data() + static_cast<std::size_t>(y) * w;
+    std::uint32_t* const out = output_.data() + static_cast<std::size_t>(y) * w;
+    for (int x = 0; x < w; ++x) {
+      out[x] = 0xFF000000u | (((now[x] >> 1) & 0x7F7F7F) + ((before[x] >> 1) & 0x7F7F7F));
+    }
+    std::copy_n(now, w, before);
+  }
   apply_picture_controls();
 }
 

@@ -17,6 +17,7 @@
 
 #include "cores/nimbus/nimbus.h"
 
+#include "common/least.h"
 #include "cores/nimbus/keyboard.h"
 #include "cores/nimbus/peripheral_controller.h"
 #include "cores/nimbus/storage.h"
@@ -319,7 +320,7 @@ public:
   }
 
   [[nodiscard]] std::int64_t next_event() const {
-    std::int64_t next = std::min({video_.next_event(), storage_.next_event(), voice_time_, mouse_time_});
+    std::int64_t next = least(video_.next_event(), storage_.next_event(), voice_time_, mouse_time_);
     if (keyboard_.waiting()) {
       next = std::min(next, next_key_);
     }

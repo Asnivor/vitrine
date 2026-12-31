@@ -131,6 +131,24 @@ TEST_CASE("FM-11: CP/M-86 and MS-DOS start on the 8088 (local)", "[fm11][local]"
   }
 }
 
+TEST_CASE("FM-11: four drives (local)", "[fm11][local]") {
+  TestMachine machine("fm11", kExModel, {{"drives", std::string("4")}});
+  machine.insert_file("disk1", kDisks / "releases/fm11_cpm86_2hd_v0.6.d88");
+  machine.insert_file("disk4", kDisks / "releases/fm11_cpm86_2hd_v0.6.d88");
+  REQUIRE(machine.run_until([&] { return shows(machine, "CP/M-86"); }, 1500));
+  machine.run(300);
+  auto* disks = machine.session().core().service<emu::DriveActivity>();
+  REQUIRE(disks != nullptr);
+  CHECK(disks->drives().size() == 4);
+  type(machine, "dir h"); // its large drives are E to H
+  machine.press({"Key :"});
+  type(machine, "\n");
+  machine.run(400);
+  INFO(text(machine));
+  CHECK(shows(machine, "H: "));
+  CHECK(shows(machine, "ASM86"));
+}
+
 TEST_CASE("FM-11: the 8088's states replay (local)", "[fm11][local]") {
   TestMachine machine("fm11", kExModel);
   machine.insert_file("disk1", kDisks / "releases/fm11_cpm86_2hd_v0.6.d88");

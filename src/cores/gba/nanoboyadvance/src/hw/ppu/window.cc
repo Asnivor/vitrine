@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from: NanoBoyAdvance @ 55b5cf0ae3 src/nba/src/hw/ppu/window.cc, changed for Vitrine (README.md)
 
+#include <algorithm>
+
 #include "ppu.hh"
 
 namespace nba::core {
@@ -34,31 +36,33 @@ void PPU::DrawWindow() {
     return;
   }
 
-  for(int i = 0; i < cycles; i++) {
-    if((window.cycle & 3U) == 0U) {
-      const uint x = window.cycle >> 2;
+  // (Vitrine) only every fourth cycle does anything
+  const uint end = std::min(window.cycle + (uint)cycles, 1024U);
 
-      for(int i = 0; i < 2; i++) {
-        const auto& winh = mmio.winh[i];
+  for(int i = 0; i < 2; i++) {
+    const uint min = mmio.winh[i].min;
+    const uint max = mmio.winh[i].max;
+    const bool v_flag = window.v_flag[i];
+    bool h_flag = window.h_flag[i];
 
-        if(x == winh.min) {
-          window.h_flag[i] = true;
-        }
+    for(uint x = (window.cycle + 3U) >> 2; x < (end + 3U) >> 2; x++) {
+      if(x == min) {
+        h_flag = true;
+      }
 
-        if(x == winh.max) {
-          window.h_flag[i] = false;
-        }
+      if(x == max) {
+        h_flag = false;
+      }
 
-        if(x < 240) {
-          window.buffer[x][i] = window.h_flag[i] && window.v_flag[i];
-        }
+      if(x < 240) {
+        window.buffer[x][i] = h_flag && v_flag;
       }
     }
 
-    if(++window.cycle == 1024U) {
-      break;
-    }
+    window.h_flag[i] = h_flag;
   }
+
+  window.cycle = end;
 
   window.timestamp_last_sync = timestamp_now;
 }

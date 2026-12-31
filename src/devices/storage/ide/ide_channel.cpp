@@ -7,6 +7,8 @@
 #include <string_view>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -592,7 +594,7 @@ void IdeChannel::offer_packet_data(Unit& unit) {
   if (limit == 0) {
     limit = 0xFFFE;
   }
-  const int count = std::min({static_cast<int>(data.size() - block_), limit, kBufferBytes});
+  const int count = least(static_cast<int>(data.size() - block_), limit, kBufferBytes);
   std::copy_n(data.begin() + block_, count, buffer_.begin());
   if ((count & 1) != 0) {
     buffer_[static_cast<std::size_t>(count)] = 0;

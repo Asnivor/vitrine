@@ -9,6 +9,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::cores::specnext {
 namespace {
 
@@ -389,7 +391,7 @@ void Video::draw_tiles(int y, int from, int to) {
   }
   constexpr int kLeft = kSideBorder - kWideBorder;
   from = std::max(from, kLeft + clip.x1 * 4);
-  to = std::min({to, kLeft + clip.x2 * 4 + 4, kLeft + kWideWidth});
+  to = least(to, kLeft + clip.x2 * 4 + 4, kLeft + kWideWidth);
 
   const bool wide = (control & kTiles80) != 0;
   const bool text = (control & kTextTiles) != 0;
@@ -478,7 +480,7 @@ void Video::draw_layer2(int y, int from, int to) {
   }
   const int unit = narrow ? 2 : 4;
   from = std::max(from, left + clip.x1 * unit);
-  to = std::min({to, left + (clip.x2 + 1) * unit, left + (narrow ? kUlaWidth : kWideWidth)});
+  to = least(to, left + (clip.x2 + 1) * unit, left + (narrow ? kUlaWidth : kWideWidth));
 
   const bool second = (registers_[kPaletteControl] & kSecondLayer2) != 0;
   const std::uint16_t* colours = palette_.row(Palette::kLayer2 + (second ? Palette::kSecond : 0));

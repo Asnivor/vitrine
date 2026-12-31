@@ -14,6 +14,7 @@
 #include "emu/core.h"
 
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <span>
 #include <vector>
@@ -96,7 +97,10 @@ private:
   int cart_page() const;
   void palette_update(int index);
   void enhanced_video(int line, int group, int index);
-  int pixel_colour(int forme, int colour, int pixel) const;
+  // A few dots of a line from `dot` on into the monitor; the line's sync goes from one dot up to another.
+  void show_group(std::span<const std::uint32_t> pixels, int dot, int sync, int sync_end, bool vsync);
+  // The palette entries of a group's sixteen dots.
+  std::array<std::uint8_t, 16> group_colours(int forme, int colour) const;
   std::array<std::uint8_t, 32> palette_bytes_{};
   std::array<std::uint32_t, 16> palette_{};
   std::uint8_t palette_address_ = 0, mode_ = 0, sys1_ = 0, sys2_ = 0, page_ = 0, cart_control_ = 0;

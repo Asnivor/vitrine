@@ -69,11 +69,14 @@ void Ppc603Recompiler<Link>::run() {
   case kStep:
     cpu.step();
     break;
-  case kNear:
-    while (cpu.clocks_ < cpu.limit_) {
+  case kNear: {
+    // An access to memory may have put the limit off, and then there is room for blocks again.
+    const std::uint64_t limit = cpu.limit_;
+    while (cpu.clocks_ < cpu.limit_ && cpu.limit_ == limit) {
       cpu.step();
     }
     break;
+  }
   default:
     break;
   }

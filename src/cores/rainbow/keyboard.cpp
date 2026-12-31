@@ -117,7 +117,7 @@ std::vector<MatrixRow> keyboard_rows() {
         key(0x9B, "Keypad 6", "6", "", "Keypad 6"),
         key(0x9C, "Keypad ,", ",", "", "Keypad +", 1.0f, kModifier)}},
       {{key(0xAE, "Key Shift", "SHIFT", "", "Left Shift, Right Shift", 1.5f, kShift),
-        key(0xC9, "Key <", "<", ">", ""),
+        key(0xC9, "Key <", "<", ">", "NonUSBackslash"),
         key(0xC3, "Key Z", "Z", "", "Z"),
         key(0xC8, "Key X", "X", "", "X"),
         key(0xCE, "Key C", "C", "", "C"),

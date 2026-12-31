@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -155,12 +156,13 @@ void StateArchive::sync_array(std::string_view name, std::span<T, Extent> values
   case Mode::Write: {
     // In bulk (a machine's memory is megabytes: rewind captures it every few frames), little-endian like write_uint.
     write_uint(values.size(), 4);
-    const std::size_t at = out_->size();
-    out_->resize(at + values.size() * sizeof(T));
-    std::byte* dst = out_->data() + at;
-    if constexpr (sizeof(T) == 1) {
-      std::memcpy(dst, values.data(), values.size());
+    if constexpr (sizeof(T) == 1 || std::endian::native == std::endian::little) {
+      const auto* bytes = reinterpret_cast<const std::byte*>(values.data());
+      out_->insert(out_->end(), bytes, bytes + values.size_bytes());
     } else {
+      const std::size_t at = out_->size();
+      out_->resize(at + values.size() * sizeof(T));
+      std::byte* dst = out_->data() + at;
       for (const T v : values) {
         for (std::size_t b = 0; b < sizeof(T); ++b) {
           *dst++ = static_cast<std::byte>((static_cast<U>(v) >> (8 * b)) & 0xFF);
@@ -176,8 +178,10 @@ void StateArchive::sync_array(std::string_view name, std::span<T, Extent> values
     }
     require(values.size() * sizeof(T), name);
     const std::byte* src = in_.data() + pos_;
-    if constexpr (sizeof(T) == 1) {
-      std::memcpy(values.data(), src, values.size());
+    if constexpr (sizeof(T) == 1 || std::endian::native == std::endian::little) {
+      if (!values.empty()) {
+        std::memcpy(values.data(), src, values.size_bytes());
+      }
     } else {
       for (T& v : values) {
         U u = 0;

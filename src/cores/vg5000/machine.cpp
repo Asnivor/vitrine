@@ -227,16 +227,15 @@ void Machine::render_picture() {
     const int sy = line - kMonitorActiveTop;
     const bool visible = sy >= 0 && sy < kMonitorVisibleLines;
     const std::uint8_t* source = visible ? ef9345_.row(sy) : nullptr;
-    for (int dot = 0; dot < kMonitorLinePixels; ++dot) {
-      std::uint32_t colour = kBlack;
-      if (visible && dot >= kMonitorActiveStart && dot < kMonitorActiveStart + kMonitorActiveWidth) {
-        const int x = dot - kMonitorActiveStart;
+    std::array<std::uint32_t, kMonitorLinePixels> dots;
+    dots.fill(kBlack);
+    if (visible) {
+      for (int x = 0; x < kMonitorActiveWidth; ++x) {
         const int sx = source_width == devices::Ef9345::kWidth40 ? (x * 336) / 492 : x;
-        colour = palette[source[sx] & 0x07];
+        dots[static_cast<std::size_t>(kMonitorActiveStart + x)] = palette[source[sx] & 0x07];
       }
-      const bool h_sync = dot < kMonitorSyncPixels;
-      monitor_.video_clock(colour, h_sync, v_sync, true);
     }
+    monitor_.video_line(dots.data(), kMonitorLinePixels, 0, kMonitorSyncPixels, v_sync, true);
   }
   monitor_.end_frame();
   const auto& src = monitor_.picture();
@@ -308,9 +307,10 @@ void Machine::out(std::uint16_t port, std::uint8_t v) {
   const std::uint16_t p = static_cast<std::uint16_t>(port & 0xFF);
   switch (p) {
   case 0x10: {
-    // The printer's strobe: a character is emitted on a rising edge of bit 0. No printer is attached yet (an
-    // open item in docs/vg5000.md); the latch and signal are kept.
+    // The printer's strobe: it takes the character on a rising edge of bit 0.
     printer_signal_ = v;
+    printer.data(printer_latch_);
+    printer.strobe((v & 0x01) != 0);
     break;
   }
   case 0x11:
@@ -473,6 +473,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("ef9345_offset", ef9345_offset_);
     ar.sync("printer_latch", printer_latch_);
     ar.sync("printer_signal", printer_signal_);
+    printer.sync_state(ar);
     ar.sync("motor", motor_);
     ar.sync("irq_next_assert", irq_next_assert_);
     ar.sync("irq_clear_at", irq_clear_at_);

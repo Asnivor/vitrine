@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
@@ -41,5 +42,8 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
+
+// The names in a zip archive on the disk, of which only the list at its end is read. Empty if it is no zip archive.
+[[nodiscard]] std::vector<std::string> zip_file_names(const std::filesystem::path& path);
 
 } // namespace vitrine

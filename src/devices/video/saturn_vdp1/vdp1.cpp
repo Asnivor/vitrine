@@ -8,6 +8,7 @@
 
 #include "devices/video/saturn_vdp1/vdp1.h"
 
+#include "common/least.h"
 #include "devices/video/saturn_vdp1/steppers.h"
 
 #include <algorithm>
@@ -177,11 +178,11 @@ void SaturnVdp1::end_picture(const Screen& screen) {
     erase(screen, false, 0);
 }
 
-void SaturnVdp1::end_blank(const Screen& screen, unsigned words) {
+void SaturnVdp1::end_blank(const Screen& screen, int clocks) {
   const bool written = std::exchange(change_written_, false);
   const bool by_hand = (change_ & 2) != 0, swap = !by_hand || (written && (change_ & 1) != 0);
   if (blank_erase_)
-    erase(screen, true, words);
+    erase(screen, true, clocks);
   if (!by_hand || (written && (change_ & 1) == 0))
     picture_erase_ = true;
   if (!swap)
@@ -196,7 +197,9 @@ void SaturnVdp1::end_blank(const Screen& screen, unsigned words) {
     begin();
 }
 
-void SaturnVdp1::erase(const Screen& screen, bool counted, unsigned words) {
+// In the blank lines it only gets as far as the time goes, of which each line of the frame buffer takes eight clocks more
+// than it has words. "Mr. Bones" covers all from line 190 on, which its clearing may not reach.
+void SaturnVdp1::erase(const Screen& screen, bool counted, int clocks) {
   const unsigned twice = screen.double_density ? 1 : 0, last_x = screen.wide ? 428 : 400,
                  last_y = screen.lines >> twice;
   const unsigned x1 = std::min((held_from_ >> 9 & 0x3FU) * 8, last_x),
@@ -206,11 +209,12 @@ void SaturnVdp1::erase(const Screen& screen, bool counted, unsigned words) {
   const unsigned line = (mode_ & 1) != 0 && (mode_ & 6) != 0 ? 512 : 1024;
   std::vector<std::uint8_t>& frame = frames_[drawn_ ^ 1U];
   for (unsigned y = y1; y <= y3; ++y) {
+    clocks -= 8;
     for (unsigned x = x1; x < x3; ++x) {
       const std::size_t at = (y * line + x * 2) & (kFrame - 2);
       frame[at] = static_cast<std::uint8_t>(held_fill_ >> 8);
       frame[at + 1] = static_cast<std::uint8_t>(held_fill_);
-      if (counted && words-- == 0)
+      if (counted && --clocks <= 0)
         return;
     }
   }
@@ -394,6 +398,36 @@ bool SaturnVdp1::plot(Point at, const Brush& brush) {
   return true;
 }
 
+// What `plot` does for a line that is `easy`.
+inline void SaturnVdp1::plot_easily(Point at, const Brush& brush) {
+  if ((change_ & 8) != 0) {
+    if ((at.y & 1) != (change_ >> 2 & 1))
+      return;
+    at.y >>= 1;
+  }
+  if (bytes()) {
+    const std::uint32_t width = (mode_ & 7) == 1 ? 1024 : 512;
+    frames_[drawn_][(static_cast<std::uint32_t>(at.y) * width + static_cast<std::uint32_t>(at.x)) & (kFrame - 1)] =
+        static_cast<std::uint8_t>(brush.colour);
+    return;
+  }
+  const std::uint16_t colour = (brush.mode & kShaded) != 0 ? brush.shade.blend(brush.colour) : brush.colour;
+  const std::uint32_t address =
+      ((static_cast<std::uint32_t>(at.y) * 512U + static_cast<std::uint32_t>(at.x)) * 2) & (kFrame - 1);
+  std::uint8_t* const dot = frames_[drawn_].data() + address;
+  dot[0] = static_cast<std::uint8_t>(colour >> 8);
+  dot[1] = static_cast<std::uint8_t>(colour);
+}
+
+bool SaturnVdp1::easy(Point from, Point to, std::uint16_t mode) const {
+  const auto drawn_in = [&](Point at) {
+    const bool in_window = at.x >= window_x0_ && at.x <= window_x1_ && at.y >= window_y0_ && at.y <= window_y1_;
+    return in_screen(at) && ((mode & kWindow) == 0 || (in_window && (mode & kOutside) == 0));
+  };
+  const bool replaces = (mode & (kMesh | kMsbOn)) == 0 && (bytes() || (mode & 3) == 0);
+  return replaces && drawn_in(from) && drawn_in(to);
+}
+
 // Whether the chip sees before it draws a line that nothing of it can show.
 bool SaturnVdp1::missed(const std::array<Point, 2>& ends, std::uint16_t mode) const {
   if (outside(ends))
@@ -429,6 +463,12 @@ int SaturnVdp1::line(Point from, Point to, Brush& brush, bool smooth, bool& plot
   plotted = false;
   if (missed({from, to}, brush.mode))
     return missed_line({from, to}, brush.mode);
+  return easy(from, to, brush.mode) ? plain_dots<true>(from, to, brush, smooth, plotted)
+                                    : plain_dots<false>(from, to, brush, smooth, plotted);
+}
+
+template <bool kEasy>
+int SaturnVdp1::plain_dots(Point from, Point to, Brush& brush, bool smooth, bool& plotted) {
   LineStepper step(from.x, from.y, to.x, to.y, smooth);
   const bool shaded = (brush.mode & kShaded) != 0;
   if (shaded)
@@ -436,9 +476,9 @@ int SaturnVdp1::line(Point from, Point to, Brush& brush, bool smooth, bool& plot
   int dots = 0;
   bool corner = false;
   for (step.next(); step.on(); corner = step.next()) {
-    bool drew = plot({step.x(), step.y()}, brush);
+    bool drew = put<kEasy>({step.x(), step.y()}, brush);
     if (smooth && corner)
-      drew |= plot({step.extra_x(), step.extra_y()}, brush);
+      drew |= put<kEasy>({step.extra_x(), step.extra_y()}, brush);
     if (drew)
       plotted = true;
     else if (plotted && (brush.mode & kOutside) == 0)
@@ -455,7 +495,32 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
   const std::uint16_t mode = brush.mode;
   if (missed({from, to}, mode))
     return missed_line({from, to}, mode);
-  const unsigned format = std::min(mode >> 3 & 7, 6);
+  const bool easily = easy(from, to, mode);
+  const auto draw = [&]<unsigned kFormat>() {
+    return easily ? textured_dots<kFormat, true>(from, to, brush, plotted)
+                  : textured_dots<kFormat, false>(from, to, brush, plotted);
+  };
+  switch (mode >> 3 & 7) {
+  case 0:
+    return draw.template operator()<0>();
+  case 1:
+    return draw.template operator()<1>();
+  case 2:
+    return draw.template operator()<2>();
+  case 3:
+    return draw.template operator()<3>();
+  case 4:
+    return draw.template operator()<4>();
+  case 5:
+    return draw.template operator()<5>();
+  default:
+    return draw.template operator()<6>();
+  }
+}
+
+template <unsigned kFormat, bool kEasy>
+int SaturnVdp1::textured_dots(Point from, Point to, Brush& brush, bool& plotted) {
+  const std::uint16_t mode = brush.mode;
   const std::uint16_t bank = brush.colour;
   LineStepper step(from.x, from.y, to.x, to.y, true);
   const bool shaded = (mode & kShaded) != 0, solid = (mode & kSolid) != 0, codes = (mode & kNoEndCodes) == 0;
@@ -471,7 +536,7 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
   const auto take = [&] {
     const auto place = static_cast<std::uint32_t>(across.value() + brush.row * width);
     unsigned dot = 0, end = 0xFF;
-    switch (format) {
+    switch (kFormat) {
     case 0:
     case 1:
       dot = texel(brush.characters + (place >> 1)) >> ((place & 1) != 0 ? 0 : 4) & 15;
@@ -488,8 +553,8 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
     end_code = codes && dot == end;
     if (end_code)
       ++ends;
-    clear = format == 5 ? (dot & 0x8000) == 0 : dot == 0;
-    switch (format) {
+    clear = kFormat == 5 ? (dot & 0x8000) == 0 : dot == 0;
+    switch (kFormat) {
     case 0:
       brush.colour = static_cast<std::uint16_t>((bank & 0xFFF0) | dot);
       break;
@@ -512,7 +577,8 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
   };
   const auto stopped = [&] { return !shrink && ends >= 2; };
   const auto reaches = [&](bool corner) {
-    return !clipped({step.x(), step.y()}, mode) || (corner && !clipped({step.extra_x(), step.extra_y()}, mode));
+    return kEasy || !clipped({step.x(), step.y()}, mode) ||
+           (corner && !clipped({step.extra_x(), step.extra_y()}, mode));
   };
   take();
   int dots = 0;
@@ -529,9 +595,9 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
     if (end_code || (clear && !solid)) {
       drew = reaches(corner);
     } else {
-      drew = plot({step.x(), step.y()}, brush);
+      drew = put<kEasy>({step.x(), step.y()}, brush);
       if (corner)
-        drew |= plot({step.extra_x(), step.extra_y()}, brush);
+        drew |= put<kEasy>({step.extra_x(), step.extra_y()}, brush);
     }
     if (drew)
       plotted = true;
@@ -570,8 +636,8 @@ namespace {
 struct Shape {
   template <class Corners>
   explicit Shape(const Corners& at)
-      : steps(std::max({std::abs(signed13(at[3].x - at[0].x)), std::abs(signed13(at[3].y - at[0].y)),
-                        std::abs(signed13(at[2].x - at[1].x)), std::abs(signed13(at[2].y - at[1].y))}) &
+      : steps(greatest(std::abs(signed13(at[3].x - at[0].x)), std::abs(signed13(at[3].y - at[0].y)),
+                       std::abs(signed13(at[2].x - at[1].x)), std::abs(signed13(at[2].y - at[1].y))) &
               0xFFF),
         left(at[0].x, at[0].y, at[3].x, at[3].y, steps), right(at[1].x, at[1].y, at[2].x, at[2].y, steps),
         parts(crossed({at[0].x, at[1].x, at[2].x, at[3].x}, {at[0].y, at[1].y, at[2].y, at[3].y}) ? 2 : 1) {}

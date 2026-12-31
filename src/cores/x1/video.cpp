@@ -5,7 +5,10 @@
 
 #include "cores/x1/video.h"
 
+#include "devices/video/dots/dots.h"
+
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 
 namespace vitrine::cores::x1 {
@@ -268,22 +271,27 @@ void Video::raster(std::uint64_t frame) {
       bits = font_[character * 8 + glyph_row];
     }
     const int graphic = bank + cell + (scan & 7) * kCells;
+    // The eight dots of a pattern; a wide character's half has four, each twice.
+    const auto dots_of = [wide, second](int pattern) {
+      if (wide) {
+        const int half = (second ? pattern : pattern >> 4) & 15;
+        const int spread = (half & 8) << 3 | (half & 4) << 2 | (half & 2) << 1 | (half & 1);
+        pattern = spread | spread << 1;
+      }
+      return devices::dots_of(static_cast<std::uint8_t>(pattern));
+    };
+    const devices::Dots shape = dots_of(bits);
+    devices::Dots inks = 0, pens = 0;
+    for (int plane = 0; plane < 3; ++plane) {
+      if ((attribute & (1 << plane)) != 0) {
+        inks |= ((attribute & kPcg) != 0 ? dots_of(pcg_[plane * kCells + character * 8 + (glyph_row & 7)]) : shape) << plane;
+      }
+      pens |= devices::dots_of(gram_[graphic + plane * kPlane]) << plane;
+    }
+    const int blinks = (attribute & kBlink) != 0 && (frame & 16) != 0 ? 7 : 0;
     for (int x = 0; x < 8; ++x) {
-      const int mask = 0x80 >> (wide ? (second ? 4 : 0) + x / 2 : x);
-      int ink = 0;
-      int pen = 0;
-      for (int plane = 0; plane < 3; ++plane) {
-        const int pattern = (attribute & kPcg) != 0 ? pcg_[plane * kCells + character * 8 + (glyph_row & 7)] : bits;
-        if ((pattern & mask) != 0) {
-          ink |= attribute & (1 << plane);
-        }
-        if ((gram_[graphic + plane * kPlane] & (0x80 >> x)) != 0) {
-          pen |= 1 << plane;
-        }
-      }
-      if ((attribute & kBlink) != 0 && (frame & 16) != 0) {
-        ink ^= 7;
-      }
+      int ink = static_cast<int>(devices::dot_at(inks, x)) ^ blinks;
+      const int pen = static_cast<int>(devices::dot_at(pens, x));
       // Priority is per bitmap index, before the three palette lookups.
       if ((priority_ & (1 << pen)) != 0 || (ink == 0 && (attribute & kReverse) == 0)) {
         ink = ((palette_[0] >> pen) & 1) | (((palette_[1] >> pen) & 1) << 1) | (((palette_[2] >> pen) & 1) << 2);
@@ -293,7 +301,8 @@ void Video::raster(std::uint64_t frame) {
       } else if ((attribute & kReverse) != 0) {
         ink ^= 7;
       }
-      if ((clip_ & 8) != 0 && (attribute & 31) == (clip_ & 7) && (priority_ & (1 << pen)) == 0 && (bits & mask) != 0) {
+      if ((clip_ & 8) != 0 && (attribute & 31) == (clip_ & 7) && (priority_ & (1 << pen)) == 0 &&
+          devices::dot_at(shape, x) != 0) {
         ink = 0;
       }
       const int offset = (column * 8 + x) * scale;
@@ -321,11 +330,12 @@ void Video::draw_line(int line, bool render, std::uint64_t frame) {
   if (render && line_ < active) {
     raster(frame);
   }
-  for (int dot = 0; dot < kDots; ++dot) {
-    const int x = dot - (kDots - 640) / 2;
-    const auto colour = render && line_ < active && x >= 0 && x < 640 ? pixels_[x] : kPalette[0];
-    monitor.video_clock(colour, dot >= kDots - 76 && dot < kDots - 12, line < 3, render);
+  std::array<std::uint32_t, kDots> dots;
+  dots.fill(kPalette[0]);
+  if (render && line_ < active) {
+    std::copy_n(pixels_.data(), 640, dots.data() + (kDots - 640) / 2);
   }
+  monitor.video_line(dots.data(), kDots, kDots - 76, kDots - 12, line < 3, render);
   constexpr int kHorizontalTotal = 0;
   for (int i = 0; i <= crtc_.reg(kHorizontalTotal); ++i) {
     crtc_.clock();

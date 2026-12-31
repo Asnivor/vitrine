@@ -319,24 +319,29 @@ private:
   void draw_line(int line, int y, bool render) {
     const bool wide = (select_ & kColumns80) != 0;
     const int paper = colour_ ? background_ : 0;
-    for (int dot = 0; dot < kDots; ++dot) {
-      const int x = dot - (kDots - kWidth) / 2;
-      std::uint32_t pixel = kPalette[0];
-      if (render && !vblank_ && x >= 0 && x < kWidth) {
+    const bool reverse = (transport_ & kReverse) == 0;
+    std::array<std::uint32_t, kDots> dots;
+    dots.fill(kPalette[0]);
+    if (render && !vblank_) {
+      const int planes = original_ ? 2 : 3;
+      int glyph = 0;
+      std::array<int, 3> bytes{};
+      for (int x = 0; x < kWidth; ++x) {
         int pen = paper;
         if ((port_c_ & kBlank) == 0) {
           const int column = wide ? x : x / 2;
-          const int cell = y / 8 * (wide ? 80 : 40) + column / 8;
-          const int glyph = font_[video_[cell] * 8 + (y & 7)];
-          const bool text = (glyph & (0x80 >> (column & 7))) != 0;
           const int bit = original_ ? x / 2 : x;
-          const int offset = y * (original_ ? 40 : 80) + bit / 8;
-          int graphics = 0;
-          for (int plane = 0; plane < (original_ ? 2 : 3); ++plane) {
-            const int base = original_ ? plane * kMonoPlane : (plane + 1) * kPlane;
-            if ((graphics_[base + offset] & (1 << (bit & 7))) != 0) {
-              graphics |= 1 << plane;
+          if (x % 8 == 0) { // a new cell or byte begins at every eighth or sixteenth dot
+            glyph = font_[video_[y / 8 * (wide ? 80 : 40) + column / 8] * 8 + (y & 7)];
+            const int offset = y * (original_ ? 40 : 80) + bit / 8;
+            for (int plane = 0; plane < planes; ++plane) {
+              bytes[plane] = graphics_[(original_ ? plane * kMonoPlane : (plane + 1) * kPlane) + offset];
             }
+          }
+          const bool text = (glyph & (0x80 >> (column & 7))) != 0;
+          int graphics = 0;
+          for (int plane = 0; plane < planes; ++plane) {
+            graphics |= (bytes[plane] >> (bit & 7) & 1) << plane;
           }
           graphics &= mask_;
           if (graphics != 0) {
@@ -346,11 +351,12 @@ private:
             pen = colour_ ? attribute_ & 7 : 1;
           }
         }
-        const bool reverse = (transport_ & kReverse) == 0;
-        pixel = colour_ ? kPalette[pen] : (pen != 0) != reverse ? 0xff66ff88 : kPalette[0];
+        dots[(kDots - kWidth) / 2 + x] = colour_                     ? kPalette[pen]
+                                         : (pen != 0) != reverse ? 0xff66ff88
+                                                                 : kPalette[0];
       }
-      monitor_.video_clock(pixel, dot >= kDots - 70 && dot < kDots - 8, line < 3, render);
     }
+    monitor_.video_line(dots.data(), kDots, kDots - 70, kDots - 8, line < 3, render);
   }
 
   int ppi_port_a_input() const { return 0xff; }

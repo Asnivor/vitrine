@@ -15,7 +15,7 @@ between versions 061 and 110. The core is Vitrine's own, from Martin Korth's PSX
 
 A frame is a sixtieth of a second; the machine has no such thing. A tick is what all of the processor's speeds, 63 kHz to 8 MHz, have in common.
 
-**The flash memory** is one medium: a card (`.gme`, `.mcr`, `.mcd`, `.mem`, `.vgs`, `.psm`, `.ddf`) or a file from one (`.mcs`, `.psx`, `.bin`), which goes to
+**The flash memory** is one medium: a card (`.gme`, `.mcr`, `.mcd`, `.mem`, `.vgs`, `.vmp`, `.srm` and others) or a file from one (`.mcs`, `.psx`, `.psv`, `.bin`), which goes to
 an empty, formatted card. What is written stays with that file's name in the battery saves; without a file there is an empty card that keeps its files too.
 
 **The buttons** show in the interrupts' register only while their interrupts are let through. The ROM's own handler gives up when it sees the fire button's

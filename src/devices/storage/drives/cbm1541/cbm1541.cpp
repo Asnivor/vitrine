@@ -114,7 +114,10 @@ void Cbm1541::drive_pins() {
   via1_.b.p = static_cast<std::uint8_t>(pb1 & (in | via1_.b.ddr));
   via1_.a.p = static_cast<std::uint8_t>(via1_.a.or_ | ~via1_.a.ddr);
   via1_.a.c1 = atn ? 1 : 0;  // ATN in, inverted: CA1 rises as ATN is asserted
+  drive_head_pins();
+}
 
+void Cbm1541::drive_head_pins() {
   // VIA2 port B: write protect (the tab covers the sensor: 0) and SYNC (0 while it lasts)
   std::uint8_t in2 = 0xFF;
   if (head_.write_protect_sensed()) {
@@ -140,7 +143,7 @@ void Cbm1541::tick() {
   const auto pb2 = static_cast<std::uint8_t>(via2_.b.or_ | ~via2_.b.ddr);
   head_.rotate(16, motor(), (pb2 >> 5) & 3, (via2_.pcr() & 0xE0) == 0xC0,
                static_cast<std::uint8_t>(via2_.a.or_ | ~via2_.a.ddr));
-  drive_pins();
+  drive_head_pins();
   cpu_.tick();
   drive_pins();
   irq1_ = via1_.phi2_trailing() || irq1_;

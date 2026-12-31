@@ -293,6 +293,7 @@ private:
   void InitBackground();
   void DrawBackground();
   template<int mode> void DrawBackgroundImpl(int cycles);
+  bool DrawTextBackgrounds(uint enabled, uint from, uint to);
 
   struct Sprite {
     u64 timestamp_init = 0;
@@ -342,6 +343,7 @@ private:
     int state_wr;
 
     union Pixel {
+      u32 data; // (Vitrine) as wide as MSVC makes the fields; first, so that {} clears all of it
       struct {
         unsigned color : 8;
         unsigned priority : 2;
@@ -349,7 +351,6 @@ private:
         unsigned window : 1;
         unsigned mosaic : 1;
       };
-      u32 data; // (Vitrine) as wide as MSVC makes the fields
     };
 
     Pixel buffer[2][240];

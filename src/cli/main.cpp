@@ -57,6 +57,8 @@
 #include "host/trace/trace_logger.h"
 #include "host/video/film_look.h"
 #include "host/video/picture_crop.h"
+#include "media/convert/convert.h"
+#include "media/medium/medium.h"
 #include "jukebox/player.h"
 #include "jukebox/rip/rip.h"
 #include "jukebox/rip/sid_ripper.h"
@@ -224,12 +226,16 @@ options:
                           write (into the image too, at the end); without it they are dropped
   --save-snapshot PATH    run: then one more frame, and the machine as the system's snapshot file
                           (a ZX Spectrum's .z80), as at the start of that frame's first instruction
+  --save-card SLOT=PATH   run/play: then the memory card in a slot (a PlayStation's card1), as the kind of file PATH's
+                          extension names (mcr, gme, vgs)
   --trace PATH            run/play: write a CPU trace (BizHawk's format; large: keep runs short)
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
   --userdata key=value    values for the script's userdata.get (repeatable)
   --look-ahead N          look N frames ahead after every frame, as instant response does (a check: the digest must
                           stay the same)
+  --speed-from N          run: say how fast the machine's own frames ran from frame N on, against its real speed
+  --rewind                run: keep the states for rewinding, as the window does (to see what they cost)
   --game FILE             a game's file: run it on the machine it is for (give several for its disks or sides),
                           and type what loads it
   --type SCRIPT           type this instead (or with no --game): \n is Return, ~50 waits 50 frames, {F1} presses a
@@ -280,6 +286,7 @@ struct Args {
   std::string printer_path;
   std::string midi_path;
   std::string save_snapshot_path;
+  std::string save_card; // <slot>=<file>
   host::ImageChangesPolicy image_changes;
   std::string vgm_path;
   std::string vgm_mode = "whole";
@@ -290,6 +297,8 @@ struct Args {
   std::vector<std::string> game;
   std::optional<std::string> type;
   int look_ahead = 0;
+  std::optional<std::uint64_t> speed_from;
+  bool rewind = false;
   std::string address = "127.0.0.1";
   std::uint16_t port = 47800;
   std::uint64_t watchdog_seconds = 0;
@@ -363,6 +372,10 @@ Args parse_args(int argc, char** argv) {
       args.script = value();
     } else if (opt == "--userdata") {
       args.userdata.emplace_back(value());
+    } else if (opt == "--speed-from") {
+      args.speed_from = parse_u64(opt, value());
+    } else if (opt == "--rewind") {
+      args.rewind = true;
     } else if (opt == "--look-ahead") {
       args.look_ahead = static_cast<int>(parse_u64(opt, value()));
     } else if (opt == "--game") {
@@ -423,6 +436,8 @@ Args parse_args(int argc, char** argv) {
       args.ml_35 = d == "3.5";
     } else if (opt == "--save-snapshot") {
       args.save_snapshot_path = value();
+    } else if (opt == "--save-card") {
+      args.save_card = value();
     } else if (opt == "--trace") {
       args.trace_path = value();
     } else if (opt == "--update" && args.command == "test-rom") {
@@ -1415,6 +1430,38 @@ void save_snapshot(host::Session& session, const std::string& path) {
   write_file(path, std::string(bytes->begin(), bytes->end()));
 }
 
+// --save-card: the memory card in a slot, whether it came from a file or is the machine's own.
+void save_card(host::Session& session, const std::string& option) {
+  if (option.empty()) {
+    return;
+  }
+  const auto equals = option.find('=');
+  const auto* bay = session.core().service<emu::MediaBay>();
+  if (equals == std::string::npos || bay == nullptr) {
+    throw std::runtime_error("--save-card needs the slot of a memory card and a file: card1=saves.mcr");
+  }
+  const auto slots = bay->slots();
+  const auto slot = std::ranges::find(slots, option.substr(0, equals), &emu::MediaSlot::id);
+  const auto card = slot != slots.end() ? bay->card(static_cast<std::size_t>(slot - slots.begin())) : std::nullopt;
+  if (!card) {
+    throw std::runtime_error("this machine has no memory card in \"" + option.substr(0, equals) + "\"");
+  }
+  const auto path =
+      std::filesystem::path(std::u8string(option.begin() + static_cast<std::ptrdiff_t>(equals) + 1, option.end()));
+  auto extension = path.extension().string();
+  std::ranges::transform(extension, extension.begin(),
+                         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  auto image = card->image;
+  if (const auto* target = extension.empty() ? nullptr : media::find_target(extension.substr(1)); target != nullptr) {
+    const auto medium = media::open_medium(image, "card." + card->extension);
+    const auto fits = media::targets_for(medium);
+    if (std::ranges::find(fits, target) != fits.end()) {
+      image = media::convert(medium, *target).image;
+    }
+  }
+  host::replace_file(path, std::as_bytes(std::span(image)));
+}
+
 // A VGM log written to `path`, gzipped for a .vgz.
 void save_vgm(const std::filesystem::path& path, std::vector<std::uint8_t> bytes) {
   auto ext = path.extension().string();
@@ -1462,35 +1509,29 @@ void write_vgm(const jukebox::VgmRecorder& vgm, const emu::CoreFactory& factory,
 }
 
 // --save-ram: the battery's memory read in as the run starts and written back as it ends (whichever way).
-class SaveRamFile {
+class SaveRamKeeper {
 public:
-  SaveRamFile(host::Session& session, std::string path) : session_(session), path_(std::move(path)) {
-    if (path_.empty()) {
+  SaveRamKeeper(host::Session& session, const std::string& path) : session_(session) {
+    if (path.empty()) {
       return;
     }
     if (!session_.save_ram()) {
       throw std::runtime_error(session_.factory().info().name + " has no battery-backed memory to keep");
     }
-    if (std::filesystem::exists(path_)) {
-      const auto bytes = host::read_file(path_);
-      session_.load_save_ram(std::span(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()));
+    session_.keep_save_ram_in(std::filesystem::path(std::u8string(path.begin(), path.end())));
+  }
+  ~SaveRamKeeper() {
+    try {
+      session_.update_save_ram(true);
+    } catch (const std::exception& e) {
+      std::fprintf(stderr, "%s\n", e.what());
     }
   }
-  ~SaveRamFile() {
-    if (path_.empty() || !session_.save_ram_is_users()) {
-      return;
-    }
-    if (const auto ram = session_.save_ram()) {
-      std::ofstream out(path_, std::ios::binary);
-      out.write(reinterpret_cast<const char*>(ram->data()), static_cast<std::streamsize>(ram->size()));
-    }
-  }
-  SaveRamFile(const SaveRamFile&) = delete;
-  SaveRamFile& operator=(const SaveRamFile&) = delete;
+  SaveRamKeeper(const SaveRamKeeper&) = delete;
+  SaveRamKeeper& operator=(const SaveRamKeeper&) = delete;
 
 private:
   host::Session& session_;
-  std::string path_;
 };
 
 // --printer: a printer of dots' rows (the ZX Printer), collected as they come and written as a PNG as the run ends
@@ -1556,7 +1597,7 @@ int cmd_run(const Args& args) {
   auto fw = make_firmware(args);
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
-  const SaveRamFile save_ram(session, args.save_ram_path);
+  const SaveRamKeeper save_ram(session, args.save_ram_path);
   MidiFileOut midi(session, args.midi_path);  // (not const: its sink adds to it)
   // --printer: what the machine prints, appended to the file as it goes (with a printer of dots, the file is only
   // made if something else prints too: the dots go to a PNG)
@@ -1627,6 +1668,7 @@ int cmd_run(const Args& args) {
       host::save_state_file(session, args.save_state_path);
     }
     save_snapshot(session, args.save_snapshot_path);
+    save_card(session, args.save_card);
     return code;
   }
   if (dumper || !args.vgm_path.empty()) {
@@ -1664,6 +1706,7 @@ int cmd_run(const Args& args) {
       host::save_state_file(session, args.save_state_path);
     }
     save_snapshot(session, args.save_snapshot_path);
+    save_card(session, args.save_card);
     return kExitOk;
   }
   host::RunOptions options;
@@ -1672,6 +1715,10 @@ int cmd_run(const Args& args) {
   options.typist = &typist;
   options.record_frames = !args.record_path.empty();
   options.look_ahead = args.look_ahead;
+  options.speed_from = args.speed_from.value_or(0);
+  if (args.rewind) {
+    session.enable_rewind({});
+  }
   const auto record = host::run(session, options);
 
   std::printf("core        %s\n", record.core.c_str());
@@ -1682,6 +1729,12 @@ int cmd_run(const Args& args) {
               to_hex(record.final_digest.audio).c_str());
   std::printf("speed       %.0f fps\n",
               record.elapsed_seconds > 0 ? static_cast<double>(record.frames) / record.elapsed_seconds : 0.0);
+  if (args.speed_from && record.speed.seconds > 0) {
+    const double rate = static_cast<double>(record.speed.frames) / record.speed.seconds;
+    const double own = session.core().refresh_rate().to_double();
+    std::printf("frames only %.1f fps, %.0f%% of its own %.2f; the slowest took %.1f ms\n", rate, 100.0 * rate / own, own,
+                1000.0 * record.speed.slowest);
+  }
 
   if (!args.record_path.empty()) {
     write_file(args.record_path, host::to_json(record));
@@ -1693,6 +1746,7 @@ int cmd_run(const Args& args) {
     host::save_state_file(session, args.save_state_path);
   }
   save_snapshot(session, args.save_snapshot_path);
+  save_card(session, args.save_card);
   return kExitOk;
 }
 

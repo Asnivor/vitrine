@@ -53,6 +53,22 @@ void PPU::DrawSpriteImpl(int cycles) {
   for(int i = 0; i < cycles; i++) {
     const uint cycle = sprite.cycle;
 
+    // (Vitrine) With every sprite done, or none shown, nothing happens until the mosaic's step.
+    const bool done = sprite.oam_fetch.step == 6 && sprite.oam_fetch.wait <= 0 && !sprite.oam_fetch.delay_wait && !sprite.drawing;
+    if(done || !mmio.dispcnt.enable[LAYER_OBJ]) {
+      const uint next = cycle < 1192U ? std::min(1192U, cycle_limit) : cycle == 1192U ? cycle : cycle_limit;
+      const uint skipped = std::min((uint)(cycles - i), next - cycle);
+
+      if(skipped > 0U) {
+        sprite.cycle += skipped;
+        i += (int)skipped - 1;
+        if(sprite.cycle == cycle_limit) {
+          break;
+        }
+        continue;
+      }
+    }
+
     // @todo: research how real HW handles the OBJ layer enable bit
     if(mmio.dispcnt.enable[LAYER_OBJ] && (cycle & 1U) == 0U) {
       DrawSpriteFetchVRAM(cycle);

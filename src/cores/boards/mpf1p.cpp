@@ -329,7 +329,7 @@ struct Link {
   void IRQACKCallback() {}
 };
 
-class Mpf1p final : public BoardMachine {
+class Mpf1p final : public BoardMachine, private SaveRam {
   using Cpu = devices::Z80<Link>;
   friend Link;
 
@@ -361,7 +361,7 @@ public:
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),
-        reset_key_(keyboard_.key_index("Key Reset")), shift_key_(keyboard_.key_index("Key Shift")),
+        battery_(params.sync_settings.get_bool("battery")), reset_key_(keyboard_.key_index("Key Reset")), shift_key_(keyboard_.key_index("Key Shift")),
         control_key_(keyboard_.key_index("Key Control")) {
     const SettingsValues& sync = params.sync_settings;
     add_rom(read_rom(params, "mpf1p.monitor", kMonitorSize, "monitor"), 0);
@@ -395,6 +395,9 @@ public:
     offer<DriveLight>(cassette_);
     if (add_ons_.has_printer()) {
       offer<Printer>(add_ons_);
+    }
+    if (battery_) {
+      offer<SaveRam>(*this);
     }
     offer_debugger(debug_);
     put_settings(params.settings);
@@ -478,7 +481,9 @@ private:
 
   // ---- power and reset ----
   void power_on() override {
-    ram_.fill(0);
+    if (!battery_) {
+      ram_.fill(0);
+    }
     cpu_.SetNonMaskableInterrupt(false);
     add_ons_.power_on();
     restart_board();
@@ -498,6 +503,16 @@ private:
       for (std::size_t index = 0; index < block.data.size(); ++index) {
         poke(static_cast<std::uint16_t>(block.address + index), block.data[index]);
       }
+    }
+  }
+
+  // ---- emu::SaveRam: the battery's ----
+  [[nodiscard]] std::string save_ram_name() const override { return "MPF-IP"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return {ram_.begin(), ram_.end()}; }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    ram_.fill(0);
+    if (data.size() == ram_.size()) {
+      std::ranges::copy(data, ram_.begin());
     }
   }
 
@@ -634,6 +649,7 @@ private:
   ByteSpanDomain ram_domain_{"RAM", std::span(ram_)};
   ByteSpanDomain rom_domain_{"ROM", std::span(rom_).first(kMonitorSize), false};
 
+  const bool battery_;
   const std::size_t reset_key_;
   const std::size_t shift_key_;
   const std::size_t control_key_;
@@ -709,6 +725,9 @@ public:
       schema.add_bool("printer", "Printer board (PRT-MPF-IP)",
                       "A thermal printer for 20 characters, and the disassembler, in its ROM. Control+P turns the "
                       "printing on and off.",
+                      false);
+      schema.add_bool("battery", "Battery",
+                      "The 3.6 V battery beside the display's chips keeps the 4K of memory while the power is off.",
                       false);
       schema.add_bool("speech", "Speech board (SSB-MPF-IP)", "A TMS5220. G 5000 is a talking clock.", false);
       return schema;

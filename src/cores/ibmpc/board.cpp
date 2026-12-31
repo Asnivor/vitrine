@@ -5,6 +5,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::cores::ibmpc {
 namespace {
 
@@ -541,8 +543,8 @@ void Board::update_input(const emu::InputFrame& input) {
 // ---- time ----
 
 void Board::schedule() {
-  next_event_ = std::min({timer_event_, timer_output_event_, video_event_, disks_.next_event(), keyboard_.next_event(),
-                          serial_event_, coprocessor_event_, printer_event_, keyboard_ready_event_, watchdog_event_});
+  next_event_ = least(timer_event_, timer_output_event_, video_event_, disks_.next_event(), keyboard_.next_event(),
+                      serial_event_, coprocessor_event_, printer_event_, keyboard_ready_event_, watchdog_event_);
   if (fixed_disk_ && fixed_disk_->next_event() != devices::XtFixedDisk::kNever) {
     next_event_ = std::min(next_event_, fixed_disk_->next_event() * kMicrosecond);
   }

@@ -80,6 +80,23 @@ TEST_CASE("TD0: repeated data cannot unpack past its sector size", "[td0][malfor
   CHECK_THROWS_AS(flux_from_td0(image), DiskFormatError);
 }
 
+TEST_CASE("TD0: packed data that was sent as text is put right", "[td0]") {
+  std::vector<std::uint8_t> packed, sent;
+  for (unsigned index = 0; index < 8192; ++index) {
+    const auto byte = static_cast<std::uint8_t>(index * index >> 3 ^ index);
+    packed.push_back(byte);
+    if (byte == 0x0A) {
+      sent.push_back(0x0D);
+    }
+    sent.push_back(byte);
+  }
+  REQUIRE(sent.size() > packed.size() + 16);
+  CHECK((without_added_returns(sent) == packed));
+  CHECK((without_added_returns(packed) == packed)); // which has feeds without a return
+  const std::vector<std::uint8_t> few = {1, 0x0D, 0x0A, 2, 0x0D, 0x0A};
+  CHECK((without_added_returns(few) == few));
+}
+
 TEST_CASE("TD0: the signature and header CRC identify an image", "[td0]") {
   std::vector<std::uint8_t> image(12, 0);
   image[0] = 'T';

@@ -16,6 +16,10 @@
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
+#include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "media/convert/disk_convert.h"
 #include "media/convert/tape_convert.h"
 
@@ -55,6 +59,109 @@ constexpr auto kTargets = std::to_array<Target>({
     {"g64", "g64", "G64", "Commodore 1541; keeps every bit"},
     {"p64", "p64", "P64", "Commodore 1541; keeps every bit"},
 });
+
+constexpr auto kVmuTargets = std::to_array<Target>({
+    {"vmu", "vmu", "Visual Memory", "all of it: Flycast, DEmul, Redream and most others"},
+    {"dcm", "dcm", "Nexus card", "all of it, for the Nexus memory card"},
+    {"dci", "dci", "One file, with its entry", "the Nexus card's and most programs for one file"},
+    {"vmsfile", "vms", "One file by itself", "without its name and date"},
+});
+
+Conversion convert_vmu(View data, std::string_view name, const Target& target) {
+  Conversion out;
+  if (target.id == "vmu" || target.id == "dcm") {
+    out.image = devices::vmu_flash_as(target.id == "dcm" ? devices::VmuFile::TurnedFlash : devices::VmuFile::Flash,
+                                      devices::vmu_flash_with(data, name));
+    return out;
+  }
+  const auto save = devices::vmu_loose_save(data, name);
+  if (!save || (target.id != "dci" && target.id != "vmsfile")) {
+    throw std::runtime_error("this can't be written as " + std::string(target.name));
+  }
+  if (target.id == "dci") {
+    out.image = devices::vmu_dci_of(*save);
+  } else {
+    out.image = save->data;
+    out.losses.emplace_back("its name in the memory, " + save->name() + ", and its date");
+  }
+  return out;
+}
+
+bool is_vmu(const Format& format) {
+  return format.id == "vmuflash" || format.id == "vms" || format.id == "vmsdata" || format.id == "dci";
+}
+
+constexpr auto kMegaCdTargets = std::to_array<Target>({
+    {"mcdown", "brm", "Mega-CD's own memory", "8K: Genesis Plus GX, PicoDrive and most others"},
+    {"mcdcart", "brm", "Mega-CD's cartridge", "128K"},
+});
+
+constexpr auto kSaturnTargets = std::to_array<Target>({
+    {"bkr", "bkr", "Saturn's own memory", "32K as it is: Mednafen, Ymir, RetroArch's Beetle Saturn"},
+    {"bcr", "bcr", "Saturn's cartridge", "512K as it is: Mednafen, Ymir"},
+    {"satram", "bin", "Saturn's own memory, spaced", "with FFh before each byte: Yabause and what came from it"},
+});
+
+Conversion convert_saturn(View data, const Target& target) {
+  if (std::ranges::find(kSaturnTargets, target.id, &Target::id) == kSaturnTargets.end()) {
+    throw std::runtime_error("a Saturn's saves can't be written as " + std::string(target.name));
+  }
+  Conversion out;
+  out.image =
+      devices::saturn_backup_with(data, target.id == "bcr" ? devices::kSaturnCartridge : devices::kSaturnMemory);
+  if (target.id == "satram") {
+    out.image = devices::spaced_saturn_backup(out.image);
+  }
+  if (const auto parts = devices::saturn_backups(data); parts.size() == 2) {
+    out.losses.emplace_back(target.id == "bcr" ? "the saves in the console's own memory"
+                                               : "the saves in the cartridge");
+  }
+  return out;
+}
+
+// A PlayStation's memory card, or one save. The PSP's and the PlayStation 3's are signed, so they are only read.
+constexpr auto kCardTargets = std::to_array<Target>({
+    {"mcr", "mcr", "Memory card", "the plain 128K: ePSXe, DuckStation, Mednafen, RetroArch (as .srm) and most others"},
+    {"gme", "gme", "DexDrive card", "InterAct's DexDrive"},
+    {"vgs", "vgs", "Virtual Game Station card", "Connectix' Virtual Game Station"},
+    {"mcs", "mcs", "One save, with its entry", "PSXGameEdit, MemcardRex"},
+    {"psxar", "psx", "One save, Action Replay", "Action Replay, Xploder and GameShark"},
+});
+std::span<const Target> card_targets() { return kCardTargets; }
+
+bool is_psx(const Format& format) { return format.id == "psxcard" || format.id == "psxsave"; }
+
+devices::PsxCardFile psx_kind(const Target& target) {
+  using enum devices::PsxCardFile;
+  return target.id == "gme"     ? DexDrive
+         : target.id == "vgs"   ? GameStation
+         : target.id == "mcs"   ? Entry
+         : target.id == "psxar" ? ActionReplay
+         : target.id == "mcr"   ? Card
+                                : None;
+}
+
+Conversion convert_psx(View data, std::string_view name, const Target& target) {
+  const auto kind = psx_kind(target);
+  if (kind == devices::PsxCardFile::None) {
+    throw std::runtime_error("a memory card can't be written as " + std::string(target.name));
+  }
+  Conversion out;
+  if (devices::is_whole_card(kind)) {
+    out.image = devices::psx_card_file_of(kind, devices::psx_card_with(data, name));
+    if (devices::psx_card_file(data, data.size()) == devices::PsxCardFile::DexDrive &&
+        std::ranges::any_of(data.subspan(0x40, 0xF00), [](std::uint8_t b) { return b != 0; })) {
+      out.losses.emplace_back("the comments that the DexDrive's program kept");
+    }
+    return out;
+  }
+  const auto save = devices::psx_loose_save(data, name);
+  if (!save) {
+    throw std::runtime_error("this is a whole card: take one save out of it, and convert that");
+  }
+  out.image = devices::psx_save_file_of(kind, save->name, save->data);
+  return out;
+}
 
 bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
   return std::ranges::find(ids, id) != ids.end();
@@ -321,7 +428,9 @@ std::span<const Target> targets() { return kTargets; }
 
 std::vector<const Target*> all_targets() {
   std::vector<const Target*> all;
-  for (const auto list : {targets(), tape_targets(), hard_disk_targets(), cd_targets()}) {
+  for (const auto list : {targets(), tape_targets(), hard_disk_targets(), cd_targets(), card_targets(),
+                          std::span<const Target>(kVmuTargets), std::span<const Target>(kMegaCdTargets),
+                          std::span<const Target>(kSaturnTargets)}) {
     for (const auto& t : list) {
       all.push_back(&t);
     }
@@ -332,6 +441,42 @@ std::vector<const Target*> all_targets() {
 std::vector<const Target*> targets_for(const Medium& medium) {
   std::vector<const Target*> out;
   const auto* f = medium.format();
+  if (f != nullptr && is_vmu(*f) && medium.data != nullptr) {
+    const auto own = devices::vmu_file(*medium.data, medium.data->size());
+    const bool whole = f->id == "vmuflash";
+    for (const auto& t : kVmuTargets) {
+      const bool same = (t.id == "vmu" && own == devices::VmuFile::Flash) ||
+                        (t.id == "dcm" && own == devices::VmuFile::TurnedFlash) || t.id == f->id ||
+                        (t.id == "vmsfile" && f->extensions == "vms");
+      if (!same && (!whole || t.id == "vmu" || t.id == "dcm")) {
+        out.push_back(&t);
+      }
+    }
+    return out;
+  }
+  if (f != nullptr && f->id == "megacdbackup") {
+    for (const auto& t : kMegaCdTargets) {
+      if (medium.size != (t.id == "mcdown" ? devices::kMegaCdMemory : devices::kMegaCdCartridge)) {
+        out.push_back(&t);
+      }
+    }
+    return out;
+  }
+  if (f != nullptr && (f->id == "satbackup" || f->id == "satsave")) {
+    for (const auto& t : kSaturnTargets) {
+      out.push_back(&t);
+    }
+    return out;
+  }
+  if (f != nullptr && is_psx(*f) && medium.data != nullptr) {
+    const auto own = devices::psx_card_file(*medium.data, medium.data->size());
+    for (const auto& t : kCardTargets) {
+      if (psx_kind(t) != own && (devices::is_whole_card(psx_kind(t)) || !devices::is_whole_card(own))) {
+        out.push_back(&t);
+      }
+    }
+    return out;
+  }
   if (f != nullptr && f->kind == Kind::Tape && medium.data != nullptr) {
     return tape_targets_for(f->id);
   }
@@ -357,7 +502,9 @@ const Target* find_target(std::string_view name) {
     name = "tzx"; // the CPC's name for it
   }
   for (const auto by : {&Target::id, &Target::extension}) {
-    for (const auto list : {targets(), tape_targets(), hard_disk_targets(), cd_targets()}) {
+    for (const auto list : {targets(), tape_targets(), hard_disk_targets(), cd_targets(), card_targets(),
+                            std::span<const Target>(kVmuTargets), std::span<const Target>(kMegaCdTargets),
+                            std::span<const Target>(kSaturnTargets)}) {
       if (const auto it = std::ranges::find(list, name, by); it != list.end()) {
         return &*it;
       }
@@ -389,6 +536,27 @@ Conversion convert(const Medium& medium, const Target& target) {
   const auto* f = medium.format();
   if (f == nullptr) {
     throw std::runtime_error("Vitrine doesn't know this kind of file");
+  }
+  if (is_vmu(*f) && medium.data != nullptr) {
+    return convert_vmu(*medium.data, medium.name, target);
+  }
+  if (f->id == "megacdbackup" && medium.data != nullptr) {
+    if (std::ranges::find(kMegaCdTargets, target.id, &Target::id) == kMegaCdTargets.end()) {
+      throw std::runtime_error("backup RAM can't be written as " + std::string(target.name));
+    }
+    Conversion out;
+    out.image = devices::mega_cd_backup_of(*medium.data,
+                                           target.id == "mcdown" ? devices::kMegaCdMemory : devices::kMegaCdCartridge);
+    return out;
+  }
+  if ((f->id == "satbackup" || f->id == "satsave") && medium.data != nullptr) {
+    return convert_saturn(*medium.data, target);
+  }
+  if (is_psx(*f)) {
+    if (medium.data == nullptr) {
+      throw std::runtime_error("it is too large to be a memory card");
+    }
+    return convert_psx(*medium.data, medium.name, target);
   }
   if (f->kind == Kind::Tape) {
     if (medium.data == nullptr) {

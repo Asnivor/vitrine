@@ -517,6 +517,11 @@ bool nascom(View d, TapeFiles& out) {
   return true;
 }
 
+// A BASIC program alone, as it lies in memory.
+bool nascom_basic(View d, TapeFiles& out) {
+  return devices::is_nascom_basic_tap(d) && nascom(devices::nascom_cas_from_basic_tap(d), out);
+}
+
 // Sharp X1: a long pulse is a 1. A tone of ones, zeros and ones start a heading or the file after it; each byte has a 1
 // before it, and a count of the ones follows them.
 void x1(const std::vector<devices::TapeBlock>& tape, TapeFiles& out) {
@@ -803,6 +808,7 @@ constexpr auto kReaders = std::to_array<Reader>({
     {"acetap", "Jupiter Ace tape", jupiter_ace},
     {"lynxtap", "Lynx tape", lynx},
     {"nascomcas", "Nascom tape", nascom},
+    {"nascomtap", "Nascom BASIC program", nascom_basic},
     {"x1tap", "Sharp X1 tape", x1_tap},
     {"x1cas", "Sharp X1 tape", x1_cas},
     {"sc3000bit", "SC-3000 tape", sc3000_bits},

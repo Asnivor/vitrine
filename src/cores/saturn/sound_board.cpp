@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 // Moira is built in this namespace, which only this file uses.
 namespace vitrine::cores::saturnsound {
@@ -25,7 +26,17 @@ public:
       flags |= State::HALTED;
       setPC(getPC0());
     }
+    if (std::exchange(restarts_, false)) {
+      restart();
+    }
   }
+  void restart() {
+    forget_interrupts();
+    reset();
+    look_at_interrupts();
+  }
+  // Its reset output is wired to its own reset input: "OutRun" starts its next sound program with this instruction.
+  void reset_line_pulled() { restarts_ = true; }
   void look_at_interrupts() {
     if (const unsigned level = chip_.interrupt_level(); level != level_) {
       level_ = level;
@@ -68,6 +79,7 @@ private:
   static constexpr std::uint32_t kChip = 0x100000, kChipSize = 0x1000;
 
   Scsp& chip_;
+  bool restarts_ = false; // only within an instruction
 };
 
 namespace {
@@ -107,6 +119,13 @@ void Moira::write32(std::uint32_t address, std::uint32_t value) const {
   write16(address + 2, static_cast<std::uint16_t>(value & 0xFFFF));
 }
 
+#define VITRINE_MOIRA_HOST_DID_EXECUTE_INSTRUCTION
+void Moira::didExecute(const char*, Instr instruction, Mode, Size, u16) {
+  if (instruction == Instr::RESET) {
+    board(*this).reset_line_pulled();
+  }
+}
+
 #include "moira_hooks.h"
 
 } // namespace vitrine::cores::saturnsound
@@ -136,10 +155,8 @@ void SoundBoard::reset() {
 
 void SoundBoard::set_running(bool on) {
   if (on && !running_) {
-    cpu_->cpu.forget_interrupts();
-    cpu_->cpu.reset();
+    cpu_->cpu.restart();
     cpu_->until = cpu_->cpu.getClock();
-    cpu_->cpu.look_at_interrupts();
   }
   running_ = on;
 }

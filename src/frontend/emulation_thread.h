@@ -40,7 +40,7 @@ public:
   [[nodiscard]] std::mutex& mutex() { return mutex_; }
   // Before re-taking the lock after a wait: lets a step that is waiting for it go first.
   void handoff();
-  [[nodiscard]] bool on_thread() const { return std::this_thread::get_id() == thread_.get_id(); }
+  [[nodiscard]] bool on_thread() const { return std::this_thread::get_id() == id_.load(); }
   [[nodiscard]] std::uint64_t steps() const { return steps_.load(); } // (for tests and logs)
   [[nodiscard]] bool waiting() const { return wanting_.load(); }      // a step is waiting for the lock
 
@@ -54,6 +54,7 @@ private:
   Wait wait_;
   std::mutex mutex_;
   std::thread thread_;
+  std::atomic<std::thread::id> id_{}; // set by the thread itself, which can run before `thread_` is assigned
   std::atomic<bool> quit_{false};
   std::atomic<bool> wanting_{false}; // the thread is waiting for the lock
   std::atomic<std::uint64_t> steps_{0};

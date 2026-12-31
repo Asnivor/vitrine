@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <limits>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 // ---- the divider ----
@@ -107,7 +109,7 @@ int Sh2FreeTimer::period() const {
 std::uint32_t Sh2FreeTimer::steps_to(std::uint32_t value) const { return ((value - count_) & 0xFFFF) + 1; }
 
 std::uint32_t Sh2FreeTimer::steps_to_next() const {
-  return std::min({steps_to(match_a_), steps_to(match_b_), steps_to(0xFFFF)});
+  return least(steps_to(match_a_), steps_to(match_b_), steps_to(0xFFFF));
 }
 
 void Sh2FreeTimer::run_to(std::int64_t time) {
@@ -143,10 +145,11 @@ void Sh2FreeTimer::run_to(std::int64_t time) {
 }
 
 std::int64_t Sh2FreeTimer::due() const {
-  if ((enabled_ & 0x0E) == 0 || period() == 0) {
-    return kSh2Never;
-  }
-  return reached_ + static_cast<std::int64_t>(steps_to_next()) * period();
+  return (enabled_ & 0x0E) == 0 ? kSh2Never : next_flag();
+}
+
+std::int64_t Sh2FreeTimer::next_flag() const {
+  return period() == 0 ? kSh2Never : reached_ + static_cast<std::int64_t>(steps_to_next()) * period();
 }
 
 void Sh2FreeTimer::capture(std::int64_t time) {

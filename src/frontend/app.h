@@ -86,6 +86,7 @@ public:
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_one = false;              // the selected machine's only
     bool firmware_end = false;              // capture the last machine and ROM
+    bool firmware_missing = false;          // the page's Missing required tab
     bool show_debug_tools = false;          // open the debug tools
     std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
     std::filesystem::path capture;          // save the window's picture here, then exit
@@ -201,12 +202,16 @@ private:
   void load_reshoot(const std::filesystem::path& path);
   void restart_reshoot_preview();
   void move_reshoot_preview(int seconds);
-  [[nodiscard]] std::filesystem::path reshoot_picture(const host::FilmPreset& preset, int width);
+  [[nodiscard]] std::filesystem::path reshoot_picture(host::FilmLook look, int width);
   void make_reshoot_videos();
   void start_reshoot_job(std::size_t index);
   void cancel_reshoot();
   void update_reshoot();
   void show_reshoot();
+  void show_reshoot_settings();
+  void set_reshoot_look(const host::FilmLook& look); // the user's own
+  void change_reshoot(const std::string& page, const emu::SettingsValues& values);
+  void mark_reshoot(int end); // where the videos begin (0), end (1), or both anew (2)
   [[nodiscard]] ReshootTool::Callbacks reshoot_callbacks();
   [[nodiscard]] FilmedPicture& filmed_picture();
   std::shared_ptr<Reshoot> reshoot_;
@@ -433,18 +438,30 @@ private:
   void finish_midi();
   void save_printout(bool finished);
   void keep_save_ram();
+  void save_saved_games(bool now);
+  void new_card(std::size_t slot);
+  void copy_card(std::size_t slot);
+  std::optional<std::filesystem::path> save_card_file(std::string_view name, const emu::MediaBay::Written& card);
+  std::string save_ram_problem_; // why the last try failed
   // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
   void update_written_media();
-  void keep_written_media();
+  void keep_written_media(bool stopping = false);
   void keep_image_changes(bool stopping);
   [[nodiscard]] host::ImageChangesPolicy image_changes_policy() const;
   Uint64 written_media_checked_ns_ = 0;
+  std::map<std::string, unsigned> cards_gone_back_; // a card's file, and Session::times_gone_back() as it was saved
   std::map<std::string, std::uint64_t> written_media_saved_;  // the file, and the hash of what was last saved there
   void open_settings();
   // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.
   void open_core_settings(const std::string& tab = {});
   void process_capture(const host::HostInput& raw);
-  void restore_default_bindings(const std::string& page);
+  void restore_default_bindings();
+  // what: "hotkeys", "machine", "machines" (their controls) or "everything"
+  void reset_to_defaults(const std::string& what);
+  void reset_everything();
+  void read_config();
+  void set_key_priority(KeyPriority priority);
+  void tell_of_clash(const std::string& key);
 
   host::Config config_;
   std::filesystem::path config_path_;
@@ -506,6 +523,7 @@ private:
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
   std::unique_ptr<host::Session> session_;
+  KeyPriority key_priority_ = KeyPriority::Vitrine; // the running machine's
   host::Bindings default_bindings_; // the running machine's, before the user's changes
   host::InputChain input_chain_;  // rebuilt for each session (it refers to the core's controller)
   std::unique_ptr<automation::Api> api_;
@@ -563,7 +581,7 @@ private:
   int current_slot_ = 1;
   std::filesystem::path movie_path_;
   host::PictureCrop crop_; // the borders off the picture shown, where the core's settings ask for it
-  std::optional<emu::VideoView::Area> dump_crop_; // the recording's, fixed as it starts
+  std::optional<host::RecordingCrop> dump_crop_; // the recording's
   std::unique_ptr<host::AvDumper> dumper_;
   bool dump_display_ = false; // it records the picture as the window shows it
   host::DownloadProgress ffmpeg_progress_;

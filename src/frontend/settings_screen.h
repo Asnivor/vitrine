@@ -25,6 +25,12 @@ namespace vitrine::frontend {
 // gets a settings UI for free. Binding tabs list controls or hotkeys with click-to-rebind.
 class SettingsScreen {
 public:
+  // A button at the foot of a page that puts something back to its defaults.
+  struct Reset {
+    std::string id; // reported back
+    std::string label;
+    std::string question; // asked before it is done; empty: done at once
+  };
   struct SettingsPage {
     std::string id;     // reported back in callbacks
     std::string title;  // tab label
@@ -38,6 +44,7 @@ public:
     // The machine's sheet: its core, for the model's own settings and options, its presets and the combinations it
     // refuses (docs/machine-configuration.md). nullptr elsewhere.
     const emu::CoreFactory* factory = nullptr;
+    std::vector<Reset> resets = {};
   };
   struct BindingRow {
     std::string name;   // control name or hotkey id
@@ -49,14 +56,14 @@ public:
     std::string title;
     std::string note;
     std::vector<BindingRow> rows;
-    bool has_defaults = false; // offers a button that restores them
+    std::vector<Reset> resets = {};
   };
   struct Callbacks {
     std::function<void(const std::string& page, const emu::SettingsValues& values)> changed;
     std::function<void(const std::string& page, const emu::SettingsValues& values)> restart;
     // a click on a control's column, to bind it anew
     std::function<void(const std::string& page, const std::string& name, host::Binding::Device column)> capture;
-    std::function<void(const std::string& page)> restore_defaults;
+    std::function<void(const std::string& reset)> reset;
     std::function<void()> close;
   };
 

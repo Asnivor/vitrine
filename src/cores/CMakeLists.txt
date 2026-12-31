@@ -548,6 +548,7 @@ add_library(vitrine_cores_shared STATIC
   shared/calendar.h
   shared/cartridge_batteries.cpp
   shared/cartridge_batteries.h
+  shared/kept_memory.h
   shared/cassette.cpp
   shared/cassette.h
   shared/coleco_cartridge.cpp

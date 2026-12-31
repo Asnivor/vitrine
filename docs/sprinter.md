@@ -7,8 +7,7 @@ everything round the processor, which can be a Spectrum, or a computer of its ow
 
 Written 2026-12-24 from MAME's driver. Since 2026-12-28 Estex DSS runs on it:
 
-- DSS 1.60 starts from a floppy in the first drive with BIOS 2.17 to 3.06, to its menu, and its Flex Navigator runs. BIOS 2.13
-  checks its settings by another rule, installs its defaults and looks in the second drive.
+- DSS 1.60 starts from a floppy in the first drive with every BIOS, to its menu, and its Flex Navigator runs.
 - A 64 MB hard disk with a later DSS starts with BIOS 3.06, to its file manager. With 3.04 and 3.05 the same disk ends in
   DSS's "Fatal error! Press RESET to restart." The shelf gives hard disk images the 3.06 preset for that reason.
 
@@ -34,7 +33,7 @@ Not there: cards for its two ISA slots, and the prototype Sp97.
 - **Disks.** A WD1793 with 720K and 1.44M disks and TR-DOS's; two IDE cables, with a hard disk and a CD-ROM drive on the first.
 - **Finding the density.** The BIOS starts a Read Address and changes the controller's speed under it every 0.17 s, for four turns. So
   a search that found nothing at one speed has to go on at the other.
-- **Settings.** The BIOS keeps them in the clock's RAM, registers 0E to 1F, with a sum in 3F. A new machine here has the BIOS's own
+- **Settings.** The BIOS keeps them in the clock's RAM, registers 0E to 1F, with a sum in 3F (2.13 leaves 1F out of it, and has its settings kept apart). A new machine here has the BIOS's own
   defaults with one change: the second choice of a system disk, after the hard disk, is the first floppy drive, not the
   second. DEL at the start opens the BIOS's setup.
 - **Input.** An AT keyboard on the SIO's channel A, a serial mouse on B, a Kempston mouse, two Sega joypads.

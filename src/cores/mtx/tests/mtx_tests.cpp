@@ -14,7 +14,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -492,6 +494,43 @@ TEST_CASE("MTX: a .RUN program loads and runs (local)", "[mtx][local]") {
   s->insert_media(slot, read_file(file), "TOADO.RUN");
   run(*s, 400);
   CHECK(non_backdrop(*s) > 5000); // Toado's title
+}
+
+TEST_CASE("MTX: four Silicon Discs, each at its own ports", "[mtx]") {
+  if (!have_firmware()) {
+    SKIP("the MTX ROMs are not in tests/data/local");
+  }
+  // For each disc: to sector 3, a byte that is the port's own number; then all are read back to 9000.
+  std::vector<std::uint8_t> program{0x00, 0x80, 0, 0, 0xF3}; // where it goes and how long it is; DI
+  const auto to_sector = [&](std::uint8_t disc) {
+    const auto port = static_cast<std::uint8_t>(0x50 + 4 * disc);
+    program.insert(program.end(), {0x3E, 0x03, 0xD3, port, 0xAF, 0xD3, static_cast<std::uint8_t>(port + 1)});
+    return static_cast<std::uint8_t>(port + 3);
+  };
+  for (std::uint8_t disc = 0; disc < 4; ++disc) {
+    const std::uint8_t data = to_sector(disc);
+    program.insert(program.end(), {0x3E, data, 0xD3, data}); // LD A,data; OUT (data),A
+  }
+  for (std::uint8_t disc = 0; disc < 4; ++disc) {
+    const std::uint8_t data = to_sector(disc);
+    program.insert(program.end(), {0xDB, data, 0x32, disc, 0x90}); // IN A,(data); LD (9000+disc),A
+  }
+  program.insert(program.end(), {0x18, 0xFE}); // JR $
+  program[2] = static_cast<std::uint8_t>(program.size() - 4);
+
+  for (const bool all : {true, false}) {
+    auto s = boot("MTX512", {{"silicon_disc", "512K"}, {"silicon_discs", all ? "4" : "1"}});
+    const auto slots = s->core().service<emu::MediaBay>()->slots();
+    const auto slot = std::ranges::find(slots, "run", &emu::MediaSlot::id) - slots.begin();
+    s->insert_media(static_cast<std::size_t>(slot), program, "discs.run");
+    run(*s, 400);
+    auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+    REQUIRE(bus != nullptr);
+    CHECK(bus->peek(0x9000) == 0x53);
+    for (std::uint32_t disc = 1; disc < 4; ++disc) {
+      CHECK(bus->peek(0x9000 + disc) == (all ? 0x53 + 4 * disc : 0xFF));
+    }
+  }
 }
 
 // SAVE onto a blank tape (the deck recording the cassette output, timed by CTC channel 1), then LOAD it back on

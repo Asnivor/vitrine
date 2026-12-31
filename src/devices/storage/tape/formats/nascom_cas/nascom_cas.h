@@ -29,4 +29,11 @@ struct NascomCasBlock {
 // Throws TapeFormatError if no valid record is found.
 [[nodiscard]] std::vector<NascomCasBlock> read_nascom_cas(std::span<const std::uint8_t> image);
 
+// A BASIC program in a .tap of one block as on a ZX Spectrum's tape (length, flag FF, data, sum): its memory from 10F9 on,
+// where the program lies behind a zero. Whether it is one: each line's link leads to the next line.
+[[nodiscard]] bool is_nascom_basic_tap(std::span<const std::uint8_t> d);
+// The same program as the .cas of what BASIC's CSAVE would have written, with the pointers that it saves in front.
+// Throws TapeFormatError if it is no such program.
+[[nodiscard]] std::vector<std::uint8_t> nascom_cas_from_basic_tap(std::span<const std::uint8_t> d);
+
 } // namespace vitrine::devices

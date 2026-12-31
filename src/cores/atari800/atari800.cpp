@@ -1222,18 +1222,42 @@ public:
     return {"video", "memory", "os", "basic_rom", "port1", "port2", "port3", "port4"};
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
-    // where the Atari's keys sit, by position, on a UK PC keyboard; the console keys on the editing block (the
-    // F-keys are the host's)
+    // where the Atari's keys sit, by position, on a UK PC keyboard; the console keys on the editing
+    // block; F1 to F4 are the 1200XL's
     std::map<std::string, std::string> b{
-        {"Key Esc", "Escape"},        {"Key <", "-"},          {"Key >", "="},          {"Key Delete", "Backspace"},
-        {"Key Break", "End"},         {"Key Tab", "Tab"},      {"Key -", "["},          {"Key =", "]"},
-        {"Key Return", "Return"},     {"Key Control", "Left Ctrl"},
-        {"Key ;", ";"},               {"Key +", "'"},          {"Key *", "#"},          {"Key Caps", "CapsLock"},
-        {"Key Shift", "Left Shift, Right Shift"},             {"Key ,", ","},          {"Key .", "."},
-        {"Key /", "/"},               {"Key Atari", "\\"},     {"Key Space", "Space"},  {"Key Help", "Delete"},
-        {"Start", "Page Up"},         {"Select", "Home"},      {"Option", "Insert"},    {"Reset", "Page Down"},
-        {"P1 Button", "Pad1 A"},      {"P2 Button", "Pad2 A"},
-        {"P1 Paddle A Button", "Mouse Left"},                  {"P1 Paddle B Button", "Mouse Right"},
+        {"Key F1", "F1"},
+        {"Key F2", "F2"},
+        {"Key F3", "F3"},
+        {"Key F4", "F4"},
+        {"Key Esc", "Escape"},
+        {"Key <", "-"},
+        {"Key >", "="},
+        {"Key Delete", "Backspace"},
+        {"Key Break", "End"},
+        {"Key Tab", "Tab"},
+        {"Key -", "["},
+        {"Key =", "]"},
+        {"Key Return", "Return"},
+        {"Key Control", "Left Ctrl"},
+        {"Key ;", ";"},
+        {"Key +", "'"},
+        {"Key *", "#"},
+        {"Key Caps", "CapsLock"},
+        {"Key Shift", "Left Shift, Right Shift"},
+        {"Key ,", ","},
+        {"Key .", "."},
+        {"Key /", "/"},
+        {"Key Atari", "\\"},
+        {"Key Space", "Space"},
+        {"Key Help", "Delete"},
+        {"Start", "Page Up"},
+        {"Select", "Home"},
+        {"Option", "Insert"},
+        {"Reset", "Page Down"},
+        {"P1 Button", "Pad1 A"},
+        {"P2 Button", "Pad2 A"},
+        {"P1 Paddle A Button", "Mouse Left"},
+        {"P1 Paddle B Button", "Mouse Right"},
     };
     for (const auto& [p, pad] : {std::pair{"P1 ", "Pad1 "}, std::pair{"P2 ", "Pad2 "}}) {
       const std::string n = p, d = pad;

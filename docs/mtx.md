@@ -25,7 +25,7 @@ Built (2026-12-11, overnight):
   (2K + 2K of RAM, its 6845, MEMU's drawing of the character PROM or a dump), shown on its own monitor.
 - The CFX (Martin Allcorn's CompactFlash interface: an 82C55 at &6C-&6F onto the shared ATA device, its ROM in
   slots 4 and 5): `disk_system=CFX` with a card image (raw or HDF) in the CompactFlash slot; its USER commands
-  list and load the card's files. The Silicon Disc (&50-&53, 512K or 8M, empty at power-on).
+  list and load the card's files. One to four Silicon Discs (&50-&53, then &54, &58 and &5C; 512K or 8M each, empty at power-on).
 - The printer port (status and strobe) to a file.
 - The RS128's RS232 board: a Z80 DART (new shared device `src/devices/io/z80dart`) at &0C-&0F, after the CTC on
   the daisy chain, its channels clocked by CTC channels 1 and 2.
@@ -171,13 +171,13 @@ disks, the BAS games disk (archive.org `bas-games-disk-sdx-fdx-type-07`) and the
 The keys by their legends ("Key RET", "Key EOL", "Key BRK", "Key Line Feed", "Key Alpha Lock", "Key F1".."Key
 F8"...), "P1 Up/Down/Left/Right/Button" (the right port), "P2 ..." (the left port), the tape's controls, "Reset"
 (the two reset keys) and "Power". Default bindings: the PC's keyboard by position, the editing pad on the PC's
-keypad and its editing keys and arrows; F1-F8 unbound (the host's hotkeys).
+keypad and its editing keys and arrows; F1-F8 on the PC's.
 
 ## 7. Settings
 
 Sync: `model` (MTX500, MTX512, RS128), `ram` (32K-512K, per model), `country`, `joysticks`, `vdp_timing`
 (Real, Ideal), `disk_system` (SDX by default: BASIC starts as without it, and the drives are there for USER DIR, USER LOAD and the rest; None when its ROM is missing; None, SDX with CP/M and the 80-column board, FDX, FDX without CP/M, CFX), `disk_drives` (1, 2),
-`silicon_disc` (None, 512K, 8M),
+`silicon_disc` (None, 512K, 8M), `silicon_discs` (1 to 4),
 `auto_tape`, `accelerate_loaders`, `flash_load`, `printer`. Cosmetic: `screen` (Auto, TV, the 80-column
 monitor), `signal` (Clean, or PAL composite: the TMS9929A's Y, R-Y and B-Y levels on the subcarrier through the
 shared `tv_decoder`, as a TV shows the MTX's RF), `palette` (the data manual's, MEMU's, black and white), the

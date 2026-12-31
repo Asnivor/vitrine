@@ -15,6 +15,7 @@
 
 #include "cores/trs80/genie3.h"
 
+#include "common/least.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/flux_station.h"
 #include "cores/shared/machine_base.h"
@@ -538,7 +539,7 @@ private:
     }
     plan_events();
   }
-  void plan_events() { next_event_ = std::min({heartbeat_at_, hold_ends_, speaker_until_, motor_until_}); }
+  void plan_events() { next_event_ = least(heartbeat_at_, hold_ends_, speaker_until_, motor_until_); }
 
   // ---- the picture ----
   void draw() {

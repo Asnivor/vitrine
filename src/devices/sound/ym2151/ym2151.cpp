@@ -10,6 +10,8 @@
 #include <vector>
 #include <ymfm_opm.h>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -65,7 +67,7 @@ struct Ym2151::Engine final : ymfm::ymfm_interface {
 
   void advance(std::int64_t end, StereoSynth& synth, std::int64_t frame_start) {
     while (time < end) {
-      time = std::min({end, deadline[0], deadline[1]});
+      time = least(end, deadline[0], deadline[1]);
       render(time, synth, frame_start);
       for (std::uint32_t timer = 0; timer < 2; ++timer) {
         if (deadline[timer] == time) {

@@ -33,6 +33,7 @@ keys' second signs are the machine's own: `*` is SHIFT and 0, `=` SHIFT and O, `
 |---|---|---|---|
 | `socket` | sync | basic | U3, at 2000: empty, BASIC or Forth |
 | `printer`, `speech` | sync | off | the add-on boards |
+| `battery` | sync | off | the 3.6 V battery: the 4K of memory stays while the power is off, also between sessions |
 | `volume` | cosmetic | 50 | not the speech's |
 
 ## 5. What to type

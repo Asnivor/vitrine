@@ -116,7 +116,7 @@ characters of 8 dots a line and 27 rows of 12 lines a frame.
 - **Characters.** EP529 (00-7F) and EP530 (80-FF), 8 by 12 dots in 16 bytes each.
 - **40 columns.** Bit 1 of PIO 2's port B halves the character clock, so that dots are twice as wide.
 - **The rest.** PIO 1's port B (85) is the LX387 keyboard, inverted, bit 7 low while a key is held. PIO 0's port B (81) is
-  the printer, whose busy line is bit 0 of PIO 2's port B. Any access to port 8F starts the LX530 beeper: two 555s, for
+  the printer, whose busy line is bit 0 of PIO 2's port B: each write is a character, and what is printed goes to a file. Any access to port 8F starts the LX530 beeper: two 555s, for
   110 ms of 986 Hz by their resistors and capacitors.
 
 The picture is 720 by 312 dots, what a monitor shows of the frame, in the 4:3 of its tube.

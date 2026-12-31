@@ -43,18 +43,15 @@ constexpr int kTransmitErrorChannel = 9;
 Mc68901::Mc68901() { registers_[kTsr] = kEmpty; }
 
 int Mc68901::source() const {
-  for (int channel = 15; channel >= 0; --channel) {
-    const int bank = channel < 8 ? 1 : 0;
-    const int mask = 1 << (channel & 7);
-    // In software EOI mode an interrupt in service blocks its own and all lower priorities.
-    if ((registers_[kIsra + bank] & mask) != 0) {
-      break;
-    }
-    if ((registers_[kIpra + bank] & registers_[kImra + bank] & mask) != 0) {
-      return channel;
-    }
+  const unsigned waiting = static_cast<unsigned>((registers_[kIpra] & registers_[kImra]) << 8 |
+                                                 (registers_[kIpra + 1] & registers_[kImra + 1]));
+  if (waiting == 0) {
+    return -1;
   }
-  return -1;
+  // In software EOI mode an interrupt in service blocks its own and all lower priorities.
+  const unsigned in_service = static_cast<unsigned>(registers_[kIsra] << 8 | registers_[kIsra + 1]);
+  const int channel = static_cast<int>(std::bit_width(waiting)) - 1;
+  return in_service >> channel != 0 ? -1 : channel;
 }
 
 int Mc68901::acknowledge() {

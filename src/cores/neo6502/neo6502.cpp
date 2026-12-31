@@ -12,6 +12,7 @@
 
 #include "cores/neo6502/neo6502.h"
 
+#include "common/least.h"
 #include "cores/neo6502/board.h"
 #include "cores/neo6502/keyboard.h"
 #include "cores/neo6502/programs.h"
@@ -142,7 +143,7 @@ public:
       power_on();
     }
     while (frame_cycle_ < kFrameCycles) {
-      const int until = std::min({next_event_, next_line_, kFrameCycles});
+      const int until = least(next_event_, next_line_, kFrameCycles);
       if (stall_ > 0 || board_.listening()) {
         const int held = std::max(until - frame_cycle_, 1);
         stall_ = std::max(stall_ - held, 0);
@@ -249,7 +250,7 @@ private:
       next_sync_ += kSyncCycles;
       board_.input().repeat(centiseconds());
     }
-    next_event_ = std::min({next_sample_, next_tick_, next_sync_});
+    next_event_ = least(next_sample_, next_tick_, next_sync_);
   }
 
   // ---- the 65C02's memory ----

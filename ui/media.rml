@@ -28,6 +28,10 @@
         <div class="button secondary" data-if="slot.has_recent" data-class-open="slot.show_recent"
              data-event-click="toggle_recent(slot.index)">Recent</div>
         <div class="button secondary" data-if="slot.queues" data-event-click="add(slot.index)">Add to queue…</div>
+        <div class="button secondary" data-if="slot.card" title="Make a formatted card and put it in"
+             data-event-click="new_card(slot.index)">New card</div>
+        <div class="button secondary" data-if="slot.card" title="Save the card that is in as a file, for another emulator or the media tool"
+             data-event-click="copy_card(slot.index)">Save a copy</div>
         <div class="button secondary" data-if="slot.protectable" data-class-open="slot.write_protected"
              title="The disk's write-protect tab" data-event-click="protect(slot.index)">{{ slot.write_protected ? 'Protected' : 'Writable' }}</div>
         <div class="button secondary" data-if="slot.filled" data-event-click="eject(slot.index)">Eject</div>

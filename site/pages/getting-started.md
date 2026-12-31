@@ -27,4 +27,4 @@ Choose **Games** at the top of the start screen, then **Add a folder**. Vitrine 
 | `F8` (hold) | Fast forward |
 | `F11` | Full screen |
 
-The menu bar also appears when you move the mouse to the top of the window. One of the menus is named after the machine you are running, and that is where its own options are. To go back to the start screen, choose **Machine > Quit to launcher**. The [keyboard page](keyboard.html) has the rest of the hotkeys.
+The menu bar also appears when you move the mouse to the top of the window. One of the menus is named after the machine you are running, and that is where its own options are. To go back to the start screen, choose **Machine > Quit to launcher**. If your machine needs its function keys, choose **Machine first** under **Keys** in the menu bar. The [keyboard page](keyboard.html) explains that and has the rest of the hotkeys.

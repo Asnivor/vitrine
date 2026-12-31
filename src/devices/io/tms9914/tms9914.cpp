@@ -11,6 +11,8 @@
 #include <string>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 namespace {
@@ -333,7 +335,7 @@ void Tms9914::run_to(std::int64_t now) {
   now_ = std::max(now_, now);
 }
 
-std::int64_t Tms9914::next_event() const { return std::min({source_due_, acceptor_due_, control_due_}); }
+std::int64_t Tms9914::next_event() const { return least(source_due_, acceptor_due_, control_due_); }
 
 void Tms9914::settle() {
   constexpr int kEnough = 64; // it takes a few passes; a cable at odds with itself must not hang us

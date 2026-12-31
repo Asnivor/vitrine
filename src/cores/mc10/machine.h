@@ -178,7 +178,13 @@ private:
   void latch_write(std::uint8_t v);
   void update_vdg_mode();
   void update_sound();
+  // the BASIC ROM's tape routines, at the same addresses in all three
+  static constexpr std::uint16_t kTapeBitRead = 0xFF22;
+  static constexpr std::uint16_t kTapeWaitPeriod = 0xFF34;
+  static constexpr std::uint16_t kTapeWaitRise = 0xFF38;
+  static constexpr std::uint16_t kTapeWaitFall = 0xFF49;
   void accelerate_tape();
+  void accelerate_leader(std::uint16_t pc);
   void tape_advance(std::int64_t ticks);
   std::uint8_t read_keyboard();
   std::uint8_t keyboard_value() const;

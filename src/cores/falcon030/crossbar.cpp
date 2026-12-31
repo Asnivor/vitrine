@@ -7,6 +7,7 @@
 
 #include "cores/falcon030/crossbar.h"
 
+#include "common/least.h"
 #include "cores/atari030/clocks.h"
 
 #include <algorithm>
@@ -474,7 +475,7 @@ emu::AudioView Crossbar::finish(std::int64_t now, std::span<const std::int16_t> 
                                     kGains[static_cast<std::size_t>(registers_[kGain] & 15)]};
   const std::array<int, 2> attenuations = {kAttenuations[static_cast<std::size_t>(registers_[kAttenuationLeft] & 15)],
                                            kAttenuations[static_cast<std::size_t>(registers_[kAttenuationRight] >> 4)]};
-  const std::size_t count = std::min({dac.size(), psg.size(), samples_.size()});
+  const std::size_t count = least(dac.size(), psg.size(), samples_.size());
   for (std::size_t i = 0; i < count; ++i) {
     const std::size_t side = i & 1;
     std::int64_t value = 0;

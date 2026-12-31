@@ -7,6 +7,7 @@
 #include "cores/psx/timers.h"
 
 #include <array>
+#include <bit>
 #include <cstdint>
 
 namespace vitrine::cores::psx {
@@ -20,8 +21,12 @@ public:
   enum Channel : unsigned { kMdecIn, kMdecOut, kGpu, kCdrom, kSpu, kPio, kOtc };
   enum Port : unsigned { kAddress = 0, kBlock = 4, kControl = 8, kPriority = 0x70, kInterrupt = 0x74 };
   Dma();
-  bool active() const;
-  bool draws_only() const;                      // nothing is on but the GPU and the ordering table
+  bool active() const { return on_ != 0; }
+  bool draws_or_decodes() const { // nothing is on but the GPU, the MDEC and the ordering table
+    return (on_ & ~(1u << kGpu | 1u << kOtc | 1u << kMdecIn | 1u << kMdecOut)) == 0;
+  }
+  bool leaves_drive_alone() const { return (on_ & (1u << kCdrom | 1u << kPio)) == 0; }
+  bool sounds() const { return (on_ & 1u << kSpu) != 0; }
   std::uint64_t next(std::uint64_t now) const; // when a channel that is on may go on after its pause, or never
   bool cd_burst(bool request) const {
     const auto& cd = channels_[kCdrom];
@@ -48,11 +53,13 @@ private:
     bool output() const { return (control & 1) != 0; }
   };
 
+  void find_on();
   void update_irq(Interrupts& interrupts);
   void complete(unsigned index, bool done, Interrupts& interrupts);
   void advance(unsigned index, std::uint64_t end, Interrupts& interrupts);
   std::array<Transfer, 7> channels_{};
   std::uint32_t priority_ = 0x07654321, interrupt_ = 0;
+  unsigned on_ = 0; // the channels that are busy, a bit each; found from their control words
 };
 
 } // namespace vitrine::cores::psx

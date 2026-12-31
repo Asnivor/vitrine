@@ -9,6 +9,8 @@
 
 #include "cores/fm11/display.h"
 
+#include "devices/video/dots/dots.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -515,6 +517,10 @@ std::uint8_t Display::glyph_line(std::uint8_t character) const {
 void Display::draw_character(std::uint32_t* out, int dot_width) {
   const std::size_t page = shown_page();
   int offset = shown_offset();
+  std::array<std::uint32_t, 8> colours{};
+  for (std::size_t pen = 0; pen < colours.size(); ++pen) {
+    colours[pen] = kColours[palette_[pen & shown_options_ & kShownPlanes]];
+  }
   for (int cell = 0; cell < kCells; ++cell) {
     const auto place = static_cast<std::size_t>((crtc_.vma() * kCells + cell) * 2) & 0x0FFF;
     const std::uint8_t attribute = work_[place + 1];
@@ -532,13 +538,11 @@ void Display::draw_character(std::uint32_t* out, int dot_width) {
       const std::uint8_t red = planes[kPlaneSize + address];
       const std::uint8_t green = planes[2 * kPlaneSize + address];
       ++offset;
+      const devices::Dots lit = devices::dots_of(blue) | devices::dots_of(red) << 1 | devices::dots_of(green) << 2;
       for (int dot = 0; dot < kGlyphDots; ++dot) {
         const int glyph_dot = kGlyphDots - 1 - (byte * kGlyphDots + dot) / dot_width;
-        const int shift = kGlyphDots - 1 - dot;
-        const int lit = ((blue >> shift) & 1) | ((red >> shift) & 1) << 1 | ((green >> shift) & 1) << 2;
-        const int pen = lit & shown_options_ & kShownPlanes;
-        const std::uint32_t behind = kColours[palette_[static_cast<std::size_t>(pen)]];
-        *out++ = (((glyph >> glyph_dot) & 1) != 0 ? ink : behind) ^ inverse;
+        const std::uint32_t behind = colours[devices::dot_at(lit, dot)];
+        *out++ = ((glyph >> glyph_dot) & 1) != 0 ? ink ^ inverse : behind ^ inverse;
       }
     }
   }

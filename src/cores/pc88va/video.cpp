@@ -481,12 +481,25 @@ void Video::draw_line(int y) {
     }
     line.fill(0);
     draw_layer(priority >= 4 ? kGraphics0 + (choice & 1) : choice & 3, y, line);
-    for (int x = 0; x < kWidth; ++x) {
-      const bool inside = crosses && x >= left && x <= right;
-      const std::uint32_t colour = line[static_cast<std::size_t>(x)];
-      if (colour != 0 && !(inside_only && !inside) && !(outside_only && inside)) {
-        target[x] = colour;
+    const auto show = [&](int from, int to) {
+      const std::uint32_t* const above = line.data();
+      const int end = std::min(to, kWidth);
+      for (int x = std::max(from, 0); x < end; ++x) {
+        target[x] = above[x] != 0 ? above[x] : target[x];
       }
+    };
+    if (!crosses || left > right) { // nothing of the line is inside
+      if (!inside_only) {
+        show(0, kWidth);
+      }
+      continue;
+    }
+    if (!inside_only) {
+      show(0, left);
+      show(right + 1, kWidth);
+    }
+    if (!outside_only) {
+      show(left, right + 1);
     }
   }
 }
@@ -829,24 +842,37 @@ void Video::draw_planes(const Strip& strip, int screen, int y, bool fixed, Line&
   const std::uint32_t base = strip.start / 4 & 0x8000;
   const int plane_mask = registers_[kPlaneMask - kScreenControl];
   const int planes = bit(plane_mask, 7) ? 4 : 3;
-  for (int x = 0; x < kWidth; ++x) {
-    const int dot = (wide_dots ? x / 2 : x) + (strip.dots & 7);
-    const std::uint32_t address = (static_cast<std::uint32_t>(start + (dot >> 3)) & mask) | base;
-    int pen = 0;
-    for (int plane = 0; plane < 4; ++plane) {
-      pen |= (graphics_[address + static_cast<std::uint32_t>(plane) * 0x10000] >> (~dot & 7) & 1) << plane;
+  // What each pen draws, 0 for nothing. With a depth of 0 it is one colour, where any of the planes that are switched
+  // on has a dot.
+  std::array<std::uint32_t, 16> inks{};
+  for (int pen = 0; pen < 16; ++pen) {
+    const int shown = pen & ((1 << planes) - 1);
+    const int ink = depth == 0 ? registers_[kColourCode - kScreenControl] & 15 : shown;
+    if (depth == 0 ? (pen & plane_mask) != 0 : !bit(transparent, shown)) {
+      inks[static_cast<std::size_t>(pen)] = colours_[static_cast<std::size_t>(ink + bank)];
     }
-    if (depth == 0) {
-      // One colour where any of the planes that are switched on has a dot.
-      if ((pen & plane_mask & 15) != 0) {
-        line[static_cast<std::size_t>(x)] =
-            colours_[static_cast<std::size_t>((registers_[kColourCode - kScreenControl] & 15) + bank)];
-      }
+  }
+  const int each = wide_dots ? 2 : 1;
+  int dot = strip.dots & 7;
+  for (int x = 0; x < kWidth;) {
+    // The dots of one byte of each plane
+    const std::uint32_t address = (static_cast<std::uint32_t>(start + (dot >> 3)) & mask) | base;
+    std::uint32_t bits = 0;
+    for (std::uint32_t plane = 0; plane < 4; ++plane) {
+      bits |= std::uint32_t{graphics_[address + plane * 0x10000]} << (plane * 8);
+    }
+    const int end = std::min(kWidth, x + (8 - (dot & 7)) * each);
+    if (bits == 0 && inks[0] == 0) {
+      dot = (dot | 7) + 1;
+      x = end;
       continue;
     }
-    pen &= (1 << planes) - 1;
-    if (!bit(transparent, pen)) {
-      line[static_cast<std::size_t>(x)] = colours_[static_cast<std::size_t>(pen + bank)];
+    for (; x < end; ++dot) {
+      const std::uint32_t here = bits >> (~dot & 7) & 0x01010101U;
+      const std::uint32_t ink = inks[(here * 0x10204080U >> 28) & 15];
+      for (int twice = 0; twice < each && x < end; ++twice, ++x) {
+        line[static_cast<std::size_t>(x)] = ink != 0 ? ink : line[static_cast<std::size_t>(x)];
+      }
     }
   }
 }

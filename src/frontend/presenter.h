@@ -62,6 +62,7 @@ public:
     bezel_lamp_ = lamp;
     bezel_fit_ = fit;
   }
+  [[nodiscard]] bool has_bezel() const { return bezel_ != nullptr; }
   // The monitor's tube (its phosphor mask, for the CRT style), with or without its bezel drawn.
   void set_tube(const BezelTube& tube) {
     if (tube.dots != tube_.dots) {

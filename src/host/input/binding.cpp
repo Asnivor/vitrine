@@ -106,6 +106,11 @@ Binding Binding::parse(std::string_view text) {
   return b;
 }
 
+bool is_modifier(std::string_view name) {
+  return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
+         name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
+}
+
 bool Binding::active(const HostInput& input) const {
   return std::any_of(alternatives_.begin(), alternatives_.end(), [&](const std::vector<std::string>& chord) {
     return std::all_of(chord.begin(), chord.end(), [&](const std::string& name) { return input.is_pressed(name); });

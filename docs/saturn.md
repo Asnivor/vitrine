@@ -19,8 +19,23 @@ HiSaturn and Victor's V-Saturn. The last two differ from the Japanese one by the
 | what plugs into the two ports | `controllers.*` |
 | the slot on the top | `cartridge.h` |
 
+**The two SH-2s share a bus.** One may be up to 128 clocks ahead of the other while it has all that it needs in its cache. Before it uses the bus
+the other gets as far, so each sees what the other wrote at its time and waits for its turn. `TAS` keeps the bus from its read to its write:
+*Virtua Cop* hangs without that. The 32X does the same (`docs/megadrive.md`).
+
 Time is in the SH-2s' clocks. Their rate changes with the picture's width: the slower one for 320 dots, the faster for 352. The map is at the
 head of `saturn.cpp`.
+
+**Speed.** The two processors mostly wait, for the picture or for each other. `Sh7604` passes over such loops to the same clock
+(`devices/cpu/sh2/README.md`), unless a debugger watches. The rest of their programs is translated into the host's instructions
+(`Sh7604Recompiler`, the setting "Recompiler", on from the start), which changes nothing that the console does. So is the program of the sound chip's DSP (`ScspDspCode`). The VDP2 draws planes at their own size eight dots at a time.
+
+The picture is drawn by a thread of its own (the setting "Second processor for the picture", on from the start, where the computer has four
+processors or more). `SaturnVdp2` keeps the time, the registers and the memory. It tells `SaturnVdp2Picture` of each write and each line
+in turn, by `OrderedWorker`, and the picture is drawn from a copy of the memory that only these orders change. It also reads the
+VDP1's frame buffer that is shown, which only changes in the blank lines: the machine waits for the thread before the first of them, and at each
+picture's end. So neither the picture nor a state depends on how the threads run. On 31 December 2026 this made *Sega Rally* and *Virtua Fighter*
+18% faster.
 
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
@@ -35,7 +50,8 @@ part of the world. Without a disc it shows its player for music CDs.
 **The slot** holds one thing at a time. "Automatic" looks at the disc's first sector: a game that names RAM among its devices gets 4M if it is
 Capcom's and 1M otherwise; all others get 512K of backup memory. A ROM cartridge (`.bin`) takes the slot's place whatever the setting says.
 
-**Saved games.** 32K in the console and 512K on the backup cartridge, both kept by Vitrine for all games together. The console's settings
+**Saved games.** 32K in the console and 512K on the backup cartridge, both kept by Vitrine for all games together. Each has a slot
+for files of other emulators (`cores/shared/kept_memory.h`, `devices/storage/memory_card/saturn`). The console's settings
 (language and so on) are kept too. New memories are formatted already, so the BIOS doesn't ask.
 
 **Ports.** Each takes a control pad, the 3D pad, a wheel, one or two mission sticks, a mouse, a light gun, or the adaptor with six pads. The
@@ -58,11 +74,21 @@ work memory, and a word for a video or sound chip is handed over in 2 and taken 
 to the VDP1 or VDP2 in every clock.
 
 The VDP1 takes 16 clocks for a command, 12 for each line of a shape, one for a dot, six where the dot under it is read first, and about a fifth
-on top, again as Mednafen has it. What isn't there: a processor that writes to the VDP1's memory doesn't slow the drawing down.
+on top, again as Mednafen has it. A processor that reads or writes the VDP1's memory while it draws
+holds it up by 22 to 44 clocks for a word, Mednafen's figures, but never by more than the time since its last access. Mednafen does so for some
+games only, because its processors run too fast without a cache; here it is so for all.
+
+A frame buffer that is cleared in the blank lines is only cleared as far as their time goes: a clock for a word and eight more for each line,
+Mednafen's figures, which is 197 lines of 320 dots on an American console. *Mr. Bones* covers its picture from line 190 on for this reason. Until
+31 December 2026 our clearing stopped within line 189 and left a white line there.
 
 Until 29 December 2026 writes took as long as reads and a transfer three times as long. *Panzer Dragoon*'s films were then cut to a strip of
 four lines in every second picture: the game shuts half of the VDP2's memory to the picture while it copies a film into it, and the copy must be
 done before the beam comes to the film. *Dragon Force* left its logo behind the opening when Start was pressed.
+
+The 68EC000's reset output is wired to its own reset input, as Mednafen has it. *Sega Ages: OutRun* sends its first sound program the word "boot",
+which that answers with a RESET instruction and an endless loop, to begin anew with the next program. Until 31 December 2026 the instruction did nothing
+here, and the game waited for ever at Sega's logo.
 
 Sega's SGL library shares its work between the two processors: the second one sorts the nearer half of the sprites. Before
 each piece of work it empties its cache with a word to the control register, whose lower byte counts. As long as we

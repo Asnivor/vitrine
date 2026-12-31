@@ -426,6 +426,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
       core == "odyssey2" || core == "champion2711" || core == "intellivision") {
     return find_bezel("tv"); // it had an aerial lead only
   }
+  if (core == "saturn" || core == "loopy" || core == "supracan" || core == "pcfx" || core == "pippin" ||
+      core == "cortex" || core == "mpf2") {
+    return find_bezel("tv"); // on the family's television
+  }
   if (core == "vip") {
     // a black-and-white monitor or television, unless the colour board is in
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");

@@ -11,6 +11,7 @@
 
 #include "cores/idpartner/idpartner.h"
 
+#include "common/least.h"
 #include "cores/cpm/daisy_chain.h"
 #include "cores/cpm/hard_disk_machine.h"
 #include "cores/idpartner/graphics_card.h"
@@ -344,7 +345,7 @@ public:
     }
     cpu_.FlagI = cpm::daisy_request(timers_, serial_, second_serial_, pio_, floppy_interrupt_, card_.pio());
     constexpr std::int64_t kSliceCycles = 32;
-    next_sync_ = std::min({time + kSliceCycles, card_.next_event(), controller_.next_event(), timers_.next_event()});
+    next_sync_ = least(time + kSliceCycles, card_.next_event(), controller_.next_event(), timers_.next_event());
     next_sync_ = std::max(next_sync_, time + 1);
   }
 

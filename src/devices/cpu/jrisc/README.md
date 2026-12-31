@@ -26,6 +26,14 @@ measured on consoles beyond that:
 `run(end)` goes on until the processor's own time is at `end`, and may be a few ticks over. The Link says what an access
 outside costs and takes that from the bus. The comment above the class lists its functions.
 
+## Loops that wait
+
+Programs wait for an interrupt or for a word in the chip's own memory in a short loop, the DSP of most games for 65 to 90%
+of its instructions. When a round leaves everything as it was, or only adds the same amounts to some registers, `run`
+passes over whole rounds until something comes from outside (an interrupt, a write, somebody who looks at the registers).
+It then executes the last two, and the state is the one that executing them all would have left, to the clock and the last
+note on the scoreboard. While a step hook is set every round is executed. `jrisc_tests.cpp` compares the two.
+
 ## Open
 
 - A jump in the place after a jump: here the first one's target counts.

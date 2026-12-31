@@ -196,13 +196,13 @@ std::uint8_t NecBoard::read(std::uint32_t address, std::uint8_t /*open*/) {
   if (is_ram(address)) {
     return dsp_.read_ram(address & 0xFFF);
   }
-  return (address & line_) != 0 ? dsp_.status() : dsp_.read_data();
+  return wants_status(address) ? dsp_.status() : dsp_.read_data();
 }
 
 void NecBoard::write(std::uint32_t address, std::uint8_t value) {
   if (is_ram(address)) {
     dsp_.write_ram(address & 0xFFF, value);
-  } else if ((address & line_) == 0) {
+  } else if (!wants_status(address)) {
     dsp_.write_data(value);
   }
 }

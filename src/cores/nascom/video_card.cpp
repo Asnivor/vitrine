@@ -8,6 +8,7 @@
 #include "devices/video/crtc6845/crtc6845.inl"
 
 #include <algorithm>
+#include <array>
 #include <span>
 
 namespace vitrine::cores::nascom {
@@ -84,10 +85,10 @@ void VideoCard::draw_character(bool render) {
   // MA1 to MA6 are the place in the line, below the two raster lines; MA0 says which half of the byte is sent.
   const int ma = crtc_.vma();
   const int place = ma >> 1 & 0x3F;
+  std::array<std::uint32_t, kDots> dots;
   if (!render || !crtc_.disptmg() || place < kFirstByte || place >= kFirstByte + kShownBytes) {
-    for (int dot = 0; dot < kDots; ++dot) {
-      monitor_.video_clock(kBlack, h_sync, v_sync, render);
-    }
+    dots.fill(kBlack);
+    monitor_.video_dots(dots.data(), kDots, h_sync, v_sync, render);
     return;
   }
   const auto address = static_cast<std::size_t>((ma >> 7 << 8 | (crtc_.ra() & 3) << 6 | place) & (kPlaneSize - 1));
@@ -104,11 +105,11 @@ void VideoCard::draw_character(bool render) {
     const int red = dense ? 0 : lines[0] >> single & 1;
     const int green = dense ? lines[half != 0 ? 0 : 1] >> (7 - dot) & 1 : lines[1] >> single & 1;
     const int blue = lines[2] >> single & 1;
-    const std::uint32_t colour = kBlack | ((outputs & red) != 0 ? 0xFF0000u : 0) |
-                                 ((outputs & green << 1) != 0 ? 0x00FF00u : 0) |
-                                 ((outputs & blue << 2) != 0 ? 0x0000FFu : 0);
-    monitor_.video_clock(colour, h_sync, v_sync, render);
+    dots[static_cast<std::size_t>(dot)] = kBlack | ((outputs & red) != 0 ? 0xFF0000u : 0) |
+                                          ((outputs & green << 1) != 0 ? 0x00FF00u : 0) |
+                                          ((outputs & blue << 2) != 0 ? 0x0000FFu : 0);
   }
+  monitor_.video_dots(dots.data(), kDots, h_sync, v_sync, render);
 }
 
 void VideoCard::end_field() {

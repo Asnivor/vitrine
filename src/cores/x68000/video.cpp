@@ -8,6 +8,7 @@
 #include "cores/x68000/video.h"
 
 #include <algorithm>
+#include <cstring>
 
 namespace vitrine::cores::x68000 {
 namespace {
@@ -754,8 +755,28 @@ void Video::compose(int x0, int x1) {
   const bool text_last = text_on && priority[kText] >= 2;
   const auto& levels = kLevels[static_cast<std::size_t>(contrast_)];
 
+  const auto shown = [&levels](std::uint16_t colour) {
+    const int intensity = colour & 1;
+    const std::uint32_t green = levels[static_cast<std::size_t>((colour >> 10 & 0x3E) | intensity)];
+    const std::uint32_t red = levels[static_cast<std::size_t>((colour >> 5 & 0x3E) | intensity)];
+    const std::uint32_t blue = levels[static_cast<std::size_t>((colour & 0x3E) | intensity)];
+    return kBlack | red << 16 | green << 8 | blue;
+  };
+  const std::uint32_t backdrop = shown(text_palette_[0]);
+  const auto eight = [](const std::uint8_t* from) {
+    std::uint64_t value = 0;
+    std::memcpy(&value, from, sizeof(value));
+    return value;
+  };
+
   for (int x = x0; x < x1; ++x) {
     const auto at = static_cast<std::size_t>(x);
+    if (x + 8 <= x1 && (!text_on || eight(&text_line_[at]) == 0) && (!objects_on || eight(&object_line_[at]) == 0) &&
+        (!graphics_on || eight(&graphic_flags_[at]) == 0)) { // nothing in front of the backdrop
+      std::fill_n(&output_line_[at], 8, backdrop);
+      x += 7;
+      continue;
+    }
     const int text = text_on ? text_line_[at] : 0;
     const int object = objects_on ? object_line_[at] : 0;
     const int flags = graphics_on ? graphic_flags_[at] : 0;
@@ -784,11 +805,7 @@ void Video::compose(int x0, int x1) {
         colour = mix(graphic_line_[at], colour);
       }
     }
-    const int intensity = colour & 1;
-    const std::uint32_t green = levels[static_cast<std::size_t>((colour >> 10 & 0x3E) | intensity)];
-    const std::uint32_t red = levels[static_cast<std::size_t>((colour >> 5 & 0x3E) | intensity)];
-    const std::uint32_t blue = levels[static_cast<std::size_t>((colour & 0x3E) | intensity)];
-    output_line_[at] = kBlack | red << 16 | green << 8 | blue;
+    output_line_[at] = shown(colour);
   }
 }
 
@@ -846,12 +863,13 @@ void Video::emit_line() {
     for (; x < kWidth && x * 4 < left; ++x) {
       target[x] = kBlack;
     }
-    for (; x < kWidth; ++x) {
-      const int dot = (x * 4 - left) / advance;
-      if (dot >= count) {
-        break;
-      }
+    int dot = (x * 4 - left) / advance;
+    int part = (x * 4 - left) % advance;
+    for (; x < kWidth && dot < count; ++x) {
       target[x] = output_line_[static_cast<std::size_t>(dot)];
+      for (part += 4; part >= advance; part -= advance) {
+        ++dot;
+      }
     }
     std::fill(target + x, target + kWidth, kBlack);
   }

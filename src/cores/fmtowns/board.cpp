@@ -10,6 +10,8 @@
 #include <climits>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::cores::fmtowns {
 namespace {
 
@@ -250,8 +252,8 @@ void Board::schedule() {
     sound = std::min(sound, pcm_.next_event());
   }
   sound_event_ = sound == INT64_MAX ? INT64_MAX : sound * kSoundTicks;
-  next_event_ = std::min({video_.next_event(), timer_event_, sound_event_, disks_.next_event(), cd_.next_event(),
-                          scsi_.next_event(), keyboard_.next_event(), frame_start_ + kLongestFrame});
+  next_event_ = least(video_.next_event(), timer_event_, sound_event_, disks_.next_event(), cd_.next_event(),
+                      scsi_.next_event(), keyboard_.next_event(), frame_start_ + kLongestFrame);
 }
 
 void Board::catch_up_timer() {

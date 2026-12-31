@@ -22,3 +22,14 @@ This is the better way for anything long, because you can play without slowdown 
 | Whole monitor | The complete television or monitor, in 1080p |
 | Sharp 4K | Sharp pixels in 4K, with no monitor |
 | Vertical | The complete monitor in portrait, for phones |
+| Your own | Whatever you choose in the next tab |
+
+The tabs beside the styles hold everything else you can choose:
+
+- **Your own**: the size of the video, the monitor or none, how much of the monitor is in the picture, sharp pixels or CRT, the phosphor mask, whole-number scaling and cropped borders. You can start from any of the other styles. Vitrine remembers what you set.
+- **Machine**: the machine's own picture and sound settings, for these videos only.
+- **File**: the format, codec and sound options, the same as in Settings > Recording.
+
+To make a video of only part of the movie, go to the right moment with the buttons under the picture and press **Begin here** or **End here**.
+
+Without a monitor, the video shows everything the machine sends to its screen. With one, the edges are hidden as they are in the window.

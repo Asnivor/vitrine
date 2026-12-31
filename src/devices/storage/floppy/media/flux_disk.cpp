@@ -4,6 +4,7 @@
 #include "devices/storage/floppy/media/flux_disk.h"
 
 #include <algorithm>
+#include <bit>
 #include <string>
 
 namespace vitrine::devices {
@@ -17,7 +18,29 @@ const MfmTrack::FieldTiming* MfmTrack::field_timing(int cell) const {
   return nullptr;
 }
 
+namespace {
+
+// The first cell to the top bit, or back.
+constexpr std::uint16_t reversed(std::uint32_t v) {
+  v = (v >> 1 & 0x5555) | (v & 0x5555) << 1;
+  v = (v >> 2 & 0x3333) | (v & 0x3333) << 2;
+  v = (v >> 4 & 0x0F0F) | (v & 0x0F0F) << 4;
+  return static_cast<std::uint16_t>(v >> 8 | v << 8);
+}
+
+} // namespace
+
+// The cells from `pos` on, the first in the lowest bit: at least 16 of them, which must lie before the track's end.
+std::uint32_t MfmTrack::three_bytes(int pos) const {
+  const auto at = static_cast<std::size_t>(pos >> 3);
+  const std::uint32_t third = (pos & 7) != 0 ? cells_[at + 2] : 0U;
+  return (cells_[at] | std::uint32_t{cells_[at + 1]} << 8 | third << 16) >> (pos & 7);
+}
+
 std::uint16_t MfmTrack::window16(int pos) const {
+  if (pos >= 0 && pos + 16 <= count_) {
+    return reversed(three_bytes(pos) & 0xFFFF);
+  }
   std::uint16_t v = 0;
   for (int i = 0; i < 16; ++i) {
     v = static_cast<std::uint16_t>(v << 1);
@@ -26,6 +49,36 @@ std::uint16_t MfmTrack::window16(int pos) const {
     }
   }
   return v;
+}
+
+int MfmTrack::cells_until(std::uint16_t wanted, int pos) const {
+  constexpr int kAtOnce = 48; // places that 64 cells tell about
+  const unsigned pattern = reversed(wanted);
+  for (int passed = 0; passed < count_;) {
+    if (pos + 64 > count_ || pos < 0) { // near the end, one by one
+      if (window16(pos) == wanted) {
+        return passed;
+      }
+      pos = (pos + 1) % count_;
+      ++passed;
+      continue;
+    }
+    std::uint64_t cells = 0;
+    for (int part = 0; part < 4; ++part) {
+      cells |= std::uint64_t{three_bytes(pos + part * 16) & 0xFFFF} << (part * 16);
+    }
+    std::uint64_t places = (std::uint64_t{1} << kAtOnce) - 1;
+    for (int cell = 0; cell < 16; ++cell) {
+      places &= (pattern >> cell & 1) != 0 ? cells >> cell : ~(cells >> cell);
+    }
+    if (places != 0) {
+      const int found = passed + std::countr_zero(places);
+      return found < count_ ? found : -1;
+    }
+    pos += kAtOnce;
+    passed += kAtOnce;
+  }
+  return -1;
 }
 
 std::int64_t MfmTrack::time_at(int cell) const {
@@ -147,8 +200,14 @@ std::shared_ptr<const MfmTrack> MfmTrackWriter::build() const {
 // ---- reader ----
 
 std::uint8_t MfmTrackReader::read_byte_at(int pos) {
-  int b = 0;
   const int n = cell_count();
+  if (pos >= 0 && pos + 16 <= n && t_.weak_mask().empty()) {
+    unsigned v = t_.window16(pos) & 0x5555U; // the data cells, together
+    v = (v | v >> 1) & 0x3333;
+    v = (v | v >> 2) & 0x0F0F;
+    return static_cast<std::uint8_t>(v | v >> 4);
+  }
+  int b = 0;
   for (int k = 0; k < 8; ++k) {
     const int c = (pos + 1 + 2 * k) % n;  // the data cell of each clock/data pair
     b <<= 1;
@@ -165,14 +224,11 @@ bool MfmTrackReader::find_address_mark(int& pos, std::uint8_t& mark, int& a1_cou
   a1_count = 0;
   sync_start = -1;
   const int n = cell_count();
-  int scanned = 0;
-  while (scanned < n && t_.window16(pos) != MfmTrackWriter::kSyncA1) {
-    pos = (pos + 1) % n;
-    ++scanned;
+  const int passed = t_.cells_until(MfmTrackWriter::kSyncA1, pos);
+  if (passed < 0) {
+    return false; // no address mark on this track
   }
-  if (scanned >= n) {
-    return false;  // no address mark on this track
-  }
+  pos = (pos + passed) % n;
   sync_start = pos;
   while (t_.window16(pos) == MfmTrackWriter::kSyncA1) {
     ++a1_count;

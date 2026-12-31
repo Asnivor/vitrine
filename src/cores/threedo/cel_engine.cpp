@@ -182,15 +182,23 @@ int CelEngine::unpack_packed_row(Memory& memory, std::uint32_t& row) {
 }
 
 struct CelEngine::Mixer {
+  static constexpr std::array<int, 4> kShifts{4, 1, 2, 3};
+
   std::uint32_t half;
   bool use_av;
   bool exclusive_or;
 
   [[nodiscard]] bool uses_buffer() const { return (half & 0x8000) != 0 || (half >> 6 & 3) == 2; }
 
+  // Most cels: the source by a factor from the cel or from the pixel, with nothing added.
+  [[nodiscard]] bool only_multiplies() const { return (half & (use_av ? 0xC0FE : 0xC0C0)) == 0 && !exclusive_or; }
+
   // One of the three colours: the source's five bits, the frame buffer's, and the source's own multiplier.
   [[nodiscard]] int mix(int source, int buffer, int multiplier, std::uint32_t pixel) const {
-    constexpr std::array<int, 4> kShifts{4, 1, 2, 3};
+    if (only_multiplies()) {
+      const int by = (half >> 13 & 3) == 0 ? static_cast<int>(half >> 10 & 7) : multiplier;
+      return std::min(source * (by + 1) >> kShifts[half >> 8 & 3] >> (half & 1), 31);
+    }
     const int av = static_cast<int>(half >> 1 & 31);
     int factor = static_cast<int>(half >> 10 & 7);
     int shift = kShifts[half >> 8 & 3];
@@ -239,20 +247,14 @@ struct CelEngine::Mixer {
   }
 };
 
-void CelEngine::put(Memory& memory, std::int32_t x, std::int32_t y, std::uint32_t source, bool vertical,
-                    bool horizontal) {
+void CelEngine::put(Memory& memory, std::int32_t from, std::int32_t to, std::int32_t y, std::uint32_t source,
+                    bool vertical, bool horizontal) {
+  if (from >= to)
+    return;
   const std::uint32_t over = flags_ >> 7 & 3; // 2 and 3 choose the half for all pixels
   const bool upper = over >= 2 ? over == 3 : (source & 0x8000) != 0;
   const Mixer mixer{(upper ? ppmpc >> 16 : ppmpc) & 0xFFFF, (flags_ & kUseAv) != 0, (flags_ & kExclusiveOr) != 0};
 
-  std::uint32_t buffer = 0;
-  if (mixer.uses_buffer()) {
-    buffer = memory.read_half(pixel_address(read_base, pitch(pitches), x, y));
-    if ((control & 1U << 24) != 0) {
-      vertical = (buffer & 0x8000) != 0;
-      horizontal = (buffer & 1) != 0;
-    }
-  }
   // Blue's lowest bit is chosen before the sum, as a frame buffer may keep something else in it.
   const auto low_bit = [](std::uint32_t colour, std::uint32_t choice) {
     switch (choice) {
@@ -269,22 +271,39 @@ void CelEngine::put(Memory& memory, std::int32_t x, std::int32_t y, std::uint32_
   const std::uint32_t choice = (flags_ & kPacked) != 0 ? control >> 20 & 3 : second_preamble_ >> 12 & 3;
   const auto field = [](std::uint32_t colour, int at) { return static_cast<int>(colour >> at & 31); };
   const int source_blue = (field(source, 0) & 30) | static_cast<int>(low_bit(source, choice));
-  const int buffer_blue = (field(buffer, 0) & 30) | static_cast<int>(low_bit(buffer, control >> 22 & 3));
-
-  int red = mixer.mix(field(source, 10), field(buffer, 10), static_cast<int>(source >> 22 & 7), source);
-  const int green = mixer.mix(field(source, 5), field(buffer, 5), static_cast<int>(source >> 19 & 7), source);
-  int blue = mixer.mix(source_blue, buffer_blue, static_cast<int>(source >> 16 & 7), source);
-
   const std::uint32_t low = control >> 28 & 3;
-  if (red == 0 && green == 0 && (blue & (low == 2 ? 31 : 30)) == 0 && (flags_ & kNoBlack) == 0) {
-    red = 1; // black itself stands for the background
-  }
-  if (low != 2)
-    blue = (blue & 30) | (low == 1 || (low == 3 && horizontal) ? 1 : 0);
   const std::uint32_t high = control >> 30;
-  const bool top = high == 1 || (high == 3 && vertical);
-  memory.write_half(pixel_address(write_base, pitch(pitches >> 8), x, y),
-                    static_cast<std::uint16_t>((top ? 0x8000 : 0) | red << 10 | green << 5 | blue));
+
+  const auto colour = [&](std::uint32_t buffer) {
+    const int buffer_blue = (field(buffer, 0) & 30) | static_cast<int>(low_bit(buffer, control >> 22 & 3));
+    int red = mixer.mix(field(source, 10), field(buffer, 10), static_cast<int>(source >> 22 & 7), source);
+    const int green = mixer.mix(field(source, 5), field(buffer, 5), static_cast<int>(source >> 19 & 7), source);
+    int blue = mixer.mix(source_blue, buffer_blue, static_cast<int>(source >> 16 & 7), source);
+    if (red == 0 && green == 0 && (blue & (low == 2 ? 31 : 30)) == 0 && (flags_ & kNoBlack) == 0) {
+      red = 1; // black itself stands for the background
+    }
+    if (low != 2)
+      blue = (blue & 30) | (low == 1 || (low == 3 && horizontal) ? 1 : 0);
+    const bool top = high == 1 || (high == 3 && vertical);
+    return static_cast<std::uint16_t>((top ? 0x8000 : 0) | red << 10 | green << 5 | blue);
+  };
+
+  std::uint32_t target = pixel_address(write_base, pitch(pitches >> 8), from, y);
+  if (!mixer.uses_buffer()) { // then they are all alike
+    const std::uint16_t value = colour(0);
+    for (; from < to; ++from, target += 4)
+      memory.write_half(target, value);
+    return;
+  }
+  std::uint32_t under = pixel_address(read_base, pitch(pitches), from, y);
+  for (; from < to; ++from, target += 4, under += 4) {
+    const std::uint32_t buffer = memory.read_half(under);
+    if ((control & 1U << 24) != 0) {
+      vertical = (buffer & 0x8000) != 0;
+      horizontal = (buffer & 1) != 0;
+    }
+    memory.write_half(target, colour(buffer));
+  }
 }
 
 // Draws the pixels of one row from its beginning, in 1/2^20 of a pixel; `dx` and `dy` lead to the next row's. False
@@ -332,8 +351,7 @@ bool CelEngine::draw_row(Memory& memory, int pixels, std::int64_t x, std::int64_
         return true;
       const std::int32_t from = std::max(span.left, 0);
       const std::int32_t to = std::min(span.right, column + 1);
-      for (std::int32_t at = from; at < to; ++at)
-        put(memory, at, span.y, source, vertical, horizontal);
+      put(memory, from, to, span.y, source, vertical, horizontal);
       painted_ += std::max(to - from, 0);
       return true;
     };

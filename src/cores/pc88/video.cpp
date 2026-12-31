@@ -6,7 +6,10 @@
 
 #include "cores/pc88/video.h"
 
+#include "devices/video/dots/dots.h"
+
 #include <algorithm>
+#include <array>
 
 namespace vitrine::cores::pc88 {
 namespace {
@@ -69,45 +72,54 @@ void Video::mix(int y) {
   const bool colour = (control_ & 16) != 0;
   const bool mono400 = high_ && !colour && (control_ & 1) == 0;
   const int line = high_ && !mono400 ? y / 2 : y;
-  const int scale = wide_ ? 2 : 1;
-  for (int column = 0; column < 80; ++column) {
+  const bool graphics = (control_ & 8) != 0; // graphics display enable
+  // The line's colours of the pens, but in mono graphics, which take the characters' colours.
+  std::array<std::uint32_t, 8> colours{};
+  for (int pen = 0; pen < 8; ++pen) {
+    if (packed_) {
+      // MAME pc8001mk2_state::screen_update. Four pairs per
+      // byte, with port 31 bit 2 selecting magenta or white.
+      constexpr int kPackedPens[] = {0, 2, 4, 3, 0, 2, 4, 7};
+      colours[pen] = kPalette[graphics && (mask_ & 2) == 0 ? kPackedPens[(control_ & 4) | (pen & 3)] : 0];
+    } else {
+      colours[pen] = palette_[pen];
+    }
+  }
+  std::uint32_t* out = pixels_.data();
+  for (int column = 0; column < 80; ++column, out += 8) {
     const int cell = wide_ ? column & ~1 : column;
     const int glyph = (mask_ & 1) != 0 ? 0 : crt_.pattern(cell, y % crt_.height(), font_, high_);
     const int ink = crt_.colour(cell);
     const int offset = (line % 200) * 80 + column;
-    for (int x = 0; x < 8; ++x) {
-      const int bit = 0x80 >> x;
-      int pen = 0;
-      if ((control_ & 8) != 0) { // graphics display enable
-        if (packed_) {
-          // MAME pc8001mk2_state::screen_update. Four pairs per
-          // byte, with port 31 bit 2 selecting magenta or white.
-          constexpr int kPackedPens[] = {0, 2, 4, 3, 0, 2, 4, 7};
-          const int pair = (gram_[offset] >> (6 - (x & 6))) & 3;
-          pen = (mask_ & 2) == 0 ? kPackedPens[(control_ & 4) | pair] : 0;
-        } else if (mono400) {
-          pen = (gram_[offset + (line >= 200 ? kPlane : 0)] & bit) != 0 ? 7 : 0;
-        } else {
-          for (int plane = 0; plane < 3; ++plane) {
-            if ((gram_[offset + plane * kPlane] & bit) != 0) {
-              pen |= 1 << plane;
-            }
-          }
-          if (!colour) {
-            pen = (pen & ~(mask_ >> 1)) != 0 ? 7 : 0;
-          }
-        }
+    if (!packed_ && !colour) {
+      const int lit = mono400 ? 0xFF : ~(mask_ >> 1);
+      for (int pen = 0; pen < 8; ++pen) {
+        colours[pen] = kPalette[(pen & lit) == 0 ? (background_ >> 4) & 7 : ink == 0 ? 7 : ink];
       }
-      const int dot = column * 8 + x;
-      const bool text = (glyph & (0x80 >> ((dot / scale) & 7))) != 0;
-      if (text) {
-        pixels_[dot] = kPalette[ink];
-      } else if (packed_) {
-        pixels_[dot] = kPalette[pen];
-      } else if (colour) {
-        pixels_[dot] = palette_[pen];
+    }
+    devices::Dots pens = 0;
+    if (graphics) {
+      if (packed_) {
+        const std::uint8_t pairs = gram_[offset];
+        const auto high = static_cast<std::uint8_t>((pairs & 0xAA) | (pairs & 0xAA) >> 1);
+        const auto low = static_cast<std::uint8_t>((pairs & 0x55) | (pairs & 0x55) << 1);
+        pens = devices::dots_of(low) | devices::dots_of(high) << 1;
+      } else if (mono400) {
+        pens = devices::dots_of(gram_[offset + (line >= 200 ? kPlane : 0)]);
       } else {
-        pixels_[dot] = kPalette[pen == 0 ? (background_ >> 4) & 7 : ink == 0 ? 7 : ink];
+        pens = devices::dots_of(gram_[offset]) | devices::dots_of(gram_[offset + kPlane]) << 1 |
+               devices::dots_of(gram_[offset + 2 * kPlane]) << 2;
+      }
+    }
+    for (int x = 0; x < 8; ++x) {
+      out[x] = colours[devices::dot_at(pens, x)];
+    }
+    if (glyph != 0) {
+      for (int x = 0; x < 8; ++x) {
+        const int dot = wide_ ? (column & 1) * 4 + x / 2 : x;
+        if ((glyph & (0x80 >> dot)) != 0) {
+          out[x] = kPalette[ink];
+        }
       }
     }
   }
@@ -129,11 +141,12 @@ void Video::line(int raster, bool render) {
     mix(y);
   }
   const int dots = this->dots();
-  for (int dot = 0; dot < dots; ++dot) {
-    const int x = dot - (dots - 640) / 2;
-    const auto rgb = visible && x >= 0 && x < 640 ? pixels_[x] : palette_[8];
-    monitor_.video_clock(rgb, dot >= dots - 76 && dot < dots - 12, raster < 3, render);
+  std::array<std::uint32_t, 1024> line;
+  std::fill_n(line.begin(), dots, palette_[8]);
+  if (visible) {
+    std::copy(pixels_.begin(), pixels_.end(), line.begin() + (dots - 640) / 2);
   }
+  monitor_.video_line(line.data(), dots, dots - 76, dots - 12, raster < 3, render);
 }
 
 emu::VideoView Video::view() const {

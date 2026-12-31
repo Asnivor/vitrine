@@ -88,6 +88,27 @@ TEST_CASE("Micro-Professor Plus programs from files", "[mpf1p]") {
   CHECK(machine.peek(0xF100) == 4);
 }
 
+TEST_CASE("Micro-Professor Plus's battery keeps the memory", "[mpf1p]") {
+  for (const bool fitted : {true, false}) {
+    TestMachine machine("mpf1p", "", {{"battery", fitted}});
+    auto* battery = machine.session().core().service<emu::SaveRam>();
+    REQUIRE((battery != nullptr) == fitted);
+    machine.run(kStarted);
+    type(machine, "MF000:3E 03 3C 32 00 F1 76\n"); // (a file would go in again with the power)
+    REQUIRE(machine.memory(0xF000, 7) == kProgram);
+    machine.press({"Power"});
+    machine.run(kStarted);
+    CHECK(shown(machine) == "*****MPF-I-PLUS*****");
+    CHECK((machine.memory(0xF000, 7) == kProgram) == fitted);
+    if (fitted) { // and into another session
+      TestMachine later("mpf1p", "", {{"battery", true}});
+      later.session().core().service<emu::SaveRam>()->load_save_ram(battery->save_ram());
+      later.run(kStarted);
+      CHECK(later.memory(0xF000, 7) == kProgram);
+    }
+  }
+}
+
 TEST_CASE("Micro-Professor Plus tapes", "[mpf1p]") {
   TestMachine writer("mpf1p", "");
   writer.insert("program", kProgram, "sum.bin");

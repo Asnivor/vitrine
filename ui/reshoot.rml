@@ -31,8 +31,40 @@
           <div class="button secondary" data-event-click="move(10)">+ 10 s</div>
           <div class="button secondary" data-event-click="move(60)">+ 1 min</div>
         </div>
+        <div class="rs-time">
+          <div class="button secondary" data-event-click="mark(0)">Begin here</div>
+          <div class="button secondary" data-event-click="mark(1)">End here</div>
+          <div class="button secondary" data-if="!whole" data-event-click="mark(2)">Whole movie</div>
+          <div class="rs-range">{{ range }}</div>
+        </div>
       </div>
-      <div class="rs-looks">
+      <div class="rs-side">
+      <div class="pills rs-tabs">
+        <div class="pill" data-for="t, i : tabs" data-class-selected="i == tab" data-event-click="page(i)">{{ t.title }}</div>
+      </div>
+      <div class="rs-options" data-if="tab > 0">
+        <div class="rs-about" data-if="page_note != ''">{{ page_note }}</div>
+        <div data-for="row : rows">
+          <div class="group-heading" data-if="row.heading != ''">{{ row.heading }}</div>
+          <div class="row" data-class-stacked="row.kind != 'bool'">
+            <div class="row-text">
+              <div class="row-label">{{ row.label }}</div>
+              <div class="row-desc">{{ row.description }}</div>
+            </div>
+            <div class="row-control">
+              <div data-if="row.kind == 'bool'" class="switch" data-class-on="row.on"
+                   data-event-click="switch(row.key)"><div class="knob"/></div>
+              <div data-if="row.kind == 'enum'" class="pills">
+                <div class="pill" data-for="opt : row.options" data-class-selected="opt.value == row.text"
+                     data-event-click="choose(row.key, opt.value)">{{ opt.label }}</div>
+              </div>
+              <input data-if="row.kind == 'text'" type="text" class="field" data-class-invalid="row.error"
+                     data-attr-value="row.text" data-event-change="edit(row.key)"/>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rs-looks" data-if="tab == 0">
         <div class="rs-look" data-for="l : looks" data-class-shown="l.shown" data-event-click="show(it_index)">
           <div class="rs-thumb"><img data-if="l.picture != ''" data-attr-src="l.picture"/></div>
           <div class="rs-words">
@@ -42,6 +74,7 @@
           </div>
           <div class="rs-tick" data-class-on="l.chosen" data-event-click="toggle(it_index)">✓</div>
         </div>
+      </div>
       </div>
     </div>
     <div class="rs-jobs" data-if="jobs.size > 0">

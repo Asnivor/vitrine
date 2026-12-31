@@ -76,6 +76,8 @@ add_executable(vitrine
   media_screen.h
   reshoot_tool.cpp
   reshoot_tool.h
+  setting_rows.cpp
+  setting_rows.h
   settings_screen.cpp
   settings_screen.h
   startup_screens.cpp

@@ -22,6 +22,7 @@
 
 #include "cores/sprinter/sprinter.h"
 
+#include "common/least.h"
 #include "cores/ibmpc/at_keys.h"
 #include "cores/ibmpc/keyboard.h"
 #include "cores/ibmpc/keyboard_layouts.h"
@@ -166,7 +167,8 @@ public:
         second_disk_("hdd2", "Second hard disk", cables_[1], 0),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
-             [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
+             [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),
+        clock_ram_(params.sync_settings.get_string("bios") == kVersions[0].value) {
     load_rom(params);
     cassette_.add_buttons(controller_);
     add_power_buttons();
@@ -780,7 +782,7 @@ private:
   }
 
   void plan() {
-    next_event_ = std::min({interrupt_at_, interrupt_ends_, millisecond_at_, covox_.next_event()});
+    next_event_ = least(interrupt_at_, interrupt_ends_, millisecond_at_, covox_.next_event());
     if (const std::int64_t timer = ctc_.next_event(); timer != devices::Z80Ctc::kNever) {
       next_event_ = std::min(next_event_, timer * kSlowState);
     }

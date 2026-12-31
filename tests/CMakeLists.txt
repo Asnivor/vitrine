@@ -14,6 +14,7 @@ add_executable(vitrine_tests
   unit/automation/automation_tests.cpp
   unit/common/hash_tests.cpp
   unit/common/legal_tests.cpp
+  unit/common/ordered_worker_tests.cpp
   unit/common/xz_tests.cpp
   unit/common/long_path_tests.cpp
   unit/common/rational_tests.cpp
@@ -30,7 +31,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/frontend/viewer_frame.cpp
   unit/frontend/fit_tests.cpp
   unit/frontend/host_name_tests.cpp
+  unit/frontend/hotkeys_tests.cpp
   unit/frontend/key_presser_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/frontend/hotkeys.cpp
   unit/emu/controller_tests.cpp
   unit/emu/settings_tests.cpp
   unit/emu/state_archive_tests.cpp
@@ -52,6 +55,10 @@ add_executable(vitrine_tests
   unit/media/adam_eos_edit_tests.cpp
   unit/media/adfs_edit_tests.cpp
   unit/media/opus_dos_edit_tests.cpp
+  unit/media/mega_cd_backup_media_tests.cpp
+  unit/media/psx_card_media_tests.cpp
+  unit/media/saturn_backup_media_tests.cpp
+  unit/media/vmu_flash_media_tests.cpp
   unit/media/ti99_dos_edit_tests.cpp
   unit/media/ucsd_pascal_edit_tests.cpp
   unit/media/archive_tests.cpp
@@ -149,6 +156,7 @@ add_executable(vitrine_tests
   unit/host/picture_crop_tests.cpp
   unit/host/recent_media_tests.cpp
   unit/host/movie_tests.cpp
+  unit/host/save_ram_file_tests.cpp
   unit/host/savestate_tests.cpp
   unit/host/session_tests.cpp
   ${VITRINE_DEVICE_TESTS}
@@ -402,6 +410,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/board_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/card_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/cdrom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/dma_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/gte_capture_tests.cpp
@@ -514,6 +523,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/basicmaster/tests/basicmaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cartridge_batteries_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/saved_games_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp

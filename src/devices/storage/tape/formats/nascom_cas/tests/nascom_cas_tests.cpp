@@ -131,4 +131,28 @@ TEST_CASE("Nascom CAS length and address boundary values stay usable or are refu
   CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
 }
 
+TEST_CASE("A Nascom BASIC program in a .tap becomes what CSAVE writes", "[nascom_cas]") {
+  // 10 PRINT and 20 END, with the zero before them and the link of 0 after
+  std::vector<std::uint8_t> tap{0, 0, 0xFF, 0, 0x00, 0x11, 10, 0, 0x9E, 0, 0x06, 0x11, 20, 0, 0x80, 0, 0, 0, 0};
+  tap[0] = static_cast<std::uint8_t>(tap.size() - 2);
+  REQUIRE(is_nascom_basic_tap(tap));
+  const auto cas = nascom_cas_from_basic_tap(tap);
+  const auto blocks = read_nascom_cas(cas);
+  REQUIRE(blocks.size() == 1);
+  CHECK(blocks[0].address == 0x10D6);
+  CHECK(blocks[0].number == 0);
+  const auto& data = blocks[0].data;
+  REQUIRE(data.size() == 0x24 + 14);
+  CHECK((data[0] == 0x08 && data[1] == 0x11 && data[4] == 0x08)); // the end, three times
+  CHECK((data[6] == 0xF9 && data[7] == 0x10));                    // DATA
+  CHECK(data[0x24] == 0x00);
+  CHECK(data[0x25] == 0x11);
+
+  tap[4] = 0x01; // a link into the middle of a line
+  CHECK_FALSE(is_nascom_basic_tap(tap));
+  CHECK_THROWS_AS(nascom_cas_from_basic_tap(tap), TapeFormatError);
+  const std::vector<std::uint8_t> spectrum{0x13, 0, 0, 0, 'L', 'o', 'a', 'd', 'e', 'r'};
+  CHECK_FALSE(is_nascom_basic_tap(spectrum));
+}
+
 } // namespace vitrine::devices

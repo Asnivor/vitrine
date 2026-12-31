@@ -557,13 +557,30 @@ public:
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> bindings{
-        {"Key Comma", ","},         {"Key Period", "."},       {"Key Slash", "/"},
-        {"Key SemiColon", ";"},     {"Key Colon", "'"},        {"Key Minus", "-"},
-        {"Key Caret", "="},         {"Key At", "["},           {"Key Backslash", "\\"},
-        {"Key Left Bracket", "]"},  {"Key ENTER", "Return"},   {"Key SPACE", "Space"},
-        {"Key TAB", "Tab"},         {"Key ESC", "End"},        {"Key DELETE", "Backspace"},
-        {"Key CLEAR", "Home"},      {"Key CAPS LOCK", "CapsLock"}, {"Key ALT", "Left Alt"},
-        {"Key CTRL", "Left Ctrl"},  {"Key SHIFT", "Left Shift, Right Shift"},
+        {"Key Right Bracket", "#"},
+        {"Key Pad Asterisk", "Keypad *"},
+        {"Key Pad Hash", "Keypad /"},
+        {"Key Pad Period", "Keypad ."},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key SemiColon", ";"},
+        {"Key Colon", "'"},
+        {"Key Minus", "-"},
+        {"Key Caret", "="},
+        {"Key At", "["},
+        {"Key Backslash", "\\"},
+        {"Key Left Bracket", "]"},
+        {"Key ENTER", "Return"},
+        {"Key SPACE", "Space"},
+        {"Key TAB", "Tab"},
+        {"Key ESC", "End"},
+        {"Key DELETE", "Backspace"},
+        {"Key CLEAR", "Home"},
+        {"Key CAPS LOCK", "CapsLock"},
+        {"Key ALT", "Left Alt"},
+        {"Key CTRL", "Left Ctrl"},
+        {"Key SHIFT", "Left Shift, Right Shift"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       bindings[std::string("Key ") + c] = std::string(1, c);

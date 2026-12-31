@@ -107,3 +107,23 @@ TEST_CASE("Config core settings survive schema drift without failing", "[host][c
   CHECK(loaded.get_bool("turbo"));
   CHECK(problems.size() == 2);
 }
+
+TEST_CASE("A reset empties the configuration and keeps the old one as a copy", "[host][config]") {
+  const auto dir = std::filesystem::temp_directory_path() / "vitrine-config-reset";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  const auto path = dir / "config.json";
+  Config config;
+  CHECK(config.reset(path).empty()); // no file yet, so no copy
+  config.set_string("a/b", "mine");
+  config.save(path);
+
+  const auto copy = config.reset(path);
+  CHECK_FALSE(config.contains("a/b"));
+  CHECK(copy.parent_path() == dir);
+  CHECK(copy != path);
+  Config old;
+  CHECK(old.load(copy).empty());
+  CHECK(old.get_string("a/b", "") == "mine");
+  std::filesystem::remove_all(dir);
+}

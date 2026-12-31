@@ -500,6 +500,35 @@ TEST_CASE("P2000T: accelerated loading gives the same memory as real time (local
   CHECK(fast_frames < real_frames);
 }
 
+TEST_CASE("P2000T: LPRINT goes to the printer, and saving to tape doesn't (local)", "[p2000t][local]") {
+  if (!have_roms()) {
+    SKIP("The P2000 firmware is not in tests/data/local/firmware/p2000t");
+  }
+  auto session = boot();
+  run(*session, 120);
+  auto* printer = session->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  const auto printed_after_return = [&](int frames) {
+    auto input = session->make_input();
+    input.set_pressed(*session->controller().find_button("Key Return"), true);
+    std::string out;
+    for (int frame = 0; frame < frames; ++frame) {
+      session->run_frame(frame < 4 ? input : session->make_input());
+      out.append(printer->printed().begin(), printer->printed().end());
+    }
+    return out;
+  };
+  type_text(*session, "lprint \"philips\" 6*7");
+  CHECK(printed_after_return(100) == "philips 42 \r\n");
+  type_text(*session, "10 lprint 5\n");
+  auto* deck = session->core().service<emu::TapeDeckStatus>();
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  session->core().service<emu::MediaBay>()->insert(1, blank->image, "blank." + blank->extension);
+  type_text(*session, "csave \"test\"");
+  CHECK(printed_after_return(900).empty());
+}
+
 TEST_CASE("P2000T: CSAVE records a tape that loads back (local)", "[p2000t][local]") {
   if (!have_roms()) {
     SKIP("The P2000 firmware is not in tests/data/local/firmware/p2000t");
@@ -748,8 +777,11 @@ TEST_CASE("P2000T: port &94 selects the 8K banks (local)", "[p2000t][local]") {
   }
   auto* debug = session->core().service<emu::Debuggable>();
   REQUIRE(debug != nullptr);
-  REQUIRE(debug->set_register("PC", 0x9000));
-  run(*session, 2);
+  // A frame may end in the middle of an instruction, which then goes on with its own idea of PC: try the next one.
+  for (int attempt = 0; attempt < 20 && bus->peek(0xE001) != 0x5A; ++attempt) {
+    REQUIRE(debug->set_register("PC", 0x9000));
+    run(*session, 2);
+  }
   CHECK(bus->peek(0xE000) == 0x5A);
   CHECK(ram->peek(0x8000) == 0xA5);
   CHECK(ram->peek(0xA000) == 0x5A);

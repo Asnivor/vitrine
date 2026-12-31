@@ -5,15 +5,18 @@
 // tests/roms/sms.
 
 #include "cores/shared/tests/test_machine.h"
+#include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -115,4 +118,59 @@ TEST_CASE("Master System: the same after going back to a state", "[sms][determin
   cores::testing::check_replay(machine, 1200, [](int frame) {
     return frame % 90 < 8 ? std::vector<std::string>{"P1 B1"} : std::vector<std::string>{"P1 Right", "P1 B2"};
   });
+}
+
+TEST_CASE("Master System: the file of saved games, when a state is loaded", "[sms][saveramfile]") {
+  // Counts frames in the cartridge's battery memory.
+  const auto counter = [](std::uint8_t number) {
+    constexpr auto kProgram = std::to_array<std::uint8_t>({
+        0xF3,             // DI
+        0x3E, 0x08,       // LD A,8
+        0x32, 0xFC, 0xFF, // LD (FFFCh),A : the memory at 8000h
+        0x21, 0x00, 0x80, // LD HL,8000h
+        0xDB, 0xBF,       // wait: IN A,(BFh)
+        0x07,             // RLCA
+        0x30, 0xFB,       // JR NC,wait
+        0x34,             // INC (HL)
+        0x18, 0xF8        // JR wait
+    });
+    std::vector<std::uint8_t> rom(0x8000, number);
+    std::ranges::copy(kProgram, rom.begin());
+    return rom;
+  };
+  struct Folder {
+    std::filesystem::path path = test::temp_path("sms-saves.dir");
+    ~Folder() {
+      std::error_code ec;
+      std::filesystem::remove_all(path, ec);
+    }
+  } const folder;
+  const auto file = folder.path / "saves.sav";
+
+  TestMachine machine("sms", "gamboy", kNoRom);
+  auto& session = machine.session();
+  session.keep_save_ram_in(file);
+  session.insert_media(0, counter(1), "one.sms");
+  machine.run(20);
+  const auto early = session.save_state();
+  session.insert_media(0, counter(2), "two.sms");
+  machine.run(20);
+  session.insert_media(0, counter(1), "one.sms");
+  machine.run(20);
+  const auto newest = *session.save_ram();
+  REQUIRE_FALSE(newest.empty());
+
+  session.load_state(early);
+  CHECK(cores::testing::read_file(file) == newest); // kept first
+  CHECK(session.save_ram()->size() == newest.size()); // with the other game's, of which the state knew nothing
+  CHECK(*session.save_ram() != newest);
+  CHECK(session.save_state() != early);
+  session.update_save_ram(true);
+  CHECK(cores::testing::read_file(file) == *session.save_ram());
+  std::vector<std::filesystem::path> older;
+  for (const auto& entry : std::filesystem::directory_iterator(folder.path / "older")) {
+    older.push_back(entry.path());
+  }
+  REQUIRE(older.size() == 1);
+  CHECK(cores::testing::read_file(older[0]) == newest);
 }

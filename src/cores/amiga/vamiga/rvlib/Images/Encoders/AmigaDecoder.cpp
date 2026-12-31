@@ -113,7 +113,13 @@ AmigaDecoder::seekSectors(utl::BitView track, std::span<const SectorNr> wanted, 
         u8 mfm[8]; for (isize i = 0; i < 8; ++i) mfm[i] = it.readByte();
 
         // Make sure it's not a DOS track
-        if (mfm[1] == 0x89) continue;
+        if (mfm[1] == 0x89) {
+
+            // Vitrine: a track with no others ends the search, after two turns
+            if (it.offset() - offset < 2 * track.size()) continue;
+            if (result.empty()) throw DeviceError(DeviceError::SEEK_ERR);
+            break;
+        }
 
         // Decode track & sector info
         u8 info[4]; MFM::decodeOddEven(info, mfm, 4);

@@ -7,4 +7,5 @@ The console's own ROM is needed. If you have the Universe BIOS, choose it under 
 
 ## Playing
 
-A and B are Z and X, C and D are A and S. The memory card is always in unless you take it out in the settings, and Vitrine keeps what is on it for each game.
+A and B are Z and X, C and D are A and S. The memory card is always in unless you take it out in the settings, and Vitrine keeps what is on it for each game. To use one card for
+several games, make one with **New card** in the Media menu and insert it in each. It also takes other emulators' cards: see [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators).

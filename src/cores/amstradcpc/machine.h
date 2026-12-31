@@ -114,7 +114,17 @@ class GateArray {
 public:
   explicit GateArray(Machine& m, GateArrayType type);
 
-  void clock();
+  void clock() {
+    // At nine of a microsecond's sixteen phases nothing happens, unless something is being counted down.
+    constexpr unsigned kIdlePhases = 0x66EC;
+    if ((kIdlePhases >> xtal_ & 1) != 0 && !high_resolution_ &&
+        (edge_delay_ | late_final_character_ | late_hsync_off_ | asic_mode_tail_) == 0) {
+      ++ga_clock_counter;
+      ++xtal_;
+      return;
+    }
+    clock_events();
+  }
   void reset();
   void sync_state(emu::StateArchive& ar);
 
@@ -185,6 +195,8 @@ private:
     video_data_buffer_[static_cast<std::size_t>(video_data_pntr_)] = data;
   }
   void output_byte(int first_pixel);
+  void output_dots(const std::array<std::uint32_t, 8>& dots, bool vsync, bool render);
+  void clock_events();
   [[nodiscard]] bool monitor_vsync() const;
   void refresh_pen_argb();
 

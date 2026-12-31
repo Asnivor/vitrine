@@ -42,6 +42,9 @@ public:
   void reset(std::int64_t now); // the console's button
   void set_level(int level);    // of the sound, 256 for the whole
 
+  // How the SH-2s' programs are run, which changes nothing of what comes out.
+  void use_recompiler(bool on);
+
   void begin_frame(std::int64_t frame_start);
   void run_to(std::int64_t now);
   // The console's gap between two lines begins; `next` is the line after it by its counter.

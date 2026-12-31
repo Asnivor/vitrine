@@ -41,6 +41,11 @@ std::map<std::string, std::string> Controllers::bindings() {
                                          {"Paddle Fire", "Mouse Left"},
                                          {"P2 Microphone", "M"},
                                          {"Disk Side", "Backspace"}};
+  // the mat, as it lies on the floor
+  constexpr std::string_view kMat = "1234QWERASDF";
+  for (std::size_t button = 0; button < kMat.size(); ++button) {
+    all["Power Pad " + std::to_string(button + 1)] = std::string(1, kMat[button]);
+  }
   BarcodeKeys::add_bindings(all);
   return all;
 }

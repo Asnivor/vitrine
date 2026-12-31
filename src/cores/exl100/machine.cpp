@@ -7,6 +7,7 @@
 
 #include "cores/exl100/machine.h"
 
+#include "common/least.h"
 #include "cores/exl100/tms7042.h"
 
 #include <algorithm>
@@ -163,7 +164,7 @@ void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, const std::
       const int cost = sub_.step();
       sub_time_ += cost;
     }
-    tick_video_to(std::min({main_time_, sub_time_, frame_end_}));
+    tick_video_to(least(main_time_, sub_time_, frame_end_));
   }
   tick_video_to(frame_end_);
   if (disk_unit_) {

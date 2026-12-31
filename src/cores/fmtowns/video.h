@@ -181,8 +181,8 @@ private:
   int window_clocks_ = 0;
   std::array<std::int16_t, kWidth> window_{}; // the clock at each column
   std::array<Layer, 2> mapped_{};
-  std::array<std::array<std::int16_t, kWidth>, 2> dot_at_{}; // the layer's dot at each column, or -1
-  std::array<std::array<std::uint32_t, kMaxDots>, 2> dots_{};
+  std::array<std::array<std::int16_t, kWidth>, 2> dot_at_{}; // the layer's dot at each column, or kMaxDots for none
+  std::array<std::array<std::uint32_t, kMaxDots + 1>, 2> dots_{}; // the last for no dot
 };
 
 } // namespace vitrine::cores::fmtowns

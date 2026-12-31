@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/sys/saturn.cpp, include/ymir/sys/*
-// The clocks of the processors' writes: Mednafen, beetle-saturn-libretro @ 863e8760cc mednafen/ss/{scu.inc,sh7095.inc}
+// The clocks of the processors' writes: Mednafen, beetle-saturn-libretro @ 863e8760cc mednafen/ss/{scu.inc,sh7095.inc},
+// and how long they hold up the VDP1: vdp1.c
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 // Sega's Saturn of 1994: two SH-2 at 27 or 29 MHz on one bus, the VDP1 for sprites and polygons, the VDP2 for the
@@ -19,6 +20,7 @@
 
 #include "cores/saturn/saturn.h"
 
+#include "common/least.h"
 #include "cores/saturn/cartridge.h"
 #include "cores/saturn/controllers.h"
 #include "cores/saturn/follower.h"
@@ -26,12 +28,15 @@
 #include "cores/saturn/sound_board.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/sh_debug.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/sh2/sh7604.h"
+#include "devices/cpu/sh2/sh7604_recompiler.h"
 #include "devices/rtc/start_time.h"
 #include "devices/soc/saturn_scu/scu.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
 #include "devices/storage/optical/saturn_cd/saturn_cd.h"
 #include "devices/video/saturn_vdp1/vdp1.h"
 #include "devices/video/saturn_vdp2/vdp2.h"
@@ -42,6 +47,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <span>
@@ -149,14 +155,22 @@ constexpr std::array<Language, 6> kLanguages{{{"english", "English", kEnglish},
                                               {"italian", "Italian", 4},
                                               {"japanese", "Japanese", kJapanese}}};
 
-// A backup memory as the BIOS formats one, or else it asks to do so.
-std::vector<std::uint8_t> formatted(std::size_t size, std::size_t block) {
-  constexpr std::string_view kMark = "BackUpRam Format";
-  std::vector<std::uint8_t> memory(size);
-  for (std::size_t at = 0; at < block; at += kMark.size()) {
-    std::ranges::copy(kMark, memory.begin() + static_cast<std::ptrdiff_t>(at));
+// A backup memory as the file it came from, or as a plain one if that is a single save, or another size, or nothing.
+MediaBay::Written backup_as_file(std::span<const std::uint8_t> file, const std::string& name,
+                                 std::span<const std::uint8_t> memory) {
+  const auto parts = devices::saturn_backups(file);
+  const auto same = std::ranges::find(parts, memory.size(), &devices::SaturnBackup::size);
+  std::string extension = file_extension(name);
+  if (same == parts.end() || extension.empty()) {
+    return {{memory.begin(), memory.end()}, memory.size() == kBackupSize ? "bkr" : "bcr", !file.empty()};
   }
-  return memory;
+  std::vector<std::uint8_t> image(file.begin(), file.end());
+  devices::put_saturn_backup(image, *same, memory);
+  return {std::move(image), std::move(extension)};
+}
+
+KeptMemory::Format backup_format(std::size_t size) {
+  return {[size](auto file) { return devices::saturn_backup_with(file, size); }, backup_as_file};
 }
 
 class AddressSpace final : public MemoryDomain {
@@ -178,6 +192,27 @@ public:
 
 private:
   Peek peek_;
+  Poke poke_;
+};
+
+// Memory that the picture is drawn from, which is told of what others change there.
+class PictureDomain final : public MemoryDomain {
+public:
+  using Poke = void (devices::SaturnVdp2::*)(std::uint32_t, std::uint8_t);
+  PictureDomain(std::string name, devices::SaturnVdp2& chip, std::span<const std::uint8_t> bytes, Poke poke)
+      : name_(std::move(name)), chip_(chip), bytes_(bytes), poke_(poke) {}
+  [[nodiscard]] std::string_view name() const override { return name_; }
+  [[nodiscard]] std::uint64_t size() const override { return bytes_.size(); }
+  [[nodiscard]] bool writable() const override { return true; }
+  [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override { return bytes_[address % bytes_.size()]; }
+  void poke(std::uint64_t address, std::uint8_t value) override {
+    (chip_.*poke_)(static_cast<std::uint32_t>(address % bytes_.size()), value);
+  }
+
+private:
+  std::string name_;
+  devices::SaturnVdp2& chip_;
+  std::span<const std::uint8_t> bytes_;
   Poke poke_;
 };
 
@@ -210,11 +245,11 @@ public:
     plug_in(params);
     add_power_buttons();
 
-    batteries_.add("internal", backup_, formatted(kBackupSize, 0x40));
-    batteries_.add("cartridge", cartridge_.backup(), formatted(Cartridge::kBackup, 0x200));
     batteries_.add("settings", manager_.kept(), first_kept_);
     bay_.attach(disc_slot_);
     bay_.attach(cartridge_slot_);
+    bay_.attach(memory_.slot());
+    bay_.attach(memory_cartridge_.slot());
     add_domain(high_domain_);
     add_domain(bus_);
     add_domain(low_domain_);
@@ -245,6 +280,9 @@ public:
       now_ = std::max(now_, limit_);
       run_devices();
     }
+    vdp2_.settle();
+    master_.wake();
+    slave_.wake();
     polled_ = manager_.polled();
     return end_frame(flags, frame_cycle_);
   }
@@ -262,13 +300,22 @@ public:
     return {vdp2_.pixels().data(), vdp2_.dots(), vdp2_.lines(), vdp2_.dots(), across, field_lines()};
   }
 
-  void put_settings(const SettingsValues& /*settings*/) override {}
+  void put_settings(const SettingsValues& settings) override {
+    use_recompiler(master_code_, master_, settings.get_bool("recompiler"));
+    use_recompiler(slave_code_, slave_, settings.get_bool("recompiler"));
+    sound_.chip().use_recompiler(settings.get_bool("recompiler"));
+    vdp2_.draw_aside(settings.get_bool("picture_aside"));
+  }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("saturn", 2, [&] {
+    archive.section("saturn", 4, [&] {
       disc_slot_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
+      if (archive.section_version() >= 4) {
+        memory_.slot().sync_state(archive);
+        memory_cartridge_.slot().sync_state(archive);
+      }
       batteries_.sync_state(archive);
       archive.sync("fast", fast_);
       archive.sync("now", now_);
@@ -277,6 +324,11 @@ public:
       archive.sync("slave_on", slave_on_);
       archive.sync("vector", vector_);
       archive.sync("sprites_time", sprites_time_);
+      if (archive.section_version() >= 3) {
+        archive.sync("sprites_held", sprites_held_);
+      } else {
+        sprites_held_ = 0;
+      }
       archive.sync("sounded", sounded_);
       archive.sync("sound_calls", sound_calls_);
       archive.sync("second", second_);
@@ -311,8 +363,13 @@ public:
       }
       return load(high_, address & (kWorkSize - 1), bytes);
     }
-    return read_bus(address, bytes, time);
+    const std::uint32_t value = read_bus(address, bytes, time);
+    if (address >= 0x5C00000 && address < 0x5D00000) {
+      hold_sprites(time, bytes, address < 0x5C80000 ? 41 : 44);
+    }
+    return value;
   }
+  void sh2_lock(Cpu& /*cpu*/) { asks_lock_ = true; }
   void sh2_read_line(Cpu& cpu, std::uint32_t address, std::span<std::uint32_t, 4> line, std::int64_t& time) {
     if ((address & kReach) >= kHighRam) { // the chips always give four long words
       time = take_bus(time, clocks_for(address & kReach, 4));
@@ -338,6 +395,9 @@ public:
       return;
     }
     write_bus(address, value, bytes, time);
+    if (address >= 0x5C00000 && address < 0x5E00000) {
+      hold_sprites(time, bytes, address < 0x5D00000 ? 25 : 22);
+    }
   }
   std::uint8_t sh2_vector(Cpu& cpu, int level) {
     if (&cpu != &master_) { // nobody tells it one
@@ -347,6 +407,7 @@ public:
     scu_.acknowledge();
     return vector;
   }
+  [[nodiscard]] std::int64_t sh2_limit(Cpu& /*cpu*/) const { return std::min(limit_, turn_end_); }
   void sh2_transferred(Cpu& /*cpu*/, int /*channel*/) {}
   void sh2_sent(Cpu& /*cpu*/, std::uint8_t /*value*/) {}
 
@@ -402,7 +463,7 @@ private:
   void power_on() override {
     fast_ = false;
     set_rates();
-    now_ = bus_free_ = chips_free_ = sprites_time_ = sounded_ = 0;
+    now_ = bus_free_ = chips_free_ = sprites_time_ = sprites_held_ = sounded_ = 0;
     sound_time_.restart();
     disc_time_.restart();
     std::ranges::fill(high_, std::uint8_t{0});
@@ -414,6 +475,7 @@ private:
     manager_.set_seconds(clock_start_);
     manager_.reset();
     scu_.power_on();
+    vdp2_.settle(); // it may be drawing from the frame buffer
     vdp1_.power_on();
     vdp2_.power_on(now_);
     sound_.power_on();
@@ -464,6 +526,7 @@ private:
     scu_.reset(false);
     master_.set_interrupt(0);
     slave_.set_interrupt(0);
+    vdp2_.settle();
     vdp1_.reset();
     vdp2_.reset(now_);
     sound_.reset();
@@ -491,32 +554,82 @@ private:
   // A chip has been told to do its work, which may be done before the others look up again.
   void plan() { limit_ = std::min(limit_, next_event()); }
 
-  void run_master() {
-    debug_.instruction(master_.next(), false);
-    master_.step();
+  using Recompiler = devices::Sh7604Recompiler<Machine>;
+  void use_recompiler(std::unique_ptr<Recompiler>& code, Cpu& cpu, bool on) {
+    if (!on) {
+      code.reset();
+    } else if (code == nullptr) {
+      if (auto made = std::make_unique<Recompiler>(cpu, *this); made->available()) {
+        code = std::move(made);
+      }
+    }
+  }
+
+  // One processor, until `end` or until the devices are due. What it does in its cache is nobody else's business, so it
+  // may be ahead; but before it uses the bus the other gets as far, so that each sees what the other wrote at its time
+  // and waits for its turn.
+  template <bool kMaster>
+  void run_processor(std::int64_t end) {
+    auto& cpu = kMaster ? master_ : slave_;
+    // A debugger wants to see each instruction.
+    Recompiler* const code = debug_.watching() ? nullptr : (kMaster ? master_code_ : slave_code_).get();
+    turn_end_ = end;
+    while (cpu.time() < std::min(limit_, turn_end_)) {
+      if (cpu.waits()) { // for the other's signal, perhaps
+        const std::int64_t to = leads_ ? std::min(turn_end_, other_of(kMaster).time() + kWaitingLead) : turn_end_;
+        if (cpu.wait_until(std::min(limit_, to))) {
+          return;
+        }
+      }
+      if (code != nullptr) {
+        code->run();
+        continue;
+      }
+      if constexpr (kMaster) {
+        debug_.instruction(cpu.next(), false);
+      }
+      cpu.step();
+    }
+  }
+  Cpu& other_of(bool master) { return master ? slave_ : master_; }
+  // For an access at `time`. The other one's next may come at the end of an instruction that began before it: then this
+  // one has its place on the bus already.
+  void bring_up_other(std::int64_t time, int clocks) {
+    const bool master = first_leads_;
+    leads_ = false;
+    wants_ = {.time = time, .clocks = clocks};
+    if (master) {
+      run_processor<false>(time);
+    } else {
+      run_processor<true>(time);
+    }
+    leads_ = true;
+    turn_end_ = other_of(master).time() + kLead;
   }
   void run_processors() {
-    constexpr int kLead = 16; // less than any way from one to the other takes
+    if (debug_.watching() == skips_waiting_) { // a debugger wants to see each instruction
+      skips_waiting_ = !skips_waiting_;
+      master_.look_for_waiting(skips_waiting_);
+      slave_.look_for_waiting(skips_waiting_);
+    }
     while (slave_on_) {
       if (slave_.time() < master_.time()) {
         if (slave_.time() >= limit_) {
           return;
         }
-        for (const std::int64_t end = master_.time() + kLead; slave_.time() < std::min(limit_, end);) {
-          slave_.step();
-        }
+        first_leads_ = false;
+        leads_ = true;
+        run_processor<false>(master_.time() + kLead);
       } else {
         if (master_.time() >= limit_) {
           return;
         }
-        for (const std::int64_t end = slave_.time() + kLead; master_.time() < std::min(limit_, end);) {
-          run_master();
-        }
+        first_leads_ = leads_ = true;
+        run_processor<true>(slave_.time() + kLead);
       }
+      leads_ = false;
     }
-    while (master_.time() < limit_) {
-      run_master();
-    }
+    run_processor<true>(limit_);
   }
   void run_devices() {
     vdp2_.run_to(now_);
@@ -528,6 +641,13 @@ private:
     manager_.run_to(now_);
     run_drive(now_);
     run_sound(now_);
+  }
+  // A processor at the VDP1's memory holds up the drawing: so many clocks for a word, but not longer than it took.
+  void hold_sprites(std::int64_t time, int bytes, int clocks) {
+    if (time > sprites_held_) {
+      vdp1_.hold(static_cast<int>(std::min<std::int64_t>(clocks * (bytes == 4 ? 2 : 1), time - sprites_held_)));
+      sprites_held_ = time;
+    }
   }
   void run_sprites(std::int64_t time) {
     if (time <= sprites_time_) {
@@ -576,7 +696,26 @@ private:
   // ---- the bus ----
   // The two processors have one, and the SCU takes it for its transfers.
   std::int64_t take_bus(std::int64_t time, int clocks) {
-    bus_free_ = std::max({time, bus_free_, scu_.busy_until()}) + clocks;
+    const bool locks = std::exchange(asks_lock_, false);
+    if (std::exchange(locked_, false)) { // nobody comes between
+      bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
+      return bus_free_;
+    }
+    time = wait_for_bus(time, clocks);
+    locked_ = locks;
+    return time;
+  }
+  std::int64_t wait_for_bus(std::int64_t time, int clocks) {
+    if (leads_ && other_of(first_leads_).time() < std::min(time, limit_)) {
+      bring_up_other(time, clocks);
+      if (std::exchange(wants_.time, kNoTime) == kNoTime) {
+        return wants_.end;
+      }
+    } else if (time >= wants_.time) {
+      wants_.end = bus_free_ = greatest(wants_.time, bus_free_, scu_.busy_until()) + wants_.clocks;
+      wants_.time = kNoTime;
+    }
+    bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
     return bus_free_;
   }
   [[nodiscard]] static bool on_chips(std::uint32_t address) { return address >= 0x5A00000 && address < 0x5FC0000; }
@@ -721,9 +860,12 @@ private:
     case 0x5A:
     case 0x5B:
       run_sound(time);
-      return address < 0x5B00000
+      if (address >= 0x5B00000) {
+        return sound_.chip().read(address & 0xFFE);
+      }
+      return address < 0x5A00000 + Scsp::kMemory
                  ? static_cast<std::uint16_t>(load(sound_.chip().memory(), address & (Scsp::kMemory - 2), 2))
-                 : sound_.chip().read(address & 0xFFE);
+                 : std::uint16_t{0};
     case 0x5C:
       run_sprites(time);
       return address < 0x5C80000 ? vdp1_.read_memory(address) : vdp1_.read_frame(address);
@@ -769,8 +911,12 @@ private:
       }
       return;
     case 0x5A:
-      run_sound(time);
-      write_sound(address & (Scsp::kMemory - 2), value, mask);
+      // The space is twice as large as the memory, and its upper half is empty: GunBlaze-S copies its sound program
+      // with a count of a whole megabyte.
+      if (address < 0x5A00000 + Scsp::kMemory) {
+        run_sound(time);
+        write_sound(address & (Scsp::kMemory - 2), value, mask);
+      }
       return;
     case 0x5B:
       run_sound(time);
@@ -1025,13 +1171,27 @@ private:
 
   bool fast_ = false; // the clock
   std::int64_t now_ = 0, limit_ = 0;
+  std::int64_t turn_end_ = 0; // of the processor that runs
+  static constexpr int kLead = 128, kWaitingLead = 16;
+  static constexpr std::int64_t kNoTime = std::numeric_limits<std::int64_t>::max();
+  bool first_leads_ = false; // which one is ahead, while
+  bool leads_ = false;       // it runs, and not the other to catch up
+  struct Access {
+    std::int64_t time = kNoTime;
+    std::int64_t end = 0;
+    int clocks = 0;
+  } wants_;                                 // of the one ahead, while the other catches up
+  bool asks_lock_ = false, locked_ = false; // for TAS, which reads and writes; never from one instruction to the next
   std::int64_t bus_free_ = 0;
   std::int64_t chips_free_ = 0;   // when the video and sound chips have taken in what was last written to them
   std::int64_t sprites_time_ = 0; // how far the VDP1 has come
+  std::int64_t sprites_held_ = 0; // when a processor last had its memory
   Follower sound_time_, disc_time_;
   std::int64_t sounded_ = 0; // how much of it the sound has done
   std::int32_t second_ = 0;
   bool slave_on_ = false;
+  std::unique_ptr<Recompiler> master_code_, slave_code_;
+  bool skips_waiting_ = false; // of the two processors, in loops that wait for an interrupt
   bool sound_calls_ = false;
   std::uint8_t vector_ = 0;
   std::array<std::int32_t, 2> output_{};
@@ -1046,6 +1206,19 @@ private:
   CartridgeBatteries batteries_{"Saturn-backup"};
   DiscSlot disc_slot_;
   ImageSlot cartridge_slot_;
+  KeptMemory memory_{{"memory", "The console's memory", {"bkr", "bup", "sav", "srm", "ram", "bin"}, false},
+                     batteries_,
+                     "internal",
+                     std::span(backup_),
+                     devices::blank_saturn_backup(kBackupSize),
+                     backup_format(kBackupSize)};
+  KeptMemory memory_cartridge_{
+      {"memory_cartridge", "Backup memory cartridge", {"bcr", "bup", "sav", "srm", "ram", "bin"}, false},
+      batteries_,
+      "cartridge",
+      cartridge_.backup(),
+      devices::blank_saturn_backup(Cartridge::kBackup),
+      backup_format(Cartridge::kBackup)};
   SlotBay bay_;
   ShDebug<Cpu> debug_;
   AddressSpace bus_;
@@ -1053,8 +1226,8 @@ private:
   ByteSpanDomain high_domain_{"RAM", std::span(high_)};
   ByteSpanDomain low_domain_{"Low RAM", std::span(low_)};
   ByteSpanDomain vdp1_domain_{"VDP1 RAM", vdp1_.memory()};
-  ByteSpanDomain vdp2_domain_{"VDP2 RAM", vdp2_.memory()};
-  ByteSpanDomain colour_domain_{"Colours", vdp2_.colours()};
+  PictureDomain vdp2_domain_{"VDP2 RAM", vdp2_, vdp2_.memory(), &devices::SaturnVdp2::poke_memory};
+  PictureDomain colour_domain_{"Colours", vdp2_, vdp2_.colours(), &devices::SaturnVdp2::poke_colour};
   ByteSpanDomain sound_domain_{"Sound RAM", sound_.chip().memory()};
   ByteSpanDomain backup_domain_{"Backup RAM", std::span(backup_)};
   ByteSpanDomain bios_domain_{"BIOS", std::span(bios_), false};
@@ -1156,7 +1329,19 @@ public:
     return kSync;
   }
   [[nodiscard]] const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings;
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_bool("recompiler", "Recompiler",
+                      "Translates the programs of the console's two main processors into this computer's own "
+                      "instructions, which is faster. What the console does stays the same.",
+                      true);
+      schema.add_bool("picture_aside", "Second processor for the picture",
+                      "Draws the picture on another of this computer's processors while the console runs on, which is "
+                      "faster. The picture and what the console does stay exactly the same. It needs a computer with "
+                      "four processors or more.",
+                      true);
+      return schema;
+    }();
     return kSettings;
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {

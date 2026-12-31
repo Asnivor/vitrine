@@ -9,6 +9,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 template <class Link, bool kWordBus>
@@ -173,7 +175,7 @@ void NecV30<Link, kWordBus>::begin_clock() {
       flush_wait_ = FlushWait::kNone;
       complete_flush(flush_target_, flush_from_operand_, flush_from_alu_);
       if (arbitrates) {
-        fetch_delay_ = std::max({fetch_delay_, static_cast<int>(flush_delay_), flush_from_alu_ ? 1 : 0});
+        fetch_delay_ = greatest(fetch_delay_, static_cast<int>(flush_delay_), flush_from_alu_ ? 1 : 0);
       }
     }
   }

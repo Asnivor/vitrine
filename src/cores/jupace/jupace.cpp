@@ -541,10 +541,12 @@ private:
       const std::uint32_t* row = line < kVisibleHeight ? field_.data() + static_cast<std::size_t>(line) * kVisibleWidth
                                                        : nullptr;
       const bool v_sync = line >= kVSyncFirst && line < kVSyncFirst + kVSyncLines;
-      for (int dot = 0; dot < kDotsPerLine; ++dot) {
-        const std::uint32_t colour = row != nullptr && dot < kVisibleWidth ? row[dot] : kBlack;
-        monitor_.video_clock(colour, dot >= kSyncStart && dot < kSyncEnd, v_sync, true);
+      std::array<std::uint32_t, kDotsPerLine> dots;
+      dots.fill(kBlack);
+      if (row != nullptr) {
+        std::copy_n(row, kVisibleWidth, dots.data());
       }
+      monitor_.video_line(dots.data(), kDotsPerLine, kSyncStart, kSyncEnd, v_sync, true);
     }
     monitor_.end_frame();
   }

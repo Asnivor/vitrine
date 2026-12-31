@@ -4,6 +4,7 @@
 #include "cores/atari030/tt_video.h"
 
 #include "cores/atari030/clocks.h"
+#include "devices/video/dots/dots.h"
 
 #include <algorithm>
 
@@ -76,9 +77,6 @@ void TtVideo::draw_line(std::span<const std::uint8_t> ram, const Timing& now, in
   const int pitch = is_high ? kHighWidth : kWidth;
   const int top = is_high ? (kHighHeight - now.display_lines) / 2 : (kHeight - now.display_lines) / 2;
   auto* out = screen_.data() + static_cast<std::ptrdiff_t>(top + row) * pitch + kBorderX;
-  const auto word = [&](std::uint32_t address) {
-    return address + 1 < ram.size() ? ram[address] << 8 | ram[address + 1] : 0;
-  };
   int planes = 1;
   int bank = 0;
   std::array<std::uint32_t, 256> colours{};
@@ -117,18 +115,18 @@ void TtVideo::draw_line(std::span<const std::uint8_t> ram, const Timing& now, in
   std::uint32_t address = address_;
   const int groups = now.bytes / (planes * 2);
   for (int group = 0; group < groups; ++group) {
-    std::array<int, 8> words{};
+    std::array<devices::Dots, 2> halves{}; // of the sixteen pixels
     for (int plane = 0; plane < planes; ++plane) {
-      words[static_cast<std::size_t>(plane)] = word(address);
+      if (address + 1 < ram.size()) {
+        halves[0] |= devices::dots_of(ram[address]) << plane;
+        halves[1] |= devices::dots_of(ram[address + 1]) << plane;
+      }
       address += 2;
     }
-    for (int bit = 15; bit >= 0; --bit) {
-      int index = 0;
-      for (int plane = 0; plane < planes; ++plane) {
-        index |= (words[static_cast<std::size_t>(plane)] >> bit & 1) << plane;
-      }
+    for (int pixel = 0; pixel < 16; ++pixel) {
+      const std::size_t index = devices::dot_at(halves[static_cast<std::size_t>(pixel / 8)], pixel % 8);
       if (!hold || index != 0) {
-        previous = colours[static_cast<std::size_t>(index)];
+        previous = colours[index];
       }
       *out++ = previous;
       if (wide) {

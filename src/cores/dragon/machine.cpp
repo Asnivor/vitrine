@@ -13,6 +13,8 @@
 #include <cmath>
 #include <cstring>
 
+#include "common/least.h"
+
 namespace vitrine::cores::dragon {
 
 using devices::Pia6821;
@@ -286,8 +288,8 @@ void Machine::reset_button() { reset_chips(); }
 void Machine::reschedule() {
   // the CoCo 3 has no VDG (the GIME makes its video, its HS and its field sync); the others have no GIME
   const std::int64_t video_event = coco3() ? gime.next_event() : vdg.next_event();
-  next_event_ = std::min({video_event, pal_rise_at_, pal_fall_at_, ack_clear_at_, pia0.next_event(), pia1.next_event(),
-                          pia2.next_event()});
+  next_event_ = least(video_event, pal_rise_at_, pal_fall_at_, ack_clear_at_, pia0.next_event(), pia1.next_event(),
+                      pia2.next_event());
 }
 
 void Machine::run_events_at(std::int64_t t) {

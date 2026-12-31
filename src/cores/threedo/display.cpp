@@ -33,11 +33,30 @@ constexpr std::array<std::int64_t, 19> kNearness = [] {
   return table;
 }();
 
-const std::array<Display::Weights, 256>& mixes() {
-  static const std::array<Display::Weights, 256> kMixes = [] {
-    std::array<Display::Weights, 256> table{};
-    for (unsigned positions = 0; positions < table.size(); ++positions)
-      table[positions] = Display::weigh(positions);
+// The weights by whether the dot is smoothed down (2) and across (1), then by the positions.
+using Mixes = std::array<std::array<Display::Weights, 256>, 4>;
+
+const Mixes& mixes() {
+  static const Mixes kMixes = [] {
+    Mixes table{};
+    for (unsigned smooth = 0; smooth < table.size(); ++smooth) {
+      for (unsigned positions = 0; positions < table[smooth].size(); ++positions) {
+        Display::Weights weights = Display::weigh(positions);
+        const auto give = [&weights](std::size_t from, std::size_t to) {
+          weights[to] = static_cast<std::uint8_t>(weights[to] + weights[from]);
+          weights[from] = 0;
+        };
+        if ((smooth & 2) == 0) { // what is above or below goes to its own line's
+          give(2, 0);
+          give(3, 1);
+        }
+        if ((smooth & 1) == 0) {
+          give(1, 0);
+          give(3, 2);
+        }
+        table[smooth][positions] = weights;
+      }
+    }
     return table;
   }();
   return kMixes;
@@ -237,79 +256,83 @@ void Display::obey(std::uint32_t word) {
 
 void Display::read_line(const Memory& memory, std::uint32_t address, const std::array<std::uint32_t, 33>& palette,
                         Line& line) {
+  // What the two modes make of a pixel: the bits that choose its place, or the choice itself.
+  struct Way {
+    std::uint32_t vertical, horizontal; // the bits that are looked at
+    std::uint8_t position;              // what is set whatever they are
+    std::uint8_t smooth;
+  };
+  const std::uint8_t down = swaps_ ? 1 : 2, across = swaps_ ? 2 : 1;
+  const auto way = [&](const Mode& mode) {
+    return Way{
+        mode.vertical == 2 ? 0x8000U : 0U, mode.horizontal == 2 ? 1U : 0U,
+        static_cast<std::uint8_t>((mode.vertical == 1 ? down : 0) | (mode.horizontal == 1 ? across : 0)),
+        static_cast<std::uint8_t>((mode.smooth_down && !skip_down_ ? kDown : 0) | (mode.smooth_across ? kAcross : 0))};
+  };
+  const std::array<Way, 2> ways{way(plain_), way(window_)};
+  const std::uint32_t windows = has_windows_ ? 0x8000 : 0;
   for (Dot& dot : line) {
     const std::uint32_t pixel = memory.read_half(address);
     address += 4;
-    const bool window = has_windows_ && (pixel & 0x8000) != 0;
+    const bool window = (pixel & windows) != 0;
     const Mode& mode = window ? window_ : plain_;
-    const auto source = [&](std::uint8_t choice, std::uint32_t own) {
-      return choice == 1 || (choice == 2 && (pixel & own) != 0);
-    };
-    const bool vertical = source(mode.vertical, 0x8000);
-    const bool horizontal = source(mode.horizontal, 0x0001);
-    dot.position = static_cast<std::uint8_t>(swaps_ ? (horizontal ? 2 : 0) | (vertical ? 1 : 0)
-                                                    : (vertical ? 2 : 0) | (horizontal ? 1 : 0));
-    dot.smooth_down = mode.smooth_down && !skip_down_;
-    dot.smooth_across = mode.smooth_across;
+    const Way& its = ways[window ? 1 : 0];
+    dot.position = static_cast<std::uint8_t>(its.position | ((pixel & its.vertical) != 0 ? down : 0) |
+                                             ((pixel & its.horizontal) != 0 ? across : 0));
+    dot.smooth = its.smooth;
     if ((pixel & 0x7FFF) == 0 && has_background_) {
-      const std::uint32_t colour = palette[kBackground];
-      dot.colour = {static_cast<std::uint8_t>(colour >> 16), static_cast<std::uint8_t>(colour >> 8 & 0xFF),
-                    static_cast<std::uint8_t>(colour & 0xFF)};
+      dot.colour = palette[kBackground] & 0xFFFFFF;
       continue;
     }
     std::uint32_t blue = pixel & 30;
     if (mode.blue != 0)
       blue |= mode.blue == 1 ? pixel & 1 : pixel >> 5 & 1;
-    const std::array<std::uint32_t, 3> pens{pixel >> 10 & 31, pixel >> 5 & 31, blue};
-    for (std::size_t i = 0; i < pens.size(); ++i) {
-      const std::uint32_t pen = pens[i];
-      dot.colour[i] = static_cast<std::uint8_t>(window ? pen << 3 | (repeats_ ? pen >> 2 : 0)
-                                                       : palette[pen] >> (16 - 8 * i) & 0xFF);
+    const std::uint32_t red = pixel >> 10 & 31, green = pixel >> 5 & 31;
+    if (window) {
+      const std::uint32_t pens = red << 16 | green << 8 | blue;
+      dot.colour = pens << 3 | (repeats_ ? pens >> 2 & 0x070707 : 0);
+    } else {
+      dot.colour = (palette[red] & 0xFF0000) | (palette[green] & 0x00FF00) | (palette[blue] & 0x0000FF);
     }
   }
 }
 
 void Display::draw_row(int row, const Line& own, const Line& other, bool lower) {
-  const std::array<Weights, 256>& table = mixes();
+  constexpr std::uint32_t kRedBlue = 0xFF00FF, kGreen = 0x00FF00;
+  const Mixes& tables = mixes();
   std::uint32_t* out = picture_.data() + static_cast<std::ptrdiff_t>(row) * kWidth;
   // Turned so that every dot is in the lower left quarter.
   const unsigned turn_down = lower ? 0 : 2;
   for (int x = 0; x < kPixels; ++x) {
     const auto here = static_cast<std::size_t>(x);
     const Dot& dot = own[here];
-    if (!dot.smooth_down && !dot.smooth_across) {
-      const std::uint32_t colour = kOpaque | static_cast<std::uint32_t>(dot.colour[0]) << 16 |
-                                   static_cast<std::uint32_t>(dot.colour[1]) << 8 | dot.colour[2];
-      *out++ = colour;
-      *out++ = colour;
+    if (dot.smooth == 0) {
+      *out++ = kOpaque | dot.colour;
+      *out++ = kOpaque | dot.colour;
       continue;
     }
+    const std::array<Weights, 256>& table = tables[dot.smooth];
+    const Dot& across = other[here];
     for (unsigned right = 0; right < 2; ++right) {
       const auto beside = static_cast<std::size_t>(std::clamp(x + (right != 0 ? 1 : -1), 0, kPixels - 1));
-      const std::array<const Dot*, 4> dots{&dot, &own[beside], &other[here], &other[beside]};
-      const unsigned turn = turn_down | right;
-      unsigned positions = 0;
-      for (const Dot* each : dots)
-        positions = positions << 2 | (each->position ^ turn);
-      Weights weights = table[positions];
-      if (!dot.smooth_down) { // what is above or below goes to its own line's
-        weights[0] = static_cast<std::uint8_t>(weights[0] + weights[2]);
-        weights[1] = static_cast<std::uint8_t>(weights[1] + weights[3]);
-        weights[2] = weights[3] = 0;
+      const Dot& second = own[beside];
+      const Dot& fourth = other[beside];
+      if (dot.colour == second.colour && dot.colour == across.colour && dot.colour == fourth.colour) {
+        *out++ = kOpaque | dot.colour; // whatever the weights
+        continue;
       }
-      if (!dot.smooth_across) {
-        weights[0] = static_cast<std::uint8_t>(weights[0] + weights[1]);
-        weights[2] = static_cast<std::uint8_t>(weights[2] + weights[3]);
-        weights[1] = weights[3] = 0;
-      }
-      std::uint32_t colour = 0xFF;
-      for (std::size_t i = 0; i < 3; ++i) {
-        std::uint32_t sum = 0;
-        for (std::size_t j = 0; j < dots.size(); ++j)
-          sum += std::uint32_t{weights[j]} * dots[j]->colour[i];
-        colour = colour << 8 | sum >> 2;
-      }
-      *out++ = colour;
+      constexpr unsigned kEach = 0x55; // a turn for all four
+      const unsigned positions =
+          (dot.position << 6U | second.position << 4U | across.position << 2U | fourth.position) ^
+          (turn_down | right) * kEach;
+      const Weights& weights = table[positions];
+      const auto mixed = [&](std::uint32_t part) {
+        return (weights[0] * (dot.colour & part) + weights[1] * (second.colour & part) +
+                weights[2] * (across.colour & part) + weights[3] * (fourth.colour & part)) >>
+                   2 &
+               part;
+      };
+      *out++ = kOpaque | mixed(kRedBlue) | mixed(kGreen);
     }
   }
 }

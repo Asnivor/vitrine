@@ -37,6 +37,18 @@ std::span<const std::uint8_t> take(std::span<const std::uint8_t>& data) {
   return taken;
 }
 
+// Whether it is whole, and each name is one.
+bool is_packed(std::span<const std::uint8_t> data) {
+  while (!data.empty()) {
+    const auto name = take(data);
+    const bool named = std::ranges::all_of(name, [](std::uint8_t c) { return c >= ' ' && c < 0x7F; });
+    if (name.empty() || !named || data.empty() || take(data).empty()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 } // namespace
 
 void CartridgeBatteries::insert(std::string cartridge, std::span<std::uint8_t> memory) {
@@ -50,11 +62,35 @@ void CartridgeBatteries::add(std::string cartridge, std::span<std::uint8_t> memo
   fill(present_.back());
 }
 
+void CartridgeBatteries::take_out(std::span<const std::uint8_t> memory) {
+  if (const Present* present = holder(memory)) {
+    keep(kept_, *present);
+    present_.erase(present_.begin() + (present - present_.data()));
+  }
+}
+
 void CartridgeBatteries::remove() {
   for (const Present& present : present_) {
     keep(kept_, present);
   }
   present_.clear();
+}
+
+const CartridgeBatteries::Present* CartridgeBatteries::holder(std::span<const std::uint8_t> memory) const {
+  const auto found = std::ranges::find(present_, memory.data(), [](const Present& p) { return p.memory.data(); });
+  return found != present_.end() ? &*found : nullptr;
+}
+
+bool CartridgeBatteries::changed(std::span<const std::uint8_t> memory) const {
+  const Present* present = holder(memory);
+  return present != nullptr && !std::ranges::equal(present->memory, present->original);
+}
+
+void CartridgeBatteries::kept_elsewhere(std::span<const std::uint8_t> memory) {
+  if (const Present* present = holder(memory)) {
+    present_[static_cast<std::size_t>(present - present_.data())].original = {memory.begin(), memory.end()};
+    std::erase_if(kept_, [&](const Kept& kept) { return kept.cartridge == present->cartridge; });
+  }
 }
 
 void CartridgeBatteries::fill(const Present& present) const {
@@ -113,10 +149,37 @@ std::vector<std::uint8_t> CartridgeBatteries::save_ram() const {
 }
 
 void CartridgeBatteries::load_save_ram(std::span<const std::uint8_t> data) {
-  kept_ = unpack(data);
+  if (former_size_ != 0 && data.size() >= former_size_ && !is_packed(data)) {
+    kept_ = unpack(data.subspan(former_size_));
+    const auto first = data.first(former_size_);
+    if (std::ranges::any_of(first, [](std::uint8_t byte) { return byte != 0; })) {
+      kept_.push_back({former_, {first.begin(), first.end()}});
+    }
+  } else {
+    kept_ = unpack(data);
+  }
   for (const Present& present : present_) {
     fill(present);
   }
+}
+
+bool CartridgeBatteries::put_elsewhere(std::span<const std::uint8_t> data) {
+  bool changed = false;
+  for (Kept& other : unpack(data)) {
+    if (std::ranges::find(present_, other.cartridge, &Present::cartridge) != present_.end()) {
+      continue;
+    }
+    const auto found = std::ranges::find(kept_, other.cartridge, &Kept::cartridge);
+    if (found == kept_.end()) {
+      kept_.push_back(std::move(other));
+    } else if (found->bytes != other.bytes) {
+      found->bytes = std::move(other.bytes);
+    } else {
+      continue;
+    }
+    changed = true;
+  }
+  return changed;
 }
 
 void CartridgeBatteries::sync_state(emu::StateArchive& archive) {

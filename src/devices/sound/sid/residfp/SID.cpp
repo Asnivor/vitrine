@@ -187,6 +187,7 @@ void SID::setFilter6581Range(double adjustment)
 {
     p->filterRange6581 = clamp<double, 0, 1>(adjustment);
     filter6581->setFilterRange(adjustment);
+    filter6581->disturb();
 }
 
 void SID::setFilter8580Curve(double filterCurve)
@@ -530,6 +531,7 @@ void SID::write(int offset, uint8_t value)
 void SID::setSamplingParameters(double clockFrequency, SamplingMethod method, double samplingFrequency)
 {
     externalFilter.setClockFrequency(clockFrequency);
+    twoPass = nullptr;
 
     switch (method)
     {
@@ -538,7 +540,8 @@ void SID::setSamplingParameters(double clockFrequency, SamplingMethod method, do
         break;
 
     case RESAMPLE:
-        resampler.reset(TwoPassSincResampler::create(clockFrequency, samplingFrequency));
+        twoPass = TwoPassSincResampler::create(clockFrequency, samplingFrequency);
+        resampler.reset(twoPass);
         break;
 
     case NONE:
@@ -646,6 +649,7 @@ void SID::set6581caps(CapsType type)
 {
     p->caps6581 = type;
     filter6581->setCaps(type);
+    filter6581->disturb();
 }
 
 void SID::enableStrongPS(bool enable)

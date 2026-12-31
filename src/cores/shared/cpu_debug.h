@@ -20,9 +20,11 @@ public:
   // ---- what the machine reports ----
   // Before each instruction; `interrupt` when it is the first of an interrupt's routine.
   void instruction(std::uint32_t pc, bool interrupt) {
-    if (!watching_) {
-      return;
+    if (watching_) [[unlikely]] { // apart, so that the question alone goes into a machine's loop
+      report(pc, interrupt);
     }
+  }
+  void report(std::uint32_t pc, bool interrupt) {
     if (trace_sink_) {
       if (interrupt) {
         trace_sink_({"====IRQ====", {}});

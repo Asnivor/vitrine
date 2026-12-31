@@ -19,6 +19,9 @@ class Cdrom {
 public:
   using Disc = devices::optical::CdImage;
   static constexpr unsigned kSector = 451584;
+  // From holding a place to reading close by: at double speed, and twice this at single speed.
+  static constexpr unsigned kRestart = 1'237'952;
+  static constexpr unsigned kLeastSeek = 20'000;
   static constexpr unsigned kChipPeriod = 8'399'462; // 62 bits of 4 ms
   static unsigned disc_region(const Disc& disc);
   void configure(const Model& model, Modchip chip = Modchip::None) {
@@ -54,6 +57,8 @@ private:
   void test();
   bool licensed() const { return chip_ != Modchip::None || model_->accepts(region_); }
   void stop();
+  void hold();
+  void hover_over(unsigned clocks);
   void seek();
   unsigned seek_time() const;
   unsigned period() const;
@@ -84,6 +89,11 @@ private:
   bool xa_muted_ = false;
   bool muted_ = false;
   int step_ = 1;
+  unsigned report_delay_ = 0; // a while after it has found its place, Play sends no reports
+  // While it holds a place: how far the head goes past it, and one; and the time in its round.
+  unsigned hover_ = 0, hover_clocks_ = 0;
+  bool by_header_ = false; // it last found its place by the headers of data, not by the subchannel
+  unsigned sectors_ = 0;   // read since it began
 };
 
 } // namespace vitrine::cores::psx

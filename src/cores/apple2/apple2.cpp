@@ -2466,6 +2466,8 @@ public:
     bindings["Key F11"] = "F11";
     bindings["Key F12"] = "F12";
     bindings["Key Shift Lock"] = "CapsLock";
+    bindings["Key TTY Lock"] = "CapsLock";
+    bindings["Key Alt"] = "Application";
     bindings["Key Shift"] = "Left Shift, Right Shift";
     bindings["Key Ctrl"] = "Left Ctrl, Right Ctrl";
     bindings["Key Caps Lock"] = "CapsLock";

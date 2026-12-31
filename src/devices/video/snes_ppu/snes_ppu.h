@@ -70,9 +70,14 @@ private:
   static constexpr std::size_t kColorWindow = 5;
   static constexpr std::size_t kBackLayer = 5; // for sums
   static constexpr int kFirstDot = 56;         // of a line, in clocks
-  static constexpr int kFirstFetch = 1080;     // of the next line's objects
+  static constexpr int kLastFind = 1016;       // of an object
+  static constexpr int kLastLayerFetch = 1052;
+  static constexpr int kFirstFetch = 1080; // of the next line's objects
+  static constexpr int kShortEnd = 225;    // the first line after a picture without overscan
   static constexpr int kMostTiles = 34;
   static constexpr int kMostObjects = 32;
+  static constexpr unsigned kDotBits = 15;               // the brightness is above them
+  static constexpr std::uint8_t kFirstAddedObject = 192; // the upper four of the objects' palettes
 
   enum class Depth : std::uint8_t { Two, Four, Eight, Turned, None };
   // The main screen, and the one that is added to it.
@@ -143,8 +148,34 @@ private:
     std::array<bool, 2> hides{}; // by Screen
   };
 
+  // The turned layer's place in its map at a line's dot 0, in 1/256 of a dot, and its step.
+  struct TurnedLine {
+    int x;
+    int y;
+    int step_x;
+    int step_y;
+  };
+  // Of a stretch of a line that is drawn in one go, with room for eight dots at a time.
+  using RowBytes = std::array<std::uint8_t, 256 + 8>;
+  struct Row {
+    RowBytes priority;
+    RowBytes color;
+  };
+  struct Front {
+    RowBytes color;
+    RowBytes layer;
+  };
+  struct Rows {
+    std::array<Row, kLayers> layers;
+    Row objects;
+    Front main;
+    Front sub;
+  };
+
   // ---- the line's course ----
   void prepare();
+  [[nodiscard]] int clocks_together(int most) const;
+  void run_together(int clocks);
   [[nodiscard]] int idle_clocks(int most) const;
   void cycle();
   void begin_line();
@@ -162,6 +193,15 @@ private:
   void fetch_characters(std::size_t index, unsigned plane, int clock, bool second);
   void run_layer(std::size_t index, Screen screen, int x);
   void run_turned(std::size_t index);
+  [[nodiscard]] TurnedLine turned_line() const;
+  [[nodiscard]] Pixel turned_pixel(std::size_t index, const TurnedLine& line, int x) const;
+
+  // ---- many dots in one go ----
+  void draw_row(int x, int count);
+  static void make_row(Layer& layer, int x, int count, int size, Row& row);
+  void make_turned_row(std::size_t index, int count, Row& row);
+  void find_fronts(Screen screen, int begin, int end, bool one, bool two, Front& front) const;
+  void add_rows(int begin, int end, bool one, bool two, std::uint32_t* dots);
 
   // ---- the objects ----
   [[nodiscard]] Object object(unsigned index) const;
@@ -175,7 +215,12 @@ private:
   // ---- windows, sums ----
   void run_windows(int x);
   [[nodiscard]] static bool in_window(const Window& window, bool one, bool two);
+  [[nodiscard]] std::array<bool, 2> colors_on(bool one, bool two) const;
   void add_screens(int x);
+  [[nodiscard]] bool shows_nothing() const { return blank_ || (!overscan_ && beam_.line() >= kShortEnd); }
+  [[nodiscard]] std::uint16_t fixed_color() const {
+    return static_cast<std::uint16_t>(fixed_[0] | fixed_[1] << 5 | fixed_[2] << 10);
+  }
   [[nodiscard]] std::size_t front(Screen screen, Pixel& pixel) const;
   [[nodiscard]] std::uint16_t sub_dot(bool half);
   [[nodiscard]] std::uint16_t main_dot();
@@ -209,10 +254,12 @@ private:
   std::array<ObjectLine, 2> object_lines_{};
   // The objects of the line that is being shown: made from what was fetched, not kept in a state.
   std::array<Pixel, 256> object_dots_{};
+  bool objects_there_ = false;
   std::array<Pixel, 2> object_out_{};
   // What the registers say, found again before each run and not kept in a state.
   std::size_t used_layers_ = 0;
   bool uses_windows_ = false;
+  Rows rows_{};
 
   // ---- the registers ----
   std::uint8_t brightness_ = 0;

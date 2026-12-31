@@ -25,8 +25,8 @@ public:
   [[nodiscard]] std::uint8_t peek(int reg) const;
   void write(int reg, std::uint8_t value);
 
-  [[nodiscard]] bool irq() const { return (flags() & mask_ & 0xC0) != 0; }
-  [[nodiscard]] bool nmi() const { return (flags() & mask_ & 0x30) != 0; }
+  [[nodiscard]] bool irq() const { return (mask_ & 0xC0) != 0 && (flags() & mask_ & 0xC0) != 0; }
+  [[nodiscard]] bool nmi() const { return (mask_ & 0x30) != 0 && (flags() & mask_ & 0x30) != 0; }
 
   [[nodiscard]] bool txd() const { return txd_; }
   void set_rxd(bool level) { rxd_ = level; }

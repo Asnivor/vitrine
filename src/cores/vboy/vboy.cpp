@@ -17,6 +17,7 @@
 
 #include "cores/vboy/vboy.h"
 
+#include "common/least.h"
 #include "common/sha1.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/machine_base.h"
@@ -330,8 +331,8 @@ private:
     plan();
   }
   void plan() {
-    due_ = synced_ + std::min({vip_.clocks_to_event(), timer_.clocks_to_event(), pad_.clocks_to_event(),
-                               link_.clocks_to_event()});
+    due_ = synced_ +
+           least(vip_.clocks_to_event(), timer_.clocks_to_event(), pad_.clocks_to_event(), link_.clocks_to_event());
     constexpr int kLinkLevel = 3, kPictureLevel = 4, kTimerLevel = 1;
     cpu_.set_interrupt(vip_.interrupt()     ? kPictureLevel
                        : link_.interrupt()  ? kLinkLevel

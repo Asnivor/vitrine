@@ -324,6 +324,7 @@ class Integrator6581;
 class Filter6581 final : public Filter
 {
     friend class State;
+    friend class Filter;
 
 private:
     /// VCR + associated capacitor connected to highpass output.
@@ -342,18 +343,23 @@ protected:
 
     void restartIntegrators() override { hpIntegrator.restart(); bpIntegrator.restart(); }
 
+    int32_t getNormalizedVoice(float v, uint8_t env) const
+    {
+        return static_cast<const FilterModelConfig6581&>(getConfig()).getOwnNormalizedVoice(v, env);
+    }
+
     /*
      * The filter input resistors on the 6581 are slightly bigger than the voice ones,
      * scale the values accordingly.
      */
-    int32_t getNormalizedMixerVoice(float v, uint8_t env) const override
+    int32_t getNormalizedMixerVoice(float v, uint8_t env) const
     {
         return getNormalizedVoice(v * static_cast<float>(FilterModelConfig6581::VF_TR_RATIO), env);
     }
 
 public:
     Filter6581() :
-        Filter(*FilterModelConfig6581::getInstance(), hpIntegrator, bpIntegrator),
+        Filter(*FilterModelConfig6581::getInstance()),
         hpIntegrator(*FilterModelConfig6581::getInstance()),
         bpIntegrator(*FilterModelConfig6581::getInstance()),
         f0_dac(FilterModelConfig6581::getInstance()->getDAC(0.5))

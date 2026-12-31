@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <span>
 
+#include "common/least.h"
+
 namespace vitrine::cores::riscpc {
 namespace {
 
@@ -180,7 +182,7 @@ void Iomd::set_flyback(bool on) {
 }
 
 std::int64_t Iomd::next_event() const {
-  return std::min({timers_[0].zero, timers_[1].zero, keyboard_.next_event(), mouse_.next_event()});
+  return least(timers_[0].zero, timers_[1].zero, keyboard_.next_event(), mouse_.next_event());
 }
 
 void Iomd::run_to(std::int64_t time) {

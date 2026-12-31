@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 void Pia6821::reset() {
@@ -26,7 +28,7 @@ void Pia6821::reset() {
 }
 
 void Pia6821::recompute_next() {
-  next_ = std::min({a.irq_at, a.strobe_at, a.restore_at, b.irq_at, b.strobe_at, b.restore_at});
+  next_ = least(a.irq_at, a.strobe_at, a.restore_at, b.irq_at, b.strobe_at, b.restore_at);
 }
 
 void Pia6821::set_cx1(Side& side, bool level, std::int64_t now) {
@@ -179,7 +181,7 @@ void Pia6821::write(int reg, std::uint8_t d, std::int64_t now) {
   }
 }
 
-void Pia6821::run_events(std::int64_t now) {
+void Pia6821::take_events(std::int64_t now) {
   while (next_ <= now) {
     // the earliest due: a's before b's, the IRQ, the strobe, then the restore at the same time
     std::int64_t* slot = nullptr;

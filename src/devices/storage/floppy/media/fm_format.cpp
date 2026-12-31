@@ -106,20 +106,25 @@ std::uint8_t FmTrackReader::clock_at(int pos) const {
 // A mark is found where the clock bits read &C7 or &D7: the cells are checked for that clock first (no
 // weak data is drawn until one is found), then the data byte must be a mark's.
 bool FmTrackReader::find_address_mark(int& pos, std::uint8_t& mark, std::uint8_t& clock, int& mark_start) {
+  // A byte's clock as it lies among its 32 cells, the first in the top bit.
+  const auto among_cells = [](std::uint8_t clock_bits) {
+    std::uint32_t cells = 0;
+    for (int k = 0; k < 8; ++k) {
+      cells = cells << 4 | (clock_bits >> (7 - k) & 1U) << 3;
+    }
+    return cells;
+  };
+  const std::uint32_t mark_cells = among_cells(FmTrackWriter::kMarkClock);
+  const std::uint32_t index_cells = among_cells(FmTrackWriter::kIndexClock);
+  constexpr std::uint32_t kClocksAndGaps = 0xDDDDDDDD; // all but the data's cells
   const int n = cell_count();
-  for (int scanned = 0; scanned < n; ++scanned, pos = (pos + 1) % n) {
-    const std::uint8_t c = clock_at(pos);
-    if (c != FmTrackWriter::kMarkClock && c != FmTrackWriter::kIndexClock) {
+  for (int scanned = 0; scanned < n; ++scanned, pos = pos + 1 < n ? pos + 1 : 0) {
+    // The data pulses must sit where FM puts them: no stray pulse in the gaps.
+    const std::uint32_t cells = (std::uint32_t{t_.window16(pos)} << 16 | t_.window16((pos + 16) % n)) & kClocksAndGaps;
+    if (cells != mark_cells && cells != index_cells) {
       continue;
     }
-    // the data pulses must sit where FM puts them: no stray pulse in the gaps
-    bool clean = true;
-    for (int k = 0; k < 8 && clean; ++k) {
-      clean = !t_.cell((pos + 1 + 4 * k) % n) && !t_.cell((pos + 3 + 4 * k) % n);
-    }
-    if (!clean) {
-      continue;
-    }
+    const std::uint8_t c = cells == mark_cells ? FmTrackWriter::kMarkClock : FmTrackWriter::kIndexClock;
     const std::uint8_t d = data_at(pos);
     if (!is_mark(d, c)) {
       continue;

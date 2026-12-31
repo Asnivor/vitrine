@@ -394,10 +394,12 @@ void Machine::teletext_cycle(bool render) {
   };
   for (int half = 0; half < 2; ++half) {
     const auto dots = saa_.emit(odd_row);
-    for (int i = 0; i < 6; ++i) {
-      monitor.video_clock(colour(((dots.bits >> i) & 1) != 0 ? dots.fg : dots.bg), crtc_.hsync(), crtc_.vsync(),
-                          render);
+    const std::array<std::uint32_t, 2> colours = {colour(dots.bg), colour(dots.fg)};
+    std::array<std::uint32_t, 6> pixels;
+    for (std::size_t i = 0; i < pixels.size(); ++i) {
+      pixels[i] = colours[dots.bits >> i & 1];
     }
+    monitor.video_dots(pixels.data(), 6, crtc_.hsync(), crtc_.vsync(), render);
   }
 }
 
@@ -411,10 +413,12 @@ void Machine::vdu80_cycle(bool render) {
   if (crtc_.cudisp()) {
     dots = 0xFF;
   }
-  for (int i = 0; i < 6; ++i) {
-    monitor.video_clock((dots & 0x80) != 0 ? 0xFFFFFFu : 0u, crtc_.hsync(), crtc_.vsync(), render);
+  std::array<std::uint32_t, 6> pixels;
+  for (std::uint32_t& pixel : pixels) {
+    pixel = (dots & 0x80) != 0 ? 0xFFFFFFu : 0u;
     dots = static_cast<std::uint8_t>(dots << 1);
   }
+  monitor.video_dots(pixels.data(), 6, crtc_.hsync(), crtc_.vsync(), render);
 }
 
 // ---- time ----

@@ -1211,15 +1211,27 @@ public:
     // where the Electron's keys sit on a UK PC keyboard: the cursor keys on the PC's, and on the keys their symbols
     // are (= for ^ ~, \ for | \, [ for the pound sign and {, ] for _ and })
     std::map<std::string, std::string> b{
-        {"Key ESCAPE", "Escape"},      {"Key Minus", "-"},         {"Key Left", "Left, ="},
-        {"Key Right", "Right, \\"},    {"Key Up", "Up, ["},        {"Key Down", "Down, ]"},
-        {"Key COPY", "End"},           {"Key CAPS LK", "Tab, CapsLock, Left Alt"},
-        {"Key CTRL", "Left Ctrl, Right Ctrl"},                     {"Key SemiColon", ";"},
-        {"Key Colon", "'"},            {"Key RETURN", "Return"},   {"Key SHIFT", "Left Shift, Right Shift"},
-        {"Key Comma", ","},            {"Key Period", "."},        {"Key Slash", "/"},
-        {"Key DELETE", "Backspace"},   {"Key SPACE", "Space"},
-        {"Key BREAK", "Insert"},  // (the PC's Pause is the pause hotkey, which would win)
-        {"P1 Fire", "Pad1 A"},         {"P2 Fire", "Pad2 A"},
+        {"Key ESCAPE", "Escape"},
+        {"Key Minus", "-"},
+        {"Key Left", "Left, ="},
+        {"Key Right", "Right, \\"},
+        {"Key Up", "Up, ["},
+        {"Key Down", "Down, ]"},
+        {"Key COPY", "End"},
+        {"Key CAPS LK", "Tab, CapsLock, Left Alt"},
+        {"Key CTRL", "Left Ctrl, Right Ctrl"},
+        {"Key SemiColon", ";"},
+        {"Key Colon", "'"},
+        {"Key RETURN", "Return"},
+        {"Key SHIFT", "Left Shift, Right Shift"},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key DELETE", "Backspace"},
+        {"Key SPACE", "Space"},
+        {"Key BREAK", "Insert"}, // (the PC's Pause is a hotkey too)
+        {"P1 Fire", "Pad1 A"},
+        {"P2 Fire", "Pad2 A"},
     };
     for (int p = 1; p <= 2; ++p) {
       const auto pad = "Pad" + std::to_string(p) + " ";

@@ -528,6 +528,7 @@ private:
     const int left = (line_dots_ - kWidth) / 2;
     const int scale = mz800_ ? 2 : 1;
     const bool graphics = mz800_ && !gdg_.text();
+    std::array<std::uint32_t, 2 * kLineDots> dots;
     for (int dot = 0; dot < line_dots_ * scale; ++dot) {
       const int x = dot / scale - left;
       std::uint32_t pixel = kPalette[0];
@@ -566,8 +567,10 @@ private:
           pixel = kPalette[palette_[tile_wins ? colour : text]];
         }
       }
-      monitor_.video_clock(pixel, dot >= (line_dots_ - 46) * scale && dot < (line_dots_ - 6) * scale, line < 3, render);
+      dots[dot] = pixel;
     }
+    monitor_.video_line(dots.data(), line_dots_ * scale, (line_dots_ - 46) * scale, (line_dots_ - 6) * scale, line < 3,
+                        render);
   }
 
   // MZ-700 memory switching, service manual p.7. Writes always

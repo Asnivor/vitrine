@@ -69,8 +69,8 @@ def read(path):
 
 
 # ---- Markdown, as much of it as our pages use ----
-def inline(text):
-    kept = []
+def inline(text, kept=None):
+    kept = [] if kept is None else kept  # (a link's text shares the list: a picture in it is kept already)
 
     def keep(made):
         kept.append(made)
@@ -79,7 +79,7 @@ def inline(text):
     text = re.sub(r"`([^`]+)`", lambda m: keep(f"<code>{esc(m[1])}</code>"), text)
     text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: keep(f'<img src="{esc(m[2])}" alt="{esc(m[1])}" loading="lazy">'), text)
     text = re.sub(r"\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)",
-                  lambda m: keep(f'<a href="{esc(m[2])}">{inline(m[1])}</a>'), text)
+                  lambda m: keep(f'<a href="{esc(m[2])}">{inline(m[1], kept)}</a>'), text)
     text = esc(text).replace("&#x27;", "'").replace("&quot;", '"')
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", text)
@@ -143,6 +143,9 @@ def table(head, rows, markup=esc, kind=""):
 # ---- what goes with the catalogue ----
 # The documents that aren't named after their core.
 DOCUMENTS = {"v1050": "visual1050", "yes": "philips-yes", "psion2": "psion"}
+# Cores that share a source folder, by core.
+FOLDERS = {"gamewatch": "lcdgames", "rzone": "lcdgames"} | {
+    x: "boards" for x in ("aim65", "et3400", "instructor50", "kim1", "lc80", "mk14", "mpf1", "mpf1p", "pmi80", "sym1", "tec1")}
 
 
 def starts():
@@ -386,6 +389,10 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         if moved or others:
             parts.append('<h2 id="keys">Keys and controllers</h2><p>Keys that are the same on your keyboard aren\'t listed. '
                          'You can change any of them in the machine\'s own menu.</p>')
+            if shared := self.shared_keys(s["keys"]):
+                parts.append(f'<p>This machine and Vitrine both use {shared}. Vitrine gets them unless you choose '
+                             '<b>Machine first</b> under <b>Keys</b> in the menu bar '
+                             f'(<a href="../guide/keyboard.html#who-gets-a-key">more about this</a>).</p>')
             if moved:
                 parts.append(f"<details{' open' if len(moved) < 16 else ''}><summary>{len(moved)} keys that are somewhere else</summary>" +
                              table(("Original key", "Your key"), [(f"<kbd>{esc(a)}</kbd>", self.host_keys(b)) for a, b in moved], markup=str, kind="keys") + "</details>")
@@ -436,7 +443,11 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         doc = ROOT / "docs" / (DOCUMENTS.get(cid, cid) + ".md")
         if not doc.is_file():
             raise SystemExit(f"{cid} has no document of its own: {doc}")
-        more = f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/{self.branch}/docs/{doc.name}">the core\'s own document</a>.</p>'
+        folder = f"src/cores/{FOLDERS.get(cid, cid)}"
+        if not (ROOT / folder / "README.md").is_file():
+            raise SystemExit(f"{cid} has no README in its source folder")
+        more = (f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/{self.branch}/docs/{doc.name}">the core\'s own document</a>. '
+                f'Its source is in <a href="{REPOSITORY}/tree/{self.branch}/{folder}">{folder}</a>.</p>')
         credit = self.credit(card)
         body = f"""
 <section class="machine{'' if card else ' plain'}"><div class="say"><p class="where"><a href="index.html">Machines</a></p><h1>{esc(s["system"])}</h1>
@@ -520,6 +531,21 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
             return "Not started for you: " + esc(reason)
         return {"itself": "Starts on its own, with no keys needed",
                 "by its contents": "Vitrine looks at what is on it and types what that needs"}.get(found, "")
+
+    @staticmethod
+    def shared_keys(keys):
+        """The hotkeys (src/frontend/hotkeys.cpp) that the machine's controls use as well, as text."""
+        used = {name.strip() for binding in keys.values() for name in binding.split(",")}
+        numbers = [n for n in range(1, 13) if f"F{n}" in used]
+        runs = []
+        for n in numbers:
+            if runs and runs[-1][1] == n - 1:
+                runs[-1][1] = n
+            else:
+                runs.append([n, n])
+        names = [f"<kbd>F{a}</kbd>" if a == b else f"<kbd>F{a}</kbd> to <kbd>F{b}</kbd>" for a, b in runs]
+        names += ["<kbd>Pause</kbd>"] if "Pause" in used else []
+        return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if names else ""
 
     @staticmethod
     def host_keys(binding):

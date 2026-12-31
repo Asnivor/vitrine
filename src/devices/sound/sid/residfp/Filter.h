@@ -51,10 +51,6 @@ private:
 
     const FilterModelConfig& m_fmc;
 
-    const Integrator& m_hpIntegrator;
-
-    const Integrator& m_bpIntegrator;
-
     /// Current filter/voice mixer setting.
     uint16_t* currentMixer = nullptr;
 
@@ -107,6 +103,15 @@ private:
     /// Filter enabled.
     bool enabled = true;
 
+    /// Vitrine: the last voices in, their envelopes and what came out, and whether the filter was at rest with them, so
+    /// that the same again gives the same. It is found anew after a state is loaded.
+    //@{
+    float lastWav[3] = {};
+    uint32_t lastEnv = 0;
+    uint16_t lastOut = 0;
+    bool settled = false;
+    //@}
+
     /// Selects which inputs to route through filter.
     uint8_t filt = 0;
 
@@ -135,29 +140,28 @@ protected:
 
     virtual void restartIntegrators() = 0;
 
-    inline int32_t getNormalizedVoice(float v, uint8_t env) const
-    {
-        return m_fmc.getNormalizedVoice(v, env);
-    }
+    inline const FilterModelConfig& getConfig() const { return m_fmc; }
 
-    virtual int32_t getNormalizedMixerVoice(float v, uint8_t env) const = 0;
 
 public:
-    Filter(const FilterModelConfig& fmc,
-           const Integrator& hpIntegrator,
-           const Integrator& bpIntegrator);
+    explicit Filter(const FilterModelConfig& fmc);
 
     virtual ~Filter() = default;
 
     /**
      * SID clocking - 1 cycle
      *
-     * @param voice1 voice 1 in
-     * @param voice2 voice 2 in
-     * @param voice3 voice 3 in
+     * Vitrine: with the kind of filter known, so that nothing in it is a virtual call.
+     *
+     * @param self this filter, as what it is
+     * @param voice the three voices in
+     * @param env1 voice 1's envelope
+     * @param env2 voice 2's envelope
+     * @param env3 voice 3's envelope
      * @return filtered output, unsigned 16 bit
      */
-    uint16_t clock(Voice& voice1, Voice& voice2, Voice& voice3);
+    template<class Kind>
+    uint16_t clock(const Kind& self, Voice* voice, uint8_t env1, uint8_t env2, uint8_t env3);
 
     /**
      * Enable filter.
@@ -204,9 +208,12 @@ public:
      *
      * @param input a signed 16 bit sample
      */
-    void input(int16_t input) { extin = input/65535.f; }
+    void input(int16_t input) { extin = input/65535.f; settled = false; }
 
-    void restart() { restartIntegrators(); Vhp = 0; Vlp = 0; Vbp = 0; }
+    /// Vitrine: something but the voices has changed.
+    void disturb() { settled = false; }
+
+    void restart() { settled = false; restartIntegrators(); Vhp = 0; Vlp = 0; Vbp = 0; }
 };
 
 } // namespace vitrine::devices::reSIDfp
@@ -216,32 +223,38 @@ public:
 namespace vitrine::devices::reSIDfp
 {
 
-RESIDFP_INLINE
-uint16_t Filter::clock(Voice& voice1, Voice& voice2, Voice& voice3)
+template<class Kind>
+RESIDFP_INLINE uint16_t Filter::clock(const Kind& self, Voice* voice, uint8_t env1, uint8_t env2, uint8_t env3)
 {
     // Waveform outputs
-    const float wav1 = voice1.output();
-    const float wav2 = voice2.output();
-    const float wav3 = voice3.output();
+    const float wav1 = voice[0].output(env1);
+    const float wav2 = voice[1].output(env2);
+    const float wav3 = voice[2].output(env3);
 
-    // Envelope outputs
-    const uint8_t env1 = voice1.envelope()->output();
-    const uint8_t env2 = voice2.envelope()->output();
-    const uint8_t env3 = voice3.envelope()->output();
+    const uint32_t env = env1 | static_cast<uint32_t>(env2) << 8 | static_cast<uint32_t>(env3) << 16;
+    const bool same = wav1 == lastWav[0] && wav2 == lastWav[1] && wav3 == lastWav[2] && env == lastEnv;
+    if (same && settled)
+        return lastOut;
+    lastWav[0] = wav1;
+    lastWav[1] = wav2;
+    lastWav[2] = wav3;
+    lastEnv = env;
+    const int32_t hpBefore = Vhp, bpBefore = Vbp, lpBefore = Vlp;
+    const int32_t hpCharge = self.hpIntegrator.charge(), bpCharge = self.bpIntegrator.charge();
 
     // Voltage summer for filter input
     int32_t Vsum = 0;
-    Vsum += filt1 ? getNormalizedVoice(wav1, env1) : 0;
-    Vsum += filt2 ? getNormalizedVoice(wav2, env2) : 0;
-    Vsum += filt3 ? getNormalizedVoice(wav3, env3) : 0;
-    Vsum += filtE ? getNormalizedVoice(extin, 0) : 0;
+    Vsum += filt1 ? self.getNormalizedVoice(wav1, env1) : 0;
+    Vsum += filt2 ? self.getNormalizedVoice(wav2, env2) : 0;
+    Vsum += filt3 ? self.getNormalizedVoice(wav3, env3) : 0;
+    Vsum += filtE ? self.getNormalizedVoice(extin, 0) : 0;
     Vsum += Vlp;
     Vsum += currentResonance[Vbp];
 
     // Filter
     Vhp = currentSummer[Vsum];
-    Vbp = m_hpIntegrator.solve(Vhp);
-    Vlp = m_bpIntegrator.solve(Vbp);
+    Vbp = self.hpIntegrator.solve(Vhp);
+    Vlp = self.bpIntegrator.solve(Vbp);
 
     int32_t Vfilt = 0;
     if (lp) Vfilt += Vlp;
@@ -250,14 +263,17 @@ uint16_t Filter::clock(Voice& voice1, Voice& voice2, Voice& voice3)
 
     // Voltage summer for mixer input
     int32_t Vmix = 0;
-    Vmix += filt1 ? 0 : getNormalizedMixerVoice(wav1, env1);
-    Vmix += filt2 ? 0 : getNormalizedMixerVoice(wav2, env2);
+    Vmix += filt1 ? 0 : self.getNormalizedMixerVoice(wav1, env1);
+    Vmix += filt2 ? 0 : self.getNormalizedMixerVoice(wav2, env2);
     // Voice 3 is silenced by voice3off if it is not routed through the filter
-    Vmix += (filt3 || voice3off) ? 0 : getNormalizedMixerVoice(wav3, env3);
-    Vmix += filtE ? 0 : getNormalizedMixerVoice(extin, 0);
+    Vmix += (filt3 || voice3off) ? 0 : self.getNormalizedMixerVoice(wav3, env3);
+    Vmix += filtE ? 0 : self.getNormalizedMixerVoice(extin, 0);
     Vmix += Vfilt;
 
-    return currentVolume[currentMixer[Vmix]];
+    settled = same && Vhp == hpBefore && Vbp == bpBefore && Vlp == lpBefore &&
+              self.hpIntegrator.charge() == hpCharge && self.bpIntegrator.charge() == bpCharge;
+    lastOut = currentVolume[currentMixer[Vmix]];
+    return lastOut;
 }
 
 } // namespace vitrine::devices::reSIDfp

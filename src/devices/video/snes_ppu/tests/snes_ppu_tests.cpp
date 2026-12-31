@@ -5,12 +5,15 @@
 // the turned layer. The console's own test cartridge is in tests/roms/snes.
 
 #include "devices/video/snes_ppu/snes_ppu.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <random>
+#include <vector>
 
 using vitrine::devices::SnesBeam;
 using vitrine::devices::SnesPpu;
@@ -175,4 +178,65 @@ TEST_CASE("SNES PPU: the beam's place, held", "[snes_ppu]") {
   bench.chip.run(5000);
   CHECK(bench.chip.read(0x3C, 0, true) == 50);
   CHECK(bench.chip.read(0x3D, 0, true) == 100);
+}
+
+// Two clocks at a time are always drawn dot by dot.
+TEST_CASE("SNES PPU: many dots in one go are the same as each by itself", "[snes_ppu]") {
+  std::mt19937 random(1990);
+  const auto below = [&](std::uint32_t count) { return static_cast<std::uint32_t>(random() % count); };
+  const auto state = [](SnesPpu& chip) {
+    std::vector<std::byte> bytes;
+    auto writer = vitrine::emu::StateArchive::writer(bytes);
+    chip.sync_state(writer);
+    return bytes;
+  };
+  for (const bool pal : {false, true}) {
+    SnesPpu quick(pal);
+    SnesPpu slow(pal);
+    quick.power_on();
+    slow.power_on();
+    const auto write = [&](unsigned number, std::uint32_t value) {
+      quick.write(number, static_cast<std::uint8_t>(value));
+      slow.write(number, static_cast<std::uint8_t>(value));
+    };
+    for (int picture = 0; picture < 60; ++picture) {
+      CAPTURE(pal, picture);
+      const bool sparse = picture % 2 != 0; // many empty dots
+      for (SnesPpu* const chip : {&quick, &slow}) {
+        std::mt19937 content(static_cast<unsigned>(picture));
+        for (std::uint16_t& word : chip->memory())
+          word = static_cast<std::uint16_t>(sparse ? content() & content() & content() : content());
+        for (std::uint16_t& color : chip->colors())
+          color = static_cast<std::uint16_t>(content() & 0x7FFF);
+        for (std::uint8_t& byte : chip->objects())
+          byte = static_cast<std::uint8_t>(content());
+      }
+      const unsigned mode = static_cast<unsigned>(picture) & 7;
+      write(0x00, 0x0F);
+      write(0x33, below(8) == 0 ? below(256) : mode == 7 ? 0x40 : 0);
+      for (unsigned number = 0x01; number < 0x33; ++number) {
+        if (number == 0x02 || number == 0x04 || (number >= 0x15 && number <= 0x19) || number == 0x22)
+          continue; // the memories
+        write(number, below(256));
+        write(number, number == 0x1B || number == 0x1E ? below(3) : below(256));
+      }
+      write(0x05, mode | (below(16) << 4));
+      write(0x06, below(3) == 0 ? below(256) : 0);
+      for (int step = 0; step < 300; ++step) {
+        const int clocks = 2 * static_cast<int>(1 + below(below(3) == 0 ? 60 : 1400));
+        quick.run(clocks);
+        for (int done = 0; done < clocks; done += 2)
+          slow.run(2);
+        if (step % 25 == 0) {
+          const bool same = state(quick) == state(slow);
+          REQUIRE(same);
+        }
+        if (below(3) == 0) {
+          const unsigned number = below(4) == 0 ? 0x05 : 0x06 + below(0x2E);
+          write(number, number == 0x05 ? (below(4) == 0 ? below(256) : mode) : below(256));
+        }
+        write(0x00, below(12) == 0 ? below(256) : 0x0F);
+      }
+    }
+  }
 }

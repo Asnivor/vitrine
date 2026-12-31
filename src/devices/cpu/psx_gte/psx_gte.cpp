@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
+// The undocumented commands: Mednafen, beetle-psx-libretro @ 942961947767fb672464ee785516cb47fbfe1af5
+// mednafen/psx/gte.c
 #include "devices/cpu/psx_gte/psx_gte.h"
 
 #include <algorithm>
@@ -260,7 +262,13 @@ void PsxGte::colour(unsigned op, unsigned vertex) {
 }
 
 unsigned PsxGte::command(std::uint32_t opcode) {
-  const unsigned op = opcode & 63;
+  unsigned op = opcode & 63;
+  // Two that Sony didn't document do the same as others. The rest only clear the flags.
+  if (op == 0) {
+    op = kRtps;
+  } else if (op == 0x1A) {
+    op = kDcpl;
+  }
   regs_[kFlag] = 0;
   shift_ = (opcode & 0x80000) != 0 ? 12 : 0; // SF
   minimum_ = (opcode & 0x400) != 0 ? 0 : -32768; // LM

@@ -891,9 +891,7 @@ void Machine::video_cycle(bool odd, bool render) {
   } else {
     ula.emit(pixels_.data(), last_out_.display && last_out_.raster < 8);
   }
-  for (int i = 0; i < kPixelsPerCycle; ++i) {
-    monitor.video_clock(pixels_[static_cast<std::size_t>(i)], last_out_.hsync, last_out_.vsync, render);
-  }
+  monitor.video_dots(pixels_.data(), kPixelsPerCycle, last_out_.hsync, last_out_.vsync, render);
 }
 
 // ---- the Serial ULA (the cassette's half) ----

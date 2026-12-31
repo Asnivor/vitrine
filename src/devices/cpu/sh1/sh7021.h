@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "common/least.h"
 #include "devices/cpu/sh1/sh7021_units.h"
 #include "devices/cpu/sh2/sh2_units.h"
 #include "devices/cpu/sh2/sh_program.h"
@@ -185,7 +186,7 @@ private:
   void settle_interrupts(std::int64_t time);
   void settle_pin13(bool may_be_edge, std::int64_t time);
   void find_attention() {
-    attention_ = std::min({timers_.due(), watchdog_.due(), lines_[0].due(), lines_[1].due(), refresh_.due(), alarm_});
+    attention_ = least(timers_.due(), watchdog_.due(), lines_[0].due(), lines_[1].due(), refresh_.due(), alarm_);
   }
   void catch_up() {
     while (time_ >= attention_) {

@@ -42,6 +42,24 @@ TEST_CASE("SCSP: a timer asks for the 68000's attention", "[scsp]") {
   CHECK(scsp->interrupt_level() == 1);
 }
 
+TEST_CASE("SCSP: its DMA finds nothing past its 512K", "[scsp]") {
+  const auto scsp = chip();
+  const auto memory = scsp->memory();
+  memory[0] = 0x12;
+  memory[1] = 0x34;
+  const auto move = [&](std::uint32_t place, bool to_memory) {
+    scsp->write(0x412, static_cast<std::uint16_t>(place), 0xFFFF);
+    scsp->write(0x414, static_cast<std::uint16_t>(place >> 16 << 12 | 0x004), 0xFFFF); // a slot's loop start
+    scsp->write(0x416, static_cast<std::uint16_t>(0x1000 | (to_memory ? 0x2000 : 0) | 2), 0xFFFF);
+  };
+  move(0, false);
+  CHECK(scsp->read(4) == 0x1234);
+  move(0x80000, true);
+  CHECK(memory[0] == 0x12);
+  move(0x80000, false);
+  CHECK(scsp->read(4) == 0);
+}
+
 TEST_CASE("SCSP: a slot plays a loop of samples", "[scsp]") {
   const auto scsp = chip();
   const auto memory = scsp->memory();

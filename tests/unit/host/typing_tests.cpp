@@ -816,6 +816,7 @@ TEST_CASE("A Nascom's tape is BASIC's by its header, and otherwise says where it
   auto basic = bytes("\xD3\xD3\xD3S");
   basic.resize(32);
   CHECK(loading("nascom", "a.cas", basic).ends_with("CLOAD\n{Play}{Tape}RUN\n"));
+  CHECK(loading("nascom", "a.tap", bytes("")).ends_with("CLOAD\n{Play}{Tape}RUN\n"));
 }
 
 TEST_CASE("A name says which BASIC a PC-6001's or C128's tape is for", "[typing]") {

@@ -28,7 +28,7 @@ devices::X16Cartridge* Media::cartridge() const {
 
 bool Media::take_cartridge_change() { return std::exchange(cartridge_changed_, false); }
 
-devices::DiskImage* Media::card(std::size_t slot) const {
+devices::DiskImage* Media::card_image(std::size_t slot) const {
   const auto* entry = slot == kCard ? cards_.current_entry() : nullptr;
   return entry != nullptr ? entry->value.get() : nullptr;
 }
@@ -84,13 +84,13 @@ std::optional<std::size_t> Media::add_file(std::size_t slot, const std::filesyst
 }
 
 std::optional<std::uint64_t> Media::file_writes(std::size_t slot) const {
-  const devices::DiskImage* image = card(slot);
+  const devices::DiskImage* image = card_image(slot);
   return image != nullptr && image->file_backed() ? std::optional(image->changes()) : std::nullopt;
 }
 
 void Media::file_parts(std::size_t slot,
                        const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& use) const {
-  if (const devices::DiskImage* image = card(slot)) {
+  if (const devices::DiskImage* image = card_image(slot)) {
     image->for_each_write([&](std::uint64_t sector, std::span<const std::uint8_t> bytes) {
       use(sector * devices::DiskImage::kSectorBytes, bytes);
     });
@@ -99,7 +99,7 @@ void Media::file_parts(std::size_t slot,
 
 void Media::write_file_part(std::size_t slot, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
   constexpr std::size_t kSector = devices::DiskImage::kSectorBytes;
-  devices::DiskImage* image = card(slot);
+  devices::DiskImage* image = card_image(slot);
   for (std::size_t at = 0; image != nullptr && at + kSector <= bytes.size(); at += kSector) {
     static_cast<void>(image->write((offset + at) / kSector, bytes.subspan(at).first<kSector>()));
   }

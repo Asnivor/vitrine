@@ -675,6 +675,9 @@ struct Ui::Impl {
         if (row.state == "warn") {
           warning = true;
         }
+        if (missing_only && row.state != "missing") {
+          continue;
+        }
         if (entire_system || lower(row.description + " " + row.id + " " + row.detail).find(query_text) !=
                                  std::string::npos) {
           matches.push_back(row);
@@ -684,7 +687,7 @@ struct Ui::Impl {
       if (missing == 0) {
         ++complete;
       }
-      if (matches.empty() || (missing_only && missing == 0)) {
+      if (matches.empty()) {
         continue;
       }
       const auto summary = missing > 0 ? std::to_string(missing) + " missing" : warning ? "Check ROMs" : "Ready";
@@ -749,6 +752,8 @@ struct Ui::Impl {
   bool movie_active = false;
   bool video_active = false;
   bool ffmpeg_missing = false;
+  Rml::String key_priority;
+  Rml::String key_priority_label;
   bool bar_visible = false;      // the menu bar is showing (the HUD's toast, status and badge go below it)
   bool movie_badge_wide = false; // the badge carries a sentence, not a counter
   Rml::String core_menu_title;
@@ -1070,6 +1075,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("movie_active", &s.movie_active);
     ctor.Bind("video_active", &s.video_active);
     ctor.Bind("ffmpeg_missing", &s.ffmpeg_missing);
+    ctor.Bind("key_priority", &s.key_priority);
+    ctor.Bind("key_priority_label", &s.key_priority_label);
     if (auto item = ctor.RegisterStruct<CoreMenuEntry>()) {
       item.RegisterMember("id", &CoreMenuEntry::id);
       item.RegisterMember("label", &CoreMenuEntry::label);
@@ -1113,6 +1120,11 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("resume", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.resume(); });
     ctor.BindEventCallback("pause", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.callbacks.open_menu(); });
     bind("debug", nullptr, [&s] { s.callbacks.toggle_debug(); });
+    ctor.BindEventCallback("set_key_priority", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        s.callbacks.set_key_priority(args[0].Get<Rml::String>());
+      }
+    });
     ctor.BindEventCallback("core_item", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       if (!args.empty() && s.core_menu_click) {
         // one dropdown at a time; the machine's own sheets drop down from its name
@@ -1665,6 +1677,14 @@ void Ui::set_movie_active(bool active) {
   }
 }
 
+void Ui::set_key_priority(const std::string& id, const std::string& label) {
+  auto& s = *impl_;
+  s.key_priority = id;
+  s.key_priority_label = label;
+  s.overlay_model.DirtyVariable("key_priority");
+  s.overlay_model.DirtyVariable("key_priority_label");
+}
+
 void Ui::set_ffmpeg_missing(bool missing) {
   auto& s = *impl_;
   missing = missing && host::ffmpeg_download_available();
@@ -2191,6 +2211,11 @@ void Ui::show_firmware(std::vector<FirmwareSystem> systems, bool all) {
   s.firmware_open = true;
   s.filter_firmware(s.firmware_index);
   s.launcher_model.DirtyVariable("firmware_open");
+}
+
+void Ui::show_missing_firmware() {
+  impl_->missing_only = true;
+  impl_->filter_firmware(-1);
 }
 
 void Ui::scroll_firmware_to_end() {

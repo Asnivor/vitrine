@@ -75,7 +75,9 @@ private:
   int unpack_packed_row(Memory& memory, std::uint32_t& row);
   void load_palette(Memory& memory, std::uint32_t from);
   bool draw_row(Memory& memory, int pixels, std::int64_t x, std::int64_t y, std::int64_t dx, std::int64_t dy);
-  void put(Memory& memory, std::int32_t x, std::int32_t y, std::uint32_t source, bool vertical, bool horizontal);
+  // The dots of a row from `from` until before `to`, all from one pixel of the source.
+  void put(Memory& memory, std::int32_t from, std::int32_t to, std::int32_t y, std::uint32_t source, bool vertical,
+           bool horizontal);
 
   std::uint32_t next_ = 0;
   bool running_ = false;

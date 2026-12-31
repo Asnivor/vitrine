@@ -46,6 +46,8 @@ public:
   // Draws for as many clocks of the console.
   void run(int clocks);
   [[nodiscard]] bool drawing() const { return drawing_; }
+  // Someone else has the memory for that long, and the drawing waits.
+  void hold(int clocks) { spent_ += drawing_ ? clocks : 0; }
   // Whether it has come to the end of its list since the last call.
   [[nodiscard]] bool take_end();
 
@@ -53,11 +55,13 @@ public:
   // the frame before, line by line as it was shown.
   void begin_blank();
   void end_picture(const Screen& screen);
-  // The end of the blank lines, which have had time for `words`: the buffers change places if they are to.
-  void end_blank(const Screen& screen, unsigned words);
+  // The end of the blank lines, which took `clocks`: the buffers change places if they are to.
+  void end_blank(const Screen& screen, int clocks);
 
   // For the VDP2.
   [[nodiscard]] std::span<const std::uint8_t> shown() const { return frames_[drawn_ ^ 1U]; }
+  [[nodiscard]] unsigned shown_frame() const { return drawn_ ^ 1U; }
+  [[nodiscard]] std::span<const std::uint8_t> frame(unsigned index) const { return frames_[index]; }
   [[nodiscard]] bool bytes() const { return (mode_ & 1) != 0; }
   [[nodiscard]] bool rotated() const { return (mode_ & 2) != 0; }
   [[nodiscard]] bool hdtv() const { return (mode_ & 4) != 0; }
@@ -84,9 +88,15 @@ private:
   int sprite(std::uint32_t address, std::uint16_t control);
   int textured(std::uint32_t address, std::uint16_t control, const std::array<Point, 4>& corners);
   int textured_line(Point from, Point to, Brush& brush, bool& plotted);
+  // `kEasy`: all of it lies in the part that is drawn in, and its dots replace what is there.
+  template <unsigned kFormat, bool kEasy>
+  int textured_dots(Point from, Point to, Brush& brush, bool& plotted);
   int polygon(std::uint32_t address);
   int outline(std::uint32_t address, unsigned lines);
   int line(Point from, Point to, Brush& brush, bool smooth, bool& plotted);
+  template <bool kEasy>
+  int plain_dots(Point from, Point to, Brush& brush, bool smooth, bool& plotted);
+  [[nodiscard]] bool easy(Point from, Point to, std::uint16_t mode) const;
   [[nodiscard]] bool outside(std::span<const Point> points) const;
   [[nodiscard]] bool missed(const std::array<Point, 2>& ends, std::uint16_t mode) const;
   [[nodiscard]] static int line_start(std::uint16_t mode);
@@ -97,7 +107,17 @@ private:
   }
   [[nodiscard]] bool clipped(Point at, std::uint16_t mode) const;
   bool plot(Point at, const Brush& brush);
-  void erase(const Screen& screen, bool counted, unsigned words);
+  void plot_easily(Point at, const Brush& brush);
+  template <bool kEasy>
+  bool put(Point at, const Brush& brush) {
+    if constexpr (kEasy) {
+      plot_easily(at, brush);
+      return true;
+    } else {
+      return plot(at, brush);
+    }
+  }
+  void erase(const Screen& screen, bool counted, int clocks);
 
   std::vector<std::uint8_t> memory_;
   std::array<std::vector<std::uint8_t>, 2> frames_;

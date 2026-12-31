@@ -23,6 +23,7 @@
 
 #include "cores/pippin/pippin.h"
 
+#include "common/least.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/ppc_debug.h"
@@ -886,7 +887,7 @@ private:
 
   // ---- time ----
   [[nodiscard]] std::uint64_t next_event() const {
-    return std::min({via_time_ + kViaWait, sound_time_, disc_time_, scan_time_});
+    return least(via_time_ + kViaWait, sound_time_, disc_time_, scan_time_);
   }
   void catch_up() {
     run_via();

@@ -6,6 +6,7 @@
 #include "cores/mac/quadra_mac.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/mac/board.h"
 #include "cores/mac/colour_roms.h"
 #include "devices/io/adb/adb_transceiver.h"
@@ -626,7 +627,7 @@ public:
     }
   }
   void schedule() {
-    next_event_ = std::min({via_time_, raster_time_, sample_time_, scc_.next_event()});
+    next_event_ = least(via_time_, raster_time_, sample_time_, scc_.next_event());
     find_event_clock();
   }
   // The processor's clock from which on time() has reached it.

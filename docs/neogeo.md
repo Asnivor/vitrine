@@ -43,6 +43,7 @@ banks.
 - **Joysticks** with A to D, Start and Select. On the keyboard A and B are Z and X, C and D are A and S.
 - **The Mahjong controller** with 21 buttons, by itself for the games that were made for it, or by the setting.
 - **The memory card** of 2K is in its slot unless it is taken out in the settings. It is saved for each cartridge, together with a board's battery.
+  A file in its slot is a card for any number of games.
 
 ## Notes
 

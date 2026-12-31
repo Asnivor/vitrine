@@ -510,6 +510,8 @@ body {
   border-radius: 0 0 12dp 12dp;
 }
 .mb-drop .item { padding: 9dp 12dp; font-size: 13dp; }
+.mb-drop .item.ticked { color: #ffffff; background-color: #25407c; }
+.mb-drop .mb-note { padding: 6dp 12dp 8dp 12dp; font-size: 12dp; line-height: 17dp; font-weight: 400; color: #8b95a7; }
 
 
 
@@ -615,6 +617,11 @@ body {
 .offer-buttons .button { margin: 0 6dp; }
 .button.quiet { background-color: #2b3449; color: #c9d1e0; }
 .button.quiet:hover, .button.quiet:focus { background-color: #3a4560; }
+.button.danger { background-color: #b23b3b; color: #ffffff; }
+.button.danger:hover, .button.danger:focus { background-color: #d14949; }
+.resets { margin-top: 18dp; }
+.resets.top { margin: 0 0 14dp 0; }
+.resets .button { display: inline-block; margin-right: 10dp; }
 
 .info {
   position: absolute;
@@ -5450,7 +5457,15 @@ timelinepicture { display: block; }
 .rs-time .button { margin: 0 3dp; padding: 4dp 9dp; font-size: 12dp; }
 .rs-clock { width: 90dp; text-align: center; font-size: 16dp; font-weight: 600; color: #e8ecf3; }
 .rs-clock.seeking { color: #6f7a90; }
-.rs-looks { flex: 1; margin-left: 16dp; }
+.rs-side { flex: 1; margin-left: 16dp; }
+.rs-tabs { justify-content: flex-start; max-width: none; margin-bottom: 8dp; }
+.rs-tabs .pill { margin: 0 6dp 4dp 0; padding: 4dp 10dp; font-size: 12dp; }
+.rs-range { margin-left: 8dp; font-size: 12dp; color: #9aa3b5; }
+.rs-options { max-height: 370dp; overflow: hidden auto; padding-right: 6dp; }
+.rs-options .row-text { min-width: 0; padding-right: 10dp; }
+.rs-options .row-label { font-size: 13dp; }
+.rs-options .row-desc { font-size: 11dp; line-height: 15dp; }
+.rs-options .pill { padding: 3dp 9dp; font-size: 12dp; }
 .rs-look { display: flex; align-items: center; padding: 5dp; margin-bottom: 4dp; border-radius: 6dp; border: 1dp #00000000; cursor: pointer; }
 .rs-look:hover { background-color: #1a2030; }
 .rs-look.shown { background-color: #1a2234; border-color: #5b8cff; }

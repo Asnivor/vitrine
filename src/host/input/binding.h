@@ -23,6 +23,9 @@ struct HostInput {
   [[nodiscard]] bool is_pressed(const std::string& name) const { return pressed.contains(name); }
 };
 
+// Shift, Ctrl, Alt or the system key, either one's or both's.
+[[nodiscard]] bool is_modifier(std::string_view name);
+
 // What a control or hotkey is bound to, in BizHawk's grammar: alternatives separated by commas,
 // chords joined with '+'. "Z, Pad1 A, Shift+X" fires on Z, on pad button A, or on Shift with X.
 class Binding {

@@ -46,10 +46,12 @@ struct ExtraKey {
 // The keys that the C65's keyboard, which the MEGA65 has, adds to the C64's: its ninth column (C8) from row 0 to
 // row 7, then those that aren't in the matrix. The names are the C65 core's, whose on-screen keyboard this uses.
 constexpr std::array kExtraKeys{
-    ExtraKey{"Key No Scroll", "ScrollLock"}, ExtraKey{"Key Tab", "Tab"},          ExtraKey{"Key Alt", "Right Alt"},
-    ExtraKey{"Key Help", "Page Up"},         ExtraKey{"Key F9", "Ctrl+9"},        ExtraKey{"Key F11", "Ctrl+0"},
-    ExtraKey{"Key F13", "Ctrl+-"},           ExtraKey{"Key Esc", "`"},            ExtraKey{"Key Caps Lock", "CapsLock"},
-    ExtraKey{"Key Cursor Up", "Up"},         ExtraKey{"Key Cursor Left", "Left"},
+    ExtraKey{"Key No Scroll", "ScrollLock"}, ExtraKey{"Key Tab", "Tab"},
+    ExtraKey{"Key Alt", "Right Alt"},        ExtraKey{"Key Help", "Page Up"},
+    ExtraKey{"Key F9", "Right Alt+9"},       ExtraKey{"Key F11", "Right Alt+0"},
+    ExtraKey{"Key F13", "Right Alt+-"},      ExtraKey{"Key Esc", "`"},
+    ExtraKey{"Key Caps Lock", "CapsLock"},   ExtraKey{"Key Cursor Up", "Up"},
+    ExtraKey{"Key Cursor Left", "Left"},
 };
 constexpr unsigned kMatrixKeys = 8, kCapsLock = 8, kCursorUp = 9, kCursorLeft = 10;
 
@@ -844,10 +846,10 @@ public:
     for (const auto& key : kExtraKeys) {
       bindings[key.control] = key.binding;
     }
-    bindings["Key F1"] = "Ctrl+1";
-    bindings["Key F3"] = "Ctrl+3";
-    bindings["Key F5"] = "Ctrl+5";
-    bindings["Key F7"] = "Ctrl+7";
+    bindings["Key F1"] = "Right Alt+1";
+    bindings["Key F3"] = "Right Alt+3";
+    bindings["Key F5"] = "Right Alt+5";
+    bindings["Key F7"] = "Right Alt+7";
     bindings["Key Left Arrow"] = "Insert";
     bindings["Key Control"] = "Left Ctrl";
     bindings["Key Commodore"] = "Left Alt";

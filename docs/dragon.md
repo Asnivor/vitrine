@@ -255,8 +255,8 @@ on the CoCo 2.
 
 The CoCo 2's keyboard plus **Key CTRL**, **Key ALT**, **Key F1** and **Key F2** (added after the others: the
 existing controls never move), and the on-screen keyboard's `.osk.coco3` style (grey keys on the light grey case;
-`kKeySizes`'s `coco3`). By default Ctrl and Alt are on the PC's left Ctrl and Alt; F1 and F2 are left unbound
-because F1/F2 are the host's hotkeys (a user binding them gives up the speed keys for that session).
+`kKeySizes`'s `coco3`). By default Ctrl and Alt are on the PC's left Ctrl and Alt; F1 and F2 are
+the PC's.
 
 ### 6.5 Settings
 

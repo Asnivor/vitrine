@@ -145,6 +145,17 @@
    ]
   },
   {
+   "name": "buram",
+   "address": "https://github.com/superctr/buram",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "98c27a650be9c8f8e35271f44f5d127ba450edb6",
+     "date": "2022-12-29"
+    }
+   ]
+  },
+  {
    "name": "Clock Signal",
    "address": "https://github.com/TomHarte/CLK",
    "licence": "MIT",

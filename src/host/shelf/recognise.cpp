@@ -30,6 +30,7 @@
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
 #include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/orao_tap/orao_tap.h"
@@ -1501,6 +1502,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "tap" && devices::is_orao_tap(d)) {
     return {"orao"};
   }
+  if (ext == "tap" && devices::is_nascom_basic_tap(d)) {
+    return {"nascom"};
+  }
   if ((ext == "bin" || ext == "chf") && size % 0x400 == 0 && size <= 0x10000 &&
       (starts(d, "\x55\x2B") || starts(d, "\x55\x08"))) {
     return {"channelf"}; // the byte that its console looks for, and what follows it on nearly every cartridge
@@ -1629,7 +1633,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "bin" && devices::is_loopy_cartridge(d)) {
     return {"loopy"};
   }
-  if (ext == "bin" && devices::is_super_acan_cartridge(d)) {
+  constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
+  // (Sega's cartridges begin with a 68000's stack and start as well)
+  if (ext == "bin" && devices::is_super_acan_cartridge(d) && !starts(d, "SEGA", kSegaHeader)) {
     return {"supracan"};
   }
   if (ext == "bin" && devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None) {
@@ -1645,7 +1651,6 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "NES\x1A") || starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1)) {
     return {"nes"};
   }
-  constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
   constexpr std::size_t kLynxProgramMark = 6;
   if (starts(d, std::string_view("LYNX\0", 5)) || starts(d, "BS93", kLynxProgramMark)) {
     return {"atarilynx"};
@@ -1784,6 +1789,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   // A KC 85's, whose D004 looks for one of these names in the boot sector: a disk for MicroDOS, or one for CAOS.
   if ((ext == "dsk" || ext == "img") && (starts(d, "SYSL\xAF") || starts(d, "SYXL\xAF"))) {
     return {"kc85"};
+  }
+  // z88dk's start of a PV-2000 cartridge, at C000. TOSEC has one among the P2000T's, under the same name but for the "V".
+  if ((ext == "rom" || ext == "bin") && starts(d, "\xC3\x03\xC0\xF3\x3E\xC3\x32")) {
+    return {"pv2000"};
   }
   // A P2000M's: 140K, with CP/M's loader or the UCSD p-System's first.
   if ((ext == "dsk" || ext == "img" || ext == "bin") && size == 143'360 &&
@@ -3054,7 +3063,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
-  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk" &&
+  const bool certain = cores.size() == 1 && (ext != "rom" || cores.front() == "pv2000") && ext != "tap" && ext != "dsk" &&
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.

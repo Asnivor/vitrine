@@ -54,6 +54,12 @@ TEST_CASE("On-screen keyboards: every key is one of the core's controls", "[osk]
   }
 }
 
+// Keys that nobody should press by accident: they restart the machine or take it off line, or do nothing at all.
+static bool left_out(const std::string& name) {
+  return name == "Key Reset" || name == "Key Rst" || name == "Key CPU Reset" || name == "Key Off Line" ||
+         name == "Key Unused";
+}
+
 // (A player who presses 2 on a TRS-80 wants no @ with it, which is what they got until December 2026.)
 // In parts, which CTest runs at the same time.
 TEMPLATE_TEST_CASE_SIG("On-screen keyboards: no key of the host's presses two of a machine's", "[osk]",
@@ -78,11 +84,18 @@ TEMPLATE_TEST_CASE_SIG("On-screen keyboards: no key of the host's presses two of
       } catch (const std::exception&) {
         continue; // its firmware is not here
       }
+      const auto bindings = host::default_bindings(f->default_bindings(), s->controller());
+      for (const auto& button : s->controller().buttons()) {
+        const auto& name = button.name;
+        if (name.starts_with("Key ") || name.starts_with("Keypad ")) {
+          INFO(f->info().id << " " << preset.id << ": no key of the PC presses [" << name << "]");
+          CHECK((bindings.contains(name) || left_out(name)));
+        }
+      }
       const auto* osk = s->core().service<emu::OnScreenKeyboard>();
       if (osk == nullptr) {
         continue;
       }
-      const auto bindings = host::default_bindings(f->default_bindings(), s->controller());
       std::map<std::string, std::set<std::string>> pressed; // by a host key: the machine's
       for (const auto& row : osk->keyboard_layout()) {
         for (const auto& k : row.keys) {

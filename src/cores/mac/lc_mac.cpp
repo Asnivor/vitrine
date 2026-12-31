@@ -8,6 +8,7 @@
 #include "cores/mac/lc_mac.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/mac/board.h"
 #include "cores/mac/colour_roms.h"
 #include "devices/io/egret/egret.h"
@@ -522,9 +523,7 @@ public:
       schedule();
     }
   }
-  void schedule() {
-    next_event_ = std::min({via_time_, raster_time_, sample_time_, tick_time_, scc_.next_event()});
-  }
+  void schedule() { next_event_ = least(via_time_, raster_time_, sample_time_, tick_time_, scc_.next_event()); }
 
   void draw_line(int row, std::span<std::uint32_t> pixels) {
     const std::uint8_t* from = video_memory_.data() + static_cast<std::size_t>(row) * kVideoRow;

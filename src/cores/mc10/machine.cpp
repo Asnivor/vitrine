@@ -21,6 +21,8 @@
 #include <array>
 #include <cstring>
 
+#include "common/least.h"
+
 namespace vitrine::cores::mc10 {
 
 using devices::Mc6847;
@@ -180,7 +182,7 @@ void Machine::reschedule() {
     next_event_ = ef_next_;
     return;
   }
-  next_event_ = std::min({vdg.next_event(), pal_rise_at_, pal_fall_at_});
+  next_event_ = least(vdg.next_event(), pal_rise_at_, pal_fall_at_);
 }
 
 void Machine::run_events_at(std::int64_t at) {
@@ -545,8 +547,12 @@ void Machine::on_instruction(std::uint16_t pc) {
     step_hook(pc, interrupt_pending_);
   }
   interrupt_pending_ = false;
-  if (config_.accelerate_loaders && pc == 0xFF22 && deck.playing() && !deck.recording()) {
-    accelerate_tape();
+  if (config_.accelerate_loaders && pc >= kTapeBitRead && pc <= kTapeWaitFall && deck.playing() && !deck.recording()) {
+    if (pc == kTapeBitRead) {
+      accelerate_tape();
+    } else if (pc == kTapeWaitPeriod || pc == kTapeWaitRise || pc == kTapeWaitFall) {
+      accelerate_leader(pc);
+    }
   }
 }
 
@@ -660,6 +666,58 @@ void Machine::accelerate_tape() {
   // the routine's RTS
   cpu.PC = static_cast<std::uint16_t>((at(static_cast<std::uint16_t>(cpu.S + 1)) << 8) |
                                       at(static_cast<std::uint16_t>(cpu.S + 2)));
+  cpu.S = static_cast<std::uint16_t>(cpu.S + 2);
+}
+
+// The leader's detector (&FF4F) calls the same routine's loops one at a time: &FF34 (while high, then while low), &FF38
+// (while low) and &FF49 (while high). It clears the counter itself and compares it afterwards.
+void Machine::accelerate_leader(std::uint16_t pc) {
+  const bool ef9345 = uses_ef9345();
+  const std::uint16_t counter_addr = ef9345 ? 0x327D : 0x427D;
+  const auto page = static_cast<std::uint8_t>(counter_addr >> 8);
+  const std::uint8_t loops[] = {0x8D, 0x07, 0x26, 0xFC, 0x8D, 0x03, 0x27, 0xFC, 0x39, 0x7C, page, 0x7D, 0xD6,
+                                0x03, 0xC4, 0x10, 0x39, 0x8D, 0xF6, 0x27, 0xFC, 0x8D, 0xF2, 0x26, 0xFC, 0x39};
+  for (std::size_t i = 0; i < std::size(loops); ++i) {
+    if (peek(static_cast<std::uint16_t>(kTapeWaitPeriod + i)) != loops[i]) {
+      return;
+    }
+  }
+  constexpr std::int64_t kPollTicks = 25 * kCpuTicks;
+  constexpr std::int64_t kFirstPollTicks = 12 * kCpuTicks; // BSR and INC
+  constexpr std::int64_t kReturnTicks = 15 * kCpuTicks;    // ANDB, RTS, the branch and the loop's own RTS
+  constexpr int kLongest = 50'000;                         // a silent tape: the CPU goes round once more
+  std::uint8_t count = peek(counter_addr);
+  std::int64_t pending = kFirstPollTicks;
+  std::uint16_t loop = pc;
+  bool done = false;
+  tape_gone_ = false;
+  for (int poll = 0; poll < kLongest && !done; ++poll) {
+    tape_advance(pending);
+    if (tape_gone_) {
+      break;
+    }
+    pending = kPollTicks;
+    ++count;
+    const bool waits_for = loop == kTapeWaitRise; // the level that ends this loop
+    if (tape_level_ == waits_for) {
+      done = loop != kTapeWaitPeriod;
+      loop = kTapeWaitRise;
+    }
+  }
+  input_read = true;
+  write(counter_addr, count);
+  if (!done) {
+    cpu.PC = loop;
+    return;
+  }
+  tape_advance(kReturnTicks);
+  cpu.B = pc == kTapeWaitFall ? 0x00 : 0x10; // what ANDB left
+  cpu.CC = static_cast<std::uint8_t>(cpu.CC & ~(Cpu::CC_N | Cpu::CC_Z | Cpu::CC_V));
+  if (cpu.B == 0) {
+    cpu.CC |= Cpu::CC_Z;
+  }
+  cpu.PC = static_cast<std::uint16_t>((peek(static_cast<std::uint16_t>(cpu.S + 1)) << 8) |
+                                      peek(static_cast<std::uint16_t>(cpu.S + 2)));
   cpu.S = static_cast<std::uint16_t>(cpu.S + 2);
 }
 

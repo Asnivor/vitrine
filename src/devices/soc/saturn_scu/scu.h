@@ -99,7 +99,22 @@ private:
   static int access_clocks(std::uint32_t address, int bytes);
   void put(std::uint32_t address, std::uint32_t value, int bytes) {
     write_clocks_ += access_clocks(address, bytes);
-    link_.scu_write(address & kReach, value, bytes);
+    address &= kReach;
+    if (address >= 0x5C00000 && address < 0x5D80000 && !vdp1_takes(address)) {
+      return;
+    }
+    link_.scu_write(address, value, bytes);
+  }
+  // The VDP1's registers miss most of what a transfer writes to them in a row: from the third on none takes anything
+  // after the first, the first two take every other one. A transfer of GunBlaze-S runs on into them from the frame
+  // buffer. As Mednafen has it.
+  bool vdp1_takes(std::uint32_t address) {
+    if (address < 0x5D00000) {
+      register_writes_ = 0;
+      return true;
+    }
+    const int before = register_writes_++;
+    return before == 0 || (address < 0x5D00004 && (before & 1) == 0);
   }
   void offer_interrupt();
   void check_timer0(std::int64_t now) {
@@ -117,6 +132,7 @@ private:
   bool illegal_ = false; // how the active one ends
   std::int64_t busy_until_ = 0;
   std::int64_t read_clocks_ = 0, write_clocks_ = 0; // of the transfer in hand
+  int register_writes_ = 0;                         // to the VDP1's, in a row in this stretch
 
   std::uint32_t status_ = 0, mask_ = kAllMasked;
   std::uint16_t unacknowledged_ = 0; // of the cartridge bus's

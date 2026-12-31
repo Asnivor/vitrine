@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 #include "cores/psx/board.h"
+#include "common/least.h"
 #include "cores/psx/ports.h"
 
 #include <algorithm>
@@ -35,6 +36,31 @@ Board::Board(std::span<const std::byte> rom, bool pal, bool early)
   picture_.fill(0xff000000);
 }
 
+emu::VideoView::Area Board::drawn() const {
+  constexpr int kAperture = 2800, kLeast = 2520; // the GPU's clocks
+  const int left = std::clamp(static_cast<int>(gpu_.horizontal() & 4095) - 488, 0, kAperture);
+  const int right = std::clamp(static_cast<int>(gpu_.horizontal() >> 12) - 488, left, kAperture);
+  const int across = std::max(right - left, kLeast);
+  const int start = std::clamp(left + (right - left - across) / 2, 0, kAperture - across);
+  const int from = start * width_ / kAperture;
+  // to the end of the last dot
+  return {from, 0, ((start + across) * width_ + kAperture - 1) / kAperture - from, height_};
+}
+
+emu::VideoView::Area Board::in_sight() const {
+  emu::VideoView::Area area = drawn();
+  const bool pal = (gpu_.mode() & 8) != 0;
+  const int lines = pal ? 288 : 240, above = pal ? 20 : 16;
+  const int first = std::clamp(static_cast<int>(gpu_.vertical() & 1023) - above, 0, lines);
+  const int last = std::clamp(static_cast<int>(gpu_.vertical() >> 10) - above, first, lines);
+  const int down = lines * area.w / std::max(width_, 1);
+  const int top = std::clamp(first + (last - first - down) / 2, 0, lines - down);
+  const int rows = height_ / lines; // two where both fields are shown
+  area.y = top * rows;
+  area.h = down * rows;
+  return area;
+}
+
 void Board::scan_line() {
   const bool pal = (gpu_.mode() & 8) != 0;
   const bool weave = (gpu_.mode() & 0x24) == 0x24;
@@ -64,8 +90,10 @@ void Board::scan_line() {
   }
   const int left = (static_cast<int>(gpu_.horizontal() & 4095) - 488) / divisor;
   const int right = (static_cast<int>(gpu_.horizontal() >> 12) - 488) / divisor;
-  for (int x = std::max(0, left); x < std::min(width, right); ++x) {
-    row[x] = gpu_.pixel(static_cast<unsigned>(x - left), (line_ - first) * step + parity);
+  const int from = std::max(0, left), to = std::min(width, right);
+  if (from < to) {
+    gpu_.read_line(static_cast<unsigned>(from - left), (line_ - first) * step + parity,
+                   {row + from, static_cast<std::size_t>(to - from)});
   }
 }
 
@@ -123,6 +151,11 @@ void Board::video(unsigned cycles) {
     }
   }
   phase_ += static_cast<std::uint64_t>(cycles) * oscillator_;
+}
+
+void Board::decode() {
+  mdec_.advance(static_cast<unsigned>(clock_ - decoded_));
+  decoded_ = clock_;
 }
 
 void Board::draw() {
@@ -207,9 +240,10 @@ void Board::advance(std::uint64_t clock) {
 }
 
 unsigned Board::transfer() {
-  // A drawing list leaves the other devices alone, so only the GPU has to be where the clock is.
-  const bool drawing = dma_.draws_only();
+  // A drawing list and a film leave the other devices alone, so only the GPU and the MDEC have to be where the clock is.
+  const bool drawing = dma_.draws_or_decodes();
   if (drawing) {
+    decode();
     draw();
   } else {
     settle();
@@ -217,19 +251,26 @@ unsigned Board::transfer() {
   const unsigned cost = dma_.step(*this, clock_, irq_);
   active_dma_ = dma_.active();
   if (!drawing) {
-    touched(); // it may have changed any of them
+    if (cost == 0 && active_dma_ && dma_.leaves_drive_alone()) {
+      // It waits for the sound chip to put away what it has. Nothing has changed, and until then nothing will.
+      const auto asks = dma_.sounds() ? clock_ + spu_.until_request() : ~std::uint64_t{0};
+      const auto ready = clock_ + std::min(drawing_clocks(gpu_.busy()), mdec_.quiet());
+      dma_ready_ = std::min(least(wake_, ready, dma_.next(clock_)), asks);
+    } else {
+      touched(); // it may have changed any of them
+    }
   } else {
     wake_ = std::min(wake_, clock_ + drawing_clocks(gpu_.next_command()));
-    // Nothing to do until the GPU has drawn what it has, or the time between two nodes is over.
-    const auto drawn = std::min(wake_, clock_ + drawing_clocks(gpu_.busy()));
-    dma_ready_ = cost == 0 ? std::min(drawn, dma_.next(clock_)) : clock_;
+    // Nothing to do until the GPU has drawn what it has, the MDEC is further, or the time between two nodes is over.
+    const auto ready = clock_ + std::min(drawing_clocks(gpu_.busy()), mdec_.quiet());
+    dma_ready_ = cost == 0 ? least(wake_, ready, dma_.next(clock_)) : clock_;
   }
   return cost;
 }
 
 void Board::settle() {
   if (const auto clocks = static_cast<unsigned>(clock_ - settled_); clocks != 0) {
-    mdec_.advance(clocks);
+    decode();
     pads_.advance(clocks, irq_);
     sound(clocks);
     draw();
@@ -615,10 +656,10 @@ void Board::commit(const Store& store) {
 
 bool Board::dma_request(unsigned index, bool output) const {
   if (index == Dma::kMdecIn) {
-    return output && (mdec_.status() & 0x10000000) != 0;
+    return output && mdec_.wants_input();
   }
   if (index == Dma::kMdecOut) {
-    return !output && (mdec_.status() & 0x08000000) != 0;
+    return !output && mdec_.has_output();
   }
   if (index == Dma::kCdrom) {
     return !output && drive_.request();
@@ -710,7 +751,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     link_.sync_state(archive);
   });
   if (archive.is_reading()) {
-    settled_ = drawn_ = clock_;
+    settled_ = drawn_ = decoded_ = clock_;
     queued_ports_ = 0;
     for (unsigned index = 0; index < queued_; ++index) {
       queued_ports_ += queue_[(head_ + index) & 3].address < dma_limit() ? 0 : 1;

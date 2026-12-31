@@ -155,6 +155,7 @@ private:
   void lay_out_sufami();
   void add_chip(std::span<const std::uint8_t> chip_rom, const Small& small);
   void add_nec(std::span<const std::uint8_t> chip_rom);
+  [[nodiscard]] bool is_changed() const; // the ROM isn't what its header's checksum was made for
   void add_game_boy(std::span<const std::uint8_t> chip_rom, std::span<const std::uint8_t> game);
   std::uint8_t read_chip(std::uint32_t address, std::uint8_t open);
   void write_chip(std::uint32_t address, std::uint8_t value);

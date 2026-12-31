@@ -68,10 +68,9 @@ public:
      * @return the voice analog output
      */
     RESIDFP_INLINE
-    float output()
+    float output(uint8_t env)
     {
         uint32_t wav = waveformGenerator.output();
-        int env = envelopeGenerator.output();
 
         // DAC imperfections are emulated by using the digital output
         // as an index into a DAC lookup table.

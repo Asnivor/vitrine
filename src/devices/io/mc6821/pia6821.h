@@ -80,7 +80,11 @@ public:
 
   [[nodiscard]] std::int64_t next_event() const { return next_; }
   // Runs every event due by `now`, in time order.
-  void run_events(std::int64_t now);
+  void run_events(std::int64_t now) {
+    if (next_ <= now) {
+      take_events(now);
+    }
+  }
 
   void sync_state(emu::StateArchive& ar);
 
@@ -90,6 +94,7 @@ private:
   void write_cr(Side& s, std::uint8_t d);
   void update_cx2(Side& s, bool level, std::int64_t now);
   void recompute_next();
+  void take_events(std::int64_t now);
 
   std::int64_t next_ = kNever;
 };

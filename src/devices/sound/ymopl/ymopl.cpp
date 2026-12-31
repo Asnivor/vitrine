@@ -9,6 +9,8 @@
 #include <vector>
 #include <ymfm_opl.h>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -71,7 +73,7 @@ struct YmOpl::Engine final : ymfm::ymfm_interface {
 
   void advance(int end, StereoSynth& synth) {
     while (time_ < end) {
-      time_ = std::min({end, deadline_[0], deadline_[1]});
+      time_ = least(end, deadline_[0], deadline_[1]);
       if (opl2_) {
         render(*opl2_, kOpl2Period, time_, synth);
       } else {

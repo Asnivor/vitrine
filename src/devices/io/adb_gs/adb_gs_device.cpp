@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 namespace {
@@ -55,7 +57,7 @@ void AdbGsDevice::go_idle() {
   phase_ = Phase::Idle;
 }
 
-std::uint64_t AdbGsDevice::next_event() const { return std::min({timer_, reset_at_, request_ends_}); }
+std::uint64_t AdbGsDevice::next_event() const { return least(timer_, reset_at_, request_ends_); }
 
 void AdbGsDevice::run_to(std::uint64_t time) {
   if (request_ends_ <= time) {

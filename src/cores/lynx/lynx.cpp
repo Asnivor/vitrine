@@ -88,6 +88,10 @@ const SettingsSchema& sync_schema_instance() {
                "moved on to just before it, with the loader's own counters stepped as they would have been: "
                "every bit is still timed from the signal, in a fraction of the time. Off, it loads in real time.",
                true);
+    s.add_enum("tap_speed", "Speed of .tap files",
+               "A .tap has no speed of its own. The 128K's tapes are twice as fast as the other models'. For a 48K tape "
+               "on the 128K, loaded after TAPE 0, choose the 48K's.",
+               "Model", {{"Model", "The model's own"}, {"48K", "The 48K's and 96K's"}, {"128K", "The 128K's"}});
     s.add_bool("auto_tape", "Auto-play tape",
                "The tape runs and stops as the ROM switches the cassette motor on and off.", true);
     return s;
@@ -232,6 +236,8 @@ public:
     const auto& sync = params.sync_settings;
     ram_.assign(setup_.is_128k ? 320u * 1024u : 256u * 1024u, 0);
     auto_tape_ = sync.get_bool("auto_tape");
+    const auto& speed = sync.get_string("tap_speed");
+    fast_taps_ = speed == "Model" ? setup_.is_128k : speed == "128K";
     accelerate_ = sync.get_bool("accelerate_loaders");
     media_slots_.assign({{"tape", "Tape", {"tap", "wav", "csw", "tzx"}}});
     if (setup_.has_disk) {
@@ -999,7 +1005,7 @@ public:
                      [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     }
     try {
-      blocks = extension == "tap" ? lynx::read_lynx_tap(image, setup_.is_128k ? 8000 : 4000)
+      blocks = extension == "tap" ? lynx::read_lynx_tap(image, fast_taps_ ? 8000 : 4000)
                                   : devices::read_tape(image);
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
@@ -1447,6 +1453,7 @@ public:
   devices::TapeDeck deck_;
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
+  bool fast_taps_ = false; // .tap files at the 128K's speed
   bool auto_tape_ = true, accelerate_ = true, motor_ = false, tape_out_ = false;
   std::vector<TapeLoop> loops_;
   std::uint64_t accelerated_ = 0;

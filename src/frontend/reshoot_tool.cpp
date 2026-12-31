@@ -3,6 +3,8 @@
 
 #include "frontend/reshoot_tool.h"
 
+#include "frontend/setting_rows.h"
+
 #include <RmlUi/Core.h>
 
 #include <stdexcept>
@@ -17,6 +19,12 @@ struct LookView {
   bool chosen = false;
   bool shown = false;
 };
+
+struct PageTab {
+  Rml::String title;
+};
+
+constexpr const char* kPresetKey = "__preset";
 
 struct JobView {
   Rml::String name, state, width;
@@ -41,6 +49,67 @@ struct ReshootTool::Impl {
   bool seeking = false, tall = false, can_make = false, making = false;
   Rml::Vector<LookView> looks;
   Rml::Vector<JobView> jobs;
+  Rml::String range;
+  bool whole = true;
+
+  // The tabs: the looks first, then the pages.
+  std::vector<Page> pages;
+  Rml::Vector<PageTab> tabs;
+  int tab = 0;
+  Rml::String page_note;
+  Rml::Vector<SettingRowView> rows;
+
+  Page* page() {
+    return tab > 0 && tab <= static_cast<int>(pages.size()) ? &pages[static_cast<std::size_t>(tab - 1)] : nullptr;
+  }
+
+  void rebuild() {
+    rows.clear();
+    page_note.clear();
+    if (const Page* p = page()) {
+      page_note = p->note;
+      if (!p->presets.empty()) {
+        SettingRowView row;
+        row.key = kPresetKey;
+        row.label = "Start from";
+        row.description = "Takes over everything of that look, to change below.";
+        row.kind = "enum";
+        row.text = p->preset;
+        for (const auto& preset : p->presets) {
+          row.options.push_back({preset.value, preset.label});
+        }
+        rows.push_back(std::move(row));
+      }
+      for (auto& row : setting_rows(p->values, p->fields, p->model)) {
+        rows.push_back(std::move(row));
+      }
+    }
+    model.DirtyAllVariables();
+  }
+
+  void edited(const Rml::String& key, auto&& apply) {
+    Page* p = page();
+    if (p == nullptr) {
+      return;
+    }
+    try {
+      apply(p->values);
+    } catch (const emu::SettingsError&) {
+      for (auto& row : rows) {
+        row.error = row.error || row.key == key;
+      }
+      model.DirtyVariable("rows");
+      return;
+    }
+    p->preset.clear();
+    // (the callback may set the pages anew)
+    const auto id = p->id;
+    const auto values = p->values;
+    if (callbacks.changed) {
+      callbacks.changed(id, values);
+    }
+    rebuild();
+  }
 };
 
 ReshootTool::ReshootTool(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks)
@@ -66,6 +135,17 @@ ReshootTool::ReshootTool(Rml::Context* context, const std::filesystem::path& ui_
     j.RegisterMember("width", &JobView::width);
   }
   ctor.RegisterArray<Rml::Vector<JobView>>();
+  if (auto t = ctor.RegisterStruct<PageTab>()) {
+    t.RegisterMember("title", &PageTab::title);
+  }
+  ctor.RegisterArray<Rml::Vector<PageTab>>();
+  register_setting_rows(ctor);
+  ctor.Bind("tabs", &s.tabs);
+  ctor.Bind("tab", &s.tab);
+  ctor.Bind("page_note", &s.page_note);
+  ctor.Bind("rows", &s.rows);
+  ctor.Bind("range", &s.range);
+  ctor.Bind("whole", &s.whole);
   ctor.Bind("movie", &s.movie);
   ctor.Bind("details", &s.details);
   ctor.Bind("time", &s.time);
@@ -105,6 +185,52 @@ ReshootTool::ReshootTool(Rml::Context* context, const std::filesystem::path& ui_
       s.callbacks.move(args[0].Get<int>());
     }
   });
+  ctor.BindEventCallback("mark", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (s.callbacks.mark && !args.empty()) {
+      s.callbacks.mark(args[0].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("page", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty()) {
+      s.tab = args[0].Get<int>();
+      s.rebuild();
+    }
+  });
+  ctor.BindEventCallback("switch", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty()) {
+      const auto key = args[0].Get<Rml::String>();
+      s.edited(key, [&](emu::SettingsValues& v) { v.set(key, !v.get_bool(key)); });
+    }
+  });
+  ctor.BindEventCallback("choose", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (args.size() < 2) {
+      return;
+    }
+    const auto key = args[0].Get<Rml::String>();
+    const auto value = args[1].Get<Rml::String>();
+    if (key != kPresetKey) {
+      s.edited(key, [&](emu::SettingsValues& v) { v.set(key, value); });
+    } else if (const Page* p = s.page(); p != nullptr && s.callbacks.start_from) {
+      s.callbacks.start_from(std::string(p->id), value);
+    }
+  });
+  ctor.BindEventCallback("edit", [&s](Rml::DataModelHandle, Rml::Event& event, Args args) {
+    if (args.empty()) {
+      return;
+    }
+    const auto key = args[0].Get<Rml::String>();
+    const auto text = event.GetParameter<Rml::String>("value", "");
+    for (auto& row : s.rows) { // (kept while it is invalid, so that the field doesn't fight the user)
+      if (row.key == key) {
+        if (row.text == text) {
+          return;
+        }
+        row.text = text;
+        row.error = false;
+      }
+    }
+    s.edited(key, [&](emu::SettingsValues& v) { v.set_from_string(key, text); });
+  });
   ctor.BindEventCallback("close", [this](Rml::DataModelHandle, Rml::Event&, Args) { close(); });
   s.model = ctor.GetModelHandle();
   const auto path = (ui_dir / "reshoot.rml").string();
@@ -116,6 +242,20 @@ ReshootTool::ReshootTool(Rml::Context* context, const std::filesystem::path& ui_
 
 ReshootTool::~ReshootTool() = default;
 
+void ReshootTool::set_pages(std::vector<Page> pages) {
+  auto& s = *impl_;
+  s.pages = std::move(pages);
+  s.tabs.clear();
+  s.tabs.push_back({"Looks"});
+  for (const auto& page : s.pages) {
+    s.tabs.push_back({page.title});
+  }
+  if (s.tab > static_cast<int>(s.pages.size())) {
+    s.tab = 0;
+  }
+  s.rebuild();
+}
+
 void ReshootTool::set_view(const View& view) {
   auto& s = *impl_;
   s.movie = view.movie;
@@ -124,6 +264,8 @@ void ReshootTool::set_view(const View& view) {
   s.picture = image_path(view.picture);
   s.note = view.note;
   s.seeking = view.seeking;
+  s.range = view.range;
+  s.whole = view.whole;
   s.tall = view.tall;
   s.can_make = view.can_make;
   s.making = view.making;
@@ -135,7 +277,11 @@ void ReshootTool::set_view(const View& view) {
   for (const auto& j : view.jobs) {
     s.jobs.push_back({j.name, j.state, std::to_string(j.percent) + "%"});
   }
-  s.model.DirtyAllVariables();
+  // (not the settings: a field being typed in stays as it is)
+  for (const char* name : {"movie", "details", "time", "picture", "note", "seeking", "range", "whole", "tall",
+                           "can_make", "making", "looks", "jobs"}) {
+    s.model.DirtyVariable(name);
+  }
 }
 
 void ReshootTool::open() {

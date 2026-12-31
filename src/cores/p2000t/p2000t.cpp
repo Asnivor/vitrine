@@ -165,6 +165,7 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     poll_input(input);
+    machine_->printer.begin_frame();
     machine_->execute_frame(flags.render_video);
     audio_ = machine_->end_audio_frame();
     if (!flags.render_audio) {
@@ -243,6 +244,8 @@ protected:
       return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks:
       return static_cast<ExecHooks*>(this);
+    case ServiceId::Printer:
+      return static_cast<Printer*>(&machine_->printer);
     default:
       return nullptr;
     }

@@ -9,6 +9,7 @@
 #include "devices/video/snes_ppu/snes_beam.h"
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -62,6 +63,7 @@ public:
 private:
   static constexpr int kPadsDone = 33;
   static constexpr int kPadsTime = 128;
+  static constexpr int kLinesAt = 1104; // of a line, when its DMA begins
   static constexpr int kChannels = 8;
 
   struct Channel {
@@ -91,6 +93,7 @@ private:
   // ---- time ----
   void step(int clocks);
   [[nodiscard]] bool is_quiet(int clocks) const;
+  [[nodiscard]] int quiet_clocks() const;
   void begin_line();
   void refresh();
   [[nodiscard]] int dma_phase() const { return static_cast<int>(clock_ & 7); }
@@ -136,7 +139,8 @@ private:
   W65816<SCpu> cpu_;
   SnesBeam beam_;
   std::int64_t clock_ = 0;
-  std::uint8_t open_ = 0; // what the bus had last
+  std::int64_t quiet_until_ = 0; // nothing but time passes until then; not in the state, as it is found again
+  std::uint8_t open_ = 0;        // what the bus had last
   std::uint32_t bus_address_ = 0;
   bool reset_due_ = true;
 

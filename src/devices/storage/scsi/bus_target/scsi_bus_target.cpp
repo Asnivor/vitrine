@@ -5,6 +5,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -205,7 +207,7 @@ void ScsiBusTarget::fail(std::uint8_t key, std::uint8_t code, std::uint64_t now)
 }
 
 void ScsiBusTarget::reply(std::span<const std::uint8_t> bytes, std::size_t limit, std::uint64_t now) {
-  const std::size_t count = std::min({bytes.size(), limit, buffer_.size()});
+  const std::size_t count = least(bytes.size(), limit, buffer_.size());
   blocks_ = false;
   if (count == 0) {
     finish(now);

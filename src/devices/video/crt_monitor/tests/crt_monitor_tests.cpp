@@ -8,8 +8,11 @@
 #include "devices/video/crt_monitor/crt_monitor.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <utility>
 #include <vector>
@@ -284,4 +287,51 @@ TEST_CASE("CRT monitor: the 1702 holds only its centre frequency, not 1000 Hz aw
   CHECK(state(0));
   CHECK(state(16));
   CHECK_FALSE(state(20));
+}
+
+TEST_CASE("CRT monitor: a run of pixels draws what the pixels one by one do", "[crt_monitor]") {
+  const auto profile = GENERATE(0, 1, 2, 3);
+  const auto tube = profile == 0 ? CrtMonitor::Profile::ctm644(false)
+                  : profile == 1 ? CrtMonitor::Profile::ctm644(true)
+                                 : CrtMonitor::Profile::cub();
+  CrtMonitor one(tube), run(tube);
+  if (profile == 3) {
+    one.set_tube(CrtMonitor::Tube::Green);
+    run.set_tube(CrtMonitor::Tube::Green);
+  }
+  std::uint32_t seed = 1;
+  const auto next = [&seed] { return seed = seed * 1664525u + 1013904223u; };
+  std::vector<std::uint32_t> colours(1100);
+  std::size_t different = 0;
+  for (int line = 0; line < 900; ++line) {
+    // lines too short and too long, some without a sync, so that the beam goes past both sides
+    const int length = 900 + static_cast<int>((next() >> 16) % 200);
+    const int sync = (next() >> 16) % 8 == 0 ? 0 : 64;
+    const bool vsync = line % 300 < 8, render = line % 300 != 100;
+    for (auto& colour : colours) {
+      colour = next();
+    }
+    for (int x = 0; x < length; ++x) {
+      one.video_clock(colours[static_cast<std::size_t>(x)], x < sync, vsync, render);
+    }
+    int x = 0;
+    while (x < length) {
+      const int end = x < sync ? sync : length;
+      const int count = std::min(end - x, 1 + static_cast<int>((next() >> 16) % 700));
+      run.video_dots(colours.data() + x, count, x < sync, vsync, render);
+      x += count;
+    }
+    if (line % 50 == 49) {
+      for (std::size_t i = 0; i < static_cast<std::size_t>(one.width() * one.height()); ++i) {
+        different += one.picture()[i] != run.picture()[i];
+      }
+    }
+  }
+  CHECK(different == 0);
+  std::vector<std::byte> states[2];
+  for (int i = 0; i < 2; ++i) {
+    auto writer = vitrine::emu::StateArchive::writer(states[i]);
+    (i == 0 ? one : run).sync_state(writer);
+  }
+  CHECK(std::ranges::equal(states[0], states[1]));
 }

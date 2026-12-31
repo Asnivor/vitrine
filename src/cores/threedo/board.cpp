@@ -5,6 +5,7 @@
 
 #include "cores/threedo/board.h"
 
+#include "common/least.h"
 #include "devices/cpu/arm/arm32.inl"
 
 #include <algorithm>
@@ -81,7 +82,7 @@ void Board::reset() {
 // ---- time ----
 
 std::int64_t Board::next_event() const {
-  std::int64_t next = std::min({next_line_, next_sample_, next_timer_});
+  std::int64_t next = least(next_line_, next_sample_, next_timer_);
   next = (next + kFine - 1) / kFine;
   return players_done_ != 0 ? std::min(next, players_done_) : next;
 }

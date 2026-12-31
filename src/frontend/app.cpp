@@ -90,11 +90,6 @@ const emu::SettingsSchema& host_schema() {
   static const emu::SettingsSchema schema = [] {
     emu::SettingsSchema s;
     s.add_int("volume", "Volume", "Output volume, 0 to 100.", 100, 0, 100);
-    s.add_enum("input_priority", "Input priority",
-               "When a key is both a hotkey and a machine control. Hotkeys first: the hotkey wins. Machine "
-               "first: the machine gets it and the hotkey is ignored. Both: both get it. Scroll Lock cycles "
-               "this.",
-               "hotkeys", {{"hotkeys", "Hotkeys first"}, {"machine", "Machine first"}, {"both", "Both"}});
     s.add_bool("vibration", "Vibration", "Let games run the motors in your gamepad.", true);
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
               "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
@@ -126,13 +121,14 @@ const emu::SettingsSchema& host_schema() {
                "Type what loads the game when one is picked on the start screen (LOAD \"\", RUN and the like, on the machine's own "
                "keyboard), and press Play on its tape deck. Pressing any key of the machine's stops it.",
                true);
-    s.add_bool("write_back", "Write changed disks back to their files",
-               "When the machine writes to a disk (a game saving, a disk formatted), save the change to the disk's "
-               "own file: over it when it can be written in the same format (the original kept once as a .bak "
-               "beside it), or as a new file beside it (\"name (written).g64\") when not, or when it came from an "
-               "archive. Saved a few seconds after a change and as the machine stops. Never while a movie records "
-               "or plays. Off: changes stay in the machine and its savestates only (BizHawk's way).",
-               false);
+    s.add_bool(
+        "write_back", "Write changed disks back to their files",
+        "When the machine writes to a disk or a memory card (a game saving, a disk formatted), save the change to its "
+        "own file: over it when it can be written in the same format (the original kept once as a .bak "
+        "beside it), or as a new file beside it (\"name (written).g64\") when not, or when it came from an "
+        "archive. Saved a few seconds after a change and as the machine stops. Never while a movie records "
+        "or plays. Off: changes stay in the machine and its savestates only (BizHawk's way).",
+        false);
     s.add_bool("large_image_changes", "Keep changes to large hard disk images",
                "What the machine writes to a hard disk image of 256 MB or more is kept in a file beside the image "
                "(\"name.hdf.vtd\") and put back when the image next goes in. The image itself is left as it was. Never "
@@ -373,10 +369,6 @@ std::string file_label(std::string name) {
 
 bool is_keyboard_key(const std::string& name) { return !name.starts_with("Pad") && !name.starts_with("Mouse "); }
 
-bool is_modifier(const std::string& name) {
-  return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
-         name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
-}
 
 } // namespace
 
@@ -395,33 +387,7 @@ App::App(Options options)
     startup_notice = "Your settings file could not be read, so defaults are in use. The old file was kept.";
   }
   SDL_Log("Vitrine: config %s", config_path_.string().c_str());
-  hotkeys_.load(config_);
-  {
-    std::vector<std::string> problems;
-    host_settings_ = config_.get_settings("host", host_schema(), nullptr);
-    dump_settings_ = config_.get_settings("recording", host::dump_schema(), nullptr);
-    view_settings_ = config_.get_settings("view", view_schema(), nullptr); // older builds kept device options here
-    if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
-      devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
-    } else {
-      // first run after the split: the options from where older builds kept them
-      const auto from_view = config_.get_settings("view", devices_schema(), nullptr);
-      const auto from_host = config_.get_settings("host", devices_schema(), nullptr);
-      for (const auto& field : devices_schema().fields()) {
-        const bool host_key =
-            field.key == "drive_sounds" || field.key == "drive_sounds_level" || field.key == "artwork";
-        devices_settings_.set(field.key, (host_key ? from_host : from_view).get(field.key));
-      }
-    }
-    speed_settings_ = config_.get_settings("speed", speed_schema(), &problems);
-    // Unthrottled (F3) mutes the sound, so it is for this session only, like fast-forward: a
-    // forgotten toggle must not leave the next start silent.
-    speed_settings_.set("unthrottled", false);
-    for (const auto& p : problems) {
-      SDL_Log("Vitrine: config: %s", p.c_str());
-    }
-    current_slot_ = static_cast<int>(std::clamp<std::int64_t>(config_.get_int("states/slot", 1), 1, kSlotCount));
-  }
+  read_config();
 
   const float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
   auto width = static_cast<int>(config_.get_int("window/width", static_cast<std::int64_t>(kDefaultWindowWidth * scale)));
@@ -585,7 +551,7 @@ App::App(Options options)
               [this](const std::string& page, const std::string& name, host::Binding::Device column) {
                 capture_ = Capture{page, name, column, host_input_->poll(), SDL_GetTicksNS()};
               },
-              [this](const std::string& page) { restore_default_bindings(page); },
+              [this](const std::string& what) { reset_to_defaults(what); },
               [this] {
                 capture_.reset();
                 ui_->show(Ui::Screen::Paused);
@@ -654,6 +620,8 @@ App::App(Options options)
                   open_media();
                 }
               },
+              [this](int slot) { new_card(static_cast<std::size_t>(slot)); },
+              [this](int slot) { copy_card(static_cast<std::size_t>(slot)); },
               [this] { ui_->show(Ui::Screen::Paused); },
           },
           TapePanel::Callbacks{
@@ -730,6 +698,7 @@ App::App(Options options)
           media_desk_.get(),
           [this] { open_media_tool(); },
           [this] { toggle_timeline(); },
+          [this](const std::string& id) { set_key_priority(key_priority(id)); },
           MusicBrowser::Callbacks{
               [this] { stop_music_scan(false); },
               [this](int i) { play_found_tune(i); },
@@ -874,8 +843,8 @@ App::~App() {
   save_config();
   keep_session();
   keep_screen();
+  keep_written_media(true); // first: what is in its file then needn't be among the saved games
   keep_save_ram();
-  keep_written_media();
   keep_image_changes(true);
   debug_->attach(nullptr); // before the machine it may be tracing goes
   typist_.reset();
@@ -898,6 +867,39 @@ App::~App() {
     SDL_DestroyWindow(window_);
   }
   SDL_Quit();
+}
+
+// What the configuration says, into the settings in use.
+void App::read_config() {
+  hotkeys_.load(config_);
+  // Until version 0.2.0 one choice was for every machine.
+  if (const auto old = config_.get_string("host/input_priority", "hotkeys"); old != "hotkeys") {
+    config_.set_string("key_priority", old);
+  }
+  std::vector<std::string> problems;
+  host_settings_ = config_.get_settings("host", host_schema(), nullptr);
+  dump_settings_ = config_.get_settings("recording", host::dump_schema(), nullptr);
+  view_settings_ = config_.get_settings("view", view_schema(), nullptr); // older builds kept device options here
+  if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
+    devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
+  } else {
+    // first run after the split: the options from where older builds kept them
+    const auto from_view = config_.get_settings("view", devices_schema(), nullptr);
+    const auto from_host = config_.get_settings("host", devices_schema(), nullptr);
+    for (const auto& field : devices_schema().fields()) {
+      const bool host_key =
+          field.key == "drive_sounds" || field.key == "drive_sounds_level" || field.key == "artwork";
+      devices_settings_.set(field.key, (host_key ? from_host : from_view).get(field.key));
+    }
+  }
+  speed_settings_ = config_.get_settings("speed", speed_schema(), &problems);
+  // Unthrottled (F3) mutes the sound, so it is for this session only, like fast-forward: a
+  // forgotten toggle must not leave the next start silent.
+  speed_settings_.set("unthrottled", false);
+  for (const auto& p : problems) {
+    SDL_Log("Vitrine: config: %s", p.c_str());
+  }
+  current_slot_ = static_cast<int>(std::clamp<std::int64_t>(config_.get_int("states/slot", 1), 1, kSlotCount));
 }
 
 void App::save_config() {
@@ -956,14 +958,13 @@ int App::run() {
       hotkeys_.resync(host_state_);  // keys used while capturing must not fire hotkeys
       host_state_.pressed.clear();   // ...or reach the machine
     } else {
-      // BizHawk's input priority: who gets a key that is both a hotkey and a machine control.
-      const std::string priority = host_settings_.get_string("input_priority");
-      std::unordered_set<std::string> machine_keys;
-      if (priority == "machine" && session_) {
-        machine_keys = input_chain_.bound_names();
+      const bool running = session_ && state_ == State::Running;
+      hotkeys_.update(host_state_, session_ ? input_chain_.bound_names() : std::unordered_set<std::string>{},
+                      running ? key_priority_ : KeyPriority::Vitrine); // (a menu has no use for the machine's keys)
+      if (running && !hotkeys_.clash().empty()) {
+        tell_of_clash(hotkeys_.clash());
       }
-      hotkeys_.update(host_state_, priority == "machine" ? &machine_keys : nullptr);
-      if (priority == "hotkeys") {
+      if (key_priority_ == KeyPriority::Vitrine) {
         hotkeys_.strip_held(host_state_);
       }
       if (mouse_on_ui_) { // a click on the menu bar or on a panel is no click of the machine's mouse
@@ -1325,14 +1326,8 @@ void App::handle_hotkeys() {
     notify(unthrottled ? "Unthrottled" : "Throttled");
     save_config();
   }
-  if (hotkeys_.pressed(Hotkey::ToggleInputPriority)) {
-    const std::string now = host_settings_.get_string("input_priority");
-    const std::string next = now == "hotkeys" ? "machine" : now == "machine" ? "both" : "hotkeys";
-    host_settings_.set("input_priority", next);
-    notify(next == "hotkeys"   ? "Input priority: hotkeys first"
-           : next == "machine" ? "Input priority: machine first (hotkeys on its keys are ignored)"
-                               : "Input priority: both");
-    save_config();
+  if (hotkeys_.pressed(Hotkey::ToggleInputPriority) && session_ != nullptr) {
+    set_key_priority(next(key_priority_));
   }
   if (hotkeys_.pressed(Hotkey::ToggleReadOnly) && session_ != nullptr && session_->movie() != nullptr) {
     auto* movie = session_->movie();
@@ -1561,6 +1556,9 @@ void App::update_firmware() {
   const auto results = check.results.get();
   firmware_check_.reset();
   list_firmware(results);
+  if (options_.firmware_missing) {
+    ui_->show_missing_firmware();
+  }
   if (options_.firmware_end) {
     ui_->scroll_firmware_to_end();
   }
@@ -1841,13 +1839,14 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   save_printout(true);
   keep_session();
   keep_screen();
+  keep_written_media(true); // first: what is in its file then needn't be among the saved games
   keep_save_ram();
-  keep_written_media();
   keep_image_changes(false);
   try {
     typist_.reset();
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     crop_.reset();
+    cards_gone_back_.clear();
     drive_sounds_->reset();
     ahead_ = nullptr;
     ahead_seconds_ = 0;
@@ -1894,6 +1893,8 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     bindings[control] = binding;
   }
   input_chain_.set_bindings(bindings);
+  key_priority_ = key_priority(config_.get_string(core_path(core_id, "key_priority"), config_.get_string("key_priority", "")));
+  ui_->set_key_priority(to_string(key_priority_), label(key_priority_));
 
   // Write everything back, defaults included, so config.json shows every option. (A movie's own
   // settings are used for its playback only, not saved as the user's.)
@@ -2092,13 +2093,17 @@ void App::open_settings() {
   pages.push_back({"speed", "Speed", "How fast emulation runs and what paces it. Shared by every machine.",
                    speed_settings_, false});
   pages.push_back({"host", "Vitrine", "Options for Vitrine itself, shared by every machine.", host_settings_, false});
+  pages.back().resets = {{"everything", "Reset everything…",
+                          "Every setting, control and folder goes back to how Vitrine came, and the machine stops. The "
+                          "old configuration is kept as a copy. Saved games, states, movies, firmware and games stay."}};
   pages.push_back({"recording", "Recording", recording_note(), dump_settings_, false});
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
   SettingsScreen::BindingPage hotkeys{"hotkeys", "Hotkeys",
-                                      "Vitrine's own keys. F-keys by default, so machines with full keyboards keep "
-                                      "every key they need. The keys for a machine's own panels are in its menu.",
-                                      {}};
+                                      "Vitrine's own keys. Where the machine uses the same one, Keys in the menu bar "
+                                      "says who gets it. The keys for a machine's own panels are in its menu.",
+                                      {},
+                                      {{"hotkeys", "Reset the hotkeys", ""}}};
   for (std::size_t i = 0; i < static_cast<std::size_t>(Hotkey::Count); ++i) {
     const auto h = static_cast<Hotkey>(i);
     if (h != Hotkey::ToggleKeyboard && h != Hotkey::ToggleTapePanel && h != Hotkey::ToggleDiskPanel) {
@@ -2168,9 +2173,13 @@ void App::open_core_settings(const std::string& tab) {
                                        "The " + system +
                                            "'s controls. Each can have a key or mouse button and a gamepad button at "
                                            "the same time. Click one, then press "
-                                           "what you want there.",
+                                           "what you want there. Where Vitrine uses the same key, Keys in the menu "
+                                           "bar says who gets it.",
                                        {},
-                                       true};
+                                       {{"machine", "Reset this machine's controls", ""},
+                                        {"machines", "Reset every machine's controls…",
+                                         "The controls of every machine go back to their defaults, on the keyboard and "
+                                         "on gamepads."}}};
   const auto bindings = input_chain_.bindings();
   for (const auto& button : session_->controller().buttons()) {
     const auto it = bindings.find(button.name);
@@ -2212,21 +2221,96 @@ void App::open_core_settings(const std::string& tab) {
   ui_->settings().select_tab(index);
 }
 
-void App::restore_default_bindings(const std::string& page) {
-  if (page != "controls" || !session_) {
+// Tells once for each machine that a key is wanted by both, and where to choose.
+void App::tell_of_clash(const std::string& key) {
+  const auto told = core_path(session_->factory().info().id, "key_priority_told");
+  if (config_.get_bool(told, false)) {
+    return;
+  }
+  config_.set_bool(told, true);
+  notify(key + " is a key of Vitrine and of the machine. " +
+         (key_priority_ == KeyPriority::Vitrine   ? "Vitrine took it"
+          : key_priority_ == KeyPriority::Machine ? "The machine took it"
+                                                  : "Both took it") +
+         ": change that with Keys in the menu bar");
+  save_config();
+}
+
+void App::set_key_priority(KeyPriority priority) {
+  if (!session_) {
+    return;
+  }
+  key_priority_ = priority;
+  const auto& id = session_->factory().info().id;
+  config_.set_string(core_path(id, "key_priority"), to_string(priority));
+  config_.set_bool(core_path(id, "key_priority_told"), true); // (they know)
+  ui_->set_key_priority(to_string(priority), label(priority));
+  notify(priority == KeyPriority::Vitrine   ? "Keys: Vitrine first"
+         : priority == KeyPriority::Machine ? "Keys: machine first (hotkeys on its keys do nothing)"
+                                            : "Keys: both get them");
+  save_config();
+}
+
+void App::reset_to_defaults(const std::string& what) {
+  if (!session_) {
     return;
   }
   capture_.reset();
+  if (what == "hotkeys") {
+    for (std::size_t i = 0; i < static_cast<std::size_t>(Hotkey::Count); ++i) {
+      const auto h = static_cast<Hotkey>(i);
+      hotkeys_.restore_default(h);
+      ui_->settings().set_binding("hotkeys", hotkey_info(h).id, hotkeys_.binding_text(h));
+    }
+    ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
+    save_config();
+    notify("The hotkeys are back to their defaults");
+  } else if (what == "machine" || what == "machines") {
+    if (what == "machines") {
+      for (const auto* factory : cores::all_cores()) {
+        config_.erase(core_path(factory->info().id, "changed_bindings"));
+        config_.erase(core_path(factory->info().id, "bindings"));
+      }
+    }
+    restore_default_bindings();
+    notify(what == "machine" ? "The controls are back to their defaults"
+                             : "The controls of every machine are back to their defaults");
+  } else if (what == "everything") {
+    reset_everything();
+  }
+}
+
+void App::reset_everything() {
+  stop_core();
+  std::filesystem::path copy;
+  try {
+    copy = config_.reset(config_path_);
+  } catch (const std::exception& e) {
+    SDL_Log("Vitrine: %s", e.what());
+    notify("Nothing was reset: the old configuration could not be kept");
+    return;
+  }
+  read_config();
+  firmware_.reset();
+  shelf_.reset();
+  apply_speed_settings();
+  apply_host_settings();
+  ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
+  save_config();
+  select_machine(config_.get_string("launcher/last_core", "zxspectrum"));
+  notify("Everything is back to its defaults. The old configuration is " + copy.filename().string());
+}
+
+void App::restore_default_bindings() {
   for (const auto& [control, binding] : input_chain_.bindings()) {
     const auto at = default_bindings_.find(control);
     const auto text = at != default_bindings_.end() ? at->second : std::string();
     input_chain_.set_binding(control, text);
     if (text != binding) {
-      ui_->settings().set_binding(page, control, text);
+      ui_->settings().set_binding("controls", control, text);
     }
   }
   save_config();
-  notify("The controls are back to their defaults");
 }
 
 // Rebinding: the first key or pad button pressed after capture began (with any modifiers held as
@@ -2263,7 +2347,7 @@ void App::process_capture(const host::HostInput& raw) {
     if (analogue && (!is_keyboard_key(name) || name == cap.first_key)) {
       continue; // (a pad's sticks and cross are axes there)
     }
-    if (!cap.baseline.is_pressed(name) && !is_modifier(name) &&
+    if (!cap.baseline.is_pressed(name) && !host::is_modifier(name) &&
         (cap.page == "controls" || !name.starts_with("Mouse "))) {
       key = name;
       break;
@@ -2329,7 +2413,7 @@ void App::process_capture(const host::HostInput& raw) {
       message += "  ·  also the \"" + std::string(hotkey_info(h).label) + "\" hotkey";
     }
   } else if (!text.empty() && page == "hotkeys" && session_ && input_chain_.bound_names().contains(key)) {
-    message += "  ·  also a machine control (see Input priority)";
+    message += "  ·  also a control of the machine (see Keys in the menu bar)";
   }
   notify(message);
   ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
@@ -2373,7 +2457,8 @@ void App::open_media() {
     }
     const auto in = bay->current(i);
     slots.push_back({info.label, bay->inserted(i).value_or(""), formats, bay->queue(i), in ? static_cast<int>(*in) : -1,
-                     info.queues, recent_shown_[i], bay->write_protected(i), !slot_files(i).empty()});
+                     info.queues, recent_shown_[i], bay->write_protected(i), bay->new_card(i).has_value(),
+                     !slot_files(i).empty()});
   }
   MediaScreen::Tape tape;
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
@@ -3652,6 +3737,48 @@ void App::insert_blank_tape_if_empty() {
          (host_settings_.get_bool("write_back") ? "" : " (turn on writing back to keep what is recorded)"));
 }
 
+// A memory card as a file in userdata's cards folder: its path, or nullopt if it can't be written.
+std::optional<std::filesystem::path> App::save_card_file(std::string_view name, const emu::MediaBay::Written& card) {
+  const auto stamp =
+      std::format("{:%Y-%m-%d %H.%M.%S}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto dir = data_dir("paths/cards", "cards");
+  const auto path = dir / path_from_utf8(std::format("{} {}.{}", name, stamp, card.extension).c_str());
+  try {
+    std::filesystem::create_directories(dir);
+    host::replace_file(path, std::as_bytes(std::span(card.image)));
+    return path;
+  } catch (const std::exception& e) {
+    notify(std::string("Couldn't save the card: ") + e.what());
+    return std::nullopt;
+  }
+}
+
+// A new card, put in as any file is. What is saved on it goes into its file, whatever the writing back of disks is set
+// to.
+void App::new_card(std::size_t slot) {
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  const auto card = bay != nullptr ? bay->new_card(slot) : std::nullopt;
+  if (!card) {
+    return;
+  }
+  if (const auto path = save_card_file(session_->factory().info().system + " card", *card)) {
+    insert_media_files(slot, {*path}, false);
+    notify("A new card is in: " + path->filename().string());
+    open_media();
+  }
+}
+
+void App::copy_card(std::size_t slot) {
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  const auto card = bay != nullptr ? bay->card(slot) : std::nullopt;
+  if (!card) {
+    return;
+  }
+  if (const auto path = save_card_file(session_->factory().info().system + " card, copy", *card)) {
+    notify("Saved as " + path->filename().string() + " in " + path->parent_path().string());
+  }
+}
+
 // Presses one of the machine's own buttons for a frame and runs that frame, through the input chain
 // so a movie records it. False if the machine has no such button.
 bool App::press_control(const std::string& name) {
@@ -4005,14 +4132,14 @@ void App::dump_frame() {
       int w = 0;
       int h = 0;
       SDL_GetWindowSizeInPixels(window_, &w, &h);
-      const auto shown = crop_.frame(video);
+      const auto shown = crop_.frame(video, presenter_->has_bezel());
       display = draw_window(static_cast<Uint32>(w), static_cast<Uint32>(h), &shown, false);
       if (display.empty()) {
         throw std::runtime_error("the display could not be read back");
       }
       video = {display.data(), w, h, w, w, h};
     } else if (dump_crop_) {
-      video = host::crop_view(video, *dump_crop_);
+      video = dump_crop_->frame(video);
     }
     dumper_->add(video, session_->audio(), session_->core().refresh_rate(), session_->core().counters().frame);
   } catch (const std::exception& e) {
@@ -4103,7 +4230,10 @@ void App::start_video(std::filesystem::path path, host::DumpSettings settings) {
     return;
   }
   dump_display_ = settings.capture_osd;
-  dump_crop_ = settings.crop ? crop_.current() : std::nullopt;
+  dump_crop_.reset();
+  if (settings.crop) {
+    dump_crop_.emplace(crop_.current());
+  }
   dump_path_ = path;
   ui_->set_video_active(true);
   notify("Recording video to " + path.filename().string());
@@ -4442,8 +4572,8 @@ void App::stop_core() {
   save_config();
   keep_session();
   keep_screen();
+  keep_written_media(true); // first: what is in its file then needn't be among the saved games
   keep_save_ram();
-  keep_written_media();
   keep_image_changes(true);
   lua_.reset();
   api_.reset();
@@ -4657,6 +4787,8 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         } else if (options_.pause_screen == "tapedisk:load") {
           capture_tape_disk_loading();
         }
+      } else if (options_.pause_screen.starts_with("reset:")) { // what the settings' reset buttons do
+        reset_to_defaults(options_.pause_screen.substr(6));
       } else if (options_.pause_screen.starts_with("menu:")) {
         ui_->open_dropdown(options_.pause_screen.substr(5));
       } else if (options_.pause_screen == "viewer") {
@@ -4896,7 +5028,8 @@ void App::render() {
   if (presenter_->upload_pending(cmd)) {
     frame_ready_ = false;  // a loaded state's picture replaces the stale core buffer
   } else if (session_ && frame_ready_) {
-    presenter_->upload(cmd, crop_.frame(ahead_ != nullptr ? *ahead_ : session_->core().video()));
+    presenter_->upload(cmd,
+                       crop_.frame(ahead_ != nullptr ? *ahead_ : session_->core().video(), presenter_->has_bezel()));
     ahead_ = nullptr;
     frame_ready_ = false;
     new_frame = true;
@@ -5007,13 +5140,14 @@ std::filesystem::path App::save_ram_path() const {
 
 // ---- writing changed media back (decision 20) ----
 
-// Every couple of seconds while the option is on: what the machine has written, saved.
+// Every couple of seconds: the saved games, and what else the machine has written while that option is on.
 void App::update_written_media() {
   const Uint64 now = SDL_GetTicksNS();
   if (now - written_media_checked_ns_ < 2'000'000'000ull) {
     return;
   }
   written_media_checked_ns_ = now;
+  save_saved_games(false);
   keep_written_media();
   if (session_) {
     session_->save_image_changes(false);
@@ -5032,10 +5166,12 @@ void App::keep_image_changes(bool stopping) {
 }
 
 // The media the machine has written to, saved to their files (or beside them): see the "write_back" option.
-void App::keep_written_media() {
-  if (!session_ || !host_settings_.get_bool("write_back") || session_->movie() != nullptr) {
+void App::keep_written_media(bool stopping) {
+  if (!session_ || session_->movie() != nullptr) {
     return;
   }
+  const bool all = host_settings_.get_bool("write_back");
+  const auto cards = data_dir("paths/cards", "cards");
   const auto to_utf8 = [](const std::filesystem::path& p) {
     const auto u = p.u8string();
     return std::string(u.begin(), u.end());
@@ -5047,6 +5183,10 @@ void App::keep_written_media() {
     const auto hash = fnv1a64(std::as_bytes(std::span(w.image)));
     const auto bar = w.path.find('|');
     const std::filesystem::path source = path_from_utf8(w.path.substr(0, bar).c_str());
+    const bool made_here = source.parent_path() == cards; // a card, which keeps what is saved on it
+    if (!all && !made_here) {
+      continue;
+    }
     std::string from_ext = source.extension().string();
     std::transform(from_ext.begin(), from_ext.end(), from_ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     std::filesystem::path target;
@@ -5059,7 +5199,13 @@ void App::keep_written_media() {
       target = source.parent_path() / path_from_utf8((entry.stem().string() + " (written)." + w.extension).c_str());
     }
     const auto key = to_utf8(target);
+    const auto saved = [&] {
+      if (stopping && target == source) {
+        session_->core().service<emu::MediaBay>()->in_its_file(w.slot, w.index);
+      }
+    };
     if (const auto it = written_media_saved_.find(key); it != written_media_saved_.end() && it->second == hash) {
+      saved();
       continue;  // as saved last time
     }
     if (w.image.empty()) {
@@ -5068,7 +5214,10 @@ void App::keep_written_media() {
       continue;
     }
     try {
-      if (target == source) {
+      if (made_here && cards_gone_back_[key] != session_->times_gone_back()) {
+        host::copy_to_older(target);
+      }
+      if (target == source && !made_here) {
         auto backup = source;
         backup += ".bak";
         if (!std::filesystem::exists(backup)) {
@@ -5076,6 +5225,8 @@ void App::keep_written_media() {
         }
       }
       host::replace_file(target, std::as_bytes(std::span(w.image)));
+      cards_gone_back_[key] = session_->times_gone_back();
+      saved();
       if (!written_media_saved_.contains(key)) {
         notify(w.note.empty() ? "Saved the changes to " + to_utf8(target.filename())
                               : to_utf8(target.filename()) + ": " + w.note);
@@ -5249,33 +5400,32 @@ void App::finish_midi() {
 // As the machine starts: what it held when it was last switched off, if anything.
 void App::restore_save_ram() {
   const auto path = save_ram_path();
-  if (path.empty() || !std::filesystem::exists(path)) {
+  if (path.empty()) {
     return;
   }
   try {
-    const auto bytes = host::read_file(path);
-    session_->load_save_ram(std::span(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()));
+    session_->keep_save_ram_in(path);
   } catch (const std::exception& e) {
     SDL_Log("Vitrine: %s: %s", path.string().c_str(), e.what());
   }
 }
 
 // As the machine goes: kept, unless a movie put the defaults in (the user's settings stay as they were).
-void App::keep_save_ram() {
-  if (!session_ || !session_->save_ram_is_users()) {
+void App::keep_save_ram() { save_saved_games(true); }
+
+void App::save_saved_games(bool now) {
+  if (!session_) {
     return;
   }
-  const auto ram = session_->save_ram();
-  const auto path = save_ram_path();
-  if (!ram || ram->empty() || path.empty()) {
-    return;  // (none to keep: a VIC-20 that never had a Mega-Cart in)
-  }
   try {
-    std::filesystem::create_directories(path.parent_path());
-    std::ofstream out(path, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(ram->data()), static_cast<std::streamsize>(ram->size()));
+    session_->update_save_ram(now);
+    save_ram_problem_.clear();
   } catch (const std::exception& e) {
-    SDL_Log("Vitrine: %s: %s", path.string().c_str(), e.what());
+    if (save_ram_problem_ != e.what()) { // once, not every two seconds
+      save_ram_problem_ = e.what();
+      SDL_Log("Vitrine: %s", e.what());
+      notify("The saved games can't be kept: " + save_ram_problem_);
+    }
   }
 }
 

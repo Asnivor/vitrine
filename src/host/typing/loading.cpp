@@ -1968,7 +1968,7 @@ constexpr Loading kLoading[] = {
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
     {"kc85", "", "img dsk edsk td0 imd hfe scp mfi ipf a2r raw",
      "~450JUMP FC\n"}, // the D004, by its place among the modules
-    {"nascom", "", "cas wav csw", "~150R\n"},
+    {"nascom", "", "cas tap wav csw", "~150R\n"},
     {"super80", "super80r super80v", "imd dsk td0", "~150{Start Disk}"},
     // Caps Shift at the start is for the card's boot.$c. TR-DOS moves BASIC's programs up, where many a tape's own
     // loader doesn't work: RETURN, then RANDOMIZE USR 0 takes it out.
@@ -2748,6 +2748,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "nascom" && ext == "cas" && !data.empty()) {
     return nascom_tape(data);
+  }
+  if (core == "nascom" && ext == "tap") {
+    return "~150J\n~100\n~60CLOAD\n{Play}{Tape}RUN\n"; // always a BASIC program
   }
   if (core == "jupace" && tape) {
     return ace_tape_script(ace_tape_files(data));

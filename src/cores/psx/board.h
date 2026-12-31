@@ -3,6 +3,7 @@
 #pragma once
 
 #include "emu/state_archive.h"
+#include "emu/types.h"
 
 #include "cores/psx/cdrom.h"
 #include "cores/psx/dma.h"
@@ -97,6 +98,11 @@ public:
   const std::uint32_t* picture() const { return picture_.data(); }
   int width() const { return width_; }
   int height() const { return height_; }
+  // The width that the console draws in, over all lines: the picture without the black strips at its sides.
+  emu::VideoView::Area drawn() const;
+  // As much of the picture as a television's frame left in sight: that width, and the same share of the height. It is
+  // never less than nine tenths, and all of it where a game draws that wide.
+  emu::VideoView::Area in_sight() const;
 
 private:
   struct Store {
@@ -108,6 +114,7 @@ private:
   void advance(std::uint64_t clock);
   void settle();
   // The GPU alone, which has a clock of its own so that a drawing list needn't bring everything along.
+  void decode();
   void draw();
   // The CPU clocks until the GPU has drawn for that many video clocks; the most there are if it isn't drawing.
   unsigned drawing_clocks(std::uint64_t drawing) const;
@@ -155,6 +162,7 @@ private:
   std::uint64_t clock_ = 0, available_ = 0, phase_ = 0;
   std::uint64_t gpu_phase_ = 0, drawn_ = 0; // the GPU's, as phase_ and settled_
   std::uint64_t dma_ready_ = 0;             // a transfer that waits needn't be looked at before
+  std::uint64_t decoded_ = 0;             // the MDEC's
   std::uint64_t settled_ = 0, wake_ = 0; // where the devices are, and when they must move on
   unsigned oscillator_ = 0, line_ = 0, horizontal_ = 0, dots_ = 0, fields_ = 0;
   unsigned post_ = 0;

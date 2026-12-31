@@ -8,9 +8,10 @@ namespace {
 using Kind = Pad::Kind;
 constexpr const char* kButtons[] = {"Select", "L3", "R3", "Start", "Up", "Right", "Down", "Left", "L2",
                                     "R2", "L1", "R1", "Triangle", "Circle", "Cross", "Square", "Analog"};
+constexpr unsigned kAnalog = 16;
 constexpr const char* kAxes[] = {"Right Stick X", "Right Stick Y", "Left Stick X", "Left Stick Y"};
 constexpr const char* kGamepad[] = {"Back", "LStick", "RStick", "Start", "Up", "Right", "Down", "Left", "LT",
-                                    "RT", "LB", "RB", "Y", "B", "A", "X", "Guide", "RStickX", "RStickY",
+                                    "RT", "LB", "RB", "Y", "B", "A", "X", "RStick", "RStickX", "RStickY",
                                     "LStickX", "LStickY"};
 constexpr const char* kKeyboard[2][21] = {
     {"Backspace", "T", "Y", "Return", "Up", "Right", "Down", "Left", "Q", "W", "A", "S", "D", "X", "Z", "C",
@@ -58,6 +59,7 @@ std::map<std::string, std::string> Controls::bindings() {
       const auto* name = i < 17 ? kButtons[i] : kAxes[i - 17];
       result[prefix + name] = kKeyboard[player][i] + (", " + pad) + kGamepad[i];
     }
+    result[prefix + "Analog"] = kKeyboard[player][kAnalog] + (", " + pad) + "LStick+" + pad + "RStick"; // both pushed in
     result[prefix + "Trigger"] = "Mouse Left, " + pad + "RT";
     result[prefix + "Offscreen"] = "Mouse Right, " + pad + "LT";
     result[prefix + "Mouse Left"] = "Mouse Left";
@@ -124,6 +126,14 @@ void Controls::sample(Ports& ports, const emu::InputFrame& input, bool pal) cons
     pad.toggle(input.pressed(player.buttons[16]));
     for (unsigned j = 0; j < 4; ++j) {
       pad.sticks[j] = static_cast<std::uint8_t>(input.axis(player.axes[j]));
+    }
+    if (const bool sticks = pad.kind == Kind::DualShock || pad.kind == Kind::DualAnalog;
+        pad.kind == Kind::Digital || (sticks && !pad.analog)) {
+      // A pad without sticks, or with them off: the left one of the host's gamepad steers like the four directions.
+      constexpr int kNear = 64, kFar = 192;
+      constexpr unsigned kUp = 1u << 4, kRight = 1u << 5, kDown = 1u << 6, kLeft = 1u << 7;
+      const int x = pad.sticks[2], y = pad.sticks[3];
+      pad.buttons |= (x < kNear ? kLeft : x > kFar ? kRight : 0u) | (y < kNear ? kUp : y > kFar ? kDown : 0u);
     }
     if (pad.kind == Kind::Mouse) {
       for (unsigned j = 0; j < 2; ++j) {
