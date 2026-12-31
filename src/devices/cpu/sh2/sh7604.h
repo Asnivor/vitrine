@@ -106,6 +106,7 @@ public:
   }
   void capture() {
     wake(); // the program may wait for just this
+    anchor_ = kNowhere; // and its next round isn't like the last
     free_timer_.capture(time_);
     settle_interrupts();
   }

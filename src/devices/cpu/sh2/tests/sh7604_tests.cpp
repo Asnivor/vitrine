@@ -270,7 +270,7 @@ TEST_CASE("SH-2: a program that waits for the timer's flag sees it at the same c
   std::int64_t now = 100;
   std::uint32_t chance = 1;
   int passed = 0;
-  for (int turn = 0; turn < 60000; ++turn) {
+  for (int turn = 0; turn < 300000; ++turn) {
     chance = chance * 1103515245 + 12345;
     now += chance >> 16 & 63;
     while (plain.cpu.time() < now) {

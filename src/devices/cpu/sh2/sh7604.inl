@@ -648,6 +648,9 @@ void Sh7604<Link>::set_aside() {
   const std::int64_t began = time_, ready = multiplier_ready_;
   const Sh2FreeTimer timer = free_timer_;
   const std::int64_t flag = timer.next_flag() - period; // a round less: the read is somewhere in it
+  if (began + period > flag) {
+    return; // the loop may end by it: executed round by round, as the time must not run ahead
+  }
   polls_ = false;
   const std::uint8_t mask = mask_;
   std::size_t clock = 0;
@@ -668,8 +671,7 @@ void Sh7604<Link>::set_aside() {
   if (counts) {
     after.r[counter_] -= each_round_;
   }
-  if (!same || time_ < multiplier_ready_ || (polls_ && time_ > flag) || deeds_ != anchor_deeds_ || pc_ != anchor_ ||
-      after != anchor_round_) {
+  if (!same || time_ < multiplier_ready_ || deeds_ != anchor_deeds_ || pc_ != anchor_ || after != anchor_round_) {
     anchor_ = kNowhere; // executed all the same: the time stays
     return;
   }
