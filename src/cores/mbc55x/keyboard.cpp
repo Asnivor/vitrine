@@ -157,7 +157,7 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key Backspace", "\u2190", "", "", 1, 7, "Backspace", 1.0F, kGrey},
         {"Key Delete", "DEL", "INS", "", 2, 7, "Delete", 1.0F, kGrey},
         kGap,
-        {"Keypad Equals", "=", "", "", 5, 0, ""},
+        {"Keypad Equals", "=", "", "", 5, 0, "Application"},
         {"Keypad Slash", "/", "", "", 6, 0, "Keypad /"},
         {"Keypad Asterisk", "*", "", "", 7, 0, "Keypad *"},
         {"Key Break", "BREAK", "", "", 8, 0, "Pause", 1.0F, kGrey}}},
@@ -234,7 +234,7 @@ std::vector<MatrixRow> keyboard_rows() {
         {.width = 2.75F},
         kGap,
         {"Keypad 0", "0", "", "", 4, 5, "Keypad 0"},
-        {"Keypad 00", "00", "", "", 5, 5, ""},
+        {"Keypad 00", "00", "", "", 5, 5, "ScrollLock"},
         {"Keypad Period", ".", "", "", 6, 5, "Keypad ."}}},
   };
 }

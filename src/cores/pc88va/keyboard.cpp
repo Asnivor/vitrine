@@ -83,7 +83,7 @@ constexpr Key kKeyboard[] = {
     {1, kBackspace, 0x0E, "BS", "Backspace", 1},
     {1, kNone, kNone, "", "", 0.5F},
     {1, place(8, 0), 0x3E, "HOME", "Home", 1, "CLR"},
-    {1, place(10, 3), 0x3F, "HELP", "Insert", 1},
+    {1, place(10, 3), 0x3F, "HELP", "F12", 1},
     {1, place(10, 5), 0x40, "KP-", "Keypad -", 1},
     {1, place(10, 6), 0x41, "KP/", "Keypad /", 1},
     {2, place(10, 0), 0x0F, "TAB", "Tab", 1.5F},
@@ -162,7 +162,7 @@ constexpr Key kKeyboard[] = {
     {5, place(10, 1), 0x3D, "Down", "Down", 2},
     {5, kNone, kNone, "", "", 0.5F},
     {5, place(0, 0), 0x4E, "KP0", "Keypad 0", 1},
-    {5, place(1, 5), 0x4F, "KP,", "Keypad +", 1},
+    {5, place(1, 5), 0x4F, "KP,", "ScrollLock", 1},
     {5, place(1, 6), 0x50, "KP.", "Keypad .", 1},
     {5, kKeypadReturn, 0x79, "KPRETURN", "Keypad Enter", 1},
 };

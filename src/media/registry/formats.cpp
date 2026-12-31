@@ -1031,6 +1031,11 @@ const auto kFormats = std::to_array<Format>({
            "its last block says so"},
     Format{"satbackup", "Saturn backup memory", Kind::Cartridge, "bkr bcr sav srm ram bin", "saturn",
            [](Data d, std::uint64_t) { return devices::is_saturn_backup(d) ? kSignature : kNo; }, kHeader},
+    Format{"pcfxbackup", "PC-FX backup memory", Kind::Cartridge, "bmp sav srm bin", "pcfx",
+           [](Data d, std::uint64_t) { return starts(d, "\x24\x8A\xDFPCFX") ? kSignature : kNo; }, kHeader},
+    Format{"3donvram", "3DO console memory", Kind::Cartridge, "nvram srm sav bin", "threedo",
+           [](Data d, std::uint64_t) { return starts(d, "\x01ZZZZZ") ? kSignature : kNo; }, kHeader},
+    Format{"viscard", "Tandy VIS memory card", Kind::Cartridge, "nv", "vis", nullptr, ""},
     Format{"satsave", "Saturn save", Kind::Program, "bup", "saturn",
            [](Data d, std::uint64_t) { return starts(d, "Vmem") ? kSignature : kNo; }, kHeader},
     Format{"loopy", "Loopy cartridge", Kind::Cartridge, "bin", "loopy", [](Data d, std::uint64_t) {

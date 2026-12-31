@@ -40,8 +40,9 @@ TEST_CASE("A key that Vitrine and the machine share goes to the one chosen", "[f
     CHECK(keys.pressed(Hotkey::SaveState));
   }
   // the clash is told of once, not for as long as the key is held
-  keys.update(input, kMachine, KeyPriority::Machine);
-  keys.update(HostInput{{"F5"}, {}}, kMachine, KeyPriority::Machine);
+  const HostInput held{{"F5"}, {}};
+  keys.update(held, kMachine, KeyPriority::Machine);
+  keys.update(held, kMachine, KeyPriority::Machine);
   CHECK(keys.clash().empty());
 }
 

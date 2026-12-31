@@ -353,6 +353,12 @@ std::vector<emu::KeyboardRow> Keyboard::layout() const {
 
 std::map<std::string, std::string> Keyboard::bindings() {
   std::map<std::string, std::string> out{
+      {"Key F1", "F1"},
+      {"Key F2", "F2"},
+      {"Key F3", "F3"},
+      {"Key F4", "F4"},
+      {"Key F5", "F5"},
+      {"Key Center", "Keypad 5"},
       {"Key Enter", "Return"},
       {"Key Space", "Space"},
       {"Key Back", "Backspace"},

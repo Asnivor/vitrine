@@ -217,8 +217,9 @@ void Keyboard::schedule(std::int64_t time) {
 
 std::map<std::string, std::string> Keyboard::bindings() {
   std::map<std::string, std::string> result;
-  for (const KeyboardKind kind : {KeyboardKind::kPc83, KeyboardKind::kJr62, KeyboardKind::kTandy90,
-                                  KeyboardKind::kAmstrad85, KeyboardKind::kAt84, KeyboardKind::kEnhanced101}) {
+  for (const KeyboardKind kind :
+       {KeyboardKind::kPc83, KeyboardKind::kJr62, KeyboardKind::kTandy90, KeyboardKind::kAmstrad85, KeyboardKind::kAt84,
+        KeyboardKind::kEnhanced101, KeyboardKind::kEs92, KeyboardKind::kIskra}) {
     for (const Key& key : keyboard_keys(kind).keys) {
       if (key.host[0] != 0) {
         result.emplace(key_control(key), key.host);

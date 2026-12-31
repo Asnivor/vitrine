@@ -88,7 +88,7 @@ const std::vector<MatrixRow>& Keyboard::rows() {
         {"Key Ins", "INS", "", "", 6, 2, "Insert", 1.0f, kModifier},
         {"Key Del", "DEL", "", "", 4, 2, "Delete", 1.0f, kModifier},
         gap(0.5f),
-        {"Keypad CE", "CE", "", "", 1, 2, "", 1.0f, kModifier},
+        {"Keypad CE", "CE", "", "", 1, 2, "Numlock", 1.0f, kModifier},
         {"Keypad 7", "7", "", "", 3, 2, "Keypad 7", 1.0f, kPlain},
         {"Keypad 8", "8", "", "", 8, 2, "Keypad 8", 1.0f, kPlain},
         {"Keypad 9", "9", "", "", 2, 2, "Keypad 9", 1.0f, kPlain}}},

@@ -121,11 +121,16 @@ std::vector<MatrixRow> poisk_keys() {
   last.push_back({.width = 0.5F});
   last.push_back(
       {.control = "Key Cyrillic", .label = "Рус", .line = 5, .bit = 1, .host = "Right Alt", .look = MatrixKey::kShift});
-  last.push_back({.control = "Key Right Alt", .label = "Alt", .line = 5, .bit = 6, .look = MatrixKey::kShift});
+  last.push_back({.control = "Key Right Alt",
+                  .label = "Alt",
+                  .line = 5,
+                  .bit = 6,
+                  .host = "Right GUI",
+                  .look = MatrixKey::kShift});
   last.push_back(
       {.control = "Key Pause", .label = "Pause", .line = 3, .bit = 7, .host = "Pause", .look = MatrixKey::kModifier});
-  last.push_back({.control = "Key Ukrainian I", .label = "І", .line = 7, .bit = 7});
-  last.push_back({.control = "Key Ukrainian Yi", .label = "Ї", .line = 4, .bit = 7});
+  last.push_back({.control = "Key Ukrainian I", .label = "І", .line = 7, .bit = 7, .host = "NonUSBackslash"});
+  last.push_back({.control = "Key Ukrainian Yi", .label = "Ї", .line = 4, .bit = 7, .host = "Application"});
   return rows;
 }
 
