@@ -9,6 +9,8 @@
 #include <filesystem>
 #include <fstream>
 #include <random>
+#include <string>
+#include <vector>
 
 using vitrine::host::Config;
 using Catch::Matchers::ContainsSubstring;
@@ -70,6 +72,23 @@ TEST_CASE("Config saves and reloads every value type", "[host][config]") {
   CHECK(c.get_string_map("cores/testcore/bindings").at("P1 Up") == "Up, Pad1 Up");
   CHECK(c.get_string_list("recent") == std::vector<std::string>{"a", "b"});
   CHECK_FALSE(fs::exists(dir.path / "sub" / "config.json.tmp"));
+}
+
+TEST_CASE("Config of an older version keeps its values and gains the new settings", "[host][config]") {
+  TempDir dir;
+  const auto file = dir.path / "config.json";
+  std::ofstream(file) << R"({"version": 1, "devices": {"ram_kb": 128}, "other": {"x": 1}})";
+  Config c;
+  CHECK(c.load(file).empty());
+  std::vector<std::string> problems;
+  c.set_settings("devices", c.get_settings("devices", schema(), &problems));
+  c.save(file);
+  CHECK(problems.empty());
+  Config again;
+  CHECK(again.load(file).empty());
+  CHECK(again.get_int("devices/ram_kb", 0) == 128);
+  CHECK(again.contains("devices/turbo"));
+  CHECK(again.get_int("other/x", 0) == 1);
 }
 
 TEST_CASE("Config sets a corrupt file aside instead of failing", "[host][config]") {
