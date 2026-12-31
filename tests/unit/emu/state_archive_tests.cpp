@@ -96,6 +96,20 @@ TEST_CASE("StateArchive binary layout is little-endian and sectioned", "[emu][st
   CHECK(out == expected);
 }
 
+TEST_CASE("StateArchive arrays are little-endian", "[emu][state]") {
+  std::vector<std::byte> bytes;
+  std::array<std::uint16_t, 2> words{0x1234, 0xABCD};
+  std::array<std::int32_t, 1> longs{-2};
+  auto out = StateArchive::writer(bytes);
+  out.sync_array("words", std::span(words));
+  out.sync_array("longs", std::span(longs));
+  const std::vector<unsigned> expected{2, 0, 0, 0, 0x34, 0x12, 0xCD, 0xAB, 1, 0, 0, 0, 0xFE, 0xFF, 0xFF, 0xFF};
+  REQUIRE(bytes.size() == expected.size());
+  for (std::size_t i = 0; i < expected.size(); ++i) {
+    CHECK(std::to_integer<unsigned>(bytes[i]) == expected[i]);
+  }
+}
+
 TEST_CASE("StateArchive rejects a different section tag", "[emu][state]") {
   std::vector<std::byte> out;
   auto w = StateArchive::writer(out);
