@@ -6,7 +6,7 @@ The Dick Smith Super-80 range (core id `super80`, see [`docs/super80.md`](../../
 |---|---|
 | `super80.cpp/.h` | The core: the six models, the Z80 bus and memory map, ports &F0-&F2, the PIO keyboard, the video DMA and 6845 displays, palettes, speaker and cassette sampler, loader acceleration, media, services and factory. |
 | `keyboard.cpp/.h` | The 8 x 8 keyboard matrix with the machine's legends, and the five-row on-screen keyboard. |
-| `disks.cpp/.h` | The R's and V's disk board: the WD2793, the Z80 DMA, the signals and the drive latch. |
+| `disks.cpp/.h` | The R's and V's disk board: the WD2793, the Z80 DMA, the signals and the drive latch, with two drives by default and an optional C and D pair. |
 | `start_disk.asm/.h` | The starter that the Start Disk button puts at &0000, and its bytes (`tools/testrom/asm.py`). |
 | `tests/super80_tests.cpp` | The Catch2 tests (`[super80]`), with local-firmware and local-media cases skipping when absent. |
 

@@ -5,6 +5,7 @@
 // replays deterministically; quickload games and cassette tapes (local) load and save.
 
 #include "cores/registry.h"
+#include "cores/super80/disks.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
@@ -672,6 +673,31 @@ TEST_CASE("Super-80: only the 6845 models have the disk board", "[super80]") {
   }
   CHECK(boot("super80")->core().service<emu::MediaBay>()->slots().size() == kFirstDisk);
   CHECK(boot("super80r")->core().service<emu::MediaBay>()->slots().size() == kFirstDisk + 2);
+}
+
+TEST_CASE("Super-80: the drive latch fits drives C and D only when they are set", "[super80]") {
+  cores::super80::DiskBoard four(2'000'000, 4);
+  four.reset(0);
+  four.write(0x3F, 0x10, 0);
+  CHECK(four.station().controller().selected_drive() == 2);
+  four.write(0x3F, 0x20, 0);
+  CHECK(four.station().controller().selected_drive() == 3);
+
+  cores::super80::DiskBoard two(2'000'000, 2);
+  two.reset(0);
+  two.write(0x3F, 0x10, 0);
+  CHECK(two.station().controller().selected_drive() == -1);
+  two.write(0x3F, 0x20, 0);
+  CHECK(two.station().controller().selected_drive() == -1);
+}
+
+TEST_CASE("Super-80: four disk drives add C and D media slots and services", "[super80]") {
+  if (!have_roms()) {
+    SKIP("The Super-80 local firmware is absent");
+  }
+  auto s = boot("super80v", {{"disk_drives", "4"}});
+  CHECK(s->core().service<emu::MediaBay>()->slots().size() == kFirstDisk + 4);
+  CHECK(s->core().service<emu::DiskInfo>()->disk_drives() == 4);
 }
 
 TEST_CASE("Super-80: Start Disk starts a disk's system, and a state saved as it reads replays", "[super80]") {

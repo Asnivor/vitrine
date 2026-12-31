@@ -34,7 +34,7 @@ Built (2026-12-14):
   Disassembler, Tracer, ExecHooks (including RAM access and port writes), OnScreenKeyboard, TapeDeck, DriveLight,
   MediaBay. Savestates versioned and deterministic.
 - **Disks (29 December 2026).** The R and V have the UFDC disk board: a WD2793 at &38-&3B, a Z80 DMA at &30 that moves the bytes, the
-  signals at &3E and the drive latch at &3F, with two 5.25-inch drives of 80 tracks (`imd`, `dsk`, `td0`; written back). The monitor has no
+  signals at &3E and the drive latch at &3F, with two 5.25-inch drives of 80 tracks by default and an optional C and D pair (`imd`, `dsk`, `td0`; written back). The monitor has no
   command for disks: people started them with a program from tape, TwinBoot. **Start Disk**, a button of ours, does its work: it puts a small starter
   (`start_disk.asm`) at &0000, which finds out from the first sector whether the disk has the Super-80 DOS or CP/M 2.2. The three disks of
   MAME's list start on both models: CP/M 2.2 (`BIOS FOR SUPER 80 REV.01.01`), and the Super-80 DOS rev. 00.22 of 1985 (`s80dos`, which
@@ -142,7 +142,8 @@ LOCK REPT SPACE BRK DEL FIRE arrows.
 
 - Sync: `model` (super80, super80d, super80e, super80m, super80r, super80v), `ram` (16/32/48), `bios` (Automatic,
   V1.2, V2.2, MDS, MDSUpgraded, ElGraphix4, 8R0, V3.7, 8R2-8R5, MCE, MCEUpgraded, V3.7v), `accelerate_loaders`
-  (default on), `auto_tape` (default on), `autorun` (default on), `switch_a`-`switch_d` (default A on, B off,
+  (default on), `auto_tape` (default on), `autorun` (default on), `disk_drives` (two by default, or four for the R and V),
+  `switch_a`-`switch_d` (default A on, B off,
   C off, D on, matching MAME).
 - Cosmetic: `volume`, `tape_volume`, `colour` (Green/White/Composite/RGB), `swap_char_gens` (Super-80M).
 
@@ -167,6 +168,7 @@ LOCK REPT SPACE BRK DEL FIRE arrows.
   monitor audible (local);
 - monitor SAVE/LOAD round-trip at 300 and 1200 baud, and BASIC SAVE/LOAD round-trip (local);
 - port &F0 bit 3 drives the speaker through StereoSynth.
+- the disk latch exposes C and D only when the R or V is fitted with four drives (local).
 
 Final results: `[super80]` 15 test cases / 371 assertions pass (and the 15 registered ctest cases pass); `[osk]`
 2131 assertions, `[allcores]` 1598, `[z80pio]` 23 and `[firmware]` 967 pass; `vitrine-cli verify-determinism --core
