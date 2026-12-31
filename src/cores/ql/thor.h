@@ -15,6 +15,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -71,6 +72,8 @@ public:
 
   [[nodiscard]] std::vector<std::uint8_t>& ram() { return ram_; }
   [[nodiscard]] emu::OnScreenKeyboard& keys() { return caps_; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const;
+  void load_save_ram(std::span<const std::uint8_t> data);
   void sync_state(emu::StateArchive& archive);
 
 private:

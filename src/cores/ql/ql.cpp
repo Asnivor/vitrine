@@ -323,7 +323,8 @@ class Machine final : public emu::Core,
                       public Disassembler,
                       public Tracer,
                       public ExecHooks,
-                      public Printer {
+                      public Printer,
+                      public SaveRam {
 public:
   explicit Machine(const CoreCreateParams& params)
       : rom_(load_system_rom(params)), ram_(kRamSize), expansion_(expansion_ram(params.sync_settings)),
@@ -341,6 +342,9 @@ public:
     if (!extra.empty()) {
       expansion_domain_.rebind(extra);
       domains_.push_back(&expansion_domain_);
+    }
+    if (thor_) {
+      thor_->load_save_ram({});
     }
     restart();
   }
@@ -673,6 +677,17 @@ public:
     return true;
   }
 
+  // ---- emu::SaveRam: the Thor clock chip's battery-backed memory, not the time ----
+  [[nodiscard]] std::string save_ram_name() const override { return "Thor8-cmos"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
+    return thor_ ? thor_->save_ram() : std::vector<std::uint8_t>{};
+  }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    if (thor_) {
+      thor_->load_save_ram(data);
+    }
+  }
+
 private:
   class BusDomain final : public MemoryDomain {
   public:
@@ -715,6 +730,8 @@ private:
       return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks:
       return static_cast<ExecHooks*>(this);
+    case ServiceId::SaveRam:
+      return thor_ ? static_cast<SaveRam*>(this) : nullptr;
     case ServiceId::Printer:
       if (thor_ && !has_printer_) {
         return static_cast<Printer*>(&thor_->printer);
