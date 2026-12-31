@@ -216,10 +216,19 @@ void HuC6261::draw(int to, const Sources& sources, std::span<std::uint32_t> out)
   bool mixed = false;
   std::uint16_t back = 0, front = 0;
   std::uint32_t king = 0, rainbow = 0, colour_now = 0;
-  for (; drawn_ < end; ++drawn_) {
-    const int clock = kLeft + drawn_ * step;
-    const int dot = clock / dot_clocks_now;
-    const int place = clock < picture ? -1 : (clock - picture) / kSlowDot;
+  // The dot of the HuC6270s and the place in the picture, each with the clock that its next one begins at.
+  int clock = kLeft + drawn_ * step;
+  int dot = clock / dot_clocks_now, next_dot = (dot + 1) * dot_clocks_now;
+  int place = clock < picture ? -1 : (clock - picture) / kSlowDot, next_place = picture + (place + 1) * kSlowDot;
+  for (; drawn_ < end; ++drawn_, clock += step) {
+    while (clock >= next_dot) {
+      ++dot;
+      next_dot += dot_clocks_now;
+    }
+    while (clock >= next_place) {
+      ++place;
+      next_place += kSlowDot;
+    }
     if (dot != last_dot || place != last_place) {
       last_dot = dot;
       last_place = place;
