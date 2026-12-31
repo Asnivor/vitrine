@@ -145,6 +145,22 @@ TEST_CASE("Jaguar: the DRAM is there twice, and the boot ROM leaves address 0", 
   CHECK(board->host_read(4, 0) == 0x7777);
 }
 
+TEST_CASE("Jaguar: cartridge EEPROM kinds keep their 16-bit words", "[jaguar]") {
+  for (const auto& [kind, words] : {std::pair{devices::Nmc93c46::Kind::k93C56, 128U},
+                                    {devices::Nmc93c46::Kind::k93C66, 256U},
+                                    {devices::Nmc93c46::Kind::k93C76, 512U},
+                                    {devices::Nmc93c46::Kind::k93C86, 1024U}}) {
+    Bench bench;
+    bench.board->jerry().set_eeprom_kind(kind);
+    std::array<std::uint16_t, devices::Nmc93c46::kMostWords> values{};
+    values.fill(0xFFFF);
+    values[words - 1] = 0x1234;
+    bench.board->jerry().eeprom().set_words(values);
+    CHECK(bench.board->jerry().eeprom().words().size() == words);
+    CHECK(bench.board->jerry().eeprom().words()[words - 1] == 0x1234);
+  }
+}
+
 TEST_CASE("Jaguar: a line begins with an even count of half lines, whenever the picture is turned on", "[jaguar]") {
   for (const int wait : {0, 900, 1800, 2700}) {
     Bench bench;

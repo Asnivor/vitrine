@@ -71,6 +71,9 @@ public:
     polled_ = false;
     return polled;
   }
+  void set_eeprom_kind(devices::Nmc93c46::Kind kind) {
+    eeprom_ = devices::Nmc93c46(devices::Nmc93c46::Organisation::kWords, kind);
+  }
   [[nodiscard]] devices::Nmc93c46& eeprom() { return eeprom_; }
 
   void sync_state(emu::StateArchive& archive);

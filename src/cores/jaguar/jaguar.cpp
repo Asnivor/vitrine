@@ -156,6 +156,16 @@ public:
           board_->cd_unit()->insert(disc);
         }) {
     load_roms(params);
+    const std::string& eeprom = params.sync_settings.get_string("eeprom");
+    if (eeprom == "93c56") {
+      board_->jerry().set_eeprom_kind(devices::Nmc93c46::Kind::k93C56);
+    } else if (eeprom == "93c66") {
+      board_->jerry().set_eeprom_kind(devices::Nmc93c46::Kind::k93C66);
+    } else if (eeprom == "93c76") {
+      board_->jerry().set_eeprom_kind(devices::Nmc93c46::Kind::k93C76);
+    } else if (eeprom == "93c86") {
+      board_->jerry().set_eeprom_kind(devices::Nmc93c46::Kind::k93C86);
+    }
     for (std::size_t player = 0; player < buttons_.size(); ++player) {
       for (std::size_t index = 0; index < kButtons.size(); ++index)
         buttons_[player][index] =
@@ -166,7 +176,7 @@ public:
     if (model.cd) {
       bay_.attach(disc_slot_);
       load_cd_rom(params);
-      batteries_.add(kCdSettings, cd_eeprom_);
+      batteries_.add(kCdSettings, std::span(cd_eeprom_).first(2 * board_->cd_unit()->eeprom().words().size()));
     }
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -323,18 +333,21 @@ private:
     board_->memory().insert_cartridge(image);
     eeprom_.fill(0);
     if (!image.empty())
-      batteries_.add(sha1_hex(std::as_bytes(image)), eeprom_);
+      batteries_.add(sha1_hex(std::as_bytes(image)), cartridge_eeprom());
     if (board_->cd_unit() != nullptr)
-      batteries_.add(kCdSettings, cd_eeprom_);
+      batteries_.add(kCdSettings, std::span(cd_eeprom_).first(2 * board_->cd_unit()->eeprom().words().size()));
     if (!restored)
       power_on();
   }
 
-  using EepromBytes = std::array<std::uint8_t, 2 * devices::Nmc93c46::kWords>;
+  using EepromBytes = std::array<std::uint8_t, 2 * devices::Nmc93c46::kMostWords>;
+  [[nodiscard]] std::span<std::uint8_t> cartridge_eeprom() {
+    return std::span(eeprom_).first(2 * board_->jerry().eeprom().words().size());
+  }
 
   // The battery's file leaves out noughts, and a blank memory is all ones: it is kept turned over.
   static void put(const EepromBytes& bytes, devices::Nmc93c46& chip) {
-    std::array<std::uint16_t, devices::Nmc93c46::kWords> words{};
+    std::array<std::uint16_t, devices::Nmc93c46::kMostWords> words{};
     for (std::size_t index = 0; index < words.size(); ++index)
       words[index] = static_cast<std::uint16_t>((bytes[2 * index] << 8 | bytes[2 * index + 1]) ^ 0xFFFF);
     chip.set_words(words);
@@ -499,6 +512,15 @@ public:
           "The same cartridges run in all: the European ones draw 50 pictures a second and not 60. The Jaguar CD "
           "stands on the cartridge port, and takes cartridges as well.",
           "ntsc", std::move(models));
+      schema.add_enum("eeprom", "Cartridge EEPROM",
+                      "The chip in the cartridge that keeps its saves. Nearly all have the smallest one; a game that "
+                      "needs a larger one can't save with it.",
+                      "93c46",
+                      {{"93c46", "93C46 (128 bytes)"},
+                       {"93c56", "93C56 (256 bytes)"},
+                       {"93c66", "93C66 (512 bytes)"},
+                       {"93c76", "93C76 (1 KB)"},
+                       {"93c86", "93C86 (2 KB)"}});
       return schema;
     }();
     return kSync;
