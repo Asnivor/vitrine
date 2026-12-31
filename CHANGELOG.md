@@ -17,6 +17,7 @@ Changes that users will notice. For the technical details see the commit history
 - The Camputers Lynx 128K can load the 48K's `.tap` files: choose their speed in the settings and type `TAPE 0` first.
 - The FM-11 has all four of its disk drives.
 - The MPF-IP's battery keeps its memory, and the Sprinter keeps the settings of its BIOS 2.13.
+- The Amiga no longer hangs when you put in a disk in a PC's or an Atari ST's format.
 - Neo Geo games in zip files of more than 64 MB are found in a games folder.
 - The firmware page says which of the included files are the makers' own and which are free replacements. Where a free one is included, the original is optional.
 
