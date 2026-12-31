@@ -94,6 +94,9 @@ Contents open_packed(View data, const std::string& what) {
   Contents c;
   const auto zip = std::make_shared<const ArchiveReader>(std::as_bytes(data));
   auto files = std::make_unique<ArchiveFiles>(what);
+  if (std::ranges::any_of(zip->entries(), [](const auto& e) { return e.encrypted; })) {
+    c.problem = "this archive is password protected";
+  }
   std::size_t index = 0;
   for (const auto& e : zip->entries()) {
     const auto at = index++;
@@ -112,8 +115,11 @@ Contents open_packed(View data, const std::string& what) {
         const auto bytes = zip->read_at(at);
         const auto* from = reinterpret_cast<const std::uint8_t*>(bytes.data());
         file.bytes.assign(from, from + bytes.size());
-      } catch (const std::runtime_error&) {
-        file.problem = "it is damaged, or has a password";
+      } catch (const std::runtime_error& e) {
+        const std::string text(e.what());
+        file.problem = text.find("password") != std::string::npos     ? "it is password protected"
+                       : text.find("one volume") != std::string::npos ? "it is only one volume of a RAR archive"
+                                                                      : "it is damaged";
       }
       return file;
     };

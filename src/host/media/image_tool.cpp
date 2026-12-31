@@ -102,13 +102,18 @@ media::Medium open_image(const fs::path& given) {
   }
   const auto count = std::ranges::count_if(entries, [](const auto& e) { return !e.folder; });
   std::optional<media::Medium> best;
-  for (const auto& [name, size, is_folder] : entries) {
-    const auto entry = is_folder ? std::nullopt : zip.read(name);
+  for (const auto& entry_info : entries) {
+    std::optional<std::vector<std::byte>> entry;
+    try {
+      entry = entry_info.folder ? std::nullopt : zip.read(entry_info.name);
+    } catch (const std::runtime_error&) {
+      continue;
+    }
     if (!entry) {
       continue;
     }
     const auto* from = reinterpret_cast<const std::uint8_t*>(entry->data());
-    auto m = media::open_medium({from, from + entry->size()}, name);
+    auto m = media::open_medium({from, from + entry->size()}, entry_info.name);
     // among several files, a name alone doesn't make one the archive's image
     if (m.matches.empty() || (count > 1 && m.matches.front().certainty < media::Certainty::Size)) {
       continue;

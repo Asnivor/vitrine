@@ -95,6 +95,19 @@ Bytes zip_of(const std::vector<std::pair<std::string, Bytes>>& files) {
   return {from, from + made.size()};
 }
 
+void zip_set_encrypted(Bytes& zip) {
+  for (std::size_t at = 0; at + 4 <= zip.size();) {
+    const bool local = zip[at] == 0x50 && zip[at + 1] == 0x4B && zip[at + 2] == 0x03 && zip[at + 3] == 0x04;
+    const bool central = zip[at] == 0x50 && zip[at + 1] == 0x4B && zip[at + 2] == 0x01 && zip[at + 3] == 0x02;
+    if (local && at + 8 <= zip.size()) {
+      zip[at + 6] |= 0x01;
+    } else if (central && at + 10 <= zip.size()) {
+      zip[at + 8] |= 0x01;
+    }
+    ++at;
+  }
+}
+
 // A file of this computer's while the test runs.
 struct Held {
   std::filesystem::path path;
@@ -164,6 +177,23 @@ TEST_CASE("Media: a zip gives its image, or its files when it holds no image", "
     REQUIRE(m.format() != nullptr);
     CHECK(m.format()->id == "zip");
     CHECK(fact(m, "title") == "A Game");
+  }
+}
+
+TEST_CASE("Media: a password-protected zip says it is password protected", "[media][archive]") {
+  Bytes zip = zip_of({{"secret.txt", Bytes{'h', 'e', 'l', 'l', 'o'}}});
+  zip_set_encrypted(zip);
+  const auto m = media::open_medium(zip, "secret.zip");
+  CHECK(m.format() != nullptr);
+  CHECK(m.problem == "this archive is password protected");
+  REQUIRE(m.volumes.size() == 1);
+  const auto file = media::find_file(*m.volumes[0].files, "secret.txt");
+  REQUIRE(file);
+  CHECK(m.volumes[0].files->read(*file).problem == "it is password protected");
+  {
+    const Held held("vitrine-test-secret.zip", zip);
+    const auto opened = host::open_image(held.path);
+    CHECK(opened.problem == "this archive is password protected");
   }
 }
 

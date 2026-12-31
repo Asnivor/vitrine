@@ -80,7 +80,8 @@ std::vector<ZipReader::Entry> ZipReader::entries() const {
     const auto index = static_cast<mz_uint>(out.size());
     const bool known = mz_zip_reader_file_stat(&impl_->zip, index, &stat) != 0;
     out.push_back({std::move(name), known ? stat.m_uncomp_size : 0,
-                   mz_zip_reader_is_file_a_directory(&impl_->zip, index) != 0});
+                   mz_zip_reader_is_file_a_directory(&impl_->zip, index) != 0,
+                   mz_zip_reader_is_file_encrypted(&impl_->zip, index) != 0});
   }
   return out;
 }
@@ -95,6 +96,11 @@ std::optional<std::vector<std::byte>> ZipReader::read(std::string_view name) con
 }
 
 std::vector<std::byte> ZipReader::read_at(std::size_t index) const {
+  mz_zip_archive_file_stat stat{};
+  if (mz_zip_reader_file_stat(&impl_->zip, static_cast<mz_uint>(index), &stat) != 0 &&
+      mz_zip_reader_is_file_encrypted(&impl_->zip, static_cast<mz_uint>(index)) != 0) {
+    throw std::runtime_error("this zip entry is password protected");
+  }
   std::size_t size = 0;
   void* data = mz_zip_reader_extract_to_heap(&impl_->zip, static_cast<mz_uint>(index), &size, 0);
   if (data == nullptr) {
