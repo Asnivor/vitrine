@@ -595,9 +595,14 @@ TEST_CASE("Microbee: a .bin quickload loads at 0900 hex (local)", "[microbee][lo
     SKIP("the Microbee 32K IC firmware is not in tests/data/local");
   }
   auto session = boot_to_basic("mbeeic");
-  session->insert_media(1, std::vector<std::uint8_t>{0x76, 0x23, 0x45}, "test.bin");
+  const auto& slots = session->core().service<emu::MediaBay>()->slots();
+  const auto slot = std::ranges::find(slots, std::string("quickload"), &emu::MediaSlot::id);
+  REQUIRE(slot != slots.end());
+  session->insert_media(static_cast<std::size_t>(slot - slots.begin()), std::vector<std::uint8_t>{0x76, 0x23, 0x45},
+                        "test.bin");
   auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
-  CHECK(bus->peek(0x0900) == 0x76);
+  // it waits until the machine has been on for 120 frames
+  CHECK(run_until(*session, 130, [&] { return bus->peek(0x0900) == 0x76; }) > 0);
   CHECK(bus->peek(0x0901) == 0x23);
   CHECK(bus->peek(0x0902) == 0x45);
 }
