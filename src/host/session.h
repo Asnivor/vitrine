@@ -116,8 +116,9 @@ public:
   // Appends to the slot's queue (going in if nothing is in); returns the new entry's index.
   std::size_t add_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path = {});
   // A medium too large to read into memory (host::kStreamedMediaBytes and up: an Amiga hard disk of gigabytes), which
-  // the core reads from its file as it goes (MediaBay::add_file). Its identity is host::sampled_sha1, recorded as
-  // "sampled:<hex>". Throws std::runtime_error if the slot takes only whole images, or the file can't be read.
+  // the core reads from its file as it goes (MediaBay::add_file), or gets whole if it can't. Its identity is
+  // host::sampled_sha1, recorded as "sampled:<hex>". Throws std::runtime_error if the file can't be read, or is of
+  // gigabytes and the core takes only whole images.
   std::size_t add_media_file(std::size_t slot, const std::filesystem::path& path, std::string name);
   void insert_media_file(std::size_t slot, const std::filesystem::path& path, std::string name);
   // A medium as read_media_files gives it: read into memory, or streamed (MediaFile::streamed).

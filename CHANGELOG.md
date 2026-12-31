@@ -9,6 +9,7 @@ Changes that users will notice. For the technical details see the commit history
 - The Videoton TVC takes cartridges in `.rom` files.
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".
 - *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
+- The PC-98, IBM PC, Amiga, Macintosh, Archimedes and Sprinter take CD images of 256 MB and more in one file, which they refused.
 - The configuration now keeps only the settings and hotkeys you have changed. When a later version comes with a better standard setting, you get it unless you chose your own.
 - The Laser 2001 and Salora Manager format disks and save programs on them, and the media tool makes new disks for them.
 - The Tandy 2000 shows underlined text and its block graphics, and the Game Master and Game Pocket Computer have a contrast setting.
