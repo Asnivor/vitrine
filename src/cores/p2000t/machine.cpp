@@ -89,6 +89,7 @@ Machine::Machine(Config config) : cpu_link{this}, cpu(cpu_link), config_(std::mo
   accelerate_ = config_.accelerate_loaders;
   synth_.set_rates(static_cast<double>(kCpuHz), 48'000.0);
   beeper_.set_volume(config_.volume);
+  tape_beeper_.set_volume(config_.tape_volume);
   volume_ = config_.volume;
   if (config_.model == Model::P2000T) {
     picture_width_ = kTPictureWidth;
@@ -180,6 +181,11 @@ void Machine::set_volume(int volume) {
   beeper_.set_volume(volume);
 }
 
+void Machine::set_tape_volume(int volume) {
+  config_.tape_volume = volume;
+  tape_beeper_.set_volume(volume);
+}
+
 void Machine::set_cartridge(std::vector<std::uint8_t> cart) { cart_ = std::move(cart); }
 
 void Machine::load_tape(std::vector<devices::TapeBlock> blocks) {
@@ -226,6 +232,10 @@ void Machine::execute_frame(bool render) {
         break;
       }
       cpu.ExecuteOne();
+      if (config_.tape_volume != 0) {
+        tape_beeper_.set_level(synth_, static_cast<std::uint32_t>(std::max<std::int64_t>(cpu.TotalExecutedCycles, 0)),
+                               mdcr_.tape_level(now_tape_units()));
+      }
     }
     run_events();
   }

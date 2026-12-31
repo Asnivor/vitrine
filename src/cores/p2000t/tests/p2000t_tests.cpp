@@ -8,6 +8,7 @@
 // need local files SKIP when they are absent.
 
 #include "cores/p2000t/keyboard.h"
+#include "cores/p2000t/machine.h"
 #include "cores/p2000t/mdcr.h"
 #include "cores/registry.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -23,6 +24,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -31,6 +33,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -74,14 +77,16 @@ host::SessionOptions options() {
 }
 
 std::unique_ptr<host::Session> boot(const std::string& model = "P2000T", const std::string& ram = "16K",
-                                    bool accelerate = true) {
+                                    bool accelerate = true, int tape_volume = 0) {
   const auto* f = cores::find_core("p2000t");
   REQUIRE(f != nullptr);
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("ram", ram);
   sync.set("accelerate_loaders", accelerate);
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("tape_volume", tape_volume);
+  return std::make_unique<host::Session>(*f, sync, settings, options());
 }
 
 void run(host::Session& session, int frames, bool render = false) {
@@ -366,6 +371,45 @@ TEST_CASE("P2000T: 600 frames give 12 seconds of audio (local)", "[p2000t][local
   // 50 frames a second at 48 kHz: 960 samples a frame, 576,000 in 600 frames (12 s).
   CHECK(session->core().audio().frames() == 960);
   CHECK(total_frames == 576'000);
+}
+
+TEST_CASE("P2000T: cassette monitor audio follows the cosmetic setting", "[p2000t]") {
+  devices::TapeBlock wave;
+  for (int i = 0; i < 100; ++i) {
+    wave.add_period(294, (i & 1) != 0);
+  }
+
+  const auto energy = [&](int tape_volume) {
+    cores::p2000t::Config config;
+    config.monitor_rom.assign(0x1000, 0);
+    config.basic_rom.assign(0x4000, 0);
+    config.tape_volume = tape_volume;
+    cores::p2000t::Machine machine(std::move(config));
+    machine.load_tape({wave});
+    machine.mdcr().manual_play(0);
+    std::int64_t out = 0;
+    for (int frame = 0; frame < 4; ++frame) {
+      machine.execute_frame(false);
+      for (const std::int16_t sample : machine.end_audio_frame()) {
+        out += std::abs(static_cast<int>(sample));
+      }
+    }
+    return out;
+  };
+
+  CHECK(energy(0) == 0);
+  CHECK(energy(100) > 0);
+}
+
+TEST_CASE("P2000T: cassette monitor setting does not enter machine state (local)", "[p2000t][local]") {
+  if (!have_roms()) {
+    SKIP("The P2000 firmware is not in tests/data/local/firmware/p2000t");
+  }
+  auto off = boot("P2000T", "16K", true, 0);
+  auto on = boot("P2000T", "16K", true, 100);
+  run(*off, 20);
+  run(*on, 20);
+  CHECK(off->save_state() == on->save_state());
 }
 
 TEST_CASE("P2000T: a run is deterministic and a state replays (local)", "[p2000t][local]") {

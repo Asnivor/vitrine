@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -43,14 +44,16 @@ host::SessionOptions options() {
 }
 
 std::unique_ptr<host::Session> boot(const std::string& model = "Basic11", const std::string& ram = "24K",
-                                    bool accelerate = true) {
+                                    bool accelerate = true, int tape_volume = 0) {
   const auto* f = cores::find_core("vg5000");
   REQUIRE(f != nullptr);
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("ram", ram);
   sync.set("accelerate_loaders", accelerate);
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  emu::SettingsValues settings(f->settings_schema());
+  settings.set("tape_volume", tape_volume);
+  return std::make_unique<host::Session>(*f, sync, settings, options());
 }
 
 void run(host::Session& session, int frames, bool render = true) {
@@ -468,6 +471,45 @@ TEST_CASE("VG5000: 600 frames give 12 seconds of audio", "[vg5000][local]") {
   // 50 frames a second at 48 kHz: 960 samples a frame, 576,000 in 600 frames.
   CHECK(session->core().audio().frames() == 960);
   CHECK(static_cast<std::uint64_t>(session->core().audio().frames()) * 600 == 576'000);
+}
+
+TEST_CASE("VG5000: cassette monitor audio follows the cosmetic setting", "[vg5000]") {
+  devices::TapeBlock wave;
+  for (int i = 0; i < 100; ++i) {
+    wave.add_period(278, (i & 1) != 0);
+  }
+
+  const auto energy = [&](int tape_volume) {
+    cores::vg5000::Config config;
+    config.rom.assign(0x4000, 0);
+    config.charset.assign(0x2000, 0);
+    config.tape_volume = tape_volume;
+    cores::vg5000::Machine machine(std::move(config));
+    machine.deck().load({wave});
+    machine.deck().play();
+    std::int64_t out = 0;
+    for (int frame = 0; frame < 4; ++frame) {
+      machine.execute_frame(false);
+      for (const std::int16_t sample : machine.end_audio_frame()) {
+        out += std::abs(static_cast<int>(sample));
+      }
+    }
+    return out;
+  };
+
+  CHECK(energy(0) == 0);
+  CHECK(energy(100) > 0);
+}
+
+TEST_CASE("VG5000: cassette monitor setting does not enter machine state (local)", "[vg5000][local]") {
+  if (!have_roms()) {
+    SKIP("The VG-5000 firmware is not in tests/data/local/firmware/vg5000");
+  }
+  auto off = boot("Basic11", "24K", true, 0);
+  auto on = boot("Basic11", "24K", true, 100);
+  run(*off, 20);
+  run(*on, 20);
+  CHECK(off->save_state() == on->save_state());
 }
 
 TEST_CASE("VG5000: a run is deterministic and a state replays", "[vg5000][local]") {

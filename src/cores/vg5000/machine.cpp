@@ -94,6 +94,7 @@ Machine::Machine(Config config)
   accelerate_ = config_.accelerate_loaders;
   synth.set_rates(static_cast<double>(kCpuHz), 48'000.0);
   beeper_.set_volume(config_.volume);
+  tape_beeper_.set_volume(config_.tape_volume);
   picture_width_ = monitor_.width();
   picture_height_ = monitor_.height() / 2;
   picture_.assign(static_cast<std::size_t>(picture_width_) * static_cast<std::size_t>(picture_height_), 0xFF000000u);
@@ -158,6 +159,15 @@ void Machine::set_volume(int volume) {
   beeper_.set_volume(volume);
 }
 
+void Machine::set_tape_volume(int volume) {
+  config_.tape_volume = volume;
+  tape_beeper_.set_volume(volume);
+}
+
+void Machine::feed_beeper(bool level) {
+  tape_beeper_.set_level(synth, static_cast<std::uint32_t>(std::max<std::int64_t>(cpu.TotalExecutedCycles, 0)), level);
+}
+
 // ---- time and the frame ----
 
 std::int64_t Machine::row_time(int row) const {
@@ -202,6 +212,7 @@ void Machine::execute_frame(bool render) {
     while (cpu.TotalExecutedCycles < kFrameCycles) {
       run_events();
       cpu.ExecuteOne();
+      deck_.tape_cycle();
     }
     run_events();
   }
@@ -465,7 +476,7 @@ std::uint8_t Machine::cassette_read() {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("VG5000Machine", 2, [&] {
+  ar.section("VG5000Machine", 3, [&] {
     ar.sync("frame_base", frame_base_);
     ar.sync("last_frame_cycles", last_frame_cycles_);
     ar.sync("frame_count", frame_count_);
@@ -487,6 +498,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     deck_.sync_state(ar);
     synth.sync_state(ar);
     beeper_.sync_state(ar);
+    if (ar.section_version() >= 3) {
+      tape_beeper_.sync_state(ar);
+    }
     monitor_.sync_state(ar);
     if (ar.section_version() >= 2) {
       ar.sync("exec_pc", exec_pc_);
