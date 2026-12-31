@@ -64,6 +64,20 @@ std::string name_of(std::string_view path) {
   return std::string(slash == std::string_view::npos ? path : path.substr(slash + 1));
 }
 
+std::string stem_of(std::string_view path) {
+  const std::string name = name_of(path);
+  const std::size_t dot = name.rfind('.');
+  return dot == std::string::npos ? name : name.substr(0, dot);
+}
+
+std::optional<std::string> icon_name(std::string_view path) {
+  if (!ends_with_nocase(path, ".info")) {
+    return std::nullopt;
+  }
+  const std::string name = name_of(path);
+  return name.substr(0, name.size() - 5);
+}
+
 // ---- WHDLoad's options (its documentation, "Options"), the only tool types passed on ----
 
 constexpr std::array kOptions = {
@@ -252,7 +266,63 @@ std::vector<std::string> icon_tool_types(std::span<const std::uint8_t> icon) {
 
 // ---- The disk ----
 
+std::vector<WhdloadSlave> whdload_slaves(std::span<const PackEntry> pack) {
+  std::map<std::string, const PackEntry*> files;
+  for (const PackEntry& entry : pack) {
+    if (!entry.path.empty() && !entry.directory) {
+      files[entry.path] = &entry;
+    }
+  }
+  std::vector<std::string> slaves;
+  for (const auto& [path, entry] : files) {
+    if (ends_with_nocase(path, ".slave")) {
+      slaves.push_back(path);
+    }
+  }
+  std::vector<WhdloadSlave> choices;
+  for (const std::string& slave : slaves) {
+    WhdloadSlave choice;
+    choice.slave = slave;
+    choice.name = stem_of(slave);
+    choice.options.push_back("Preload");
+    for (const auto& [path, entry] : files) {
+      if (!ends_with_nocase(path, ".info") || folder_of(path) != folder_of(slave)) {
+        continue;
+      }
+      const auto named_icon = icon_name(path);
+      const auto tool_types = icon_tool_types(entry->data);
+      bool names_slave = false;
+      for (const std::string& tool_type : tool_types) {
+        if (lower(tool_type.substr(0, 6)) == "slave=") {
+          const std::string named = archive_path(folder_of(path) + "/" + tool_type.substr(6));
+          names_slave = lower(named) == lower(slave);
+        }
+      }
+      if (!names_slave) {
+        continue;
+      }
+      if (named_icon) {
+        choice.name = *named_icon;
+      }
+      choice.icon = true;
+      choice.options.clear();
+      for (const std::string& option : tool_types) {
+        if (is_option(option)) {
+          choice.options.push_back(option);
+        }
+      }
+      break;
+    }
+    choices.push_back(std::move(choice));
+  }
+  return choices;
+}
+
 WhdloadDisk whdload_disk(std::span<const PackEntry> pack, const WhdloadKit& kit) {
+  return whdload_disk(pack, kit, std::string_view());
+}
+
+WhdloadDisk whdload_disk(std::span<const PackEntry> pack, const WhdloadKit& kit, std::string_view selected) {
   using namespace retro::vault;
   using retro::vault::amiga::FileSystem;
   using retro::vault::amiga::FSFormat;
@@ -273,43 +343,29 @@ WhdloadDisk whdload_disk(std::span<const PackEntry> pack, const WhdloadKit& kit)
   }
   std::ranges::sort(empty_folders);
 
-  // The slave: the one an icon names (SLAVE=, in the slave's folder), else the first.
-  std::vector<std::string> slaves;
-  for (const auto& [path, entry] : files) {
-    if (ends_with_nocase(path, ".slave")) {
-      slaves.push_back(path);
-    }
-  }
-  if (slaves.empty()) {
+  const std::vector<WhdloadSlave> choices = whdload_slaves(pack);
+  if (choices.empty()) {
     throw std::runtime_error("This is not a WHDLoad pack: it holds no slave (.slave)");
   }
-  std::string slave = slaves.front();
-  std::vector<std::string> options;
-  bool from_icon = false;
-  for (const auto& [path, entry] : files) {
-    if (!ends_with_nocase(path, ".info")) {
-      continue;
+  std::size_t chosen = 0;
+  if (!selected.empty()) {
+    const auto match = std::ranges::find_if(
+        choices, [&](const WhdloadSlave& choice) { return lower(choice.slave) == lower(selected); });
+    if (match == choices.end()) {
+      throw std::runtime_error("The WHDLoad pack holds no slave named " + std::string(selected));
     }
-    const auto tool_types = icon_tool_types(entry->data);
-    for (const std::string& tool_type : tool_types) {
-      if (lower(tool_type.substr(0, 6)) != "slave=") {
-        continue;
-      }
-      const std::string named = archive_path(folder_of(path) + "/" + tool_type.substr(6));
-      const auto match = std::ranges::find_if(slaves, [&](const std::string& s) { return lower(s) == lower(named); });
-      if (match != slaves.end() && !from_icon) {
-        slave = *match;
-        from_icon = true;
-        for (const std::string& option : tool_types) {
-          if (is_option(option)) {
-            options.push_back(shell_argument(option));
-          }
-        }
-      }
+    chosen = static_cast<std::size_t>(match - choices.begin());
+  } else {
+    const auto match = std::ranges::find_if(choices, [](const WhdloadSlave& choice) { return choice.icon; });
+    if (match != choices.end()) {
+      chosen = static_cast<std::size_t>(match - choices.begin());
     }
   }
-  if (!from_icon) {
-    options.push_back("Preload");
+  const WhdloadSlave& choice = choices[chosen];
+  const std::string slave = choice.slave;
+  std::vector<std::string> options;
+  for (const std::string& option : choice.options) {
+    options.push_back(shell_argument(option));
   }
 
   std::string command = in_quotes("SYS:C/WHDLoad") + " " + in_quotes(name_of(slave));

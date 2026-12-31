@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <set>
@@ -39,6 +40,28 @@ const auto kWorkbench13 = kLocal / "amiga/tosec/Commodore/Amiga/Operating System
 std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+std::vector<std::uint8_t> whdload_icon(std::initializer_list<std::string_view> tool_types) {
+  std::vector<std::uint8_t> icon(78);
+  icon[0] = 0xe3;
+  icon[1] = 0x10;
+  const auto put32 = [&](std::size_t at, std::uint32_t value) {
+    icon[at] = static_cast<std::uint8_t>(value >> 24);
+    icon[at + 1] = static_cast<std::uint8_t>(value >> 16);
+    icon[at + 2] = static_cast<std::uint8_t>(value >> 8);
+    icon[at + 3] = static_cast<std::uint8_t>(value);
+  };
+  put32(54, 1);
+  icon.resize(82);
+  put32(78, static_cast<std::uint32_t>((tool_types.size() + 1) * 4));
+  for (std::string_view tool_type : tool_types) {
+    const std::size_t at = icon.size();
+    icon.resize(icon.size() + 4);
+    put32(at, static_cast<std::uint32_t>(tool_type.size()));
+    icon.insert(icon.end(), tool_type.begin(), tool_type.end());
+  }
+  return icon;
 }
 
 std::unique_ptr<host::Session> boot(const std::map<std::string, std::string>& sync_values = {}) {
@@ -111,6 +134,41 @@ double share(host::Session& session, std::uint32_t colour) {
 }
 
 } // namespace
+
+TEST_CASE("Amiga: WHDLoad packs list every slave and the icon's name and options", "[amiga][amigawhd]") {
+  const std::vector<cores::amiga::PackEntry> one{{"Game/One.Slave", {1}, false}};
+  const auto single = cores::amiga::whdload_slaves(one);
+  REQUIRE(single.size() == 1);
+  CHECK(single[0].slave == "Game/One.Slave");
+  CHECK(single[0].name == "One");
+  CHECK(single[0].options == std::vector<std::string>{"Preload"});
+  CHECK_FALSE(single[0].icon);
+
+  const std::vector<cores::amiga::PackEntry> three{
+      {"Game/A.Slave", {1}, false}, {"Game/A.info", whdload_icon({"SLAVE=A.Slave", "PRELOAD", "CUSTOM1=10"}), false},
+      {"Game/B.Slave", {2}, false}, {"Game/B.info", whdload_icon({"SLAVE=B.Slave", "PAL"}), false},
+      {"Game/C.Slave", {3}, false}, {"Game/C.info", whdload_icon({"SLAVE=C.Slave", "NTSC"}), false},
+  };
+  const auto choices = cores::amiga::whdload_slaves(three);
+  REQUIRE(choices.size() == 3);
+  CHECK(choices[0].name == "A");
+  CHECK(choices[1].name == "B");
+  CHECK(choices[2].name == "C");
+  CHECK(choices[0].options == std::vector<std::string>{"PRELOAD", "CUSTOM1=10"});
+  CHECK(choices[1].options == std::vector<std::string>{"PAL"});
+  CHECK(choices[2].options == std::vector<std::string>{"NTSC"});
+  CHECK(choices[0].icon);
+  CHECK(choices[1].icon);
+  CHECK(choices[2].icon);
+
+  cores::amiga::WhdloadKit kit;
+  kit.whdload.assign(5000, 0x4e);
+  const auto default_disk = cores::amiga::whdload_disk(three, kit);
+  CHECK(default_disk.slave == "Game/A.Slave");
+  const auto second_disk = cores::amiga::whdload_disk(three, kit, "Game/B.Slave");
+  CHECK(second_disk.slave == "Game/B.Slave");
+  CHECK(second_disk.command.find("PAL") != std::string::npos);
+}
 
 TEST_CASE("Amiga 500: Kickstart 1.3 draws the insert-disk picture (local)", "[amiga][amigaboot]") {
   auto session = boot();
