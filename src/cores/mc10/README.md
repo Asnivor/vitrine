@@ -19,5 +19,5 @@ copyrights and Vitrine modifications.
 | `tape.cpp/.h` | MAME-derived CoCo CAS tape block and waveform handling. |
 | `tests/` | Catch2 boot, tape, EF9345 video and determinism tests. |
 
-The core uses M6801/M6801 disassembly, EF9345 and MC6847 video, tape deck/formats and the band-limited synth
+The core uses M6801/M6801 disassembly, EF9345 and MC6847 video, tape deck/formats, serial printer and the band-limited synth
 from `src/devices/`.

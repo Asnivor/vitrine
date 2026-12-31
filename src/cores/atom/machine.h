@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "cores/shared/parallel_printer.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/io/via6522/via6522.h"
@@ -133,6 +134,7 @@ public:
   Cpu cpu;
   devices::Ppi8255<Machine> ppi;
   devices::Via6522 via;
+  ParallelPrinter printer;
   VdgLink vdg_link;
   Vdg vdg;
   devices::I8271 i8271;
@@ -211,6 +213,9 @@ private:
   std::array<std::uint8_t, 10> key_columns_{};
   unsigned vdg_mode_ = 0xFFFFFFFFu;
   bool css_ = false;
+  std::uint8_t printer_data_ = 0;
+  bool printer_ca2_ = false;
+  int printer_ack_ticks_ = 0;
 
   // the picture
   std::vector<std::uint32_t> picture_;

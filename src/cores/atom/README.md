@@ -25,6 +25,8 @@ code was copied. The shared chips live in `src/devices/`:
   - The VDG's 14.31818 MHz master clock with the 6502 at 1 MHz, the MC6847's line and field events.
   - The 8255: keyboard columns and rows (CTRL and SHIFT on port B, REPT and FS on port C), the VDG
     mode and CSS, the cassette output and the 2400 Hz reference, the speaker.
+  - The optional 6522: port A and CA2 feed the always-ready parallel printer, PA7 the busy line and
+    CA1 the acknowledge.
   - The RAM decoding for 2K, 5K and 12K, the floating-point and DOS ROMs, the 8271 and its drives,
     the tape deck and the `.atm` quickload.
 - `keyboard.{h,cpp}`: the matrix positions, the legends and the on-screen keyboard.

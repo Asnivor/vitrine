@@ -77,3 +77,12 @@ TEST_CASE("SerialPrinter: its state round-trips mid-byte", "[printer][serial]") 
   q.advance(20000);
   CHECK(text(q) == "A");
 }
+
+TEST_CASE("Serial printer: a spike shorter than half a start bit prints nothing", "[printer]") {
+  SerialPrinter printer(1'000'000, 1000);
+  printer.power_on();
+  printer.line(1000, false);
+  printer.line(1400, true);
+  printer.advance(20'000);
+  CHECK(printer.printed().empty());
+}

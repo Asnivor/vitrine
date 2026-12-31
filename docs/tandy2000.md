@@ -32,6 +32,7 @@ well-behaved MS-DOS programs and those made for it run.
 | Sound | a loudspeaker on counter 0 of the 8253 (1 MHz) and a bit of port 0 |
 | Keyboard | the Tandy 1000's 90 keys. Its bytes arrive on the 8255's port B with the second 8259's interrupt 0 |
 | Disks | uPD765 at ports 30 and 32, its bytes moved by the 80186's DMA through port 80; two drives of 80 tracks, 9 sectors of 512 bytes, 720K |
+| Printer | the 8255 at ports 50-53 drives the parallel data and strobe; its status lines are busy, paper, select and acknowledge |
 | Clock, mouse | the board's 8042 at 2FC-2FF answers as MS-DOS expects, with a time of zeros; no mouse |
 
 ## Notes

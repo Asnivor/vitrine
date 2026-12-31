@@ -178,6 +178,9 @@ Machine::Machine(Config config)
 
   synth.set_rates(static_cast<double>(tick_hz()), 48000.0);
   printed.reserve(kPrintedRoom);
+  if (config_.printer && (coco() || coco3())) {
+    serial_printer_ = std::make_unique<devices::SerialPrinter>(static_cast<std::uint32_t>(tick_hz()), 600);
+  }
   picture_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, 0xFF000000u);
   colours_.assign(picture_.size(), static_cast<std::uint8_t>(devices::Vdg6847Colour::Black));
   set_palette(0);
@@ -222,13 +225,17 @@ void Machine::reset_chips() {
   pia0.b.in_source = pia1.b.in_source = 0;
   pia0.a.in_sink = pia0.b.in_sink = 0xFF;
   pia1.a.in_sink = pia1.b.in_sink = 0xFF;
-  // the printer's BUSY (PB0): pulled up, so busy with no printer; a printer that is ready holds it low
+  // the printer's BUSY (PB0): pulled up, so busy with no printer; a printer that is ready holds it low. The CoCo's
+  // serial printer is on the same pin, and BASIC waits for it to go low as well
   pia1.b.in_source |= 0x01;
-  if (config_.printer && !coco()) {
+  if (config_.printer) {
     pia1.b.in_sink = static_cast<std::uint8_t>(pia1.b.in_sink & ~0x01);
   }
   pia1.set_cx1(pia1.a, true, now_);  // ACK idle (high)
   ack_clear_at_ = Pia6821::kNever;
+  if (serial_printer_) {
+    serial_printer_->power_on();
+  }
   if (has_acia()) {
     pia1.b.in_source |= 0x04;  // PB2 pulled up: ROMSEL (32K BASIC until the program drives it low)
   } else if (coco() || coco3()) {
@@ -347,6 +354,9 @@ void Machine::execute_frame(bool render) {
     gime.set_render(render);
   }
   printed.clear();
+  if (serial_printer_) {
+    serial_printer_->clear_printed();
+  }
   field_done_ = false;
   frame_start_ = now_;
   // a frame ends at the field sync; a machine whose VDG never syncs (it can't) is cut at two frames' time
@@ -354,6 +364,12 @@ void Machine::execute_frame(bool render) {
     cpu.step();
   }
   last_frame_ticks_ = static_cast<int>(now_ - frame_start_);
+  if (serial_printer_) {
+    serial_printer_->advance(now_);
+    const auto& received = serial_printer_->printed();
+    const auto n = std::min(received.size(), kPrintedRoom - printed.size());
+    printed.insert(printed.end(), received.begin(), received.begin() + static_cast<std::ptrdiff_t>(n));
+  }
   ++frame_count;
 }
 
@@ -641,9 +657,12 @@ void Machine::pia0_changed() { update_sound(); }
 
 void Machine::pia1_changed() {
   // PA2-7 the DAC (sound, the joystick comparator, the cassette output), PA1 the printer's strobe (the CoCo's
-  // RS-232 output: not modelled)
-  if (!coco()) {
+  // RS-232 output) or the Dragon's Centronics strobe
+  if (!coco() && !coco3()) {
     printer_strobe((pia1.value_a() & 0x02) != 0);
+  }
+  if (serial_printer_) {
+    serial_printer_->line(now_, (pia1.value_a() & 0x02) != 0);
   }
   if (config_.auto_tape) {
     set_motor(pia1.ca2());
@@ -1308,7 +1327,7 @@ std::uint8_t Machine::peek_coco3(std::uint16_t a) const {
 
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("DragonMachine", 1, [&] {
+  ar.section("DragonMachine", 2, [&] {
     ar.sync("now", now_);
     ar.sync("frame_start", frame_start_);
     ar.sync("last_frame_ticks", last_frame_ticks_);
@@ -1366,6 +1385,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
       psg.set_output_connected(psg_heard_);
     }
     synth.sync_state(ar);
+    if (serial_printer_ && ar.section_version() >= 2) {
+      serial_printer_->sync_state(ar);
+    }
     if (ar.is_reading()) {
       reschedule();
     }

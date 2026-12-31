@@ -34,7 +34,7 @@ per frame. The shared CRT monitor keeps the borders and produces two rows per sc
 | $2000-$2FFF | VDP data and status reads | Same, partly overlaid by Laser DOS |
 | $3000-$3FFF | VDP data and control writes | Same |
 | $4000-$BFFF | Two cartridge selects | 32 KB RAM with cartridge reads taking precedence |
-| $C000-$FFFF | BIOS at $F800, printer status at $E801 | 16 KB ROM including BASIC |
+| $C000-$FFFF | BIOS at $F800, printer data at $E800 and status/control at $E801 | 16 KB ROM including BASIC |
 
 ## Controls and media
 
@@ -87,8 +87,8 @@ Laser DOS uses 40 tracks of 14 physical 256-byte sectors, as seen in its format 
 $17CD and $17F8. The shared Apple GCR codec handles those sectors with the DOS skew applied
 by the ROM at $187C. On the supplied Kaarme image, DIR reads the disk but lists no files.
 Track 17 is blank. A sector list survives on track 19, but a scratch copy with a reconstructed
-directory entry has not yielded a playable game. Disk writes remain unverified. Printer output, expansion
-RAM boards and intermediate 16-way joystick positions are unimplemented. The local collection
+directory entry has not yielded a playable game. Disk writes remain unverified. Expansion RAM boards and
+intermediate 16-way joystick positions are unimplemented. The local collection
 has no commercial cassette images. External recordings may need speed adjustment.
 - **The Laser tape speed.** Laser BASIC loads its own CSAVE recording only with playback at 107% (the
   `tape_speed` default for the computers). On the real machine a recording loads at normal speed, so a

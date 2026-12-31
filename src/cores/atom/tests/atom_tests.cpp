@@ -13,6 +13,7 @@
 #include "host/input/input_chain.h"
 #include "host/runner.h"
 #include "host/session.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -657,6 +658,26 @@ TEST_CASE("Atom: an accelerated tape load leaves the memory a real-time one does
   CHECK(real_frames < 15'000);  // it loaded
   CHECK(fast_frames * 3 < real_frames);
   CHECK(fast == real);
+}
+
+TEST_CASE("Atom: PRINT $2 sends what follows to the printer (local)", "[atom][printer][local]") {
+  if (!have_roms()) {
+    SKIP("Atom firmware is local");
+  }
+  auto s = boot("Atom12");
+  run(*s, 120);
+  auto* printer = s->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  host::Typist typist(s->core(), "atom");
+  typist.type("PRINT $2\"HELLO\"$3\n");
+  std::string printed;
+  for (int frame = 0; frame < 600; ++frame) {
+    auto input = s->make_input();
+    typist.fill(input);
+    s->run_frame(input);
+    printed.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(printed.find("HELLO") != std::string::npos);
 }
 
 TEST_CASE("Atom: a row of the graphics modes is three lines, two or one", "[atom]") {

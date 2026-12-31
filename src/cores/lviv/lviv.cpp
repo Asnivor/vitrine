@@ -27,6 +27,7 @@
 #include "cores/shared/i8080_debug.h"
 #include "cores/shared/i8080_tape_skip.h"
 #include "cores/shared/machine_base.h"
+#include "cores/shared/parallel_printer.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/i8080/i8080.h"
 #include "devices/io/ppi8255/ppi8255.h"
@@ -173,6 +174,7 @@ public:
     cassette_.add_buttons(controller_);
     add_power_buttons();
     cassette_.set_slot_number(bay_.attach(cassette_));
+    offer<Printer>(printer_);
 
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -190,6 +192,7 @@ public:
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
+    printer_.begin_frame();
     keyboard_.sample(input);
     cassette_.sample(input);
     joystick_ = 0;
@@ -217,7 +220,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("lviv", 1, [&] {
+    archive.section("lviv", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("picture", std::span(picture_));
       archive.sync("starting", starting_);
@@ -228,6 +231,9 @@ public:
       tape_sound_.sync_state(archive);
       cassette_.sync_state(archive);
       tape_skip_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        printer_.sync_state(archive);
+      }
       palette_ = palette_of(port_b_output() & kPaletteBits);
     });
   }
@@ -236,7 +242,7 @@ private:
   // The two PPIs' wiring.
   struct SystemLines {
     Lviv& machine;
-    void ppi_port_a_output(int /*value*/) {}
+    void ppi_port_a_output(int value) { machine.printer_.data(static_cast<std::uint8_t>(value)); }
     void ppi_port_b_output(int /*value*/) {}
     void ppi_port_c_output(int /*latch*/, bool /*lower_out*/, bool /*upper_out*/) {}
     [[nodiscard]] int ppi_port_a_input() { return 0xFF; }
@@ -373,6 +379,7 @@ private:
   void ports_changed() {
     const std::uint8_t port_b = port_b_output();
     const bool output = (port_c_output() & kTapeOut) != 0;
+    printer_.strobe((port_c_output() & 0x04) != 0); // MAME's PPI port C bit 2: SC/strobe
     palette_ = palette_of(port_b & kPaletteBits);
     cassette_.output(output);
     beeper_.set_level(synth_, sound_time(), output || (port_b & kSoundOn) == 0);
@@ -441,6 +448,7 @@ private:
   SlotBay bay_;
   devices::OneBitBeeper beeper_{"beeper"};
   devices::OneBitBeeper tape_sound_{"tape_out"};
+  ParallelPrinter printer_;
 
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<std::uint8_t, kPageSize> picture_{};

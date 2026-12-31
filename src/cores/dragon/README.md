@@ -21,4 +21,4 @@ remaining top-level code is Vitrine's own.
 | `tests/` | Catch2 boot, media, CoCo 3 and relatives' tests. |
 
 The shared devices include M6809, PIA 6821, AY-3-8912 (the Professional's), MOS 6551, MC6883 SAM, WD1772, floppy drives, tape deck/formats,
-GIME, MC6847, TV decoder and band-limited synth components from `src/devices/`.
+GIME, MC6847, serial printer, TV decoder and band-limited synth components from `src/devices/`.

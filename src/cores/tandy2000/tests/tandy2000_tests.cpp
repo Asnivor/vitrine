@@ -129,3 +129,20 @@ TEST_CASE("Tandy 2000: the bindings and the on-screen keys are the controller's 
   TestMachine machine(kCore, kModel);
   cores::testing::check_controls(machine);
 }
+
+TEST_CASE("Tandy 2000: MS-DOS prints to the parallel port (local)", "[tandy2000][disk][local][printer]") {
+  TestMachine machine(kCore, kModel);
+  start_dos(machine);
+  auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  host::Typist typist(machine.session().core(), kCore);
+  typist.type("echo hello>prn\n");
+  std::string printed;
+  for (int frame = 0; frame < 900; ++frame) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+    printed.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(printed.find("hello") != std::string::npos);
+}

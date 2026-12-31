@@ -116,6 +116,13 @@ void Machine::reset_chips() {
   css_ = false;
   vdg_mode_ = 0xFFFFFFFFu;
   fs_level_ = false;
+  printer.begin_frame();
+  printer.strobe(false);
+  printer_data_ = 0;
+  printer_ca2_ = false;
+  printer_ack_ticks_ = 0;
+  via.a.c1 = 1;
+  via.a.p = static_cast<std::uint8_t>(via.a.p & ~0x80u);
   hz2400_ = false;
   hz_next_ = now_ + kHzPeriod;
   sound_level_ = 0;
@@ -482,6 +489,27 @@ void Machine::cpu_tick() {
   }
   via.phi2_leading();
   via.phi2_trailing();
+  // MAME drives PA7 from the Centronics BUSY line and CA1 from ACK: this printer is never busy.
+  via.a.p = static_cast<std::uint8_t>(via.a.p & ~0x80u);
+  if (printer_data_ != via.a.or_) {
+    printer_data_ = via.a.or_;
+    printer.data(printer_data_);
+  }
+  const bool ca2 = via.a.c2 != 0;
+  if (ca2 != printer_ca2_) {
+    printer_ca2_ = ca2;
+    printer.strobe(!ca2); // STROBE is low while there is a character to take
+    if (!ca2) {
+      via.a.c1 = 0;
+      printer_ack_ticks_ = 1;
+    }
+  }
+  if (printer_ack_ticks_ > 0) {
+    --printer_ack_ticks_;
+    if (printer_ack_ticks_ == 0) {
+      via.a.c1 = 1;
+    }
+  }
   cpu.set_irq(via.irq());
 
   const bool starting = cpu.sync();
@@ -738,7 +766,7 @@ bool Machine::quick_load(std::span<const std::uint8_t> image) {
 // ---- state ----
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("AtomMachine", 2, [&] {
+  ar.section("AtomMachine", 3, [&] {
     ar.sync("now", now_);
     ar.sync("frame_start", frame_start_);
     ar.sync("cpu_cycles", cpu_cycles_);
@@ -769,6 +797,12 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("css", css_);
     ar.sync("vdg_mode", vdg_mode_);
     ar.sync_array("keys", std::span(key_columns_));
+    if (ar.section_version() >= 3) {
+      ar.sync("printer_data", printer_data_);
+      ar.sync("printer_ca2", printer_ca2_);
+      ar.sync("printer_ack_ticks", printer_ack_ticks_);
+      printer.sync_state(ar);
+    }
     ar.sync("out_line", out_line_);
     ar.sync("fetch_line", fetch_line_);
     ar.sync("fetch_col", fetch_col_);

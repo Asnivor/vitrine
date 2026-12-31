@@ -13,11 +13,13 @@
 #include "cores/mc10/tape.h"
 #include "devices/cpu/m6801/m6801_disassembler.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <functional>
 #include <memory>
@@ -65,6 +67,10 @@ const SettingsSchema& sync_schema_instance() {
                "have taken: CLOAD loads in a fraction of the time, the bytes the same. Only the ROM's own routines; "
                "a program's own loader runs as ever. It changes emulation, so movies and states record it.",
                true);
+    s.add_bool("printer", "Serial printer",
+               "A 600-baud serial printer on P2: P2 bit 0 carries the bits and P2 bit 3 reports the printer ready "
+               "(MAME's OTS line). What BASIC prints is written to a file. Programs that do not print are unchanged.",
+               false);
     return s;
   }();
   return schema;
@@ -74,6 +80,10 @@ const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_int("volume", "Volume", "The 1-bit sound output's volume.", 75, 0, 100);
+    s.add_enum("signal", "Signal",
+               "The MC-10/Alice's MC6847 picture as clean colours, or as a TV shows its composite signal "
+               "(colour smears a little and fine detail fringes).",
+               "Clean", {{"Clean", "Clean"}, {"Composite", "Composite (a TV)"}});
     return s;
   }();
   return schema;
@@ -144,7 +154,8 @@ class Mc10Core final : public Core,
                        private Debuggable,
                        private Disassembler,
                        private Tracer,
-                       private ExecHooks {
+                       private ExecHooks,
+                       private emu::Printer {
 public:
   explicit Mc10Core(const CoreCreateParams& params) : controller_def_("MC-10 Controller") {
     const auto& sync = params.sync_settings;
@@ -177,6 +188,7 @@ public:
     }
     base_.ram_kb = ram_kb_for(model_, sync.get_string("ram"));
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
+    base_.printer = sync.get_bool("printer");
     machine_ = std::make_unique<mc10::Machine>(base_);
     bus_domain_.machine = machine_.get();
     build_controller();
@@ -194,6 +206,9 @@ public:
     auto& m = *machine_;
     m.input_read = false;
     m.execute_frame(flags.render_video);
+    if (composite_ && flags.render_video) {
+      decode_composite();
+    }
     audio_ = m.end_audio_frame();
     if (!flags.render_audio) {
       audio_ = {};
@@ -207,7 +222,7 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    const auto& pic = machine_->picture();
+    const auto& pic = composite_ && !decoded_.empty() ? decoded_ : machine_->picture();
     const int h = machine_->picture_height();
     if (machine_->uses_ef9345()) {
       const int width = machine_->ef9345_width();
@@ -224,9 +239,65 @@ public:
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
 
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return machine_->printed; }
+
   void put_settings(const SettingsValues& s) override {
     volume_ = static_cast<int>(s.get_int("volume"));
     machine_->set_volume(volume_);
+    composite_ = !machine_->uses_ef9345() && s.get_string("signal") == "Composite";
+    if (composite_) {
+      const bool ntsc = !machine_->pal_video();
+      devices::TvDecoder::Params params;
+      params.standard = ntsc ? devices::TvDecoder::Standard::Ntsc : devices::TvDecoder::Standard::Pal;
+      params.input = devices::TvDecoder::Input::Composite;
+      // the subcarrier against the MC6847's 14.318 MHz dot clock
+      params.subcarrier_num = ntsc ? 1 : 29;
+      params.subcarrier_den = ntsc ? 4 : 93;
+      params.pixel_hz = static_cast<double>(mc10::Machine::kTickHz);
+      params.luma_hz = 3'000'000.0;
+      params.chroma_hz = 800'000.0;
+      params.delay_line = !ntsc;
+      params.chroma_scale = 1.0f;
+      decoder_.set_params(params);
+      const auto size =
+          static_cast<std::size_t>(mc10::Machine::kPictureWidth) * static_cast<std::size_t>(machine_->picture_height());
+      sig_y_.resize(size);
+      sig_u_.resize(size);
+      sig_v_.resize(size);
+      decoded_.resize(size);
+    }
+  }
+
+  void decode_composite() {
+    const auto& pic = machine_->picture();
+    constexpr int w = mc10::Machine::kPictureWidth;
+    const int h = machine_->picture_height();
+    const auto n = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    const bool ntsc = !machine_->pal_video();
+    for (std::size_t i = 0; i < n; ++i) {
+      const std::uint32_t pixel = pic[i];
+      // BT.601 from the MC6847's existing 12-colour palette into Y, B-Y and R-Y
+      const float r = static_cast<float>((pixel >> 16) & 0xFFu) / 255.0f;
+      const float g = static_cast<float>((pixel >> 8) & 0xFFu) / 255.0f;
+      const float b = static_cast<float>(pixel & 0xFFu) / 255.0f;
+      const float y = 0.299f * r + 0.587f * g + 0.114f * b;
+      const float b_y = b - y;
+      const float r_y = r - y;
+      sig_y_[i] = y;
+      if (ntsc) {
+        sig_u_[i] = 0.492f * b_y * 1.22f;
+        sig_v_[i] = 0.877f * r_y * 1.22f;
+      } else {
+        sig_u_[i] = 0.493111f * b_y / 1.772f;
+        sig_v_[i] = 0.877283f * r_y / 1.402f;
+      }
+    }
+    const auto& params = decoder_.params();
+    const double ratio = static_cast<double>(params.subcarrier_num) / params.subcarrier_den;
+    const double per_line = std::fmod(static_cast<double>(mc10::Machine::kLineTicks) * ratio, 1.0);
+    const double phase0 = ntsc ? 0.75 : std::fmod(static_cast<double>(machine_->ticks() % 93) * ratio, 1.0);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line, (counters_.frame & 1) != 0,
+                    decoded_.data(), w);
   }
 
   void sync_state(StateArchive& ar) override {
@@ -259,6 +330,8 @@ protected:
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
     case ServiceId::Tracer: return static_cast<Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
+    case ServiceId::Printer:
+      return machine_->config().printer ? static_cast<emu::Printer*>(this) : nullptr;
     default: return nullptr;
     }
   }
@@ -561,6 +634,12 @@ private:
   Model model_ = Model::Mc10;
   int volume_ = 75;
   FrameCounters counters_;
+
+  // the TV's decoder (cosmetic: not state)
+  bool composite_ = false;
+  devices::TvDecoder decoder_;
+  std::vector<float> sig_y_, sig_u_, sig_v_;
+  std::vector<std::uint32_t> decoded_;
   std::span<const std::int16_t> audio_;
 
   ControllerDefinition controller_def_;

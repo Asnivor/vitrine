@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <initializer_list>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -153,6 +154,44 @@ void basic(host::Session& session) {
 }
 
 } // namespace
+
+TEST_CASE("CreatiVision and Laser printer port sends bytes (local)", "[crvision][local]") {
+  // The console has the printer's port at E800 and E801; the Laser prints through its PIA, with CB2 as the strobe while
+  // CA2 is an output.
+  const std::vector<std::uint8_t> console = {
+      0xA9, 0x10, 0x8D, 0x01, 0xE8, // LDA #$10; STA $E801: the strobe rests high
+      0xA9, 0x42, 0x8D, 0x00, 0xE8, // LDA #'B'; STA $E800
+      0xA9, 0x00, 0x8D, 0x01, 0xE8, // LDA #$00; STA $E801
+      0xA9, 0x10, 0x8D, 0x01, 0xE8, // LDA #$10; STA $E801
+      0x4C, 0x14, 0x02,             // JMP $0214
+  };
+  const std::vector<std::uint8_t> laser = {
+      0x78,                         // SEI
+      0xA9, 0x3C, 0x8D, 0x01, 0x10, // LDA #$3C; STA $1001: CA2 an output
+      0xA9, 0x3C, 0x8D, 0x03, 0x10, // LDA #$3C; STA $1003: CB2 high, port B chosen
+      0xA9, 0x42, 0x8D, 0x02, 0x10, // LDA #'B'; STA $1002
+      0xA9, 0x34, 0x8D, 0x03, 0x10, // LDA #$34; STA $1003: CB2 low
+      0xA9, 0x3C, 0x8D, 0x03, 0x10, // LDA #$3C; STA $1003
+      0x4C, 0x1A, 0x02,             // JMP $021A
+  };
+  for (const char* model : {"crvision", "laser2001"}) {
+    DYNAMIC_SECTION(model) {
+      const auto& program = std::string_view(model) == "crvision" ? console : laser;
+      auto session = boot(model);
+      run(*session, 60);
+      auto* memory = session->core().service<emu::MemoryDomains>()->main_memory();
+      constexpr std::uint16_t kProgram = 0x0200;
+      for (std::size_t index = 0; index < program.size(); ++index) {
+        memory->poke(kProgram + index, program[index]);
+      }
+      REQUIRE(session->core().service<emu::Debuggable>()->set_register("PC", kProgram));
+      auto* printer = session->core().service<emu::Printer>();
+      REQUIRE(printer != nullptr);
+      run(*session, 1);
+      CHECK(std::string(printer->printed().begin(), printer->printed().end()) == "B");
+    }
+  }
+}
 
 TEST_CASE("CreatiVision models replay a frame sequence", "[crvision]") {
   for (const auto* model : {"crvision", "japan", "funvision", "wizzard", "vz2000", "rameses", "mk2", "laser2001",

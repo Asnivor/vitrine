@@ -37,22 +37,23 @@ host::SessionOptions options() {
   return o;
 }
 
-emu::SettingsValues sync_for(const std::string& model, const std::string& ram = "128K",
-                            const std::string& dos = "None") {
+emu::SettingsValues sync_for(const std::string& model, const std::string& ram = "128K", const std::string& dos = "None",
+                             bool printer = false) {
   const auto* f = cores::find_core("dragon");
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("ram", ram);
   sync.set("dos", dos);
+  sync.set("printer", printer);
   return sync;
 }
 
 std::unique_ptr<host::Session> boot(const std::string& model, const std::string& ram = "128K",
-                                    const std::string& dos = "None") {
+                                    const std::string& dos = "None", bool printer = false) {
   const auto* f = cores::find_core("dragon");
   REQUIRE(f != nullptr);
-  return std::make_unique<host::Session>(*f, sync_for(model, ram, dos), emu::SettingsValues(f->settings_schema()),
-                                         options());
+  return std::make_unique<host::Session>(*f, sync_for(model, ram, dos, printer),
+                                         emu::SettingsValues(f->settings_schema()), options());
 }
 
 void run(host::Session& s, int frames, const emu::InputFrame* in = nullptr) {
@@ -128,6 +129,35 @@ TEST_CASE("CoCo 3: BASIC takes typing (PRINT 6*7) (local)", "[dragon]") {
   INFO(text);
   CHECK(text.find("PRINT6*7") != std::string::npos);
   CHECK(text.find(" 42") != std::string::npos);
+}
+
+TEST_CASE("CoCo 3: BASIC prints with PRINT #-2 through the serial printer (local)", "[dragon][printer]") {
+  if (!have_roms("coco3.rom")) {
+    SKIP("The CoCo 3 ROMs are not in tests/data/local/firmware/coco3");
+  }
+  auto s = boot("CoCo3", "128K", "None", true);
+  std::string out;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+  run(*s, 200);
+  type(*s, {{"Key P"},
+            {"Key R"},
+            {"Key I"},
+            {"Key N"},
+            {"Key T"},
+            {"Key SHIFT", "Key 3"},
+            {"Key Minus"},
+            {"Key 2"},
+            {"Key Comma"},
+            {"Key SHIFT", "Key 2"},
+            {"Key H"},
+            {"Key E"},
+            {"Key L"},
+            {"Key L"},
+            {"Key O"},
+            {"Key SHIFT", "Key 2"},
+            {"Key ENTER"}});
+  run(*s, 100);
+  CHECK(out == "HELLO\r");
 }
 
 TEST_CASE("CoCo 3: the 512K model boots, and its RAM is there (local)", "[dragon]") {

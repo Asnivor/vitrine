@@ -977,9 +977,17 @@ void Typist::learn_shifted(const emu::OnScreenKeyboard* keyboard) {
   }
   for (const auto& row : keyboard->keyboard_layout()) {
     for (const auto& key : row.keys) {
-      if (const std::size_t button = find(key.control);
-          button != kNone && key.label.size() == 1 && key.alt.size() == 1) {
+      const std::size_t button = find(key.control);
+      if (button == kNone || key.label.size() != 1) {
+        continue;
+      }
+      if (key.alt.size() == 1) {
         printed_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
+      }
+      for (const auto& legend : key.legends) { // an Atom's are drawn in their places
+        if (legend.place == emu::KeyLegend::Place::Top && legend.text.size() == 1) {
+          printed_.try_emplace(legend.text.front(), std::vector<std::size_t>{shift, button});
+        }
       }
     }
   }

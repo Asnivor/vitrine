@@ -24,6 +24,7 @@
 #include "cores/shared/i80186_unit.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pc_drives.h"
+#include "cores/shared/parallel_printer.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/tandy2000/video.h"
 #include "devices/io/i8251/i8251.h"
@@ -149,6 +150,7 @@ public:
     offer<DiskInfo>(reports_);
     offer<DriveLight>(reports_);
     offer<OnScreenKeyboard>(*this);
+    offer<Printer>(printer_);
     put_settings(params.settings);
     power_on();
   }
@@ -156,6 +158,7 @@ public:
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
+    printer_.begin_frame();
     sample_keys(input);
     unit_.run(clock_ - frame_cycle_ + frame_cycles_);
     run_to(unit_.now());
@@ -173,12 +176,15 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("tandy2000", 1, [&] {
+    archive.section("tandy2000", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("enables", enables_);
       archive.sync("dma_lines", dma_lines_);
       archive.sync("port_c", port_c_);
       archive.sync("printer_data", printer_data_);
+      if (archive.section_version() >= 2) {
+        printer_.sync_state(archive);
+      }
       archive.sync("timer_clock", timer_clock_);
       archive.sync("floppy_time", floppy_time_);
       archive.sync("motor_until", motor_until_);
@@ -318,7 +324,13 @@ public:
   }
 
   // ---- the 8255's pins (see Ppi8255) ----
-  void ppi_port_a_output(int value) { printer_data_ = static_cast<std::uint8_t>(value); }
+  void ppi_port_a_output(int value) {
+    // Port A is in mode 1, where writing a byte fills the output buffer and OBF (PC7) is the printer's data strobe.
+    printer_data_ = static_cast<std::uint8_t>(value);
+    printer_.data(printer_data_);
+    printer_.strobe(true);
+    printer_.strobe(false);
+  }
   int ppi_port_a_input() { return 0xFF; }
   int ppi_port_b_input() {
     switch (port_c_ >> 1 & 3) {
@@ -327,11 +339,11 @@ public:
     case kBoardRevision:
       return 0x03;
     default:
-      return 0xFF; // no printer: busy, and nothing selected
+      return 0x38; // no acknowledge and no fault (both active low), selected, with paper and not busy
     }
   }
   void ppi_port_c_output(int latch, bool, bool) { port_c_ = static_cast<std::uint8_t>(latch); }
-  int ppi_port_c_pins() { return 0xFF; }
+  int ppi_port_c_pins() { return 0xC0; } // the output buffer is empty again and the acknowledge has gone
 
 private:
   struct Key {
@@ -350,6 +362,7 @@ private:
     enables_ = 0;
     dma_lines_ = 0;
     port_c_ = 0;
+    printer_.begin_frame();
     key_waiting_ = false;
     keys_queued_ = 0;
     held_code_ = 0;
@@ -607,7 +620,7 @@ private:
   // Port 52 while port C chooses the keyboard: the byte, and its interrupt is over.
   [[nodiscard]] int read_keyboard() {
     if ((port_c_ >> 1 & 3) != kKeyboardByte) {
-      return 0xFF;
+      return parallel_.read(1);
     }
     polled_ = true;
     key_waiting_ = false;
@@ -670,6 +683,7 @@ private:
   tandy2000::Video video_;
   devices::I8253 timers_;
   devices::Ppi8255<Tandy2000> parallel_{*this};
+  ParallelPrinter printer_;
   devices::I8251 serial_;
   std::array<devices::I8259, 2> interrupts_{devices::I8259{true}, devices::I8259{true}};
   SlotBay media_;

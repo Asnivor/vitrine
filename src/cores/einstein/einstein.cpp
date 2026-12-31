@@ -21,6 +21,7 @@
 #include "common/hash.h"
 #include "cores/einstein/disk.h"
 #include "cores/einstein/keyboard.h"
+#include "cores/shared/parallel_printer.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/adc0844/adc0844.h"
@@ -42,6 +43,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -335,9 +337,15 @@ public:
     }
 
     // the PIO's ports: A is the parallel port's data (the Centronics latch), B the user port
-    pio_.out_pa = [this](std::uint8_t v) { centronics_data_ = v; };
+    pio_.out_pa = [this](std::uint8_t v) {
+      centronics_data_ = v;
+      printer_.data(v);
+    };
     pio_.in_pb = [] { return static_cast<std::uint8_t>(0xFF); };
-    pio_.out_ardy = [this](bool v) { pio_ardy_ = v; };
+    pio_.out_ardy = [this](bool v) {
+      pio_ardy_ = v;
+      printer_.strobe(v);
+    };
     pio_.out_brdy = [this](bool v) { user_brdy_ = v; };
 
     psg_.init_variable(kPsgHz, kCpuHz);
@@ -357,6 +365,7 @@ public:
   [[nodiscard]] const ControllerDefinition& controller() const override { return controller_def_; }
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    printer_.begin_frame();
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
       power_on();
@@ -433,7 +442,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("vdp_frame_end", vdp_frame_end_);
         ar.sync("next_sync", next_sync_);
@@ -455,6 +464,9 @@ public:
         ar.sync("centronics_data", centronics_data_);
         ar.sync("pio_ardy", pio_ardy_);
         ar.sync("user_brdy", user_brdy_);
+        if (ar.section_version() >= 2) {
+          printer_.sync_state(ar);
+        }
         ar.sync("adc_end", adc_end_);
         ar.sync("last_fetch", last_fetch_);
         ar.sync_array("ram", std::span(ram_));
@@ -609,13 +621,16 @@ public:
         alpha_lock_ = !alpha_lock_;
       }
       return p == 0x22;
-    case 0x30: // the printer's data in two halves, and its strobe on bit 4 of the first: nothing prints
+    case 0x30: // the printer's data in two halves, and its strobe on bit 4 of the first
       if (p == 0x30) {
         centronics_data_ = static_cast<std::uint8_t>((centronics_data_ & 0xF0) | (v & 0x0F));
+        printer_.data(centronics_data_);
+        printer_.strobe((v & 0x10) != 0);
       } else if (p == 0x31) {
         port_a_interrupt_ = v; // (kept only: MAME has no use for it either)
       } else if (p == 0x32) {
         centronics_data_ = static_cast<std::uint8_t>((centronics_data_ & 0x0F) | (v << 4));
+        printer_.data(centronics_data_);
       }
       return true;
     case 0x38:
@@ -804,6 +819,8 @@ protected:
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
     case ServiceId::MediaBay: return static_cast<MediaBay*>(this);
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::Printer:
+      return static_cast<Printer*>(&printer_);
     case ServiceId::DriveLight: return static_cast<DriveLight*>(this);
     case ServiceId::DriveActivity: return static_cast<DriveActivity*>(this);
     case ServiceId::DiskInfo: return static_cast<DiskInfo*>(this);
@@ -1428,6 +1445,7 @@ private:
   // the PIO's other lines (not state the machine reads, kept for the state's sake)
   std::uint8_t centronics_data_ = 0;
   bool pio_ardy_ = false, user_brdy_ = false;
+  ParallelPrinter printer_; // what is sent to the parallel port goes to the host
 
   // the disks
   std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;

@@ -90,9 +90,9 @@ const SettingsSchema& sync_schema_instance() {
                "movies and states record it.",
                true);
     s.add_bool("printer", "Printer",
-               "A Centronics printer on the printer port, printing to a file (the GUI keeps each print job in "
-               "userdata/printer; the CLI's --printer names the file): LLIST and PRINT #-2 go to it. Without it, "
-               "BUSY reads high and BASIC waits for a printer that never answers.",
+               "A printer on the Dragon's Centronics port or the CoCo's bit-banged serial port, printing to a file "
+               "(the GUI keeps each print job in userdata/printer; the CLI's --printer names the file). LLIST and "
+               "PRINT #-2 go to it, on a CoCo at 600 baud.",
                false);
     return s;
   }();

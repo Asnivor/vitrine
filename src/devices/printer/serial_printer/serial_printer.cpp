@@ -18,14 +18,19 @@ void SerialPrinter::power_on() {
 }
 
 std::int64_t SerialPrinter::sample_time(int n) const {
-  // the middle of bit n + 1 (the start bit is bit 0): (2n + 3) / 2 bit times after the start edge
-  return start_ + (static_cast<std::int64_t>(2 * n + 3) * clock_hz_) / (2 * static_cast<std::int64_t>(baud_));
+  // the middle of bit n (the start bit is bit 0): (2n + 1) / 2 bit times after the start edge
+  return start_ + (static_cast<std::int64_t>(2 * n + 1) * clock_hz_) / (2 * static_cast<std::int64_t>(baud_));
 }
 
 void SerialPrinter::advance(std::int64_t time) {
   // the line has held `mark_` since the last change, so every sample before `time` reads it
   while (receiving_ && sample_time(bit_) < time) {
-    if (bit_ < 8) {
+    if (bit_ == 0) { // the middle of the start bit: a line that is back by then only had a spike
+      receiving_ = !mark_;
+      ++bit_;
+      continue;
+    }
+    if (bit_ < 9) {
       shift_ = static_cast<std::uint8_t>(shift_ >> 1 | (mark_ ? 0x80 : 0));
       ++bit_;
       continue;
@@ -52,11 +57,14 @@ void SerialPrinter::line(std::int64_t time, bool mark) {
 }
 
 void SerialPrinter::sync_state(emu::StateArchive& ar) {
-  ar.section("SerialPrinter", 1, [&] {
+  ar.section("SerialPrinter", 2, [&] {
     ar.sync("mark", mark_);
     ar.sync("receiving", receiving_);
     ar.sync("start", start_);
     ar.sync("bit", bit_);
+    if (ar.is_reading() && ar.section_version() < 2) {
+      ++bit_; // the start bit wasn't counted
+    }
     ar.sync("shift", shift_);
   });
 }

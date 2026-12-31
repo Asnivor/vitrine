@@ -129,6 +129,33 @@ TEST_CASE("PK-01 Lviv BASIC boots and calculates (local)", "[lviv][local]") {
   }
 }
 
+TEST_CASE("PK-01 Lviv PPI printer lines send bytes (local)", "[lviv][local]") {
+  TestMachine machine("lviv", "pk-01");
+  machine.run(kStartFrames);
+  constexpr std::uint16_t kProgram = 0x8000;
+  constexpr std::array<std::uint8_t, 13> program = {
+      0x3E, 0x42,      // MVI A,$42
+      0xD3, 0xC0,      // OUT (C0),A
+      0x3E, 0x04,      // MVI A,$04
+      0xD3, 0xC2,      // OUT (C2),A
+      0x3E, 0x00,      // MVI A,$00
+      0xD3, 0xC2, 0x76 // OUT (C2),A; HLT
+  };
+  auto* memory = machine.session().core().service<emu::MemoryDomains>()->main_memory();
+  for (std::size_t index = 0; index < program.size(); ++index) {
+    memory->poke(kProgram + index, program[index]);
+  }
+  REQUIRE(machine.session().core().service<emu::Debuggable>()->set_register("PC", kProgram));
+  auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  std::string printed;
+  for (int frame = 0; frame < 3; ++frame) {
+    machine.run(1);
+    printed.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(printed.find('B') != std::string::npos);
+}
+
 TEST_CASE("PK-01 Lviv picture timing (local)", "[lviv][local]") {
   TestMachine machine("lviv", "pk-01");
   // 320 lines of 64 us

@@ -55,20 +55,22 @@ host::SessionOptions options() {
   return o;
 }
 
-emu::SettingsValues sync_for(const std::string& model, const std::string& ram = "4K", bool accelerate = true) {
+emu::SettingsValues sync_for(const std::string& model, const std::string& ram = "4K", bool accelerate = true,
+                             bool printer = false) {
   const auto* f = cores::find_core("mc10");
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("ram", ram);
   sync.set("accelerate_loaders", accelerate);
+  sync.set("printer", printer);
   return sync;
 }
 
 std::unique_ptr<host::Session> boot(const std::string& model = "MC10", const std::string& ram = "4K",
-                                    bool accelerate = true) {
+                                    bool accelerate = true, bool printer = false) {
   const auto* f = cores::find_core("mc10");
   REQUIRE(f != nullptr);
-  return std::make_unique<host::Session>(*f, sync_for(model, ram, accelerate),
+  return std::make_unique<host::Session>(*f, sync_for(model, ram, accelerate, printer),
                                          emu::SettingsValues(f->settings_schema()), options());
 }
 
@@ -182,6 +184,34 @@ TEST_CASE("MC-10: BASIC answers PRINT 6*7 with 42 on both models (local)", "[mc1
     CHECK(text.find("PRINT 6*7") != std::string::npos);
     CHECK(text.find("42") != std::string::npos);
   }
+}
+
+TEST_CASE("MC-10: BASIC prints LPRINT through the serial printer (local)", "[mc10][printer]") {
+  if (!have_roms()) {
+    SKIP("The MC-10/Alice ROMs are not in tests/data/local/firmware/mc10");
+  }
+  auto s = boot("MC10", "4K", true, true);
+  std::string out;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+  run(*s, 80);
+  type(*s, {{"Key L"},
+            {"Key P"},
+            {"Key R"},
+            {"Key I"},
+            {"Key N"},
+            {"Key T"},
+            {"Key SPACE"},
+            {"Key SHIFT", "Key 2"},
+            {"Key H"},
+            {"Key E"},
+            {"Key L"},
+            {"Key L"},
+            {"Key O"},
+            {"Key SHIFT", "Key 2"},
+            {"Key ENTER"}});
+  run(*s, 100);
+  CHECK(out == "HELLO\r");
+  CHECK(out.find("\r") != std::string::npos);
 }
 
 TEST_CASE("MC-10: replays deterministically from a savestate (local)", "[mc10]") {
@@ -299,6 +329,53 @@ TEST_CASE("MC-10: the picture has the VDG's border, and the sound is 1-bit (loca
     INFO(model << ": samples " << a.frames() << ", expected " << expected);
     CHECK(static_cast<double>(a.frames()) >= expected - 2.0);
     CHECK(static_cast<double>(a.frames()) <= expected + 2.0);
+  }
+}
+
+TEST_CASE("MC-10: clean is the default and composite changes only the MC6847 picture (local)", "[mc10][local]") {
+  if (!have_roms()) {
+    SKIP("The MC-10/Alice ROMs are not in tests/data/local/firmware/mc10");
+  }
+  const auto* f = cores::find_core("mc10");
+  REQUIRE(f != nullptr);
+  const auto* signal = f->settings_schema().find("signal");
+  REQUIRE(signal != nullptr);
+  CHECK(signal->default_value == emu::SettingValue{std::string("Clean")});
+
+  for (const char* model : {"MC10", "Alice"}) {
+    auto clean = boot(model);
+    run(*clean, 20);
+    const auto clean_view = clean->core().video();
+
+    auto explicit_clean = boot(model);
+    emu::SettingsValues clean_settings(f->settings_schema());
+    clean_settings.set("signal", "Clean");
+    explicit_clean->put_settings(clean_settings);
+    run(*explicit_clean, 20);
+    const auto explicit_view = explicit_clean->core().video();
+
+    auto composite = boot(model);
+    emu::SettingsValues composite_settings(f->settings_schema());
+    composite_settings.set("signal", "Composite");
+    composite->put_settings(composite_settings);
+    run(*composite, 20);
+    const auto composite_view = composite->core().video();
+
+    bool clean_matches = true;
+    bool composite_differs = false;
+    for (int y = 0; y < clean_view.height; ++y) {
+      for (int x = 0; x < clean_view.width; ++x) {
+        const auto i = static_cast<std::size_t>(y) * clean_view.pitch + x;
+        clean_matches = clean_matches && clean_view.pixels[i] == explicit_view.pixels[i];
+        composite_differs = composite_differs || clean_view.pixels[i] != composite_view.pixels[i];
+      }
+    }
+    CHECK(clean_matches);
+    CHECK(composite_differs);
+    CHECK(clean->core().counters().frame == 20);
+    CHECK(composite->core().counters().frame == 20);
+    CHECK(composite_view.width == 720);
+    CHECK(composite_view.height == clean_view.height);
   }
 }
 

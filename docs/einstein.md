@@ -28,6 +28,8 @@ Built (2026-12-13):
 - Sound: the AY through `StereoSynth`.
 - Debug services: memory domains (RAM, the system bus, VRAM, the MOS ROM, the VDP's registers), registers,
   disassembly, tracing, exec/step/port/RAM hooks, drive activity, disk information.
+- Printer: the TC-01's PIO port A and ready line, and the Einstein 256's &30/&32 halves of a latch, send characters
+  to the host.
 - The launcher: maker "Tatung"; the description names the TC-01 and its MOS versions.
 
 Open: see §10.

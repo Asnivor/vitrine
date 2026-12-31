@@ -13,6 +13,7 @@
 #include "devices/io/mc6821/pia6821.h"
 #include "devices/io/mos6551/mos6551.h"
 #include "devices/logic/mc6883/mc6883.h"
+#include "devices/printer/serial_printer/serial_printer.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
@@ -99,7 +100,7 @@ struct Config {
   bool auto_tape = true;               // the deck follows the cassette motor relay
   bool accelerate_loaders = true;      // the ROM's BITIN and CBIN run outside the CPU, the tape moved on to match
   int drives = 2;                      // on a DOS cartridge
-  bool printer = false;                // a Centronics printer on the printer port
+  bool printer = false;                // Centronics on Dragons, serial at 600 baud on CoCos
 };
 
 class Machine;
@@ -356,6 +357,7 @@ private:
   bool motor_ = false;
   bool cart_line_ = false;  // CART (PIA1 CB1): an autorun cartridge's Q, the DOS's DRQ
   bool printer_strobe_ = true;
+  std::unique_ptr<devices::SerialPrinter> serial_printer_;
 
   // sound: the multiplexer's state and the output's level (millivolts), in the synth's terms
   int sound_level_ = 0;  // the last level given to the synth

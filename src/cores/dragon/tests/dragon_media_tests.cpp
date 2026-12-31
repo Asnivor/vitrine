@@ -221,6 +221,20 @@ TEST_CASE("Dragon: the printer prints what PRINT #-2 sends, acknowledging each b
   CHECK(text.find("OK", text.find("PRINT")) != std::string::npos);  // BASIC carried on: the printer answered
 }
 
+TEST_CASE("CoCo: BASIC prints with PRINT #-2 through the serial printer (local)", "[dragon][printer]") {
+  if (!std::filesystem::exists(firmware_dir() / "bas12.rom") ||
+      !std::filesystem::exists(firmware_dir() / "extbas11.rom")) {
+    SKIP("The CoCo ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("CoCo", "None", true);
+  std::string out;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+  run(*s, 150);
+  type_line(*s, "PRINT#-2,\"HELLO\"");
+  run(*s, 100);
+  CHECK(out == "HELLO\r");
+}
+
 TEST_CASE("Dragon: the Tandy Color Computer 2 boots Disk Extended Color BASIC and RS-DOS reads a disk (local)",
           "[dragon]") {
   const auto disk = local() / "coco" / "dsk" / "Canyon Climber (1982)(Tandy)[26-3089].dsk";

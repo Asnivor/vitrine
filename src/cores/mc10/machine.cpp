@@ -96,6 +96,10 @@ Machine::Machine(Config config)
       palette_[static_cast<std::size_t>(i)] = kColours[static_cast<std::size_t>(i)];
     }
   }
+  printed.reserve(kPrintedRoom);
+  if (config_.printer) {
+    serial_printer_ = std::make_unique<devices::SerialPrinter>(static_cast<std::uint32_t>(kTickHz), 600);
+  }
   columns_.fill(0xFF);
   power_on();
 }
@@ -111,6 +115,9 @@ void Machine::reset_chips() {
   pal_scanline_ = 0;
   pal_count_ = 0;
   pal_rise_at_ = pal_fall_at_ = Vdg::kNever;
+  if (serial_printer_) {
+    serial_printer_->power_on();
+  }
   if (ef9345_) {
     ef9345_->reset(now_);
     ef_row_ = 0;
@@ -140,6 +147,10 @@ void Machine::power_on() {
     vdg.reset(0);
   }
   cpu.power_on();
+  printed.clear();
+  if (serial_printer_) {
+    serial_printer_->power_on();
+  }
   keyboard_strobe_ = 0;
   latch_ = 0;
   cassette_out_ = false;
@@ -159,6 +170,9 @@ void Machine::reset_button() {
   keyboard_strobe_ = 0;
   latch_ = 0;
   cassette_out_ = false;
+  if (serial_printer_) {
+    serial_printer_->power_on();
+  }
   cpu.reset();
   if (ef9345_) {
     ef9345_->reset(now_);
@@ -216,6 +230,10 @@ void Machine::advance(int ticks) {
 
 void Machine::execute_frame(bool render) {
   render_ = render;
+  printed.clear();
+  if (serial_printer_) {
+    serial_printer_->clear_printed();
+  }
   field_done_ = false;
   frame_start_ = now_;
   if (ef9345_) {
@@ -234,6 +252,12 @@ void Machine::execute_frame(bool render) {
     }
   }
   last_frame_ticks_ = static_cast<int>(now_ - frame_start_);
+  if (serial_printer_) {
+    serial_printer_->advance(now_);
+    const auto& received = serial_printer_->printed();
+    const auto n = std::min(received.size(), kPrintedRoom - printed.size());
+    printed.insert(printed.end(), received.begin(), received.begin() + static_cast<std::ptrdiff_t>(n));
+  }
   if (ef9345_ && render_) {
     render_ef9345();
   }
@@ -415,6 +439,9 @@ std::uint8_t Machine::port2_read() {
   // MAME's mc10_port2_r: the keyboard lines PA5/PA6 through columns 0, 2 and 7, serial in (bit 2, tied low),
   // printer OTS (bit 3, high with no printer) and the cassette input (bit 4).
   std::uint8_t result = 0xEB;
+  if (serial_printer_) {
+    result &= static_cast<std::uint8_t>(~0x08); // MAME's CTS: a fitted printer holds OTS ready low
+  }
   if ((keyboard_strobe_ & 0x01) == 0) {
     result &= static_cast<std::uint8_t>(columns_[0] >> 5);
   }
@@ -433,6 +460,9 @@ std::uint8_t Machine::port2_read() {
 void Machine::port2_write(std::uint8_t value) {
   // Bit 0: the cassette output (and the printer's TXD). The ROM writes each bit as a level for CSAVE.
   cassette_out_ = (value & 0x01) != 0;
+  if (serial_printer_) {
+    serial_printer_->line(now_, cassette_out_);
+  }
   if (deck.recording()) {
     deck.record_level(cassette_out_, now_);
   }
@@ -724,7 +754,7 @@ void Machine::accelerate_leader(std::uint16_t pc) {
 // ---- state ----
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("MC10Machine", 1, [&] {
+  ar.section("MC10Machine", 2, [&] {
     ar.sync("now", now_);
     ar.sync("frame_start", frame_start_);
     ar.sync("last_frame_ticks", last_frame_ticks_);
@@ -753,6 +783,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     deck.sync_state(ar);
     synth.sync_state(ar);
+    if (serial_printer_ && ar.section_version() >= 2) {
+      serial_printer_->sync_state(ar);
+    }
     if (ar.is_reading()) {
       reschedule();
     }

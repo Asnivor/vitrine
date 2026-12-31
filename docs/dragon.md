@@ -22,7 +22,8 @@ Core id `dragon`, in `src/cores/dragon/`. Built overnight on 2026-12-11/12. Laun
   Dragon the PAL circuit's 50 inserted lines (312 a frame, 49.97 Hz; the Dragon 64's HS inhibited during them).
 - **The PIAs** (`devices/io/mc6821/pia6821`, the full chip), the keyboard matrix with ghosting (the CoCo's own
   wiring), two joysticks through the DAC comparator (switched or analogue), the 6-bit DAC, the single-bit sound and
-  the multiplexer at XRoar's measured levels, a Centronics printer (Dragons), the Dragon 64's ACIA (registers).
+  the multiplexer at XRoar's measured levels, a Centronics printer (Dragons), a 600-baud serial printer (CoCos),
+  the Dragon 64's ACIA (registers).
 - **Media:** CAS and WAV/CSW tapes with the motor relay; VDK and JVC/DSK disks through DragonDOS (WD2797) and RS-DOS
   (WD1793, DRQ halting the CPU); ROM cartridges (DGN/ROM/CCC, 4-16K) that start themselves.
 - **The picture:** clean (the Dragon 64's measured palette, or the data sheet's), or through the modulator to a TV
@@ -109,6 +110,8 @@ No redistributable replacement exists (the Dragon's BASIC is Microsoft's), so no
   PB2 are linked (64K), no Centronics port. RS-DOS's cartridge (XRoar's rsdos.c): its latch at &FF40 (drive 1-3 and
   4, motor, density, side, HALT enable), a WD1793 at &FF48 (the shared WD1772 in its new 1793 mode), DRQ low halting
   the CPU while HALT is enabled, INTRQ the NMI.
+- **CoCo serial printer:** PIA1 port A bit 1 is TXD and port B bit 0 is the ready/RXD input. With `printer` on,
+  the shared serial receiver uses 600 baud, 8 data bits, no parity and one stop bit.
 
 ## 6. Controls
 
@@ -123,7 +126,8 @@ cassette keys. Lag = the keyboard was not scanned this frame. The on-screen keyb
 
 Sync: `model` (Dragon32, Dragon64, CoCo, CoCo3, CoCo3PAL, and the relatives of section 11), `dos` (DragonDOS, SuperDOS, RSDOS, None; per model: DragonDOS on a Dragon,
 RSDOS on the CoCo, as XRoar fits one; a Dragon given RSDOS takes DragonDOS and the other way round), `auto_tape`,
-`printer`. Cosmetic: `volume`, `palette` (the Dragon 64's measured colours, or the data sheet's), `signal` (Auto:
+`printer` (Centronics for Dragons, serial at 600 baud for CoCo and CoCo 3 models). Cosmetic: `volume`, `palette`
+(the Dragon 64's measured colours, or the data sheet's), `signal` (Auto:
 a Dragon clean, the CoCo composite; Clean; Composite), `artefact` (the CoCo's phase: KBRW, XRoar's default, or KRBW).
 
 ## 8. Media
