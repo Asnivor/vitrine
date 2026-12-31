@@ -204,6 +204,7 @@ public:
   // Aimed at a fraction of the picture, in `max`ths; negative: no gun.
   void aim_light_gun(int x, int y, int max);
   [[nodiscard]] bool light_gun_near() const;
+  [[nodiscard]] bool light_gun_aimed() const { return light_gun_v_ >= 0; }
   bool light_gun_strobe = false;  // the sensor's output rose (a latching gun); the machine clears it
   [[nodiscard]] bool light_sensor_output() const { return sensor_hold_ > 0; }  // a polled gun's output
   void set_sensor_shape(SensorShape s) { sensor_shape_ = s; }

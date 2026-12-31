@@ -51,7 +51,7 @@ const std::array<std::uint32_t, 32> kPalette = make_palette();
 constexpr int kCHsyncLagPixels = 6;
 
 // The pen a screen mode gives one pixel of a video byte.
-int decode_pen(int mode, std::uint8_t d, int pix) {
+constexpr int decode_pen(int mode, std::uint8_t d, int pix) {
   switch (mode) {
   case 0:  // 4 bits a pixel, two pixels: bits 7,3,5,1 then 6,2,4,0
     return pix < 4 ? ((d & 0x80) >> 7) | ((d & 0x08) >> 2) | ((d & 0x20) >> 3) | ((d & 0x02) << 2)
@@ -68,6 +68,20 @@ int decode_pen(int mode, std::uint8_t d, int pix) {
     return pix < 4 ? ((d & 0x80) >> 7) | ((d & 0x08) >> 2) : ((d & 0x40) >> 6) | ((d & 0x04) >> 1);
   }
 }
+
+// The eight pens of a byte in each mode.
+constexpr auto kPens = [] {
+  std::array<std::array<std::array<std::uint8_t, 8>, 256>, 4> table{};
+  for (int mode = 0; mode < 4; ++mode) {
+    for (int data = 0; data < 256; ++data) {
+      for (int pix = 0; pix < 8; ++pix) {
+        table[static_cast<std::size_t>(mode)][static_cast<std::size_t>(data)][static_cast<std::size_t>(pix)] =
+            static_cast<std::uint8_t>(decode_pen(mode, static_cast<std::uint8_t>(data), pix));
+      }
+    }
+  }
+  return table;
+}();
 
 } // namespace
 
@@ -533,7 +547,7 @@ int GateArray::aleste_pen(std::uint8_t data, int pix) const {
 // One 16 MHz clock. The phases follow bread80's traces and ACCC 16.2.2: the CRTC is clocked at phase 0,
 // the CPU on 0, 4, 8 and 12 with READY low from 4 to the next 0, video bytes latched at 1 and 11, and
 // eight pixels put out at 0 and at 8.
-void GateArray::clock() {
+void GateArray::clock_events() {
   ++ga_clock_counter;
   if (late_final_character_ > 0 && --late_final_character_ == 0) {
     step_r52_in_final_character();
@@ -614,10 +628,9 @@ bool GateArray::monitor_vsync() const { return c_vsync_ && (!asic_hsync_late() |
 // (8-15), both before the CRTC is clocked, so C0, C4 and C9 still describe the character being drawn.
 void GateArray::output_byte(int first_pixel) {
   Asic* asic = m_.asic_.get();
-  auto& crt = m_.monitor;
   // pixels are decoded for a frame that will be shown, and wherever a light gun looks (its sensor sees
   // the same picture whether or not the frame is drawn)
-  const bool decode = m_.render || crt.light_gun_near();
+  const bool decode = m_.render || m_.monitor.light_gun_near();
   const bool sprite_area = asic != nullptr && m_.crtc.disptmg() && decode;
   const int sprite_x = (m_.crtc.c0() << 4) + first_pixel;
   const int sprite_line = ((m_.crtc.c4() & 0x3F) << 3) | (m_.crtc.c9() & 0x07);
@@ -634,38 +647,50 @@ void GateArray::output_byte(int first_pixel) {
   }
   const int scroll = asic != nullptr ? asic->horizontal_soft_scroll() : 0;
 
+  std::array<std::uint32_t, 8> dots{};
   if (!decode) {
-    for (int i = 0; i < 8; ++i) {
-      crt.video_clock(0, next_monitor_hsync(), vsync, false);
-    }
+    output_dots(dots, vsync, false);
     return;
   }
 
   const std::uint8_t data = video_data_buffer_[static_cast<std::size_t>(video_data_pntr_)];
-  const bool sprite_changes = asic != nullptr && asic->sprite_changes_pending();
+  const bool black = c_vsync_black_ || c_hsync_black_ || blanked_;
+  const bool border = !m_.crtc.disptmg() || extended_border || (first_pixel == 8 && m_.crtc.border_on_second_byte());
+  if (asic == nullptr) {
+    if (black || border) {
+      dots.fill(black ? 0xFF000000u : pen_argb_[16]);
+    } else if (kc_logic() && screen_mode_ == 3) { // the stopped shift register, its second line masked as in mode 2
+      dots.fill(pen_argb_[static_cast<std::size_t>(decode_pen(0, stopped_shift_, 0) & 0x0D)]);
+    } else if (aleste_logic()) {
+      for (int pix = 0; pix < 8; ++pix) {
+        dots[static_cast<std::size_t>(pix)] = pen_argb_[static_cast<std::size_t>(aleste_pen(data, pix))];
+      }
+    } else {
+      const auto& pens = kPens[screen_mode_ & 3][data];
+      for (std::size_t pix = 0; pix < dots.size(); ++pix) {
+        dots[pix] = pen_argb_[pens[pix]];
+      }
+    }
+    output_dots(dots, vsync, m_.render);
+    return;
+  }
+
+  // with an ASIC every pixel is decoded into a delay line the soft scroll reads back from
+  const auto& pens = kPens[screen_mode_ & 3][data];
+  const bool sprite_changes = asic->sprite_changes_pending();
   for (int pix = 0; pix < 8; ++pix) {
     if (sprite_changes) {
       asic->apply_sprite_changes(ga_clock_counter + pix);
     }
-    int pen = 0;
-    if (asic != nullptr) {
-      // with an ASIC every pixel is decoded into a delay line the soft scroll reads back from
-      pen_delay_[static_cast<std::size_t>(pen_delay_pos_ & 31)] = decode_pen(screen_mode_, data, pix);
-      pen = pen_delay_[static_cast<std::size_t>((pen_delay_pos_ - scroll) & 31)];
-      ++pen_delay_pos_;
-    }
-    std::uint32_t colour = 0;
-    if (c_vsync_black_ || c_hsync_black_ || blanked_) {
+    pen_delay_[static_cast<std::size_t>(pen_delay_pos_ & 31)] = pens[static_cast<std::size_t>(pix)];
+    const int pen = pen_delay_[static_cast<std::size_t>((pen_delay_pos_ - scroll) & 31)];
+    ++pen_delay_pos_;
+    std::uint32_t& colour = dots[static_cast<std::size_t>(pix)];
+    if (black) {
       colour = 0xFF000000u;
-    } else if (!m_.crtc.disptmg() || extended_border || (first_pixel == 8 && m_.crtc.border_on_second_byte())) {
+    } else if (border) {
       colour = pen_argb_[16];
     } else {
-      if (asic == nullptr) {
-        // (mode 3 on the KC compact: the stopped shift register, its second line masked as in mode 2)
-        pen = kc_logic() && screen_mode_ == 3 ? decode_pen(0, stopped_shift_, 0) & 0x0D
-              : aleste_logic()                ? aleste_pen(data, pix)
-                                              : decode_pen(screen_mode_, data, pix);
-      }
       colour = pen_argb_[static_cast<std::size_t>(pen)];
       if (sprite_area && asic->sprites_active()) {
         if (const int s = asic->sprite_pixel(sprite_x + pix, sprite_line); s != 0) {
@@ -673,9 +698,21 @@ void GateArray::output_byte(int first_pixel) {
         }
       }
     }
-    crt.video_clock(colour, next_monitor_hsync(), vsync, m_.render);
+  }
+  output_dots(dots, vsync, m_.render);
+}
+
+// Eight dots to the monitor: together, unless its horizontal sync changes among them or a light gun looks on.
+void GateArray::output_dots(const std::array<std::uint32_t, 8>& dots, bool vsync, bool render) {
+  auto& crt = m_.monitor;
+  if (!crt.light_gun_aimed() && (c_hsync_ ? c_hsync_lead_ : c_hsync_tail_) <= 0) {
+    crt.video_dots(dots.data(), static_cast<int>(dots.size()), c_hsync_, vsync, render);
+    return;
+  }
+  for (const std::uint32_t colour : dots) {
+    crt.video_clock(colour, next_monitor_hsync(), vsync, render);
     if (crt.light_gun_strobe) {
-      crt.light_gun_strobe = false;  // the sensor has just risen: the gun decides whether it reaches the CRTC
+      crt.light_gun_strobe = false; // the sensor has just risen: the gun decides whether it reaches the CRTC
       m_.light_sensed();
     }
   }
