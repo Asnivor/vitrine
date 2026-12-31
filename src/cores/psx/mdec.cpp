@@ -44,23 +44,21 @@ void Mdec::control(unsigned value) {
 
 unsigned Mdec::status() const {
   const unsigned opcode = command_ >> 29;
-  const bool draining = !remaining_ && !queued_ && !delay_ && !prefetched_;
-  const bool full = staged_ || queued_ >= 64;
   unsigned result = ((command_ >> 2) & 0x07800000) | (visible_ << 16);
   result |= opcode >= 1 && opcode <= 3 ? (remaining_ - 1) & 0xffff : command_ & 0xffff;
   if (!ready_) {
     result |= 0x80000000;
   }
-  if (full) {
+  if (full()) {
     result |= 0x40000000;
   }
-  if (!draining || ready_) {
+  if (!draining() || ready_) {
     result |= 0x20000000;
   }
-  if ((control_ & 0x40000000) && !full && remaining_) {
+  if (wants_input()) {
     result |= 0x10000000;
   }
-  if ((control_ & 0x20000000) && ready_ >= (draining ? 2u : 26u)) {
+  if (has_output()) {
     result |= 0x08000000;
   }
   return result;
@@ -127,11 +125,13 @@ unsigned Mdec::destination(unsigned address) const {
     return address;
   }
   // DMA1 interleaves the eight rows of two neighbouring Y blocks.
-  const unsigned stride = words() / 8;
-  const unsigned within = consumed_ % (words() * 2);
-  const unsigned row = (within % words()) / stride;
-  const unsigned half = within / words();
-  return (address + (row - 7 * half) * stride * 4) & 0xffffff;
+  const auto interleaved = [this, address]<unsigned kWords>() { // divisions by a constant
+    constexpr unsigned kStride = kWords / 8;
+    const unsigned within = consumed_ % (kWords * 2), half = within >= kWords ? 1 : 0;
+    const unsigned row = (within - half * kWords) / kStride;
+    return (address + (row - 7 * half) * kStride * 4) & 0xffffff;
+  };
+  return depth() == 2 ? interleaved.template operator()<48>() : interleaved.template operator()<32>();
 }
 
 void Mdec::advance(unsigned clocks) {
@@ -231,14 +231,23 @@ void Mdec::transform() {
   for (unsigned pass = 0; pass < 2; ++pass) {
     const auto& source = pass ? temp : coefficients_;
     auto& dest = pass ? coefficients_ : temp;
+    Block weights;
+    for (unsigned i = 0; i < 64; ++i) {
+      weights[i] = scale_[i] >> (3 + pass);
+    }
     for (unsigned y = 0; y < 8; ++y) {
-      for (unsigned x = 0; x < 8; ++x) {
-        int sum = 0;
-        for (unsigned i = 0; i < 8; ++i) {
-          const int weight = scale_[8 * i + x] >> (3 + pass);
-          sum += (source[8 * i + y] * weight) >> 7;
+      std::array<int, 8> sums{};
+      for (unsigned i = 0; i < 8; ++i) {
+        const int value = source[8 * i + y];
+        if (value == 0) { // as most are
+          continue;
         }
-        const int partial = narrow(sum, 17);
+        for (unsigned x = 0; x < 8; ++x) {
+          sums[x] += (value * weights[8 * i + x]) >> 7;
+        }
+      }
+      for (unsigned x = 0; x < 8; ++x) {
+        const int partial = narrow(sums[x], 17);
         dest[8 * y + x] = pass ? std::clamp((narrow(partial >> 7, 10) + 1) >> 1, -128, 127)
                                : narrow(partial >> 4, 13);
       }

@@ -15,6 +15,9 @@ public:
   void write(unsigned word);
   unsigned read();
   unsigned status() const;
+  // What it asks the DMA for, as in its status.
+  bool wants_input() const { return (control_ & 0x40000000) != 0 && !full() && remaining_ != 0; }
+  bool has_output() const { return (control_ & 0x20000000) != 0 && ready_ >= (draining() ? 2u : 26u); }
   unsigned destination(unsigned address) const;
   void advance(unsigned clocks);
   // The clocks for which its status stays as it is, unless it is written to or read. They may be too few.
@@ -25,6 +28,8 @@ private:
   using Block = std::array<int, 64>;
   unsigned depth() const { return (command_ >> 27) & 3; }
   unsigned words() const;
+  bool full() const { return staged_ != 0 || queued_ >= 64; }
+  bool draining() const { return remaining_ == 0 && queued_ == 0 && delay_ == 0 && !prefetched_; }
   // The first chroma block frees the input staging area before the second can start. The register trace shows an
   // eight-word gap in 15-bit mode between reporting Cr and Cb.
   bool blocked() const { return ready_ > 33 + words() / (block_ == 5 ? 4 : 2); }

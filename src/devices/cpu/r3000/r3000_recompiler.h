@@ -58,7 +58,7 @@ public:
   void run();
 
 private:
-  static constexpr std::size_t kCodeBytes = std::size_t{32} << 20;
+  static constexpr std::size_t kCodeBytes = std::size_t{96} << 20;
   static constexpr std::uint32_t kUnits = 0x8000;
   static constexpr std::uint32_t kBuckets = 0x8000;
   static constexpr std::size_t kMostInstructions = 64;

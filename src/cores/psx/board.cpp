@@ -624,10 +624,10 @@ void Board::commit(const Store& store) {
 
 bool Board::dma_request(unsigned index, bool output) const {
   if (index == Dma::kMdecIn) {
-    return output && (mdec_.status() & 0x10000000) != 0;
+    return output && mdec_.wants_input();
   }
   if (index == Dma::kMdecOut) {
-    return !output && (mdec_.status() & 0x08000000) != 0;
+    return !output && mdec_.has_output();
   }
   if (index == Dma::kCdrom) {
     return !output && drive_.request();

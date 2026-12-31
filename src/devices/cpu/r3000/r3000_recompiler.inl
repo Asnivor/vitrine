@@ -226,9 +226,12 @@ void R3000Recompiler<Bus, Cop2>::run() {
     } else if (reason == kNear && !close) {
       close = true;
     } else if (reason == kNear) {
-      while (cpu.clock_ < cpu.limit_) {
+      // An access to memory may have put the limit off, and then there is room for blocks again.
+      const std::uint64_t limit = cpu.limit_;
+      while (cpu.clock_ < cpu.limit_ && cpu.limit_ == limit) {
         step();
       }
+      close = false;
     }
   }
 }

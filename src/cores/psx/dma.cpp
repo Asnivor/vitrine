@@ -13,13 +13,11 @@ Dma::Dma() {
   channels_[kOtc].control = 2; // The ordering table always runs backwards.
 }
 
-bool Dma::draws_or_decodes() const {
+void Dma::find_on() {
+  on_ = 0;
   for (unsigned i = 0; i < channels_.size(); ++i) {
-    if ((channels_[i].control & kBusy) != 0 && i != kGpu && i != kOtc && i != kMdecIn && i != kMdecOut) {
-      return false;
-    }
+    on_ |= (channels_[i].control & kBusy) != 0 ? 1u << i : 0u;
   }
-  return true;
 }
 
 std::uint64_t Dma::next(std::uint64_t now) const {
@@ -30,15 +28,6 @@ std::uint64_t Dma::next(std::uint64_t now) const {
     }
   }
   return first;
-}
-
-bool Dma::active() const {
-  for (const auto& channel : channels_) {
-    if ((channel.control & kBusy) != 0) {
-      return true;
-    }
-  }
-  return false;
 }
 
 std::uint32_t Dma::read(unsigned offset) const {
@@ -93,6 +82,7 @@ void Dma::write(unsigned offset, std::uint32_t value, std::uint32_t mask, Interr
         transfer.window = 0;
       }
       transfer.control = index == kOtc ? (merged & 0x51000000) | 2 : merged & 0x71770703;
+      find_on();
       break;
     }
   }
@@ -109,6 +99,7 @@ void Dma::update_irq(Interrupts& interrupts) {
 void Dma::complete(unsigned index, bool done, Interrupts& interrupts) {
   if (done) {
     channels_[index].control &= ~(kBusy | kTrigger);
+    find_on();
   }
   const unsigned enables = kMaster | (1u << (16 + index));
   if ((done || (interrupt_ & (1u << index)) != 0) && (interrupt_ & enables) == enables) {
@@ -160,6 +151,7 @@ void Dma::sync_state(emu::StateArchive& archive) {
       archive.sync("window", channel.window);
       archive.sync("resume", channel.resume);
     }
+    find_on();
   });
 }
 
