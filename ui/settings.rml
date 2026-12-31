@@ -25,6 +25,15 @@
         <div class="button" data-event-click="restart()">Restart machine</div>
       </div>
 
+      <div class="resets top" data-if="is_binding_tab && question == ''">
+        <div class="button quiet" data-for="r : resets" data-event-click="reset(r.id)">{{ r.label }}</div>
+      </div>
+      <div class="resets top" data-if="is_binding_tab && question != ''">
+        <div class="note">{{ question }}</div>
+        <div class="button danger" data-event-click="answer(true)">Reset</div>
+        <div class="button quiet" data-event-click="answer(false)">Cancel</div>
+      </div>
+
       <div data-if="!is_binding_tab">
         <div data-for="row : rows">
         <div class="group-heading" data-if="row.heading != ''">{{ row.heading }}</div>
@@ -64,10 +73,10 @@
         </div>
       </div>
 
-      <div class="resets" data-if="question == ''">
+      <div class="resets" data-if="!is_binding_tab && question == ''">
         <div class="button quiet" data-for="r : resets" data-event-click="reset(r.id)">{{ r.label }}</div>
       </div>
-      <div class="resets" data-if="question != ''">
+      <div class="resets" data-if="!is_binding_tab && question != ''">
         <div class="note">{{ question }}</div>
         <div class="button danger" data-event-click="answer(true)">Reset</div>
         <div class="button quiet" data-event-click="answer(false)">Cancel</div>

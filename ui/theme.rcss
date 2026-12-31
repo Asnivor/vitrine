@@ -510,7 +510,7 @@ body {
   border-radius: 0 0 12dp 12dp;
 }
 .mb-drop .item { padding: 9dp 12dp; font-size: 13dp; }
-.mb-drop .item.chosen { color: #ffffff; background-color: #25407c; }
+.mb-drop .item.ticked { color: #ffffff; background-color: #25407c; }
 .mb-drop .mb-note { padding: 6dp 12dp 8dp 12dp; font-size: 12dp; line-height: 17dp; font-weight: 400; color: #8b95a7; }
 
 
@@ -620,6 +620,7 @@ body {
 .button.danger { background-color: #b23b3b; color: #ffffff; }
 .button.danger:hover, .button.danger:focus { background-color: #d14949; }
 .resets { margin-top: 18dp; }
+.resets.top { margin: 0 0 14dp 0; }
 .resets .button { display: inline-block; margin-right: 10dp; }
 
 .info {

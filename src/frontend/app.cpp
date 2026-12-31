@@ -4787,6 +4787,8 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
         } else if (options_.pause_screen == "tapedisk:load") {
           capture_tape_disk_loading();
         }
+      } else if (options_.pause_screen.starts_with("reset:")) { // what the settings' reset buttons do
+        reset_to_defaults(options_.pause_screen.substr(6));
       } else if (options_.pause_screen.starts_with("menu:")) {
         ui_->open_dropdown(options_.pause_screen.substr(5));
       } else if (options_.pause_screen == "viewer") {
