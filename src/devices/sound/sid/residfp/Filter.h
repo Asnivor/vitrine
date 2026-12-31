@@ -103,6 +103,15 @@ private:
     /// Filter enabled.
     bool enabled = true;
 
+    /// Vitrine: the last voices in, their envelopes and what came out, and whether the filter was at rest with them, so
+    /// that the same again gives the same. It is found anew after a state is loaded.
+    //@{
+    float lastWav[3] = {};
+    uint32_t lastEnv = 0;
+    uint16_t lastOut = 0;
+    bool settled = false;
+    //@}
+
     /// Selects which inputs to route through filter.
     uint8_t filt = 0;
 
@@ -199,9 +208,12 @@ public:
      *
      * @param input a signed 16 bit sample
      */
-    void input(int16_t input) { extin = input/65535.f; }
+    void input(int16_t input) { extin = input/65535.f; settled = false; }
 
-    void restart() { restartIntegrators(); Vhp = 0; Vlp = 0; Vbp = 0; }
+    /// Vitrine: something but the voices has changed.
+    void disturb() { settled = false; }
+
+    void restart() { settled = false; restartIntegrators(); Vhp = 0; Vlp = 0; Vbp = 0; }
 };
 
 } // namespace vitrine::devices::reSIDfp
@@ -218,6 +230,17 @@ RESIDFP_INLINE uint16_t Filter::clock(const Kind& self, Voice* voice, uint8_t en
     const float wav1 = voice[0].output(env1);
     const float wav2 = voice[1].output(env2);
     const float wav3 = voice[2].output(env3);
+
+    const uint32_t env = env1 | static_cast<uint32_t>(env2) << 8 | static_cast<uint32_t>(env3) << 16;
+    const bool same = wav1 == lastWav[0] && wav2 == lastWav[1] && wav3 == lastWav[2] && env == lastEnv;
+    if (same && settled)
+        return lastOut;
+    lastWav[0] = wav1;
+    lastWav[1] = wav2;
+    lastWav[2] = wav3;
+    lastEnv = env;
+    const int32_t hpBefore = Vhp, bpBefore = Vbp, lpBefore = Vlp;
+    const int32_t hpCharge = self.hpIntegrator.charge(), bpCharge = self.bpIntegrator.charge();
 
     // Voltage summer for filter input
     int32_t Vsum = 0;
@@ -247,7 +270,10 @@ RESIDFP_INLINE uint16_t Filter::clock(const Kind& self, Voice* voice, uint8_t en
     Vmix += filtE ? 0 : self.getNormalizedMixerVoice(extin, 0);
     Vmix += Vfilt;
 
-    return currentVolume[currentMixer[Vmix]];
+    settled = same && Vhp == hpBefore && Vbp == bpBefore && Vlp == lpBefore &&
+              self.hpIntegrator.charge() == hpCharge && self.bpIntegrator.charge() == bpCharge;
+    lastOut = currentVolume[currentMixer[Vmix]];
+    return lastOut;
 }
 
 } // namespace vitrine::devices::reSIDfp

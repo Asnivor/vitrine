@@ -68,6 +68,7 @@ void Filter8580::updateCenterFrequency()
 
 void Filter8580::setFilterCurve(double curvePosition)
 {
+    disturb();
     // Adjust cp
     // 1.2 <= cp <= 1.8
     cp = 1.8 - curvePosition * 3./5.;

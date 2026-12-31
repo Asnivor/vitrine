@@ -54,6 +54,7 @@ static constexpr int mixerIdx[8] =
 
 void Filter::updateMixing()
 {
+    settled = false;
     currentVolume = volume + (vol * (1<<16));
 
     int Nsum = 0;
@@ -78,12 +79,14 @@ void Filter::updateMixing()
 
 void Filter::writeFC_LO(uint8_t fc_lo)
 {
+    settled = false;
     fc = (fc & 0x7f8) | (fc_lo & 0x007);
     updateCenterFrequency();
 }
 
 void Filter::writeFC_HI(uint8_t fc_hi)
 {
+    settled = false;
     fc = (fc_hi << 3 & 0x7f8) | (fc & 0x007);
     updateCenterFrequency();
 }

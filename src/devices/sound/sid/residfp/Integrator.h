@@ -47,6 +47,9 @@ public:
 
     virtual ~Integrator() = default;
 
+    /// Vitrine: the capacitor's charge, from which vx follows
+    int32_t charge() const { return vc; }
+
     void restart() { vx = 16384; vc = 16384; }
 };
 

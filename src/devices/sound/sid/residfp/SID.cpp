@@ -187,6 +187,7 @@ void SID::setFilter6581Range(double adjustment)
 {
     p->filterRange6581 = clamp<double, 0, 1>(adjustment);
     filter6581->setFilterRange(adjustment);
+    filter6581->disturb();
 }
 
 void SID::setFilter8580Curve(double filterCurve)
@@ -648,6 +649,7 @@ void SID::set6581caps(CapsType type)
 {
     p->caps6581 = type;
     filter6581->setCaps(type);
+    filter6581->disturb();
 }
 
 void SID::enableStrongPS(bool enable)
