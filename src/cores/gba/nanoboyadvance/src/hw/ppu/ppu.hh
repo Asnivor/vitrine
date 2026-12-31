@@ -343,6 +343,7 @@ private:
     int state_wr;
 
     union Pixel {
+      u32 data; // (Vitrine) as wide as MSVC makes the fields; first, so that {} clears all of it
       struct {
         unsigned color : 8;
         unsigned priority : 2;
@@ -350,7 +351,6 @@ private:
         unsigned window : 1;
         unsigned mosaic : 1;
       };
-      u32 data; // (Vitrine) as wide as MSVC makes the fields
     };
 
     Pixel buffer[2][240];
