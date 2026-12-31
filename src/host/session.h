@@ -289,7 +289,7 @@ private:
   emu::SettingsValues settings_;
   std::unique_ptr<emu::Core> core_;
   bool last_lagged_ = false;
-  std::optional<Rewinder> rewinder_;
+  std::unique_ptr<Rewinder> rewinder_;
   bool rewind_suspended_ = false;
   std::optional<Timeline> timeline_;
   bool replaying_ = false;           // following a route: not new play, and nothing outside hears of it

@@ -72,6 +72,12 @@ public:
       wake_.notify_one();
     }
   }
+  // Whether all orders are carried out. Never for a core: the answer depends on the computer.
+  [[nodiscard]] bool idle() {
+    publish();
+    seen_done_ = done_.load(std::memory_order_acquire);
+    return seen_done_ == given_;
+  }
   // Until all orders are carried out.
   void settle() {
     publish();

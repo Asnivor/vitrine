@@ -282,7 +282,7 @@ void Session::load_state(std::span<const std::byte> state) {
   }
 }
 
-void Session::enable_rewind(const RewindConfig& config) { rewinder_.emplace(config); }
+void Session::enable_rewind(const RewindConfig& config) { rewinder_ = std::make_unique<Rewinder>(config); }
 
 void Session::save_image_changes(bool now) {
   const auto* bay = core_->service<emu::MediaBay>();

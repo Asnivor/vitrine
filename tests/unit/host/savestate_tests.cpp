@@ -12,6 +12,9 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <random>
 #include <vector>
@@ -274,4 +277,34 @@ TEST_CASE("Loading a state empties the rewind buffer", "[host][rewind]") {
   s.load_state(state);
   CHECK(s.rewinder()->count() == 0);
   CHECK_FALSE(s.rewind_step());
+}
+
+// Large states are packed by another thread, which must be the same to who asks for them.
+TEST_CASE("Rewinder packs large states aside and gives back the same", "[host][rewind]") {
+  constexpr std::size_t kSize = 400'000, kStates = 40;
+  const auto state_at = [](std::uint64_t frame) {
+    std::vector<std::byte> state(kSize);
+    for (std::size_t at = 0; at < kSize; ++at) {
+      state[at] = static_cast<std::byte>((at * (frame + 1)) >> 7 & 0xFF);
+    }
+    return state;
+  };
+  host::Rewinder aside({.buffer_bytes = 64u * 1024 * 1024, .fixed_interval = 1, .aside_bytes = 1000});
+  host::Rewinder here({.buffer_bytes = 64u * 1024 * 1024, .fixed_interval = 1, .aside_bytes = 10'000'000});
+  std::vector<std::byte> buffer;
+  for (std::uint64_t frame = 0; frame < kStates; ++frame) {
+    for (host::Rewinder* rewinder : {&aside, &here}) {
+      REQUIRE(rewinder->should_capture(frame));
+      buffer = state_at(frame);
+      rewinder->capture(frame, buffer);
+    }
+  }
+  CHECK(aside.count() == kStates);
+  CHECK(aside.used_bytes() == here.used_bytes());
+  for (std::uint64_t frame = kStates; frame-- > 0;) {
+    std::uint64_t found = 0;
+    const auto state = aside.newest_before(frame + 1, &found);
+    REQUIRE(found == frame);
+    REQUIRE(std::ranges::equal(state, state_at(frame)));
+  }
 }

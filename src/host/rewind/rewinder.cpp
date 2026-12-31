@@ -10,6 +10,7 @@
 #include <zstd.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -18,6 +19,7 @@ namespace vitrine::host {
 Rewinder::Rewinder(RewindConfig config) : config_(config), ring_(config.buffer_bytes) {}
 
 std::uint32_t Rewinder::interval() const {
+  settle();
   if (config_.fixed_interval != 0) {
     return config_.fixed_interval;
   }
@@ -35,11 +37,19 @@ void Rewinder::note_capture_cost(double seconds, double frame_seconds) {
   }
   // smoothed, so one slow capture (a page fault, the system busy) doesn't swing the interval
   capture_seconds_ = capture_seconds_ == 0 ? seconds : capture_seconds_ * 0.75 + seconds * 0.25;
-  const double frames = capture_seconds_ / (config_.max_capture_share * frame_seconds);
+  double frames = capture_seconds_ / (config_.max_capture_share * frame_seconds);
+  if (aside_ != nullptr && aside_->idle() && config_.max_aside_share > 0) {
+    aside_frames_ = aside_seconds_ / (config_.max_aside_share * frame_seconds);
+  }
+  frames = std::max(frames, aside_frames_);
   cost_interval_ = static_cast<std::uint32_t>(std::clamp(std::ceil(frames), 1.0, 600.0));
 }
 
 bool Rewinder::should_capture(std::uint64_t frame) const {
+  if (aside_ != nullptr && config_.fixed_interval == 0 && !aside_->idle()) {
+    return false;
+  }
+  settle();
   if (entries_.empty() || frame < entries_.back().frame) {
     return true;  // first state, or an earlier frame: a new timeline
   }
@@ -50,6 +60,7 @@ bool Rewinder::should_capture(std::uint64_t frame) const {
 }
 
 void Rewinder::clear() {
+  settle();
   entries_.clear();
   used_ = 0;
 }
@@ -79,6 +90,33 @@ void Rewinder::read_ring(const Entry& e, std::vector<std::byte>& out) const {
 }
 
 void Rewinder::capture(std::uint64_t frame, std::span<const std::byte> state) {
+  settle();
+  store(frame, state);
+}
+
+void Rewinder::capture(std::uint64_t frame, std::vector<std::byte>& state) {
+  using Worker = OrderedWorker<Job, Pack>;
+  settle();
+  if (!config_.compress || state.size() < config_.aside_bytes || !Worker::worthwhile()) {
+    store(frame, state);
+    return;
+  }
+  if (aside_ == nullptr) {
+    aside_ = std::make_unique<Worker>(Pack{this});
+  }
+  given_.swap(state);
+  aside_->push({frame});
+  aside_->publish();
+}
+
+void Rewinder::store_aside(std::uint64_t frame) {
+  const auto started = std::chrono::steady_clock::now();
+  store(frame, given_);
+  const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+  aside_seconds_ = aside_seconds_ == 0 ? seconds : aside_seconds_ * 0.75 + seconds * 0.25;
+}
+
+void Rewinder::store(std::uint64_t frame, std::span<const std::byte> state) {
   drop_from(frame);
 
   std::span<const std::byte> data = state;
@@ -105,6 +143,7 @@ void Rewinder::capture(std::uint64_t frame, std::span<const std::byte> state) {
 }
 
 std::span<const std::byte> Rewinder::newest_before(std::uint64_t before, std::uint64_t* frame) {
+  settle();
   drop_from(before);
   if (entries_.empty()) {
     return {};
