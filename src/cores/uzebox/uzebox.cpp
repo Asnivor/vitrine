@@ -11,6 +11,7 @@
 
 #include "cores/uzebox/uzebox.h"
 
+#include "common/crc32.h"
 #include "cores/shared/image_file_slot.h"
 #include "cores/shared/machine_base.h"
 #include "cores/uzebox/sd.h"
@@ -85,11 +86,12 @@ using Flash = devices::AvrChip::Flash;
 
 // uzem uzerom.h: the version and target follow the six-byte magic,
 // then the length of the flash payload as a little-endian 32-bit integer.
-Flash game(std::span<const std::uint8_t> image, const std::string& name) {
+Flash game(std::span<const std::uint8_t> image, const std::string& name, const emu::MessageSink& message) {
   constexpr std::size_t kHeader = 512;
   constexpr std::size_t kVersionOffset = 6;
   constexpr std::size_t kTargetOffset = 7;
   constexpr std::size_t kSizeOffset = 8;
+  constexpr std::size_t kCrcOffset = 334; // after the year, the name, the author and the icon
   constexpr int kFormatVersion = 1;
   constexpr int kAtmega644 = 0;
   constexpr std::string_view kSignature = "UZEBOX";
@@ -109,7 +111,16 @@ Flash game(std::span<const std::uint8_t> image, const std::string& name) {
     if (length > image.size() - kHeader) {
       throw std::runtime_error("Truncated Uzebox game.");
     }
-    image = image.subspan(kHeader, length);
+    auto program = image.subspan(kHeader, length);
+    const std::uint32_t crc = static_cast<std::uint32_t>(image[kCrcOffset]) |
+                              (static_cast<std::uint32_t>(image[kCrcOffset + 1]) << 8) |
+                              (static_cast<std::uint32_t>(image[kCrcOffset + 2]) << 16) |
+                              (static_cast<std::uint32_t>(image[kCrcOffset + 3]) << 24);
+    // some files have none
+    if (crc != 0 && crc != crc32(program) && message) {
+      message("This .uze file is damaged: its program doesn't match its checksum");
+    }
+    image = program;
   } else if (name.ends_with(".hex") || name.ends_with(".HEX")) {
 
     // Intel HEX may leave erased gaps between addressed records.
@@ -140,7 +151,7 @@ class Uzebox final : public MachineBase, public Debuggable, public Disassembler,
   using Cpu = devices::Avr8<Uzebox>;
 
 public:
-  explicit Uzebox(const CoreCreateParams& params) : MachineBase("Uzebox", kClock, kFrame) {
+  explicit Uzebox(const CoreCreateParams& params) : MachineBase("Uzebox", kClock, kFrame), message_(params.message) {
     for (int player = 1; player <= kPadCount; ++player) {
       for (auto name : kButtons) {
         controller_.add_button(std::format("P{} {}", player, name), std::format("Pad {}", player));
@@ -325,7 +336,7 @@ private:
     }
     cpu_.erase_flash();
     if (!image.empty()) {
-      cpu_.set_flash(game(image, name));
+      cpu_.set_flash(game(image, name, message_));
     }
     cpu_.erase_eeprom();
     power_on();
@@ -465,9 +476,12 @@ private:
 
   uzebox::Card card_{};
   SlotBay bay_{};
+  emu::MessageSink message_;
 
   ImageSlot game_slot_{{"game", "Game", {"uze", "hex", "bin"}, false},
-                       [](auto image, const auto& name) { static_cast<void>(game(image, name)); },
+                       [](auto image, const auto& name) {
+                         static_cast<void>(game(image, name, emu::MessageSink{}));
+                       },
                        [this](auto image, const auto& name, bool restored) { change_game(image, name, restored); }};
   ImageFileSlot card_slot_{{"sd", "SD card", {"img"}, false},
                            [this](auto image, bool) { card_.insert(std::move(image)); }};
