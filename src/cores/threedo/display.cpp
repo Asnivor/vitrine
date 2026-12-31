@@ -256,20 +256,30 @@ void Display::obey(std::uint32_t word) {
 
 void Display::read_line(const Memory& memory, std::uint32_t address, const std::array<std::uint32_t, 33>& palette,
                         Line& line) {
+  // What the two modes make of a pixel: the bits that choose its place, or the choice itself.
+  struct Way {
+    std::uint32_t vertical, horizontal; // the bits that are looked at
+    std::uint8_t position;              // what is set whatever they are
+    std::uint8_t smooth;
+  };
+  const std::uint8_t down = swaps_ ? 1 : 2, across = swaps_ ? 2 : 1;
+  const auto way = [&](const Mode& mode) {
+    return Way{
+        mode.vertical == 2 ? 0x8000U : 0U, mode.horizontal == 2 ? 1U : 0U,
+        static_cast<std::uint8_t>((mode.vertical == 1 ? down : 0) | (mode.horizontal == 1 ? across : 0)),
+        static_cast<std::uint8_t>((mode.smooth_down && !skip_down_ ? kDown : 0) | (mode.smooth_across ? kAcross : 0))};
+  };
+  const std::array<Way, 2> ways{way(plain_), way(window_)};
+  const std::uint32_t windows = has_windows_ ? 0x8000 : 0;
   for (Dot& dot : line) {
     const std::uint32_t pixel = memory.read_half(address);
     address += 4;
-    const bool window = has_windows_ && (pixel & 0x8000) != 0;
+    const bool window = (pixel & windows) != 0;
     const Mode& mode = window ? window_ : plain_;
-    const auto source = [&](std::uint8_t choice, std::uint32_t own) {
-      return choice == 1 || (choice == 2 && (pixel & own) != 0);
-    };
-    const bool vertical = source(mode.vertical, 0x8000);
-    const bool horizontal = source(mode.horizontal, 0x0001);
-    dot.position = static_cast<std::uint8_t>(swaps_ ? (horizontal ? 2 : 0) | (vertical ? 1 : 0)
-                                                    : (vertical ? 2 : 0) | (horizontal ? 1 : 0));
-    dot.smooth =
-        static_cast<std::uint8_t>((mode.smooth_down && !skip_down_ ? kDown : 0) | (mode.smooth_across ? kAcross : 0));
+    const Way& its = ways[window ? 1 : 0];
+    dot.position = static_cast<std::uint8_t>(its.position | ((pixel & its.vertical) != 0 ? down : 0) |
+                                             ((pixel & its.horizontal) != 0 ? across : 0));
+    dot.smooth = its.smooth;
     if ((pixel & 0x7FFF) == 0 && has_background_) {
       dot.colour = palette[kBackground] & 0xFFFFFF;
       continue;
