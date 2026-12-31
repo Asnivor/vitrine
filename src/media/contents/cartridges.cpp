@@ -7,6 +7,7 @@
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
+#include "devices/storage/cartridge/x16_crt/x16_cartridge.h"
 #include "media/contents/contents.h"
 #include "media/contents/parts.h"
 #include "media/contents/roms.h"
@@ -131,6 +132,41 @@ Contents rpk(View data) {
   return c;
 }
 
+Contents x16crt(View data) {
+  const auto cart = devices::X16Cartridge::read(data);
+  Contents c;
+  if (!cart.title.empty()) {
+    c.facts.push_back({"title", cart.title});
+  }
+  if (!cart.author.empty()) {
+    c.facts.push_back({"author", cart.author});
+  }
+  if (!cart.copyright.empty()) {
+    c.facts.push_back({"copyright", cart.copyright});
+  }
+  if (!cart.version.empty()) {
+    c.facts.push_back({"version", cart.version});
+  }
+  auto files = std::make_unique<TapeFiles>("cartridge");
+  std::size_t held = 0;
+  for (std::size_t index = 0; index < cart.banks.size(); ++index) {
+    const auto& bank = cart.banks[index];
+    const char* kind = "none";
+    if (bank.type == devices::X16Cartridge::BankType::kRom) {
+      kind = "ROM";
+    } else if (bank.type != devices::X16Cartridge::BankType::kNone) {
+      kind = "RAM";
+    }
+    if (bank.type != devices::X16Cartridge::BankType::kNone) {
+      ++held;
+    }
+    add_part(*files, std::format("bank-{:03}.bin", index), kind, bank.data);
+  }
+  c.facts.push_back({"banks", std::format("{} of 224 held", held)});
+  c.files = std::move(files);
+  return c;
+}
+
 } // namespace
 
 Contents open_cartridge(const Format& format, View data, std::string_view name) {
@@ -141,6 +177,7 @@ Contents open_cartridge(const Format& format, View data, std::string_view name) 
          : id == "dck" ? dck(data)
          : id == "jrc" ? jrc(data)
          : id == "rpk" ? rpk(data)
+         : id == "x16crt" ? x16crt(data)
          : id == "stc" ? open_rom(format, data.subspan(4), name) // after its empty heading
                        : open_rom(format, data, name);
 }

@@ -252,8 +252,17 @@ TEST_CASE("X16: a cartridge starts instead of BASIC", "[x16]") {
   const std::vector<std::uint8_t> program{'C', 'X', '1', '6', 0xA9, 0x5A, 0x8D, 0x00, 0x04, 0x80, 0xFE};
   std::copy(program.begin(), program.end(), bank.begin());
   cartridge.banks[0] = {X16Cartridge::BankType::kRom, bank};
+  cartridge.banks[1] = {X16Cartridge::BankType::kRam,
+                        std::vector<std::uint8_t>(X16Cartridge::kBankSize, 0)};
   TestMachine machine("x16", "x16");
   machine.insert("cart", cartridge.write(), "test.crt");
+  const auto* info = machine.session().core().service<emu::CartridgeInfo>();
+  REQUIRE(info != nullptr);
+  const auto report = info->cartridge_report();
+  REQUIRE(report.has_value());
+  CHECK(report->name == "test.crt");
+  CHECK(report->rom == "16K: 1 bank of 16K");
+  CHECK(report->ram == "16K: 1 bank of 16K");
   machine.run(4 * kSecond);
   CHECK(machine.peek(0x0400) == 0x5A);
   CHECK(machine.peek(0x0001) == 32);

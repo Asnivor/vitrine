@@ -98,7 +98,7 @@ struct Link {
 };
 using Cpu = devices::M6502<Link>;
 
-class X16 final : public MachineBase, private SaveRam, private DriveLight {
+class X16 final : public MachineBase, private SaveRam, private DriveLight, private CartridgeInfo {
   friend struct Link;
 
 public:
@@ -129,6 +129,7 @@ public:
     offer<OnScreenKeyboard>(keyboard_);
     offer<SaveRam>(*this);
     offer<DriveLight>(*this);
+    offer<CartridgeInfo>(*this);
     offer_debugger(debug_);
     power_on();
   }
@@ -650,6 +651,44 @@ private:
     } else {
       std::ranges::fill(memory, std::uint8_t{0});
     }
+  }
+
+  // ---- emu::CartridgeInfo: the cartridge panel ----
+  [[nodiscard]] std::optional<CartridgeInfo::Report> cartridge_report() const override {
+    const X16Cartridge* cartridge = media_.cartridge();
+    if (cartridge == nullptr) {
+      return std::nullopt;
+    }
+    CartridgeInfo::Report report;
+    report.name = cartridge->title.empty() ? media_.cartridge_name() : cartridge->title;
+    report.type = "Commander X16";
+    std::size_t rom_banks = 0;
+    std::size_t ram_banks = 0;
+    for (const auto& bank : cartridge->banks) {
+      if (bank.type == X16Cartridge::BankType::kRom) {
+        ++rom_banks;
+      } else if (bank.type != X16Cartridge::BankType::kNone) {
+        ++ram_banks;
+      }
+    }
+    if (rom_banks != 0) {
+      report.rom = std::to_string(rom_banks * kRomBank / 1024) + "K: " + std::to_string(rom_banks) +
+                    (rom_banks == 1 ? " bank of 16K" : " banks of 16K");
+    }
+    if (ram_banks != 0) {
+      report.ram = std::to_string(ram_banks * kRomBank / 1024) + "K: " + std::to_string(ram_banks) +
+                   (ram_banks == 1 ? " bank of 16K" : " banks of 16K");
+    }
+    return report;
+  }
+
+  [[nodiscard]] CartridgeInfo::Live cartridge_live() const override {
+    CartridgeInfo::Live live;
+    if (media_.cartridge() != nullptr) {
+      live.values.push_back({"ROM bank", std::to_string(rom_bank_)});
+      live.values.push_back({"RAM bank", std::to_string(ram_bank_)});
+    }
+    return live;
   }
 
   // ---- emu::DriveLight ----
