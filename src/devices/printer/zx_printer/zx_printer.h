@@ -11,7 +11,9 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace vitrine::devices {
@@ -35,6 +37,7 @@ public:
   static constexpr int kWidth = 256;
   static constexpr std::size_t kRowBytes = kWidth / 8;
   static constexpr std::size_t kRowsRoom = 1024; // rows a frame can finish (Fuse's 400 frames of blank paper, and more)
+  static constexpr std::size_t kTextRoom = 2 * kRowBytes + 1; // a line of text at its longest
   static constexpr int kSpectrumDotCycles = 440; // at 3.5 MHz
   static constexpr std::int64_t kBurnCycles = 120; // the stylus on this long in a dot burns it
 
@@ -48,14 +51,28 @@ public:
 
   // the rows finished since clear_printed(), kRowBytes each
   [[nodiscard]] std::span<const std::uint8_t> printed() const { return printed_; }
-  void clear_printed() { printed_.clear(); }
+  // the lines of text among them, in UTF-8: for the user alone, and no part of the state
+  [[nodiscard]] std::span<const char> printed_text() const { return printed_text_; }
+  void clear_printed() {
+    printed_.clear();
+    printed_text_.clear();
+  }
   [[nodiscard]] bool running() const { return speed_ != 0; }
+
+  // where the machine's characters are, from code 0 on, and how to read them; without it there is no text
+  using CharacterAddress = std::function<std::uint16_t()>;
+  using CharacterRead = std::function<std::uint8_t(std::uint16_t)>;
+  void set_character_source(CharacterAddress address, CharacterRead read) {
+    character_address_ = std::move(address);
+    character_read_ = std::move(read);
+  }
 
   void sync_state(emu::StateArchive& ar);
 
 private:
   [[nodiscard]] int dot_reached(std::int64_t now, int cycles_per_dot) const;
   void output_line();
+  void read_text();
   void fill(int from, int to); // dots [from, to) as the stylus was over them
 
   std::int64_t frame_length_;
@@ -68,7 +85,12 @@ private:
   int burnt_ = -1; // a dot of this line already burnt, whatever the stylus does for the rest of it (-1: none)
   std::int64_t on_since_ = 0; // when the stylus last went on
   std::array<std::uint8_t, kWidth> line_{};
+  std::array<std::array<std::uint8_t, kRowBytes>, 8> text_rows_{}; // of the line of text being printed
+  std::size_t text_row_ = 0;
   std::vector<std::uint8_t> printed_;
+  std::vector<char> printed_text_;
+  CharacterAddress character_address_;
+  CharacterRead character_read_;
 };
 
 } // namespace vitrine::devices

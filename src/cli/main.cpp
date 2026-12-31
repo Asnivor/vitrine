@@ -1543,22 +1543,29 @@ public:
       return;
     }
     path_ = std::filesystem::path(std::u8string(printer_path.begin(), printer_path.end())).replace_extension(".png");
+    text_path_ = path_;
+    text_path_.replace_extension(".txt");
     session.set_printer_dots_sink([this](int width, std::span<const std::uint8_t> rows) { out_.add(width, rows); });
+    session.set_printer_text_sink([this](std::span<const char> text) { out_.add_text(text); });
   }
   ~DotPrintoutOut() {
-    if (path_.empty() || out_.empty()) {
-      return;
+    if (!path_.empty() && !out_.empty()) {
+      const auto png = out_.png();
+      std::ofstream out(path_, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+      std::printf("printout    %s (%zu rows)\n", reinterpret_cast<const char*>(path_.u8string().c_str()), out_.rows());
     }
-    const auto png = out_.png();
-    std::ofstream out(path_, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
-    std::printf("printout    %s (%zu rows)\n", reinterpret_cast<const char*>(path_.u8string().c_str()), out_.rows());
+    if (!text_path_.empty() && !out_.text().empty()) {
+      std::ofstream text(text_path_);
+      text.write(out_.text().data(), static_cast<std::streamsize>(out_.text().size()));
+    }
   }
   DotPrintoutOut(const DotPrintoutOut&) = delete;
   DotPrintoutOut& operator=(const DotPrintoutOut&) = delete;
 
 private:
   std::filesystem::path path_;
+  std::filesystem::path text_path_;
   host::DotPrintout out_;
 };
 

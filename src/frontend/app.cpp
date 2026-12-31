@@ -5317,6 +5317,11 @@ void App::attach_printer() {
         save_printout(false);
       }
     });
+    session_->set_printer_text_sink([this](std::span<const char> text) {
+      if (printout_ != nullptr) {
+        printout_->add_text(text);
+      }
+    });
   }
 }
 
@@ -5335,6 +5340,12 @@ void App::save_printout(bool finished) {
     notify("Could not write " + printout_path_.string());
   } else if (finished) {
     notify(std::format("Printout saved: {} ({} rows)", printout_path_.filename().string(), printout_->rows()));
+  }
+  if (!printout_->text().empty()) {
+    auto text_path = printout_path_;
+    text_path.replace_extension(".txt");
+    std::ofstream text(text_path);
+    text.write(printout_->text().data(), static_cast<std::streamsize>(printout_->text().size()));
   }
   if (finished) {
     printout_.reset();

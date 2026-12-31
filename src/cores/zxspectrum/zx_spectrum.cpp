@@ -968,6 +968,9 @@ protected:
   [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override {
     return machine_->zx_printer() != nullptr ? machine_->zx_printer()->printed() : std::span<const std::uint8_t>{};
   }
+  [[nodiscard]] std::span<const char> printed_text() const override {
+    return machine_->zx_printer() != nullptr ? machine_->zx_printer()->printed_text() : std::span<const char>{};
+  }
 
   // ---- SoundChipLog: the AY (128K models and the AY interface) ----
   [[nodiscard]] std::vector<SoundChipLog::Chip> sound_chips() const override {

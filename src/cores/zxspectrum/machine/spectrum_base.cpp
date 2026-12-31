@@ -99,6 +99,14 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   }
   if (config.zx_printer) {
     zxp_ = std::make_unique<devices::ZxPrinter>(ula_->frame_length());
+    // The Spectrum's CHARS system variable at &5C36/&5C37; &3C00 is the ROM's character set if it is unset.
+    zxp_->set_character_source(
+        [this] {
+          const std::uint16_t chars =
+              static_cast<std::uint16_t>(peek_memory(0x5C36) | (static_cast<std::uint16_t>(peek_memory(0x5C37)) << 8));
+          return chars != 0 ? chars : static_cast<std::uint16_t>(0x3C00);
+        },
+        [this](std::uint16_t address) { return peek_memory(address); });
   }
   interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr || speech_ != nullptr;
   fitted_interfaces_ = interfaces_;

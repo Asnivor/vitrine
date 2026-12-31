@@ -101,7 +101,8 @@ Pentagon and TR-DOS ROMs are supplied by the user.
   rest high (Fuse's `joystick.c` and `fuller.c`). It answers whether or not the Fuller Box's AY is chosen as the "AY
   interface". Not in ZXHawk.
 - **The ZX Printer** (2026-11-03; the sync setting "ZX Printer"): on the 16K, 48K, 128 and +2, not with the +D,
-  DISCiPLE or Didaktik 80. The printout is a PNG (emu::Printer's rows of dots). See docs/zx-printer.md. Not in ZXHawk.
+  DISCiPLE or Didaktik 80. The printout is a PNG and a recognised text file (emu::Printer's rows of dots).
+  See docs/zx-printer.md. Not in ZXHawk.
 - **A Kempston mouse** (2026-10-31; the sync setting "Kempston mouse", off by default): its counters at &FBDF
   (X, up to the right) and &FFDF (Y, up as the mouse moves up) and its buttons at &FADF (0 pressed: bit 1 left,
   bit 0 right, bit 2 middle), decoded by the low byte &DF and A8/A10 (Fuse's decode within that byte, kept off the

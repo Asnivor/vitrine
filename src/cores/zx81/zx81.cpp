@@ -1111,6 +1111,7 @@ private:
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return {}; }
   [[nodiscard]] int dot_width() const override { return devices::ZxPrinter::kWidth; }
   [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override { return printer_->printed(); }
+  [[nodiscard]] std::span<const char> printed_text() const override { return printer_->printed_text(); }
 
   // ---- DriveActivity and DiskInfo ----
 

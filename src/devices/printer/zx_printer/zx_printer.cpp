@@ -20,6 +20,7 @@ constexpr int kBlankFrames = 400; // Fuse's limit on the paper run out at one wr
 ZxPrinter::ZxPrinter(std::int64_t frame_length, int slow_dot_cycles)
     : frame_length_(frame_length), slow_dot_cycles_(slow_dot_cycles) {
   printed_.reserve(kRowsRoom * kRowBytes);
+  printed_text_.reserve(kRowsRoom / 8 * kTextRoom);
 }
 
 // The dot time reached (-64 at the start of the line), with the time since it began limited as Fuse limits it.
@@ -103,6 +104,7 @@ void ZxPrinter::write(std::uint8_t b, std::int64_t now) {
     speed_ = 0;
     stylus_ = false;
     burnt_ = -1;
+    text_row_ = 0; // the next line of text starts with the motor
     return;
   }
   pixel_ = x;
@@ -137,6 +139,54 @@ void ZxPrinter::output_line() {
     }
     printed_.push_back(d);
   }
+  std::ranges::copy(std::span(printed_).last(kRowBytes), text_rows_[text_row_].begin());
+  if (++text_row_ == text_rows_.size()) {
+    text_row_ = 0;
+    read_text();
+  }
+}
+
+// The line of text in the last eight rows, by the characters the machine has; what matches none is a space.
+void ZxPrinter::read_text() {
+  constexpr unsigned kFirst = 32;
+  constexpr unsigned kLast = 127;
+  if (!character_address_ || !character_read_ || printed_text_.size() + kTextRoom > printed_text_.capacity()) {
+    return;
+  }
+  const std::uint16_t base = character_address_();
+  const auto line_start = printed_text_.size();
+  auto line_end = line_start;
+  for (std::size_t cell = 0; cell < kRowBytes; ++cell) {
+    unsigned found = kFirst;
+    for (unsigned code = kFirst; code <= kLast; ++code) {
+      const auto differs = [&](unsigned row) {
+        return text_rows_[row][cell] ^ character_read_(static_cast<std::uint16_t>(base + code * 8 + row));
+      };
+      const auto first = differs(0); // nothing, or every dot of an inverse character
+      bool same = first == 0 || first == 0xFF;
+      for (unsigned row = 1; row < text_rows_.size() && same; ++row) {
+        same = differs(row) == first;
+      }
+      if (same) {
+        found = code;
+        break;
+      }
+    }
+    if (found == 96) { // Sinclair's own
+      for (const char letter : {'\xC2', '\xA3'}) {
+        printed_text_.push_back(letter);
+      }
+    } else if (found == 127) {
+      for (const char letter : {'\xC2', '\xA9'}) {
+        printed_text_.push_back(letter);
+      }
+    } else {
+      printed_text_.push_back(static_cast<char>(found));
+    }
+    line_end = found != kFirst ? printed_text_.size() : line_end;
+  }
+  printed_text_.resize(line_end);
+  printed_text_.push_back('\n');
 }
 
 void ZxPrinter::sync_state(emu::StateArchive& ar) {

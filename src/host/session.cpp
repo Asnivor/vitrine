@@ -127,6 +127,11 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
         printer_dots_sink_(p->dot_width(), p->printed_dots());
       }
     }
+    if (printer_text_sink_) {
+      if (const auto* p = core_->service<emu::Printer>(); p != nullptr && !p->printed_text().empty()) {
+        printer_text_sink_(p->printed_text());
+      }
+    }
     if (printer_picture_sink_) {
       if (const auto* p = core_->service<emu::Printer>(); p != nullptr && p->printed_picture().pixels != nullptr) {
         printer_picture_sink_(p->printed_picture());

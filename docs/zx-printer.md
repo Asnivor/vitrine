@@ -22,6 +22,8 @@ Fuse's is after Ian Collier's xz80; see THIRD-PARTY-NOTICES).
     of play, and saves it as the session ends;
   - `vitrine-cli run --printer FILE` writes the picture to FILE with `.png` for its extension as the run ends.
     FILE itself is only made if another printer prints too (the Interface 1's RS232 printer).
+  - the GUI and command-line runner also write a `.txt` file beside the picture, with the lines of text in it (the Spectrum);
+    a character without an exact normal or inverse 8x8 match is a space.
 - No firmware: the ROM drives it.
 
 ## The hardware, as built (Fuse's model)
@@ -56,6 +58,7 @@ slowed by contended I/O, is under 100 T-states, so dots don't smear into their n
 - The port: stopped, starting, the stylus reaching the paper, the encoder, and a line of 8 dots.
 - **COPY prints the screen:** a pattern poked into the screen's top 176 rows, then `COPY` typed on a 48K. It prints
   exactly 176 rows, each dot for dot as the screen has it, the last column included.
+- **Text:** 8x8 cells made from a test font decode as text, including inverse cells and unmatched cells as spaces.
 - Not fitted (no printer service), and not on the +2A.
 - Not with the +D (local: the +D's ROM): the message names the ZX Printer.
 - Determinism with the printer fitted.

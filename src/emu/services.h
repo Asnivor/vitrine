@@ -639,6 +639,8 @@ public:
   [[nodiscard]] virtual int dot_width() const { return 0; }
   // the rows of dots it finished in the last frame, dot_width() / 8 bytes each, the high bit leftmost, 1 a dot
   [[nodiscard]] virtual std::span<const std::uint8_t> printed_dots() const { return {}; }
+  // text recognised from the ZX Printer's rows, one 32-character line and a newline at a time
+  [[nodiscard]] virtual std::span<const char> printed_text() const { return {}; }
   // A printer of whole pictures in colour (the Loopy's stickers).
   [[nodiscard]] virtual bool prints_pictures() const { return false; }
   // the one it finished in the last frame, of colours as a VideoView's; nullptr for none

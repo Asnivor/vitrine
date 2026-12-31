@@ -16,6 +16,10 @@ void DotPrintout::add(int width, std::span<const std::uint8_t> rows) {
   dots_.insert(dots_.end(), rows.begin(), rows.begin() + static_cast<std::ptrdiff_t>(rows.size() / row_bytes * row_bytes));
 }
 
+void DotPrintout::add_text(std::span<const char> text) {
+  text_.append(text.begin(), text.end());
+}
+
 std::vector<std::byte> DotPrintout::png() const {
   if (empty()) {
     return {};
