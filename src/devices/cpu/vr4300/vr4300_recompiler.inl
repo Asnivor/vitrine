@@ -162,7 +162,9 @@ void Vr4300Recompiler<Link>::run() {
       cpu.step();
     }
   } else if (reason == kNear) {
-    while (cpu.clocks_ < cpu.limit_) {
+    // An access to memory may have put the limit off, and then there is room for blocks again.
+    const std::uint64_t limit = cpu.limit_;
+    while (cpu.clocks_ < cpu.limit_ && cpu.limit_ == limit) {
       cpu.step();
     }
   }

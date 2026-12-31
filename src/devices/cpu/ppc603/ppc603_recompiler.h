@@ -64,7 +64,7 @@ public:
   }
 
 private:
-  static constexpr std::size_t kCodeBytes = std::size_t{32} << 20;
+  static constexpr std::size_t kCodeBytes = std::size_t{96} << 20;
   static constexpr std::size_t kCodePages = 2048;
   static constexpr std::uint32_t kMostInstructions = 32;
   static constexpr std::size_t kMostWaysOut = 256;
