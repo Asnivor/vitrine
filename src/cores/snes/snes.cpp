@@ -86,10 +86,11 @@ struct DeviceChoice {
   bool two;
   bool either; // for the first port too
 };
-constexpr std::array<DeviceChoice, 8> kDevices = {
+constexpr std::array<DeviceChoice, 9> kDevices = {
     {{"Pad", "Controller", PortDevice::Pad, false, true},
      {"Mouse", "Super NES Mouse", PortDevice::Mouse, false, true},
      {"Multitap", "Super Multitap, with four controllers", PortDevice::Multitap, false, true},
+     {"TwinTap", "Twin Tap, with two one-button units", PortDevice::TwinTap, false, true},
      {"SuperScope", "Super Scope", PortDevice::SuperScope, false, false},
      {"Justifier", "Justifier (Konami's light gun)", PortDevice::Justifier, false, false},
      {"Justifiers", "Two Justifiers", PortDevice::Justifier, true, false},
@@ -896,6 +897,8 @@ public:
     }
     keys["P1 Mouse Left"] = "Mouse Left";
     keys["P1 Mouse Right"] = "Mouse Right";
+    keys["Twin Tap 1"] = "1";
+    keys["Twin Tap 2"] = "2";
     keys["Super Scope Trigger"] = "Mouse Left";
     keys["Super Scope Cursor"] = "Mouse Right";
     keys["Super Scope Turbo"] = "T";

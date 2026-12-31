@@ -20,6 +20,7 @@ enum class PortDevice : std::uint8_t {
   Pad,
   Mouse,
   Multitap,   // four pads
+  TwinTap,    // Yonezawa / PartyRoom 21, two one-button units
   SuperScope, // Nintendo's light gun
   Justifier,  // Konami's, with room for a second one
   Barcodes,   // Epoch's interface for its Barcode Battler II
@@ -94,6 +95,8 @@ struct Hands {
   std::array<MouseHand, 2> mice;
   GunHand scope;
   std::array<GunHand, 2> justifiers;
+  std::array<std::size_t, 2> twin_tap_buttons{};
+  std::array<bool, 2> twin_tap_held{};
 };
 
 // One of the console's two ports, with what is plugged in.
@@ -141,6 +144,8 @@ private:
   // the mouse
   std::uint8_t speed_ = 0;
   std::uint32_t mouse_bits_ = 0; // the first is the uppermost
+  // Yonezawa / PartyRoom 21's Twin Tap
+  std::uint16_t twin_tap_bits_ = 0;
   // the Super Scope
   std::uint8_t scope_bits_ = 0; // the first is the lowest
   bool turbo_ = false;

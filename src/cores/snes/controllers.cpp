@@ -111,7 +111,9 @@ Hands::Hands(emu::ControllerDefinition& controller)
       mice{{MouseHand(controller, 1), MouseHand(controller, 2)}},
       scope(controller, "Super Scope", {"Trigger", "Cursor", "Turbo", "Pause"}),
       justifiers{{GunHand(controller, "Justifier 1", {"Trigger", "Start", "", ""}),
-                  GunHand(controller, "Justifier 2", {"Trigger", "Start", "", ""})}} {}
+                  GunHand(controller, "Justifier 2", {"Trigger", "Start", "", ""})}},
+      twin_tap_buttons{{controller.add_button("Twin Tap 1", "Twin Tap"),
+                        controller.add_button("Twin Tap 2", "Twin Tap")}} {}
 
 void Hands::sample(const emu::InputFrame& input) {
   for (Player& player : players) {
@@ -124,10 +126,13 @@ void Hands::sample(const emu::InputFrame& input) {
   for (GunHand& gun : justifiers) {
     gun.sample(input);
   }
+  for (std::size_t index = 0; index < twin_tap_held.size(); ++index) {
+    twin_tap_held[index] = input.pressed(twin_tap_buttons[index]);
+  }
 }
 
 void Hands::sync_state(emu::StateArchive& archive) {
-  archive.section("hands", 1, [&] {
+  archive.section("hands", 2, [&] {
     for (Player& player : players) {
       player.sync_state(archive);
     }
@@ -137,6 +142,9 @@ void Hands::sync_state(emu::StateArchive& archive) {
     scope.sync_state(archive);
     for (GunHand& gun : justifiers) {
       gun.sync_state(archive);
+    }
+    if (archive.section_version() >= 2) {
+      archive.sync_array("twin_tap_held", std::span(twin_tap_held));
     }
   });
 }
@@ -157,6 +165,7 @@ void Port::power_on() {
   count_ = {};
   speed_ = 0;
   mouse_bits_ = 0;
+  twin_tap_bits_ = 0;
   scope_bits_ = 0;
   turbo_ = turbo_held_ = trigger_held_ = pause_held_ = false;
   second_gun_ = false;
@@ -173,6 +182,10 @@ void Port::latch(bool on) {
     latch_mouse();
   } else if (device_ == PortDevice::Justifier && !on) {
     second_gun_ = !second_gun_; // which one looks: they take turns, even when there is one
+  } else if (device_ == PortDevice::TwinTap && !on) {
+    constexpr unsigned kSignature = 0x7000;
+    twin_tap_bits_ = static_cast<std::uint16_t>(kSignature | (hands_->twin_tap_held[0] ? 2U : 0U) |
+                                                (hands_->twin_tap_held[1] ? 1U : 0U));
   }
 }
 
@@ -204,6 +217,17 @@ unsigned Port::read(bool select) {
   }
   case PortDevice::Mouse:
     return read_mouse();
+  case PortDevice::TwinTap: {
+    if (latched_) {
+      return 0;
+    }
+    if (count_[0] >= kPadBits) {
+      return 1;
+    }
+    const unsigned bit = twin_tap_bits_ >> count_[0] & 1U;
+    next(count_[0], kPadBits);
+    return bit;
+  }
   case PortDevice::SuperScope: {
     if (count_[0] == 0) {
       look_at_scope();
@@ -330,11 +354,14 @@ Port::Target Port::target(int lines) const {
 }
 
 void Port::sync_state(emu::StateArchive& archive) {
-  archive.section("port", 1, [&] {
+  archive.section("port", 2, [&] {
     archive.sync("latched", latched_);
     archive.sync_array("count", std::span(count_));
     archive.sync("speed", speed_);
     archive.sync("mouse_bits", mouse_bits_);
+    if (archive.section_version() >= 2) {
+      archive.sync("twin_tap_bits", twin_tap_bits_);
+    }
     archive.sync("scope_bits", scope_bits_);
     archive.sync("turbo", turbo_);
     archive.sync("turbo_held", turbo_held_);
