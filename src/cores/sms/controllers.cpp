@@ -15,6 +15,7 @@ constexpr std::int32_t kPaddleMost = 255;
 constexpr std::int32_t kMiddle = 128;
 constexpr std::int32_t kPaddleTurn = 5; // in a frame, by the pad's left and right
 constexpr std::uint8_t kBallRoll = 6;   // the same for the ball
+constexpr std::int64_t kBallJapanClocks = 179; // 20,000 steps a second, as MAME has it: not measured
 
 } // namespace
 
@@ -81,6 +82,20 @@ std::uint8_t Port::lines(std::int64_t clock) const {
     return static_cast<std::uint8_t>(~(held_ & kFirst) & kAll);
   case PortDevice::Ball:
     return static_cast<std::uint8_t>((~held_ & (kFirst | kSecond)) | ball_lines_);
+  case PortDevice::BallJapan: {
+    switch (clock / kBallJapanClocks % 5) {
+    case 0:
+      return static_cast<std::uint8_t>(ball_[0] >> 4);
+    case 1:
+      return static_cast<std::uint8_t>(0x10 | (ball_[0] & 0x0F));
+    case 2:
+      return static_cast<std::uint8_t>(ball_[1] >> 4);
+    case 3:
+      return static_cast<std::uint8_t>(0x10 | (ball_[1] & 0x0F));
+    default: // the buttons, on the two lowest lines here
+      return static_cast<std::uint8_t>(~((held_ & (kFirst | kSecond)) >> 4) & kAll);
+    }
+  }
   case PortDevice::Paddle: {
     const bool upper = clock / kPaddleClocks % 2 != 0;
     return static_cast<std::uint8_t>((upper ? kSecond | paddle_place_ >> 4 : paddle_place_ & 0x0F) | (~held_ & kFirst));
@@ -95,6 +110,9 @@ std::uint8_t Port::lines(std::int64_t clock) const {
 // down. What it has given is taken off its counts. After a while of peace it starts with the first again.
 void Port::set_th(bool high, std::int64_t clock) {
   constexpr std::int64_t kPeace = 512;
+  if (device_ == PortDevice::BallJapan) {
+    return;
+  }
   if (high == th_) {
     return;
   }

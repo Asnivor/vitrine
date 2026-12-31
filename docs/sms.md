@@ -61,7 +61,8 @@ What a cartridge's battery kept is saved for each cartridge by itself. All have 
   Japanese one: hold C (or Y) and press a button to turn its rapid fire on or off.
 - **Light Phaser**: the mouse points, its left button fires. The games that need it get it by themselves.
 - **Paddle Control**: the mouse's place across, the left stick or the arrows.
-- **Sports Pad**: rolled with the arrows or the pad.
+- **Sports Pad**: rolled with the arrows or the pad. The export way changes at TH. The "Sports Pad (Japan)" choice uses
+  the Japanese pad's timed five-step read, from MAME's `sportsjp.cpp`.
 - **Game Gear**: the same keys; Return or Start is its Start button. A second pad works with Master System cartridges.
 - **3-D glasses**: a setting shows one eye's picture without the flicker, or both for red and cyan glasses.
 

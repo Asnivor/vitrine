@@ -129,16 +129,17 @@ const Model& find_model(std::string_view value) {
   return found != kModels.end() ? *found : kModels.front();
 }
 
-constexpr std::array<std::pair<const char*, const char*>, 6> kDevices = {{{"Automatic", "What the game needs"},
+constexpr std::array<std::pair<const char*, const char*>, 7> kDevices = {{{"Automatic", "What the game needs"},
                                                                           {"Pad", "Control pad"},
                                                                           {"Gun", "Light Phaser"},
                                                                           {"Paddle", "Paddle Control"},
                                                                           {"Ball", "Sports Pad"},
+                                                                          {"BallJapan", "Sports Pad (Japan)"},
                                                                           {"None", "Nothing"}}};
 
 std::optional<PortDevice> chosen_device(std::string_view value) {
-  constexpr std::array<PortDevice, 5> kInOrder = {PortDevice::Pad, PortDevice::Gun, PortDevice::Paddle,
-                                                  PortDevice::Ball, PortDevice::None};
+  constexpr std::array<PortDevice, 6> kInOrder = {PortDevice::Pad, PortDevice::Gun, PortDevice::Paddle,
+                                                  PortDevice::Ball, PortDevice::BallJapan, PortDevice::None};
   for (std::size_t index = 0; index < kInOrder.size(); ++index) {
     if (value == kDevices[index + 1].first) {
       return kInOrder[index];
