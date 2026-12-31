@@ -181,7 +181,7 @@ void Pia6821::write(int reg, std::uint8_t d, std::int64_t now) {
   }
 }
 
-void Pia6821::run_events(std::int64_t now) {
+void Pia6821::take_events(std::int64_t now) {
   while (next_ <= now) {
     // the earliest due: a's before b's, the IRQ, the strobe, then the restore at the same time
     std::int64_t* slot = nullptr;
