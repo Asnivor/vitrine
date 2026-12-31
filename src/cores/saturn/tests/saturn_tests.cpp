@@ -157,6 +157,22 @@ TEST_CASE("Saturn: discs that lean on details of the machine start (local)", "[s
   }
 }
 
+// "OutRun" tells its first sound program to make way for the next, which that does with the 68000's reset instruction. The
+// game then waits until the next takes each command, whose first byte becomes zero.
+TEST_CASE("Saturn: the sound's processor starts itself anew (local)", "[saturn]") {
+  const auto disc = kDiscs / "quirks" / "Sega Ages - OutRun (Japan).chd";
+  if (!std::filesystem::exists(disc)) {
+    SKIP("Missing local Saturn discs");
+  }
+  TestMachine machine("saturn", "jp");
+  machine.insert_file("cdrom", disc);
+  machine.run(1800);
+  emu::MemoryDomain* const memory = machine.session().core().service<emu::MemoryDomains>()->find("Sound RAM");
+  REQUIRE(memory != nullptr);
+  constexpr std::uint64_t kCommand = 0x7FE00;
+  CHECK(memory->peek(kCommand) == 0);
+}
+
 TEST_CASE("Saturn: the discs start (local)", "[saturn]") {
   for (const std::string name : {"Virtua Fighter (USA)", "Guardian Heroes (USA)"}) {
     DYNAMIC_SECTION(name) {

@@ -85,6 +85,10 @@ Until 29 December 2026 writes took as long as reads and a transfer three times a
 four lines in every second picture: the game shuts half of the VDP2's memory to the picture while it copies a film into it, and the copy must be
 done before the beam comes to the film. *Dragon Force* left its logo behind the opening when Start was pressed.
 
+The 68EC000's reset output is wired to its own reset input, as Mednafen has it. *Sega Ages: OutRun* sends its first sound program the word "boot",
+which that answers with a RESET instruction and an endless loop, to begin anew with the next program. Until 31 December 2026 the instruction did nothing
+here, and the game waited for ever at Sega's logo.
+
 Sega's SGL library shares its work between the two processors: the second one sorts the nearer half of the sprites. Before
 each piece of work it empties its cache with a word to the control register, whose lower byte counts. As long as we
 took the upper one, the second processor went on seeing the sprites of long ago, and *Dragon Force*'s title had none.
