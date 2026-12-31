@@ -9,9 +9,11 @@
 #include "devices/storage/optical/cd_image/cd_image.h"
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <utility>
 #include <vector>
@@ -37,7 +39,7 @@ public:
   void write(std::uint32_t offset, std::uint16_t value, std::int64_t now);
 
   void run_to(std::int64_t now);
-  [[nodiscard]] std::int64_t next_event() const { return command_due_ < drive_due_ ? command_due_ : drive_due_; }
+  [[nodiscard]] std::int64_t next_event() const { return std::min({command_due_, drive_due_, selectors_due_}); }
 
   // Whether it has asked for the console's attention since the last question.
   bool take_interrupt() { return std::exchange(raised_, false); }
@@ -48,6 +50,7 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
+  static constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
   static constexpr std::uint8_t kNowhere = 0xFF;
   static constexpr std::uint32_t kNoAddress = 0xFF'FFFF;
 
@@ -105,6 +108,7 @@ private:
 
   void execute();
   void selector_command(unsigned command);
+  void reset_selectors();
   void heap_command(unsigned command);
   void file_command(unsigned command);
   void raise(unsigned flags);
@@ -168,6 +172,8 @@ private:
   std::uint16_t flags_ = 0, mask_ = 0;
   bool raised_ = false, reports_ = false, awaits_reading_ = false;
   std::int64_t command_due_ = 0, drive_due_ = 0;
+  std::int64_t selectors_due_ = kNever; // when it has done with resetting its selectors
+  std::uint8_t selectors_reset_ = 0;    // which of them
 
   std::uint8_t status_ = kPause;
   std::uint8_t position_flags_ = 15, repeats_ = 15, control_ = 0xFF, track_ = 0xFF, index_ = 0xFF;

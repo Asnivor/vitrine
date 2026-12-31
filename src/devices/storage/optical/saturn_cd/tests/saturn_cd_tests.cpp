@@ -99,6 +99,34 @@ TEST_CASE("Saturn's CD block: reads sectors into a heap and gives them out", "[s
   CHECK(same);
 }
 
+TEST_CASE("Saturn's CD block: it still knows where the drive goes while it resets its selectors", "[saturn_cd]") {
+  Bench bench;
+  bench.drive->set_disc(&bench.disc);
+  bench.run(SaturnCd::kClockHz);
+  bench.command({0x3000, 0, 0x0500, 0}); // the drive to the sixth filter
+  const auto quickly = [&bench](std::uint16_t first) {
+    bench.drive->write(0x08, 0, bench.clock);
+    for (std::uint32_t at = 0; at < 4; ++at) {
+      bench.drive->write(0x18 + at * 4, at == 0 ? first : std::uint16_t{0}, bench.clock);
+    }
+    bench.run(200);
+    CHECK((bench.flags() & 1) != 0);
+    return bench.answer();
+  };
+  quickly(0x48FC);
+  CHECK((bench.flags() & 0x40) == 0); // not done yet
+  CHECK(quickly(0x3100)[2] == 0x0500);
+  REQUIRE(bench.wait(0x40));
+  CHECK(quickly(0x3100)[2] == 0xFF00);
+
+  // Any other command finds it done.
+  bench.command({0x3000, 0, 0x0500, 0});
+  quickly(0x48FC);
+  quickly(0x5100);
+  CHECK((bench.flags() & 0x41) != 0);
+  CHECK(quickly(0x3100)[2] == 0xFF00);
+}
+
 TEST_CASE("Saturn's CD block: the drive takes its time to another place", "[saturn_cd]") {
   Bench bench;
   bench.drive->set_disc(&bench.disc);

@@ -7,6 +7,7 @@ the directories of the disc. `SaturnCd` has its commands as the console sees the
 
 Ported from Ymir @ d82da4045e `hw/cdblock/cdblock.cpp` (GPL-3.0-only). The program of the block's own SH-1 isn't run and isn't needed.
 How long the drive takes to another place on the disc is Mednafen's (beetle-saturn-libretro @ 863e8760cc `mednafen/ss/cdb.c`, GPL-2.0-or-later).
+So is how long it takes to reset its selectors, and that it still answers where the drive's sectors go meanwhile.
 
 Not modelled: the MPEG card's commands (Video CD), and the ring at a disc's edge that says whether
 it is genuine; every disc passes. `[saturn_cd]` tests it.
