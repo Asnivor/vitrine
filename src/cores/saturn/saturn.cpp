@@ -45,6 +45,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <span>
@@ -330,6 +331,7 @@ public:
     }
     return value;
   }
+  void sh2_lock(Cpu& /*cpu*/) { asks_lock_ = true; }
   void sh2_read_line(Cpu& cpu, std::uint32_t address, std::span<std::uint32_t, 4> line, std::int64_t& time) {
     if ((address & kReach) >= kHighRam) { // the chips always give four long words
       time = take_bus(time, clocks_for(address & kReach, 4));
@@ -523,16 +525,21 @@ private:
     }
   }
 
-  // One processor, until `end` or until the devices are due.
+  // One processor, until `end` or until the devices are due. What it does in its cache is nobody else's business, so it
+  // may be ahead; but before it uses the bus the other gets as far, so that each sees what the other wrote at its time
+  // and waits for its turn.
   template <bool kMaster>
   void run_processor(std::int64_t end) {
     auto& cpu = kMaster ? master_ : slave_;
     // A debugger wants to see each instruction.
     Recompiler* const code = debug_.watching() ? nullptr : (kMaster ? master_code_ : slave_code_).get();
     turn_end_ = end;
-    while (cpu.time() < std::min(limit_, end)) {
-      if (cpu.waits() && cpu.wait_until(std::min(limit_, end))) {
-        return;
+    while (cpu.time() < std::min(limit_, turn_end_)) {
+      if (cpu.waits()) { // for the other's signal, perhaps
+        const std::int64_t to = leads_ ? std::min(turn_end_, other_of(kMaster).time() + kWaitingLead) : turn_end_;
+        if (cpu.wait_until(std::min(limit_, to))) {
+          return;
+        }
       }
       if (code != nullptr) {
         code->run();
@@ -544,8 +551,22 @@ private:
       cpu.step();
     }
   }
+  Cpu& other_of(bool master) { return master ? slave_ : master_; }
+  // For an access at `time`. The other one's next may come at the end of an instruction that began before it: then this
+  // one has its place on the bus already.
+  void bring_up_other(std::int64_t time, int clocks) {
+    const bool master = first_leads_;
+    leads_ = false;
+    wants_ = {.time = time, .clocks = clocks};
+    if (master) {
+      run_processor<false>(time);
+    } else {
+      run_processor<true>(time);
+    }
+    leads_ = true;
+    turn_end_ = other_of(master).time() + kLead;
+  }
   void run_processors() {
-    constexpr int kLead = 16;                  // less than any way from one to the other takes
     if (debug_.watching() == skips_waiting_) { // a debugger wants to see each instruction
       skips_waiting_ = !skips_waiting_;
       master_.look_for_waiting(skips_waiting_);
@@ -556,13 +577,17 @@ private:
         if (slave_.time() >= limit_) {
           return;
         }
+        first_leads_ = false;
+        leads_ = true;
         run_processor<false>(master_.time() + kLead);
       } else {
         if (master_.time() >= limit_) {
           return;
         }
+        first_leads_ = leads_ = true;
         run_processor<true>(slave_.time() + kLead);
       }
+      leads_ = false;
     }
     run_processor<true>(limit_);
   }
@@ -631,6 +656,25 @@ private:
   // ---- the bus ----
   // The two processors have one, and the SCU takes it for its transfers.
   std::int64_t take_bus(std::int64_t time, int clocks) {
+    const bool locks = std::exchange(asks_lock_, false);
+    if (std::exchange(locked_, false)) { // nobody comes between
+      bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
+      return bus_free_;
+    }
+    time = wait_for_bus(time, clocks);
+    locked_ = locks;
+    return time;
+  }
+  std::int64_t wait_for_bus(std::int64_t time, int clocks) {
+    if (leads_ && other_of(first_leads_).time() < std::min(time, limit_)) {
+      bring_up_other(time, clocks);
+      if (std::exchange(wants_.time, kNoTime) == kNoTime) {
+        return wants_.end;
+      }
+    } else if (time >= wants_.time) {
+      wants_.end = bus_free_ = greatest(wants_.time, bus_free_, scu_.busy_until()) + wants_.clocks;
+      wants_.time = kNoTime;
+    }
     bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
     return bus_free_;
   }
@@ -1081,6 +1125,16 @@ private:
   bool fast_ = false; // the clock
   std::int64_t now_ = 0, limit_ = 0;
   std::int64_t turn_end_ = 0; // of the processor that runs
+  static constexpr int kLead = 128, kWaitingLead = 16;
+  static constexpr std::int64_t kNoTime = std::numeric_limits<std::int64_t>::max();
+  bool first_leads_ = false; // which one is ahead, while
+  bool leads_ = false;       // it runs, and not the other to catch up
+  struct Access {
+    std::int64_t time = kNoTime;
+    std::int64_t end = 0;
+    int clocks = 0;
+  } wants_;                                 // of the one ahead, while the other catches up
+  bool asks_lock_ = false, locked_ = false; // for TAS, which reads and writes; never from one instruction to the next
   std::int64_t bus_free_ = 0;
   std::int64_t chips_free_ = 0;   // when the video and sound chips have taken in what was last written to them
   std::int64_t sprites_time_ = 0; // how far the VDP1 has come

@@ -19,6 +19,10 @@ HiSaturn and Victor's V-Saturn. The last two differ from the Japanese one by the
 | what plugs into the two ports | `controllers.*` |
 | the slot on the top | `cartridge.h` |
 
+**The two SH-2s share a bus.** One may be up to 128 clocks ahead of the other while it has all that it needs in its cache. Before it uses the bus
+the other gets as far, so each sees what the other wrote at its time and waits for its turn. `TAS` keeps the bus from its read to its write:
+*Virtua Cop* hangs without that. The 32X does the same (`docs/megadrive.md`).
+
 Time is in the SH-2s' clocks. Their rate changes with the picture's width: the slower one for 320 dots, the faster for 352. The map is at the
 head of `saturn.cpp`.
 
