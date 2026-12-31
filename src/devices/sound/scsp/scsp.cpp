@@ -291,6 +291,9 @@ void Scsp::raise(unsigned interrupt) {
 // The highest level among those that wait. All from the eighth on share its level.
 unsigned Scsp::interrupt_level() const {
   const unsigned waiting = static_cast<unsigned>(pending_) & enabled_;
+  if (waiting == 0) {
+    return 0;
+  }
   unsigned asked = (waiting & 0xFF) | ((waiting & 0x700) != 0 ? 0x80U : 0U);
   unsigned level = 0;
   for (std::size_t bit = levels_.size(); bit-- > 0;) {
