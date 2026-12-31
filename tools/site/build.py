@@ -22,6 +22,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
 REPOSITORY = "https://github.com/Asnivor/vitrine"
+ADDRESS = "https://vitrine-emulator.net/"
 ISSUES = "https://api.github.com/repos/Asnivor/vitrine/issues"  # what site.js asks for a machine's issues
 BRANCH = "develop"  # whose documents the pages link to; the published site takes main's (--branch)
 # Whose the files in firmware/ are, by folder: the maker's own, or a free one that stands in for it. The sources and the
@@ -198,6 +199,7 @@ class Site:
         self.photographs = photographs()
         self.downloads = downloads
         self.version = re.search(r"VERSION (\d+\.\d+\.\d+)", read(ROOT / "CMakeLists.txt"))[1]
+        self.addresses = [] # of the pages, for the site map
         self.model_count = sum(len(s["models"]) for s in self.systems)
 
     # ---- pictures ----
@@ -228,15 +230,34 @@ class Site:
         return f'<img src="{root}{esc(ready)}" alt="{esc(alt)}"{"" if eager else " loading=lazy"}>'
 
     # ---- pages ----
-    def page(self, path, title, body, about="", here=""):
-        depth = path.count("/")
-        root = "../" * depth
+    def page(self, path, title, body, about="", here="", head=""):
+        # The page for addresses that aren't there is shown at any depth, so its links start from the top.
+        missing = path == "404.html"
+        root = "/" if missing else "../" * path.count("/")
+        address = ADDRESS + re.sub(r"(^|/)index\.html$", r"\1", path)
         links = "".join(f'<a href="{root}{to}"{" aria-current=page" if name == here else ""}>{name}</a>' for name, to in (
             ("Machines", "machines/index.html"), ("Guide", "guide/index.html"), ("Formats", "formats.html"),
             ("Download", "download.html")))
         mark = read(SITE / "static" / "github.svg").strip().replace("<svg ", '<svg aria-hidden="true" ', 1)
         github = f'<a class="out" href="{REPOSITORY}">{mark}<span>GitHub</span></a>'
-        full = "Vitrine" if title == "Vitrine" else f"{title} · Vitrine"
+        full = title if title.startswith("Vitrine") else f"{title} · Vitrine"
+        if missing:
+            head = '<meta name="robots" content="noindex">\n'
+        else:
+            self.addresses.append(address)
+            head = f'''<link rel="canonical" href="{address}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vitrine">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(about)}">
+<meta property="og:url" content="{address}">
+<meta property="og:image" content="{ADDRESS}static/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vitrine, multi-system emulator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3fa9f5">
+{head}'''
         text = f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -244,7 +265,7 @@ class Site:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(full)}</title>
 <meta name="description" content="{esc(about)}">
-<link rel="icon" href="{root}static/icon.png">
+{head}<link rel="icon" href="{root}static/icon.png">
 <link rel="stylesheet" href="{root}static/site.css">
 </head>
 <body>
@@ -289,8 +310,31 @@ class Site:
         self.format_list()
         self.download()
         self.credits()
+        self.page("404.html", "Page not found", '<section class="head"><h1>Page not found</h1><p>There is no page at this address. '
+                  'Try the <a href="/machines/index.html">machines</a> or the <a href="/guide/index.html">guide</a>.</p></section>',
+                  "There is no page at this address.")
+        self.for_search_engines()
         print(f"{self.out}: {len(self.systems)} systems, {self.model_count} models, "
               f"{sum(1 for _ in self.out.rglob('*.html'))} pages")
+
+    def for_search_engines(self):
+        places = "".join(f"<url><loc>{esc(address)}</loc></url>\n" for address in self.addresses)
+        (self.out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                              f"{places}</urlset>\n", encoding="utf-8", newline="\n")
+        (self.out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {ADDRESS}sitemap.xml\n",
+                                             encoding="utf-8", newline="\n")
+
+    def described(self):
+        """What the program is, as search engines read it (schema.org)."""
+        about = {"@context": "https://schema.org", "@graph": [
+            {"@type": "WebSite", "name": "Vitrine", "url": ADDRESS},
+            {"@type": "SoftwareApplication", "name": "Vitrine", "url": ADDRESS, "applicationCategory": "GameApplication",
+             "applicationSubCategory": "Emulator", "operatingSystem": "Windows, Linux, macOS",
+             "softwareVersion": self.version, "downloadUrl": ADDRESS + "download.html", "image": ADDRESS + "static/share.png",
+             "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": REPOSITORY,
+             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}}]}
+        return f'<script type="application/ld+json">{json.dumps(about)}</script>\n'
 
     def home(self):
         shelves = [["zxspectrum/ZXSpectrum48", "bbcmicro/B", "c64/C64Pal"], ["amiga/a500", "atarist/520stfm", "apple2/IIe"]]
@@ -314,7 +358,7 @@ class Site:
             else:
                 text += part
         oldest = min(s["year"] for s in self.systems if s["year"])
-        self.page("index.html", "Vitrine", f"""
+        self.page("index.html", f"Vitrine: emulator for {self.model_count:,} computers, consoles and handhelds", f"""
 <section class="hero"><div class="say"><h1>An emulator for {self.model_count:,} computers, consoles and handhelds</h1>
 <p>Vitrine runs software for home computers, games consoles, handhelds, business machines and hobby kits, from {oldest} onwards. It is free, and works on
 Windows, Linux and Macs with Apple silicon.</p>
@@ -323,7 +367,8 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 <p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">Getting started</a></p></div>
 <div class="case">{cases}</div></section>
 <section class="prose wide">{text}</section>""",
-                  f"Vitrine is a free emulator of {len(self.systems)} systems in {self.model_count:,} models: computers, consoles and handhelds.")
+                  f"Vitrine is a free emulator of {len(self.systems)} systems in {self.model_count:,} models: computers, consoles and handhelds. For Windows, Linux and macOS.",
+                  head=self.described())
 
     def machines(self):
         rows = ""
@@ -458,7 +503,8 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 {f'<h2 id="screens">Screens</h2><div class="shots">{gallery}</div>' if gallery else ''}
 {"".join(parts)}{self.known(s)}{more}{credit}</div>
 <nav class="around"><a href="{before["id"]}.html">← {esc(before["system"])}</a><a href="{after["id"]}.html">{esc(after["system"])} →</a></nav>"""
-        self.page(f"machines/{cid}.html", s["system"], body, s["about"], "Machines")
+        self.page(f"machines/{cid}.html", f'{s["system"]} emulator', body,
+                  f'{s["about"]} Emulated by Vitrine, free for Windows, Linux and macOS.', "Machines")
 
     def known(self, system):
         """The machine's issues. The page only has the links; site.js puts the list in, as it is at the time."""
