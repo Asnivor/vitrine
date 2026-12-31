@@ -626,6 +626,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.gba", bytes("")) == "gba");
   CHECK(first("Nintendo - Game Boy Advance/x.bin", bytes("")) == "gba");
   CHECK(first("Super A'Can/x.bin", bytes("")) == "supracan");
+  const std::string stack_and_start("\x00\xFF\x02\x00\x00\x00\x03\xF0", 8); // of either
+  CHECK(first("x.bin", bytes(stack_and_start)) == "supracan");
+  CHECK(first("x.bin", bytes(stack_and_start + std::string(0xF8, '\0') + "SEGA 32X        ")) == "megadrive");
   CHECK(first("x.lnx", bytes("LYNX")) == "atarilynx");
   CHECK(first("Atari Lynx/x.bin", bytes("")) == "atarilynx");
   CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");

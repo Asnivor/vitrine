@@ -23,6 +23,7 @@ Changes that users will notice. For the technical details see the commit history
 - The MPF-IP's battery keeps its memory, and the Sprinter keeps the settings of its BIOS 2.13.
 - The Amiga no longer hangs when you put in a disk in a PC's or an Atari ST's format.
 - Neo Geo games in zip files of more than 64 MB are found in a games folder.
+- 32X games kept as `.bin` files are no longer taken for Super A'Can cartridges.
 - The firmware page says which of the included files are the makers' own and which are free replacements. Where a free one is included, the original is optional.
 
 ## 0.1.0 (2026-12-30)

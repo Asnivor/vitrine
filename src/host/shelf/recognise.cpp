@@ -1633,7 +1633,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "bin" && devices::is_loopy_cartridge(d)) {
     return {"loopy"};
   }
-  if (ext == "bin" && devices::is_super_acan_cartridge(d)) {
+  constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
+  // (Sega's cartridges begin with a 68000's stack and start as well)
+  if (ext == "bin" && devices::is_super_acan_cartridge(d) && !starts(d, "SEGA", kSegaHeader)) {
     return {"supracan"};
   }
   if (ext == "bin" && devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None) {
@@ -1649,7 +1651,6 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "NES\x1A") || starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1)) {
     return {"nes"};
   }
-  constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
   constexpr std::size_t kLynxProgramMark = 6;
   if (starts(d, std::string_view("LYNX\0", 5)) || starts(d, "BS93", kLynxProgramMark)) {
     return {"atarilynx"};
