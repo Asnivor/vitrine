@@ -107,7 +107,8 @@ bool Machine::is_io(std::uint16_t a, Space space) const {
     const auto port = port_.outputs();
     return (cart && cart->game() && !cart->exrom()) || ((port & 3) && (port & 4));
   }
-  return !(mmu_[0] & 1) && space != Space::Z80;
+  // The Z80 reaches the chips through its ports, whatever the MMU shows in memory.
+  return space == Space::Z80Port || (!(mmu_[0] & 1) && space != Space::Z80);
 }
 
 Machine::Decode Machine::decode(std::uint16_t a, Space space, bool writing) const {
@@ -120,8 +121,15 @@ Machine::Decode Machine::decode(std::uint16_t a, Space space, bool writing) cons
     }
     return {Target::Io, a};
   }
-  if (space == Space::Z80Port) {
-    return {Target::Open, 0};
+  // The Z80's map, as in VICE's z80mem.c: every other port is the memory at its address; the lowest 4K of bank 0 is the
+  // start-up ROM to read and plain RAM to write; and the colour RAM shows at 1000 while the I/O bit is clear.
+  if (space != Space::Cpu8502 && !c64_mode() && !(mmu_[0] & 0x40)) {
+    if (a < 0x1000) {
+      return writing || space == Space::Z80Port ? Decode{Target::Ram, a} : Decode{Target::Kernal, 0x1000u + a};
+    }
+    if (a < 0x1400 && !(mmu_[0] & 1)) {
+      return {Target::Io, 0xd800u + (a & 0x3ffu)};
+    }
   }
   if (!c64_mode() && a >= 0xff00 && a <= 0xff04) {
     return {Target::Mmu, a & 15u};
@@ -158,9 +166,6 @@ Machine::Decode Machine::decode(std::uint16_t a, Space space, bool writing) cons
         return {Target::Character, (a & 0xfffu) | (config_.national && caps ? 0x1000u : 0u)};
       }
     } else {
-      if (space == Space::Z80 && a < 0x1000 && !(mmu_[0] & 0x40)) {
-        return {Target::Kernal, 0x1000u + a};
-      }
       if (a >= 0x4000 && a < 0x8000 && !(mmu_[0] & 2)) {
         return {Target::BasicLo, a & 0x3fffu};
       }
@@ -170,7 +175,10 @@ Machine::Decode Machine::decode(std::uint16_t a, Space space, bool writing) cons
           if (a < 0xc000) {
             return {Target::BasicHi, a & 0x3fffu};
           }
-          if (a >= 0xd000 && a < 0xe000 && space != Space::Z80) {
+          if (a >= 0xd000 && a < 0xe000 && space != Space::Cpu8502) {
+            return {Target::Ram, ram_address(a)}; // the Z80 never sees the characters
+          }
+          if (a >= 0xd000 && a < 0xe000) {
             return {Target::Character, (a & 0xfffu) | (!config_.national || caps ? 0x1000u : 0u)};
           }
           return {Target::Kernal, a & 0x3fffu};
@@ -193,7 +201,7 @@ std::uint8_t Machine::read(std::uint16_t a, Space space, bool peeking, bool data
   case Target::Port:
     return port_.read(static_cast<int>(offset), cycles);
   case Target::Io:
-    return io_read(a, peeking);
+    return io_read(static_cast<std::uint16_t>(offset), peeking);
   case Target::Mmu:
     return mmu_read(offset);
   case Target::BasicLo:
@@ -257,7 +265,7 @@ void Machine::write(std::uint16_t a, std::uint8_t value, Space space, bool hook)
     vic_bus();
     break;
   case Target::Io:
-    io_write(a, value);
+    io_write(static_cast<std::uint16_t>(offset), value);
     break;
   case Target::Mmu:
     if (a >= 0xff01) {

@@ -19,6 +19,10 @@ Cbm1571::Cbm1571(Config config) : config_(std::move(config)), cpu_(link_, M6502V
   fdc_.set_1770(true);
   fdc_.drives = {&mfm_drive_, nullptr};
   fdc_.configure_timing(kClockHz);
+  // A seek to the track that it is on still keeps the chip busy for 90 us (measured on the WD1772, from Hatari's
+  // notes): the DOS waits at $8859 to see BUSY set, for ever if it has gone by then. CP/M's disks start with such a
+  // seek.
+  fdc_.set_type1_commit_us(90);
   mfm_drive_.configure_timing(kClockHz);
   power_on();
 }

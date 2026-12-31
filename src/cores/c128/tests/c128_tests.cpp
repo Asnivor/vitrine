@@ -431,3 +431,35 @@ TEST_CASE("C128 starts on the Z80 and exposes 8722 bank and page translation (lo
   CHECK(bank0.peek(0x2000) == 0x9a);
   CHECK(bank1.peek(0x2000) == 0x23);
 }
+
+TEST_CASE("C128 starts CP/M 3 from its system disk, and DIR lists it (local)", "[c128]") {
+  const auto disk = kLocal.parent_path() / "c128/cpm/cpm.system.6228151676.d64";
+  if (!std::filesystem::exists(disk)) {
+    SKIP("The CP/M system disk is unavailable");
+  }
+  auto session = boot("C128Pal", true);
+  auto media = host::read_media_files(disk, *session->core().service<emu::MediaBay>(), 0).front();
+  session->insert_media(0, std::move(media.data), std::move(media.name));
+  auto& vdc = *session->core().service<emu::MemoryDomains>()->find("VDC RAM");
+  // CP/M's own characters are in ASCII.
+  const auto shown = [&] {
+    std::string text;
+    for (unsigned i = 0; i < 2000; ++i) {
+      const auto c = static_cast<char>(vdc.peek(i));
+      text += c >= 0x20 && c < 0x7f ? c : ' ';
+    }
+    return text;
+  };
+  for (int i = 0; i < 40 && shown().find("A>") == std::string::npos; ++i) {
+    run(*session, 100);
+  }
+  INFO(shown());
+  REQUIRE(shown().find("A>") != std::string::npos);
+  type_c128(*session, "DIR");
+  press(*session, "Key Return");
+  run(*session, 600);
+  const auto text = shown();
+  INFO(text);
+  CHECK(text.find("CP/M 3.0") != std::string::npos);
+  CHECK(text.find("CPM+     SYS") != std::string::npos);
+}
