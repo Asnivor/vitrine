@@ -29,7 +29,7 @@ void FloppyDrive::configure_timing(std::int64_t cpu_clock_hz) {
   cycles_spin_up_ = static_cast<int>(cpu_hz_ * (profile_.spin_up_ms > 0 ? profile_.spin_up_ms : 1000) / 1000);
 }
 
-void FloppyDrive::clock(int cpu_cycles) {
+void FloppyDrive::clock_slow(int cpu_cycles) {
   if (cycles_per_rev_ == 0) {
     configure_timing(cpu_hz_);
   }

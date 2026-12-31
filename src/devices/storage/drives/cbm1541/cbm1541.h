@@ -92,6 +92,7 @@ private:
   [[nodiscard]] std::uint8_t read(std::uint16_t a);
   void write(std::uint16_t a, std::uint8_t v);
   void drive_pins();
+  void drive_head_pins(); // those of them that come from the head
 
   Config config_;
   cbm1541_detail::Link link_{this};

@@ -249,7 +249,7 @@ bool Via6522::phi2_trailing() {
     tick_control(b, (acr_ & 0x02) != 0, pcr_ >> 4, kCb2);
   }
   let_go(b);
-  if (shift_register_) {
+  if (shift_register_ && ((acr_ & 0x1C) != 0 || sr_t2_shift_)) {
     // the shift a cycle after T2's low byte reloaded (the T2 modes)
     if (sr_t2_shift_) {
       sr_t2_shift_ = false;

@@ -178,7 +178,6 @@ void Cbm1571::cycle() {
   irq2_ = via2_.phi2_leading();
   cia_.tick();
   cpu_.set_irq(irq1_ || irq2_ || cia_.irq());
-  drive_pins();
   cpu_.tick();
   drive_pins();
   irq1_ = via1_.phi2_trailing() || irq1_;

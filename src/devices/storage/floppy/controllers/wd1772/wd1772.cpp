@@ -341,6 +341,13 @@ void Wd1772::clock(int cpu_cycles) {
     }
     return;
   }
+  if (cpu_cycles > 0 && spinning() && cpu_cycles < cycles_to_index() && (!busy_ || wait_ > cpu_cycles)) {
+    clock_drives(cpu_cycles); // the disk turns, and nothing else happens
+    if (busy_ && wait_ != kNever) {
+      wait_ -= cpu_cycles;
+    }
+    return;
+  }
   std::int64_t left = cpu_cycles;
   int guard = 0;
   while (left > 0) {

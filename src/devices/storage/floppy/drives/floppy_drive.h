@@ -73,7 +73,13 @@ public:
   [[nodiscard]] int cycles_per_revolution();
 
   void configure_timing(std::int64_t cpu_clock_hz);
-  void clock(int cpu_cycles);
+  void clock(int cpu_cycles) {
+    if (motor_on && cycles_per_rev_ != 0 && spin_up_ >= cycles_spin_up_ && rotation_ + cpu_cycles < cycles_per_rev_) {
+      rotation_ += cpu_cycles; // at speed, and not yet round
+    } else {
+      clock_slow(cpu_cycles);
+    }
+  }
   // Its motor is off, and clock() would change nothing.
   [[nodiscard]] bool at_rest() const { return !motor_on && spin_up_ == 0 && cycles_per_rev_ != 0; }
 
@@ -119,6 +125,7 @@ public:
   void sync_state(emu::StateArchive& ar);
 
 private:
+  void clock_slow(int cpu_cycles);
   [[nodiscard]] int head(int side) const { return profile_.sides == 1 ? 0 : side; }
 
   FloppyDriveProfile profile_;
