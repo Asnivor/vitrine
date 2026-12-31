@@ -20,8 +20,10 @@ public:
   static constexpr std::size_t kUnit = 128; // no machine's sectors are smaller
 
   explicit EditSource(std::vector<std::uint8_t> data) : data_(std::move(data)), changed_(data_.size() / kUnit + 1) {}
+  explicit EditSource(std::shared_ptr<const Source> source)
+      : source_(std::move(source)), size_(source_->size()), changed_(source_units()) {}
 
-  [[nodiscard]] std::uint64_t size() const override { return data_.size(); }
+  [[nodiscard]] std::uint64_t size() const override { return source_ != nullptr ? size_ : data_.size(); }
   bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
   // Writes `bytes` where `view`, a source that reads this one, has `offset`. Throws std::runtime_error if any of it lies
   // outside the disk.
@@ -40,12 +42,25 @@ public:
   [[nodiscard]] Units now(const Units& like) const; // the same units as they are now
 
   [[nodiscard]] const std::vector<std::uint8_t>& data() const { return data_; }
+  // A copy of `count` bytes, including changed units. This is convenient for format code; it is not used to save large
+  // images.
+  [[nodiscard]] std::vector<std::uint8_t> bytes(std::uint64_t offset, std::size_t count) const;
   // By unit: whether anything in it was written to.
   [[nodiscard]] const std::vector<bool>& changed() const { return changed_; }
+  // The units kept over a source-backed image.
+  [[nodiscard]] const Units& changed_units() const { return overlay_; }
+  void units(std::uint64_t offset, std::span<std::uint8_t> out) const;
 
 private:
+  [[nodiscard]] std::size_t source_units() const {
+    return static_cast<std::size_t>((size_ + kUnit - 1) / kUnit);
+  }
+
+  std::shared_ptr<const Source> source_;
+  std::uint64_t size_ = 0;
   std::vector<std::uint8_t> data_;
   std::vector<bool> changed_;
+  Units overlay_;
   Units* journal_ = nullptr;
 };
 

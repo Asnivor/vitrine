@@ -16,8 +16,9 @@
 #include <string_view>
 #include <vector>
 
-// Changing what is on a disk image: files and folders added, deleted and renamed. All of it happens in memory; image()
-// gives the changed image, and only after reading it back and finding every file on it as it should be.
+// Changing what is on a disk image: files and folders added, deleted and renamed. Large file-backed images keep changed
+// blocks in an overlay; image() gives the changed image, and only after reading it back and finding every file on it as
+// it should be.
 namespace vitrine::media {
 
 class ImageEdit {
@@ -65,6 +66,9 @@ public:
   [[nodiscard]] bool changed() const { return done_ != saved_; }
   // The image has been written to a file as it is now: that is what changed() goes by from here on.
   void saved() { saved_ = done_; }
+  // Changed 128-byte units for a file-backed image, kept as an overlay while it is open.
+  [[nodiscard]] const EditSource::Units& changed_units() const { return disk_->changed_units(); }
+  [[nodiscard]] std::uint64_t size() const { return disk_->size(); }
   // The changed image, in the format it had. Throws std::runtime_error if what it holds isn't what it should.
   [[nodiscard]] std::vector<std::uint8_t> image() const;
 

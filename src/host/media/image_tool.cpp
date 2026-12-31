@@ -7,6 +7,7 @@
 #include "host/state/codec.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <format>
 #include <fstream>
@@ -238,6 +239,118 @@ void save_over(const fs::path& given, std::span<const std::uint8_t> before, std:
     throw std::runtime_error("can't write " + shown(given) + ": is it open somewhere else?");
   }
 }
+
+namespace {
+
+bool source_is_unchanged(const fs::path& path, const std::shared_ptr<const media::Source>& before) {
+  std::error_code none;
+  if (fs::file_size(path, none) != before->size() || none) {
+    return false; // its sectors don't start where the file does, or it has grown
+  }
+  std::ifstream in(path, std::ios::binary);
+  constexpr std::size_t kPage = 65536;
+  std::vector<std::uint8_t> held(kPage), got(kPage);
+  std::uint64_t offset = 0;
+  while (offset < before->size()) {
+    const auto count = std::min<std::uint64_t>(kPage, before->size() - offset);
+    in.seekg(static_cast<std::streamoff>(offset));
+    held.resize(static_cast<std::size_t>(count));
+    got.resize(static_cast<std::size_t>(count));
+    in.read(reinterpret_cast<char*>(held.data()), static_cast<std::streamsize>(count));
+    if (!in || !before->read(offset, got)) {
+      return false;
+    }
+    if (!std::ranges::equal(held, got)) {
+      return false;
+    }
+    offset += count;
+  }
+  return true;
+}
+
+void write_changed_units(const fs::path& path, std::uint64_t size,
+                         const media::EditSource::Units& changes) {
+  std::fstream file(path, std::ios::binary | std::ios::in | std::ios::out);
+  if (!file) {
+    throw std::runtime_error("can't be written");
+  }
+  for (const auto& [unit, bytes] : changes) {
+    const auto offset = unit * media::EditSource::kUnit;
+    if (offset >= size) {
+      continue;
+    }
+    const auto count = std::min<std::size_t>(media::EditSource::kUnit, static_cast<std::size_t>(size - offset));
+    file.seekp(static_cast<std::streamoff>(offset));
+    file.write(reinterpret_cast<const char*>(bytes.bytes.data()), static_cast<std::streamsize>(count));
+  }
+  if (!file.flush()) {
+    throw std::runtime_error("it can't be written");
+  }
+  for (const auto& [unit, bytes] : changes) {
+    const auto offset = unit * media::EditSource::kUnit;
+    if (offset >= size) {
+      continue;
+    }
+    const auto count = std::min<std::size_t>(media::EditSource::kUnit, static_cast<std::size_t>(size - offset));
+    std::array<std::uint8_t, media::EditSource::kUnit> back{};
+    file.seekg(static_cast<std::streamoff>(offset));
+    file.read(reinterpret_cast<char*>(back.data()), static_cast<std::streamsize>(count));
+    if (!file || !std::equal(back.begin(), back.begin() + static_cast<std::ptrdiff_t>(count), bytes.bytes.begin())) {
+      throw std::runtime_error("it didn't read back as it was written");
+    }
+  }
+}
+
+} // namespace
+
+void save_over(const fs::path& given, std::shared_ptr<const media::Source> before,
+               const media::EditSource::Units& changes) {
+  const auto path = long_path(given);
+  if (!source_is_unchanged(path, before)) {
+    throw std::runtime_error("the image is in an archive, or has changed since it was opened: save it as a new one");
+  }
+  auto fresh = path, kept = path;
+  fresh += ".new";
+  kept += ".bak";
+  std::error_code none;
+  fs::remove(fresh, none);
+  try {
+    fs::copy_file(path, fresh);
+    write_changed_units(fresh, before->size(), changes);
+  } catch (const std::exception& e) {
+    fs::remove(fresh, none);
+    throw std::runtime_error("can't write " + shown(given) + ": " + e.what());
+  }
+  if (!fs::exists(fs::symlink_status(kept))) {
+    fs::copy_file(path, kept);
+  }
+  fs::rename(fresh, path, none);
+  if (none) {
+    fs::remove(fresh, none);
+    throw std::runtime_error("can't write " + shown(given) + ": is it open somewhere else?");
+  }
+}
+
+void save_new_over(const fs::path& given, const fs::path& original_path,
+                   std::shared_ptr<const media::Source> before, const media::EditSource::Units& changes) {
+  const auto path = long_path(fs::absolute(given));
+  if (fs::exists(fs::symlink_status(path))) {
+    throw std::runtime_error("there is a file of that name already");
+  }
+  if (!source_is_unchanged(long_path(original_path), before)) {
+    throw std::runtime_error("the image is in an archive, has more than its sectors in it, or has changed since it was "
+                             "opened: convert it to a plain one first");
+  }
+  try {
+    fs::copy_file(long_path(original_path), path);
+    write_changed_units(path, before->size(), changes);
+  } catch (const std::exception& e) {
+    std::error_code none;
+    fs::remove(path, none);
+    throw std::runtime_error("can't write " + shown(given) + ": " + e.what());
+  }
+}
+
 
 Preview preview(std::span<const std::uint8_t> data, std::size_t lines) {
   Preview p;

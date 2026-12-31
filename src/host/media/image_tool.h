@@ -55,6 +55,12 @@ int add_from_disk(media::ImageEdit& edit, std::size_t volume, const std::string&
 // "<name>.bak". The file is replaced whole or not at all. Throws std::runtime_error.
 void save_over(const std::filesystem::path& path, std::span<const std::uint8_t> before,
                std::span<const std::uint8_t> after);
+// Replaces a file-backed image by copying it beside itself and writing only its changed 128-byte units.
+void save_over(const std::filesystem::path& path, std::shared_ptr<const media::Source> before,
+               const media::EditSource::Units& changes);
+// Copies a file-backed image to a new name and writes only its changed units.
+void save_new_over(const std::filesystem::path& path, const std::filesystem::path& original,
+                   std::shared_ptr<const media::Source> before, const media::EditSource::Units& changes);
 
 // Up to `lines` lines of a file for the screen: its text, or its bytes in hexadecimal where it isn't text.
 struct Preview {

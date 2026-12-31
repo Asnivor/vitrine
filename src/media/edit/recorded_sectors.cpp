@@ -271,7 +271,7 @@ void patch_recorded(std::vector<std::uint8_t>& image, std::string_view format, c
   }
   const auto size = static_cast<std::size_t>(layout.sector_size), units = size / EditSource::kUnit;
   std::map<std::size_t, std::span<const std::uint8_t>, std::greater<>> larger; // by place, the last first
-  for (std::size_t n = 0; n < disk.data().size() / size; ++n) {
+  for (std::size_t n = 0; n < disk.size() / size; ++n) {
     const auto changed = disk.changed().begin() + static_cast<std::ptrdiff_t>(n * units);
     if (std::find(changed, changed + static_cast<std::ptrdiff_t>(units), true) ==
         changed + static_cast<std::ptrdiff_t>(units)) {
@@ -287,7 +287,8 @@ void patch_recorded(std::vector<std::uint8_t>& image, std::string_view format, c
     if (place.damaged || place.size != size) {
       throw std::runtime_error("a sector that has to change is protected or damaged");
     }
-    const auto data = std::span(disk.data()).subspan(n * size, size);
+    const auto got = disk.bytes(n * size, size);
+    const auto data = std::span(got);
     if (!place.one_byte) {
       put(image, place, data);
     } else if (std::ranges::all_of(data, [&](std::uint8_t byte) { return byte == data[0]; })) {

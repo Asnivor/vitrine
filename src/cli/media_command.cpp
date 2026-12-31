@@ -472,11 +472,20 @@ int change(const media::Medium& m, const Options& o) {
       }
     }
   }
-  const auto image = edit.image();
   if (o.to.empty()) {
-    host::save_over(to_path(o.file), *m.data, image);
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_over(to_path(o.file), *m.data, image);
+    } else {
+      host::save_over(to_path(o.file), m.sectors, edit.changed_units());
+    }
   } else {
-    host::save_new_file(to_path(o.to), image);
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_new_file(to_path(o.to), image);
+    } else {
+      host::save_new_over(to_path(o.to), to_path(o.file), m.sectors, edit.changed_units());
+    }
   }
   const auto& written = o.to.empty() ? o.file : o.to;
   const auto free = edit.medium().volumes[volume].files->free_bytes();

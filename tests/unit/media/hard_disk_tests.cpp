@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -129,6 +130,34 @@ TEST_CASE("Media hard disk: every filing system formats at every size it takes",
   }
   CHECK_THROWS_AS(media::format_volume(DiskSystem::Fat32, 10u << 20, {}), std::runtime_error);
   CHECK_THROWS_AS(media::format_volume(DiskSystem::Fat12, std::uint64_t{4} << 30, {}), std::runtime_error);
+}
+
+TEST_CASE("Media hard disk: a sparse 100 MB FAT image keeps only its changed blocks", "[media][hard-disk][edit]") {
+  constexpr std::uint64_t kMegabytes = 100;
+  const auto sparse = media::format_volume(DiskSystem::Fat16, kMegabytes << 20, {"SPARSE"});
+  const auto whole = sparse.whole();
+  auto formatted = media::open_medium(whole, "disk.img");
+  REQUIRE(formatted.format() != nullptr);
+  REQUIRE(formatted.volumes.size() == 1);
+  REQUIRE(formatted.volumes[0].files != nullptr);
+
+  const auto source = std::make_shared<SparseSource>(sparse);
+  auto large = media::reopen(formatted, source);
+  large.data = nullptr;
+  media::ImageEdit edit(large);
+
+  (void)edit.add(0, "", {"KEEP.TXT", {1, 2, 3, 4}, {}, {}});
+  (void)edit.add(0, "", {"DELETE.TXT", {5, 6, 7}, {}, {}});
+  edit.remove(0, "DELETE.TXT");
+
+  const auto result = media::open_medium(edit.image(), "disk.img");
+  REQUIRE(result.volumes.size() == 1);
+  REQUIRE(result.volumes[0].files != nullptr);
+  CHECK(media::find_file(*result.volumes[0].files, "DELETE.TXT") == std::nullopt);
+  const auto kept = media::find_file(*result.volumes[0].files, "KEEP.TXT");
+  REQUIRE(kept);
+  CHECK(result.volumes[0].files->read(*kept).bytes == std::vector<std::uint8_t>{1, 2, 3, 4});
+  CHECK(edit.changed_units().size() < 1000);
 }
 
 TEST_CASE("Media hard disk: what doesn't go is refused", "[media][hard-disk]") {
