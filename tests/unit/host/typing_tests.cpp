@@ -400,6 +400,14 @@ TEST_CASE("An Elwro 800 Junior starts CP/J, or its BASIC loads a disk's first pr
   CHECK(loading("zxspectrum", "a.dsk", blank, elwro) == "~250{Control}~10{Symbol Shift+Dos}~10\n");
 }
 
+TEST_CASE("An MTX FDX boot types only for a type 07 disk", "[typing][mtx]") {
+  const std::vector<std::pair<std::string, std::string>> fdx{{"disk_system", "FDX"}};
+  const std::vector<std::uint8_t> type03(320 * 1024);
+  const std::vector<std::uint8_t> type07(640 * 1024);
+  CHECK(loading("mtx", "type03.mfloppy", type03, fdx).empty());
+  CHECK(loading("mtx", "type07.mfloppy", type07, fdx) == "~2500B007\n");
+}
+
 TEST_CASE("The Aleste starts MSX-DOS by itself, and a CPC's media with SHIFT held", "[typing]") {
   const std::vector<std::pair<std::string, std::string>> aleste{{"machine", "Aleste520EX"}};
   const std::vector<std::uint8_t> blank(100);

@@ -204,11 +204,8 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
 
 ## 10. Notes
 
-- **The FDX: done, with these left.**
-  - **Booting a type 07 disk.** The FDX01-V03 PROM boots type 03 (40-track) disks ("Boot B03"). A type 07 disk
-    stops after the BIOS's sign-on, as it would on the machine, unless ZMON's `B<d>07` is typed. Two ways on:
-    the monitor reached from the GUI, or a type 07 PROM if one turns up.
-  - **The 80-column character PROMs: done.** primrosebank's `80char_0743.hex` holds both of the board's PROMs.
+- **The FDX.**
+  - **The 80-column character PROMs.** primrosebank's `80char_0743.hex` holds both of the board's PROMs.
     - Its first 4K is the graphics PROM (MAME: NO_DUMP). It matches the 2 x 4 blocks worked out from the code,
       to the bit, in every glyph's ten rows.
     - Its second 4K is the alpha PROM: 32 symbols, ASCII, line drawing, and an alternate set with £, ½, ¼ and

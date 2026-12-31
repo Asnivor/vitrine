@@ -2755,6 +2755,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "jupace" && tape) {
     return ace_tape_script(ace_tape_files(data));
   }
+  if (core == "mtx" && sync.get_string("disk_system") == "FDX" && !tape) {
+    constexpr std::size_t kType07 = 160 * 16 * 256;
+    if (data.size() == kType07) { // ZMON boots a 80-track disk with the drive and disk type
+      return "~2500B007\n";
+    }
+  }
   if (core == "mtx" && !tape && one_of(sync.get_string("disk_system"), "SDX")) {
     return "~150USER DIR\n"; // BASIC's own disk system: which to load is the user's to say. The others start CP/M
   }
