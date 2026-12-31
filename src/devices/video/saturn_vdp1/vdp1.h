@@ -60,6 +60,8 @@ public:
 
   // For the VDP2.
   [[nodiscard]] std::span<const std::uint8_t> shown() const { return frames_[drawn_ ^ 1U]; }
+  [[nodiscard]] unsigned shown_frame() const { return drawn_ ^ 1U; }
+  [[nodiscard]] std::span<const std::uint8_t> frame(unsigned index) const { return frames_[index]; }
   [[nodiscard]] bool bytes() const { return (mode_ & 1) != 0; }
   [[nodiscard]] bool rotated() const { return (mode_ & 2) != 0; }
   [[nodiscard]] bool hdtv() const { return (mode_ & 4) != 0; }

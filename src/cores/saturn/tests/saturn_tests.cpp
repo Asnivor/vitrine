@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -89,6 +90,35 @@ TEST_CASE("Saturn: the recompiler does what the interpreter does (local)", "[sat
     right.run(kStep);
     REQUIRE((quick.session().save_state() == right.session().save_state()));
   }
+}
+
+// The same, and every dot, with the picture drawn by a thread of its own and without
+TEST_CASE("Saturn: another thread draws the very same picture (local)", "[saturn]") {
+  const auto [name, model] = GENERATE(std::pair<std::string, std::string>{"Virtua Fighter 2 (USA) (RE)", "us"},
+                                      std::pair<std::string, std::string>{"Dragon Force (USA)", "us"});
+  const auto disc = kDiscs / (name + ".chd");
+  if (!std::filesystem::exists(disc)) {
+    SKIP("Missing local Saturn discs");
+  }
+  TestMachine aside("saturn", model), here("saturn", model);
+  emu::SettingsValues settings(here.session().factory().settings_schema());
+  settings.set("picture_aside", false);
+  here.session().core().put_settings(settings);
+  for (TestMachine* machine : {&aside, &here}) {
+    machine->insert_file("cdrom", disc);
+  }
+  constexpr int kFrames = 1500, kStep = 5;
+  for (int frame = 0; frame < kFrames; frame += kStep) {
+    INFO("frame " << frame);
+    aside.run(kStep);
+    here.run(kStep);
+    const auto mine = aside.session().core().video(), other = here.session().core().video();
+    REQUIRE(mine.width == other.width);
+    REQUIRE(mine.height == other.height);
+    const auto dots = static_cast<std::size_t>(mine.pitch) * static_cast<std::size_t>(mine.height);
+    REQUIRE(std::equal(mine.pixels, mine.pixels + dots, other.pixels));
+  }
+  REQUIRE((aside.session().save_state() == here.session().save_state()));
 }
 
 TEST_CASE("Saturn: discs that lean on details of the machine start (local)", "[saturn]") {

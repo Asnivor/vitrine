@@ -31,6 +31,7 @@ add_library(vitrine_common STATIC
   sha1.h
   sha256.cpp
   sha256.h
+  ordered_worker.h
   rational.h
   recording_file.cpp
   recording_file.h

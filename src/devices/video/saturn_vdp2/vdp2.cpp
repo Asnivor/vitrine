@@ -15,8 +15,6 @@ namespace vitrine::devices {
 
 namespace {
 
-constexpr std::uint32_t kNothing = 0xFFFFFFFF;
-
 // How many dots a line has of picture, of its right border with the sync, and of its left border. The last four modes
 // are those for monitors of 31 kHz, whose borders nobody has measured.
 struct LineParts {
@@ -46,27 +44,24 @@ constexpr std::array<PhaseEnds, 2> kMonitor{{{480, 496, 506, 509, 524, 525}, {48
   return ends[phase] + (second_field && phase >= 4 ? (monitor ? 2 : -1) : 0);
 }
 
-[[nodiscard]] constexpr std::uint32_t widened(std::uint16_t colour) {
-  return static_cast<std::uint32_t>(colour & 0x8000) << 16 | static_cast<std::uint32_t>(colour & 0x7C00) << 9 |
-         static_cast<std::uint32_t>(colour & 0x03E0) << 6 | static_cast<std::uint32_t>(colour & 0x001F) << 3;
-}
-
 } // namespace
 
 SaturnVdp2::SaturnVdp2(Console& console, SaturnVdp1& sprites, bool pal)
-    : console_(console), sprites_(sprites), pal_(pal) {
+    : console_(console), sprites_(sprites), pal_(pal), picture_(sprites, memory_, colours_, registers_) {
   power_on(0);
 }
 
 void SaturnVdp2::power_on(std::int64_t now) {
   std::fill(memory_.begin(), memory_.end(), std::uint8_t{0});
   colours_.fill(0);
-  std::fill(pixels_.begin(), pixels_.end(), 0xFF000000U);
+  settle();
+  picture_.clear();
   finished_ = 0;
   reset(now);
 }
 
 void SaturnVdp2::reset(std::int64_t now) {
+  settle();
   registers_.fill(0);
   part_ = Part::Picture;
   phase_ = Phase::Picture;
@@ -77,10 +72,8 @@ void SaturnVdp2::reset(std::int64_t now) {
   beam_x_ = 0;
   beam_y_ = 0x3FF;
   line_skip_ = 0;
-  scrolled_ = {};
-  turned_ = {};
-  fetches_ = {};
-  colours_stale_ = accesses_stale_ = true;
+  picture_.reset();
+  picture_.take_all();
   set_mode();
   next_ = now + kLineParts[0].picture * 4;
 }
@@ -93,6 +86,24 @@ void SaturnVdp2::write_memory(std::uint32_t offset, std::uint16_t value, std::ui
     memory_[offset] = static_cast<std::uint8_t>(value >> 8);
   if ((mask & 0x00FF) != 0)
     memory_[offset + 1] = static_cast<std::uint8_t>(value);
+  if (aside_ != nullptr)
+    aside_->push({.at = offset, .value = word(offset), .kind = Order::Kind::Memory});
+}
+
+void SaturnVdp2::poke_memory(std::uint32_t at, std::uint8_t value) {
+  const bool high = (at & 1) == 0;
+  write_memory(at, static_cast<std::uint16_t>(value << 8 | value), high ? 0xFF00 : 0x00FF);
+}
+
+void SaturnVdp2::poke_colour(std::uint32_t at, std::uint8_t value) {
+  colours_[at & (kColours - 1)] = value;
+  tell_colour(at & (kColours - 2));
+}
+
+void SaturnVdp2::tell_colour(std::size_t place) {
+  tell({.at = static_cast<std::uint32_t>(place),
+        .value = static_cast<std::uint16_t>(colours_[place] << 8 | colours_[place + 1]),
+        .kind = Order::Kind::Colour});
 }
 
 // With colours of 24 bits, the two halves of each lie in different halves of the memory.
@@ -113,29 +124,11 @@ void SaturnVdp2::write_colour(std::uint32_t offset, std::uint16_t value, std::ui
       colours_[place] = static_cast<std::uint8_t>(value >> 8);
     if ((mask & 0x00FF) != 0)
       colours_[place + 1] = static_cast<std::uint8_t>(value);
-    if (colour_mode() < 2)
-      ready_colours_[place / 2] = widened(static_cast<std::uint16_t>(colours_[place] << 8 | colours_[place + 1]));
+    tell_colour(place);
   };
   store(at);
   if (colour_mode() == 0) // a thousand colours, twice
     store(at ^ 0x800);
-  if (colour_mode() >= 2) {
-    const std::uint32_t low = offset & (kColours - 4);
-    ready_colours_[low / 4] = ready_colours_[low / 4 + 0x400] =
-        static_cast<std::uint32_t>(read_colour(low)) << 16 | read_colour(low + 2);
-  }
-}
-
-void SaturnVdp2::make_colours() {
-  colours_stale_ = false;
-  for (std::uint32_t at = 0; at < ready_colours_.size(); ++at) {
-    if (colour_mode() < 2) {
-      ready_colours_[at] = widened(static_cast<std::uint16_t>(colours_[at * 2] << 8 | colours_[at * 2 + 1]));
-    } else {
-      const std::uint32_t place = at * 4 & (kColours - 4);
-      ready_colours_[at] = static_cast<std::uint32_t>(read_colour(place)) << 16 | read_colour(place + 2);
-    }
-  }
 }
 
 // ---- the registers ----
@@ -194,10 +187,11 @@ void SaturnVdp2::write(std::uint32_t offset, std::uint16_t value, std::uint16_t 
   }
   if (place == before)
     return;
-  if (offset <= 0x2A || offset == 0x98 || offset == 0x9A)
-    accesses_stale_ = true;
-  if (offset == 0x0E && ((place ^ before) & 0x3000) != 0)
-    colours_stale_ = true;
+  const bool other_colours = offset == 0x0E && ((place ^ before) & 0x3000) != 0;
+  tell({.at = offset / 2,
+        .value = place,
+        .kind = Order::Kind::Register,
+        .flags = static_cast<std::uint8_t>(other_colours ? 1 : 0)});
 }
 
 void SaturnVdp2::latch(unsigned x, unsigned y) {
@@ -226,6 +220,7 @@ void SaturnVdp2::step() {
     hblank_ = true;
     console_.hblank(vblank_, now);
     if (line_ == phase_end(mode_, pal_, second_field_, 0)) {
+      settle(); // from here on the VDP1 may clear what is shown
       sprites_.begin_blank();
       odd_ = !interlaced() || !odd_;
       second_field_ = interlaced() && odd_;
@@ -238,6 +233,7 @@ void SaturnVdp2::step() {
       const int blank = phase_end(mode_, pal_, second_field_, 4) - phase_end(mode_, pal_, second_field_, 0);
       constexpr int kLost = 113; // of each line for clearing the VDP1's picture
       const int whole = (mode_ & 4) != 0 ? ((mode_ & 1) != 0 ? 848 : 852) : (mode_ & 1) != 0 ? 1820 : 1708;
+      settle();
       sprites_.end_blank(screen(), static_cast<unsigned>(blank * (whole - kLost)));
     }
     hblank_ = false;
@@ -250,8 +246,7 @@ void SaturnVdp2::step() {
     if (phase_ == Phase::Picture) {
       if (line_ == phase_end(mode_, pal_, second_field_, 0) - 16)
         console_.before_vblank(now);
-      y_ = line_;
-      draw_line();
+      order_line();
     }
     break;
   }
@@ -282,6 +277,7 @@ void SaturnVdp2::begin_phase() {
     break;
   case Phase::Blank:
     ++finished_;
+    settle();
     sprites_.end_picture(screen());
     break;
   case Phase::Skip: { // the counter jumps so that it ends with all bits set
@@ -296,7 +292,7 @@ void SaturnVdp2::begin_phase() {
     back_border_ = bit(0x00, 8);
     break;
   case Phase::LastLine:
-    begin_picture();
+    tell({.kind = Order::Kind::Begin, .flags = static_cast<std::uint8_t>(double_density() && odd_ ? 1 : 0)});
     vblank_ = false;
     console_.vblank(false, now);
     break;
@@ -309,25 +305,47 @@ void SaturnVdp2::set_mode() {
   const int dots = kDots[mode_ & 3];
   const bool monitor = (mode_ & 4) != 0;
   const int lines = monitor ? 480 : kLines[mode_ >> 4 & (pal_ ? 3 : 1)] * (interlaced() ? 2 : 1);
-  if (dots != dots_ || lines != lines_)
-    std::fill(pixels_.begin(), pixels_.end(), 0xFF000000U);
+  settle();
+  picture_.set_size(dots, lines, true);
   dots_ = dots;
   lines_ = lines;
 }
 
-void SaturnVdp2::begin_picture() {
-  const bool lower = double_density() && odd_;
-  for (unsigned plane = 0; plane < 4; ++plane) {
-    Scrolled& scrolled = scrolled_[plane];
-    scrolled.x = 0;
-    scrolled.y = !lower ? 0 : plane < 2 ? bits(0x7C + plane * 16, 0, 3) << 8 | bits(0x7E + plane * 16, 8, 8) : 0x100;
-    scrolled.mosaic_line = 0;
-    if (plane < 2)
-      scrolled.table = table_address(0xA0 + plane * 4) & ~3U;
+void SaturnVdp2::order_line() {
+  using Picture = SaturnVdp2Picture;
+  const auto flag = [](bool on, Picture::LineFlags flag) { return on ? static_cast<unsigned>(flag) : 0U; };
+  const unsigned flags = flag(odd_, Picture::kOdd) | flag(shown_, Picture::kShown) |
+                         flag(back_border_, Picture::kBackBorder) | flag((mode_ & 4) != 0, Picture::kMonitor) |
+                         flag(sprites_.bytes(), Picture::kBytes) | flag(sprites_.rotated(), Picture::kRotated) |
+                         flag(sprites_.hdtv(), Picture::kHdtv) | flag(sprites_.shown_frame() == 1, Picture::kSecond);
+  tell(
+      {.at = static_cast<std::uint32_t>(line_), .value = static_cast<std::uint16_t>(flags), .kind = Order::Kind::Line});
+  // A line of the turned planes takes what a program has asked to be read again.
+  const int row = interlaced() && (mode_ & 4) == 0 ? line_ * 2 + (odd_ ? 1 : 0) : line_;
+  constexpr unsigned kReadAgain = 0xB2, kAsked = 0x0707;
+  if (shown_ && row < lines_ && (bits(0x20, 4, 2) != 0 || sprites_.rotated()) && (reg(kReadAgain) & kAsked) != 0) {
+    std::uint16_t& asked = registers_[kReadAgain / 2];
+    asked = static_cast<std::uint16_t>(asked & ~kAsked);
+    tell({.at = kReadAgain / 2, .value = asked, .kind = Order::Kind::Register});
   }
+  constexpr int kAtOnce = 8; // waking a thread takes time
+  if (aside_ != nullptr && line_ % kAtOnce == kAtOnce - 1)
+    aside_->publish();
+}
+
+void SaturnVdp2::draw_aside(bool aside) {
+  aside = aside && OrderedWorker<Order, Draw>::worthwhile();
+  if (aside == draws_aside())
+    return;
+  settle();
+  aside_.reset();
+  picture_.keep_copies(aside);
+  if (aside)
+    aside_ = std::make_unique<OrderedWorker<Order, Draw>>(Draw{picture_});
 }
 
 void SaturnVdp2::sync_state(emu::StateArchive& archive) {
+  settle();
   archive.section("VDP2", 1, [this, &archive] {
     archive.sync_array("memory", std::span(memory_));
     archive.sync_array("colours", std::span(colours_));
@@ -350,33 +368,16 @@ void SaturnVdp2::sync_state(emu::StateArchive& archive) {
     archive.sync("dots", dots_);
     archive.sync("lines", lines_);
     archive.sync("finished", finished_);
-    for (Scrolled& scrolled : scrolled_) {
-      archive.sync("scrolled x", scrolled.x);
-      archive.sync("scrolled y", scrolled.y);
-      archive.sync("scrolled step", scrolled.step);
-      archive.sync("scrolled table", scrolled.table);
-      archive.sync("cell scroll", scrolled.cell_scroll);
-      archive.sync("mosaic line", scrolled.mosaic_line);
-    }
-    for (Turned& turned : turned_) {
-      archive.sync("turned x", turned.x);
-      archive.sync("turned y", turned.y);
-      archive.sync("coefficient", turned.coefficient);
-    }
-    for (Fetch& fetch : fetches_) {
-      archive.sync("current pattern", fetch.current);
-      archive.sync("next pattern", fetch.next);
-    }
+    picture_.sync_state(archive);
     if (lines_ > 256) // half of the next picture is this one's other field
-      archive.sync_array("pixels", std::span(pixels_));
+      picture_.sync_pixels(archive);
     if (archive.is_reading()) {
       dots_ = std::clamp(dots_, 0, kMostDots);
       lines_ = std::clamp(lines_, 0, kMostLines);
       if (part_ > Part::LeftBorder || phase_ > Phase::LastLine || line_ < 0)
         throw emu::StateError("The VDP2's beam is nowhere in this state.");
-      for (Fetch& fetch : fetches_)
-        fetch.index = fetch.cell = fetch.address = kNothing;
-      colours_stale_ = accesses_stale_ = true;
+      picture_.set_size(dots_, lines_, false);
+      picture_.take_all();
     }
   });
 }

@@ -7,6 +7,7 @@ Changes that users will notice. For the technical details see the commit history
 
 - The Saturn and the PlayStation run a good deal faster, which helps older computers most. PlayStation films and games with a lot of program code, such as *Spyro: Year of the Dragon*, gain the most.
 - The Saturn has a recompiler, like the PlayStation (a setting, on from the start). It runs games faster and plays exactly the same.
+- The Saturn's picture is drawn on a second processor of your computer, if it has four or more, which makes 3D games about a fifth faster (a setting, on from the start). Recordings and saved states stay exactly the same.
 - *Independence Day*, *GunBlaze-S* and *Magical Drop III* start on the Saturn; they stopped at a black screen or the first logo.
 - The PlayStation's CD drive pauses, restarts and finds its place as the real one does. Loading can take a moment longer than before.
 - 32X games run up to half as fast again, with a recompiler for the 32X's two processors (a setting, on from the start).

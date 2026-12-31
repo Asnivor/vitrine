@@ -30,6 +30,13 @@ head of `saturn.cpp`.
 (`devices/cpu/sh2/README.md`), unless a debugger watches. The rest of their programs is translated into the host's instructions
 (`Sh7604Recompiler`, the setting "Recompiler", on from the start), which changes nothing that the console does. So is the program of the sound chip's DSP (`ScspDspCode`). The VDP2 draws planes at their own size eight dots at a time.
 
+The picture is drawn by a thread of its own (the setting "Second processor for the picture", on from the start, where the computer has four
+processors or more). `SaturnVdp2` keeps the time, the registers and the memory. It tells `SaturnVdp2Picture` of each write and each line
+in turn, by `OrderedWorker`, and the picture is drawn from a copy of the memory that only these orders change. It also reads the
+VDP1's frame buffer that is shown, which only changes in the blank lines: the machine waits for the thread before the first of them, and at each
+picture's end. So neither the picture nor a state depends on how the threads run. On 31 December 2026 this made *Sega Rally* and *Virtua Fighter*
+18% faster.
+
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
 comes from Mednafen, so its settings for single games are missing here. Saturn_MiSTer has no licence and wasn't read.

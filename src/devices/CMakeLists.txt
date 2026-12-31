@@ -1515,7 +1515,8 @@ target_sources(vitrine_devices PRIVATE
   video/saturn_vdp1/vdp1.h
   video/saturn_vdp2/vdp2.cpp
   video/saturn_vdp2/vdp2.h
-  video/saturn_vdp2/vdp2_draw.cpp)
+  video/saturn_vdp2/vdp2_draw.cpp
+  video/saturn_vdp2/vdp2_picture.h)
 
 # Hudson's PC Engine processor and disassembler.
 target_sources(vitrine_devices PRIVATE

@@ -185,6 +185,27 @@ private:
   Poke poke_;
 };
 
+// Memory that the picture is drawn from, which is told of what others change there.
+class PictureDomain final : public MemoryDomain {
+public:
+  using Poke = void (devices::SaturnVdp2::*)(std::uint32_t, std::uint8_t);
+  PictureDomain(std::string name, devices::SaturnVdp2& chip, std::span<const std::uint8_t> bytes, Poke poke)
+      : name_(std::move(name)), chip_(chip), bytes_(bytes), poke_(poke) {}
+  [[nodiscard]] std::string_view name() const override { return name_; }
+  [[nodiscard]] std::uint64_t size() const override { return bytes_.size(); }
+  [[nodiscard]] bool writable() const override { return true; }
+  [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override { return bytes_[address % bytes_.size()]; }
+  void poke(std::uint64_t address, std::uint8_t value) override {
+    (chip_.*poke_)(static_cast<std::uint32_t>(address % bytes_.size()), value);
+  }
+
+private:
+  std::string name_;
+  devices::SaturnVdp2& chip_;
+  std::span<const std::uint8_t> bytes_;
+  Poke poke_;
+};
+
 class Machine final : public MachineBase, private Manager::Console, private SaturnVdp2::Console {
 public:
   using Cpu = devices::Sh7604<Machine>;
@@ -249,6 +270,7 @@ public:
       now_ = std::max(now_, limit_);
       run_devices();
     }
+    vdp2_.settle();
     master_.wake();
     slave_.wake();
     polled_ = manager_.polled();
@@ -272,6 +294,7 @@ public:
     use_recompiler(master_code_, master_, settings.get_bool("recompiler"));
     use_recompiler(slave_code_, slave_, settings.get_bool("recompiler"));
     sound_.chip().use_recompiler(settings.get_bool("recompiler"));
+    vdp2_.draw_aside(settings.get_bool("picture_aside"));
   }
 
   void sync_state(StateArchive& archive) override {
@@ -438,6 +461,7 @@ private:
     manager_.set_seconds(clock_start_);
     manager_.reset();
     scu_.power_on();
+    vdp2_.settle(); // it may be drawing from the frame buffer
     vdp1_.power_on();
     vdp2_.power_on(now_);
     sound_.power_on();
@@ -488,6 +512,7 @@ private:
     scu_.reset(false);
     master_.set_interrupt(0);
     slave_.set_interrupt(0);
+    vdp2_.settle();
     vdp1_.reset();
     vdp2_.reset(now_);
     sound_.reset();
@@ -1174,8 +1199,8 @@ private:
   ByteSpanDomain high_domain_{"RAM", std::span(high_)};
   ByteSpanDomain low_domain_{"Low RAM", std::span(low_)};
   ByteSpanDomain vdp1_domain_{"VDP1 RAM", vdp1_.memory()};
-  ByteSpanDomain vdp2_domain_{"VDP2 RAM", vdp2_.memory()};
-  ByteSpanDomain colour_domain_{"Colours", vdp2_.colours()};
+  PictureDomain vdp2_domain_{"VDP2 RAM", vdp2_, vdp2_.memory(), &devices::SaturnVdp2::poke_memory};
+  PictureDomain colour_domain_{"Colours", vdp2_, vdp2_.colours(), &devices::SaturnVdp2::poke_colour};
   ByteSpanDomain sound_domain_{"Sound RAM", sound_.chip().memory()};
   ByteSpanDomain backup_domain_{"Backup RAM", std::span(backup_)};
   ByteSpanDomain bios_domain_{"BIOS", std::span(bios_), false};
@@ -1282,6 +1307,11 @@ public:
       schema.add_bool("recompiler", "Recompiler",
                       "Translates the programs of the console's two main processors into this computer's own "
                       "instructions, which is faster. What the console does stays the same.",
+                      true);
+      schema.add_bool("picture_aside", "Second processor for the picture",
+                      "Draws the picture on another of this computer's processors while the console runs on, which is "
+                      "faster. The picture and what the console does stay exactly the same. It needs a computer with "
+                      "four processors or more.",
                       true);
       return schema;
     }();

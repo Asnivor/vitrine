@@ -7,7 +7,7 @@
 // The VDP2's picture, a line at a time: which memory each plane may read, what each has in the line, and all of them
 // over each other.
 
-#include "devices/video/saturn_vdp2/vdp2.h"
+#include "devices/video/saturn_vdp2/vdp2_picture.h"
 
 #include <algorithm>
 #include <bit>
@@ -108,12 +108,148 @@ constexpr std::array<SpriteType, 16> kSpriteTypes{{{11, 11, 3, 14, 2, false, 11}
 
 } // namespace
 
+// ---- what it is told ----
+
+SaturnVdp2Picture::SaturnVdp2Picture(const SaturnVdp1& vdp1, std::span<const std::uint8_t> memory,
+                                     std::span<const std::uint8_t> colours, std::span<const std::uint16_t> registers)
+    : vdp1_(vdp1), true_memory_(memory), true_colours_(colours), true_registers_(registers), memory_(memory.data()),
+      colours_(colours.data()), registers_(registers.data()) {}
+
+void SaturnVdp2Picture::keep_copies(bool own) {
+  copies_ = own;
+  own_memory_.resize(own ? kMemory : 0);
+  own_memory_.shrink_to_fit();
+  memory_ = own ? own_memory_.data() : true_memory_.data();
+  colours_ = own ? own_colours_.data() : true_colours_.data();
+  registers_ = own ? own_registers_.data() : true_registers_.data();
+  take_all();
+}
+
+void SaturnVdp2Picture::take_all() {
+  if (copies_) {
+    std::ranges::copy(true_memory_, own_memory_.begin());
+    std::ranges::copy(true_colours_, own_colours_.begin());
+    std::ranges::copy(true_registers_, own_registers_.begin());
+  }
+  colours_stale_ = accesses_stale_ = true;
+}
+
+void SaturnVdp2Picture::reset() {
+  scrolled_ = {};
+  turned_ = {};
+  fetches_ = {};
+}
+
+void SaturnVdp2Picture::clear() { std::fill(pixels_.begin(), pixels_.end(), 0xFF000000U); }
+
+void SaturnVdp2Picture::set_size(int dots, int lines, bool clears) {
+  if (clears && (dots != dots_ || lines != lines_))
+    clear();
+  dots_ = dots;
+  lines_ = lines;
+}
+
+void SaturnVdp2Picture::execute(const Order& order) {
+  switch (order.kind) {
+  case Order::Kind::Memory:
+    if (copies_) {
+      own_memory_[order.at] = static_cast<std::uint8_t>(order.value >> 8);
+      own_memory_[order.at + 1] = static_cast<std::uint8_t>(order.value);
+    }
+    break;
+  case Order::Kind::Colour:
+    if (copies_) {
+      own_colours_[order.at] = static_cast<std::uint8_t>(order.value >> 8);
+      own_colours_[order.at + 1] = static_cast<std::uint8_t>(order.value);
+    }
+    ready_colour(order.at);
+    break;
+  case Order::Kind::Register: {
+    if (copies_)
+      own_registers_[order.at] = order.value;
+    const std::uint32_t offset = order.at * 2;
+    if (offset <= 0x2A || offset == 0x98 || offset == 0x9A)
+      accesses_stale_ = true;
+    colours_stale_ = colours_stale_ || order.flags != 0;
+    break;
+  }
+  case Order::Kind::Colours:
+    colours_stale_ = true;
+    break;
+  case Order::Kind::Begin:
+    begin_picture(order.flags != 0);
+    break;
+  case Order::Kind::Line:
+    y_ = static_cast<int>(order.at);
+    odd_ = (order.value & kOdd) != 0;
+    shown_ = (order.value & kShown) != 0;
+    back_border_ = (order.value & kBackBorder) != 0;
+    monitor_ = (order.value & kMonitor) != 0;
+    sprites_ = {vdp1_.frame((order.value & kSecond) != 0 ? 1 : 0), (order.value & kBytes) != 0,
+                (order.value & kRotated) != 0, (order.value & kHdtv) != 0};
+    draw_line();
+    break;
+  }
+}
+
+// With colours of 24 bits, the two halves of each lie in different halves of the memory.
+void SaturnVdp2Picture::ready_colour(std::size_t place) {
+  if (colour_mode() < 2) {
+    ready_colours_[place / 2] = widened(colour_word(place));
+  } else {
+    const std::size_t low = place & 0x7FE;
+    ready_colours_[low / 2] = ready_colours_[low / 2 + 0x400] =
+        static_cast<std::uint32_t>(colour_word(low)) << 16 | colour_word(low + 0x800);
+  }
+}
+
+void SaturnVdp2Picture::make_colours() {
+  colours_stale_ = false;
+  for (std::size_t place = 0; place < (colour_mode() < 2 ? kColours : kColours / 2); place += 2)
+    ready_colour(place);
+}
+
+void SaturnVdp2Picture::begin_picture(bool lower) {
+  for (unsigned plane = 0; plane < 4; ++plane) {
+    Scrolled& scrolled = scrolled_[plane];
+    scrolled.x = 0;
+    scrolled.y = !lower ? 0 : plane < 2 ? bits(0x7C + plane * 16, 0, 3) << 8 | bits(0x7E + plane * 16, 8, 8) : 0x100;
+    scrolled.mosaic_line = 0;
+    if (plane < 2)
+      scrolled.table = table_address(0xA0 + plane * 4) & ~3U;
+  }
+}
+
+void SaturnVdp2Picture::sync_state(emu::StateArchive& archive) {
+  for (Scrolled& scrolled : scrolled_) {
+    archive.sync("scrolled x", scrolled.x);
+    archive.sync("scrolled y", scrolled.y);
+    archive.sync("scrolled step", scrolled.step);
+    archive.sync("scrolled table", scrolled.table);
+    archive.sync("cell scroll", scrolled.cell_scroll);
+    archive.sync("mosaic line", scrolled.mosaic_line);
+  }
+  for (Turned& turned : turned_) {
+    archive.sync("turned x", turned.x);
+    archive.sync("turned y", turned.y);
+    archive.sync("coefficient", turned.coefficient);
+  }
+  for (Fetch& fetch : fetches_) {
+    archive.sync("current pattern", fetch.current);
+    archive.sync("next pattern", fetch.next);
+  }
+  if (archive.is_reading()) {
+    for (Fetch& fetch : fetches_)
+      fetch.index = fetch.cell = fetch.address = kNothing;
+  }
+}
+
 // ---- who may read the memory when ----
 
 // Each bank of memory gives its eight accesses in the time of eight dots (four in a picture of 640 or 704) to those
 // that the registers name. A plane without enough of them has nothing, and one whose accesses come in a bad order has
 // it late.
-void SaturnVdp2::find_accesses() {
+void SaturnVdp2Picture::find_accesses() {
   accesses_stale_ = false;
   const auto access = [&](unsigned bank, unsigned slot) {
     return static_cast<unsigned>(reg(0x10 + bank * 4 + (slot >> 2) * 2)) >> (12 - (slot & 3) * 4) & 15;
@@ -230,7 +366,7 @@ void SaturnVdp2::find_accesses() {
 }
 
 // The table of each column's scrolling is shared by two planes. What is read late counts for the next column.
-void SaturnVdp2::find_cell_scroll() {
+void SaturnVdp2Picture::find_cell_scroll() {
   cell_scroll_step_ = 0;
   cell_scroll_first_ = {};
   cell_scroll_late_ = cell_scroll_twice_ = {};
@@ -252,7 +388,7 @@ void SaturnVdp2::find_cell_scroll() {
 
 // ---- the planes, as the registers have them ----
 
-bool SaturnVdp2::plane_on(unsigned plane) const {
+bool SaturnVdp2Picture::plane_on(unsigned plane) const {
   const bool turned = bit(0x20, 4), both = turned && bit(0x20, 5);
   if (plane == 0)
     return turned;
@@ -272,7 +408,7 @@ bool SaturnVdp2::plane_on(unsigned plane) const {
   }
 }
 
-void SaturnVdp2::read_planes() {
+void SaturnVdp2Picture::read_planes() {
   constexpr std::array<std::uint32_t, 16> kMasks{0x7F,  0x7E,  0x7E,  0x7C,  0x3F, 0x3E, 0x3E, 0x3C,
                                                  0x1FF, 0x1FE, 0x1FE, 0x1FC, 0xFF, 0xFE, 0xFE, 0xFC};
   constexpr std::array<unsigned, 4> kPage{13, 14, 11, 12};
@@ -342,7 +478,7 @@ void SaturnVdp2::read_planes() {
 
 // ---- how the planes lie in the line ----
 
-void SaturnVdp2::scroll_line(unsigned plane) {
+void SaturnVdp2Picture::scroll_line(unsigned plane) {
   Scrolled& scrolled = scrolled_[plane];
   if (plane >= 2) {
     scrolled.step = 0x100;
@@ -368,7 +504,7 @@ void SaturnVdp2::scroll_line(unsigned plane) {
   }
 }
 
-bool SaturnVdp2::has_coefficient(unsigned which, std::uint32_t at) const {
+bool SaturnVdp2Picture::has_coefficient(unsigned which, std::uint32_t at) const {
   if (bit(0x0E, 15)) // they are among the colours
     return true;
   const std::uint32_t address = (at >> 10) * 4 >> (bit(0xB4, which * 8 + 1) ? 1 : 0);
@@ -379,7 +515,7 @@ bool SaturnVdp2::has_coefficient(unsigned which, std::uint32_t at) const {
 }
 
 template <bool kColours, bool kWords, bool kCentre>
-SaturnVdp2::Coefficient SaturnVdp2::coefficient(std::uint32_t at) const {
+SaturnVdp2Picture::Coefficient SaturnVdp2Picture::coefficient(std::uint32_t at) const {
   const std::uint32_t offset = at >> 10;
   if constexpr (kWords) {
     const std::uint16_t data = kColours ? read_colour(offset * 2 | 0x800) : word(offset * 2);
@@ -392,18 +528,18 @@ SaturnVdp2::Coefficient SaturnVdp2::coefficient(std::uint32_t at) const {
   return {static_cast<std::int32_t>(value), static_cast<std::uint8_t>(data >> 24 & 0x7F), data >> 31 != 0};
 }
 
-SaturnVdp2::ReadCoefficient SaturnVdp2::coefficient_reader(unsigned which) const {
+SaturnVdp2Picture::ReadCoefficient SaturnVdp2Picture::coefficient_reader(unsigned which) const {
   static constexpr std::array<ReadCoefficient, 8> kReaders{
-      &SaturnVdp2::coefficient<false, false, false>, &SaturnVdp2::coefficient<false, false, true>,
-      &SaturnVdp2::coefficient<false, true, false>,  &SaturnVdp2::coefficient<false, true, true>,
-      &SaturnVdp2::coefficient<true, false, false>,  &SaturnVdp2::coefficient<true, false, true>,
-      &SaturnVdp2::coefficient<true, true, false>,   &SaturnVdp2::coefficient<true, true, true>};
+      &SaturnVdp2Picture::coefficient<false, false, false>, &SaturnVdp2Picture::coefficient<false, false, true>,
+      &SaturnVdp2Picture::coefficient<false, true, false>,  &SaturnVdp2Picture::coefficient<false, true, true>,
+      &SaturnVdp2Picture::coefficient<true, false, false>,  &SaturnVdp2Picture::coefficient<true, false, true>,
+      &SaturnVdp2Picture::coefficient<true, true, false>,   &SaturnVdp2Picture::coefficient<true, true, true>};
   const bool colours = bit(0x0E, 15), words = bit(0xB4, which * 8 + 1), centre = bits(0xB4, which * 8 + 2, 2) == 3;
   return kReaders[(colours ? 4U : 0U) | (words ? 2U : 0U) | (centre ? 1U : 0U)];
 }
 
 // Where each dot of the line lies on a turned plane, by the two tables of parameters.
-void SaturnVdp2::turn_line() {
+void SaturnVdp2Picture::turn_line() {
   const std::uint32_t base = table_address(0xBC) & 0xFFF7C;
   const int dots = wide() ? dots_ / 2 : dots_;
   bool by_dot = bit(0x0E, 15);
@@ -419,9 +555,7 @@ void SaturnVdp2::turn_line() {
     TurnedLine& line = turned_lines_[which];
     const unsigned again = which * 8;
     const auto starts = [&](unsigned what) {
-      const bool read = y_ == 0 || bit(0xB2, again + what);
-      registers_[0xB2 / 2] = static_cast<std::uint16_t>(reg(0xB2) & ~(1U << (again + what)));
-      return read;
+      return y_ == 0 || bit(0xB2, again + what); // the chip clears these bits: see SaturnVdp2::order_line
     };
     const std::int32_t start_x = signed_bits(table(0x00), 6, 23), start_y = signed_bits(table(0x04), 6, 23);
     const std::int32_t start_z = signed_bits(table(0x08), 6, 23);
@@ -516,7 +650,7 @@ void SaturnVdp2::turn_line() {
 // ---- windows ----
 
 // Which dots of the line are in what the two windows, and that of the sprites, leave out.
-void SaturnVdp2::window(Windows windows, Row<bool>& inside) const {
+void SaturnVdp2Picture::window(Windows windows, Row<bool>& inside) const {
   const auto end = inside.begin() + dots_;
   if ((windows.bits & (windows.sprites ? 0x2A : 0x0A)) == 0) {
     std::fill(inside.begin(), end, false);
@@ -524,7 +658,7 @@ void SaturnVdp2::window(Windows windows, Row<bool>& inside) const {
   }
   const bool any = (windows.bits & 0x80) == 0; // or else all of them
   std::fill(inside.begin(), end, !any);
-  const int line = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
+  const int line = interlaced() && !monitor_ ? y_ * 2 + (odd_ ? 1 : 0) : y_;
   const int twice = bits(0x00, 6, 2) == 2 ? 2 : 1;
   for (unsigned index = 0; index < 2; ++index) {
     if ((windows.bits >> (index * 2 + 1) & 1) == 0)
@@ -578,7 +712,8 @@ void SaturnVdp2::window(Windows windows, Row<bool>& inside) const {
 // ---- the sprites ----
 
 // `data` are the two bytes of the dot's pair in the frame buffer, `byte` its own.
-SaturnVdp2::SpriteDot SaturnVdp2::sprite_dot(const SpriteRules& rules, std::uint16_t data, std::uint8_t byte) const {
+SaturnVdp2Picture::SpriteDot SaturnVdp2Picture::sprite_dot(const SpriteRules& rules, std::uint16_t data,
+                                                           std::uint8_t byte) const {
   SpriteDot dot{};
   dot.clear = true;
   const unsigned type = rules.type;
@@ -616,7 +751,7 @@ SaturnVdp2::SpriteDot SaturnVdp2::sprite_dot(const SpriteRules& rules, std::uint
   return dot;
 }
 
-void SaturnVdp2::draw_sprites() {
+void SaturnVdp2Picture::draw_sprites() {
   Row<bool> outside;
   window({static_cast<std::uint8_t>(bits(0xD4, 8, 8)), false}, outside);
   const unsigned mode = bits(0x00, 0, 3);
@@ -713,9 +848,10 @@ void SaturnVdp2::draw_sprites() {
 
 // ---- the planes' dots ----
 
-template <SaturnVdp2::Format kFormat>
-SaturnVdp2::Dot SaturnVdp2::dot(const Plane& plane, Fetch& fetch, std::uint32_t base, std::uint32_t at,
-                                std::uint32_t palette, bool calculates, bool priority, bool bitmap) const {
+template <SaturnVdp2Picture::Format kFormat>
+SaturnVdp2Picture::Dot SaturnVdp2Picture::dot(const Plane& plane, Fetch& fetch, std::uint32_t base, std::uint32_t at,
+                                              std::uint32_t palette, bool calculates, bool priority,
+                                              bool bitmap) const {
   constexpr unsigned kHalves = kFormat == Format::Colours16    ? 1
                                : kFormat == Format::Colours256 ? 2
                                : kFormat == Format::Rgb888     ? 8
@@ -789,7 +925,7 @@ SaturnVdp2::Dot SaturnVdp2::dot(const Plane& plane, Fetch& fetch, std::uint32_t 
 // Patterns of two words have the number of their first cell in bits 0 to 14, the palette from 16 on, and from 28 on
 // whether they are calculated with, their priority and whether they are mirrored in either direction. Those of one word
 // have the rest from a register.
-std::uint32_t SaturnVdp2::one_word_pattern(const Plane& plane, std::uint16_t data) const {
+std::uint32_t SaturnVdp2Picture::one_word_pattern(const Plane& plane, std::uint16_t data) const {
   const unsigned more = plane.extended ? 2 : 0, low = plane.big_cells ? 2 : 0;
   const std::uint32_t supplement = plane.supplement & 31U;
   std::uint32_t cell = (data & ((0x400U << more) - 1)) << low | supplement >> (low + more) << (10 + low + more);
@@ -802,9 +938,9 @@ std::uint32_t SaturnVdp2::one_word_pattern(const Plane& plane, std::uint16_t dat
   return (cell & 0x7FFF) | palette << 16 | (plane.supplement >> 8 & 3U) << 28 | mirrored;
 }
 
-template <SaturnVdp2::Format kFormat>
-SaturnVdp2::Source SaturnVdp2::pattern_source(const Plane& plane, std::uint32_t pattern, std::uint32_t y,
-                                              unsigned cell) const {
+template <SaturnVdp2Picture::Format kFormat>
+SaturnVdp2Picture::Source SaturnVdp2Picture::pattern_source(const Plane& plane, std::uint32_t pattern, std::uint32_t y,
+                                                            unsigned cell) const {
   std::uint32_t flip = 0;
   y &= 7;
   if ((pattern & 0x40000000) != 0) {
@@ -830,18 +966,18 @@ SaturnVdp2::Source SaturnVdp2::pattern_source(const Plane& plane, std::uint32_t 
           false};
 }
 
-template <SaturnVdp2::Format kFormat>
-SaturnVdp2::Dot SaturnVdp2::pattern_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
-                                        unsigned cell) const {
+template <SaturnVdp2Picture::Format kFormat>
+SaturnVdp2Picture::Dot SaturnVdp2Picture::pattern_dot(const Plane& plane, Fetch& fetch, std::uint32_t x,
+                                                      std::uint32_t y, unsigned cell) const {
   const Source source = pattern_source<kFormat>(plane, fetch.current, y, cell);
   return dot<kFormat>(plane, fetch, source.base, source.at + ((x & 7) ^ source.flip), source.palette, source.calculates,
                       source.priority, false);
 }
 
 // Some of the eight dots of a cell's row at once, from the `from`th on: the same as dot() for each.
-template <SaturnVdp2::Format kFormat>
-void SaturnVdp2::draw_run(const Plane& plane, Fetch& fetch, const Source& source, unsigned from, unsigned count,
-                          Layer& layer, std::size_t to) const {
+template <SaturnVdp2Picture::Format kFormat>
+void SaturnVdp2Picture::draw_run(const Plane& plane, Fetch& fetch, const Source& source, unsigned from, unsigned count,
+                                 Layer& layer, std::size_t to) const {
   const auto put = [&layer](std::size_t place, const Dot& dot) {
     layer.colour[place] = dot.colour;
     layer.priority[place] = dot.priority;
@@ -914,8 +1050,9 @@ void SaturnVdp2::draw_run(const Plane& plane, Fetch& fetch, const Source& source
 
 // `plane_shift` is 1 for a map of two by two planes, 2 for one of four by four; `size` how many pages a plane has.
 // Reads the pattern there, if it isn't the last one, and answers which of a large one's four cells it is.
-unsigned SaturnVdp2::find_cell(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
-                               const std::array<std::uint32_t, 16>& pages, unsigned plane_shift, unsigned size) const {
+unsigned SaturnVdp2Picture::find_cell(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
+                                      const std::array<std::uint32_t, 16>& pages, unsigned plane_shift,
+                                      unsigned size) const {
   const unsigned wide_plane = size & 1, high_plane = size >> 1;
   const std::uint32_t map_mask = (1U << plane_shift) - 1;
   const std::uint32_t map_x = x >> (9 + wide_plane) & map_mask, map_y = y >> (9 + high_plane) & map_mask;
@@ -942,15 +1079,15 @@ unsigned SaturnVdp2::find_cell(const Plane& plane, Fetch& fetch, std::uint32_t x
   return cell_x + cell_y * 2;
 }
 
-template <SaturnVdp2::Format kFormat>
-SaturnVdp2::Dot SaturnVdp2::bitmap_dot(const Plane& plane, Fetch& fetch, std::uint32_t base, std::uint32_t x,
-                                       std::uint32_t y) const {
+template <SaturnVdp2Picture::Format kFormat>
+SaturnVdp2Picture::Dot SaturnVdp2Picture::bitmap_dot(const Plane& plane, Fetch& fetch, std::uint32_t base,
+                                                     std::uint32_t x, std::uint32_t y) const {
   return dot<kFormat>(plane, fetch, base, (y & (plane.height - 1)) * plane.width + (x & (plane.width - 1)),
                       plane.bitmap_palette, plane.bitmap_calculates, plane.bitmap_priority, true);
 }
 
-template <SaturnVdp2::Format kFormat>
-void SaturnVdp2::draw_scrolled(unsigned index) {
+template <SaturnVdp2Picture::Format kFormat>
+void SaturnVdp2Picture::draw_scrolled(unsigned index) {
   const Plane& plane = planes_[index];
   const unsigned which = index - 1;
   Scrolled& scrolled = scrolled_[which];
@@ -1101,7 +1238,7 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
   }
 }
 
-unsigned SaturnVdp2::turned_by(unsigned x) const {
+unsigned SaturnVdp2Picture::turned_by(unsigned x) const {
   switch (bits(0xB0, 0, 2)) {
   case 0:
     return 0;
@@ -1115,7 +1252,7 @@ unsigned SaturnVdp2::turned_by(unsigned x) const {
 }
 
 // The line colour under a turned plane may come with the coefficients.
-void SaturnVdp2::turned_line_colour(unsigned index, unsigned x, unsigned by) {
+void SaturnVdp2Picture::turned_line_colour(unsigned index, unsigned x, unsigned by) {
   const bool both = bit(0x20, 5);
   const unsigned mode = bits(0xB0, 0, 2);
   const bool uses = mode >= 2 || mode == by;
@@ -1124,8 +1261,8 @@ void SaturnVdp2::turned_line_colour(unsigned index, unsigned x, unsigned by) {
   turned_colours_[index][x] = has ? turned_lines_[from].line_colour[x] : line_colour_;
 }
 
-template <SaturnVdp2::Format kFormat>
-void SaturnVdp2::draw_turned(unsigned index) {
+template <SaturnVdp2Picture::Format kFormat>
+void SaturnVdp2Picture::draw_turned(unsigned index) {
   const Plane& plane = planes_[index];
   Layer& layer = layers_[index + 1];
   Row<bool> outside;
@@ -1208,7 +1345,7 @@ void SaturnVdp2::draw_turned(unsigned index) {
   }
 }
 
-void SaturnVdp2::draw_plane(unsigned index, bool turned) {
+void SaturnVdp2Picture::draw_plane(unsigned index, bool turned) {
   const auto draw = [&]<Format kFormat>() {
     if (turned)
       draw_turned<kFormat>(index);
@@ -1236,13 +1373,13 @@ void SaturnVdp2::draw_plane(unsigned index, bool turned) {
 
 // ---- the line ----
 
-void SaturnVdp2::draw_line() {
+void SaturnVdp2Picture::draw_line() {
   if (colours_stale_)
     make_colours();
   if (accesses_stale_)
     find_accesses();
   back_colour_ = widened(word(table_address(0xAC) + (bit(0xAC, 15) ? static_cast<std::uint32_t>(y_) * 2 : 0)));
-  const int row = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
+  const int row = interlaced() && !monitor_ ? y_ * 2 + (odd_ ? 1 : 0) : y_;
   if (row >= lines_ || row >= kMostLines)
     return;
   if (!shown_) {
@@ -1283,7 +1420,7 @@ void SaturnVdp2::draw_line() {
 }
 
 // The three topmost layers of each dot, and what the colours of the first do with those below.
-void SaturnVdp2::compose() {
+void SaturnVdp2Picture::compose() {
   Row<bool> still;
   window({static_cast<std::uint8_t>(bits(0xD6, 8, 8)), true}, still);
 
@@ -1396,7 +1533,7 @@ void SaturnVdp2::compose() {
     return 0xFF000000 | part(0) << 16 | part(1) << 8 | part(2);
   };
 
-  const int row = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
+  const int row = interlaced() && !monitor_ ? y_ * 2 + (odd_ ? 1 : 0) : y_;
   std::uint32_t* const out = pixels_.data() + static_cast<std::size_t>(row) * dots;
   constexpr std::size_t kRun = 8;
   for (std::size_t x = 0; x < dots; ++x) {

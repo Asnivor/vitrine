@@ -121410,6 +121410,12 @@
      "name": "Recompiler",
      "about": "Translates the programs of the console's two main processors into this computer's own instructions, which is faster. What the console does stays the same.",
      "default": true
+    },
+    {
+     "key": "picture_aside",
+     "name": "Second processor for the picture",
+     "about": "Draws the picture on another of this computer's processors while the console runs on, which is faster. The picture and what the console does stay exactly the same. It needs a computer with four processors or more.",
+     "default": true
     }
    ],
    "firmware": [
