@@ -60,11 +60,11 @@ private:
   };
   // A pixel of a line that has been read.
   struct Dot {
-    std::array<std::uint8_t, 3> colour{};
+    std::uint32_t colour = 0;  // 0xRRGGBB
     std::uint8_t position = 0; // bit 1 the lower half, bit 0 the right one
-    bool smooth_down = false;
-    bool smooth_across = false;
+    std::uint8_t smooth = 0;   // kDown, kAcross
   };
+  static constexpr std::uint8_t kDown = 2, kAcross = 1;
   using Line = std::array<Dot, kPixels>;
 
   void read_entry(const Memory& memory);
