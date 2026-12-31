@@ -130,28 +130,43 @@ constexpr auto kWaves = [] {
 }();
 
 std::array<std::uint8_t, 64> transform(const std::array<std::int32_t, 64>& block) {
+  constexpr std::int64_t kRound = std::int64_t{1} << (2 * kCosineShift - 1);
+  const auto level = [](std::int64_t sum) {
+    constexpr std::int64_t kMiddle = 128, kFull = 255;
+    return static_cast<std::uint8_t>(
+        std::clamp(((sum + kRound) >> (2 * kCosineShift)) + kMiddle, std::int64_t{0}, kFull));
+  };
+  std::array<std::uint8_t, 64> out{};
+  if (std::all_of(block.begin() + 1, block.end(), [](std::int32_t part) { return part == 0; })) {
+    out.fill(level(std::int64_t{block[0]} * kWaves[0][0] * kWaves[0][0]));
+    return out;
+  }
   std::array<std::int64_t, 64> half{};
+  std::array<bool, 8> used{};
   for (std::size_t column = 0; column < 8; ++column) {
     for (std::size_t wave = 0; wave < 8; ++wave) {
       const std::int64_t part = block[wave * 8 + column];
       if (part != 0) {
+        used[column] = true;
         for (std::size_t row = 0; row < 8; ++row) {
           half[row * 8 + column] += part * kWaves[row][wave];
         }
       }
     }
   }
-  constexpr std::int64_t kRound = std::int64_t{1} << (2 * kCosineShift - 1);
-  std::array<std::uint8_t, 64> out{};
   for (std::size_t row = 0; row < 8; ++row) {
-    for (std::size_t column = 0; column < 8; ++column) {
-      std::int64_t sum = kRound;
-      for (std::size_t wave = 0; wave < 8; ++wave) {
-        sum += half[row * 8 + wave] * kWaves[column][wave];
+    // The even waves are the same from both ends, the odd ones the other way up.
+    std::array<std::array<std::int64_t, 4>, 2> sums{};
+    for (std::size_t wave = 0; wave < 8; ++wave) {
+      if (used[wave]) {
+        for (std::size_t column = 0; column < 4; ++column) {
+          sums[wave & 1][column] += half[row * 8 + wave] * kWaves[column][wave];
+        }
       }
-      constexpr std::int64_t kMiddle = 128, kFull = 255;
-      out[row * 8 + column] =
-          static_cast<std::uint8_t>(std::clamp((sum >> (2 * kCosineShift)) + kMiddle, std::int64_t{0}, kFull));
+    }
+    for (std::size_t column = 0; column < 4; ++column) {
+      out[row * 8 + column] = level(sums[0][column] + sums[1][column]);
+      out[row * 8 + 7 - column] = level(sums[0][column] - sums[1][column]);
     }
   }
   return out;
