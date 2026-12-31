@@ -3,6 +3,11 @@
 
 Changes that users will notice. For the technical details see the commit history.
 
+## 0.3.0 (in work)
+
+- The Victor 9000 takes disks as Applesauce's flux images (`.a2r`).
+- The Videoton TVC takes cartridges in `.rom` files.
+
 ## 0.2.0 (2026-12-31)
 
 - Every key of every machine now has a key on your keyboard, function keys included. Before, many computers had no function keys because Vitrine's hotkeys were in the way.
