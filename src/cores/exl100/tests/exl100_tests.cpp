@@ -6,6 +6,7 @@
 
 #include "common/sha1.h"
 #include "cores/exl100/keyboard.h"
+#include "cores/exl100/k7_format.h"
 #include "cores/exl100/tms7042.h"
 #include "cores/registry.h"
 #include "cores/shared/tests/local_session.h"
@@ -203,6 +204,23 @@ std::unique_ptr<host::Session> boot_basic() {
 }
 
 } // namespace
+
+TEST_CASE("EXL 100 .k7: a clean encoded recording returns the same bytes", "[exl100][tape_write]") {
+  std::vector<std::uint8_t> image(256, 0x55);
+  const auto blocks = cores::exl100::read_exelvision_k7(image);
+  const auto written = cores::exl100::write_exelvision_k7(blocks);
+  REQUIRE(written.has_value());
+  CHECK(*written == image);
+}
+
+TEST_CASE("EXL 100 .k7: a damaged recording stays CSW", "[exl100][tape_write][damage]") {
+  devices::TapeBlock block;
+  block.recorded = true;
+  block.type = devices::TapeBlockType::DirectRecording;
+  block.add_period(100, true);
+  block.add_period(100, false);
+  CHECK_FALSE(cores::exl100::write_exelvision_k7(std::span<const devices::TapeBlock>{&block, 1}).has_value());
+}
 
 TEST_CASE("EXL 100 boots ExelBASIC and answers PRINT 6*7 with 42 (local)", "[exl100]") {
   if (!have_firmware("EXL100") || !std::filesystem::exists(kBasicRom)) {

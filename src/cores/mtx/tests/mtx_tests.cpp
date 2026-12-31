@@ -15,6 +15,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -160,6 +161,28 @@ int non_backdrop(host::Session& s) {
 const std::filesystem::path kTapes = kLocal / "mtx/tosec/Games - [MTX]";
 
 } // namespace
+
+TEST_CASE("MTX .mtx: a clean encoded recording returns the same bytes", "[mtx][tape_write]") {
+  std::vector<std::uint8_t> image(18, 0);
+  image[0] = 0x01;
+  for (std::size_t i = 1; i < 16; ++i) {
+    image[i] = 'A';
+  }
+  const auto block = cores::mtx::mtx_record(image, "TEST");
+  const std::array<devices::TapeBlock, 1> blocks{block};
+  const auto written = cores::mtx::write_mtx_tape(blocks);
+  REQUIRE(written.has_value());
+  CHECK(*written == image);
+}
+
+TEST_CASE("MTX .mtx: a damaged recording stays CSW", "[mtx][tape_write][damage]") {
+  devices::TapeBlock block;
+  block.recorded = true;
+  block.type = devices::TapeBlockType::DirectRecording;
+  block.add_period(100, true);
+  block.add_period(100, false);
+  CHECK_FALSE(cores::mtx::write_mtx_tape(std::span<const devices::TapeBlock>{&block, 1}).has_value());
+}
 
 TEST_CASE("MTX: every model boots to MTX BASIC (local)", "[mtx][local]") {
   if (!have_firmware()) {

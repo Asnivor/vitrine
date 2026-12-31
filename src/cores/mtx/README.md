@@ -5,8 +5,8 @@ The Memotech MTX500, MTX512 and RS128 (core id `mtx`). The design, the research 
 
 - `mtx.cpp`: the machine: the Z80 (IM 2 through the CTC), the memory map (port 0), the ports, the TMS9929A,
   the SN76489A, the keyboard and joysticks, the tape, the printer, the services.
-- `mtx_tape.*`: the cassette signal as the ROM writes it, and a .MTX file played as a stream (MEMU's way: a
-  record begins each time the motor starts).
+- `mtx_tape.*`: the cassette signal as the ROM writes it, a .MTX file played as a stream (MEMU's way: a
+  record begins each time the motor starts), and native .MTX write-back.
 - `keyboard.*`: the keyboard matrix and the on-screen keyboard's layout.
 - `tests/mtx_tests.cpp`: the models boot (local ROMs), BASIC, determinism and states, tapes.
 

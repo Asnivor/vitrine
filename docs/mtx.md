@@ -17,7 +17,7 @@ Built (2026-12-11, overnight):
 - Tapes: .MTX files played as a stream (MEMU's way: each record with its leader as the motor starts), through
   the ROM's own CTC-timed loader; loader acceleration (on by default: a 30-second load in about 3 seconds of
   frames) and flash loading (off by default); WAV, CSW and TZX recordings on the deck; the motor (port &1F);
-  SAVE onto a blank tape (kept as a CSW), which LOADs back.
+  SAVE onto a blank tape; clean recordings in an `.mtx` slot write back as `.mtx`, and damaged recordings stay `.csw`.
 - .RUN programs (put in once BASIC has started, as MEMU does); a ROM board in ROM slot 2 (8K or subpaged).
 - The SDX disk system: the WD1793-family FDC at &10-&14 (the shared `Wd1772` as a WD1793, at the drive's own speed), two 5.25" 80-track drives,
   .mfloppy (type 07 and 03) and extended DSK images, written disks kept as .mfloppy; MTX BASIC's USER commands

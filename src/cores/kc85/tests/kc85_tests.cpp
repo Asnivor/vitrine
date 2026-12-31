@@ -189,6 +189,23 @@ std::string screen_text(host::Session& session, const std::string& model) {
 }
 } // namespace
 
+TEST_CASE("KC 85 .kcc: a clean encoded recording returns the same bytes", "[kc85][tape_write]") {
+  std::vector<std::uint8_t> image(256, 0x20);
+  const auto blocks = devices::read_kc_cas(image, "game.kcc");
+  const auto written = devices::write_kcc(blocks);
+  REQUIRE(written.has_value());
+  CHECK(*written == image);
+}
+
+TEST_CASE("KC 85 .kcc: a damaged recording stays CSW", "[kc85][tape_write][damage]") {
+  devices::TapeBlock block;
+  block.recorded = true;
+  block.type = devices::TapeBlockType::DirectRecording;
+  block.add_period(100, true);
+  block.add_period(100, false);
+  CHECK_FALSE(devices::write_kcc(std::span<const devices::TapeBlock>{&block, 1}).has_value());
+}
+
 TEST_CASE("KC 85 boots to the CAOS menu on every model (local)", "[kc85][kc85boot]") {
   for (const std::string model : {"kc85_2", "kc85_3", "kc85_4", "kc85_5"}) {
     DYNAMIC_SECTION(model) {

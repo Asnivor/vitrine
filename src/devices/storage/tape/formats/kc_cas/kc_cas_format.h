@@ -6,6 +6,7 @@
 #include "devices/storage/tape/tape_block.h"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -51,5 +52,10 @@ struct KcCasFlavour {
 
 // The 128-byte records of an image, without their numbers: a file's header record and what follows it.
 [[nodiscard]] std::vector<std::uint8_t> kc_cas_contents(std::span<const std::uint8_t> data, std::string_view name);
+
+// A recording written back as the KC 85's raw .kcc record layout: 128 data bytes per block. Returns no file
+// unless every block decodes to a complete record with its stored checksum.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> write_kcc(std::span<const TapeBlock> blocks);
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> write_kc_cas(std::span<const TapeBlock> blocks);
 
 } // namespace vitrine::devices

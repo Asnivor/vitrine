@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -28,6 +29,9 @@ inline constexpr int kLeaderCycles = 1500;
 
 // One record (a block of a deck) of `data`, as the ROM saves it, the line left high a half-second after it.
 [[nodiscard]] devices::TapeBlock mtx_record(std::span<const std::uint8_t> data, std::string title);
+
+// A clean MTX recording written back as the records of a .MTX file. A damaged recording has no file.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> write_mtx_tape(std::span<const devices::TapeBlock> blocks);
 
 // The name in a .MTX file's header (trailing spaces dropped), or empty.
 [[nodiscard]] std::string mtx_tape_name(std::span<const std::uint8_t> data);

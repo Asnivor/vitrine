@@ -14,6 +14,7 @@
 #include <array>
 #include <cctype>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -350,5 +351,70 @@ std::vector<TapeBlock> read_kc_cas(std::span<const std::uint8_t> data, std::stri
   }
   return blocks;
 }
+
+std::optional<std::vector<std::uint8_t>> write_kcc(std::span<const TapeBlock> blocks) {
+  std::vector<std::uint8_t> result;
+  for (const auto& block : blocks) {
+    if (!block.recorded && block.type == TapeBlockType::CasData && block.data.size() == kRecordSize) {
+      result.insert(result.end(), block.data.begin(), block.data.end());
+      continue;
+    }
+    if (!block.recorded) {
+      return std::nullopt;
+    }
+
+    const auto runs = tape_signal(std::vector<TapeBlock>{block});
+    std::size_t separator = runs.size();
+    for (std::size_t i = 0; i + 1 < runs.size(); ++i) {
+      const std::int64_t pair = runs[i].tstates + runs[i + 1].tstates;
+      if (runs[i].level != runs[i + 1].level && pair >= 5500 && pair <= 7200) {
+        separator = i;
+        break;
+      }
+    }
+    if (separator == runs.size()) {
+      return std::nullopt;
+    }
+
+    std::size_t at = separator + 2;
+    std::vector<std::uint8_t> record;
+    record.reserve(kRecordSize + 2);
+    for (int byte_index = 0; byte_index < kRecordSize + 2; ++byte_index) {
+      std::uint8_t value = 0;
+      for (int bit = 0; bit < 8; ++bit) {
+        if (at + 1 >= runs.size() || runs[at].level == runs[at + 1].level) {
+          return std::nullopt;
+        }
+        const std::int64_t pair = runs[at].tstates + runs[at + 1].tstates;
+        if (pair >= 2600 && pair <= 4000) {
+          value |= static_cast<std::uint8_t>(1 << bit);
+        } else if (pair < 1400 || pair > 2200) {
+          return std::nullopt;
+        }
+        at += 2;
+      }
+      record.push_back(value);
+      if (at + 1 < runs.size()) {
+        const std::int64_t after = runs[at].tstates + runs[at + 1].tstates;
+        if (after >= 5500 && after <= 7200) {
+          at += 2;
+        } else {
+          return std::nullopt;
+        }
+      }
+    }
+    std::uint8_t sum = 0;
+    for (std::size_t i = 1; i <= kRecordSize; ++i) {
+      sum = static_cast<std::uint8_t>(sum + record[i]);
+    }
+    if (record.back() != sum) {
+      return std::nullopt;
+    }
+    result.insert(result.end(), record.begin() + 1, record.begin() + 1 + static_cast<std::ptrdiff_t>(kRecordSize));
+  }
+  return result.empty() ? std::nullopt : std::optional<std::vector<std::uint8_t>>(std::move(result));
+}
+
+std::optional<std::vector<std::uint8_t>> write_kc_cas(std::span<const TapeBlock> blocks) { return write_kcc(blocks); }
 
 } // namespace vitrine::devices

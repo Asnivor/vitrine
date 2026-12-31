@@ -1498,6 +1498,19 @@ private:
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
+    if (const auto* entry = tapes_.current_entry()) {
+      const auto dot = entry->name.rfind('.');
+      if (dot != std::string::npos) {
+        std::string ext = entry->name.substr(dot + 1);
+        std::transform(ext.begin(), ext.end(), ext.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (ext == "mtx") {
+          if (const auto image = mtx::write_mtx_tape(deck_.blocks())) {
+            return Written{*image, "mtx"};
+          }
+        }
+      }
+    }
     return Written{devices::write_csw(deck_.blocks()), "csw"};
   }
 

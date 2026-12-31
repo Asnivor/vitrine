@@ -7,6 +7,9 @@
 #include "cores/exl100/k7_format.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
+#include <algorithm>
+#include <cctype>
+
 namespace vitrine::cores::exl100 {
 namespace {
 constexpr const char* kNames[] = {"Play Tape",       "Stop Tape",
@@ -132,6 +135,20 @@ std::optional<emu::TapeDeckStatus::BlankTape> Cassette::blank_tape() const {
 
 std::optional<emu::MediaBay::Written> Cassette::written(std::size_t index) const {
   if (index == tapes_.current() && deck_.has_recordings()) {
+    if (tapes_.current_entry() != nullptr) {
+      const auto& name = tapes_.current_entry()->name;
+      const auto dot = name.rfind('.');
+      if (dot != std::string::npos) {
+        std::string ext = name.substr(dot + 1);
+        std::transform(ext.begin(), ext.end(), ext.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (ext == "k7") {
+          if (const auto image = write_exelvision_k7(deck_.blocks())) {
+            return emu::MediaBay::Written{*image, "k7"};
+          }
+        }
+      }
+    }
     return emu::MediaBay::Written{devices::write_csw(deck_.blocks()), "csw"};
   }
   return std::nullopt;
