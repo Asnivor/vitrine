@@ -24,6 +24,7 @@ void EmulationThread::stop() {
   quit_ = true;
   if (thread_.joinable()) {
     thread_.join();
+    id_ = std::thread::id{};
   }
 }
 
@@ -36,6 +37,7 @@ void EmulationThread::handoff() {
 }
 
 void EmulationThread::run() {
+  id_ = std::this_thread::get_id();
   while (!quit_.load()) {
     std::int64_t next = 0;
     {
