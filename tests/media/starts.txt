@@ -211,6 +211,8 @@ sc3000 cartridge * : itself
 segaai card * : itself
 # With its card, which plays it
 segaai tape * : itself
+compis tape * : never, the systems on its disks have no tape commands: a program asks for its own tape
+rc759 tape * : never, the system has no tape commands: a program asks for its own tape
 sorcerer rom * : itself
 svi cart * : itself
 thomson cartridge * : itself

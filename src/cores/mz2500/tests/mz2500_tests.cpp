@@ -5,13 +5,16 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
 #include "host/session.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <iterator>
+#include <span>
 #include <optional>
 #include <set>
 #include <string>
@@ -450,6 +453,36 @@ TEST_CASE("MZ-2500 boots the TOSEC Cross Chase disk to its title (local)", "[mz2
   CHECK(session->digest() == expected);
 }
 
+TEST_CASE("MZ-2500: what a program writes to the tape is recorded", "[mz2500][mz2500tape]") {
+  std::vector<std::uint8_t> rom(0x8000, 0);
+  load_rom(rom, 0, {0x3E, 0x82, 0xD3, 0xE3,                         // the 8255: A and C out
+                    0x3E, 0x00, 0xD3, 0xE0, 0x3E, 0x04, 0xD3, 0xE0, // PLAY
+                    0x3E, 0x00, 0xD3, 0xE2, 0x01, 0xE8, 0x03, 0x0B, 0x78, 0xB1, 0x20, 0xFB, 0x3E,
+                    0x80, 0xD3, 0xE2, 0x01, 0xE8, 0x03, 0x0B, 0x78, 0xB1, 0x20, 0xFB, 0x18, 0xDE});
+  auto session = boot_rom(std::move(rom));
+  auto* deck = session->core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck != nullptr);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  session->insert_media(2, blank->image, "blank.csw");
+  press(*session, "Record Tape");
+  REQUIRE(deck->tape_recording());
+  run(*session, 300);
+  press(*session, "Stop Tape");
+  const auto bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto recorded = bay->written(2, 0);
+  REQUIRE(recorded.has_value());
+  const auto blocks = devices::read_csw(recorded->image);
+  REQUIRE(blocks.size() == 1);
+  const auto& periods = blocks[0].periods;
+  REQUIRE(periods.size() >= 8);
+  const auto regular = std::ranges::count_if(std::span(periods).subspan(2, periods.size() - 4), [&](auto period) {
+    return std::abs(static_cast<int>(period) - static_cast<int>(periods[2])) < 200;
+  });
+  CHECK(regular + 4 > static_cast<std::ptrdiff_t>(periods.size() - 4)); // the program's loop, as it was written
+}
+
 TEST_CASE("MZ-2500 IPL cassette loader reads an MZT tape into RAM", "[mz2500][mz2500tape]") {
   // An MZT file: 128-byte header (type 1, name, 16-bit little-endian size at 18, load/exec address)
   // and a 16-byte payload.
@@ -470,6 +503,10 @@ TEST_CASE("MZ-2500 IPL cassette loader reads an MZT tape into RAM", "[mz2500][mz
   std::copy(payload.begin(), payload.end(), mzt.begin() + 128);
   auto session = boot();
   session->insert_media(2, mzt, "test.mzt");
+  const auto* tape = session->core().service<emu::TapeDeckStatus>();
+  REQUIRE(tape != nullptr);
+  REQUIRE(tape->loaded());
+  CHECK(tape->block_details().size() == 2);
   run(*session, 2000);
   auto input = session->make_input();
   input.set_pressed(session->controller().find_button("Key C").value(), true);

@@ -20,6 +20,7 @@
 
 #include "cores/rc759/keyboard.h"
 #include "cores/rc759/video.h"
+#include "cores/shared/cassette.h"
 #include "cores/shared/i80186_unit.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pc_drives.h"
@@ -30,6 +31,7 @@
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>
@@ -61,6 +63,21 @@ constexpr std::size_t kSettingsNibbles = 256;
 constexpr devices::DiskGeometry kDisk77{77, 2, 8, 1024, 1, 116};
 constexpr devices::DiskGeometry kDisk80{80, 2, 8, 1024, 1, 116};
 constexpr devices::DiskGeometry kRc759Disks[] = {kDisk77, kDisk80};
+
+std::vector<devices::TapeBlock> no_other_tapes(std::span<const std::uint8_t> /*image*/, std::string_view /*name*/) {
+  throw devices::TapeFormatError("The RC759's tapes are WAV or CSW recordings.");
+}
+
+class Rc759DriveLight final : public emu::DriveLight {
+public:
+  Rc759DriveLight(const PcDriveReports& disks, const Cassette& tape) : disks_(disks), tape_(tape) {}
+  [[nodiscard]] bool light_on() const override { return disks_.light_on() || tape_.light_on(); }
+  [[nodiscard]] std::string light_label() const override { return disks_.light_on() ? "Disk" : tape_.light_label(); }
+
+private:
+  const PcDriveReports& disks_;
+  const Cassette& tape_;
+};
 
 struct RomVersion {
   const char* model;
@@ -133,15 +150,15 @@ std::vector<std::uint8_t> load_rom(const CoreCreateParams& params) {
 class Rc759 final : public MachineBase, private OnScreenKeyboard, private Printer, private SaveRam {
 public:
   explicit Rc759(const CoreCreateParams& params)
-      : MachineBase("RC759 Controller", kClockHz, kFrameClocks * 2),
-        first_board_(first_board(params)), ram_(ram_bytes(params)), rom_(load_rom(params)),
+      : MachineBase("RC759 Controller", kClockHz, kFrameClocks * 2), first_board_(first_board(params)),
+        ram_(ram_bytes(params)), rom_(load_rom(params)),
         fast_monitor_(params.sync_settings.get_string("monitor") == "22"),
         clock_start_(params.sync_settings.get_string("rtc_start")), video_(ram_, rom_, fast_monitor_),
         keyboard_(controller_), drives_{PcDriveSlot({"drive_a", "Drive A", PcDriveSlot::extensions()},
                                                     devices::FloppyDriveProfile::kFloppy2Hd, "5.25inch", kClockHz),
                                         PcDriveSlot({"drive_b", "Drive B", PcDriveSlot::extensions()},
                                                     devices::FloppyDriveProfile::kFloppy2Hd, "5.25inch", kClockHz)},
-        unit_(*this) {
+        cassette_({}, no_other_tapes, clock_, kClockHz), light_(reports_, cassette_), unit_(*this) {
     add_power_buttons();
     for (std::size_t i = 0; i < drives_.size(); ++i) {
       drives_[i].set_own_disks(kRc759Disks);
@@ -149,6 +166,8 @@ public:
       reports_.attach(drives_[i]);
       media_.attach(drives_[i]);
     }
+    cassette_.add_buttons(controller_);
+    cassette_.set_slot_number(media_.attach(cassette_));
     floppy_.set_2797(true);
     floppy_.set_external_motor(true);
     floppy_.configure_timing(kClockHz);
@@ -165,7 +184,8 @@ public:
     offer<MediaBay>(media_);
     offer<DriveActivity>(reports_);
     offer<DiskInfo>(reports_);
-    offer<DriveLight>(reports_);
+    offer<TapeDeckStatus>(cassette_);
+    offer<DriveLight>(light_);
     offer<OnScreenKeyboard>(*this);
     offer<Printer>(*this);
     offer<SaveRam>(*this);
@@ -179,6 +199,7 @@ public:
     printed_.clear();
     begin_frame(input);
     keyboard_.sample(input);
+    cassette_.sample(input);
     const std::int64_t start = clock_ - frame_cycle_;
     const std::int64_t last = start + frame_cycles_ - kLongestLine;
     static_cast<void>(video_.take_frame());
@@ -214,7 +235,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("rc759", 1, [&] {
+    archive.section("rc759", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("settings", std::span(settings_));
       archive.sync("port_c", port_c_);
@@ -233,6 +254,9 @@ public:
       archive.sync("click_end", click_end_);
       archive.sync("click_level", click_level_);
       archive.sync("floppy_time", floppy_time_);
+      if (archive.section_version() >= 2) {
+        archive.sync("cassette_output", cassette_output_level_);
+      }
       video_.sync_state(archive);
       keyboard_.sync_state(archive);
       interrupts_.sync_state(archive);
@@ -244,6 +268,9 @@ public:
         drive.sync_state(archive);
       }
       floppy_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        cassette_.sync_state(archive);
+      }
       unit_.sync_state(archive);
     });
   }
@@ -312,6 +339,7 @@ public:
       return;
     }
     advance_clock(static_cast<int>(now - clock_));
+    update_cassette_output();
     video_.run_to(now);
     const std::int64_t microseconds = now / (kClockHz / 1'000'000);
     clock_chip_.advance(microseconds - clock_time_);
@@ -349,8 +377,9 @@ public:
     } else {
       size = kilobytes == 512 ? 0x30 : kilobytes == 640 ? 0x10 : 0x00;
     }
-    // The cassette's output is looped back while it is on; there is no recorder.
-    const bool tape = (port_c_ & 1) == 0 || !unit_.peripherals().timer_output(0);
+    // While the cassette's output is on, it is looped back.
+    const bool tape =
+        (port_c_ & 1) != 0 ? !unit_.peripherals().timer_output(0) : cassette_.playing() && cassette_.ear();
     return (tape ? 1 : 0) | kNoBoard | size | kNotUsed;
   }
   int ppi_port_b_input() {
@@ -366,6 +395,9 @@ public:
     constexpr int kPicture = 0x40;
     constexpr int kKeyboardPower = 0x80;
     port_c_ = static_cast<std::uint8_t>(latch);
+    constexpr int kMotorOff = 0x02;
+    cassette_.motor((latch & kMotorOff) == 0);
+    update_cassette_output();
     video_.set_graphics((latch & kPicture) == 0);
     keyboard_.set_power((latch & kKeyboardPower) != 0, clock_);
   }
@@ -394,7 +426,9 @@ private:
     sound_.reset(false);
     floppy_.reset();
     write_drive_lines(0);
+    cassette_.motor(true);
     unit_.reset();
+    update_cassette_output();
     unit_.refresh_pages();
   }
 
@@ -559,6 +593,14 @@ private:
     }
   }
 
+  void update_cassette_output() {
+    const bool level = (port_c_ & 1) != 0 && unit_.peripherals().timer_output(0);
+    if (level != cassette_output_level_) {
+      cassette_output_level_ = level;
+      cassette_.output(level);
+    }
+  }
+
   // The computer's own loudspeaker, on timer 1, and the keyboard's click.
   void run_speakers() {
     constexpr std::int64_t kClick = 3000;
@@ -609,6 +651,8 @@ private:
   SlotBay media_;
   std::array<PcDriveSlot, 2> drives_;
   PcDriveReports reports_;
+  Cassette cassette_;
+  Rc759DriveLight light_;
   devices::Wd1772 floppy_;
   std::int64_t floppy_time_ = 0;
 
@@ -626,6 +670,7 @@ private:
   std::uint8_t printer_control_ = 0;
   std::int64_t printer_busy_ = 0;
   std::vector<std::uint8_t> printed_;
+  bool cassette_output_level_ = false;
   std::int64_t click_end_ = 0;
   int click_level_ = 0;
   int click_volume_ = 0;
@@ -658,9 +703,9 @@ public:
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"type2", "Intel 80186, 6 MHz", "Intel 82730, 560x250 or 720x350, 16 colours",
-         "TI SN76489A, a loudspeaker on a timer", "512K to 832K, 32K video", "5.25\" floppy disk (WD2797)"},
+         "TI SN76489A, a loudspeaker on a timer", "512K to 832K, 32K video", "5.25\" floppy disk (WD2797), cassette"},
         {"type1", "Intel 80186, 6 MHz", "Intel 82730, 560x250 or 720x350, 16 colours",
-         "TI SN76489A, a loudspeaker on a timer", "256K to 768K, 32K video", "5.25\" floppy disk (WD2797)"},
+         "TI SN76489A, a loudspeaker on a timer", "256K to 768K, 32K video", "5.25\" floppy disk (WD2797), cassette"},
     };
     return kParts;
   }

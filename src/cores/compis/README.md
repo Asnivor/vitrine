@@ -7,7 +7,7 @@ TeleNova's computer for Swedish schools of 1985, and the Compis II. What it does
 
 | File | Contents |
 |---|---|
-| `compis.h/.cpp` | The machine: memory map, ports, interrupts, media, settings and the factory |
+| `compis.h/.cpp` | The machine: memory map, ports, cassette, disks, interrupts, media, settings and the factory |
 | `video.h/.cpp` | The two graphics boards: the uPD7220, its bitmap and the picture |
 | `keyboard.h/.cpp` | The keyboard, with its own 8748 |
 | `tests/` | `[compis]`; most need the firmware and local disks |
