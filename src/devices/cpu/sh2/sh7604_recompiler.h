@@ -49,7 +49,7 @@ public:
   void run();
 
 private:
-  static constexpr std::size_t kCodeBytes = std::size_t{32} << 20;
+  static constexpr std::size_t kCodeBytes = std::size_t{96} << 20;
   static constexpr std::uint32_t kUnits = 0x8000;
   static constexpr std::uint32_t kBuckets = 0x8000;
   static constexpr std::size_t kMostInstructions = 64;
@@ -59,7 +59,7 @@ private:
   // limit before each instruction.
   static constexpr std::size_t kMostInstructionsCareful = 24;
   // Code is made for what comes up again and again.
-  static constexpr std::uint8_t kVisits = 4, kVisitsCareful = 16;
+  static constexpr std::uint8_t kVisits = 24, kVisitsCareful = 48;
   static constexpr std::uint32_t kNowhere = Cpu::kNowhere;
   static constexpr std::uint32_t kLine = 16;
   // Programs run in the cache's own memory too, where a line's place is in its address.
