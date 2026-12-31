@@ -100,8 +100,9 @@ picture displays as 352 x 256. `VideoView` carries those virtual sizes; the pict
   its right), CTL and QWERTY (`; @` at its right), SHIFT and ASDF (`/ ^` at its right), SPACE and ZXCV
   (`, <`, `. >`, `: *` and the wide RETURN at its right). Its CTL keywords are printed above the keys.
 - The Mini Expander's two hand controllers: `P1 Up`/`Down`/`Left`/`Right`, `P1 Button 1`...`P1 Button 6`, and the
-  same for `P2`. The disc is read through the AY's ports A and B with MAME's active-low masks; a diagonal is two
-  directions at once (the 16-way disc's intermediate positions are not reachable from four buttons).
+  same for `P2`, plus `P1 Horizontal`/`P1 Vertical` and `P2 Horizontal`/`P2 Vertical`. The disc is read through
+  the AY's ports A and B with active-low masks. A diagonal is two directions at once, and the axes provide
+  the disc's intermediate positions.
 - Tape transport: `Play Tape`, `Stop Tape`, `RTZ Tape`, `Next Tape Block`, `Prev Tape Block`, `Record Tape`.
 - `Reset` and `Power` console controls beside the machine's own RST key. RST holds the CPU in reset while it is
   pressed and restarts the machine on release; a cartridge inserted while running also resets the machine, so the
@@ -215,7 +216,7 @@ AY-3-8910 and the hand controllers). The core agrees with them:
 - **The hand controllers**: the six buttons' codes (K1-K6: &BF, &7B, &5F, &DF, &7D, &7E) and the disc's sixteen
   positions (P1 = &FD on the right, P5 = &FE down, P9 = &F7 left, P13 = &FB up, clockwise; the diagonals P4, P8,
   P12, P16 are two of those bits together) match `kPadButtons` and `kPadDirections`. The positions between them
-  (P2, P3, P6...) also ground D4; four direction buttons can't reach them (an open item below).
+  (P2, P3, P6...) also ground D4, and the Horizontal and Vertical axes encode those positions.
 - **The ports**: the AY's register select at &F7 and data at &F6; &FC the cassette and sound bit; &FD the CP/M
   memory swap (write) and vertical sync (read: 12.8 ms of active scan, then 3.6 ms on PAL, 2.8 ms on NTSC); &FE the
   1200-baud printer bit (which reset clears, so software must write a 1 first) and its clear-to-send; &FF the

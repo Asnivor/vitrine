@@ -496,6 +496,17 @@ std::uint64_t held_value(host::Session& session, std::string_view reg, std::init
 
 } // namespace
 
+std::uint64_t held_axes(host::Session& session, std::int32_t horizontal, std::int32_t vertical) {
+  auto input = session.make_input();
+  input.set_axis(*session.controller().find_axis("P1 Horizontal"), horizontal);
+  input.set_axis(*session.controller().find_axis("P1 Vertical"), vertical);
+  session.run_frame(input);
+  const auto value = register_value(session, "P1 Hand Controller");
+  input.clear();
+  run(session, 2);
+  return value;
+}
+
 TEST_CASE("Aquarius: the Mini Expander's hand controllers read as MAME's matrix (local)", "[aquarius][local]") {
   if (!have_firmware()) {
     SKIP("the Aquarius firmware is not in tests/data/local/firmware");
@@ -517,6 +528,13 @@ TEST_CASE("Aquarius: the Mini Expander's hand controllers read as MAME's matrix 
     const auto button = std::string("P1 Button ") + std::to_string(b + 1);
     CHECK(held_value(*session, "P1 Hand Controller", {button}) == buttons[static_cast<std::size_t>(b)]);
   }
+  CHECK(session->controller().find_axis("P1 Horizontal").has_value());
+  CHECK(session->controller().find_axis("P1 Vertical").has_value());
+  CHECK(held_axes(*session, 127, 0) == 0xFD);
+  CHECK(held_axes(*session, 0, 127) == 0xFE);
+  CHECK(held_axes(*session, -127, 0) == 0xF7);
+  CHECK(held_axes(*session, 0, -127) == 0xFB);
+  CHECK(held_axes(*session, 100, 100) == 0xEC); // a true diagonal grounds a line of its own
   CHECK(held_value(*session, "P2 Hand Controller", {"P2 Up"}) == 0xFB);
 }
 

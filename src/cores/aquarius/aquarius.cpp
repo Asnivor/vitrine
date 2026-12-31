@@ -240,6 +240,8 @@ public:
           pad_index_[p][4 + static_cast<std::size_t>(b)] =
               controller_def_.add_button("P" + player + " Button " + std::to_string(b + 1), group);
         }
+        pad_index_[p][10] = controller_def_.add_axis("P" + player + " Horizontal", {-127, 127, 0}, group);
+        pad_index_[p][11] = controller_def_.add_axis("P" + player + " Vertical", {-127, 127, 0}, group);
       }
     }
     for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
@@ -717,6 +719,28 @@ private:
   // hand controller's matrix encodes them. A diagonal is two direction bits at once.
   static constexpr std::array<std::uint8_t, 4> kPadDirections = {0xFB, 0xFE, 0xF7, 0xFD}; // up, down, left, right
   static constexpr std::array<std::uint8_t, 6> kPadButtons = {0xBF, 0x7B, 0x5F, 0xDF, 0x7D, 0x7E};
+  // The disc's sixteen places, clockwise from the right: the lines of the Intellivision's disc, grounded.
+  static constexpr std::array<std::uint8_t, 16> kPadDisc = {0xFD, 0xED, 0xEC, 0xFC, 0xFE, 0xEE, 0xE6, 0xF6,
+                                                            0xF7, 0xE7, 0xE3, 0xF3, 0xFB, 0xEB, 0xE9, 0xF9};
+
+  static int disc_direction(std::int32_t right, std::int32_t down) {
+    constexpr std::array<std::int64_t, 4> kTurns = {199, 668, 1497, 5027};
+    constexpr int kDirections = 16;
+    constexpr int kHalf = kDirections / 2;
+    const std::int64_t across = 1000 * std::int64_t{std::abs(right)};
+    const std::int64_t along = std::abs(down);
+    int turned = 0;
+    for (const std::int64_t turn : kTurns) {
+      turned += across > turn * along ? 1 : 0;
+    }
+    int direction;
+    if (right >= 0) {
+      direction = down < 0 ? turned : kHalf - turned;
+    } else {
+      direction = down < 0 ? (kDirections - turned) % kDirections : kHalf + turned;
+    }
+    return (direction - 4 + kDirections) % kDirections;
+  }
 
   [[nodiscard]] std::uint8_t pad_code(std::size_t player) {
     polled_ = true; // the hand controllers are read through the AY's ports
@@ -736,14 +760,27 @@ private:
     if (mini_) {
       for (std::size_t p = 0; p < 2; ++p) {
         std::uint8_t code = 0xFF;
+        bool direction_pressed = false;
         for (std::size_t direction = 0; direction < 4; ++direction) {
           if (input.pressed(pad_index_[p][direction])) {
             code = static_cast<std::uint8_t>(code & kPadDirections[direction]);
+            direction_pressed = true;
           }
         }
         for (std::size_t b = 0; b < 6; ++b) {
           if (input.pressed(pad_index_[p][4 + b])) {
             code = static_cast<std::uint8_t>(code & kPadButtons[b]);
+          }
+        }
+        if (!direction_pressed) {
+          const int right = input.pressed(pad_index_[p][3])
+                                ? 127
+                                : input.pressed(pad_index_[p][2]) ? -127 : std::clamp(input.axis(pad_index_[p][10]), -127, 127);
+          const int down = input.pressed(pad_index_[p][1])
+                               ? 127
+                               : input.pressed(pad_index_[p][0]) ? -127 : std::clamp(input.axis(pad_index_[p][11]), -127, 127);
+          if (right * right + down * down >= 40 * 40) {
+            code = kPadDisc[static_cast<std::size_t>(disc_direction(right, down))];
           }
         }
         pad_[p] = code;
@@ -1322,7 +1359,7 @@ private:
 
   std::array<std::uint8_t, 8> matrix_{};
   std::array<std::uint8_t, 2> pad_{};
-  std::array<std::array<std::size_t, 10>, 2> pad_index_{};
+  std::array<std::array<std::size_t, 12>, 2> pad_index_{};
   std::array<bool, 6> tape_held_{};
   int tape_reader_ = -1;
 
