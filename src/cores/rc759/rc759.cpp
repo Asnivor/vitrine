@@ -57,7 +57,10 @@ constexpr std::size_t kKilobyte = 1024;
 constexpr std::size_t kRomBytes = 0x8000;
 constexpr std::uint32_t kRomStart = rc759::Video::kRomStart;
 constexpr std::size_t kSettingsNibbles = 256;
-constexpr devices::DiskGeometry kDisk{77, 2, 8, 1024, 1, 116};
+// Both layouts have the 8 x 1024-byte sectors per side described in the RC759 technical manual.
+constexpr devices::DiskGeometry kDisk77{77, 2, 8, 1024, 1, 116};
+constexpr devices::DiskGeometry kDisk80{80, 2, 8, 1024, 1, 116};
+constexpr devices::DiskGeometry kRc759Disks[] = {kDisk77, kDisk80};
 
 struct RomVersion {
   const char* model;
@@ -141,7 +144,7 @@ public:
         unit_(*this) {
     add_power_buttons();
     for (std::size_t i = 0; i < drives_.size(); ++i) {
-      drives_[i].set_own_disk(kDisk);
+      drives_[i].set_own_disks(kRc759Disks);
       floppy_.drives[i] = &drives_[i].drive();
       reports_.attach(drives_[i]);
       media_.attach(drives_[i]);

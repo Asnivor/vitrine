@@ -5,6 +5,7 @@
 // Regnecentralen's ROMs and disks, which stay local.
 
 #include "cores/shared/tests/test_machine.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "emu/services.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -72,4 +73,24 @@ TEST_CASE("RC759: Concurrent CP/M-86 starts from Regnecentralen's demonstration 
   cores::testing::check_replay(machine, 200, [](int frame) {
     return frame % 20 < 5 ? std::vector<std::string>{frame % 40 < 20 ? "Key B" : "Key Esc"} : std::vector<std::string>{};
   });
+}
+
+TEST_CASE("RC759: 77-track and 80-track sector disks keep their geometry", "[rc759]") {
+  TestMachine machine("rc759", "");
+  for (const int cylinders : {77, 80}) {
+    const std::size_t bytes = static_cast<std::size_t>(cylinders) * 2 * 8 * 1024;
+    std::vector<std::uint8_t> image(bytes, 0);
+    const std::size_t last_track = static_cast<std::size_t>(cylinders - 1) * 2 * 8 * 1024 + 8 * 1024;
+    image[last_track] = 0xA5;
+    machine.insert("drive_a", image, "tracks.img");
+    const auto* disk_info = machine.session().core().service<emu::DiskInfo>();
+    REQUIRE(disk_info != nullptr);
+    const auto report = disk_info->disk_report(0);
+    REQUIRE(report.has_value());
+    CHECK(report->cylinders == cylinders);
+    CHECK(report->sides == 2);
+  }
+
+  CHECK_THROWS_WITH(machine.insert("drive_a", std::vector<std::uint8_t>(1310721), "wrong.img"),
+                    "This isn't the size of any PC disk, nor an image of a kind that is known.");
 }
