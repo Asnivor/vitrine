@@ -277,6 +277,7 @@ bool SaturnScu<Link>::move(const Channel& channel, Stretch& stretch) {
   if (from == to || from == ScuBus::None || to == ScuBus::None) {
     return false;
   }
+  register_writes_ = 0;
   if (to == ScuBus::B) {
     move_to_narrow(channel, stretch);
   } else {

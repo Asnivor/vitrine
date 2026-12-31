@@ -63,6 +63,31 @@ TEST_CASE("Saturn's SCU: an interrupt waits until its mask is taken off", "[satu
   CHECK(bench.vector == 0x41);
 }
 
+TEST_CASE("Saturn's SCU: the VDP1's registers miss what a transfer writes in a row", "[saturn_scu]") {
+  Bench bench;
+  for (std::uint32_t at = 0; at < 64; ++at) {
+    bench.bytes[0x6000000 + at] = 0x77;
+  }
+  bench.set(0x0C, 0x101);
+  bench.set(0x10, 1);
+  bench.set(0x14, 7);
+  const auto move = [&bench](std::uint32_t to, std::uint32_t count) {
+    bench.set(0x00, 0x6000000);
+    bench.set(0x04, to);
+    bench.set(0x08, count);
+    bench.set(0x10, 0x101);
+    bench.run(2000);
+  };
+  move(0x5CFFFF8, 24); // out of the frame buffer: all of that, then the first register alone
+  CHECK(bench.bytes[0x5CFFFFE] == 0x77);
+  CHECK(bench.bytes[0x5D00000] == 0x77);
+  CHECK(bench.bytes[0x5D00002] == 0);
+  CHECK(bench.bytes[0x5D00004] == 0);
+  CHECK(bench.bytes[0x5D0000E] == 0);
+  move(0x5D00004, 2); // one by itself arrives
+  CHECK(bench.bytes[0x5D00004] == 0x77);
+}
+
 TEST_CASE("Saturn's SCU: a transfer from work memory to the video chips", "[saturn_scu]") {
   Bench bench;
   for (std::uint32_t at = 0; at < 64; ++at) {

@@ -8,6 +8,7 @@
 #include "cores/shared/tests/test_machine.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -87,6 +88,40 @@ TEST_CASE("Saturn: the recompiler does what the interpreter does (local)", "[sat
     quick.run(kStep);
     right.run(kStep);
     REQUIRE((quick.session().save_state() == right.session().save_state()));
+  }
+}
+
+TEST_CASE("Saturn: discs that lean on details of the machine start (local)", "[saturn]") {
+  struct Disc {
+    std::string name, model, cartridge;
+    int frames;
+  };
+  const auto folder = kDiscs / "quirks";
+  const Disc disc = GENERATE(
+      // asks where the drive's sectors go while the CD block still resets that
+      Disc{"Independence Day (USA)", "us", "", 4200},
+      // copies more than there is of the sound's memory, and past the end of the VDP1's
+      Disc{"GunBlaze-S (Japan)", "jp", "", 3500},
+      // each with half of the game in a cartridge
+      Disc{"King of Fighters '95, The (Europe)", "eu", "King of Fighters '95 (mpr-18811-mx)", 1600},
+      Disc{"Ultraman - Hikari no Kyojin Densetsu (Japan)", "jp", "Ultraman (mpr-19367-mx)", 4600});
+  DYNAMIC_SECTION(disc.name) {
+    if (!std::filesystem::exists(folder / (disc.name + ".chd"))) {
+      SKIP("Missing local Saturn discs");
+    }
+    TestMachine machine("saturn", disc.model);
+    if (!disc.cartridge.empty()) {
+      machine.insert_file("cartridge", kDiscs / "cartridges" / (disc.cartridge + ".bin"));
+    }
+    machine.insert_file("cdrom", folder / (disc.name + ".chd"));
+    // More than a maker's logo or a message
+    constexpr int kStep = 60, kLarge = 25'000;
+    int most = 0;
+    for (int frame = 0; frame < disc.frames; frame += kStep) {
+      machine.run(kStep);
+      most = std::max(most, machine.lit_pixels());
+    }
+    CHECK(most > kLarge);
   }
 }
 

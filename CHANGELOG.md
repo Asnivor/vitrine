@@ -7,6 +7,7 @@ Changes that users will notice. For the technical details see the commit history
 
 - The Saturn and the PlayStation run a good deal faster, which helps older computers most. PlayStation films and games with a lot of program code, such as *Spyro: Year of the Dragon*, gain the most.
 - The Saturn has a recompiler, like the PlayStation (a setting, on from the start). It runs games faster and plays exactly the same.
+- *Independence Day* and *GunBlaze-S* start on the Saturn; they stopped at a black screen or the first logo.
 - 32X games run up to half as fast again, with a recompiler for the 32X's two processors (a setting, on from the start).
 - The VIC-20, the C16 and the Plus/4 run more than twice as fast, and the C64 and the C128 are faster too. So are the other home computers whose picture goes through a television, such as the Apple II, the Dragon and the MSX.
 - The Atari ST, STE and Mega STE run about half as fast again, and so does the MEGA65.

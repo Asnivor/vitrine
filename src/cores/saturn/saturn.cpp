@@ -821,9 +821,12 @@ private:
     case 0x5A:
     case 0x5B:
       run_sound(time);
-      return address < 0x5B00000
+      if (address >= 0x5B00000) {
+        return sound_.chip().read(address & 0xFFE);
+      }
+      return address < 0x5A00000 + Scsp::kMemory
                  ? static_cast<std::uint16_t>(load(sound_.chip().memory(), address & (Scsp::kMemory - 2), 2))
-                 : sound_.chip().read(address & 0xFFE);
+                 : std::uint16_t{0};
     case 0x5C:
       run_sprites(time);
       return address < 0x5C80000 ? vdp1_.read_memory(address) : vdp1_.read_frame(address);
@@ -869,8 +872,12 @@ private:
       }
       return;
     case 0x5A:
-      run_sound(time);
-      write_sound(address & (Scsp::kMemory - 2), value, mask);
+      // The space is twice as large as the memory, and its upper half is empty: GunBlaze-S copies its sound program
+      // with a count of a whole megabyte.
+      if (address < 0x5A00000 + Scsp::kMemory) {
+        run_sound(time);
+        write_sound(address & (Scsp::kMemory - 2), value, mask);
+      }
       return;
     case 0x5B:
       run_sound(time);
