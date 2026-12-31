@@ -11,6 +11,7 @@ Changes that users will notice. For the technical details see the commit history
 - *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
 - The PC-98, IBM PC, Amiga, Macintosh, Archimedes and Sprinter take CD images of 256 MB and more in one file, which they refused.
 - The ZX80 with the 8K ROM draws whole characters. Their upper lines were shown twice and their lower ones left out.
+- Tapes on the Z80NE start by themselves.
 - The configuration now keeps only the settings and hotkeys you have changed. When a later version comes with a better standard setting, you get it unless you chose your own.
 - The Laser 2001 and Salora Manager format disks and save programs on them, and the media tool makes new disks for them.
 - The Tandy 2000 shows underlined text and its block graphics, and the Game Master and Game Pocket Computer have a contrast setting.

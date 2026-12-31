@@ -2585,7 +2585,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (model == "z80netb" || model == "z80neg" || (model == "z80netf" && boot != "EP382")) {
         return "";
       }
-      return "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}";
+      return "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}";
     }
     if (boot == "EP2390") {
       return "~300{Ctrl+Key Bracket Left}~80 "; // Escape for the bootstrap, then a key once the disk is in

@@ -4,7 +4,10 @@
 // The Z80NE: its models boot to their own monitors and BASIC, the hex keypad and digits work, the LX387 keyboard
 // types, tapes load and come back, disks boot NE-DOS, and states replay while a tape loads and while a disk is read.
 
+#include "cores/registry.h"
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/loading.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -13,6 +16,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -189,6 +194,29 @@ TEST_CASE("Z80NE: states replay while a tape loads and while a disk is read (loc
     machine.press({"Key Space"}, 4, 4);
     cores::testing::check_replay(machine, 200, [](int) { return std::vector<std::string>{}; });
   }
+}
+
+TEST_CASE("Z80NE: a tape starts by itself with the keys typed for it (local)", "[z80ne][typing][local]") {
+  const std::filesystem::path tape = kTapes / "tapebas" / "basic 1' parte 1200bps.wav";
+  if (!std::filesystem::exists(tape)) {
+    SKIP("Local Z80NE tapes are missing");
+  }
+  const auto* factory = cores::find_core("z80ne");
+  emu::SettingsValues sync(factory->sync_schema());
+  sync.set("model", std::string("z80net"));
+  TestMachine machine("z80ne", "z80net");
+  machine.insert_file("tape", tape);
+  std::ifstream in(tape, std::ios::binary);
+  const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  host::Typist typist(machine.session().core(), "z80ne");
+  typist.type(host::loading_script(*factory, sync, "basic.wav", bytes));
+  for (int frame = 0; frame < 2500; ++frame) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+  }
+  CHECK_FALSE(typist.busy());
+  CHECK(video_text(machine).find("LETTURA") != std::string::npos);
 }
 
 TEST_CASE("Z80NE: a tape loads through the LX385 and the BASIC starts (local)", "[z80ne][local]") {

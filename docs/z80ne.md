@@ -200,6 +200,9 @@ runs only in its own.
   mastermi, missione, misto, nim, odissea, pronosti, randomiz.
 - In Italian (`CARICA`, `ESEGUI`): calcolo, codabue, dadotrat, estrazio, gestione, numlotto, omingial, partita, quadrati.
 
+- In machine code: bioritmi, three tapes of a kilobyte each, loaded one after the other with CTRL-6 and run from 0100. It
+  draws its curves and asks for a date. The monitor reads CTRL as the key's contact opens, so CTRL is let go last.
+
 ### Disks
 
 | Images | Model | What appeared |
