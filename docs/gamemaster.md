@@ -18,8 +18,8 @@ A uPD78C11 at 12 MHz, three periods to a state. Two SED1520s drive 61 by 64 dots
 Port A reads the controls, low: right, left, down, up, B, A, SELECT, START from bit 0. Port C's bit 0 selects the RAM, bits 1 and 2 the drivers, and
 bit 4 is the loudspeaker, which the processor's timer can turn by itself. Nobody knows of a use for port B.
 
-**Settings:** the volume. The machine has no video signal, so a frame here is a sixtieth of a second. The dots follow with a short delay, as
-liquid crystal does; how long is a guess.
+**Settings:** the volume and LCD contrast. The machine has no video signal, so a frame here is a sixtieth of a second. The dots follow
+with a short delay, as liquid crystal does; how long is a guess.
 
 ## Playing
 

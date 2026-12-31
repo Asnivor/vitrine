@@ -19,8 +19,8 @@ the lower left; the third the 25 columns on the right, its lower half in columns
 Port A: bits 7 and 6 choose a line of the controls, bits 5 to 3 the display's drivers, bit 2 says that a byte is data, and as bit 1 falls the
 drivers take it from port B. Port C reads the controls, low. The sound is the processor's timer turning its pin.
 
-**Settings:** the volume. The machine has no video signal, so a frame here is a sixtieth of a second. The dots follow with a short delay, as
-liquid crystal does; how long is a guess.
+**Settings:** the volume and LCD contrast. The machine has no video signal, so a frame here is a sixtieth of a second. The dots follow
+with a short delay, as liquid crystal does; how long is a guess.
 
 ## Playing
 
