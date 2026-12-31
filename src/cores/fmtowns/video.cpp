@@ -231,27 +231,47 @@ void Video::draw_layer(int index, const Layer& place, bool front) {
     const std::uint32_t linear = (line + ((in_line + offset) & across)) & whole;
     return interleave ? interleaved(linear) : base + linear;
   };
-  auto& dots = dots_[at];
+  // The line's bytes: mostly in one piece of the memory, otherwise put together here.
+  std::array<std::uint8_t, std::size_t{kMaxDots} * 2> gathered;
+  const std::uint32_t bytes = (static_cast<std::uint32_t>(count * place.bits) + 7) / 8;
+  const std::uint32_t first_place = in_line & across;
+  const std::uint8_t* source = gathered.data();
+  if (!interleave && first_place + bytes <= std::uint64_t{across} + 1 && ((line + first_place) & whole) + bytes <= whole + 1) {
+    source = &memory_[base + ((line + first_place) & whole)];
+  } else if (place.bits == 16) {
+    for (std::uint32_t offset = 0; offset < bytes; offset += 2) {
+      const std::uint32_t from = address(offset);
+      gathered[offset] = memory_[from];
+      gathered[offset + 1] = memory_[from + 1];
+    }
+  } else {
+    for (std::uint32_t offset = 0; offset < bytes; ++offset) {
+      gathered[offset] = memory_[address(offset)];
+    }
+  }
+  std::uint32_t* const dots = dots_[at].data();
   if (place.bits == 16) {
     for (int dot = 0; dot < count; ++dot) {
-      const std::uint32_t from = address(static_cast<std::uint32_t>(dot) * 2);
-      const int value = memory_[from] | memory_[from + 1] << 8;
-      dots[static_cast<std::size_t>(dot)] = front && (value & 0x8000) != 0 ? 0 : true_colour(value);
+      const int value = source[dot * 2] | source[dot * 2 + 1] << 8;
+      dots[dot] = front && (value & 0x8000) != 0 ? 0 : true_colour(value);
     }
   } else if (place.bits == 8) {
     for (int dot = 0; dot < count; ++dot) {
-      dots[static_cast<std::size_t>(dot)] = palette256_[memory_[address(static_cast<std::uint32_t>(dot))]];
+      dots[dot] = palette256_[source[dot]];
     }
   } else {
     const int planes = index == 0 ? planes_shown_ : 15;
-    for (int dot = 0; dot < count; dot += 2) {
-      const int pair = memory_[address(static_cast<std::uint32_t>(dot) / 2)];
-      const int first = pair & planes;
-      const int second = pair >> 4 & planes;
-      dots[static_cast<std::size_t>(dot)] = front && first == 0 ? 0 : colour16(index, first);
-      if (dot + 1 < kMaxDots) {
-        dots[static_cast<std::size_t>(dot) + 1] = front && second == 0 ? 0 : colour16(index, second);
-      }
+    std::array<std::uint32_t, 16> inks;
+    for (int code = 0; code < 16; ++code) {
+      inks[static_cast<std::size_t>(code)] = front && (code & planes) == 0 ? 0 : colour16(index, code & planes);
+    }
+    for (int dot = 0; dot + 1 < count; dot += 2) {
+      const std::uint8_t pair = source[dot / 2];
+      dots[dot] = inks[pair & 15];
+      dots[dot + 1] = inks[pair >> 4];
+    }
+    if ((count & 1) != 0) {
+      dots[count - 1] = inks[source[count / 2] & 15];
     }
   }
 }
@@ -309,22 +329,35 @@ void Video::draw_to(int column) {
       for (std::size_t i = 0; i < kWidth; ++i) {
         const int clock = window_[i];
         const int dot = (clock - place.left) / place.zoom;
-        dot_at_[at][i] = static_cast<std::int16_t>(clock >= place.left && clock < place.right && dot < kMaxDots ? dot : -1);
+        dot_at_[at][i] = static_cast<std::int16_t>(clock >= place.left && clock < place.right && dot < kMaxDots ? dot : kMaxDots);
       }
     }
     draw_layer(index, place, !one_layer() && index == priority);
   }
   const auto front = static_cast<std::size_t>(priority);
   const std::size_t back = front ^ 1;
-  for (auto i = static_cast<std::size_t>(from); i < static_cast<std::size_t>(column); ++i) {
-    std::uint32_t colour = 0;
-    if (shown[front] && dot_at_[front][i] >= 0) {
-      colour = dots_[front][static_cast<std::size_t>(dot_at_[front][i])];
+  dots_[front][kMaxDots] = 0;
+  dots_[back][kMaxDots] = kBlack;
+  const std::uint32_t* const front_dots = dots_[front].data();
+  const std::uint32_t* const back_dots = dots_[back].data();
+  const std::int16_t* const front_at = dot_at_[front].data();
+  const std::int16_t* const back_at = dot_at_[back].data();
+  if (shown[front] && shown[back]) {
+    for (int i = from; i < column; ++i) {
+      const std::uint32_t colour = front_dots[front_at[i]];
+      line[i] = colour != 0 ? colour : back_dots[back_at[i]];
     }
-    if (colour == 0) {
-      colour = shown[back] && dot_at_[back][i] >= 0 ? dots_[back][static_cast<std::size_t>(dot_at_[back][i])] : kBlack;
+  } else if (shown[front]) {
+    for (int i = from; i < column; ++i) {
+      const std::uint32_t colour = front_dots[front_at[i]];
+      line[i] = colour != 0 ? colour : kBlack;
     }
-    line[i] = colour;
+  } else if (shown[back]) {
+    for (int i = from; i < column; ++i) {
+      line[i] = back_dots[back_at[i]];
+    }
+  } else {
+    std::fill(line + from, line + column, kBlack);
   }
   // A picture of one field fills both rows of each raster; in an interlaced one the other field has its own.
   if (&window_for(line_rate()) == &kWindow15 && (half_lines() & 1) == 0 && row + 1 < kHeight) {
