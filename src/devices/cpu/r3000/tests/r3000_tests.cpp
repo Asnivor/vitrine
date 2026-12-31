@@ -17,6 +17,7 @@ struct Rig {
   std::array<std::uint32_t, 64> data{};
   std::array<std::uint32_t, 64> cop{};
   unsigned fetches = 0;
+  unsigned commands = 0;
 
   std::uint32_t fetch(std::uint32_t address, bool, std::uint64_t&) {
     ++fetches;
@@ -35,7 +36,10 @@ struct Rig {
 
   std::uint32_t read(unsigned index) const { return cop[index]; }
   void write(unsigned index, std::uint32_t value) { cop[index] = value; }
-  unsigned command(std::uint32_t) { return 15; }
+  unsigned command(std::uint32_t) {
+    ++commands;
+    return 15;
+  }
 
   void run(unsigned count) {
     for (unsigned i = 0; i < count; ++i) {
@@ -173,6 +177,24 @@ TEST_CASE("R3000 external interrupt uses the RAM vector after BEV clears", "[r30
   CHECK(rig.cpu.control(R3000::kEpc) == 0xbfc00008);
   CHECK(rig.cpu.control(R3000::kStatus) == 0x404);
   CHECK(rig.cpu.reg(2) == 0);
+}
+
+TEST_CASE("R3000 an interrupt on a coprocessor's command doesn't lose it", "[r3000][psx]") {
+  // Silent Hill's drawing lists were damaged by it, and the console's BIOS goes on behind such a command.
+  Rig rig;
+  rig.cpu.interrupt(true);
+  constexpr std::uint32_t kCommand = 0x4a180001; // RTPS
+  SECTION("carried out, and EPC is at it") {
+    rig.execute({0x3c014000, 0x34210401, 0x40816000, kCommand});
+    CHECK(rig.commands == 1);
+    CHECK(rig.cpu.pc() == 0x80000080);
+    CHECK(rig.cpu.control(R3000::kEpc) == 0xbfc0000c);
+  }
+  SECTION("not with the coprocessor off") {
+    rig.execute({0x34010401, 0x40816000, kCommand});
+    CHECK(rig.commands == 0);
+    CHECK(rig.cpu.control(R3000::kEpc) == 0xbfc00008);
+  }
 }
 
 TEST_CASE("R3000 disassembly resolves PC-relative targets and signed offsets", "[r3000][psx]") {

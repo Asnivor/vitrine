@@ -8,6 +8,7 @@ Changes that users will notice. For the technical details see the commit history
 - The Victor 9000 takes disks as Applesauce's flux images (`.a2r`).
 - The Videoton TVC takes cartridges in `.rom` files.
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".
+- *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
 
 ## 0.2.0 (2026-12-31)
 
