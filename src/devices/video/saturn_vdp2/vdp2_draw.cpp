@@ -1003,7 +1003,7 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
   Source row{};
   Dot last{};
   std::uint32_t row_x = kNothing, last_x = kNothing;
-  const auto fetch_dot = [&]() -> Dot {
+  const auto fetch_dot = [&]() -> const Dot& {
     const std::uint32_t from_x = x >> 8;
     if (from_x != last_x) {
       last_x = from_x;
@@ -1011,8 +1011,12 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
         row_x = from_x >> 3;
         row = find_source();
       }
-      last = dot<kFormat>(plane, fetch, row.base, row.at + ((from_x & 7) ^ row.flip), row.palette, row.calculates,
-                          row.priority, row.bitmap);
+      // Part by part: a copy of the whole waits until the parts written singly have reached the memory.
+      const Dot found = dot<kFormat>(plane, fetch, row.base, row.at + ((from_x & 7) ^ row.flip), row.palette,
+                                     row.calculates, row.priority, row.bitmap);
+      last.colour = found.colour;
+      last.priority = found.priority;
+      last.calculates = found.calculates;
     }
     return last;
   };
@@ -1085,7 +1089,7 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
       x += static_cast<std::uint32_t>(more) * kOwnSize;
       continue;
     }
-    const Dot dot = fetch_dot();
+    const Dot& dot = fetch_dot();
     layer.colour[to] = dot.colour;
     layer.priority[to] = dot.priority;
     layer.calculates[to] = dot.calculates;
