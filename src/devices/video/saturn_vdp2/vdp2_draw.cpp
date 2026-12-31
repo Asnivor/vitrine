@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstring>
 #include <utility>
 
 namespace vitrine::devices {
@@ -620,7 +621,51 @@ void SaturnVdp2::draw_sprites() {
   // Most dots have the same data as the one before.
   SpriteDot last{};
   std::uint32_t last_data = kNothing;
-  for (unsigned x = 0; x < static_cast<unsigned>(dots_); x += step) {
+  const auto dots = static_cast<unsigned>(dots_);
+  const auto put = [&]<unsigned kCount>(const SpriteDot& dot, unsigned from) {
+    if (dot.coloured) {
+      std::fill_n(layer.colour.begin() + from, kCount, dot.colour);
+      std::fill_n(sprite_ratio_.begin() + from, kCount, dot.ratio);
+    }
+    std::fill_n(layer.priority.begin() + from, kCount, dot.priority);
+    std::fill_n(layer.calculates.begin() + from, kCount, dot.calculates);
+    std::fill_n(sprite_shade_.begin() + from, kCount, dot.shade);
+    std::fill_n(sprite_shadow_.begin() + from, kCount, dot.shadow);
+    std::fill_n(sprite_clear_.begin() + from, kCount, dot.clear);
+  };
+  const auto look = [&](std::uint32_t data, std::uint8_t byte) -> const SpriteDot& {
+    if (const std::uint32_t both = data << 8 | byte; both != last_data) {
+      last_data = both;
+      last = sprite_dot(rules, static_cast<std::uint16_t>(data), byte);
+    }
+    return last;
+  };
+  // Eight bytes of the frame buffer that are alike are drawn in one go: much of a line is empty.
+  const bool lone = rules.bytes && !rules.own_colours; // the byte beside it says nothing about a dot
+  const bool simple = !rotated && !halved && (!rules.bytes || lone) && step == 1 && y_ >= 0 &&
+                      std::none_of(outside.begin(), outside.begin() + dots_, [](bool value) { return value; });
+  constexpr unsigned kBytes = 8, kWords = 4;
+  const unsigned run = lone ? kBytes : kWords;
+  const unsigned last_run = std::min(dots, static_cast<unsigned>(width));
+  for (unsigned x = 0; x < dots; x += step) {
+    if (simple && x + run <= last_run) {
+      const std::uint32_t place = (static_cast<std::uint32_t>(y_ * width) + x) * (kBytes / run) &
+                                  static_cast<std::uint32_t>(SaturnVdp1::kFrame - 1);
+      std::uint64_t alike = 0;
+      if (place + sizeof alike <= frame.size()) {
+        std::memcpy(&alike, &frame[place], sizeof alike);
+        if (alike == std::rotl(alike, static_cast<int>(64 / run))) {
+          if (lone) {
+            put.template operator()<kBytes>(look(0, frame[place]), x);
+          } else {
+            put.template operator()<kWords>(look(static_cast<std::uint32_t>(frame[place] << 8 | frame[place + 1]), 0),
+                                            x);
+          }
+          x += run - 1;
+          continue;
+        }
+      }
+    }
     const auto at = static_cast<std::int32_t>(x / step);
     std::int32_t from_x = halved ? at * 2 : at, from_y = y_;
     if (rotated) {
@@ -632,24 +677,13 @@ void SaturnVdp2::draw_sprites() {
     if (from_x >= 0 && from_x < width && from_y >= 0 && (!rotated || from_y < height) && !outside[x]) {
       const auto place = static_cast<std::uint32_t>(from_y * width + from_x);
       const std::uint32_t pair = place * 2 & (SaturnVdp1::kFrame - 2);
-      const auto data = static_cast<std::uint16_t>(frame[pair] << 8 | frame[pair + 1]);
       const std::uint8_t byte = rules.bytes ? frame[place & (SaturnVdp1::kFrame - 1)] : std::uint8_t{0};
-      if (const std::uint32_t both = static_cast<std::uint32_t>(data) << 8 | byte; both != last_data) {
-        last_data = both;
-        last = sprite_dot(rules, data, byte);
-      }
-      dot = last;
+      dot = look(lone ? 0U : static_cast<std::uint32_t>(frame[pair] << 8 | frame[pair + 1]), byte);
     }
-    for (std::size_t to = x; to < x + step; ++to) {
-      if (dot.coloured) {
-        layer.colour[to] = dot.colour;
-        sprite_ratio_[to] = dot.ratio;
-      }
-      layer.priority[to] = dot.priority;
-      layer.calculates[to] = dot.calculates;
-      sprite_shade_[to] = dot.shade;
-      sprite_shadow_[to] = dot.shadow;
-      sprite_clear_[to] = dot.clear;
+    if (step == 1) {
+      put.template operator()<1>(dot, x);
+    } else {
+      put.template operator()<2>(dot, x);
     }
   }
 }
@@ -1267,26 +1301,25 @@ void SaturnVdp2::compose() {
   std::array<Row<std::uint8_t>, 3> orders;
   for (Row<std::uint8_t>& order : orders)
     std::fill_n(order.begin(), dots, kNone);
-  Row<bool> plain; // no sprite darkens it
-  std::fill_n(plain.begin(), dots, true);
+  Row<std::uint8_t> plain; // 1 where no sprite darkens it
+  for (std::size_t x = 0; x < dots; ++x)
+    plain[x] = static_cast<std::uint8_t>((sprite_shadow_[x] | sprite_shade_[x]) ^ 1);
   for (std::size_t at = 0; at < count; ++at) {
     const unsigned layer = seen[at];
     const std::uint8_t* const priorities = layers_[layer].priority.data();
     Row<std::uint8_t> keys;
     const auto low = static_cast<std::uint8_t>(layer ^ 7U);
-    for (std::size_t x = 0; x < dots; ++x)
-      keys[x] = static_cast<std::uint8_t>(priorities[x] != 0 ? priorities[x] << 3 | low : 0);
+    for (std::size_t x = 0; x < dots; ++x) {
+      const int seen_here = (priorities[x] + 7) >> 3; // 1, or 0 with the priority 0
+      keys[x] = static_cast<std::uint8_t>((priorities[x] << 3 | low) & -seen_here);
+    }
     if (layer == kSprites) {
       for (std::size_t x = 0; x < dots; ++x) {
-        keys[x] = sprite_clear_[x] || sprite_shadow_[x] ? std::uint8_t{0} : keys[x];
-        plain[x] = !sprite_shadow_[x] && !sprite_shade_[x];
+        const int hidden = sprite_clear_[x] | sprite_shadow_[x];
+        keys[x] = static_cast<std::uint8_t>(keys[x] & (hidden - 1));
       }
     }
     put_in_order(orders[0].data(), orders[1].data(), orders[2].data(), keys.data(), dots);
-  }
-  if (count == 0 || seen[0] != kSprites) {
-    for (std::size_t x = 0; x < dots; ++x)
-      plain[x] = !sprite_shadow_[x] && !sprite_shade_[x];
   }
   // The colours of each layer, and whether any of them may be mixed with those below, by the low bits of its keys.
   std::array<bool, 8> mixes{};
@@ -1316,8 +1349,32 @@ void SaturnVdp2::compose() {
 
   const int row = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
   std::uint32_t* const out = pixels_.data() + static_cast<std::size_t>(row) * dots;
+  constexpr std::size_t kRun = 8;
+  const auto eight = [](const auto* from) {
+    std::uint64_t value = 0;
+    std::memcpy(&value, from, kRun);
+    return value;
+  };
+  constexpr std::uint64_t kOnes = 0x0101010101010101U;
   for (std::size_t x = 0; x < dots; ++x) {
-    if (const unsigned topmost = orders[0][x] & 7U; plain[x] && (!mixes[topmost] || still[x] || !marked[topmost][x])) {
+    // Often eight dots are of one layer, which isn't mixed with any.
+    if (const std::uint64_t first = orders[0][x];
+        x + kRun <= dots && eight(&orders[0][x]) == first * kOnes && !mixes[first & 7] && eight(&plain[x]) == kOnes) {
+      const std::uint32_t* const from = colours[first & 7] + x;
+      if (const auto layer = static_cast<unsigned>(first & 7) ^ 7U; !offset[layer]) {
+        for (std::size_t dot = 0; dot < kRun; ++dot) {
+          out[x + dot] = 0xFF000000 | (from[dot] & 0xFF) << 16 | (from[dot] & 0xFF00) | (from[dot] >> 16 & 0xFF);
+        }
+      } else {
+        for (std::size_t dot = 0; dot < kRun; ++dot) {
+          out[x + dot] = shown(from[dot], layer);
+        }
+      }
+      x += kRun - 1;
+      continue;
+    }
+    if (const unsigned topmost = orders[0][x] & 7U;
+        plain[x] != 0 && (!mixes[topmost] || still[x] || !marked[topmost][x])) {
       out[x] = shown(colours[topmost][x], topmost ^ 7U);
       continue;
     }
