@@ -77,6 +77,10 @@ on top, again as Mednafen has it. A processor that reads or writes the VDP1's me
 holds it up by 22 to 44 clocks for a word, Mednafen's figures, but never by more than the time since its last access. Mednafen does so for some
 games only, because its processors run too fast without a cache; here it is so for all.
 
+A frame buffer that is cleared in the blank lines is only cleared as far as their time goes: a clock for a word and eight more for each line,
+Mednafen's figures, which is 197 lines of 320 dots on an American console. *Mr. Bones* covers its picture from line 190 on for this reason. Until
+31 December 2026 our clearing stopped within line 189 and left a white line there.
+
 Until 29 December 2026 writes took as long as reads and a transfer three times as long. *Panzer Dragoon*'s films were then cut to a strip of
 four lines in every second picture: the game shuts half of the VDP2's memory to the picture while it copies a film into it, and the copy must be
 done before the beam comes to the film. *Dragon Force* left its logo behind the opening when Start was pressed.

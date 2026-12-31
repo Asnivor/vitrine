@@ -55,8 +55,8 @@ public:
   // the frame before, line by line as it was shown.
   void begin_blank();
   void end_picture(const Screen& screen);
-  // The end of the blank lines, which have had time for `words`: the buffers change places if they are to.
-  void end_blank(const Screen& screen, unsigned words);
+  // The end of the blank lines, which took `clocks`: the buffers change places if they are to.
+  void end_blank(const Screen& screen, int clocks);
 
   // For the VDP2.
   [[nodiscard]] std::span<const std::uint8_t> shown() const { return frames_[drawn_ ^ 1U]; }
@@ -104,7 +104,7 @@ private:
   }
   [[nodiscard]] bool clipped(Point at, std::uint16_t mode) const;
   bool plot(Point at, const Brush& brush);
-  void erase(const Screen& screen, bool counted, unsigned words);
+  void erase(const Screen& screen, bool counted, int clocks);
 
   std::vector<std::uint8_t> memory_;
   std::array<std::vector<std::uint8_t>, 2> frames_;

@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
@@ -70,4 +71,29 @@ TEST_CASE("Saturn's VDP1: how long a list takes", "[saturn_vdp1]") {
   CHECK(clocks(0xC1, 100) == kBefore + kLines + kDots * 6 + kDots * 6 * 48 / 256); // reads what is there
   CHECK(clocks(0xC0, 400) == kBefore + kLines + 11);                               // off the screen
   CHECK(clocks(0xC0, 100, 25) == clocks(0xC0, 100) + 25);                          // a processor had the memory
+}
+
+TEST_CASE("Saturn's VDP1: clears as much as the blank lines have time for", "[saturn_vdp1]") {
+  const auto chip = std::make_unique<SaturnVdp1>();
+  chip->power_on();
+  constexpr SaturnVdp1::Screen kScreen{.wide = false, .double_density = false, .lines = 224};
+  constexpr int kBlank = 38 * 1708; // an American television's, between pictures of 224 lines
+  for (std::uint32_t at = 0; at < 0x40000; at += 2) {
+    chip->write_frame(at, 0x1111, 0xFFFF);
+  }
+  chip->write(0x0A, 40 << 9 | 223); // all of 320 by 224 dots
+  chip->write(0, 8);                // in the blank lines
+  chip->write(2, 3);                // the buffers change places
+  chip->end_blank(kScreen, kBlank);
+  chip->write(2, 2);
+  chip->begin_blank();
+  chip->end_blank(kScreen, kBlank);
+  const auto dot = [&](std::size_t x, std::size_t y) { return chip->shown()[y * 1024 + x * 2]; };
+  constexpr std::size_t kLines = kBlank / 328;
+  CHECK(kLines == 197);
+  CHECK(dot(0, 0) == 0);
+  CHECK(dot(319, 189) == 0); // "Mr. Bones" covers what comes after this
+  CHECK(dot(319, kLines - 1) == 0);
+  CHECK(dot(319, kLines) == 0x11);
+  CHECK(dot(0, 223) == 0x11);
 }

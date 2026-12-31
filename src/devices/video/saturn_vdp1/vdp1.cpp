@@ -178,11 +178,11 @@ void SaturnVdp1::end_picture(const Screen& screen) {
     erase(screen, false, 0);
 }
 
-void SaturnVdp1::end_blank(const Screen& screen, unsigned words) {
+void SaturnVdp1::end_blank(const Screen& screen, int clocks) {
   const bool written = std::exchange(change_written_, false);
   const bool by_hand = (change_ & 2) != 0, swap = !by_hand || (written && (change_ & 1) != 0);
   if (blank_erase_)
-    erase(screen, true, words);
+    erase(screen, true, clocks);
   if (!by_hand || (written && (change_ & 1) == 0))
     picture_erase_ = true;
   if (!swap)
@@ -197,7 +197,9 @@ void SaturnVdp1::end_blank(const Screen& screen, unsigned words) {
     begin();
 }
 
-void SaturnVdp1::erase(const Screen& screen, bool counted, unsigned words) {
+// In the blank lines it only gets as far as the time goes, of which each line of the frame buffer takes eight clocks more
+// than it has words. "Mr. Bones" covers all from line 190 on, which its clearing may not reach.
+void SaturnVdp1::erase(const Screen& screen, bool counted, int clocks) {
   const unsigned twice = screen.double_density ? 1 : 0, last_x = screen.wide ? 428 : 400,
                  last_y = screen.lines >> twice;
   const unsigned x1 = std::min((held_from_ >> 9 & 0x3FU) * 8, last_x),
@@ -207,11 +209,12 @@ void SaturnVdp1::erase(const Screen& screen, bool counted, unsigned words) {
   const unsigned line = (mode_ & 1) != 0 && (mode_ & 6) != 0 ? 512 : 1024;
   std::vector<std::uint8_t>& frame = frames_[drawn_ ^ 1U];
   for (unsigned y = y1; y <= y3; ++y) {
+    clocks -= 8;
     for (unsigned x = x1; x < x3; ++x) {
       const std::size_t at = (y * line + x * 2) & (kFrame - 2);
       frame[at] = static_cast<std::uint8_t>(held_fill_ >> 8);
       frame[at + 1] = static_cast<std::uint8_t>(held_fill_);
-      if (counted && words-- == 0)
+      if (counted && --clocks <= 0)
         return;
     }
   }

@@ -231,10 +231,9 @@ void SaturnVdp2::step() {
     next_ += parts.left * clocks;
     if (phase_ == Phase::LastLine) {
       const int blank = phase_end(mode_, pal_, second_field_, 4) - phase_end(mode_, pal_, second_field_, 0);
-      constexpr int kLost = 113; // of each line for clearing the VDP1's picture
       const int whole = (mode_ & 4) != 0 ? ((mode_ & 1) != 0 ? 848 : 852) : (mode_ & 1) != 0 ? 1820 : 1708;
       settle();
-      sprites_.end_blank(screen(), static_cast<unsigned>(blank * (whole - kLost)));
+      sprites_.end_blank(screen(), blank * whole);
     }
     hblank_ = false;
     next_line();
