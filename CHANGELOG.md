@@ -16,8 +16,8 @@ Changes that users will notice. For the technical details see the commit history
 - The Saturn, PC-FX, Pippin, Loopy, Super A'Can, Cortex and MPF-II now have a television round their picture, like the other machines.
 - Super Nintendo: old copies of Pilotwings that were changed for a floppy disk copier no longer show a black screen when you fly.
 - A recording with cropped borders no longer loses part of the picture when a program draws wider later on.
-- The PlayStation takes memory card files of all common kinds, from other emulators, the DexDrive, the PSP and the PlayStation 3. In the Media menu you can make a new card, or save a copy of the one that is in for use elsewhere.
-- The media tool opens PlayStation memory cards. It shows each save's title and icon, copies saves between cards, converts and repairs cards, and makes new ones.
+- Saved games from other emulators work in the consoles that save to a memory card or to a memory of their own: PlayStation, PocketStation, Saturn, Mega-CD, Neo Geo, PC-FX, 3DO, Tandy VIS and the Visual Memory. The Media menu has a slot for each. There you can also make a new card, or save a copy of what is in to use elsewhere.
+- The media tool opens memory cards and backup memories of the PlayStation, Saturn, Mega-CD and Dreamcast. It lists the saves, copies them between cards, converts and repairs cards, and makes new ones.
 - Saved games in battery memory and on memory cards are safer. They are written soon after the game saves, not only when you close the machine. When you load an old state or rewind, the newer saves are kept as a dated copy, and your other games' saves stay as they are.
 - Rewind no longer slows down machines with a lot of memory, such as the PlayStation and the Saturn. Another processor of your computer packs its data.
 - The PlayStation's CD drive pauses, restarts and finds its place as the real one does. Loading can take a moment longer than before.

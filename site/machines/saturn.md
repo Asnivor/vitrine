@@ -37,3 +37,5 @@ your recordings and your saved states are the same with it and without it.
 
 Games save to the console's own memory or to the memory cartridge, and all games share both. The console's menu copies and deletes saves; open it by
 starting without a disc.
+
+To use saves from another emulator, see [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators).

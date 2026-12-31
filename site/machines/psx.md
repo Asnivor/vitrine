@@ -37,13 +37,8 @@ In the machine's settings you can plug in something else: the plain digital pad,
 
 Games save to the memory cards. Each console has two of its own, and Vitrine keeps them for you.
 
-You can use your cards from other emulators too. Open the **Media** menu and insert the file in one of the card slots. Vitrine takes whole cards
-(`.mcr`, `.mcd`, `.srm`, `.gme`, `.mem`, `.vgs`, `.vmp`) and single saves (`.mcs`, `.psx`, `.psv`). Your file stays as it is, and Vitrine keeps what the game
-saves. To have it written into the file as well, turn on **Write changed disks back to their files** in **Settings > Vitrine**.
-
-**New card** makes an empty card in `userdata/cards` and puts it in. What you save goes straight into that file. **Save a copy** writes the card that is in
-the slot to the same folder, to use in another emulator. The [media tool](../guide/media-tool.html) opens all of these files: it lists the saves with their
-titles and icons, copies them from card to card, and converts between the formats.
+You can use your cards from other emulators too, make new ones, and save copies. See [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators). The [media tool](../guide/media-tool.html)
+shows each save's title and icon.
 
 ## Picture
 

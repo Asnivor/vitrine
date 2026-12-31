@@ -23,6 +23,7 @@ public:
     std::string name;
     std::uint64_t hash = 0;  // identifies the medium in savestates
     T value;
+    std::uint64_t former = 0; // what identified it in the states of earlier versions, if that was another
   };
 
   [[nodiscard]] const std::vector<Entry>& entries() const { return entries_; }
@@ -39,9 +40,9 @@ public:
     return out;
   }
 
-  std::size_t add(std::string name, std::uint64_t hash, T value) {
+  std::size_t add(std::string name, std::uint64_t hash, T value, std::uint64_t former = 0) {
     dropped_.clear();
-    entries_.push_back({std::move(name), hash, std::move(value)});
+    entries_.push_back({std::move(name), hash, std::move(value), former != 0 ? former : hash});
     return entries_.size() - 1;
   }
   // The caller has unloaded the entry if it was in.
@@ -90,7 +91,7 @@ public:
     for (std::uint32_t i = 0; i < count; ++i) {
       auto hash = entries_[i].hash;
       ar.sync("hash", hash);
-      if (ar.is_reading() && hash != entries_[i].hash) {
+      if (ar.is_reading() && hash != entries_[i].hash && hash != entries_[i].former) {
         throw StateError("state: " + std::string(what) + ": the state was saved with different media (entry " +
                          std::to_string(i + 1) + ", " + entries_[i].name + ")");
       }

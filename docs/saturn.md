@@ -50,7 +50,8 @@ part of the world. Without a disc it shows its player for music CDs.
 **The slot** holds one thing at a time. "Automatic" looks at the disc's first sector: a game that names RAM among its devices gets 4M if it is
 Capcom's and 1M otherwise; all others get 512K of backup memory. A ROM cartridge (`.bin`) takes the slot's place whatever the setting says.
 
-**Saved games.** 32K in the console and 512K on the backup cartridge, both kept by Vitrine for all games together. The console's settings
+**Saved games.** 32K in the console and 512K on the backup cartridge, both kept by Vitrine for all games together. Each has a slot
+for files of other emulators (`cores/shared/kept_memory.h`, `devices/storage/memory_card/saturn`). The console's settings
 (language and so on) are kept too. New memories are formatted already, so the BIOS doesn't ask.
 
 **Ports.** Each takes a control pad, the 3D pad, a wheel, one or two mission sticks, a mouse, a light gun, or the adaptor with six pads. The

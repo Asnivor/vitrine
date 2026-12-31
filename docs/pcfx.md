@@ -26,7 +26,7 @@ header weren't read. Nor was the core for MiSTer, which is GPL-2.0-only.
 
 **Discs** are cue sheets with their files, ISOs and CHDs. The BIOS shows its own screen first and starts the disc from there.
 
-**Saved games.** 32K in the console, and 128K more on an FX-BMP card, which is a setting. Both are kept by Vitrine for the console, for all games
+**Saved games.** 32K in the console, and 128K more on an FX-BMP card, which is a setting. Each has a slot for files of it. Both are kept by Vitrine for the console, for all games
 together, as the real one does.
 
 **Pads** have two switches (Mode 1 and Mode 2) that stay where they are put; pressing the button turns them over.

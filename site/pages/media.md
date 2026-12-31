@@ -23,6 +23,27 @@ Vitrine emulates the disk controller, so most copy-protected disks work if the i
 
 When a game saves to its disk, the change is kept in the running machine and in your saved states, and your file is left alone. If you want it written to the file, turn on **Write changed disks back to their files** in **Settings > Vitrine**.
 
+## Saved games from other emulators
+
+The Media menu has a slot for each memory that a console saves games to. Leave it empty and the console uses its own, which Vitrine keeps for you. To carry on
+with a save from another emulator, insert its file. To take one with you, press **Save a copy**: the file goes into `userdata/cards`.
+
+| Console | Files |
+|---|---|
+| PlayStation, PocketStation | whole cards (`.mcr`, `.mcd`, `.srm`, `.gme`, `.mem`, `.vgs`, `.vmp`) and single saves (`.mcs`, `.psx`, `.psv`) |
+| Saturn | the console's memory (`.bkr`), the memory cartridge (`.bcr`), images with a byte before each (`.bin`, `.ram`, `.sav`), and single saves (`.bup`) |
+| Mega-CD | the console's memory of 8K and the cartridge (`.brm`, `.srm`) |
+| Visual Memory | the whole memory (`.vmu`, `.bin`, `.dcm`) and single files (`.dci`, `.vms`) |
+| Neo Geo | the memory card of 2K |
+| PC-FX | the console's memory of 32K, and the FX-BMP card of 128K |
+| 3DO | the console's memory of 32K (`.srm`) |
+| Tandy VIS | the memory card of 32K |
+
+**New card** makes an empty card and puts it in. What a game saves goes straight into its file, so you can keep a card for each game, or use one for several.
+Vitrine doesn't change a file that you brought along unless **Write changed disks back to their files** is on in **Settings > Vitrine**.
+
+The [media tool](media-tool.html) lists the saves on the PlayStation's, the Saturn's, the Mega-CD's and the Visual Memory's, and copies them between files.
+
 ## Memory cards and hard disks
 
 A few machines are of little use without a card or hard disk that has their system on it. The ZX Spectrum Next is one. Vitrine tells you when you start one of these without it.

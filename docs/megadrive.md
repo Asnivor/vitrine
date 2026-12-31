@@ -45,7 +45,8 @@ SHA-1 knows the boards that a header doesn't tell of:
 - Sonic & Knuckles, whose slot on top takes another cartridge: it is a second media slot here.
 - Unlicensed boards with protections, banks or RAM of their own.
 
-What a battery or a serial memory kept is saved for each cartridge by itself.
+What a battery or a serial memory kept is saved for each cartridge by itself. The CD unit's 8K and its cartridge's 128K have slots
+for files of other emulators (`devices/storage/memory_card/mega_cd`).
 
 ## Controllers
 

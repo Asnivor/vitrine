@@ -18,6 +18,7 @@
 #include "common/least.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/machine_base.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/x86_debug.h"
 #include "cores/vis/pcm.h"
@@ -111,6 +112,7 @@ public:
     }
     add_power_buttons();
     bay_.attach(disc_slot_);
+    bay_.attach(memory_card_.slot());
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(video_domain_);
@@ -162,8 +164,12 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("vis", 1, [&] {
+    archive.section("vis", 2, [&] {
       disc_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        memory_card_.slot().sync_state(archive);
+        kept_.sync_state(archive);
+      }
       archive.sync_array("ram", std::span(ram_));
       video_.sync_state(archive);
       dma_.sync_state(archive);
@@ -353,25 +359,6 @@ private:
 
   private:
     Machine& machine_;
-  };
-
-  // What the memory card's battery keeps.
-  class CardMemory final : public SaveRam {
-  public:
-    explicit CardMemory(devices::Ds6417& card) : card_(card) {}
-    [[nodiscard]] std::string save_ram_name() const override { return "VIS-card"; }
-    [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
-      const auto memory = std::as_const(card_).memory();
-      return {memory.begin(), memory.end()};
-    }
-    void load_save_ram(std::span<const std::uint8_t> data) override {
-      if (data.size() == devices::Ds6417::kBytes) {
-        std::ranges::copy(data, card_.memory().begin());
-      }
-    }
-
-  private:
-    devices::Ds6417& card_;
   };
 
   struct WideBus {
@@ -981,7 +968,13 @@ private:
 
   DiscSlot disc_slot_;
   SlotBay bay_;
-  CardMemory kept_{card_};
+  CartridgeBatteries kept_{"VIS-card", "card", devices::Ds6417::kBytes};
+  KeptMemory memory_card_{{"card", "Memory card", {"nv", "srm", "sav", "bin"}, false},
+                          kept_,
+                          "card",
+                          card_.memory(),
+                          std::vector<std::uint8_t>(devices::Ds6417::kBytes),
+                          plain_memory(devices::Ds6417::kBytes, "bin")};
   X86Debug<Processor> debug_{cpu_, [this](std::uint32_t address) { return peek(address); }, devices::X86Isa::k80286,
                              "80286"};
   SystemBus bus_{*this};

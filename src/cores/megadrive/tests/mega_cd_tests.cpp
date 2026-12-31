@@ -7,6 +7,7 @@
 #include "cores/megadrive/cd_drive.h"
 #include "cores/megadrive/rotation.h"
 #include "cores/shared/tests/test_machine.h"
+#include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -220,6 +221,39 @@ TEST_CASE("Mega-CD: the backup RAM comes formatted", "[megacd]") {
   for (std::uint16_t address = 0x1FE0; address < 0x1FEB; ++address)
     name += static_cast<char>(machine.peek(address, "CD Backup RAM"));
   CHECK(name == "SEGA_CD_ROM");
+}
+
+TEST_CASE("Mega-CD: its memories come from files, and go back into them", "[megacd][megacdbackup]") {
+  TestMachine machine("megadrive", "segacd", {{"cd_ram", true}});
+  auto& session = machine.session();
+  const auto& bay = *session.core().service<emu::MediaBay>();
+  const auto slots = bay.slots();
+  const auto at = std::ranges::find(slots, "memory", &emu::MediaSlot::id);
+  REQUIRE(at != slots.end());
+  const auto memory = static_cast<std::size_t>(at - slots.begin());
+  REQUIRE(slots.size() == memory + 2);
+  REQUIRE(slots[memory + 1].id == "memory_cartridge");
+  CHECK(bay.card(memory)->image == devices::blank_mega_cd_backup(devices::kMegaCdMemory));
+
+  const devices::MegaCdSave save{"SONICCD____", false, std::vector<std::uint8_t>(640, 'x'), {}};
+  const auto file =
+      *devices::mega_cd_backup_with(devices::blank_mega_cd_backup(devices::kMegaCdMemory), std::vector{save});
+  session.insert_media(memory, file, "Sonic CD.SRM");
+  session.insert_media(memory + 1, file, "small.brm"); // its saves go on a card of the cartridge's size
+  CHECK(bay.card(memory)->image == file);
+  CHECK(devices::mega_cd_saves(bay.card(memory + 1)->image).size() == 1);
+  CHECK_FALSE(bay.written(memory, 0));
+  for (auto* domain : session.core().service<emu::MemoryDomains>()->domains()) {
+    if (domain->name() == "CD Backup RAM") {
+      domain->poke(64, 'y');
+    }
+  }
+  const auto written = bay.written(memory, 0);
+  REQUIRE(written);
+  CHECK(written->extension == "srm");
+  CHECK_FALSE(written->converted);
+  CHECK(devices::mega_cd_saves(written->image).at(0).data[0] == 'y');
+  CHECK_THROWS(session.insert_media(memory, std::vector<std::uint8_t>(8192), "empty.brm"));
 }
 
 TEST_CASE("Mega-CD: the same after going back to a state", "[megacd][determinism]") {

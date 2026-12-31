@@ -142,8 +142,8 @@ protected:
   // Another medium is in, or none; `restored` when a savestate made the change (the machine's own state follows).
   virtual void changed(bool restored) = 0;
 
-  std::size_t enqueue(std::string name, std::uint64_t hash, T value) {
-    const std::size_t index = queue_.add(std::move(name), hash, std::move(value));
+  std::size_t enqueue(std::string name, std::uint64_t hash, T value, std::uint64_t former = 0) {
+    const std::size_t index = queue_.add(std::move(name), hash, std::move(value), former);
     // A slot that doesn't queue applies its medium at once; the others take the first and keep the rest waiting.
     if (!slot_.queues || !queue_.current()) {
       select(index);
@@ -163,6 +163,14 @@ protected:
   emu::MediaQueue<T> queue_;
 };
 
+// "mcr" for "Games.MCR", or empty.
+[[nodiscard]] inline std::string file_extension(std::string_view name) {
+  const auto dot = name.rfind('.');
+  std::string out(dot == std::string_view::npos ? std::string_view{} : name.substr(dot + 1));
+  std::ranges::transform(out, out.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return out;
+}
+
 // A slot whose media are plain images: a ROM module, or a program put straight into memory. `check` throws
 // std::runtime_error for an image it can't take; `apply` gets the image now in (empty: none).
 class ImageSlot final : public QueuedSlot<std::vector<std::uint8_t>> {
@@ -178,8 +186,9 @@ public:
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
     check_(image, name);
     // a card's file changes whenever a game saves, and a state has the card's contents: it goes by the name
-    const std::uint64_t hash = fnv1a64(card_ ? std::as_bytes(std::span(name)) : std::as_bytes(std::span(image)));
-    return enqueue(std::move(name), hash, std::move(image));
+    const std::uint64_t contents = fnv1a64(std::as_bytes(std::span(image)));
+    const std::uint64_t hash = card_ ? fnv1a64(std::as_bytes(std::span(name))) : contents;
+    return enqueue(std::move(name), hash, std::move(image), contents);
   }
 
   [[nodiscard]] std::optional<std::vector<std::uint8_t>>

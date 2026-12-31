@@ -27,6 +27,7 @@
 #include "cores/megadrive/screen.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/laser_disc_slot.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
@@ -34,6 +35,7 @@
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/ym2612/ym2612.h"
+#include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/video/sega315_5313/sega315_5313.h"
 
 #include <algorithm>
@@ -271,6 +273,20 @@ public:
     }
     bay_.attach(cartridge_slot_);
     bay_.attach(locked_slot_);
+    if (cd_) {
+      const std::vector<std::string> extensions{"brm", "crm", "srm", "sav", "ram", "bin"};
+      const auto blank = megadrive::formatted_backup();
+      memory_.emplace(MediaSlot{"memory", "The CD unit's memory", extensions, false}, batteries_, "Mega-CD",
+                      cd_->backup_ram(), std::vector<std::uint8_t>(blank.begin(), blank.end()),
+                      cd_memory_format(megadrive::MegaCd::kBackupBytes));
+      bay_.attach(memory_->slot());
+      if (!extra_ram_.empty()) {
+        memory_cartridge_.emplace(MediaSlot{"memory_cartridge", "Backup RAM cartridge", extensions, false}, batteries_,
+                                  "Mega-CD RAM cartridge", std::span(extra_ram_),
+                                  devices::blank_mega_cd_backup(kExtraRamBytes), cd_memory_format(kExtraRamBytes));
+        bay_.attach(memory_cartridge_->slot());
+      }
+    }
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(sound_domain_);
@@ -385,9 +401,15 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("megadrive", 1, [&] {
+    archive.section("megadrive", 2, [&] {
       cartridge_slot_.sync_state(archive);
       locked_slot_.sync_state(archive);
+      if (cd_ && archive.section_version() >= 2) {
+        memory_->slot().sync_state(archive);
+        if (memory_cartridge_) {
+          memory_cartridge_->slot().sync_state(archive);
+        }
+      }
       batteries_.sync_state(archive);
       cartridge_.sync_state(archive);
       if (cd_) {
@@ -634,8 +656,37 @@ private:
     }
   }
 
-  void insert(bool restored) {
+  // What the batteries keep, in cartridges and in the CD unit.
+  void connect_batteries() {
     batteries_.remove();
+    std::span<const std::uint8_t> second = megadrive::locked_part(image_);
+    if (second.empty() && !image_.empty() && megadrive::find_game(image_).board == Board::LockOn) {
+      second = locked_image_;
+    }
+    if (const auto memory = cartridge_.kept(); !memory.empty()) {
+      batteries_.insert(sha1_hex(std::as_bytes(std::span(image_))), memory);
+    } else if (const auto other = locked_.kept(); !other.empty()) {
+      batteries_.insert(sha1_hex(std::as_bytes(second)), other);
+    }
+    if (memory_) {
+      memory_->connect();
+    }
+    if (memory_cartridge_) {
+      memory_cartridge_->connect();
+    }
+  }
+  // The CD unit's own memory, or the cartridge's.
+  static KeptMemory::Format cd_memory_format(std::size_t size) {
+    return {[size](auto file) { return devices::mega_cd_backup_of(file, size); },
+            [](auto file, const auto& name, auto memory) {
+              const std::string extension = file_extension(name);
+              const bool same = file.size() == memory.size() && !extension.empty();
+              return MediaBay::Written{
+                  {memory.begin(), memory.end()}, same ? extension : "brm", !file.empty() && !same};
+            }};
+  }
+
+  void insert(bool restored) {
     const megadrive::Game game = image_.empty() ? megadrive::Game{} : megadrive::find_game(image_);
     cartridge_.insert(image_, game);
     // Sonic & Knuckles takes the other slot's cartridge, or the one that is in its own file.
@@ -644,17 +695,7 @@ private:
       second = locked_image_;
     }
     locked_.insert(second, second.empty() ? megadrive::Game{} : megadrive::find_game(second));
-    if (const auto memory = cartridge_.kept(); !memory.empty()) {
-      batteries_.insert(sha1_hex(std::as_bytes(std::span(image_))), memory);
-    } else if (const auto other = locked_.kept(); !other.empty()) {
-      batteries_.insert(sha1_hex(std::as_bytes(second)), other);
-    }
-    if (cd_) {
-      batteries_.add("Mega-CD", cd_->backup_ram(), megadrive::formatted_backup());
-      if (!extra_ram_.empty()) {
-        batteries_.add("Mega-CD RAM cartridge", extra_ram_);
-      }
-    }
+    connect_batteries();
     cartridge_domain_.rebind(image_);
     cartridge_ram_domain_.rebind(cartridge_.kept().empty() ? locked_.kept() : cartridge_.kept());
     const megadrive::Header header = megadrive::read_header(image_);
@@ -1352,6 +1393,7 @@ private:
 
   ImageSlot cartridge_slot_;
   ImageSlot locked_slot_;
+  std::optional<KeptMemory> memory_, memory_cartridge_; // for saved games, with a CD unit
   DiscSlot disc_slot_;
   LaserDiscSlot laser_slot_;
   std::optional<std::size_t> turn_button_;

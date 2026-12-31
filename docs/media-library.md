@@ -267,6 +267,9 @@ to 64 MB. They have been tried so:
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | the Color Computer's only |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc`, and is saved with it | no |
 | PlayStation memory card | whole cards plain, from a DexDrive or Connectix' program, and a PSP's `.vmp` (that one read only, as it is signed): the saves with their titles and icons. A save goes on from an `.mcs`, `.psx`, `.psv` or a file by itself, and gets the name it has inside. A check puts wrong checksums and lost blocks right | yes |
+| Saturn backup memory | the console's 32K and the cartridge's 512K, plain or with a byte before each, or one after the other (`.sav`): the saves as `.bup` files, which keep comment, language and date | yes |
+| Mega-CD backup RAM | the console's 8K and the cartridge, with the codes that guard its directory and some of its saves | yes; everything is written anew, so not while a save is damaged |
+| Visual Memory | the Dreamcast's, plain or turned round (`.dcm`): its files as `.dci`, which keep name and date. A `.vms` can go on too | yes |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 
 Tapes are read the same way. Each file the machine's ROM saved is put together from its header and its blocks, and says so if a

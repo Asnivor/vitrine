@@ -9,6 +9,7 @@
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/machine_base.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/threedo/board.h"
 
@@ -99,6 +100,7 @@ public:
     }
     add_power_buttons();
     bay_.attach(disc_slot_);
+    bay_.attach(memory_.slot());
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(video_ram_domain_);
@@ -107,9 +109,6 @@ public:
     offer<MediaBay>(bay_);
     offer<SaveRam>(battery_);
     offer_debugger(debug_);
-    std::array<std::uint8_t, Board::kNvramSize> blank{};
-    blank.fill(0xFF);
-    battery_.add("nvram", board_->nvram(), blank);
     put_settings(params.settings);
   }
 
@@ -139,8 +138,11 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("threedo", 1, [&] {
+    archive.section("threedo", 2, [&] {
       disc_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        memory_.slot().sync_state(archive);
+      }
       battery_.sync_state(archive);
       board_->sync_state(archive);
       archive.sync_array("output", std::span(output_));
@@ -219,6 +221,12 @@ private:
   int volume_ = 0;
   CartridgeBatteries battery_{"3DO-nvram"};
   DiscSlot disc_slot_;
+  KeptMemory memory_{{"memory", "The console's memory", {"srm", "sav", "nvram", "bin"}, false},
+                     battery_,
+                     "nvram",
+                     board_->nvram(),
+                     std::vector<std::uint8_t>(Board::kNvramSize, 0xFF),
+                     plain_memory(Board::kNvramSize, "srm")};
   SlotBay bay_;
   Arm32Debug<Board::Processor> debug_{board_->cpu, "ARM60", [this](std::uint32_t at) { return peek_word(at); }};
   SystemBus bus_{*this};

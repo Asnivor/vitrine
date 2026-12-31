@@ -6,6 +6,7 @@
 #include "cores/saturn/cartridge.h"
 #include "cores/saturn/follower.h"
 #include "cores/shared/tests/test_machine.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -171,6 +172,51 @@ TEST_CASE("Saturn: the sound's processor starts itself anew (local)", "[saturn]"
   REQUIRE(memory != nullptr);
   constexpr std::uint64_t kCommand = 0x7FE00;
   CHECK(memory->peek(kCommand) == 0);
+}
+
+TEST_CASE("Saturn: its backup memories come from files, and go back into them (local)", "[saturn][saturnbackup]") {
+  using devices::kSaturnCartridge, devices::kSaturnMemory;
+  constexpr std::size_t kMemory = 2, kCartridge = 3; // the slots
+  TestMachine machine("saturn", "us");
+  auto& session = machine.session();
+  const auto& bay = *session.core().service<emu::MediaBay>();
+  REQUIRE(bay.slots()[kMemory].id == "memory");
+  REQUIRE(bay.slots()[kCartridge].id == "memory_cartridge");
+  CHECK(bay.card(kMemory)->image == devices::blank_saturn_backup(kSaturnMemory));
+  CHECK(bay.new_card(kCartridge)->image.size() == kSaturnCartridge);
+
+  devices::SaturnSave save;
+  save.name = "SEGARALLY_1";
+  save.data.assign(5000, 'x');
+  session.insert_media(kMemory, devices::saturn_bup_of(save), "rally.bup");
+  CHECK_FALSE(bay.written(kMemory, 0));
+  CHECK(devices::saturn_saves(bay.card(kMemory)->image).size() == 1);
+
+  auto memory = devices::blank_saturn_backup(kSaturnMemory);
+  const auto spaced = devices::spaced_saturn_backup(memory);
+  session.insert_media(kMemory, spaced, "yabause.bin");
+  const auto in = *bay.current(kMemory);
+  for (auto* domain : session.core().service<emu::MemoryDomains>()->domains()) {
+    if (domain->name() == "Backup RAM") {
+      domain->poke(0x5000, 'y');
+    }
+  }
+  memory[0x5000] = 'y';
+  const auto written = bay.written(kMemory, in);
+  REQUIRE(written);
+  CHECK(written->extension == "bin");
+  CHECK(written->image == devices::spaced_saturn_backup(memory));
+
+  // a state has the memory, whatever the file has become since
+  const auto state = session.save_state();
+  TestMachine later("saturn", "us");
+  later.session().insert_media(kMemory, spaced, "yabause.bin");
+  CHECK_THROWS(later.session().load_state(state)); // (the state had two files)
+  session.eject_media(kMemory);
+  CHECK(bay.card(kMemory)->image == devices::blank_saturn_backup(kSaturnMemory));
+  session.load_state(state);
+  CHECK(bay.card(kMemory)->image == devices::spaced_saturn_backup(memory));
+  CHECK_THROWS(session.insert_media(kCartridge, std::vector<std::uint8_t>(99), "read.me"));
 }
 
 TEST_CASE("Saturn: the discs start (local)", "[saturn]") {

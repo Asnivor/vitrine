@@ -88,7 +88,10 @@ add_library(vitrine_media STATIC
   filesystems/dragon_dos/dragon_dos.cpp
   filesystems/os9_rbf/os9_rbf.cpp
   filesystems/exeldos/exeldos_files.cpp
+  filesystems/mega_cd_backup/mega_cd_backup_files.cpp
   filesystems/psx_card/psx_card_files.cpp
+  filesystems/saturn_backup/saturn_backup_files.cpp
+  filesystems/vmu_flash/vmu_flash_files.cpp
   filesystems/fd5_dos/fd5_dos_files.cpp
   filesystems/nas_dos/nas_dos_files.cpp
   filesystems/polymorphic/polymorphic_files.cpp

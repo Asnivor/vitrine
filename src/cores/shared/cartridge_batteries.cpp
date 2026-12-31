@@ -37,6 +37,18 @@ std::span<const std::uint8_t> take(std::span<const std::uint8_t>& data) {
   return taken;
 }
 
+// Whether it is whole, and each name is one.
+bool is_packed(std::span<const std::uint8_t> data) {
+  while (!data.empty()) {
+    const auto name = take(data);
+    const bool named = std::ranges::all_of(name, [](std::uint8_t c) { return c >= ' ' && c < 0x7F; });
+    if (name.empty() || !named || data.empty() || take(data).empty()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 } // namespace
 
 void CartridgeBatteries::insert(std::string cartridge, std::span<std::uint8_t> memory) {
@@ -48,6 +60,13 @@ void CartridgeBatteries::add(std::string cartridge, std::span<std::uint8_t> memo
                              std::span<const std::uint8_t> original) {
   present_.push_back({std::move(cartridge), memory, {original.begin(), original.end()}});
   fill(present_.back());
+}
+
+void CartridgeBatteries::take_out(std::span<const std::uint8_t> memory) {
+  if (const Present* present = holder(memory)) {
+    keep(kept_, *present);
+    present_.erase(present_.begin() + (present - present_.data()));
+  }
 }
 
 void CartridgeBatteries::remove() {
@@ -130,7 +149,15 @@ std::vector<std::uint8_t> CartridgeBatteries::save_ram() const {
 }
 
 void CartridgeBatteries::load_save_ram(std::span<const std::uint8_t> data) {
-  kept_ = unpack(data);
+  if (former_size_ != 0 && data.size() >= former_size_ && !is_packed(data)) {
+    kept_ = unpack(data.subspan(former_size_));
+    const auto first = data.first(former_size_);
+    if (std::ranges::any_of(first, [](std::uint8_t byte) { return byte != 0; })) {
+      kept_.push_back({former_, {first.begin(), first.end()}});
+    }
+  } else {
+    kept_ = unpack(data);
+  }
   for (const Present& present : present_) {
     fill(present);
   }

@@ -30,7 +30,10 @@
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
+#include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/storage/memory_card/psx/psx_card.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "devices/storage/microdrive/microdrive.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 #include "devices/storage/optical/laserdisc/laser_disc.h"
@@ -181,7 +184,10 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
                                    open_sega_dos,
                                    open_nas_dos,
                                    open_fd5_dos,
+                                   open_mega_cd_backup,
                                    open_psx_card,
+                                   open_saturn_backup,
+                                   open_vmu_flash,
                                    open_exeldos,
                                    open_trdos,
                                    open_ti99_dos,
@@ -617,6 +623,21 @@ std::unique_ptr<FilingSystem> dragon_or_coco_files(const std::shared_ptr<const S
 }
 
 // The volumes on the disk's sectors, and the files on each.
+// A Saturn's own memory, its cartridge's, or one after the other, plain in `m.sectors`.
+void saturn_volumes(Medium& m) {
+  const auto parts = devices::saturn_backups(*m.data);
+  std::uint64_t at = 0;
+  for (const auto& part : parts) {
+    auto& v = m.volumes.emplace_back();
+    v.name = parts.size() == 1 ? "" : at == 0 ? "The console's memory" : "The cartridge";
+    v.offset = at;
+    v.size = part.size;
+    v.source = std::make_shared<PartSource>(m.sectors, at, v.size);
+    v.files = open_saturn_backup(v.source);
+    at += v.size;
+  }
+}
+
 void find_volumes(Medium& m, std::size_t atari);
 
 // A file with no sectors: its parts, and what it says of itself.
@@ -695,6 +716,33 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     v.size = m.sectors->size();
     v.source = m.sectors;
     v.files = open_psx_card(m.sectors);
+    return;
+  }
+  if (f->id == "vmuflash" && data != nullptr) {
+    m.sectors = std::make_shared<MemorySource>(devices::vmu_flash_with(*data, {}));
+    auto& v = m.volumes.emplace_back();
+    v.size = m.sectors->size();
+    v.source = m.sectors;
+    v.files = open_vmu_flash(m.sectors);
+    return;
+  }
+  if (f->id == "megacdbackup" && data != nullptr) {
+    m.sectors = whole;
+    auto& v = m.volumes.emplace_back();
+    v.size = whole->size();
+    v.source = whole;
+    v.files = open_mega_cd_backup(whole);
+    return;
+  }
+  if (f->id == "satbackup" && data != nullptr) { // the console's own, the cartridge's, or one after the other
+    const auto parts = devices::saturn_backups(*data);
+    std::vector<std::uint8_t> plain;
+    for (const auto& part : parts) {
+      const auto memory = devices::saturn_backup_in(*data, part);
+      plain.insert(plain.end(), memory.begin(), memory.end());
+    }
+    m.sectors = std::make_shared<MemorySource>(std::move(plain));
+    saturn_volumes(m);
     return;
   }
   if (f->kind >= Kind::Cartridge) { // neither sectors nor a signal
@@ -1021,7 +1069,9 @@ Medium reopen(const Medium& like, std::shared_ptr<const Source> sectors) {
   m.inside = like.inside;
   m.sector_bytes = like.sector_bytes;
   m.cylinder_bytes = like.cylinder_bytes;
-  if (m.format() != nullptr) {
+  if (m.format() != nullptr && m.format()->id == "satbackup") {
+    saturn_volumes(m);
+  } else if (m.format() != nullptr) {
     find_volumes(m, m.data != nullptr ? atari_sector_size(m.format()->id, *m.data) : 0);
   }
   return m;

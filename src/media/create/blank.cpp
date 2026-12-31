@@ -5,7 +5,10 @@
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
+#include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/storage/memory_card/psx/psx_card.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 
 #include <algorithm>
 #include <array>
@@ -73,6 +76,11 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"uef", "uef", "BBC Micro or Electron tape", "UEF"},
     {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
     {"psx-card", "mcr", "PlayStation memory card", "15 blocks; 128K"},
+    {"mega-cd-memory", "brm", "Mega-CD backup RAM", "the unit's own; 8K"},
+    {"mega-cd-cartridge", "brm", "Mega-CD Backup RAM cartridge", "128K"},
+    {"vmu", "vmu", "Dreamcast Visual Memory", "200 blocks; 128K"},
+    {"saturn-memory", "bkr", "Saturn backup memory", "the console's own; 32K"},
+    {"saturn-cartridge", "bcr", "Saturn Backup Memory cartridge", "512K"},
     {"st-hard-disk", "hd", "Atari ST hard disk", "partitioned and formatted; Atari's TOS needs a driver put on it",
      true, true, 5, 1024},
     {"pc-hard-disk", "img", "PC hard disk", "partitioned and formatted for DOS or Windows; SYS makes it start", true,
@@ -1292,6 +1300,21 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "psx-card") {
     return devices::blank_psx_card();
+  }
+  if (id == "mega-cd-memory") {
+    return devices::blank_mega_cd_backup(devices::kMegaCdMemory);
+  }
+  if (id == "mega-cd-cartridge") {
+    return devices::blank_mega_cd_backup(devices::kMegaCdCartridge);
+  }
+  if (id == "vmu") {
+    return devices::blank_vmu_flash();
+  }
+  if (id == "saturn-memory") {
+    return devices::blank_saturn_backup(devices::kSaturnMemory);
+  }
+  if (id == "saturn-cartridge") {
+    return devices::blank_saturn_backup(devices::kSaturnCartridge);
   }
   if (id == "prodos-hard-disk") {
     if (o.megabytes < 1 || o.megabytes > 32) {

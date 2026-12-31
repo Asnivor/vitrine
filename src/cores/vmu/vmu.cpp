@@ -71,6 +71,16 @@ public:
       keys_[index] = controller_.add_button(kKeys[index].control, "Player 1");
     }
     add_power_buttons();
+    slot_.holds_cards({[this](auto file, const auto& name) {
+                         const auto kind = devices::vmu_file(file, file.size());
+                         const bool whole = kind == devices::VmuFile::Flash || kind == devices::VmuFile::TurnedFlash;
+                         const std::string extension = file_extension(name);
+                         return MediaBay::Written{devices::vmu_flash_as(kind, flash_),
+                                                  whole && !extension.empty() ? extension : "vmu",
+                                                  !file.empty() && !whole};
+                       },
+                       [this] { return batteries_.changed(flash_); }, [this] { batteries_.kept_elsewhere(flash_); },
+                       [] { return MediaBay::Written{devices::blank_vmu_flash(), "vmu"}; }});
     bay_.attach(slot_);
     add_domain(memory_domain_);
     add_domain(work_domain_);

@@ -76,6 +76,8 @@ public:
   [[nodiscard]] virtual bool has_folders() const { return false; } // whether make_folder() can be
   // What add() is to be given for a file that other programs have put something round, as those of memory cards do.
   [[nodiscard]] virtual NewFile as_stored(NewFile file) const { return file; }
+  // How many bytes at the start of what read() gives are the file's entry in the directory, not its contents.
+  [[nodiscard]] virtual std::size_t entry_bytes() const { return 0; }
   virtual std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const;
   virtual std::string make_folder(EditSource& disk, const FileEntry* folder, std::string_view name) const;
   virtual void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const;
@@ -129,6 +131,9 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_polymorphic(std::shared_ptr<const Source> source); // the Poly-8813's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_exeldos(std::shared_ptr<const Source> source);  // the EXL 100's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_fd5_dos(std::shared_ptr<const Source> source);  // the Sord M5's FD-5
+[[nodiscard]] std::unique_ptr<FilingSystem> open_mega_cd_backup(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_vmu_flash(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_saturn_backup(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_psx_card(std::shared_ptr<const Source> source); // a memory card
 [[nodiscard]] std::unique_ptr<FilingSystem> open_nas_dos(std::shared_ptr<const Source> source);  // a side of a Nascom 2's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_abc_dos(std::shared_ptr<const Source> source);  // the Luxor ABCs'

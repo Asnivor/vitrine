@@ -4,7 +4,10 @@
 #include "media/edit/edit.h"
 
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/storage/memory_card/psx/psx_card.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "media/edit/recorded_sectors.h"
 
 #include <algorithm>
@@ -511,6 +514,17 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
   if (id == "psxcard") { // one that left out its free blocks has them all from now on
     return devices::psx_card_file_of(devices::psx_card_file(out, out.size()), disk_->data(), out);
   }
+  if (id == "vmuflash") {
+    return devices::vmu_flash_as(devices::vmu_file(out, out.size()), disk_->data());
+  }
+  if (id == "satbackup") {
+    std::size_t at = 0;
+    for (const auto& part : devices::saturn_backups(out)) {
+      devices::put_saturn_backup(out, part, std::span(disk_->data()).subspan(at, part.size));
+      at += part.size;
+    }
+    return out;
+  }
   if (id == "msa") {
     auto st = devices::load_st(disk_->data());
     st.extension = "msa";
@@ -572,18 +586,23 @@ std::vector<std::uint8_t> ImageEdit::image() const {
   }
   for (const auto& [volume, expected] : expected_) {
     Files found;
+    std::size_t entry = 0; // changes with the name and the place
     if (volume < again.volumes.size() && again.volumes[volume].files != nullptr) {
       look(*again.volumes[volume].files, nullptr, "", 0, found);
+      entry = again.volumes[volume].files->entry_bytes();
     }
-    const auto same = [](const Files::value_type& a, const Files::value_type& b) {
+    const auto same = [entry](const Files::value_type& a, const Files::value_type& b) {
       // some machines know a file's length only to its last record or sector
       if (a.second.bytes == nullptr || b.second.bytes == nullptr) { // folders, or the directory as a file
         return a.first == b.first && a.second.bytes == b.second.bytes;
       }
-      const auto &x = *a.second.bytes, &y = *b.second.bytes;
-      return a.first == b.first &&
-             (x == y || (b.second.added && x.size() > y.size() && x.size() <= y.size() + kLargestRecord &&
-                         std::equal(y.begin(), y.end(), x.begin())));
+      const auto contents = [entry](const Bytes& bytes) {
+        return std::span(bytes).subspan(std::min(entry, bytes.size()));
+      };
+      const auto x = contents(*a.second.bytes), y = contents(*b.second.bytes);
+      return a.first == b.first && (std::ranges::equal(x, y) ||
+                                    (b.second.added && x.size() > y.size() && x.size() <= y.size() + kLargestRecord &&
+                                     std::equal(y.begin(), y.end(), x.begin())));
     };
     if (!std::ranges::equal(found, expected, same)) {
       const auto wrong = std::ranges::mismatch(found, expected, same).in2;

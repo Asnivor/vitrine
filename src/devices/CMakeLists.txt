@@ -83,8 +83,12 @@ add_library(vitrine_devices STATIC
   storage/optical/mitsumi_cd/mitsumi_cd.h
   storage/memory_card/ds6417/ds6417.cpp
   storage/memory_card/ds6417/ds6417.h
+  storage/memory_card/mega_cd/mega_cd_backup.cpp
+  storage/memory_card/mega_cd/mega_cd_backup.h
   storage/memory_card/psx/psx_card.cpp
   storage/memory_card/psx/psx_card.h
+  storage/memory_card/saturn/saturn_backup.cpp
+  storage/memory_card/saturn/saturn_backup.h
   storage/memory_card/vmu/vmu_flash.cpp
   storage/memory_card/vmu/vmu_flash.h
   sound/dspp/dspp.cpp
@@ -1988,7 +1992,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/mega_cd/tests/mega_cd_backup_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/psx/tests/psx_card_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/saturn/tests/saturn_backup_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/vmu/tests/vmu_flash_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sega315_5641/tests/sega315_5641_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp

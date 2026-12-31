@@ -22,6 +22,7 @@
 #include "cores/pcfx/ports.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/v810_debug.h"
@@ -239,12 +240,17 @@ public:
                    controller_.add_axis("Mouse Y", {-kFarthest, kFarthest, 0}, "Mouse")};
     add_power_buttons();
 
-    batteries_.add("internal", backup_, formatted(kBackupSize, "PCFXSram", 0x40, 0x01, 0x03));
     if (params.sync_settings.get_bool("card")) {
       card_.resize(kCardSize);
-      batteries_.add("fx-bmp", card_, formatted(kCardSize, "PCFXCard", 0xFC, 0x04, 0x0C));
     }
     bay_.attach(disc_slot_);
+    bay_.attach(memory_.slot());
+    if (!card_.empty()) {
+      memory_card_.emplace(MediaSlot{"card", "FX-BMP memory card", {"bmp", "sav", "srm", "bin"}, false}, batteries_,
+                           "fx-bmp", std::span(card_), formatted(kCardSize, "PCFXCard", 0xFC, 0x04, 0x0C),
+                           plain_memory(kCardSize, "bin"));
+      bay_.attach(memory_card_->slot());
+    }
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(king_domain_);
@@ -300,8 +306,14 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("pcfx", 1, [&] {
+    archive.section("pcfx", 2, [&] {
       disc_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        memory_.slot().sync_state(archive);
+        if (memory_card_) {
+          memory_card_->slot().sync_state(archive);
+        }
+      }
       batteries_.sync_state(archive);
       cpu_.sync_state(archive);
       interrupts_.sync_state(archive);
@@ -908,6 +920,13 @@ private:
 
   CartridgeBatteries batteries_{"PC-FX-backup"};
   DiscSlot disc_slot_;
+  KeptMemory memory_{{"memory", "The console's memory", {"sav", "srm", "bin"}, false},
+                     batteries_,
+                     "internal",
+                     std::span(backup_),
+                     formatted(kBackupSize, "PCFXSram", 0x40, 0x01, 0x03),
+                     plain_memory(kBackupSize, "sav")};
+  std::optional<KeptMemory> memory_card_;
   SlotBay bay_;
   V810Debug<Cpu> debug_;
   AddressSpace bus_;

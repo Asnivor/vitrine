@@ -16,5 +16,6 @@ again. The PlayStation, the PocketStation and the media tool use them.
 | `.psv` | one file behind the PlayStation 3's header of 132 bytes, signed too: only read |
 | `BISLPS-...`, `.bin` | one file by itself |
 
-A file goes to the first free blocks of a card. The card's list of broken sectors isn't looked at: images have none. The layouts are from Martin Korth's PSX specifications (problemkaputt.de). The code is
-Vitrine's own.
+A file goes to the first free blocks of a card. The card's list of broken sectors isn't looked at: images have none.
+
+The layouts are from Martin Korth's PSX specifications (problemkaputt.de). The code is Vitrine's own.

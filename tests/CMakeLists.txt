@@ -53,7 +53,10 @@ add_executable(vitrine_tests
   unit/media/adam_eos_edit_tests.cpp
   unit/media/adfs_edit_tests.cpp
   unit/media/opus_dos_edit_tests.cpp
+  unit/media/mega_cd_backup_media_tests.cpp
   unit/media/psx_card_media_tests.cpp
+  unit/media/saturn_backup_media_tests.cpp
+  unit/media/vmu_flash_media_tests.cpp
   unit/media/ti99_dos_edit_tests.cpp
   unit/media/ucsd_pascal_edit_tests.cpp
   unit/media/archive_tests.cpp
@@ -518,6 +521,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/basicmaster/tests/basicmaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cartridge_batteries_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/saved_games_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp

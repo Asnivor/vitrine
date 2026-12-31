@@ -17,4 +17,4 @@ Some games take a mouse. Choose it for port 1 or port 2 in the machine's setting
 ## Saved games
 
 Games save to the console's own memory, which all of them share. When it is full, turn on the FX-BMP card in the machine's settings for 128K more. You
-can copy and delete saves from the console's own menu.
+can copy and delete saves from the console's own menu. To use saves from another emulator, see [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators).

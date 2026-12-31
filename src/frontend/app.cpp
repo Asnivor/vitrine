@@ -126,13 +126,14 @@ const emu::SettingsSchema& host_schema() {
                "Type what loads the game when one is picked on the start screen (LOAD \"\", RUN and the like, on the machine's own "
                "keyboard), and press Play on its tape deck. Pressing any key of the machine's stops it.",
                true);
-    s.add_bool("write_back", "Write changed disks back to their files",
-               "When the machine writes to a disk (a game saving, a disk formatted), save the change to the disk's "
-               "own file: over it when it can be written in the same format (the original kept once as a .bak "
-               "beside it), or as a new file beside it (\"name (written).g64\") when not, or when it came from an "
-               "archive. Saved a few seconds after a change and as the machine stops. Never while a movie records "
-               "or plays. Off: changes stay in the machine and its savestates only (BizHawk's way).",
-               false);
+    s.add_bool(
+        "write_back", "Write changed disks back to their files",
+        "When the machine writes to a disk or a memory card (a game saving, a disk formatted), save the change to its "
+        "own file: over it when it can be written in the same format (the original kept once as a .bak "
+        "beside it), or as a new file beside it (\"name (written).g64\") when not, or when it came from an "
+        "archive. Saved a few seconds after a change and as the machine stops. Never while a movie records "
+        "or plays. Off: changes stay in the machine and its savestates only (BizHawk's way).",
+        false);
     s.add_bool("large_image_changes", "Keep changes to large hard disk images",
                "What the machine writes to a hard disk image of 256 MB or more is kept in a file beside the image "
                "(\"name.hdf.vtd\") and put back when the image next goes in. The image itself is left as it was. Never "

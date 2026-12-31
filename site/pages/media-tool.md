@@ -19,8 +19,9 @@ Press **Convert** and choose a format. Some formats can't store everything, such
 
 ## Memory cards
 
-PlayStation memory cards open like disks, with the title and the icon of each save. You can copy saves between two cards, delete and rename them, and add saves
-that you downloaded (`.mcs`, `.psx` or `.psv`). **Convert** turns a card into the format that another emulator needs. Most use the plain card, `.mcr`.
+PlayStation memory cards, the Saturn's and the Mega-CD's backup memories and the Dreamcast's Visual Memory open like disks. You can copy saves between two of a
+kind, delete and rename them, and add single saves: `.mcs`, `.psx` and `.psv` for the PlayStation, `.bup` for the Saturn, `.dci` and `.vms` for the Dreamcast.
+**Convert** turns a card into the format that another emulator needs.
 
 ## Checking and repairing
 

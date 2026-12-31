@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/shared/slot_bay.h"
 #include "devices/storage/memory_card/psx/psx_card.h"
 #include "emu/services.h"
 
@@ -34,11 +35,8 @@ inline emu::MediaBay::Written psx_card_as_file(std::span<const std::uint8_t> fil
   if (image.empty()) {
     return {{card.begin(), card.end()}, "mcr", !file.empty()};
   }
-  std::string extension;
-  for (const char c : name.substr(name.find_last_of('.') + 1)) {
-    extension += c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
-  }
-  if (name.find('.') == std::string_view::npos || extension.size() > 3) {
+  std::string extension = file_extension(name);
+  if (extension.empty() || extension.size() > 3) {
     extension = kind == PsxCardFile::DexDrive ? "gme" : kind == PsxCardFile::GameStation ? "mem" : "mcr";
   }
   return {std::move(image), std::move(extension)};

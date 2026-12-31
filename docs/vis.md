@@ -8,7 +8,7 @@ drive, an infra-red hand control and Microsoft's Modular Windows in 1M of ROM. A
 
 - Put a disc in and start it: the machine runs it by itself.
 - The hand control has a cross, A and B, and 1 to 4. The arrow keys, Z or Enter, X, and 1 to 4 do the same.
-- The "Save-It" memory card is always in, and what it holds is kept.
+- The "Save-It" memory card is always in, and what it holds is kept. A file in its slot is another card.
 
 ## The machine
 

@@ -28,6 +28,7 @@
 #include "cores/saturn/sound_board.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
+#include "cores/shared/kept_memory.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/sh_debug.h"
 #include "cores/shared/slot_bay.h"
@@ -35,6 +36,7 @@
 #include "devices/cpu/sh2/sh7604_recompiler.h"
 #include "devices/rtc/start_time.h"
 #include "devices/soc/saturn_scu/scu.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
 #include "devices/storage/optical/saturn_cd/saturn_cd.h"
 #include "devices/video/saturn_vdp1/vdp1.h"
 #include "devices/video/saturn_vdp2/vdp2.h"
@@ -153,14 +155,22 @@ constexpr std::array<Language, 6> kLanguages{{{"english", "English", kEnglish},
                                               {"italian", "Italian", 4},
                                               {"japanese", "Japanese", kJapanese}}};
 
-// A backup memory as the BIOS formats one, or else it asks to do so.
-std::vector<std::uint8_t> formatted(std::size_t size, std::size_t block) {
-  constexpr std::string_view kMark = "BackUpRam Format";
-  std::vector<std::uint8_t> memory(size);
-  for (std::size_t at = 0; at < block; at += kMark.size()) {
-    std::ranges::copy(kMark, memory.begin() + static_cast<std::ptrdiff_t>(at));
+// A backup memory as the file it came from, or as a plain one if that is a single save, or another size, or nothing.
+MediaBay::Written backup_as_file(std::span<const std::uint8_t> file, const std::string& name,
+                                 std::span<const std::uint8_t> memory) {
+  const auto parts = devices::saturn_backups(file);
+  const auto same = std::ranges::find(parts, memory.size(), &devices::SaturnBackup::size);
+  std::string extension = file_extension(name);
+  if (same == parts.end() || extension.empty()) {
+    return {{memory.begin(), memory.end()}, memory.size() == kBackupSize ? "bkr" : "bcr", !file.empty()};
   }
-  return memory;
+  std::vector<std::uint8_t> image(file.begin(), file.end());
+  devices::put_saturn_backup(image, *same, memory);
+  return {std::move(image), std::move(extension)};
+}
+
+KeptMemory::Format backup_format(std::size_t size) {
+  return {[size](auto file) { return devices::saturn_backup_with(file, size); }, backup_as_file};
 }
 
 class AddressSpace final : public MemoryDomain {
@@ -235,11 +245,11 @@ public:
     plug_in(params);
     add_power_buttons();
 
-    batteries_.add("internal", backup_, formatted(kBackupSize, 0x40));
-    batteries_.add("cartridge", cartridge_.backup(), formatted(Cartridge::kBackup, 0x200));
     batteries_.add("settings", manager_.kept(), first_kept_);
     bay_.attach(disc_slot_);
     bay_.attach(cartridge_slot_);
+    bay_.attach(memory_.slot());
+    bay_.attach(memory_cartridge_.slot());
     add_domain(high_domain_);
     add_domain(bus_);
     add_domain(low_domain_);
@@ -299,9 +309,13 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("saturn", 3, [&] {
+    archive.section("saturn", 4, [&] {
       disc_slot_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
+      if (archive.section_version() >= 4) {
+        memory_.slot().sync_state(archive);
+        memory_cartridge_.slot().sync_state(archive);
+      }
       batteries_.sync_state(archive);
       archive.sync("fast", fast_);
       archive.sync("now", now_);
@@ -1192,6 +1206,19 @@ private:
   CartridgeBatteries batteries_{"Saturn-backup"};
   DiscSlot disc_slot_;
   ImageSlot cartridge_slot_;
+  KeptMemory memory_{{"memory", "The console's memory", {"bkr", "bup", "sav", "srm", "ram", "bin"}, false},
+                     batteries_,
+                     "internal",
+                     std::span(backup_),
+                     devices::blank_saturn_backup(kBackupSize),
+                     backup_format(kBackupSize)};
+  KeptMemory memory_cartridge_{
+      {"memory_cartridge", "Backup memory cartridge", {"bcr", "bup", "sav", "srm", "ram", "bin"}, false},
+      batteries_,
+      "cartridge",
+      cartridge_.backup(),
+      devices::blank_saturn_backup(Cartridge::kBackup),
+      backup_format(Cartridge::kBackup)};
   SlotBay bay_;
   ShDebug<Cpu> debug_;
   AddressSpace bus_;

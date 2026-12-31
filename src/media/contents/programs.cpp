@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/memory_card/psx/psx_card.h"
+#include "devices/storage/memory_card/saturn/saturn_backup.h"
 #include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
@@ -516,6 +517,20 @@ Contents tos(View data) {
 
 } // namespace
 
+Contents saturn_save(View data) {
+  const auto save = devices::saturn_bup(data);
+  if (!save) {
+    return {};
+  }
+  Contents out;
+  out.facts.push_back({"Name in the memory", save->name});
+  out.facts.push_back({"Date", devices::saturn_date(save->date)});
+  auto files = std::make_unique<TapeFiles>("Saturn save");
+  add_part(*files, save->name, "Saturn save", save->data);
+  out.files = std::move(files);
+  return out;
+}
+
 Contents psx_save(View data, std::string_view name) {
   const auto save = devices::psx_loose_save(data, name);
   if (!save) {
@@ -558,6 +573,7 @@ Contents open_program(const Format& format, View data, std::string_view name) {
          : id == "hunk"        ? hunks(data)
          : id == "stprg"       ? tos(data)
          : id == "psxsave"     ? psx_save(data, name)
+         : id == "satsave"     ? saturn_save(data)
                                : Contents{};
 }
 
