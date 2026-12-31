@@ -355,6 +355,31 @@ TEST_CASE("Colour Genie: the AY-3-8910 makes a sound (local)", "[cgenie][local]"
   CHECK(peak > 500);
 }
 
+TEST_CASE("Colour Genie: BASIC prints on the EG2012's printer (local)", "[cgenie][printer][local]") {
+  auto s = boot("cgenie", {{"printer", "true"}});
+  to_basic(*s);
+  auto* printer = s->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  type(*s, "LPRINT \"HELLO\"");
+  std::string text;
+  const auto collect = [&] {
+    for (const auto byte : printer->printed()) {
+      text.push_back(static_cast<char>(byte));
+    }
+  };
+  auto line_end = s->make_input();
+  line_end.set_pressed(*s->controller().find_button("Key Return"), true);
+  for (int frame = 0; frame < 200; ++frame) {
+    if (frame < 4) {
+      s->run_frame(line_end);
+    } else {
+      run(*s, 1);
+    }
+    collect();
+  }
+  CHECK(text == "HELLO\r");
+}
+
 TEST_CASE("Colour Genie: the control port's background colour fills the border (local)", "[cgenie][local]") {
   auto s = boot("cgenie");
   to_basic(*s);
