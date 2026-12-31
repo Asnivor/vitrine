@@ -183,10 +183,20 @@ private:
   void scroll_line(unsigned plane);
   void turn_line();
   [[nodiscard]] bool has_coefficient(unsigned which, std::uint32_t at) const;
-  [[nodiscard]] Coefficient coefficient(unsigned which, std::uint32_t at) const;
+  template <bool kColours, bool kWords, bool kCentre>
+  [[nodiscard]] Coefficient coefficient(std::uint32_t at) const;
+  using ReadCoefficient = Coefficient (SaturnVdp2::*)(std::uint32_t) const;
+  [[nodiscard]] ReadCoefficient coefficient_reader(unsigned which) const;
   void window(Windows windows, Row<bool>& inside) const;
   void draw_sprites();
-  void draw_sprite_dot(unsigned x, std::uint32_t place, const Row<bool>& window);
+  // What the registers say about the sprites' dots, for one line.
+  struct SpriteRules {
+    unsigned type;
+    bool windows, own_colours, bytes, as_window, window_shade;
+    std::uint32_t colours;
+    std::array<std::uint8_t, 8> priorities, ratios;
+  };
+  void draw_sprite_dot(const SpriteRules& rules, unsigned x, std::uint32_t place, const Row<bool>& window);
   template <Format kFormat>
   void draw_scrolled(unsigned plane);
   template <Format kFormat>
