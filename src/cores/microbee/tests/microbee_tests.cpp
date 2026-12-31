@@ -590,6 +590,18 @@ TEST_CASE("Microbee: .bee and .com quickloads run (local)", "[microbee][local]")
   }
 }
 
+TEST_CASE("Microbee: a .bin quickload loads at 0900 hex (local)", "[microbee][local]") {
+  if (!have_firmware("mbeeic")) {
+    SKIP("the Microbee 32K IC firmware is not in tests/data/local");
+  }
+  auto session = boot_to_basic("mbeeic");
+  session->insert_media(1, std::vector<std::uint8_t>{0x76, 0x23, 0x45}, "test.bin");
+  auto* bus = session->core().service<emu::MemoryDomains>()->find("System Bus");
+  CHECK(bus->peek(0x0900) == 0x76);
+  CHECK(bus->peek(0x0901) == 0x23);
+  CHECK(bus->peek(0x0902) == 0x45);
+}
+
 TEST_CASE("Microbee: the speaker gives the frame's audio at 48 kHz (local)", "[microbee][local]") {
   if (!have_firmware("mbee")) {
     SKIP("the Microbee firmware is not in tests/data/local/firmware");

@@ -9,6 +9,7 @@ functions after it list, add, delete and rename the files on one, for the media 
 | `.vmu`, `.bin` | the whole flash memory |
 | `.dcm` | the same with every four bytes turned round, from the Nexus memory card |
 | `.vms` | a game by itself |
+| `.vmi` | a 108-byte import header that names the `.vms` resource beside it |
 | `.dci` | a game or saved data behind its entry in the directory, turned round like a `.dcm` |
 
 A game goes to the first blocks, with its chain in the table and an entry in the directory; the root block, the table and the directory are where the

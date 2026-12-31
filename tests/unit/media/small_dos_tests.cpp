@@ -567,6 +567,49 @@ TEST_CASE("Media: a TRSDOS disk gives its files, in as many parts as they have",
   CHECK(list[2].size == 100);
 }
 
+TEST_CASE("Media: a Colour Genie CGD disk gives its TRSDOS-family files", "[media]") {
+  constexpr std::size_t kSector = 256, kHeader = 80, kReserved = 4 * kSector;
+  constexpr std::size_t kBase = kHeader + kReserved, kTracks = 40, kSides = 1, kTrackSectors = 18;
+  Bytes d(kBase + kTracks * kSides * kTrackSectors * kSector, 0xE5);
+  word32(d, 0, static_cast<std::uint32_t>(kTracks));       // header offset 0: tracks
+  word32(d, 4, static_cast<std::uint32_t>(kSides));        // header offset 4: sides
+  word32(d, 8, static_cast<std::uint32_t>(kTrackSectors)); // header offset 8: sectors per track
+  word32(d, 12, static_cast<std::uint32_t>(kSector));      // header offset 12: bytes per sector
+  put(d, kBase, {0, 0, 21});                               // boot sector: cylinder 21 has the TRSDOS directory
+  const std::size_t directory = kBase + 21 * kTrackSectors * kSector;
+  for (std::size_t c = 0; c < kTracks; ++c) {
+    d[directory + c] = c < 35 ? 0xFC : 0xFF;
+  }
+  put(d, directory + 0xD0, "VITRINE");
+  const std::size_t dir_entry = directory + 3 * kSector;
+  put(d, dir_entry, {0x5D, 0, 0, 0, 0}); // DIR/SYS entry
+  put(d, dir_entry + 5, "DIR     SYS");  // entry offset 5: 8-letter name, 3-letter extension
+  put(d, dir_entry + 20, {10, 0});       // entry offset 20: directory length in sectors
+  const std::size_t file_entry = directory + 4 * kSector;
+  put(d, file_entry, {0x10, 0, 0, 44, 0});     // in use: 44 used bytes in the last sector
+  put(d, file_entry + 5, "HELLO   ");          // entry offset 5: file name
+  put(d, file_entry + 13, "BAS");              // entry offset 13: file extension
+  put(d, file_entry + 20, {2, 0});             // entry offset 20: 2 sectors in this file
+  put(d, file_entry + 22, {2, 1, 0xFF, 0xFF}); // entry offset 22: cylinder 2, 2 granules at granule 0
+  const auto all = numbers(300);
+  put(d, kBase + 2 * kTrackSectors * kSector, all);
+
+  const auto m = media::open_medium(d, "a.cgd");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "TRSDOS");
+  CHECK(files.label() == "VITRINE");
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "DIR/SYS");
+  CHECK(list[1].name == "HELLO/BAS");
+  CHECK(list[1].size == 300);
+  const auto read = files.read(list[1]);
+  CHECK(read.whole());
+  CHECK(read.bytes == all);
+}
+
 TEST_CASE("Media: an SF-7000 disk gives its files by their chains of blocks", "[media]") {
   Bytes d(160 * 1024, 0);
   constexpr std::size_t kDirectory = 80 * 1024, kTable = kDirectory + 0xC00;

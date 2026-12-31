@@ -6,6 +6,7 @@ Sega's Visual Memory of 1998: the Dreamcast's memory card, with a display, a buz
 | File | What it is |
 |---|---|
 | `vmu.*` | the whole machine round its one chip: the display, the keys, the files in the flash memory |
+| `.vmi` | an import header beside a `.vms` resource |
 
 It is built from these parts of `src/devices/`: [`soc/lc8670`](../../devices/soc/lc8670),
 [`storage/memory_card/vmu`](../../devices/storage/memory_card/vmu).

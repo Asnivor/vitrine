@@ -22,6 +22,7 @@ x1 tape * : itself
 microtan snapshot * : itself
 microtan program * : itself
 microbee quickload * : itself
+nascom character * : itself
 super80 quickload * : itself
 orion128 program * : itself
 sorcerer snapshot * : itself
@@ -124,6 +125,7 @@ cassvisn cartridge * : itself
 lk3000 module * : itself
 vis cdrom * : itself
 vis card * : never, it holds saved games
+vmu flash vms vmi dci dcm vmu bin : itself
 threedo cdrom * : itself
 threedo memory * : never, it holds saved games
 psx cdrom * : itself

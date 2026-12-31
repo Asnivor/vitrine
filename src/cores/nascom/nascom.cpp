@@ -292,6 +292,8 @@ public:
       const auto graphics = load("nascom.graphics", "graphics ROM", 0x800);
       std::copy(graphics.begin(), graphics.end(), font_.begin() + 0x800);
     }
+    firmware_font_ = font_;
+    media_slots_.push_back({"character", "Character set", {"chr"}, false});
     if (model_ == Model::Nascom2) {
       const auto basic = load("nascom.basic", "8K BASIC ROM", kBasicSize);
       std::copy(basic.begin(), basic.end(), basic_rom_.begin());
@@ -467,7 +469,7 @@ public:
         archive.sync("lag_count", counters_.lag_count);
         archive.sync("is_lag", counters_.is_lag);
       });
-      archive.section("machine", 1, [&] {
+      archive.section("machine", 2, [&] {
         archive.sync("frame_base", frame_base_);
         archive.sync("kb_select", kb_select_);
         archive.sync("kb_control", kb_control_);
@@ -487,6 +489,10 @@ public:
         archive.sync_array("tape_held", std::span(tape_held_));
         archive.sync_array("ram", std::span(ram_));
         archive.sync_array("video_ram", std::span(video_ram_));
+        if (archive.section_version() >= 2) {
+          archive.sync_array("font", std::span(font_));
+          archive.sync("character_name", character_name_);
+        }
         const std::uint64_t rom_hash = fnv1a64(std::as_bytes(std::span(monitor_rom_)));
         std::uint64_t saved_rom_hash = rom_hash;
         archive.sync("monitor_rom", saved_rom_hash);
@@ -527,6 +533,19 @@ public:
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (is_disk(slot)) {
       return disk_bay_.add(slot - kDiskSlots, std::move(image), std::move(name));
+    }
+    if (slot == character_slot_) {
+      if (image.size() != 0x800 && image.size() != 0x1000) {
+        throw std::runtime_error("A Nascom character set is 2,048 bytes, or 4,096 bytes with the graphics set.");
+      }
+      std::copy(image.begin(), image.begin() + 0x800, font_.begin());
+      if (image.size() == 0x1000) {
+        std::copy(image.begin() + 0x800, image.end(), font_.begin() + 0x800);
+      } else if (nascom2_) {
+        std::copy(firmware_font_.begin() + 0x800, firmware_font_.end(), font_.begin() + 0x800);
+      }
+      character_name_ = std::move(name);
+      return 0;
     }
     if (slot == snapshot_slot_) {
       load_snapshot(image, name);
@@ -570,6 +589,13 @@ public:
       disk_bay_.select(slot - kDiskSlots, index);
       return;
     }
+    if (slot == character_slot_) {
+      if (!index) {
+        character_name_.clear();
+        font_ = firmware_font_;
+      }
+      return;
+    }
     if (slot == snapshot_slot_) {
       if (!index) {
         snapshot_name_.clear();
@@ -585,6 +611,12 @@ public:
   void remove(std::size_t slot, std::size_t index) override {
     if (is_disk(slot)) {
       disk_bay_.remove(slot - kDiskSlots, index);
+      return;
+    }
+    if (slot == character_slot_) {
+      if (index == 0) {
+        select(slot, std::nullopt);
+      }
       return;
     }
     if (slot == snapshot_slot_) {
@@ -604,6 +636,9 @@ public:
     if (is_disk(slot)) {
       return disk_bay_.queue(slot - kDiskSlots);
     }
+    if (slot == character_slot_) {
+      return character_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{character_name_};
+    }
     if (slot == snapshot_slot_) {
       return snapshot_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{snapshot_name_};
     }
@@ -612,6 +647,9 @@ public:
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (is_disk(slot)) {
       return disk_bay_.current(slot - kDiskSlots);
+    }
+    if (slot == character_slot_) {
+      return character_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
     if (slot == snapshot_slot_) {
       return snapshot_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
@@ -858,7 +896,7 @@ protected:
   }
 
 private:
-  static constexpr std::size_t kDiskSlots = 2; // after the tape and the snapshot
+  static constexpr std::size_t kDiskSlots = 3; // after the tape, snapshot and character set
   [[nodiscard]] bool is_disk(std::size_t slot) const { return disks_ && slot >= kDiskSlots; }
   [[nodiscard]] bool disks_busy() const { return disks_ && disks_->station().light_on(); }
   [[nodiscard]] int cpu_hz() const { return nascom2_ ? kN2CpuHz : kN1CpuHz; }
@@ -1254,6 +1292,7 @@ private:
   std::string monitor_value_;
   std::vector<std::uint8_t> monitor_rom_;
   std::array<std::uint8_t, 0x1000> font_{};
+  std::array<std::uint8_t, 0x1000> firmware_font_{};
   std::array<std::uint8_t, kBasicSize> basic_rom_{};
   std::array<std::uint8_t, 0x3000> socket_roms_{};
   std::vector<const SocketRom*> sockets_;
@@ -1305,7 +1344,8 @@ private:
 
   std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"cas", "tap", "wav", "csw"}},
                                       {"snapshot", "Snapshot (.nas)", {"nas"}, false}};
-  const std::size_t tape_slot_ = 0, snapshot_slot_ = 1;
+  const std::size_t tape_slot_ = 0, snapshot_slot_ = 1, character_slot_ = 2;
+  std::string character_name_;
 
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;

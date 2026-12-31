@@ -179,7 +179,7 @@ are the later machines'.
 - `disk1` / `disk2` (disk models): `.dsk`, `.edsk`, `.img`, `.ss80`, `.ds40`, `.ds80`.
   `.img` is side-major (TOSEC CP/M image); `.ss80`/`.ds40`/`.ds80` are cylinder-major.
 - `quickload` (non-disk models, snapshot-like): `.bee` (to 0900), `.com` (to 0100), `.mwb` (to
-  08C0), and a `.bin` quickload is not yet decoded (open item).
+  08C0), or `.bin` (plain Microbee machine code loaded at 0900 and started there).
 - Written disks return as Extended DSK for `.dsk` or raw sectors in the same layout; the `SAVE`
   test writes a changed DSK back through `MediaBay::written`.
 

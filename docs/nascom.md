@@ -9,11 +9,12 @@ monitors, types on their keyboards, runs BASIC on the Nascom 2
 `R` command and runs real software (Breakout's title screen), loads `.nas`
 snapshots, plays WAV/CSW tapes with loader acceleration, records monitor `W`
 and BASIC `CSAVE` output as CSW and round-trips both back through the ROM,
-and provides the `.osk.nascom` keyboard, the CRT picture with border,
+and provides the `.osk.nascom` keyboard, replaceable `.chr` character sets,
+the CRT picture with border,
 savestates, deterministic runs and the debug services. Since 29 December 2026 it has
 **disk drives** (Lucas Logic's floppy card) with NAS-DOS in ROM, the **Nascom 2 with CP/M**, the
 **Advanced Video Card** with its colours and 80 columns, and the ROMs that went into the board's
-spare sockets. The network card and MAME's `.chr` files are open items.
+spare sockets. The network card is an open item.
 
 ## The machines
 
@@ -187,6 +188,9 @@ the period black-and-white TV bezel, or a colour monitor's with the Advanced Vid
   preserved in savestates; `written()` returns a recorded `.csw`, and
   `blank_tape()` is an empty CSW.
 - Slot `snapshot` (id `snapshot`, non-queued): `.nas`.
+- Slot `character` (id `character`, non-queued): `.chr`. A 2,048-byte file replaces the
+  character generator; a 4,096-byte file replaces it and the NASGRA graphics set. Removing
+  the file restores the firmware sets.
 - Slots `disk1` to `disk4`: `.dsk` and `.img` of sectors (NAS-DOS: 327,680 or 655,360 bytes; CP/M: 394,240 or 788,480),
   `.td0`, `.imd`, and dumps of tracks (HFE, SCP and the like). What is written is kept in the image.
 - **Starting by itself:** a NAS-DOS disk is told `ED000` and then `]U` if its first sector is a program, `]E:RUN ME` if it

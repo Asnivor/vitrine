@@ -591,7 +591,7 @@ Microbee::Microbee(const CoreCreateParams& params)
         {"disk2", "Drive B", devices::with_flux_extensions({"dsk", "edsk", "img", "ss80", "ds40", "ds80"})});
   } else {
     quick_slot_ = media_slots_.size();
-    media_slots_.push_back({"quickload", "Quickload", {"bee", "com", "mwb"}, false});
+    media_slots_.push_back({"quickload", "Quickload", {"bee", "com", "mwb", "bin"}, false});
   }
 
   put_settings(params.settings);
@@ -1454,14 +1454,14 @@ void Microbee::accelerate_loader(std::uint16_t address) {
 void Microbee::apply_quickload(const std::vector<std::uint8_t>& image, const std::string& name) {
   const std::string ext = lower_extension(name);
   std::size_t start = 0;
-  if (ext == "bee") {
+  if (ext == "bee" || ext == "bin") {
     start = 0x0900;
   } else if (ext == "com") {
     start = 0x0100;
   } else if (ext == "mwb") {
     start = 0x08C0;
   } else {
-    throw std::runtime_error("Not a Microbee quickload: ." + ext + " (use .bee, .com or .mwb)");
+    throw std::runtime_error("Not a Microbee quickload: ." + ext + " (use .bee, .com, .mwb or .bin)");
   }
   const int memory_limit = model_ == Model::Mbee56 ? 0xE000 : 0x8000;
   for (std::size_t i = 0; i < image.size(); ++i) {
@@ -1476,7 +1476,7 @@ void Microbee::apply_quickload(const std::vector<std::uint8_t>& image, const std
       write_memory(0x00A2, 0x1E);
       write_memory(0x00A3, 0x80);
       cpu_.set_reg16(Cpu::PCl, Cpu::PCh, 0x801E);
-    } else if (ext == "bee") {
+    } else if (ext == "bee" || ext == "bin") {
       cpu_.set_reg16(Cpu::PCl, Cpu::PCh, 0x0900);
     } else {
       cpu_.set_reg16(Cpu::PCl, Cpu::PCh, 0x0100);

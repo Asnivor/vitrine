@@ -567,9 +567,10 @@ const auto kFormats = std::to_array<Format>({
              return d.size() >= 2 && d[0] == 0x80 && d[1] == 0x00 && size % 256 == 0 && size <= 286720 ? kContents : kNo; },
            "it begins as a LIF volume and is no bigger than an HP 82901's disk"},
     Format{"rc759", "RC759 Piccoline disk", Kind::Disk, "img dsk", "rc759", [](Data d, std::uint64_t size) {
-             constexpr std::uint64_t kWhole = 77 * 2 * 8 * 1024;
+             constexpr std::uint64_t kTrack = 2 * 8 * 1024;
              constexpr std::string_view kLabel = "RC759 ";
-             return size == kWhole && d.size() >= kLabel.size() && std::equal(kLabel.begin(), kLabel.end(), d.begin())
+             return (size == 77 * kTrack || size == 80 * kTrack) && d.size() >= kLabel.size() &&
+                            std::equal(kLabel.begin(), kLabel.end(), d.begin())
                         ? kContents : kNo; },
            "it begins with the machine's name"},
     Format{"hp150", "HP 150 disk", Kind::Disk, "hpi img dsk lif", "hp150", [](Data d, std::uint64_t size) {
@@ -1010,6 +1011,16 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "VCPS\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"vms", "Visual Memory game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
              return devices::vmu_file(d, size) == devices::VmuFile::Game ? kContents : kNo; }, "its header holds together"},
+    Format{"vmi", "Visual Memory import", Kind::Program, "vmi", "vmu", [](Data d, std::uint64_t size) {
+             if (size != 108) {
+               return kNo;
+             }
+             try {
+               const devices::VmuVmi vmi = devices::vmu_vmi(d);
+               return vmi.resource_name_.empty() ? kNo : kContents;
+             } catch (const std::runtime_error&) {
+               return kNo;
+             } }, "its 108-byte header has a resource name"},
     Format{"vmsdata", "Visual Memory saved game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
              return devices::vmu_file(d, size) == devices::VmuFile::Data ? kSignature : kNo; }, "its sum is right"},
     Format{"dci", "Visual Memory file with its directory entry", Kind::Program, "dci", "vmu",
@@ -1133,6 +1144,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"snp", "SNP snapshot (Exidy Sorcerer)", Kind::Snapshot, "snp", "sorcerer", whole<devices::is_sorcerer_snapshot>, kBySize},
     Format{"nas", "NAS memory as text (Nascom)", Kind::Snapshot, "nas", "nascom", whole<nascom_text, kContents>,
            "it is lines of addresses and bytes"},
+    Format{"nascomchr", "CHR character set (Nascom)", Kind::Snapshot, "chr", "nascom",
+           [](Data d, std::uint64_t) { return d.size() == 2048 || d.size() == 4096 ? kSize : kNo; }, kBySize},
     Format{"m65", "M65, DMP snapshot (Microtan 65)", Kind::Snapshot, "m65 dmp", "microtan", whole<devices::is_microtan_snapshot>, kBySize},
     Format{"pss", "PSS snapshot (Primo)", Kind::Snapshot, "pss", "primo", [](Data d, std::uint64_t) {
              return starts(d, "PS01") ? kSignature : kNo; }, kHeader},
@@ -1245,7 +1258,7 @@ const auto kFormats = std::to_array<Format>({
            [](Data d, std::uint64_t size) {
              return size > 5 && size <= 0x1800 && d.size() >= 2 && d[0] == 2 && d[1] >= 0x08 && d[1] < 0x20 ? kSize : kNo;
            }, kBySize},
-    Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
+    Format{"microbee", "Microbee program", Kind::Program, "bee com mwb bin", "microbee", nullptr, ""},
     Format{"rc2014com", "CP/M program (RC2014 made card)", Kind::Program, "com", "rc2014", nullptr, ""},
     Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     // ---- music

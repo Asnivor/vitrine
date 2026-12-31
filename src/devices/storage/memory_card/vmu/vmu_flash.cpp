@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <format>
+#include <stdexcept>
 
 namespace vitrine::devices {
 namespace {
@@ -95,7 +96,37 @@ void put_name(std::span<std::uint8_t> entry, std::string_view name) {
   }
 }
 
+std::string text(std::span<const std::uint8_t> data) {
+  std::string out;
+  out.reserve(data.size());
+  for (const std::uint8_t byte : data) {
+    if (byte == 0) {
+      break;
+    }
+    out.push_back(static_cast<char>(byte));
+  }
+  out.erase(out.find_last_not_of(' ') + 1);
+  return out;
+}
+
 } // namespace
+
+VmuVmi vmu_vmi(std::span<const std::uint8_t> data) {
+  constexpr std::size_t kVmiSize = 108;
+  if (data.size() != kVmiSize) {
+    throw std::runtime_error("This .vmi is cut short: a Visual Memory import is 108 bytes.");
+  }
+  VmuVmi vmi;
+  vmi.description_ = text(data.subspan(0, 32));
+  vmi.copyright_ = text(data.subspan(32, 32));
+  vmi.date_ = text(data.subspan(64, 16));
+  vmi.resource_name_ = text(data.subspan(80, 8));
+  vmi.memory_name_ = text(data.subspan(88, 12));
+  vmi.mode_ = static_cast<std::uint16_t>(data[100] | static_cast<std::uint16_t>(data[101]) << 8);
+  vmi.size_ = static_cast<std::uint32_t>(data[104]) | static_cast<std::uint32_t>(data[105]) << 8 |
+              static_cast<std::uint32_t>(data[106]) << 16 | static_cast<std::uint32_t>(data[107]) << 24;
+  return vmi;
+}
 
 VmuFile vmu_file(std::span<const std::uint8_t> data, std::uint64_t size) {
   if (size == kVmuFlashSize) {
