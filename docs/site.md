@@ -55,5 +55,10 @@ nowhere.
 domain in the repository's Pages settings, so no `CNAME` file is needed. The domain is verified in the owner's GitHub account
 before any DNS record points at GitHub, or somebody else could claim it for a site of theirs.
 
+**Links to it** posted in a chat or on a social network show `site/static/share.png`, the logomark of `branding/` on a card of
+1200 by 630, with the page's title and description (Open Graph tags, on every page). For search engines each page names its own
+address (`canonical`), the start page says what the program is (schema.org), and there are a `sitemap.xml`, a `robots.txt` and a
+`404.html`. `build.py` makes them all; the address is its `ADDRESS`.
+
 One repository is enough: the site's source is in `site/`, beside the cores that it describes, and the test can then compare
 them.
