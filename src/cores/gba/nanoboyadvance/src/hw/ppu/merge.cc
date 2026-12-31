@@ -82,8 +82,17 @@ void PPU::DrawMergeImpl(int cycles) {
   for(int i = 0; i < cycles; i++) {
     const int cycle = (int)merge.cycle - 46;
 
-    if(cycle < 0) {
-      merge.cycle++;
+    if(cycle < 0) { // (Vitrine) at once
+      const int skipped = std::min(cycles - i, -cycle);
+      merge.cycle += (uint)skipped;
+      i += skipped - 1;
+      continue;
+    }
+
+    if(cycle & 1) { // (Vitrine) nothing is done in these
+      if(++merge.cycle == 1006U) {
+        break;
+      }
       continue;
     }
 

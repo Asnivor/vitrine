@@ -293,6 +293,7 @@ private:
   void InitBackground();
   void DrawBackground();
   template<int mode> void DrawBackgroundImpl(int cycles);
+  bool DrawTextBackgrounds(uint enabled, uint from, uint to);
 
   struct Sprite {
     u64 timestamp_init = 0;
