@@ -84,7 +84,7 @@ of `d_tvcdos.128`, and a machine with it shows a black screen. `d_tvcdos.128` ca
 ## Settings and media
 
 * `model`; `hbf`, the disk interface (off); `hbf_rom`: `vtdos11` (default), `vtdos12` or `upm`. `volume` is 0 to 100.
-* Slot 0 tape: `.cas`, `.wav`, `.csw`, `.tzx`; recordings come out as `.csw`. Slot 1 cartridge: `.bin`, `.crt`. Slots 2 and 3, with the
+* Slot 0 tape: `.cas`, `.wav`, `.csw`, `.tzx`; recordings come out as `.csw`. Slot 1 cartridge: `.bin`, `.crt`, `.rom`. Slots 2 and 3, with the
   interface: `.dsk`, `.img`.
 
 ## Tests

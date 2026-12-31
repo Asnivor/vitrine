@@ -623,6 +623,13 @@ const auto kFormats = std::to_array<Format>({
                             d[kDrive] == kApple35
                         ? kSignature
                         : kNo; }, "it is of a 3.5-inch disk, in Apple's format"},
+    Format{"victora2r", "A2R flux (Victor 9000)", Kind::Disk, "a2r", "victor9000", [](Data d, std::uint64_t) {
+             constexpr std::size_t kDrive = 49;
+             constexpr std::uint8_t k80Tracks525 = 3;
+             return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&
+                            d[kDrive] == k80Tracks525
+                        ? kSize
+                        : kNo; }, "it is of a 5.25-inch disk with 80 tracks"},
     Format{"cgd", "CGD (Colour Genie)", Kind::Disk, "cgd", "cgenie", probe<devices::is_cgd>, kHeader},
     Format{"vtechdsk", "DSK (VTech Laser and VZ)", Kind::Disk, "dsk dvz", "vtech", probe<devices::is_vtech_disk>,
            "it starts with a sector as the machine's DOS writes it"},

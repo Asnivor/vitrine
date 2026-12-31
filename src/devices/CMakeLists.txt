@@ -745,6 +745,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/apridisk/apridisk.h
   storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/victor9000/victor_disk.cpp
+  storage/floppy/formats/victor9000/victor_flux.cpp
   storage/floppy/formats/victor9000/victor_disk.h
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/imsai_dsk/imsai_dsk.cpp
