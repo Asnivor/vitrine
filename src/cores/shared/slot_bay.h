@@ -7,6 +7,7 @@
 #include "emu/media_queue.h"
 #include "emu/services.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
