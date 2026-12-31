@@ -4,6 +4,7 @@
 #include "cores/m5/brno.h"
 
 #include <algorithm>
+#include <span>
 
 namespace vitrine::cores::m5 {
 namespace {
@@ -20,7 +21,11 @@ BrnoBoard::BrnoBoard(std::int64_t clock_hz)
   disks_.attach(bay_);
 }
 
-void BrnoBoard::power_on() { std::ranges::fill(memory_, std::uint8_t{0}); }
+void BrnoBoard::power_on() {
+  std::ranges::fill(memory_, std::uint8_t{0});
+  serial_.reset();
+  ppi_.reset();
+}
 
 void BrnoBoard::reset(std::int64_t now) {
   pages_.fill(0);
@@ -30,10 +35,20 @@ void BrnoBoard::reset(std::int64_t now) {
   drive_ = 0;
   side_ = 0;
   motor_ = false;
+  serial_.reset();
+  ppi_.reset();
   disks_.reset(now);
 }
 
 std::uint8_t BrnoBoard::read(std::uint8_t port, std::int64_t now) {
+  // MAME's m5.cpp maps &60-&61 and &70-&73 but does not give this 8255's Centronics line mapping.
+  if (port >= 0x60 && port <= 0x61) {
+    serial_.run_to(now);
+    return port == 0x60 ? serial_.read_data() : serial_.status();
+  }
+  if (port >= 0x70 && port <= 0x73) {
+    return static_cast<std::uint8_t>(ppi_.read(port & 3));
+  }
   if (port < 0x78 || port > 0x7B) {
     return 0xFF;
   }
@@ -53,6 +68,19 @@ std::uint8_t BrnoBoard::read(std::uint8_t port, std::int64_t now) {
 
 bool BrnoBoard::write(std::uint16_t port, std::uint8_t value, std::int64_t now) {
   const auto low = static_cast<std::uint8_t>(port & 0xFF);
+  if (low >= 0x60 && low <= 0x61) {
+    serial_.run_to(now);
+    if (low == 0x60) {
+      serial_.write_data(value);
+    } else {
+      serial_.write_control(value);
+    }
+    return false;
+  }
+  if (low >= 0x70 && low <= 0x73) {
+    ppi_.write(low & 3, value);
+    return false;
+  }
   switch (low & 0xFC) {
   case 0x64: // the page for the 4K that address lines 12 to 15 name, inverted
     pages_[port >> 12] = static_cast<std::uint8_t>(~value);
@@ -104,7 +132,7 @@ void BrnoBoard::command(std::uint8_t value) {
 }
 
 void BrnoBoard::sync_state(emu::StateArchive& archive) {
-  archive.section("brno", 1, [&] {
+  archive.section("brno", 2, [&] {
     archive.sync_vector("memory", memory_);
     archive.sync_array("pages", std::span(pages_));
     archive.sync("memory_only", memory_only_);
@@ -114,6 +142,10 @@ void BrnoBoard::sync_state(emu::StateArchive& archive) {
     archive.sync("side", side_);
     archive.sync("motor", motor_);
     disks_.sync_state(archive);
+    if (!archive.is_reading() || archive.section_version() >= 2) {
+      serial_.sync_state(archive);
+      ppi_.sync_state(archive);
+    }
   });
 }
 
