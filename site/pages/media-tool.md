@@ -17,6 +17,11 @@ You can add, delete and rename files on most disk and tape formats. Open two ima
 
 Press **Convert** and choose a format. Some formats can't store everything, such as copy protection or deliberate errors, and the tool tells you what would be lost before it writes the file. For a Gotek or a flux writer, convert to HFE or SCP.
 
+## Memory cards
+
+PlayStation memory cards open like disks, with the title and the icon of each save. You can copy saves between two cards, delete and rename them, and add saves
+that you downloaded (`.mcs`, `.psx` or `.psv`). **Convert** turns a card into the format that another emulator needs. Most use the plain card, `.mcr`.
+
 ## Checking and repairing
 
 **Check** looks for damage in a disk's directory and files. If it finds any, you can have it repaired in a new copy. The original isn't touched.

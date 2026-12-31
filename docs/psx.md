@@ -134,8 +134,13 @@ is approximate and does not sample screen brightness.
 GunCon A and B use Start and Cross. Hold Start to leave cover in
 Time Crisis and use Trigger to fire. Cross pauses the action.
 
-Slots 2 and 3 import raw 128 KiB memory cards (`.mcr` or `.mcd`).
-Card writes use Vitrine's battery storage.
+The slots `card1` and `card2` take whole cards and single saves in all
+the kinds of file of `devices/storage/memory_card/psx`, also a PSP's
+`.vmp` and a PlayStation 3's `.psv`. A single save goes on an empty card.
+Without a file each slot has a card of its own. What a game writes is
+kept with the battery saves, and is written into the card's file too if
+writing back is on, or if the card was made with **New card**. A state
+goes with a card by its file's name, as the contents change.
 
 ### Programs
 

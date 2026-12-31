@@ -1011,21 +1011,14 @@ const auto kFormats = std::to_array<Format>({
              const auto kind = devices::vmu_file(d, size);
              return kind == devices::VmuFile::Flash || kind == devices::VmuFile::TurnedFlash ? kContents : kNo; },
            "its root block holds together"},
-    Format{"psxcard", "PlayStation memory card", Kind::Cartridge, "gme mcr mcd mem vgs psm ddf bin", "pockstat",
+    Format{"psxcard", "PlayStation memory card", Kind::Cartridge, "mcr mcd mc gme mem vgs vmp psm ps ddf srm bin", "psx pockstat",
            [](Data d, std::uint64_t size) {
-             const auto kind = devices::psx_card_file(d, size);
-             return kind == devices::PsxCardFile::Card || kind == devices::PsxCardFile::DexDrive ||
-                            kind == devices::PsxCardFile::GameStation
-                        ? kContents
-                        : kNo; },
+             return devices::is_whole_card(devices::psx_card_file(d, size)) ? kContents : kNo; },
            "its directory holds together"},
-    Format{"psxsave", "PlayStation save, or PocketStation program", Kind::Program, "mcs psx bin", "pockstat",
+    Format{"psxsave", "PlayStation save, or PocketStation program", Kind::Program, "mcs psx psv bin", "psx pockstat",
            [](Data d, std::uint64_t size) {
              const auto kind = devices::psx_card_file(d, size);
-             return kind == devices::PsxCardFile::Entry || kind == devices::PsxCardFile::ActionReplay ||
-                            kind == devices::PsxCardFile::Save
-                        ? kContents
-                        : kNo; },
+             return kind != devices::PsxCardFile::None && !devices::is_whole_card(kind) ? kContents : kNo; },
            "its title and its size"},
     Format{"loopy", "Loopy cartridge", Kind::Cartridge, "bin", "loopy", [](Data d, std::uint64_t) {
              return devices::is_loopy_cartridge(d) ? kContents : kNo; }, kHeader},
@@ -1176,8 +1169,6 @@ const auto kFormats = std::to_array<Format>({
     Format{"ordos", "ORDOS program (Orion-128)", Kind::Program, "bru ord ori rko", "orion128", whole<ordos>, "its header fits its size"},
     Format{"amsdos", "AMSDOS file (Amstrad CPC)", Kind::Program, "bas bin", "amstradcpc", probe<devices::amsdos_has_header, kContents>,
            "its AMSDOS header's checksum is right"},
-    Format{"psxcard", "PlayStation memory card", Kind::Cartridge, "mcr mcd", "psx", [](Data d, std::uint64_t size) {
-             return size == 131072 && starts(d, "MC") ? kContents : kNo; }, kHeader},
     Format{"psxexe", "PlayStation program", Kind::Program, "exe psexe cpe", "psx", [](Data d, std::uint64_t size) {
              return (size >= 2048 && starts(d, "PS-X EXE")) || starts(d, "CPE\x01") ? kSignature : kNo; }, kHeader},
     Format{"hunk", "Amiga program", Kind::Program, "exe", "amiga", [](Data d, std::uint64_t) {

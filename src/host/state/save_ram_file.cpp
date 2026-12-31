@@ -61,7 +61,7 @@ void SaveRamFile::keep(std::span<const std::uint8_t> memory, bool now, Clock::ti
     return;
   }
   if (went_back_ && written_) {
-    copy_older();
+    copy_to_older(path_);
   }
   std::error_code ec;
   fs::create_directories(path_.parent_path(), ec);
@@ -71,19 +71,19 @@ void SaveRamFile::keep(std::span<const std::uint8_t> memory, bool now, Clock::ti
   went_back_ = false;
 }
 
-void SaveRamFile::copy_older() const {
-  const auto folder = path_.parent_path() / "older";
+void copy_to_older(const fs::path& path) {
+  const auto folder = path.parent_path() / "older";
   fs::create_directories(folder);
-  const auto begins = path_.stem().u8string() + u8" ";
+  const auto begins = path.stem().u8string() + u8" ";
   const auto name = [&](int again) {
     const auto when = std::format("{}-{:02}", stamp(), again); // several in one second, in order
-    return folder / (begins + std::u8string(when.begin(), when.end()) + path_.extension().u8string());
+    return folder / (begins + std::u8string(when.begin(), when.end()) + path.extension().u8string());
   };
   int again = 0;
   while (fs::exists(name(again))) {
     ++again;
   }
-  fs::copy_file(path_, name(again));
+  fs::copy_file(path, name(again));
   std::vector<fs::path> copies;
   for (const auto& entry : fs::directory_iterator(folder)) {
     if (entry.path().filename().u8string().starts_with(begins)) {
@@ -92,7 +92,7 @@ void SaveRamFile::copy_older() const {
   }
   std::ranges::sort(copies);
   std::error_code ec;
-  for (std::size_t i = 0; i + kCopies < copies.size(); ++i) {
+  for (std::size_t i = 0; i + SaveRamFile::kCopies < copies.size(); ++i) {
     fs::remove(copies[i], ec);
   }
 }

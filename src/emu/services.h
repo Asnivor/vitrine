@@ -493,6 +493,13 @@ public:
   [[nodiscard]] virtual std::optional<Written> written(std::size_t /*slot*/, std::size_t /*index*/) const {
     return std::nullopt;
   }
+  // The host has put what written() gave into the entry's file, and is about to end the session: the machine need not
+  // keep it elsewhere as well.
+  virtual void in_its_file(std::size_t /*slot*/, std::size_t /*index*/) {}
+  // For a memory card's slot: the card in it as a file, though it may be the machine's own that came from none, and a
+  // new card. nullopt for any other slot.
+  [[nodiscard]] virtual std::optional<Written> card(std::size_t /*slot*/) const { return std::nullopt; }
+  [[nodiscard]] virtual std::optional<Written> new_card(std::size_t /*slot*/) const { return std::nullopt; }
   // Files from one archive that make a single medium only together (a flux dump's per-track
   // files): the medium's image, or nullopt to take the files one by one.
   [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>> merge_files(std::size_t /*slot*/,

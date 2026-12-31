@@ -43,6 +43,7 @@ struct SlotView {
   Rml::Vector<RecentView> recent;
   bool has_recent = false;
   bool show_recent = false;  // the list is open (the Recent button)
+  bool card = false;
   bool protectable = false;  // the inserted medium has a write-protect tab
   bool write_protected = false;
   bool runnable = false;
@@ -120,6 +121,7 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
     slot.RegisterMember("recent", &SlotView::recent);
     slot.RegisterMember("has_recent", &SlotView::has_recent);
     slot.RegisterMember("show_recent", &SlotView::show_recent);
+    slot.RegisterMember("card", &SlotView::card);
     slot.RegisterMember("protectable", &SlotView::protectable);
     slot.RegisterMember("write_protected", &SlotView::write_protected);
     slot.RegisterMember("runnable", &SlotView::runnable);
@@ -198,6 +200,16 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
       s.callbacks.run(args[0].Get<int>());
     }
   });
+  ctor.BindEventCallback("new_card", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty() && s.callbacks.new_card) {
+      s.callbacks.new_card(args[0].Get<int>());
+    }
+  });
+  ctor.BindEventCallback("copy_card", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty() && s.callbacks.copy_card) {
+      s.callbacks.copy_card(args[0].Get<int>());
+    }
+  });
   ctor.BindEventCallback("protect", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty() && s.callbacks.protect) {
       s.callbacks.protect(args[0].Get<int>());
@@ -247,7 +259,7 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
     // The queue is listed when it holds more than the medium shown: an ejected medium stays in it (eject
     // selects nothing), and a hidden one would turn up again beside the next one inserted.
     const bool list = slot.queue.size() > 1 || (!filled && !slot.queue.empty());
-    const Rml::String without = slot.queue.empty() ? "Empty" : "Ejected";
+    const Rml::String without = slot.card ? "The machine's own" : slot.queue.empty() ? "Empty" : "Ejected";
     SlotView view{i,     slot.label, filled ? slot.inserted : without, slot.formats, filled, {}, list, slot.queues, {},
                   false, false};
     for (std::size_t e = 0; e < slot.queue.size(); ++e) {
@@ -260,6 +272,7 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
     }
     view.has_recent = !view.recent.empty();
     view.show_recent = view.has_recent && i == s.recent_open;
+    view.card = slot.card;
     view.protectable = slot.write_protected.has_value();
     view.write_protected = slot.write_protected.value_or(false);
     view.runnable = filled && slot.runnable;

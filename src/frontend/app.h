@@ -439,13 +439,17 @@ private:
   void save_printout(bool finished);
   void keep_save_ram();
   void save_saved_games(bool now);
+  void new_card(std::size_t slot);
+  void copy_card(std::size_t slot);
+  std::optional<std::filesystem::path> save_card_file(std::string_view name, const emu::MediaBay::Written& card);
   std::string save_ram_problem_; // why the last try failed
   // Decision 20: media the machine has written, saved to their files when the "write_back" option is on.
   void update_written_media();
-  void keep_written_media();
+  void keep_written_media(bool stopping = false);
   void keep_image_changes(bool stopping);
   [[nodiscard]] host::ImageChangesPolicy image_changes_policy() const;
   Uint64 written_media_checked_ns_ = 0;
+  std::map<std::string, unsigned> cards_gone_back_; // a card's file, and Session::times_gone_back() as it was saved
   std::map<std::string, std::uint64_t> written_media_saved_;  // the file, and the hash of what was last saved there
   void open_settings();
   // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.

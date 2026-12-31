@@ -9,6 +9,7 @@
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/machine_base.h"
+#include "cores/shared/psx_card_file.h"
 #include "cores/shared/slot_bay.h"
 
 #include <algorithm>
@@ -370,20 +371,19 @@ private:
 
   ImageSlot card_slot(unsigned i) {
     const auto number = std::to_string(i + 1);
-    return ImageSlot(
-        {"card" + number, "Memory card " + number, {"mcr", "mcd"}},
-        [](auto bytes, const auto&) {
-          if (bytes.size() != Ports::kCardBytes) {
-            throw std::runtime_error("A PlayStation memory card holds 128 KiB.");
-          }
-        },
-        [this, i](auto bytes, const auto&, bool restored) {
-          originals_[i].assign(bytes.begin(), bytes.end());
-          connect_cards();
-          if (!restored) {
-            ports_.card_changed(i);
-          }
-        });
+    ImageSlot slot({"card" + number, "Memory card " + number, kPsxCardExtensions}, check_psx_card,
+                   [this, i](auto bytes, const auto& name, bool restored) {
+                     originals_[i] = devices::psx_card_with(bytes, name);
+                     connect_cards();
+                     if (!restored) {
+                       ports_.card_changed(i);
+                     }
+                   });
+    slot.holds_cards({[this, i](auto file, const auto& name) { return psx_card_as_file(file, name, ports_.cards[i]); },
+                      [this, i] { return battery_.changed(ports_.cards[i]); },
+                      [this, i] { battery_.kept_elsewhere(ports_.cards[i]); },
+                      [] { return psx_card_as_file({}, {}, devices::blank_psx_card()); }});
+    return slot;
   }
 
   void power_on() override {

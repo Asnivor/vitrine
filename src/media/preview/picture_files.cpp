@@ -4,6 +4,7 @@
 #include "media/preview/picture_files.h"
 
 #include "common/compress.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
 
 #include <algorithm>
 #include <array>
@@ -556,8 +557,37 @@ std::vector<std::uint8_t> unpack_bits(const Bytes0& d, std::size_t& at, std::siz
   return out;
 }
 
+// The icon of a PlayStation save: 16 by 16 dots of 16 colours, one to three of them that take turns, here side by side.
+Picture psx_icon(Data d) {
+  constexpr int kSide = 16;
+  constexpr std::size_t kPalette = 0x60, kIcon = 0x80;
+  const int count = std::clamp(d[2] & 0x0F, 1, 3);
+  Picture p;
+  p.width = kSide * count;
+  p.height = kSide;
+  p.rgba.resize(static_cast<std::size_t>(p.width * p.height));
+  for (int y = 0; y < kSide; ++y) {
+    for (int x = 0; x < p.width; ++x) {
+      const auto at = kIcon + static_cast<std::size_t>(x / kSide * kSide * kSide / 2 + y * kSide / 2 + x % kSide / 2);
+      const auto colour = (d[at] >> (x % 2 * 4)) & 0x0F;
+      const auto from = kPalette + static_cast<std::size_t>(colour) * 2;
+      const std::uint32_t c = d[from] | static_cast<std::uint32_t>(d[from + 1]) << 8;
+      const auto part = [c](int shift) {
+        const std::uint32_t five = c >> shift & 0x1F;
+        return five << 3 | five >> 2;
+      };
+      p.rgba[static_cast<std::size_t>(y * p.width + x)] = 0xFF000000u | part(10) << 16 | part(5) << 8 | part(0);
+    }
+  }
+  return p;
+}
+
 void add_picture_files(std::vector<PictureKind>& to, Data d, const FileAbout& about) {
   const Bytes0 b(d);
+  if (devices::psx_card_file(d, d.size()) == devices::PsxCardFile::Save) {
+    to.push_back({"Save's icon", true, [d] { return psx_icon(d); }});
+    return;
+  }
   if (starts(d, "\x89PNG\r\n\x1A\n") && starts(d, "IHDR", 12)) {
     to.push_back({"PNG picture", true, [d] { return png(d); }});
   } else if (starts(d, "GIF8")) {

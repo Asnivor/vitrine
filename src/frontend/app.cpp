@@ -655,6 +655,8 @@ App::App(Options options)
                   open_media();
                 }
               },
+              [this](int slot) { new_card(static_cast<std::size_t>(slot)); },
+              [this](int slot) { copy_card(static_cast<std::size_t>(slot)); },
               [this] { ui_->show(Ui::Screen::Paused); },
           },
           TapePanel::Callbacks{
@@ -875,8 +877,8 @@ App::~App() {
   save_config();
   keep_session();
   keep_screen();
+  keep_written_media(true); // first: what is in its file then needn't be among the saved games
   keep_save_ram();
-  keep_written_media();
   keep_image_changes(true);
   debug_->attach(nullptr); // before the machine it may be tracing goes
   typist_.reset();
@@ -1849,13 +1851,14 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   save_printout(true);
   keep_session();
   keep_screen();
+  keep_written_media(true); // first: what is in its file then needn't be among the saved games
   keep_save_ram();
-  keep_written_media();
   keep_image_changes(false);
   try {
     typist_.reset();
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     crop_.reset();
+    cards_gone_back_.clear();
     drive_sounds_->reset();
     ahead_ = nullptr;
     ahead_seconds_ = 0;
@@ -2381,7 +2384,8 @@ void App::open_media() {
     }
     const auto in = bay->current(i);
     slots.push_back({info.label, bay->inserted(i).value_or(""), formats, bay->queue(i), in ? static_cast<int>(*in) : -1,
-                     info.queues, recent_shown_[i], bay->write_protected(i), !slot_files(i).empty()});
+                     info.queues, recent_shown_[i], bay->write_protected(i), bay->new_card(i).has_value(),
+                     !slot_files(i).empty()});
   }
   MediaScreen::Tape tape;
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
@@ -3660,6 +3664,48 @@ void App::insert_blank_tape_if_empty() {
          (host_settings_.get_bool("write_back") ? "" : " (turn on writing back to keep what is recorded)"));
 }
 
+// A memory card as a file in userdata's cards folder: its path, or nullopt if it can't be written.
+std::optional<std::filesystem::path> App::save_card_file(std::string_view name, const emu::MediaBay::Written& card) {
+  const auto stamp =
+      std::format("{:%Y-%m-%d %H.%M.%S}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+  const auto dir = data_dir("paths/cards", "cards");
+  const auto path = dir / path_from_utf8(std::format("{} {}.{}", name, stamp, card.extension).c_str());
+  try {
+    std::filesystem::create_directories(dir);
+    host::replace_file(path, std::as_bytes(std::span(card.image)));
+    return path;
+  } catch (const std::exception& e) {
+    notify(std::string("Couldn't save the card: ") + e.what());
+    return std::nullopt;
+  }
+}
+
+// A new card, put in as any file is. What is saved on it goes into its file, whatever the writing back of disks is set
+// to.
+void App::new_card(std::size_t slot) {
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  const auto card = bay != nullptr ? bay->new_card(slot) : std::nullopt;
+  if (!card) {
+    return;
+  }
+  if (const auto path = save_card_file(session_->factory().info().system + " card", *card)) {
+    insert_media_files(slot, {*path}, false);
+    notify("A new card is in: " + path->filename().string());
+    open_media();
+  }
+}
+
+void App::copy_card(std::size_t slot) {
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  const auto card = bay != nullptr ? bay->card(slot) : std::nullopt;
+  if (!card) {
+    return;
+  }
+  if (const auto path = save_card_file(session_->factory().info().system + " card, copy", *card)) {
+    notify("Saved as " + path->filename().string() + " in " + path->parent_path().string());
+  }
+}
+
 // Presses one of the machine's own buttons for a frame and runs that frame, through the input chain
 // so a movie records it. False if the machine has no such button.
 bool App::press_control(const std::string& name) {
@@ -4453,8 +4499,8 @@ void App::stop_core() {
   save_config();
   keep_session();
   keep_screen();
+  keep_written_media(true); // first: what is in its file then needn't be among the saved games
   keep_save_ram();
-  keep_written_media();
   keep_image_changes(true);
   lua_.reset();
   api_.reset();
@@ -5045,10 +5091,12 @@ void App::keep_image_changes(bool stopping) {
 }
 
 // The media the machine has written to, saved to their files (or beside them): see the "write_back" option.
-void App::keep_written_media() {
-  if (!session_ || !host_settings_.get_bool("write_back") || session_->movie() != nullptr) {
+void App::keep_written_media(bool stopping) {
+  if (!session_ || session_->movie() != nullptr) {
     return;
   }
+  const bool all = host_settings_.get_bool("write_back");
+  const auto cards = data_dir("paths/cards", "cards");
   const auto to_utf8 = [](const std::filesystem::path& p) {
     const auto u = p.u8string();
     return std::string(u.begin(), u.end());
@@ -5060,6 +5108,10 @@ void App::keep_written_media() {
     const auto hash = fnv1a64(std::as_bytes(std::span(w.image)));
     const auto bar = w.path.find('|');
     const std::filesystem::path source = path_from_utf8(w.path.substr(0, bar).c_str());
+    const bool made_here = source.parent_path() == cards; // a card, which keeps what is saved on it
+    if (!all && !made_here) {
+      continue;
+    }
     std::string from_ext = source.extension().string();
     std::transform(from_ext.begin(), from_ext.end(), from_ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     std::filesystem::path target;
@@ -5072,7 +5124,13 @@ void App::keep_written_media() {
       target = source.parent_path() / path_from_utf8((entry.stem().string() + " (written)." + w.extension).c_str());
     }
     const auto key = to_utf8(target);
+    const auto saved = [&] {
+      if (stopping && target == source) {
+        session_->core().service<emu::MediaBay>()->in_its_file(w.slot, w.index);
+      }
+    };
     if (const auto it = written_media_saved_.find(key); it != written_media_saved_.end() && it->second == hash) {
+      saved();
       continue;  // as saved last time
     }
     if (w.image.empty()) {
@@ -5081,7 +5139,10 @@ void App::keep_written_media() {
       continue;
     }
     try {
-      if (target == source) {
+      if (made_here && cards_gone_back_[key] != session_->times_gone_back()) {
+        host::copy_to_older(target);
+      }
+      if (target == source && !made_here) {
         auto backup = source;
         backup += ".bak";
         if (!std::filesystem::exists(backup)) {
@@ -5089,6 +5150,8 @@ void App::keep_written_media() {
         }
       }
       host::replace_file(target, std::as_bytes(std::span(w.image)));
+      cards_gone_back_[key] = session_->times_gone_back();
+      saved();
       if (!written_media_saved_.contains(key)) {
         notify(w.note.empty() ? "Saved the changes to " + to_utf8(target.filename())
                               : to_utf8(target.filename()) + ": " + w.note);

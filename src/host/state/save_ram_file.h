@@ -38,13 +38,14 @@ public:
   [[nodiscard]] bool went_back() const { return went_back_; }
 
 private:
-  void copy_older() const;
-
   std::filesystem::path path_;
   std::optional<Bytes> written_; // what the file holds, once that is known
   Bytes seen_;                   // at the last call, if it wasn't that
   std::optional<Clock::time_point> changed_;
   bool went_back_ = false;
 };
+
+// Copies a file of saved games to the "older" folder beside it, with the date in its name. Throws std::runtime_error.
+void copy_to_older(const std::filesystem::path& path);
 
 } // namespace vitrine::host

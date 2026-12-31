@@ -4,6 +4,7 @@
 #include "media/edit/edit.h"
 
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
 #include "media/edit/recorded_sectors.h"
 
 #include <algorithm>
@@ -149,6 +150,10 @@ ImageEdit::ImageEdit(const Medium& medium) {
       Medium{medium.name, medium.size,   medium.matches,      medium.layout,         medium.data, medium.sectors,
              {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {},
              {}};
+  if (f->id == "psxcard" &&
+      devices::psx_card_file(*medium.data, medium.data->size()) == devices::PsxCardFile::Portable) {
+    throw std::runtime_error("this card is signed for the console it is from: convert it to a plain one first");
+  }
   Bytes all(static_cast<std::size_t>(medium.sectors->size()));
   if (!medium.sectors->read(0, all) && !can_patch_recorded(f->id)) { // whose bad sectors are never written to
     throw std::runtime_error("parts of it can't be read, so it can't be changed safely");
@@ -327,9 +332,10 @@ Found file_at(const FilingSystem& files, std::string_view path) {
 
 } // namespace
 
-std::string ImageEdit::add(std::size_t volume, std::string_view folder, const NewFile& file) {
+std::string ImageEdit::add(std::size_t volume, std::string_view folder, const NewFile& given) {
   std::string name;
-  change("Add " + file.name, [&] {
+  change("Add " + given.name, [&] {
+    const auto file = files(volume).as_stored(given);
     const auto& fs = files(volume);
     if (!expected_.contains(volume)) {
       look(fs, nullptr, "", 0, expected_[volume]);
@@ -501,6 +507,9 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
     out.resize(std::max(out.size(), disk_->data().size()));
     std::ranges::copy(disk_->data(), out.begin());
     return out;
+  }
+  if (id == "psxcard") { // one that left out its free blocks has them all from now on
+    return devices::psx_card_file_of(devices::psx_card_file(out, out.size()), disk_->data(), out);
   }
   if (id == "msa") {
     auto st = devices::load_st(disk_->data());

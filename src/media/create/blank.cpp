@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
 
 #include <algorithm>
 #include <array>
@@ -71,6 +72,7 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"cdt", "cdt", "Amstrad CPC tape", "CDT"},
     {"uef", "uef", "BBC Micro or Electron tape", "UEF"},
     {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
+    {"psx-card", "mcr", "PlayStation memory card", "15 blocks; 128K"},
     {"st-hard-disk", "hd", "Atari ST hard disk", "partitioned and formatted; Atari's TOS needs a driver put on it",
      true, true, 5, 1024},
     {"pc-hard-disk", "img", "PC hard disk", "partitioned and formatted for DOS or Windows; SYS makes it start", true,
@@ -1287,6 +1289,9 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "c64-tape") {
     return bytes("C64-TAPE-RAW\x01\0\0\0\0\0\0\0"sv);
+  }
+  if (id == "psx-card") {
+    return devices::blank_psx_card();
   }
   if (id == "prodos-hard-disk") {
     if (o.megabytes < 1 || o.megabytes > 32) {

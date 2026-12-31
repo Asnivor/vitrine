@@ -53,6 +53,7 @@ add_executable(vitrine_tests
   unit/media/adam_eos_edit_tests.cpp
   unit/media/adfs_edit_tests.cpp
   unit/media/opus_dos_edit_tests.cpp
+  unit/media/psx_card_media_tests.cpp
   unit/media/ti99_dos_edit_tests.cpp
   unit/media/ucsd_pascal_edit_tests.cpp
   unit/media/archive_tests.cpp
@@ -404,6 +405,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/board_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/card_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/cdrom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/dma_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/psx/tests/gte_capture_tests.cpp

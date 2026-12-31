@@ -620,6 +620,7 @@ void Session::update_save_ram(bool now) {
 }
 
 void Session::save_ram_goes_back() {
+  ++times_gone_back_;
   if (!save_ram_file_ || save_ram_file_->went_back()) {
     return;
   }

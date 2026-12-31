@@ -27,6 +27,9 @@ public:
   void add(std::string cartridge, std::span<std::uint8_t> memory, std::span<const std::uint8_t> original = {});
   // All of them.
   void remove();
+  // Whether one that is in differs from its original; and that it is kept elsewhere now, so that it needn't be here.
+  [[nodiscard]] bool changed(std::span<const std::uint8_t> memory) const;
+  void kept_elsewhere(std::span<const std::uint8_t> memory);
 
   // ---- emu::SaveRam ----
   [[nodiscard]] std::string save_ram_name() const override { return name_; }
@@ -53,6 +56,7 @@ private:
   static std::vector<std::uint8_t> pack(const std::vector<Kept>& all);
   static std::vector<Kept> unpack(std::span<const std::uint8_t> data);
   void fill(const Present& present) const;
+  [[nodiscard]] const Present* holder(std::span<const std::uint8_t> memory) const;
 
   std::string name_;
   std::vector<Kept> kept_;

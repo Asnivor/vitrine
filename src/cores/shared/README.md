@@ -8,6 +8,7 @@ made with them; older cores have their own copies of the same code.
 | File | What it is |
 |---|---|
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
+| `psx_card_file.h` | The files that a PlayStation's memory card comes from and goes back into, for the console and the PocketStation |
 | `image_file_slot.h` | A slot for a hard disk's or a memory card's image that stays in its file |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
 | `coleco_pad.h`, `coleco_cartridge.h` | The ColecoVision's hand controllers and what turns on its others; its cartridge boards, for the machines that take them |

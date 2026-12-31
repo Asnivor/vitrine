@@ -213,6 +213,9 @@ public:
   // file that can't be read or written.
   void keep_save_ram_in(std::filesystem::path file);
   void update_save_ram(bool now);
+  // How often a state or rewinding has put earlier saved games into the machine: whoever keeps them in files copies the
+  // newer ones first.
+  [[nodiscard]] unsigned times_gone_back() const { return times_gone_back_; }
   [[nodiscard]] MovieSession* movie() { return movie_ ? &*movie_ : nullptr; }
   [[nodiscard]] const MovieSession* movie() const { return movie_ ? &*movie_ : nullptr; }
   // True once, after the frame in which playback reached the end of the movie.
@@ -313,6 +316,7 @@ private:
   bool skip_media_at_frame0_ = false;
   bool save_ram_is_users_ = true;
   std::optional<SaveRamFile> save_ram_file_;
+  unsigned times_gone_back_ = 0;
   void save_ram_goes_back(); // the machine is about to get an earlier one
   ImageChangesKeeper image_changes_;
   bool media_are_users_ = true; // false once a movie has put its own in

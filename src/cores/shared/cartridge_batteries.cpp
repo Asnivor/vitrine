@@ -57,6 +57,23 @@ void CartridgeBatteries::remove() {
   present_.clear();
 }
 
+const CartridgeBatteries::Present* CartridgeBatteries::holder(std::span<const std::uint8_t> memory) const {
+  const auto found = std::ranges::find(present_, memory.data(), [](const Present& p) { return p.memory.data(); });
+  return found != present_.end() ? &*found : nullptr;
+}
+
+bool CartridgeBatteries::changed(std::span<const std::uint8_t> memory) const {
+  const Present* present = holder(memory);
+  return present != nullptr && !std::ranges::equal(present->memory, present->original);
+}
+
+void CartridgeBatteries::kept_elsewhere(std::span<const std::uint8_t> memory) {
+  if (const Present* present = holder(memory)) {
+    present_[static_cast<std::size_t>(present - present_.data())].original = {memory.begin(), memory.end()};
+    std::erase_if(kept_, [&](const Kept& kept) { return kept.cartridge == present->cartridge; });
+  }
+}
+
 void CartridgeBatteries::fill(const Present& present) const {
   std::ranges::fill(present.memory, std::uint8_t{0});
   const auto found = std::ranges::find(kept_, present.cartridge, &Kept::cartridge);

@@ -19,6 +19,7 @@
 #include "cores/shared/arm7_debug.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/machine_base.h"
+#include "cores/shared/psx_card_file.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/slow_panel.h"
 #include "devices/cpu/arm/arm7tdmi.h"
@@ -161,8 +162,7 @@ class Console final : public MachineBase {
 public:
   explicit Console(const CoreCreateParams& params)
       : MachineBase("PocketStation", kTicksPerSecond, kFrameTicks), rom_(rom(params)),
-        slot_({"flash", "Memory card", {"gme", "mcr", "mcd", "mcs", "mem", "vgs", "psm", "ddf", "psx", "bin"}, false},
-              check,
+        slot_({"flash", "Memory card", extensions(), false}, check_psx_card,
               [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
                 insert(image, name, restored);
               }),
@@ -171,6 +171,9 @@ public:
       buttons_[index] = controller_.add_button(kButtons[index].control, "Player 1");
     }
     add_power_buttons();
+    slot_.holds_cards({[this](auto file, const auto& name) { return psx_card_as_file(file, name, flash_); },
+                       [this] { return batteries_.changed(flash_); }, [this] { batteries_.kept_elsewhere(flash_); },
+                       [] { return psx_card_as_file({}, {}, devices::blank_psx_card()); }});
     bay_.attach(slot_);
     add_domain(ram_domain_);
     add_domain(display_domain_);
@@ -275,10 +278,10 @@ private:
     }
   };
 
-  static void check(std::span<const std::uint8_t> image, const std::string& /*name*/) {
-    if (devices::psx_card_file(image, image.size()) == devices::PsxCardFile::None) {
-      throw std::runtime_error("This is neither a PlayStation memory card nor a file from one.");
-    }
+  static std::vector<std::string> extensions() {
+    auto all = kPsxCardExtensions;
+    all.emplace_back("bin"); // a program by itself
+    return all;
   }
   static std::vector<std::uint8_t> rom(const CoreCreateParams& params) {
     const bool first = params.sync_settings.get_string("rom") == "061";

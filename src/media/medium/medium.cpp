@@ -30,6 +30,7 @@
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
 #include "devices/storage/microdrive/microdrive.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 #include "devices/storage/optical/laserdisc/laser_disc.h"
@@ -180,6 +181,7 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
                                    open_sega_dos,
                                    open_nas_dos,
                                    open_fd5_dos,
+                                   open_psx_card,
                                    open_exeldos,
                                    open_trdos,
                                    open_ti99_dos,
@@ -685,6 +687,14 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     }
   }
   if (f->kind == Kind::Tape) {
+    return;
+  }
+  if (f->id == "psxcard" && data != nullptr) { // behind another program's header, or without its free blocks
+    m.sectors = std::make_shared<MemorySource>(devices::psx_card_with(*data, {}));
+    auto& v = m.volumes.emplace_back();
+    v.size = m.sectors->size();
+    v.source = m.sectors;
+    v.files = open_psx_card(m.sectors);
     return;
   }
   if (f->kind >= Kind::Cartridge) { // neither sectors nor a signal

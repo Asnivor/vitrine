@@ -57,6 +57,8 @@
 #include "host/trace/trace_logger.h"
 #include "host/video/film_look.h"
 #include "host/video/picture_crop.h"
+#include "media/convert/convert.h"
+#include "media/medium/medium.h"
 #include "jukebox/player.h"
 #include "jukebox/rip/rip.h"
 #include "jukebox/rip/sid_ripper.h"
@@ -224,6 +226,8 @@ options:
                           write (into the image too, at the end); without it they are dropped
   --save-snapshot PATH    run: then one more frame, and the machine as the system's snapshot file
                           (a ZX Spectrum's .z80), as at the start of that frame's first instruction
+  --save-card SLOT=PATH   run/play: then the memory card in a slot (a PlayStation's card1), as the kind of file PATH's
+                          extension names (mcr, gme, vgs)
   --trace PATH            run/play: write a CPU trace (BizHawk's format; large: keep runs short)
   --script FILE.lua       run: drive the core with a Lua script (stops when it ends;
                           --frames then defaults to unlimited); client.exit(n) sets the exit code
@@ -282,6 +286,7 @@ struct Args {
   std::string printer_path;
   std::string midi_path;
   std::string save_snapshot_path;
+  std::string save_card; // <slot>=<file>
   host::ImageChangesPolicy image_changes;
   std::string vgm_path;
   std::string vgm_mode = "whole";
@@ -431,6 +436,8 @@ Args parse_args(int argc, char** argv) {
       args.ml_35 = d == "3.5";
     } else if (opt == "--save-snapshot") {
       args.save_snapshot_path = value();
+    } else if (opt == "--save-card") {
+      args.save_card = value();
     } else if (opt == "--trace") {
       args.trace_path = value();
     } else if (opt == "--update" && args.command == "test-rom") {
@@ -1423,6 +1430,38 @@ void save_snapshot(host::Session& session, const std::string& path) {
   write_file(path, std::string(bytes->begin(), bytes->end()));
 }
 
+// --save-card: the memory card in a slot, whether it came from a file or is the machine's own.
+void save_card(host::Session& session, const std::string& option) {
+  if (option.empty()) {
+    return;
+  }
+  const auto equals = option.find('=');
+  const auto* bay = session.core().service<emu::MediaBay>();
+  if (equals == std::string::npos || bay == nullptr) {
+    throw std::runtime_error("--save-card needs the slot of a memory card and a file: card1=saves.mcr");
+  }
+  const auto slots = bay->slots();
+  const auto slot = std::ranges::find(slots, option.substr(0, equals), &emu::MediaSlot::id);
+  const auto card = slot != slots.end() ? bay->card(static_cast<std::size_t>(slot - slots.begin())) : std::nullopt;
+  if (!card) {
+    throw std::runtime_error("this machine has no memory card in \"" + option.substr(0, equals) + "\"");
+  }
+  const auto path =
+      std::filesystem::path(std::u8string(option.begin() + static_cast<std::ptrdiff_t>(equals) + 1, option.end()));
+  auto extension = path.extension().string();
+  std::ranges::transform(extension, extension.begin(),
+                         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  auto image = card->image;
+  if (const auto* target = extension.empty() ? nullptr : media::find_target(extension.substr(1)); target != nullptr) {
+    const auto medium = media::open_medium(image, "card." + card->extension);
+    const auto fits = media::targets_for(medium);
+    if (std::ranges::find(fits, target) != fits.end()) {
+      image = media::convert(medium, *target).image;
+    }
+  }
+  host::replace_file(path, std::as_bytes(std::span(image)));
+}
+
 // A VGM log written to `path`, gzipped for a .vgz.
 void save_vgm(const std::filesystem::path& path, std::vector<std::uint8_t> bytes) {
   auto ext = path.extension().string();
@@ -1629,6 +1668,7 @@ int cmd_run(const Args& args) {
       host::save_state_file(session, args.save_state_path);
     }
     save_snapshot(session, args.save_snapshot_path);
+    save_card(session, args.save_card);
     return code;
   }
   if (dumper || !args.vgm_path.empty()) {
@@ -1666,6 +1706,7 @@ int cmd_run(const Args& args) {
       host::save_state_file(session, args.save_state_path);
     }
     save_snapshot(session, args.save_snapshot_path);
+    save_card(session, args.save_card);
     return kExitOk;
   }
   host::RunOptions options;
@@ -1705,6 +1746,7 @@ int cmd_run(const Args& args) {
     host::save_state_file(session, args.save_state_path);
   }
   save_snapshot(session, args.save_snapshot_path);
+  save_card(session, args.save_card);
   return kExitOk;
 }
 
