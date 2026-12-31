@@ -171,6 +171,7 @@ public:
     offer<OnScreenKeyboard>(*this);
     offer<Printer>(*this);
     offer<SaveRam>(*this);
+    sio_.set_transmit_listener(&Nimbus::serial_sent, this);
     put_settings(params.settings);
     power_on();
   }
@@ -401,6 +402,7 @@ private:
     controller_8031_.reset();
     storage_.reset();
     sio_.reset();
+    sio_.set_cts(0, true); // the serial printer is ready
     via_.reset();
     ay_.reset();
     unit_.reset();
@@ -630,6 +632,12 @@ private:
     }
   }
 
+  // The SIO's channel A hears the keyboard, and its other direction is MS-DOS's printer.
+  static void serial_sent(void* context, int channel, std::uint8_t character) {
+    if (channel == 0) {
+      static_cast<Nimbus*>(context)->printed_.push_back(character);
+    }
+  }
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
 
   // ---- sound ----
