@@ -3,7 +3,7 @@
 
 Changes that users will notice. For the technical details see the commit history.
 
-## 0.2.0 (in work)
+## 0.2.0 (2026-12-31)
 
 - Every key of every machine now has a key on your keyboard, function keys included. Before, many computers had no function keys because Vitrine's hotkeys were in the way.
 - **Keys** in the menu bar chooses who gets a key that Vitrine and the machine both use: Vitrine first, Machine first or Both. Each machine remembers its own choice. `Shift+Scroll Lock` changes it too (it was `Scroll Lock`, which many machines need themselves).
