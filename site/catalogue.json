@@ -7896,7 +7896,7 @@
     {
      "key": "dos",
      "name": "Disk system",
-     "about": "The disk cartridge in the cartridge port, with its two drives: Dragon Data's DragonDOS (1.0), SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS 1.1, the CoCos'), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or SuperDOS, a CoCo RS-DOS (a CP 400 its maker's own version, Basic Disco, and a CD-6809 Codimex's). A ROM cartridge put in takes the DOS cartridge's place. The Dragon Professional's drives are built in, and it takes none of them.",
+     "about": "The disk cartridge in the cartridge port: Dragon Data's DragonDOS (1.0), SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS 1.1, the CoCos'), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or SuperDOS, a CoCo RS-DOS (a CP 400 its maker's own version, Basic Disco, and a CD-6809 Codimex's). A ROM cartridge put in takes the DOS cartridge's place. The Dragon Professional's drives are built in, and it takes none of them.",
      "default": "DragonDOS",
      "options": [
       {
@@ -7914,6 +7914,22 @@
       {
        "id": "None",
        "name": "None"
+      }
+     ]
+    },
+    {
+     "key": "disk_drives",
+     "name": "Disk drives",
+     "about": "The drives fitted to a DOS cartridge or the Professional's built-in controller: two or four.",
+     "default": "2",
+     "options": [
+      {
+       "id": "2",
+       "name": "Two"
+      },
+      {
+       "id": "4",
+       "name": "Four"
       }
      ]
     },
@@ -17591,6 +17607,22 @@
        "name": "SV-806 with Swedish letters"
       }
      ]
+    },
+    {
+     "key": "printer",
+     "name": "Printer",
+     "about": "The SV-802 printer interface in the expander bus. What is printed is kept in a file.",
+     "default": "None",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "SV-802",
+       "name": "SV-802 parallel printer"
+      }
+     ]
     }
    ],
    "settings": [
@@ -18130,7 +18162,8 @@
       {
        "name": "EXMON 1.2 ex1-2.1e (CRC 7f915d7b)",
        "size": 2048,
-       "sha1": "9b8cd779019bd736595af888dc86b1ec0e7066c2"
+       "sha1": "9b8cd779019bd736595af888dc86b1ec0e7066c2",
+       "crc32": "7f915d7b"
       }
      ]
     },
@@ -18142,7 +18175,8 @@
       {
        "name": "EXMON 1.2 ex1-2.2e (CRC dc859453)",
        "size": 2048,
-       "sha1": "c3130a34365a1a7c5ef63188ade90a17780d7b0a"
+       "sha1": "c3130a34365a1a7c5ef63188ade90a17780d7b0a",
+       "crc32": "dc859453"
       }
      ]
     },
@@ -18154,7 +18188,8 @@
       {
        "name": "DWMON 2.2A dwmon22a.1e (CRC 82f78769)",
        "size": 2048,
-       "sha1": "6b999738c160557452fc25cbbe9339cfe651768b"
+       "sha1": "6b999738c160557452fc25cbbe9339cfe651768b",
+       "crc32": "82f78769"
       }
      ]
     },
@@ -18166,7 +18201,8 @@
       {
        "name": "DWMON 2.2A dwmon22a.2e (CRC 6239871b)",
        "size": 2048,
-       "sha1": "e687bc9669c310a3d2debb87f79d168017f35f34"
+       "sha1": "e687bc9669c310a3d2debb87f79d168017f35f34",
+       "crc32": "6239871b"
       }
      ]
     },
@@ -18178,7 +18214,8 @@
       {
        "name": "DWMON 2.2C dwmon22c.1e (CRC a22db498)",
        "size": 2048,
-       "sha1": "ebedbce7454007f5a02fafe449fd09169173d7b3"
+       "sha1": "ebedbce7454007f5a02fafe449fd09169173d7b3",
+       "crc32": "a22db498"
       }
      ]
     },
@@ -18190,7 +18227,8 @@
       {
        "name": "DWMON 2.2C dwmon22c.2e (CRC 7b22b65a)",
        "size": 2048,
-       "sha1": "7f23dd308f34b6d795d6df06f2387dfd17f69edd"
+       "sha1": "7f23dd308f34b6d795d6df06f2387dfd17f69edd",
+       "crc32": "7b22b65a"
       }
      ]
     },
@@ -18202,7 +18240,8 @@
       {
        "name": "DDMON 1.3 ddmon.1e (CRC 6ce481da)",
        "size": 2048,
-       "sha1": "c927762b29a281b7c13d59bb17ea56494c64569b"
+       "sha1": "c927762b29a281b7c13d59bb17ea56494c64569b",
+       "crc32": "6ce481da"
       }
      ]
     },
@@ -18214,7 +18253,8 @@
       {
        "name": "DDMON 1.3 ddmon.2e (CRC 50069b13)",
        "size": 2048,
-       "sha1": "0808018830fac15cceaed8ff2b19900f77447470"
+       "sha1": "0808018830fac15cceaed8ff2b19900f77447470",
+       "crc32": "50069b13"
       }
      ]
     },
@@ -18226,7 +18266,8 @@
       {
        "name": "ADSMON adsmon.1e (CRC 460f981a)",
        "size": 2048,
-       "sha1": "bdae1d87b9e8ae2cae11663acd349b9ed2387094"
+       "sha1": "bdae1d87b9e8ae2cae11663acd349b9ed2387094",
+       "crc32": "460f981a"
       }
      ]
     },
@@ -18238,7 +18279,8 @@
       {
        "name": "ADSMON adsmon.2e (CRC cb3f1dda)",
        "size": 2048,
-       "sha1": "3fc14306e83d73b9b9afd9b543566e52ba3e008f"
+       "sha1": "3fc14306e83d73b9b9afd9b543566e52ba3e008f",
+       "crc32": "cb3f1dda"
       }
      ]
     },
@@ -18250,7 +18292,8 @@
       {
        "name": "TVI-MON C V1.5 tvc-1.1e (CRC efc15a18)",
        "size": 2048,
-       "sha1": "3dee821270a0d83453b18baed88a024dfd0d7a6c"
+       "sha1": "3dee821270a0d83453b18baed88a024dfd0d7a6c",
+       "crc32": "efc15a18"
       }
      ]
     },
@@ -18262,7 +18305,8 @@
       {
        "name": "TVI-MON C V1.5 tvc-2.2e (CRC bc194487)",
        "size": 2048,
-       "sha1": "dcfd916558e3e3be22091c5558ea633c332cf6c7"
+       "sha1": "dcfd916558e3e3be22091c5558ea633c332cf6c7",
+       "crc32": "bc194487"
       }
      ]
     },
@@ -18274,7 +18318,8 @@
       {
        "name": "ESAG 1.3/B right.1e (CRC 95586fea)",
        "size": 4096,
-       "sha1": "9263b0c5f059b70799e0704aa18437b04487e1b0"
+       "sha1": "9263b0c5f059b70799e0704aa18437b04487e1b0",
+       "crc32": "95586fea"
       }
      ]
     },
@@ -18286,7 +18331,8 @@
       {
        "name": "ESAG 1.3/B left.2e (CRC 153d1628)",
        "size": 4096,
-       "sha1": "e9421e8eeaa5945d0e1e5135058bfe9796db8458"
+       "sha1": "e9421e8eeaa5945d0e1e5135058bfe9796db8458",
+       "crc32": "153d1628"
       }
      ]
     },
@@ -18298,7 +18344,8 @@
       {
        "name": "SM658 13c.1e (CRC c3c56505)",
        "size": 2048,
-       "sha1": "6b88f9911b897825b10f8184ddf27af5d8cbdc4d"
+       "sha1": "6b88f9911b897825b10f8184ddf27af5d8cbdc4d",
+       "crc32": "c3c56505"
       }
      ]
     },
@@ -18310,7 +18357,8 @@
       {
        "name": "SM658 13c.2e (CRC e1ac92a8)",
        "size": 2048,
-       "sha1": "302096c500cc87f0441f000a01b5ddfa3c102662"
+       "sha1": "302096c500cc87f0441f000a01b5ddfa3c102662",
+       "crc32": "e1ac92a8"
       }
      ]
     },
@@ -32822,6 +32870,13 @@
        "name": "8 MB"
       }
      ],
+     "group": "Expansions"
+    },
+    {
+     "key": "whdload_game",
+     "name": "Game in a WHDLoad pack",
+     "about": "Which game of a WHDLoad pack that holds several (its slaves, in the order of their names) starts; 0 is the one that the pack's icon starts.",
+     "default": 0,
      "group": "Expansions"
     },
     {
@@ -86265,7 +86320,7 @@
      "video": "liquid crystal: 156 by 7 dots",
      "sound": "a sounder",
      "memory": "2K, and 4K to 16K in a module",
-     "media": "cassettes (with the CE-150)"
+     "media": "cassettes (with the CE-150), BASIC listings (.bas, .txt)"
     }
    ],
    "machine_settings": [
@@ -86414,6 +86469,18 @@
      "typed": {
       "csw": "~250{Key CL}NEW{Key 0}\nCLOAD\n{Play}{Tape}{Key MODE}RUN\n{Play}",
       "wav": "~250{Key CL}NEW{Key 0}\nCLOAD\n{Play}{Tape}{Key MODE}RUN\n{Play}"
+     }
+    },
+    {
+     "id": "listing",
+     "name": "BASIC listing",
+     "extensions": [
+      "bas",
+      "txt"
+     ],
+     "typed": {
+      "bas": "~250{Key CL}NEW{Key 0}\n{Key MODE}RUN\n",
+      "txt": "~250{Key CL}NEW{Key 0}\n{Key MODE}RUN\n"
      }
     }
    ]
@@ -91232,6 +91299,19 @@
       "woz",
       "a2r"
      ]
+    },
+    {
+     "id": "tape2",
+     "name": "Cassette 2",
+     "extensions": [
+      "ct2",
+      "wav",
+      "csw"
+     ],
+     "typed": {
+      "csw": "~120LOADT\n{Play}",
+      "wav": "~120LOADT\n{Play}"
+     }
     }
    ]
   },
@@ -113722,6 +113802,12 @@
      "name": "Volume",
      "about": "",
      "default": 75
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "about": "The display's, in percent: 100 is the usual picture.",
+     "default": 100
     }
    ],
    "firmware": [
@@ -117213,6 +117299,12 @@
      "name": "Volume",
      "about": "",
      "default": 75
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "about": "The display's, in percent: 100 is the usual picture.",
+     "default": 100
     }
    ],
    "firmware": [
@@ -129673,6 +129765,17 @@
     "z88",
     "m100",
     "nc100"
+   ]
+  },
+  {
+   "id": "pc1500txt",
+   "name": "BASIC listing (PC-1500)",
+   "extensions": [
+    "bas",
+    "txt"
+   ],
+   "machines": [
+    "pc1500"
    ]
   },
   {
