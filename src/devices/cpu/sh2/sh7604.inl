@@ -789,6 +789,9 @@ template <class Link>
 void Sh7604<Link>::sync_state(emu::StateArchive& archive) {
   wake();
   anchor_ = kNowhere;
+  if (!archive.is_reading()) {
+    free_timer_.run_to(time_); // so that the state doesn't depend on when it was last looked at
+  }
   archive.section("sh7604", 1, [&] {
     archive.sync("time", time_);
     archive.sync("written", written_);
