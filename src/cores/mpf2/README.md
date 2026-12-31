@@ -6,7 +6,7 @@ How they work, what runs and what is open: [`docs/mpf2.md`](../../../docs/mpf2.m
 
 | File | What it is |
 |---|---|
-| `mpf2.cpp` | The machine: memory, switches, speaker, cassette, printer, and the core's factory |
+| `mpf2.cpp` | The machine: memory, switches, speaker, two cassettes, printer, and the core's factory |
 | `printer.h` | The printer connector, and Multitech's dot printer on it |
 | `keyboard.cpp` | Both keyboards as they are on the machines, and their contacts |
 

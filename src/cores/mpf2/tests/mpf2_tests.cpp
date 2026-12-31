@@ -146,6 +146,24 @@ TEST_CASE("TK2000's recorder waits for its motor lead (local)", "[mpf2][local]")
   CHECK(machine.peek(kProgram) == 0);
 }
 
+TEST_CASE("MPF-II and TK2000 load from the second recorder while MOTOR B is on (local)", "[mpf2][local]") {
+  const std::vector<std::uint8_t> data(256, 0x5A);
+  for (const char* model : {"MPF-II", "TK2000"}) {
+    for (const bool motor : {false, true}) {
+      DYNAMIC_SECTION(model << (motor ? " on" : " off")) {
+        TestMachine machine("mpf2", model);
+        machine.insert("tape2", memory_tape(data), "test.ct2");
+        machine.run(kStartFrames);
+        type(machine, motor ? "POKE 49239,0\n" : "POKE 49238,0\n");
+        type(machine, "LOADT\n");
+        machine.press({"Play Tape 2"});
+        const auto loaded = [&] { return machine.memory(kProgram, data.size()) == data; };
+        CHECK(machine.run_until(loaded, 900) == motor);
+      }
+    }
+  }
+}
+
 TEST_CASE("TK2000 plays a game from a tape (local)", "[mpf2][local]") {
   TestMachine machine("mpf2", "TK2000");
   machine.insert_file("tape", kSoftware / "tk2000-games/PuloDoSapo.ct2");
