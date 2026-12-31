@@ -10,6 +10,17 @@ Changes that users will notice. For the technical details see the commit history
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".
 - *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
 - The configuration now keeps only the settings and hotkeys you have changed. When a later version comes with a better standard setting, you get it unless you chose your own.
+- More machines print, and what they print is kept in a file: the Acorn Atom, Colour Genie, CreatiVision, Einstein, Lviv, Tandy 2000, MC-10 and the Color Computers. The ZX Printer keeps its text as well as its picture.
+- The Epson HX-20 can have a second TF-20 disk unit, with drives C: and D:. The Super-80 also has drives C and D.
+- The ULAplus colours work on the Timex machines, and the Multiface One has its on/off switch.
+- The PV-2000, the VZ200 and the Aquarius can show their picture as a television does, with its colour fringes (the setting Signal or Picture).
+- Programs, disks and tapes of more kinds go in: Applesauce's flux images (`.a2r`) for the Apple II, IIGS and III, 80-track disks for the RC759, Microbee `.bin` programs, Nascom `.chr` character sets, Visual Memory `.vmi` files, and a CP/M `.com` by itself for the alphaTronic PC.
+- The EXL 100, the KC 85 and the Memotech MTX save tapes as `.k7`, `.kcc` and `.mtx`.
+- Saves are kept in more cartridges: Jaguar and Lynx games with larger memories, and the ColecoVision and Bit 90 cartridges that have one. The CC-40 and the QL's Thor keep their memory when you close them.
+- The Super Nintendo's Twin Tap, the Master System's Japanese Sports Pad and the Sord M5's Brno board ports are there. TS-Conf has the mouse's wheel, and the Aquarius's hand controllers use a gamepad's stick in all sixteen directions.
+- You can choose low batteries on the NC100 and NC200, the Manga-Juku, the Neo Geo Pocket and the Virtual Boy, to see what the machine does then.
+- You can hear the tape on the P2000T and the VG 5000, and choose the Sorcerer's monitor ROM.
+- The media tool changes disk images larger than 64 MB, and says when an archive has a password or is only one part of several.
 
 ## 0.2.0 (2026-12-31)
 
