@@ -94,11 +94,14 @@ public:
   [[nodiscard]] std::int64_t span_ns(int from, int to) const;
   // 16 cells starting at `pos` (wrapping), first cell in the top bit.
   [[nodiscard]] std::uint16_t window16(int pos) const;
+  // How many cells after `pos` (wrapping) the 16 cells `wanted` begin, or -1 where the track doesn't have them.
+  [[nodiscard]] int cells_until(std::uint16_t wanted, int pos) const;
 
 private:
   std::vector<std::uint8_t> cells_;  // cell i at cells_[i >> 3] bit (i & 7)
   std::vector<std::uint8_t> weak_;   // same packing; empty = no weak cells
   std::vector<std::uint32_t> timing_;                 // see kTimingStride; empty = nominal
+  [[nodiscard]] std::uint32_t three_bytes(int pos) const;
   [[nodiscard]] std::int64_t time_at(int cell) const; // from cell 0, 0 <= cell <= count_
   int count_;
   std::vector<FieldTiming> field_timings_;

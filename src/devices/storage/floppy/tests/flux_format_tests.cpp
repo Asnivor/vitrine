@@ -618,3 +618,50 @@ TEST_CASE("KryoFlux: a stream can begin with the index", "[floppy][flux]") {
   }
   CHECK_FALSE(is_kryoflux_stream(std::vector<std::uint8_t>{0x0D, 0x0A, 8, 0, 0, 0, 0, 0}));
 }
+
+TEST_CASE("MFM track: cells and marks are found the same however they are read", "[floppy][flux]") {
+  WeakBitRng rng;
+  std::uint32_t seed = 1;
+  const auto next = [&seed] {
+    seed = seed * 1664525U + 1013904223U;
+    return seed >> 16;
+  };
+  for (int count : {1, 15, 16, 17, 63, 64, 65, 200, 1000, 1001, 1007}) {
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>((count + 7) / 8));
+    for (auto& byte : bytes) {
+      byte = static_cast<std::uint8_t>(next());
+    }
+    // A sync somewhere, perhaps across the end
+    const int at = static_cast<int>(next()) % count;
+    for (int cell = 0; cell < 16; ++cell) {
+      const auto place = static_cast<std::size_t>((at + cell) % count);
+      const int set = MfmTrackWriter::kSyncA1 >> (15 - cell) & 1;
+      bytes[place / 8] = static_cast<std::uint8_t>((bytes[place / 8] & ~(1 << place % 8)) | set << place % 8);
+    }
+    const MfmTrack track(bytes, count);
+    const auto window = [&](int pos) {
+      unsigned cells = 0;
+      for (int i = 0; i < 16; ++i) {
+        cells = cells << 1 | (track.cell((pos + i) % count) ? 1U : 0U);
+      }
+      return cells;
+    };
+    MfmTrackReader reader(track, rng);
+    int wrong = 0;
+    for (int pos = 0; pos < count; ++pos) {
+      wrong += track.window16(pos) != window(pos) ? 1 : 0;
+      unsigned byte = 0;
+      for (int bit = 0; bit < 8; ++bit) {
+        byte = byte << 1 | (track.cell((pos + 1 + bit * 2) % count) ? 1U : 0U);
+      }
+      wrong += reader.read_byte_at(pos) != byte ? 1 : 0;
+      int passed = 0;
+      while (passed < count && window((pos + passed) % count) != MfmTrackWriter::kSyncA1) {
+        ++passed;
+      }
+      wrong += track.cells_until(MfmTrackWriter::kSyncA1, pos) != (passed < count ? passed : -1) ? 1 : 0;
+    }
+    CAPTURE(count);
+    CHECK(wrong == 0);
+  }
+}
