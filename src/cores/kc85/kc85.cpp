@@ -39,6 +39,7 @@
 #include <array>
 #include <cctype>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>

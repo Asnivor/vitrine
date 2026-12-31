@@ -8,6 +8,7 @@
 #include "devices/storage/drives/cbm1571/cbm1571.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace vitrine::devices {
 

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <bit>
 #include <string_view>
+#include <utility>
 
 namespace vitrine::devices {
 namespace {

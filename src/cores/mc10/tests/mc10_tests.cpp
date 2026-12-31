@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cctype>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <filesystem>

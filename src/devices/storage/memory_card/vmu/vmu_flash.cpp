@@ -7,6 +7,7 @@
 #include <array>
 #include <format>
 #include <stdexcept>
+#include <utility>
 
 namespace vitrine::devices {
 namespace {

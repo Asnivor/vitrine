@@ -9,6 +9,7 @@
 #include <bit>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 namespace vitrine::devices {
 namespace {

@@ -46,6 +46,7 @@
 #include <cmath>
 #include <exception>
 #include <format>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <vector>
