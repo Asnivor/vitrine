@@ -663,7 +663,7 @@ private:
                                                                  "RStick Y", "Left Trigger", "Right Trigger"};
     static constexpr std::array<emu::AxisSpec, 6> kPadAxisSpecs = {
         emu::AxisSpec{-127, 127, 0}, emu::AxisSpec{-127, 127, 0}, emu::AxisSpec{-127, 127, 0},
-        emu::AxisSpec{-127, 127, 0}, emu::AxisSpec{0, 32767, 0},  emu::AxisSpec{0, 32767, 0}};
+        emu::AxisSpec{-127, 127, 0}, emu::AxisSpec{0, 255, 0},    emu::AxisSpec{0, 255, 0}};
     for (std::size_t index = 0; index < kPadAxisNames.size(); ++index) {
       controller.pad_axes[index] =
           controller_.add_axis(player + kPadAxisNames[index], kPadAxisSpecs[index], "Controllers");
@@ -696,8 +696,8 @@ private:
                     static_cast<std::int8_t>(input.axis(controller.pad_axes[1])),
                     static_cast<std::int8_t>(input.axis(controller.pad_axes[2])),
                     static_cast<std::int8_t>(input.axis(controller.pad_axes[3]))};
-      pad.triggers = {static_cast<std::uint16_t>(input.axis(controller.pad_axes[4])),
-                      static_cast<std::uint16_t>(input.axis(controller.pad_axes[5]))};
+      pad.triggers = {static_cast<std::uint8_t>(input.axis(controller.pad_axes[4])),
+                      static_cast<std::uint8_t>(input.axis(controller.pad_axes[5]))};
       controller.lines = static_cast<std::uint8_t>(~closed);
       coprocessor_.set_pad(player, pad);
     }

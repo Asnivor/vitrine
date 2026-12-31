@@ -303,8 +303,8 @@ bool Coprocessor::command() {
     for (const std::int8_t stick : pads_[in_[1]].sticks) {
       answer(stick);
     }
-    for (const std::uint16_t trigger : pads_[in_[1]].triggers) {
-      answer_number(trigger, 2);
+    for (const std::uint8_t trigger : pads_[in_[1]].triggers) {
+      answer(trigger);
     }
     answer_number(pads_[in_[1]].buttons, 2);
     return true;

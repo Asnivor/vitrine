@@ -32,7 +32,7 @@ public:
   static constexpr int kPads = 2;
   struct Pad {
     std::array<std::int8_t, 4> sticks{}; // left x and y, right x and y
-    std::array<std::uint16_t, 2> triggers{}; // left and right
+    std::array<std::uint8_t, 2> triggers{}; // left and right
     std::uint16_t buttons = 0;
   };
 
