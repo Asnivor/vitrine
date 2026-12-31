@@ -43,6 +43,11 @@ Changes that users will notice. For the technical details see the commit history
 - Packed Teledisk images (`.td0`) that were damaged by a transfer as text can be read, among them programs for the Compis.
 - 32X games kept as `.bin` files are no longer taken for Super A'Can cartridges.
 - The firmware page says which of the included files are the makers' own and which are free replacements. Where a free one is included, the original is optional.
+- A Mega-CD disc of another region tells you so, instead of leaving you at the console's menu.
+- The FM-7 and FM-8 take ImageDisk files (`.imd`), and the Nascom loads BASIC programs from `.tap` files.
+- The Memotech MTX can have up to four Silicon Discs.
+- The Visual Memory takes saved games as `.vms` files.
+- The firmware screen has a tab that shows only the required files you are missing.
 
 ## 0.1.0 (2026-12-30)
 
