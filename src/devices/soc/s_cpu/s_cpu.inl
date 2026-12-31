@@ -18,6 +18,7 @@ void SCpu<Bus>::power_on() {
 template <class Bus>
 void SCpu<Bus>::reset() {
   constexpr int kSetUp = 12;
+  quiet_until_ = 0;
   cpu_.reset();
   cpu_.set_irq(false);
   cpu_.set_nmi(false);
@@ -81,11 +82,31 @@ bool SCpu<Bus>::is_quiet(int clocks) const {
   return its_line ? !dot_irq_ && irq_valid_ : !irq_valid_;
 }
 
+// After a quiet step: how long it stays so if nobody writes to a register.
+template <class Bus>
+int SCpu<Bus>::quiet_clocks() const {
+  const int clock = beam_.clock();
+  int clocks = std::min(beam_.clocks_left() - 1, kPadsTime - 1 - static_cast<int>(clock_ % kPadsTime));
+  const auto before = [&](bool done, int time) {
+    if (!done) {
+      clocks = std::min(clocks, time - 1 - clock);
+    }
+  };
+  before(refreshed_, refresh_at_);
+  before(set_up_done_, set_up_at_);
+  before(lines_done_, kLinesAt);
+  return clocks;
+}
+
 template <class Bus>
 void SCpu<Bus>::step(int clocks) {
-  constexpr int kLinesAt = 1104;
   locked_ = false;
   bus_.advance(clocks);
+  if (clock_ + clocks <= quiet_until_) {
+    clock_ += clocks;
+    beam_.skip(clocks);
+    return;
+  }
   int left = clocks;
   if (is_quiet(clocks)) {
     left = 0;
@@ -96,6 +117,7 @@ void SCpu<Bus>::step(int clocks) {
       irq_held_ = false;
       irq_valid_ = irq_valid_ && line_irq_;
       irq_due_ = irq_due_ || (line_irq_ && irq_line_);
+      quiet_until_ = clock_ + quiet_clocks();
     }
   }
   for (; left > 0; left -= 2) {
@@ -361,7 +383,6 @@ void SCpu<Bus>::run_dma() {
 
 template <class Bus>
 bool SCpu<Bus>::lines_requested() const {
-  constexpr int kLinesAt = 1104;
   if (!lines_pending_) {
     return false;
   }
@@ -567,6 +588,9 @@ std::uint8_t SCpu<Bus>::read_bus(std::uint32_t address) {
 template <class Bus>
 void SCpu<Bus>::write_bus(std::uint32_t address, std::uint8_t value) {
   const std::uint32_t place = address & 0x40FFFF;
+  if (place >= 0x2000 && place < 0x4400) {
+    quiet_until_ = 0;
+  }
   if (place >= 0x4000 && place < 0x4400) {
     if (place >= 0x4300 && place < 0x4380) {
       write_channel(place, value);
@@ -583,6 +607,7 @@ void SCpu<Bus>::write_bus(std::uint32_t address, std::uint8_t value) {
 
 template <class Bus>
 std::uint8_t SCpu<Bus>::read_register(std::uint32_t address) {
+  quiet_until_ = 0;
   constexpr std::uint8_t kVersion = 2;
   constexpr int kBlankFrom = 1096;
   constexpr std::uint32_t kFirstPad = 0x4218;
@@ -862,6 +887,7 @@ void SCpu<Bus>::step_pads() {
 
 template <class Bus>
 void SCpu<Bus>::sync_state(emu::StateArchive& archive) {
+  quiet_until_ = 0;
   archive.section("s_cpu", 1, [&] {
     cpu_.sync_state(archive);
     beam_.sync_state(archive);

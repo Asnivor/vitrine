@@ -11,8 +11,6 @@ namespace vitrine::devices {
 
 namespace {
 
-constexpr int kShortEnd = 225; // the first line after a picture without overscan
-
 constexpr bool bit(unsigned value, unsigned number) { return (value >> number & 1U) != 0; }
 
 // A row of a character is a byte for each bit of its dots. This gives each of a byte's bits a byte of its own, the left
@@ -29,10 +27,6 @@ constexpr std::array<std::uint64_t, 256> make_spread(bool mirrored) {
 constexpr std::array<std::array<std::uint64_t, 256>, 2> kSpread = {make_spread(false), make_spread(true)};
 
 constexpr int sign13(unsigned value) { return static_cast<int>((value & 0x1FFFU) ^ 0x1000U) - 0x1000; }
-
-constexpr std::uint16_t color_word(const std::array<std::uint8_t, 3>& parts) {
-  return static_cast<std::uint16_t>(parts[0] | parts[1] << 5 | parts[2] << 10);
-}
 
 } // namespace
 
@@ -226,8 +220,7 @@ void SnesPpu::run_layer(std::size_t index, Screen screen, int x) {
 }
 
 // Mode 7: one large map, turned and scaled by a matrix that may be another for each line.
-void SnesPpu::run_turned(std::size_t index) {
-  Layer& layer = layers_[index];
+SnesPpu::TurnedLine SnesPpu::turned_line() const {
   const auto part = [](std::uint16_t value) { return int{static_cast<std::int16_t>(value)}; };
   const auto clip = [](int value) { return (value & 0x2000) != 0 ? value | ~1023 : value & 1023; };
   const int a = part(turned_a_);
@@ -237,19 +230,9 @@ void SnesPpu::run_turned(std::size_t index) {
   const int center_x = sign13(turned_x_);
   const int center_y = sign13(turned_y_);
 
-  int x = layer.mosaic_dot;
   int y = beam_.line();
   if (layers_[0].mosaic) { // for both layers
     y -= mosaic_row();
-  }
-  if (!layer.mosaic) {
-    ++layer.mosaic_dot;
-  } else if (--layer.mosaic_left == 0) {
-    layer.mosaic_left = mosaic_size_;
-    layer.mosaic_dot = static_cast<std::uint16_t>(layer.mosaic_dot + mosaic_size_);
-  }
-  if (turned_mirrored_) {
-    x = 255 - x;
   }
   if (turned_upside_down_) {
     y = 255 - y;
@@ -257,8 +240,17 @@ void SnesPpu::run_turned(std::size_t index) {
 
   const int across = clip(sign13(turned_across_) - center_x);
   const int down = clip(sign13(turned_down_) - center_y);
-  const int map_x = ((a * across & ~63) + (b * down & ~63) + (b * y & ~63) + center_x * 256 + a * x) >> 8;
-  const int map_y = ((c * across & ~63) + (d * down & ~63) + (d * y & ~63) + center_y * 256 + c * x) >> 8;
+  return {(a * across & ~63) + (b * down & ~63) + (b * y & ~63) + center_x * 256,
+          (c * across & ~63) + (d * down & ~63) + (d * y & ~63) + center_y * 256, a, c};
+}
+
+SnesPpu::Pixel SnesPpu::turned_pixel(std::size_t index, const TurnedLine& line, int x) const {
+  const Layer& layer = layers_[index];
+  if (turned_mirrored_) {
+    x = 255 - x;
+  }
+  const int map_x = (line.x + line.step_x * x) >> 8;
+  const int map_y = (line.y + line.step_y * x) >> 8;
   const bool outside = ((map_x | map_y) & ~1023) != 0;
   const auto name_at = static_cast<std::size_t>((map_y >> 3 & 127) << 7 | (map_x >> 3 & 127));
   const unsigned name = turned_outside_ == 3 && outside ? 0U : memory_[name_at] & 0xFFU;
@@ -271,11 +263,26 @@ void SnesPpu::run_turned(std::size_t index) {
     color &= 0x7F;
   }
   if (color == 0) {
+    return {};
+  }
+  return {priority, static_cast<std::uint8_t>(color), 0};
+}
+
+void SnesPpu::run_turned(std::size_t index) {
+  Layer& layer = layers_[index];
+  const Pixel pixel = turned_pixel(index, turned_line(), layer.mosaic_dot);
+  if (!layer.mosaic) {
+    ++layer.mosaic_dot;
+  } else if (--layer.mosaic_left == 0) {
+    layer.mosaic_left = mosaic_size_;
+    layer.mosaic_dot = static_cast<std::uint16_t>(layer.mosaic_dot + mosaic_size_);
+  }
+  if (pixel.color == 0) {
     return;
   }
   for (const Screen screen : {kMain, kSub}) {
     if (layer.shown[screen]) {
-      layer.out[screen] = {priority, static_cast<std::uint8_t>(color), 0};
+      layer.out[screen] = pixel;
     }
   }
 }
@@ -413,6 +420,7 @@ void SnesPpu::fetch_objects() {
 void SnesPpu::draw_objects() {
   object_dots_ = {};
   const ObjectLine& line = object_lines_[object_line_ ^ 1];
+  objects_there_ = line.tiles > 0;
   const auto tiles = static_cast<std::size_t>(std::min(line.tiles, kMostTiles));
   for (const ObjectTile& tile : std::span(line.fetched).first(tiles)) {
     const int left = tile.x >= 256 ? tile.x - 512 : tile.x;
@@ -450,9 +458,13 @@ void SnesPpu::run_windows(int x) {
       }
     }
   }
-  const bool in_colors = in_window(windows_[kColorWindow], inside[0], inside[1]);
+  color_on_ = colors_on(inside[0], inside[1]);
+}
+
+std::array<bool, 2> SnesPpu::colors_on(bool one, bool two) const {
+  const bool in_colors = in_window(windows_[kColorWindow], one, two);
   const std::array<bool, 4> choices = {true, in_colors, !in_colors, false};
-  color_on_ = {choices[color_mask_[kMain] & 3], choices[color_mask_[kSub] & 3]};
+  return {choices[color_mask_[kMain] & 3], choices[color_mask_[kSub] & 3]};
 }
 
 bool SnesPpu::in_window(const Window& window, bool one, bool two) {
@@ -479,7 +491,6 @@ bool SnesPpu::in_window(const Window& window, bool one, bool two) {
 // ---- the two screens and their sum ----
 
 void SnesPpu::add_screens(int x) {
-  constexpr unsigned kDotBits = 15;
   const int row = beam_.line() - 1;
   const bool half = pseudo_half_dots_ || half_dots();
   const std::uint16_t sub = half || add_sub_ ? sub_dot(half) : std::uint16_t{0};
@@ -538,7 +549,7 @@ std::size_t SnesPpu::front(Screen screen, Pixel& pixel) const {
 
 // The other screen's colour, and the half dot that it makes in the finer modes.
 std::uint16_t SnesPpu::sub_dot(bool half) {
-  if (blank_ || (!overscan_ && beam_.line() >= kShortEnd)) {
+  if (shows_nothing()) {
     return 0;
   }
   Pixel pixel;
@@ -552,12 +563,11 @@ std::uint16_t SnesPpu::sub_dot(bool half) {
   if (!dot_on_[kSub]) {
     return own;
   }
-  return blend(own, dot_adds_sub_ ? dot_color_[kMain] : color_word(fixed_));
+  return blend(own, dot_adds_sub_ ? dot_color_[kMain] : fixed_color());
 }
 
 std::uint16_t SnesPpu::main_dot() {
-  constexpr std::uint8_t kFirstAddedObject = 192; // the upper four of the objects' palettes
-  if (blank_ || (!overscan_ && beam_.line() >= kShortEnd)) {
+  if (shows_nothing()) {
     return 0;
   }
   Pixel pixel;
@@ -572,7 +582,7 @@ std::uint16_t SnesPpu::main_dot() {
   const bool nothing_to_add = add_sub_ && sub_empty_; // then it is the fixed colour, in full
   dot_adds_sub_ = add_sub_ && !nothing_to_add;
   dot_halved_ = halved_ && dot_on_[kMain] && !nothing_to_add;
-  return blend(own, dot_adds_sub_ ? dot_color_[kSub] : color_word(fixed_));
+  return blend(own, dot_adds_sub_ ? dot_color_[kSub] : fixed_color());
 }
 
 // Red, green and blue at once, each kept within its five bits.

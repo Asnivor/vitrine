@@ -1268,6 +1268,7 @@ target_sources(vitrine_devices PRIVATE
   video/mcd212/mcd212.cpp
   video/mcd212/mcd212.h
   video/snes_ppu/layers.cpp
+  video/snes_ppu/rows.cpp
   video/snes_ppu/snes_beam.h
   video/snes_ppu/snes_ppu.cpp
   video/snes_ppu/snes_ppu.h
