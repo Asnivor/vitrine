@@ -5,6 +5,7 @@
 // what is typed, the controls, and a run that is deterministic.
 
 #include "cores/shared/tests/test_machine.h"
+#include "cores/tandy2000/video.h"
 #include "host/typing/typist.h"
 
 #include <cstdint>
@@ -76,6 +77,63 @@ void start_dos(TestMachine& machine) {
 }
 
 } // namespace
+
+// The figures and tables of the CRT9021's data sheet, for the standard chip.
+TEST_CASE("Tandy 2000: the CRT9021's underline and graphics modes", "[tandy2000]") {
+  using cores::tandy2000::Video;
+  Video video;
+  video.write_palette(4, 0);
+  video.write_palette(5, 0x0F);
+  constexpr int kLinesPerRow = 0x08, kStart = 0x15, kCursorRow = 0x18;
+  video.write(kLinesPerRow, 15);
+  video.write(kCursorRow, 1);
+  video.write(kStart, 0);
+  video.shapes()[(0x41 << 4) + 2] = 0x3C;
+  // one character, and its 16 lines of eight dots
+  std::int64_t now = 0;
+  const auto cell = [&](std::uint8_t character, std::uint8_t attributes) {
+    std::vector<std::uint8_t> memory(0x20000);
+    memory[0] = character;
+    memory[1] = attributes;
+    now += 2 * Video::kFrameClocks;
+    video.run_to(now, memory);
+    std::vector<std::string> lines;
+    const std::uint32_t paper = video.picture()[0];
+    for (int y = 0; y < 16; ++y) {
+      std::string line;
+      for (int x = 0; x < 8; ++x) {
+        const auto at = static_cast<std::size_t>((Video::kBorderY + y) * Video::pitch() + Video::kBorderX + x);
+        line += video.picture()[at] == paper ? '.' : '#';
+      }
+      lines.push_back(line);
+    }
+    return lines;
+  };
+  constexpr std::uint8_t kWide = 0x00, kPlain = 0x08, kThin = 0x10, kUnderlined = 0x18;
+
+  auto lines = cell(0x41, kPlain);
+  CHECK(lines[2] == "..####..");
+  CHECK(lines[11] == "........");
+  lines = cell(0x41, kUnderlined);
+  CHECK(lines[2] == "..####..");
+  CHECK(lines[11] == "########");
+
+  lines = cell(0x81, kWide); // the first block on the left, the last on the right
+  CHECK(lines[2] == "####....");
+  CHECK(lines[3] == "........");
+  CHECK(lines[8] == "........");
+  CHECK(lines[9] == "....####");
+  CHECK(lines[15] == "....####");
+
+  lines = cell(0x0F, kThin); // the cross in the middle
+  CHECK(lines[0] == "....#...");
+  CHECK(lines[5] == "########");
+  CHECK(lines[15] == "....#...");
+  lines = cell(0xB0, kThin); // the left and the two whole lines
+  CHECK(lines[0] == "########");
+  CHECK(lines[1] == "#.......");
+  CHECK(lines[11] == "########");
+}
 
 TEST_CASE("Tandy 2000: the ROM draws its picture without a disk (local)", "[tandy2000][local]") {
   TestMachine machine(kCore, kModel);

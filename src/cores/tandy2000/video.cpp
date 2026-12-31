@@ -45,12 +45,49 @@ constexpr int kReverse = 0x80;
 constexpr int kIntense = 0x40;
 constexpr int kBlink = 0x20;
 constexpr int kBlank = 0x04;
+constexpr int kMode = 0x18; // the CRT9021's MS1 and MS0
+constexpr int kWideGraphics = 0x00;
+constexpr int kThinGraphics = 0x10;
+constexpr int kUnderlined = 0x18;
 
 // A row's attributes, the top two bits of its address in the table.
 constexpr int kDoubleWidth = 1;
 constexpr int kDoubleBottom = 3;
 
 constexpr std::uint32_t kBlack = 0xFF000000;
+
+// A line of a character's cell as the standard CRT9021 makes it, its first dot in bit 9. What follows the eight dots of
+// the data is the backfill, which cells of ten dots show.
+constexpr int kCellDots = 10;
+constexpr int kWholeLine = 0x3FF;
+
+// Eight blocks: D7 to D4 down the left side, D3 to D0 down the right.
+int wide_graphics(int data, int line) {
+  const int block = std::min(line / 3, 3);
+  return ((data << block & 0x80) != 0 ? 0x3C0 : 0) | ((data << block & 0x08) != 0 ? 0x03F : 0);
+}
+
+// Eight strokes, for frames and forms.
+int thin_graphics(int data, int line) {
+  constexpr int kMiddleLine = 5, kLowerLine = 11;
+  constexpr int kLeft = 0x200, kMiddle = 0x020, kRight = 0x003;
+  const auto on = [data](int bit) { return (data >> bit & 1) != 0; };
+  int dots = (on(7) ? kLeft : 0) | (on(6) ? kRight : 0) | (on(line <= kMiddleLine ? 0 : 1) ? kMiddle : 0);
+  if (line == 0 && on(4)) {
+    dots = kWholeLine;
+  } else if (line == kMiddleLine) {
+    dots |= (on(2) ? 0x3E0 : 0) | (on(3) ? 0x03F : 0);
+  } else if (line == kLowerLine && on(5)) {
+    dots = kWholeLine;
+  }
+  return dots;
+}
+
+// The shape's dots, and the first of them again as the backfill.
+int character_dots(int shape, int line, bool underlined) {
+  constexpr int kUnderline = 11;
+  return underlined && line == kUnderline ? kWholeLine : shape << 2 | ((shape & 0x80) != 0 ? 3 : 0);
+}
 
 } // namespace
 
@@ -176,8 +213,8 @@ void Video::draw_text(std::span<const std::uint8_t> memory) {
   const int row_lines = std::min((regs_[kLinesPerRow] & 0x1F) + 1, kRowLines);
   const int table = (regs_[kTableStartHigh] & 0x3F) << 8 | regs_[kTableStartLow];
   const bool by_table = regs_[kTableStartHigh] >> 6 == kRowTable;
-  const bool cursor_shown = (frames_ & 0x10) == 0;
-  const bool blinked_out = (frames_ & 0x20) != 0;
+  const bool cursor_shown = (frames_ & 0x08) == 0; // the cursor blinks every 16 frames, a character every 32
+  const bool blinked_out = (frames_ & 0x10) != 0;
   // The CRT9007 addresses 16K of words, which lie wherever the address control puts them.
   const auto word = [&](int address) -> int {
     const std::size_t at = static_cast<std::size_t>(text_base_) << 15 | static_cast<std::size_t>(address & 0x3FFF) << 1;
@@ -204,18 +241,22 @@ void Video::draw_text(std::span<const std::uint8_t> memory) {
         if (row_attributes > kDoubleWidth) { // twice as high: the top half or the bottom half
           shape_line = line / 2 + (row_attributes == kDoubleBottom ? kRowLines / 2 : 0);
         }
-        int dots = shapes_[static_cast<std::size_t>((character & 0xFF) << 4 | shape_line)];
+        const int data = character & 0xFF;
+        const int mode = attributes & kMode;
+        int dots = mode == kWideGraphics   ? wide_graphics(data, shape_line)
+                   : mode == kThinGraphics ? thin_graphics(data, shape_line)
+                                           : character_dots(shapes_[static_cast<std::size_t>(data << 4 | shape_line)],
+                                                            shape_line, mode == kUnderlined);
         if ((attributes & kBlank) != 0 || ((attributes & kBlink) != 0 && blinked_out)) {
           dots = 0;
         }
         if ((attributes & kReverse) != 0) {
-          dots ^= 0xFF;
+          dots ^= kWholeLine;
         }
         const std::size_t y = static_cast<std::size_t>(kBorderY + row * kRowLines + line);
         std::uint32_t* out = &pixels_[y * kMostWidth + static_cast<std::size_t>(kBorderX + column * cell * stretch)];
-        // The shape has eight dots; the two more of a wide cell are background.
         for (int dot = 0; dot < cell; ++dot) {
-          const bool lit = (dot < 8 && (dots >> (7 - dot) & 1) != 0) != cursor;
+          const bool lit = ((dots >> (kCellDots - 1 - dot) & 1) != 0) != cursor;
           for (int repeat = 0; repeat < stretch; ++repeat) {
             *out++ = pens[pen | (lit ? 1U : 0U)];
           }

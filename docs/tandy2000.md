@@ -76,4 +76,5 @@ the keys at the prompt, 896K found by CHKDSK, a second drive, a replay from a sa
 
 - MAME `src/mame/trs/tandy2k.cpp` and `src/devices/video/crt9007.cpp` (BSD-3-Clause, Curt Coder): ported, see
   `THIRD-PARTY-NOTICES.md`.
-- SMC's data sheets of the CRT9007 and the CRT9021, as far as MAME's sources quote them.
+- SMC's data sheet of the CRT9021 (1984): the display modes, the underline and the blinking, for the chip with SMC's standard mask.
+- SMC's data sheet of the CRT9007, as far as MAME's sources quote it.
