@@ -553,51 +553,43 @@ void SaturnVdp2::window(Windows windows, Row<bool>& inside) const {
 
 // ---- the sprites ----
 
-void SaturnVdp2::draw_sprite_dot(const SpriteRules& rules, unsigned x, std::uint32_t place, const Row<bool>& window) {
-  Layer& layer = layers_[kSprites];
-  layer.priority[x] = 0;
-  layer.calculates[x] = false;
-  sprite_shade_[x] = false;
-  sprite_shadow_[x] = false;
-  sprite_clear_[x] = true;
-  if (window[x])
-    return;
-  const std::span<const std::uint8_t> frame = sprites_.shown();
+// `data` are the two bytes of the dot's pair in the frame buffer, `byte` its own.
+SaturnVdp2::SpriteDot SaturnVdp2::sprite_dot(const SpriteRules& rules, std::uint16_t data, std::uint8_t byte) const {
+  SpriteDot dot{};
+  dot.clear = true;
   const unsigned type = rules.type;
-  const bool windows = rules.windows;
-  const std::uint32_t pair = place * 2 & (SaturnVdp1::kFrame - 2);
-  const auto wide_data = static_cast<std::uint16_t>(frame[pair] << 8 | frame[pair + 1]);
-  if (rules.own_colours && (wide_data & 0x8000) != 0) { // a colour of its own among those of the palette
-    if (type >= 8 ? (wide_data & 0xFF) == 0 : type >= 2 && windows && (wide_data & 0x7FFF) == 0)
-      return;
-    layer.colour[x] = widened(wide_data);
-    layer.priority[x] = rules.priorities[0];
-    sprite_ratio_[x] = rules.ratios[0];
-    sprite_clear_[x] = false;
-    return;
+  if (rules.own_colours && (data & 0x8000) != 0) { // a colour of its own among those of the palette
+    if (type >= 8 ? (data & 0xFF) == 0 : type >= 2 && rules.windows && (data & 0x7FFF) == 0)
+      return dot;
+    dot.coloured = true;
+    dot.colour = widened(data);
+    dot.priority = rules.priorities[0];
+    dot.ratio = rules.ratios[0];
+    dot.clear = false;
+    return dot;
   }
-  std::uint16_t data = wide_data;
   if (rules.bytes)
-    data = static_cast<std::uint16_t>(frame[place & (SaturnVdp1::kFrame - 1)] | (type < 8 ? 0xFF00 : 0));
+    data = static_cast<std::uint16_t>(byte | (type < 8 ? 0xFF00 : 0));
   const SpriteType& means = kSpriteTypes[type];
   const auto part = [&](unsigned from, unsigned count) {
     return static_cast<unsigned>(data) >> from & ((1U << count) - 1);
   };
   const bool shade = means.shade && (data & 0x8000) != 0;
-  sprite_shade_[x] = shade;
+  dot.shade = shade;
   if (rules.as_window && shade != rules.window_shade) {
-    sprite_shade_[x] = true;
-    return;
+    dot.shade = true;
+    return dot;
   }
   const bool nothing = (data & 0x7FFF) == 0;
-  sprite_clear_[x] = nothing;
-  sprite_shadow_[x] = !nothing && part(0, means.pattern) == (1U << means.pattern) - 2;
-  const unsigned priority = part(means.priority, means.priority_bits), ratio = part(means.ratio, means.ratio_bits);
-  layer.colour[x] = colour_at(rules.colours + part(0, means.colour));
+  dot.clear = nothing;
+  dot.shadow = !nothing && part(0, means.pattern) == (1U << means.pattern) - 2;
+  dot.coloured = true;
+  dot.colour = colour_at(rules.colours + part(0, means.colour));
   if (!nothing || shade)
-    layer.priority[x] = rules.priorities[priority];
-  layer.calculates[x] = true; // it has a colour of the palette
-  sprite_ratio_[x] = rules.ratios[ratio];
+    dot.priority = rules.priorities[part(means.priority, means.priority_bits)];
+  dot.calculates = true; // it has a colour of the palette
+  dot.ratio = rules.ratios[part(means.ratio, means.ratio_bits)];
+  return dot;
 }
 
 void SaturnVdp2::draw_sprites() {
@@ -622,6 +614,12 @@ void SaturnVdp2::draw_sprites() {
     rules.ratios[at] = static_cast<std::uint8_t>(bits(0x100 + (at & 6), (at & 1) * 8, 5) ^ 31);
   }
   const bool rotated = sprites_.rotated();
+  const std::span<const std::uint8_t> frame = sprites_.shown();
+  Layer& layer = layers_[kSprites];
+  constexpr SpriteDot kOutside{0, 0, 0, false, false, false, false, true};
+  // Most dots have the same data as the one before.
+  SpriteDot last{};
+  std::uint32_t last_data = kNothing;
   for (unsigned x = 0; x < static_cast<unsigned>(dots_); x += step) {
     const auto at = static_cast<std::int32_t>(x / step);
     std::int32_t from_x = halved ? at * 2 : at, from_y = y_;
@@ -630,22 +628,28 @@ void SaturnVdp2::draw_sprites() {
       from_x = turned_lines_[0].sprite_x[turned];
       from_y = turned_lines_[0].sprite_y[turned];
     }
-    if (from_x < 0 || from_x >= width || from_y < 0 || (rotated && from_y >= height)) {
-      layers_[kSprites].priority[x] = 0;
-      sprite_shade_[x] = sprite_shadow_[x] = false;
-      sprite_clear_[x] = true;
-    } else {
-      draw_sprite_dot(rules, x, static_cast<std::uint32_t>(from_y * width + from_x), outside);
+    SpriteDot dot = kOutside;
+    if (from_x >= 0 && from_x < width && from_y >= 0 && (!rotated || from_y < height) && !outside[x]) {
+      const auto place = static_cast<std::uint32_t>(from_y * width + from_x);
+      const std::uint32_t pair = place * 2 & (SaturnVdp1::kFrame - 2);
+      const auto data = static_cast<std::uint16_t>(frame[pair] << 8 | frame[pair + 1]);
+      const std::uint8_t byte = rules.bytes ? frame[place & (SaturnVdp1::kFrame - 1)] : std::uint8_t{0};
+      if (const std::uint32_t both = static_cast<std::uint32_t>(data) << 8 | byte; both != last_data) {
+        last_data = both;
+        last = sprite_dot(rules, data, byte);
+      }
+      dot = last;
     }
-    if (doubled) {
-      Layer& layer = layers_[kSprites];
-      layer.colour[x + 1] = layer.colour[x];
-      layer.priority[x + 1] = layer.priority[x];
-      layer.calculates[x + 1] = layer.calculates[x];
-      sprite_shade_[x + 1] = sprite_shade_[x];
-      sprite_shadow_[x + 1] = sprite_shadow_[x];
-      sprite_clear_[x + 1] = sprite_clear_[x];
-      sprite_ratio_[x + 1] = sprite_ratio_[x];
+    for (std::size_t to = x; to < x + step; ++to) {
+      if (dot.coloured) {
+        layer.colour[to] = dot.colour;
+        sprite_ratio_[to] = dot.ratio;
+      }
+      layer.priority[to] = dot.priority;
+      layer.calculates[to] = dot.calculates;
+      sprite_shade_[to] = dot.shade;
+      sprite_shadow_[to] = dot.shadow;
+      sprite_clear_[to] = dot.clear;
     }
   }
 }
@@ -858,13 +862,6 @@ unsigned SaturnVdp2::find_cell(const Plane& plane, Fetch& fetch, std::uint32_t x
 }
 
 template <SaturnVdp2::Format kFormat>
-SaturnVdp2::Dot SaturnVdp2::cell_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
-                                     const std::array<std::uint32_t, 16>& pages, unsigned plane_shift,
-                                     unsigned size) const {
-  return pattern_dot<kFormat>(plane, fetch, x, y, find_cell(plane, fetch, x, y, pages, plane_shift, size));
-}
-
-template <SaturnVdp2::Format kFormat>
 SaturnVdp2::Dot SaturnVdp2::bitmap_dot(const Plane& plane, Fetch& fetch, std::uint32_t base, std::uint32_t x,
                                        std::uint32_t y) const {
   return dot<kFormat>(plane, fetch, base, (y & (plane.height - 1)) * plane.width + (x & (plane.width - 1)),
@@ -905,34 +902,78 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
   std::uint32_t column = x >> 11, column_y = columns ? next_column(true) : 0;
   const unsigned mosaic = plane.mosaic ? bits(0x22, 8, 4) + 1 : 1;
   unsigned held = 0;
-  const auto fetch_dot = [&] {
-    const std::uint32_t from_y = (y + column_y) >> 8;
-    return plane.bitmap ? bitmap_dot<kFormat>(plane, fetch, bitmap, x >> 8, from_y)
-                        : cell_dot<kFormat>(plane, fetch, x >> 8, from_y, pages_[which], 1, size);
+  // The row of eight dots, in a cell or in the bitmap, that has the dot at x.
+  const auto find_source = [&]() -> Source {
+    const std::uint32_t from_x = x >> 8, from_y = (y + column_y) >> 8;
+    if (!plane.bitmap) {
+      const unsigned cell = find_cell(plane, fetch, from_x, from_y, pages_[which], 1, size);
+      return pattern_source<kFormat>(plane, fetch.current, from_y, cell);
+    }
+    return {bitmap,
+            (from_y & (plane.height - 1)) * plane.width + (from_x & (plane.width - 8)),
+            0,
+            plane.bitmap_palette,
+            plane.bitmap_calculates,
+            plane.bitmap_priority,
+            true};
+  };
+  // A picture that is much smaller or in mosaic goes dot by dot. Its row and often the dot itself are those of the last
+  // one.
+  Source row{};
+  Dot last{};
+  std::uint32_t row_x = kNothing, last_x = kNothing;
+  const auto fetch_dot = [&]() -> Dot {
+    const std::uint32_t from_x = x >> 8;
+    if (from_x != last_x) {
+      last_x = from_x;
+      if (from_x >> 3 != row_x) {
+        row_x = from_x >> 3;
+        row = find_source();
+      }
+      last = dot<kFormat>(plane, fetch, row.base, row.at + ((from_x & 7) ^ row.flip), row.palette, row.calculates,
+                          row.priority, row.bitmap);
+    }
+    return last;
   };
   // A picture of its own size is drawn eight dots at a time, up to where a window begins.
   constexpr std::uint32_t kOwnSize = 0x100;
   const bool by_cells = scrolled.step == kOwnSize && !plane.mosaic;
   const auto draw_cell = [&](std::size_t to) {
-    const std::uint32_t from_x = x >> 8, from_y = (y + column_y) >> 8;
+    const std::uint32_t from_x = x >> 8;
     const std::size_t most = std::min<std::size_t>(8 - (from_x & 7), static_cast<std::size_t>(dots_) - to);
     std::size_t count = 1;
     while (count < most && !outside[to + count])
       ++count;
-    Source source{bitmap,
-                  (from_y & (plane.height - 1)) * plane.width + (from_x & (plane.width - 8)),
-                  0,
-                  plane.bitmap_palette,
-                  plane.bitmap_calculates,
-                  plane.bitmap_priority,
-                  true};
-    if (!plane.bitmap) {
-      const unsigned cell = find_cell(plane, fetch, from_x, from_y, pages_[which], 1, size);
-      source = pattern_source<kFormat>(plane, fetch.current, from_y, cell);
-    }
-    draw_run<kFormat>(plane, fetch, source, from_x & 7, static_cast<unsigned>(count), layer, to);
+    draw_run<kFormat>(plane, fetch, find_source(), from_x & 7, static_cast<unsigned>(count), layer, to);
     return count;
   };
+  // One of another size takes the eight dots of each row and spreads them over its place in the line.
+  Layer eight;
+  const auto draw_scaled = [&](std::size_t to) {
+    const std::uint32_t row_end = ((x >> 11) + 1) << 11;
+    const std::size_t left = static_cast<std::size_t>(dots_) - to;
+    const std::size_t count =
+        scrolled.step == 0 ? left : std::min<std::size_t>((row_end - x + scrolled.step - 1) / scrolled.step, left);
+    const auto hidden = static_cast<std::size_t>(std::count(outside.begin() + to, outside.begin() + to + count, true));
+    if (hidden == count) {
+      std::fill_n(layer.priority.begin() + to, count, std::uint8_t{0});
+      return count;
+    }
+    draw_run<kFormat>(plane, fetch, find_source(), 0, 8, eight, 0);
+    std::uint32_t from = x;
+    for (std::size_t at = to; at < to + count; ++at, from += scrolled.step) {
+      const std::size_t which_dot = from >> 8 & 7;
+      if (hidden != 0 && outside[at]) {
+        layer.priority[at] = 0;
+        continue;
+      }
+      layer.colour[at] = eight.colour[which_dot];
+      layer.priority[at] = eight.priority[which_dot];
+      layer.calculates[at] = eight.calculates[which_dot];
+    }
+    return count;
+  };
+  const bool scaled = !by_cells && !plane.mosaic && scrolled.step <= 2 * kOwnSize;
   for (std::size_t to = 0; to < static_cast<std::size_t>(dots_); ++to, x += scrolled.step) {
     if (plane.mosaic) {
       const bool same = held != 0;
@@ -946,6 +987,12 @@ void SaturnVdp2::draw_scrolled(unsigned index) {
     } else if (columns && x >> 11 != column) {
       column = x >> 11;
       column_y = next_column(false);
+    }
+    if (scaled) {
+      const std::size_t more = draw_scaled(to) - 1;
+      to += more;
+      x += static_cast<std::uint32_t>(more) * scrolled.step;
+      continue;
     }
     if (outside[to]) {
       layer.priority[to] = 0;

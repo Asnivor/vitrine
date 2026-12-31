@@ -196,7 +196,13 @@ private:
     std::uint32_t colours;
     std::array<std::uint8_t, 8> priorities, ratios;
   };
-  void draw_sprite_dot(const SpriteRules& rules, unsigned x, std::uint32_t place, const Row<bool>& window);
+  // What a dot of the frame buffer comes to. Without `coloured` it has no colour or ratio.
+  struct SpriteDot {
+    std::uint32_t colour;
+    std::uint8_t priority, ratio;
+    bool coloured, calculates, shade, shadow, clear;
+  };
+  [[nodiscard]] SpriteDot sprite_dot(const SpriteRules& rules, std::uint16_t data, std::uint8_t byte) const;
   template <Format kFormat>
   void draw_scrolled(unsigned plane);
   template <Format kFormat>
@@ -206,9 +212,6 @@ private:
   [[nodiscard]] unsigned find_cell(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
                                    const std::array<std::uint32_t, 16>& pages, unsigned plane_shift,
                                    unsigned size) const;
-  template <Format kFormat>
-  [[nodiscard]] Dot cell_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
-                             const std::array<std::uint32_t, 16>& pages, unsigned plane_shift, unsigned size) const;
   template <Format kFormat>
   [[nodiscard]] Dot pattern_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
                                 unsigned cell) const;
