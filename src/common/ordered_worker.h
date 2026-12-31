@@ -13,6 +13,11 @@
 #include <utility>
 #include <vector>
 
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4324) // padded, as asked for
+#endif
+
 namespace vitrine {
 
 // A thread that carries out orders one after the other, exactly as they were given. A core may use one only under these
@@ -149,3 +154,7 @@ private:
 };
 
 } // namespace vitrine
+
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
