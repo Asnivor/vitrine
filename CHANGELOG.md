@@ -13,6 +13,7 @@ Changes that users will notice. For the technical details see the commit history
 - The PlayStation's picture fills the screen, without the black strips at its sides that a television's frame hid. In a bezel a few lines at the top and bottom are hidden too, as on a television. The new setting Borders shows everything again.
 - Movie > Re-shoot has a seventh style, Your own, with every option for the video: size, monitor, picture style, phosphor mask, scaling and borders. The machine's settings and the file format are there too, and you can make a video of only part of a movie.
 - PlayStation games no longer slow right down while they load their sounds, as Ridge Racer did before its first loading screen.
+- The Saturn, PC-FX, Pippin, Loopy, Super A'Can, Cortex and MPF-II now have a television round their picture, like the other machines.
 - Super Nintendo: old copies of Pilotwings that were changed for a floppy disk copier no longer show a black screen when you fly.
 - A recording with cropped borders no longer loses part of the picture when a program draws wider later on.
 - Rewind no longer slows down machines with a lot of memory, such as the PlayStation and the Saturn. Another processor of your computer packs its data.
