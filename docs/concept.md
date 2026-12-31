@@ -92,6 +92,21 @@ The keyboard's 91 keys ("Key A", "Key F1", "Pad 7", "Key Command"...), Reset and
 Local: Corvus's CCOS 1.1a distribution, twelve disks, from archive.org (`corvus-ccos-11a-system-distribution`), in
 `tests/data/local/m68kbox/concept-disks/`. `FBOOT.img` is the one that starts.
 
+The ten others that are here were each put in the second drive, where CCOS mounts and lists them (F5). F4 (SetVol) makes
+one the current volume, where its programs look for their files; then a name runs one:
+
+| Disk | What ran |
+|---|---|
+| `FEDWORD` | the editor, `ED` |
+| `FPASCAL` | the Pascal compiler, and LogiCalc (`LC`) |
+| `FFORTRN` | the FORTRAN 77 compiler |
+| `FCCSYS3` | the assembler. Named without a file, `ASM68K` copies a name that it never set and overruns its own stack |
+| `FCCSYS4` | the code generator, `CODE` |
+| `FPSYS` | the UCSD p-System IV.12 to its command line |
+| `FCCSYS1` | Corvus's management menu, `CC.C2MGR` |
+| `CPMDIST` | `CC.CPM`, which asks for a CP/M system disk; we have none |
+| `FCCSYS2`, `FSYSGEN` | `PARMGR`, `MIRROR` and `VOLUTIL` start and stop with "Range error". They look after a Corvus hard disk, which isn't modelled: that is probably why |
+
 ## Tests
 
 `src/cores/concept/tests/concept_tests.cpp` (`[concept]`, local firmware and disks): the boot ROM's screen; CCOS to its
