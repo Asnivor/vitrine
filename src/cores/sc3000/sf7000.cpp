@@ -36,6 +36,7 @@ void Sf7000::power_on() {
 void Sf7000::reset(std::int64_t cycle) {
   ppi_.reset();
   fdc_.reset();
+  printer_.strobe(false);
   romsel_ = true;
   motor_ = false;
   tc_ = false;
@@ -113,15 +114,19 @@ int Sf7000::ppi_port_a_input() {
   if (fdc_.int_pending()) {
     data |= 0x01;
   }
-  // bit 1: printer busy (no printer)
+  // bit 1: printer busy, which ours never is
   if (drive_.index()) {
     data |= 0x04;
   }
   return data;
 }
 
+void Sf7000::ppi_port_b_output(int value) { printer_.data(static_cast<std::uint8_t>(value)); }
+
 void Sf7000::ppi_port_c_output(int latch, bool, bool) {
-  // PC1: /MOTOR ON (low runs the drive); PC2: TC; PC3: FDC reset; PC6: /ROM SEL (low selects the IPL ROM).
+  // PC1: /MOTOR ON (low runs the drive); PC2: TC; PC3: FDC reset; PC6: /ROM SEL (low selects the IPL ROM);
+  // PC7: the printer's /STROBE.
+  printer_.strobe((latch & 0x80) == 0);
   motor_ = (latch & 0x02) == 0;
   drive_.motor_on = motor_;
   const bool tc = (latch & 0x04) != 0;
@@ -138,7 +143,7 @@ void Sf7000::ppi_port_c_output(int latch, bool, bool) {
 }
 
 void Sf7000::sync_state(emu::StateArchive& ar) {
-  ar.section("sf7000", 1, [&] {
+  ar.section("sf7000", 2, [&] {
     ar.section("machine", 1, [&] {
       ar.sync("romsel", romsel_);
       ar.sync("motor", motor_);
@@ -152,6 +157,9 @@ void Sf7000::sync_state(emu::StateArchive& ar) {
       fdc_.sync_state(ar);
       drive_.sync_state(ar);
     });
+    if (ar.section_version() >= 2) {
+      printer_.sync_state(ar);
+    }
   });
 }
 
