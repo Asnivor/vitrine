@@ -445,21 +445,21 @@ TEST_CASE("PV-2000: clean is the default and composite changes only the picture 
   CHECK(signal->default_value == emu::SettingValue{std::string("Clean")});
 
   auto clean = boot();
-  run(*clean, 20);
+  run(*clean, 200);
   const auto clean_view = clean->core().video();
 
   auto explicit_clean = boot();
   emu::SettingsValues clean_settings(f->settings_schema());
   clean_settings.set("signal", "Clean");
   explicit_clean->put_settings(clean_settings);
-  run(*explicit_clean, 20);
+  run(*explicit_clean, 200);
   const auto explicit_view = explicit_clean->core().video();
 
   auto composite = boot();
   emu::SettingsValues composite_settings(f->settings_schema());
   composite_settings.set("signal", "Composite");
   composite->put_settings(composite_settings);
-  run(*composite, 20);
+  run(*composite, 200);
   const auto composite_view = composite->core().video();
 
   bool clean_matches = true;
@@ -473,8 +473,8 @@ TEST_CASE("PV-2000: clean is the default and composite changes only the picture 
   }
   CHECK(clean_matches);
   CHECK(composite_differs);
-  CHECK(clean->core().counters().frame == 20);
-  CHECK(composite->core().counters().frame == 20);
+  CHECK(clean->core().counters().frame == 200);
+  CHECK(composite->core().counters().frame == 200);
   CHECK(composite_view.width == 284);
   CHECK(composite_view.height == 243);
 }

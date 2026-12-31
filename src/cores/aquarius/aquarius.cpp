@@ -655,7 +655,11 @@ private:
     const auto& palette = devices::tea1002_palette();
     for (int i = 0; i < 16; ++i) {
       const auto signal = devices::tea1002_signal(palette[static_cast<std::size_t>(i)]);
-      yuv[static_cast<std::size_t>(i)] = std::array<float, 3>{signal.y, 0.493111f * signal.b_y, 0.877283f * signal.r_y};
+      // so that plain areas come out in the machine's colours: the PAL set's scale, and for NTSC the set's tint and
+      // colour turned to undo its own mix of the two (R - Y = 1.54 V - 0.62 U, B - Y = 2.0 U)
+      const float u = pal_ ? 0.493111f * signal.b_y / 1.772f : signal.b_y / 2.0f;
+      const float v = pal_ ? 0.877283f * signal.r_y / 1.402f : (signal.r_y + 0.62f * u) / 1.54f;
+      yuv[static_cast<std::size_t>(i)] = {signal.y, u, v};
     }
     const auto n = static_cast<std::size_t>(kPictureWidth) * kPictureHeight;
     for (std::size_t i = 0; i < n; ++i) {
