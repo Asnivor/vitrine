@@ -29,7 +29,7 @@ each frame then shows the last whole one.
 | `.lyx`, `.bin` | the bare ROM; the few cards that need more said are known by their checksum |
 | `.o` | a program for the memory, with "BS93" in its head |
 
-An EEPROM (93C46) or a battery's RAM is saved by card.
+An EEPROM (93C46 to 93C86, of words or of bytes) or a battery's RAM is saved by card.
 
 ## Playing
 

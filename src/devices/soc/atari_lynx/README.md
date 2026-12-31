@@ -18,6 +18,6 @@ bus time that refresh and picture take, and gives Suzy what is left when the pro
 **Different from Gearlynx:** the sound goes out as steps to the band-limited synthesizer. A bare image's special cards are known by a table of
 23 checksums. The loader is deciphered here, so the console's ROM isn't needed.
 
-**Left out:** the other end of the serial line (it hears only itself), EEPROMs larger than the 93C46, cards with an SD slot, the LNX2 format.
+**Left out:** the other end of the serial line (it hears only itself), cards with an SD slot and the LNX2 format.
 
 **Tests:** `tests/atari_lynx_tests.cpp`.

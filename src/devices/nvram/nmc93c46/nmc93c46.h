@@ -5,8 +5,10 @@
 
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <span>
 
 namespace vitrine::devices {
 
@@ -17,15 +19,24 @@ namespace vitrine::devices {
 // at once, so the ready line that follows is always high.
 //
 // The chips with an ORG pin (93LC46A and B, for one) can be wired as 128 bytes instead: an address has seven bits then,
-// and the data eight.
+// and the data eight. The larger ones of the family, up to 1024 words, speak the same with longer addresses; the 93C56
+// and the 93C76 have the address length of the next size, and don't look at the highest bit.
 class Nmc93c46 {
 public:
   static constexpr std::size_t kWords = 64;
+  static constexpr std::size_t kMostWords = 1024; // of the 93C86
   enum class Organisation : std::uint8_t { kWords, kBytes };
+  enum class Kind : std::uint8_t { k93C46, k93C56, k93C66, k93C76, k93C86 };
+  // How many words of 16 bits a kind holds.
+  [[nodiscard]] static constexpr std::size_t words_of(Kind kind) {
+    return kind == Kind::k93C46 ? kWords : kWords << static_cast<unsigned>(kind);
+  }
 
   Nmc93c46() : Nmc93c46(Organisation::kWords) {}
-  explicit Nmc93c46(Organisation organisation)
-      : address_bits_(organisation == Organisation::kBytes ? 7 : 6),
+  explicit Nmc93c46(Organisation organisation, Kind kind = Kind::k93C46)
+      : count_(words_of(kind)),
+        address_bits_((kind == Kind::k93C46 ? 6 : kind <= Kind::k93C66 ? 8 : 10) +
+                      (organisation == Organisation::kBytes ? 1 : 0)),
         cell_bits_(organisation == Organisation::kBytes ? 8 : 16) {
     words_.fill(0xFFFF);
   }
@@ -34,8 +45,10 @@ public:
   [[nodiscard]] bool output() const { return output_; }
 
   // What it keeps with the power off. Of two bytes, the first is a word's upper half.
-  [[nodiscard]] const std::array<std::uint16_t, kWords>& words() const { return words_; }
-  void set_words(const std::array<std::uint16_t, kWords>& words) { words_ = words; }
+  [[nodiscard]] std::span<const std::uint16_t> words() const { return std::span(words_).first(count_); }
+  void set_words(std::span<const std::uint16_t> words) {
+    std::ranges::copy(words.first(std::min(words.size(), count_)), words_.begin());
+  }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -48,9 +61,10 @@ private:
   [[nodiscard]] std::uint32_t read_cell() const;
   void write_cell(std::uint32_t value);
 
+  std::size_t count_;
   int address_bits_;
   int cell_bits_;
-  std::array<std::uint16_t, kWords> words_{};
+  std::array<std::uint16_t, kMostWords> words_{};
   Phase phase_ = Phase::kIdle;
   bool select_ = false;
   bool clock_ = false;

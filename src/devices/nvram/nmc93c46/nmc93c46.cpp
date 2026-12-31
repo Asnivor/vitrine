@@ -9,18 +9,18 @@ namespace vitrine::devices {
 
 std::uint32_t Nmc93c46::read_cell() const {
   if (cell_bits_ == 8) {
-    return words_[static_cast<std::size_t>(address_ >> 1)] >> ((address_ & 1) != 0 ? 0 : 8) & 0xFFU;
+    return words_[static_cast<std::size_t>(address_ >> 1) % count_] >> ((address_ & 1) != 0 ? 0 : 8) & 0xFFU;
   }
-  return words_[static_cast<std::size_t>(address_)];
+  return words_[static_cast<std::size_t>(address_) % count_];
 }
 
 void Nmc93c46::write_cell(std::uint32_t value) {
   if (cell_bits_ == 8) {
-    std::uint16_t& word = words_[static_cast<std::size_t>(address_ >> 1)];
+    std::uint16_t& word = words_[static_cast<std::size_t>(address_ >> 1) % count_];
     word = static_cast<std::uint16_t>((address_ & 1) != 0 ? (word & 0xFF00U) | (value & 0xFF)
                                                           : (word & 0x00FFU) | (value & 0xFF) << 8);
   } else {
-    words_[static_cast<std::size_t>(address_)] = static_cast<std::uint16_t>(value);
+    words_[static_cast<std::size_t>(address_) % count_] = static_cast<std::uint16_t>(value);
   }
 }
 
@@ -131,7 +131,7 @@ void Nmc93c46::commit() {
 
 void Nmc93c46::sync_state(emu::StateArchive& archive) {
   archive.section("NMC93C46", 1, [&] {
-    archive.sync_array("words", std::span(words_));
+    archive.sync_array("words", std::span(words_).first(count_));
     archive.sync("phase", phase_);
     archive.sync("select", select_);
     archive.sync("clock", clock_);

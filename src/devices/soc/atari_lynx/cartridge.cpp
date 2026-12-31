@@ -18,7 +18,6 @@ constexpr std::size_t kHeadSize = 64;
 constexpr std::size_t kProgramHeadSize = 10;
 constexpr std::size_t kBatteryRam = 0x2000;
 constexpr std::size_t kBatteryPage = 32;
-constexpr std::size_t kEepromBytes = Nmc93c46::kWords * 2;
 
 bool has_text(std::span<const std::uint8_t> image, std::size_t at, std::string_view text) {
   return image.size() >= at + text.size() && std::ranges::equal(text, image.subspan(at, text.size()), {},
@@ -164,8 +163,14 @@ void LynxCartridge::read_head(std::span<const std::uint8_t> image) {
     second_page = static_cast<std::size_t>(image[6] | image[7] << 8);
     rotation_ = image[kRotationAt] == 1 ? Rotation::Right : image[kRotationAt] == 2 ? Rotation::Left : Rotation::None;
     has_spare_banks_ = (image[kSpareAt] & 1) != 0;
-    // The larger EEPROMs, which only programs of today use, are left out.
-    has_eeprom_ = (image[kEepromAt] & 7) == 1 || image[kEepromAt] == 0x80;
+    // From the 93C46 as 1 to the 93C86 as 5, and bit 7 for one of bytes. Some heads have only that bit.
+    const unsigned kind = image[kEepromAt] & 7U;
+    has_eeprom_ = (kind >= 1 && kind <= 5) || image[kEepromAt] == 0x80;
+    if (kind >= 1 && kind <= 5) {
+      eeprom_ = Nmc93c46((image[kEepromAt] & 0x80) != 0 ? Nmc93c46::Organisation::kBytes
+                                                        : Nmc93c46::Organisation::kWords,
+                         static_cast<Nmc93c46::Kind>(kind - 1));
+    }
     image = image.subspan(kHeadSize);
   }
   rom_.assign(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(std::min(image.size(), kLargest)));
@@ -221,7 +226,7 @@ void LynxCartridge::lay_out(std::size_t first_page, std::size_t second_page) {
   if (has_battery_ram_) {
     kept_.assign(kBatteryRam, 0);
   } else if (has_eeprom_) {
-    kept_.assign(kEepromBytes, 0);
+    kept_.assign(eeprom_.words().size() * 2, 0);
   }
 }
 
@@ -326,15 +331,15 @@ void LynxCartridge::update_eeprom() {
   }
   const bool select = (counter_ & kSelect) != 0;
   if (select && !eeprom_selected_) {
-    auto words = eeprom_.words();
-    for (std::size_t at = 0; at < words.size(); ++at) {
+    std::array<std::uint16_t, Nmc93c46::kMostWords> words{};
+    for (std::size_t at = 0; at < eeprom_.words().size(); ++at) {
       words[at] = static_cast<std::uint16_t>(~(kept_[at * 2] | kept_[at * 2 + 1] << 8));
     }
     eeprom_.set_words(words);
   }
   eeprom_.set_lines(select, (counter_ & kClock) != 0, spare_output_ && spare_high_);
   if (!select && eeprom_selected_) {
-    const auto& words = eeprom_.words();
+    const auto words = eeprom_.words();
     for (std::size_t at = 0; at < words.size(); ++at) {
       kept_[at * 2] = static_cast<std::uint8_t>(~words[at]);
       kept_[at * 2 + 1] = static_cast<std::uint8_t>(~words[at] >> 8);
