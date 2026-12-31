@@ -4,11 +4,13 @@
 #include "media/edit/recorded_sectors.h"
 
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
+#include "devices/storage/floppy/formats/vtech/vtech_disk.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 
 #include <algorithm>
 #include <functional>
 #include <map>
+#include <numeric>
 #include <span>
 #include <stdexcept>
 #include <tuple>
@@ -30,8 +32,9 @@ struct Place {
   int stride = 1;       // 2: each byte is there twice
   enum class Sum : std::uint8_t {
     None,
-    Mfm, // over three A1s, the mark and the data, right behind them
-    Fm,  // over the mark and the data
+    Mfm,   // over three A1s, the mark and the data, right behind them
+    Fm,    // over the mark and the data
+    Added, // the bytes added up, the low byte first
   } sum = Sum::None;
   bool one_byte = false; // ImageDisk's sector of one value: the byte itself is all there is
   bool damaged = false;
@@ -219,17 +222,36 @@ Places dmk_places(Image image) {
   return out;
 }
 
+Places vtech_places(Image image) {
+  Places out;
+  for (const auto& sector : devices::read_vtech_disk(image)) {
+    out.push_back({sector.track, 0, sector.sector, sector.data.size(),
+                   static_cast<std::size_t>(sector.data.data() - image.data()), 1, Place::Sum::Added});
+  }
+  return out;
+}
+
 Places places_of(Image image, std::string_view format) {
-  return format == "d88"    ? d88_places(image)
-         : format == "jv3"  ? jv3_places(image)
-         : format == "fdi"  ? fdi_places(image)
-         : format == "imd"  ? imd_places(image)
-         : format == "oric" ? oric_places(image)
-                            : dmk_places(image);
+  return format == "d88"        ? d88_places(image)
+         : format == "jv3"      ? jv3_places(image)
+         : format == "fdi"      ? fdi_places(image)
+         : format == "imd"      ? imd_places(image)
+         : format == "oric"     ? oric_places(image)
+         : format == "vtechdsk" ? vtech_places(image)
+                                : dmk_places(image);
 }
 
 void put(std::vector<std::uint8_t>& image, const Place& place, std::span<const std::uint8_t> data) {
   const auto stride = static_cast<std::size_t>(place.stride);
+  if (place.sum == Place::Sum::Added) {
+    const auto end = std::ranges::copy(data, image.begin() + static_cast<std::ptrdiff_t>(place.at)).out;
+    const unsigned total = std::accumulate(data.begin(), data.end(), 0U);
+    if (image.end() - end >= 2) {
+      end[0] = static_cast<std::uint8_t>(total);
+      end[1] = static_cast<std::uint8_t>(total >> 8);
+    }
+    return;
+  }
   std::size_t at = place.at;
   std::uint16_t sum = devices::crc16::kInit;
   const auto store = [&](std::uint8_t byte) {
@@ -257,7 +279,7 @@ void put(std::vector<std::uint8_t>& image, const Place& place, std::span<const s
 } // namespace
 
 bool can_patch_recorded(std::string_view format) {
-  constexpr std::string_view kFormats[] = {"d88", "dmk", "jv3", "oric", "imd", "fdi"};
+  constexpr std::string_view kFormats[] = {"d88", "dmk", "jv3", "oric", "imd", "fdi", "vtechdsk"};
   return std::ranges::find(kFormats, format) != std::end(kFormats);
 }
 

@@ -256,7 +256,7 @@ to 64 MB. They have been tried so:
 | NAS-DOS | the Nascom 2's (DSK), each side by itself | no |
 | System 88 | PolyMorphic's Poly-8813's (PM), with its directories | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
-| VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ) | no |
+| VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ); a `.vz` program goes on as BASIC or machine code, by its header | yes |
 | PCOS | the Olivetti M20's own system | no |
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |

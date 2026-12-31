@@ -12,6 +12,8 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
 #include "host/session.h"
+#include "media/edit/edit.h"
+#include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -273,6 +275,59 @@ TEST_CASE("VTech: VZ DOS loads and runs a program from disk (local)", "[vtech][.
   const auto text = screen(*session);
   INFO(text);
   CHECK(text.find("READY") == std::string::npos);
+}
+
+TEST_CASE("VTech: VZ DOS loads a .vz program that the media tool put on a disk (local)", "[vtech][vzedit]") {
+  const auto file = local() / "vtech" / "tosec" / "VTech" / "Laser 200" / "Magazines" /
+                    "VZED Disk Magazine 1 (1990)(Oakley, Jason - Sapphire Productions)" /
+                    "VZED Disk Magazine 1 (1990)(Oakley, Jason - Sapphire Productions).dsk";
+  if (!have_roms() || !std::filesystem::exists(firmware_dir() / "vtech_fdc_vzdos.rom") ||
+      !std::filesystem::exists(file)) {
+    SKIP("The VTech ROMs, VZ DOS ROM or disk are not in tests/data/local");
+  }
+  // 10 PRINT 6*7*1001, as the ROM keeps it from 7AE9
+  std::vector<std::uint8_t> program = {'V', 'Z', 'F', '0', 'S', 'U', 'M'};
+  program.resize(21);
+  program.insert(program.end(), {0xF0, 0xE9, 0x7A});
+  program.insert(program.end(), {0xF9, 0x7A, 10, 0, 0xB2, ' ', '6', 0xCF, '7', 0xCF, '1', '0', '0', '1', 0, 0, 0, 0});
+  program[24] = 0xF8;
+  media::ImageEdit edit(media::open_medium(read_file(file), "disk.dsk"));
+  CHECK(edit.add(0, "", {"SUM.vz", program, {}, {}}) == "SUM");
+  CHECK_THROWS(edit.add(0, "", {"SUM.vz", program, {}, {}}));
+  CHECK_THROWS(edit.add(0, "", {"LARGE", std::vector<std::uint8_t>(60'000), {}, {}}));
+  const auto before = edit.medium().volumes[0].files->free_bytes();
+  CHECK(edit.add(0, "", {"NOTES", std::vector<std::uint8_t>(500, 0x41), {}, {}}) == "NOTES");
+  CHECK(edit.rename(0, "NOTES", "OTHER") == "OTHER");
+  edit.remove(0, "OTHER");
+  CHECK(edit.medium().volumes[0].files->free_bytes() == before);
+
+  const auto* f = cores::find_core("vtech");
+  auto sync = sync_for("Laser200");
+  sync.set("disk", true);
+  sync.set("memexp", "64K");
+  auto session = cores::start_or_skip(*f, sync, options());
+  session->insert_media(slot_of(*session, "drive_1"), edit.image(), "disk.dsk");
+  run(*session, 250);
+  type(*session, {{"Key L"},
+                  {"Key O"},
+                  {"Key A"},
+                  {"Key D"},
+                  {"Key Space"},
+                  {"Key Shift", "Key 2"},
+                  {"Key S"},
+                  {"Key U"},
+                  {"Key M"},
+                  {"Key Shift", "Key 2"},
+                  {"Key Return"}});
+  run(*session, 400);
+  type(*session, {{"Key R"}, {"Key U"}, {"Key N"}, {"Key Return"}});
+  run(*session, 60);
+  type(*session, {{"Key L"}, {"Key I"}, {"Key S"}, {"Key T"}, {"Key Return"}});
+  run(*session, 100);
+  const auto text = screen(*session);
+  INFO(text);
+  CHECK(text.find("10 PRINT 6*7*1001") != std::string::npos);
+  CHECK(text.find("42042") != std::string::npos);
 }
 
 TEST_CASE("VTech: VZ DOS saves a program to disk and writes it back (local)", "[vtech][.slow]") {

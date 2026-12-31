@@ -20,6 +20,7 @@ Changes that users will notice. For the technical details see the commit history
 - The Microbee records tapes. The MPF-II and TK2000 have a second recorder, which runs while MOTOR B is on.
 - The Dragon and the Color Computer can have four disk drives, and the Spectravideo SVI-318 and 328 have a printer.
 - Amiga: a setting chooses which game of a WHDLoad pack with several starts.
+- The media tool adds, renames and deletes files on VTech Laser and VZ disks, `.vz` programs among them.
 - The media tool lists BASIC programs of the KC 85 and KC 87 (`.sss`).
 - The media tool writes hard disks as `.chd`, compressed or in the plain kind that MAME can write to; it converts hard
   disks of more than 2 GB; and a file can be changed inside an `.hfe` disk image.
