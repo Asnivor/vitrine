@@ -16,6 +16,7 @@
 
 
 #include <algorithm>
+#include <array>
 
 namespace vitrine::cores::electron {
 
@@ -1204,7 +1205,7 @@ void Machine::video_tick(bool render) {
     const int ppb = 8 / bpp_;
     const int clocks_per_pixel = (mode40_ ? 16 : 8) / ppb;
     const int first = mode40_ ? (h_ & 1) * 8 : 0;
-    for (int c = 0; c < 8; ++c) {
+    for (int c = 0; c < 8;) {
       const int i = (first + c) / clocks_per_pixel;
       int idx;
       switch (bpp_) {
@@ -1215,7 +1216,10 @@ void Machine::video_tick(bool render) {
               ((d >> (1 - i)) & 1);
         break;
       }
-      pixels_[static_cast<std::size_t>(c)] = palette_[static_cast<std::size_t>(idx)];
+      const std::uint32_t colour = palette_[static_cast<std::size_t>(idx)];
+      for (const int end = std::min(8, c + clocks_per_pixel); c < end; ++c) {
+        pixels_[static_cast<std::size_t>(c)] = colour;
+      }
     }
   } else {
     pixels_.fill(0xFF000000u);
@@ -1228,9 +1232,7 @@ void Machine::video_tick(bool render) {
       byte_addr_ = static_cast<std::uint16_t>(mode_base_ | (byte_addr_ & 0x07F8));
     }
   }
-  for (int i = 0; i < 8; ++i) {
-    monitor.video_clock(pixels_[static_cast<std::size_t>(i)], hsync_, vsync_, render);
-  }
+  monitor.video_dots(pixels_.data(), 8, hsync_, vsync_, render);
 }
 
 // The 6502's clock (ElectronFpga's clock generator, its "2 MHz with contention" mode): an access to the ROMs ends in

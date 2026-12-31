@@ -787,10 +787,7 @@ private:
         std::copy(src, src + kPicW, signal_line_.begin() + (kActiveStart - kBorder));
       }
       const bool vs = l >= kVsyncLine && l < kVsyncLine + kVsyncLines;
-      for (int x = 0; x < kLinePixels; ++x) {
-        const bool hs = vs ? x < kLinePixels - kHsyncPixels : x < kHsyncPixels;
-        mon.video_clock(signal_line_[static_cast<std::size_t>(x)], hs, vs, true);
-      }
+      mon.video_line(signal_line_.data(), kLinePixels, 0, vs ? kLinePixels - kHsyncPixels : kHsyncPixels, vs, true);
     }
     mon.end_frame();
   }

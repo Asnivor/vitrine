@@ -6,6 +6,7 @@
 #include "cores/thomson/machine.h"
 
 #include <algorithm>
+#include <array>
 
 namespace vitrine::cores::thomson {
 namespace {
@@ -92,10 +93,17 @@ int Machine::pixel_colour(int forme, int colour, int pixel) const {
 void Machine::enhanced_video(int line, int group, int index) {
   constexpr int kPlane = 0x2000;
   constexpr int kSyncStart = 2 * (512 - 46), kSyncEnd = 2 * (512 - 6);
+  std::array<std::uint32_t, 16> pixels;
   for (int pixel = 0; pixel < 16; ++pixel) {
-    const int dot = group * 16 + pixel;
     const int entry = render_ && index >= 0 ? pixel_colour(ram_[index], ram_[index + kPlane], pixel) : sys2_ & 15;
-    monitor_.video_clock(palette_[entry], dot >= kSyncStart && dot < kSyncEnd, line < 3, render_);
+    pixels[static_cast<std::size_t>(pixel)] = palette_[entry];
   }
+  show_group(pixels, group * 16, kSyncStart, kSyncEnd, line < 3);
+}
+
+void Machine::show_group(std::span<const std::uint32_t> pixels, int dot, int sync, int sync_end, bool vsync) {
+  const int count = static_cast<int>(pixels.size());
+  monitor_.video_line(pixels.data(), count, std::clamp(sync - dot, 0, count), std::clamp(sync_end - dot, 0, count), vsync,
+                      render_);
 }
 } // namespace vitrine::cores::thomson

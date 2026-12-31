@@ -893,13 +893,12 @@ private:
     const bool visible_line = line >= top && line < top + active_lines;
     const int y = line - top;
     const bool v_sync = line >= kVSyncLine && line < kVSyncLine + kVSyncLines;
-    for (int dot = 0; dot < kLineDots; ++dot) {
-      std::uint32_t colour = kBlack;
-      const int x = dot - kActiveStart;
-      if (render && visible_line && x >= 0 && x < kVisibleDots) {
-        const int row = y / char_height;
-        const int raster = y % char_height;
-        const int column = x / 8;
+    std::array<std::uint32_t, kLineDots> dots;
+    dots.fill(kBlack);
+    if (render && visible_line) {
+      const int row = y / char_height;
+      const int raster = y % char_height;
+      for (int column = 0; column < kVisibleDots / 8; ++column) {
         const int offset =
             row == 0 ? kScreenTopOffset + column : kScreenBodyOffset + (row - 1) * kScreenStride + column;
         const std::uint8_t raw = video_ram_[static_cast<std::size_t>(offset)];
@@ -907,10 +906,12 @@ private:
         const std::uint8_t bits = font_[static_cast<std::size_t>(code) * 16 + static_cast<std::size_t>(raster)];
         // The character ROM holds each row most significant bit first: bit 7 is the leftmost dot (MAME's
         // nascom1_charlayout: x offsets 0-7, counted from the most significant bit).
-        colour = ((bits >> (7 - (x & 7))) & 1U) != 0 ? kWhite : kBlack;
+        for (int x = 0; x < 8; ++x) {
+          dots[static_cast<std::size_t>(kActiveStart + column * 8 + x)] = ((bits >> (7 - x)) & 1U) != 0 ? kWhite : kBlack;
+        }
       }
-      monitor_.video_clock(colour, dot < kSyncDots, v_sync, render);
     }
+    monitor_.video_line(dots.data(), kLineDots, 0, kSyncDots, v_sync, render);
   }
 
   // ---- bus ----

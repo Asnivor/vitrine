@@ -595,6 +595,9 @@ void Crtc6845<L>::update_vertical_sync() {
   if ((!pair_matches && (s_.vsync || s_.ghost_vsync || (hcc() == 0 && vlc() == 0))) || vcc() != s_.vsync_latch_c4) {
     s_.vsync_latched = false;
   }
+  if (!pair_matches && hcc() != 0) {
+    return;  // a pulse neither starts here nor is counted
+  }
 
   // MID-VSYNC (ACCC 19.7.2/19.7.3), decided as C4 reaches R7 from R8 as it stands then
   const bool parity_odd = t_.uses_asic_ivm_counting && r7() == 0 && vcc() == 0 &&
@@ -708,6 +711,13 @@ void Crtc6845<L>::update_display_enable() {
 // Micro's Video ULA draws it.
 template <class L>
 void Crtc6845<L>::update_cursor() {
+  const int skew = t_.has_skew_functions ? (regs_[R8] >> 6) & 3 : 0;
+  const int address = ((regs_[R14] & 0x3F) << 8) | regs_[R15];
+  if (s_.ma != address || !s_.display_unskewed || !s_.latch_vdisp) {  // nearly every character
+    s_.cursor_history = (s_.cursor_history << 1) & 7;
+    s_.cudisp = skew != 3 && ((s_.cursor_history >> skew) & 1) != 0;
+    return;
+  }
   const int start = regs_[R10] & 0x1F;
   const int end = regs_[R11] & 0x1F;
   const int ra = raster_address();
@@ -718,10 +728,8 @@ void Crtc6845<L>::update_cursor() {
   case 3: blink_on = (s_.fields & 0x10) != 0; break;
   default: break;
   }
-  const int address = ((regs_[R14] & 0x3F) << 8) | regs_[R15];
-  const bool now = blink_on && s_.display_unskewed && s_.latch_vdisp && s_.ma == address && ra >= start && ra <= end;
+  const bool now = blink_on && ra >= start && ra <= end;
   s_.cursor_history = ((s_.cursor_history << 1) | (now ? 1 : 0)) & 7;
-  const int skew = t_.has_skew_functions ? (regs_[R8] >> 6) & 3 : 0;
   s_.cudisp = skew != 3 && ((s_.cursor_history >> skew) & 1) != 0;
 }
 

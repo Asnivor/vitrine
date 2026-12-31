@@ -49,9 +49,7 @@ void Display::show(std::span<const std::uint32_t> periods, bool render) {
     picture_done_ = true;
   }
   vsync_seen_ = vsync;
-  for (const std::uint32_t colour : periods) {
-    monitor_.video_clock(colour, crtc_.hsync(), vsync, render);
-  }
+  monitor_.video_dots(periods.data(), static_cast<int>(periods.size()), crtc_.hsync(), vsync, render);
   tick_ += static_cast<int>(periods.size());
 }
 

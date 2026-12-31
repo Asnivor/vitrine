@@ -5,6 +5,9 @@
 
 #include "cores/osi/video.h"
 
+#include <algorithm>
+#include <array>
+
 namespace vitrine::cores::osi {
 
 namespace {
@@ -108,12 +111,12 @@ void Video::present(bool draw) {
     const bool v_sync = line < 3;
     const int y = line - kActiveTop;
     const std::uint32_t* row = y >= 0 && y < kActiveHeight ? active_.data() + y * kActiveWidth : nullptr;
-    for (int dot = 0; dot < kLineDots; ++dot) {
-      const bool h_sync = dot >= kSyncStart && dot < kSyncEnd;
-      const int x = dot - kActiveLeft;
-      const std::uint32_t colour = row != nullptr && x >= 0 && x < kActiveWidth ? row[x] : kBlack;
-      monitor_.video_clock(colour, h_sync, v_sync, draw);
+    std::array<std::uint32_t, kLineDots> dots;
+    dots.fill(kBlack);
+    if (row != nullptr) {
+      std::copy_n(row, kActiveWidth, dots.data() + kActiveLeft);
     }
+    monitor_.video_line(dots.data(), kLineDots, kSyncStart, kSyncEnd, v_sync, draw);
   }
   monitor_.end_frame();
 }

@@ -159,6 +159,14 @@ public:
   }
   // The same as video_clock() for each of `count` pixels, none of them in a sync, but faster.
   void video_run(const std::uint32_t* colours, int count, bool render);
+  // The same for pixels that all have the syncs at the same levels.
+  void video_dots(const std::uint32_t* colours, int count, bool c_hsync, bool c_vsync, bool render) {
+    if (c_hsync || c_vsync) {
+      video_sync(colours, count, c_hsync, c_vsync, render);
+    } else {
+      video_run(colours, count, render);
+    }
+  }
   // A line of `count` pixels with its horizontal sync from one place up to another, and in the vertical sync or not.
   void video_line(const std::uint32_t* colours, int count, int sync, int sync_end, bool c_vsync, bool render);
 
@@ -223,6 +231,13 @@ private:
   void video_clock_slow(std::uint32_t colour, bool c_hsync, bool c_vsync, bool render);
   // How many quiet pixels can follow now (see video_clock): 0 if the next must take the slow path.
   [[nodiscard]] int quiet_run() const;
+  // The same whatever the tube: a green one's pixels are quiet too, but video_clock's short path can't draw them.
+  [[nodiscard]] int calm_run() const;
+  // How many pixels more of a sync that is under way only move the beam: 0 if the next must take the slow path.
+  [[nodiscard]] int steady_run(bool c_hsync, bool c_vsync) const;
+  void video_sync(const std::uint32_t* colours, int count, bool c_hsync, bool c_vsync, bool render);
+  [[nodiscard]] std::int64_t before_mark(std::int64_t mark) const;
+  [[nodiscard]] std::int64_t before_field_mark() const;
   void weigh_line();
   [[nodiscard]] int pull(const std::array<int, 4>& table, int width, int weight) const;
   [[nodiscard]] int late_step_weight(int distance) const;
@@ -230,6 +245,10 @@ private:
     return distance <= full ? 256 : distance >= zero ? 0 : 256 * (zero - distance) / (zero - full);
   }
   void copy_picture();
+  // A row of what the tube shows, in what the beam has drawn.
+  [[nodiscard]] const std::uint32_t* picture_row(int y) const {
+    return frame_buffer_.data() + static_cast<std::size_t>(y + p_.trim_top) * p_.buffer_width + p_.trim_left;
+  }
   void apply_picture_controls();
 
   static constexpr int kLightGunHalfWidth = 8;

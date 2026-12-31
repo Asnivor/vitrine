@@ -6,6 +6,7 @@
 #include "cores/thomson/machine.h"
 
 #include <algorithm>
+#include <array>
 
 namespace vitrine::cores::thomson {
 namespace {
@@ -539,11 +540,11 @@ void Machine::video(int cycle) {
     paper = mo() ? colour & 15 : ((colour & 7) | ((colour >> 4) & 8)) ^ 8;
     ink = mo() ? colour >> 4 : ((colour >> 3) & 15) ^ 8;
   }
+  std::array<std::uint32_t, 8> pixels;
   for (int pixel = 0; pixel < 8; ++pixel) {
-    const int dot = group * 8 + pixel;
-    monitor_.video_clock(palette[(bits & (0x80 >> pixel)) != 0 ? ink : paper], dot >= kDots - 46 && dot < kDots - 6,
-                         line < 3, render_);
+    pixels[static_cast<std::size_t>(pixel)] = palette[(bits & (0x80 >> pixel)) != 0 ? ink : paper];
   }
+  show_group(pixels, group * 8, kDots - 46, kDots - 6, line < 3);
 }
 
 // TapeBlock periods are in 3.5 MHz units. Count half units to retain the fraction

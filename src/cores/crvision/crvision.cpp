@@ -283,14 +283,14 @@ public:
     const int first = (vdp_.lines() - vdp_.visible_lines()) / 2;
     for (int line = 0; line < vdp_.lines(); ++line) {
       const int y = line - first;
-      for (int dot = 0; dot < Tms9918::kLineDots; ++dot) {
-        const int x = dot - kPictureStart;
-        const bool visible = x >= 0 && x < Tms9918::kVisibleWidth && y >= 0 && y < vdp_.visible_lines();
-        const auto colour = visible ? pixels[y * Tms9918::kVisibleWidth + x] : 0xFF000000u;
-        // Centre a 4.7 us sync pulse on the tube profile's phase reference.
-        const int phase = dot - Tms9918::kLineDots + 26;
-        monitor_.video_clock(colour, phase >= -12 && phase < 13, line < kSyncLines, draw);
+      std::array<std::uint32_t, Tms9918::kLineDots> dots;
+      dots.fill(0xFF000000u);
+      if (y >= 0 && y < vdp_.visible_lines()) {
+        std::copy_n(pixels + y * Tms9918::kVisibleWidth, Tms9918::kVisibleWidth, dots.data() + kPictureStart);
       }
+      // Centre a 4.7 us sync pulse on the tube profile's phase reference.
+      constexpr int kSyncCentre = Tms9918::kLineDots - 26;
+      monitor_.video_line(dots.data(), Tms9918::kLineDots, kSyncCentre - 12, kSyncCentre + 13, line < kSyncLines, draw);
     }
     monitor_.end_frame();
   }

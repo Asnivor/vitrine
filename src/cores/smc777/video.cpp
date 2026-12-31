@@ -191,9 +191,7 @@ void Video::run_character(bool render) {
     picture_done_ = true;
   }
   vsync_seen_ = vsync;
-  for (const std::uint32_t colour : dots) {
-    monitor_.video_clock(colour, crtc_.hsync(), vsync, render);
-  }
+  monitor_.video_dots(dots.data(), static_cast<int>(dots.size()), crtc_.hsync(), vsync, render);
   dot_ += kCharacterDots;
 }
 

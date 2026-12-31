@@ -8,6 +8,7 @@
 #include "cores/oric/machine.h"
 
 #include <algorithm>
+#include <array>
 
 namespace vitrine::cores::oric {
 
@@ -385,9 +386,11 @@ void Machine::execute_frame(bool render) {
       std::copy(px.begin(), px.end(), line);
     }
     if (monitor_on) {
-      for (const auto p : px) {
-        monitor->video_clock(kPalette[p], hs, vs, render);
+      std::array<std::uint32_t, Ula::kPixelsPerCycle> colours;
+      for (std::size_t i = 0; i < colours.size(); ++i) {
+        colours[i] = kPalette[px[i]];
       }
+      monitor->video_dots(colours.data(), Ula::kPixelsPerCycle, hs, vs, render);
     }
     cycle(render);
     if (field_end) {

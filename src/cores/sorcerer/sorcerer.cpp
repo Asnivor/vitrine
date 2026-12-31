@@ -888,7 +888,10 @@ private:
 
   // One scanline: 512 dots of characters then the blanking, fed to the monitor a dot at a time when it is shown.
   void emit_line(int line) {
-    std::uint32_t colours[kVisibleDots];
+    constexpr int kLeft = 64, kSync = 48;
+    std::array<std::uint32_t, kLineDots> signal; // the picture's dots with what is round them
+    signal.fill(kBlack);
+    std::uint32_t* const colours = signal.data() + kLeft;
     if (line < kVisibleLines) {
       const std::size_t row = static_cast<std::size_t>(line) / 8 * 64;
       const int raster = line & 7;
@@ -898,28 +901,20 @@ private:
             code < 128 ? char_rom_[static_cast<std::size_t>(code) * 8 + static_cast<std::size_t>(raster)]
                        : pcg_[(static_cast<std::size_t>(code) - 128) * 8 + static_cast<std::size_t>(raster)];
         for (int bit = 0; bit < 8; ++bit) {
-          colours[static_cast<std::size_t>(column) * 8 + static_cast<std::size_t>(bit)] =
+          colours[column * 8 + bit] =
               (pattern & (0x80 >> bit)) != 0 ? ink_ : kBlack;
         }
       }
-    } else {
-      std::fill(std::begin(colours), std::end(colours), kBlack);
     }
     if (display_ == Display::Clean) {
       if (line < kVisibleLines && render_video_) {
-        std::memcpy(&picture_[static_cast<std::size_t>(line) * kVisibleDots], colours, sizeof(colours));
+        std::memcpy(&picture_[static_cast<std::size_t>(line) * kVisibleDots], colours,
+                    kVisibleDots * sizeof(std::uint32_t));
       }
       return;
     }
     const bool v_sync = line >= kVisibleLines && line < kVisibleLines + 3;
-    for (int dot = 0; dot < kLineDots; ++dot) {
-      std::uint32_t colour = kBlack;
-      if (dot >= 64 && dot < 64 + kVisibleDots && line < kVisibleLines) {
-        colour = colours[static_cast<std::size_t>(dot - 64)];
-      }
-      const bool h_sync = dot < 48;
-      monitor_.video_clock(colour, h_sync, v_sync, render_video_);
-    }
+    monitor_.video_line(signal.data(), kLineDots, 0, kSync, v_sync, render_video_);
   }
 
   // ---- the cassette decoder ----

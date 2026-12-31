@@ -7,6 +7,7 @@
 #include "cores/fp1100/video.h"
 
 #include <algorithm>
+#include <array>
 
 namespace vitrine::cores::fp1100 {
 namespace {
@@ -157,11 +158,11 @@ void Video::run_character(bool render) {
   vsync_seen_ = vsync;
   const int length = character_dots();
   const int repeat = length / kPatternDots;
-  for (const std::uint32_t colour : dots) {
-    for (int count = 0; count < repeat; ++count) {
-      monitor_.video_clock(colour, crtc_.hsync(), vsync, render);
-    }
+  std::array<std::uint32_t, 2 * kPatternDots> wide;
+  for (int dot = 0; dot < length; ++dot) {
+    wide[static_cast<std::size_t>(dot)] = dots[static_cast<std::size_t>(dot / repeat)];
   }
+  monitor_.video_dots(wide.data(), length, crtc_.hsync(), vsync, render);
   dot_ += length;
 }
 

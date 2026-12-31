@@ -227,16 +227,15 @@ void Machine::render_picture() {
     const int sy = line - kMonitorActiveTop;
     const bool visible = sy >= 0 && sy < kMonitorVisibleLines;
     const std::uint8_t* source = visible ? ef9345_.row(sy) : nullptr;
-    for (int dot = 0; dot < kMonitorLinePixels; ++dot) {
-      std::uint32_t colour = kBlack;
-      if (visible && dot >= kMonitorActiveStart && dot < kMonitorActiveStart + kMonitorActiveWidth) {
-        const int x = dot - kMonitorActiveStart;
+    std::array<std::uint32_t, kMonitorLinePixels> dots;
+    dots.fill(kBlack);
+    if (visible) {
+      for (int x = 0; x < kMonitorActiveWidth; ++x) {
         const int sx = source_width == devices::Ef9345::kWidth40 ? (x * 336) / 492 : x;
-        colour = palette[source[sx] & 0x07];
+        dots[static_cast<std::size_t>(kMonitorActiveStart + x)] = palette[source[sx] & 0x07];
       }
-      const bool h_sync = dot < kMonitorSyncPixels;
-      monitor_.video_clock(colour, h_sync, v_sync, true);
     }
+    monitor_.video_line(dots.data(), kMonitorLinePixels, 0, kMonitorSyncPixels, v_sync, true);
   }
   monitor_.end_frame();
   const auto& src = monitor_.picture();
