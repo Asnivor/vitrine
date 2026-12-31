@@ -62,7 +62,7 @@ between the console and the cartridge. `cores/megadrive/mega_32x`:
 
 - It runs behind the console and catches up before each access of the 68000 and at the end of each line. An SH-2 runs by
   itself while it has all in its cache; before it uses the bus the other one gets as far, so that each sees what the other wrote at its
-  time and waits for its turn.
+  time and waits for its turn. `TAS` keeps the bus from its read to its write, or two that meet by it would each find the lock taken.
 - Their programs are translated into the host's instructions (`Sh7604Recompiler`, the setting "32X recompiler", on from the start), which
   changes nothing that the console does. *Virtua Fighter*, *Virtua Racing Deluxe* and *Chaotix* run 25 to 50% faster with it.
 - They share one bus, whose accesses take as long as jgenesis measured on a console: 8 clocks a word from the cartridge, 5 from the picture, 10

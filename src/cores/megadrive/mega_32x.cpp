@@ -361,6 +361,7 @@ public:
     const std::uint16_t word = read_word(cpu, address & ~1U, bytes == 2 ? 3 : (address & 1) != 0 ? 1 : 2, time);
     return bytes == 2 ? word : byte_of(word, address);
   }
+  void sh2_lock(Cpu& /*cpu*/) { asks_lock_ = true; }
   void sh2_read_line(Cpu& cpu, std::uint32_t address, std::span<std::uint32_t, 4> line, std::int64_t& time) {
     if (address >= 0x06000000 && address < 0x06040000) {
       time = take_bus(time, kMemoryRead);
@@ -565,6 +566,16 @@ private:
     }
   }
   std::int64_t take_bus(std::int64_t time, int clocks) {
+    const bool locks = std::exchange(asks_lock_, false);
+    if (std::exchange(locked_, false)) { // nobody comes between
+      bus_free_ = std::max(time, bus_free_) + clocks;
+      return bus_free_;
+    }
+    time = wait_for_bus(time, clocks);
+    locked_ = locks;
+    return time;
+  }
+  std::int64_t wait_for_bus(std::int64_t time, int clocks) {
     if (leads_ && (second_ ? master_ : slave_).time() < time) {
       bring_up_other(time, clocks);
       if (wants_.time == kNever) {
@@ -1132,6 +1143,7 @@ private:
     std::int64_t end = 0;
     int clocks = 0;
   } wants_; // of the one ahead, while the other catches up
+  bool asks_lock_ = false, locked_ = false; // for TAS, which reads and writes; never from one instruction to the next
   std::vector<std::uint16_t> memory_ = std::vector<std::uint16_t>(kMemoryWords);
   std::vector<std::uint16_t> buffers_ = std::vector<std::uint16_t>(kBufferWords * 2);
   std::array<std::uint16_t, 256> colours_{};

@@ -3,8 +3,8 @@
 ;
 ; Vitrine's own test cartridge for the 32X, 64K. The 68000 switches the 32X on, waits for both SH-2s, and sends them one
 ; task after the other: the memory, the times of reads and writes, sums, the divider, the interrupts of the picture and
-; of the pulses, words through the queue by DMA, and the 68000's interrupt to the second one. At the end the first one
-; draws a picture in the three ways that there are, under and over the console's text, and plays a tone.
+; of the pulses, words through the queue by DMA, the 68000's interrupt to the second one, and a count that both add to,
+; each only while it has the lock. At the end the first one draws a picture in the three ways that there are, under and over the console's text, and plays a tone.
 ;
 ; The file is assembled for $880000, where the 68000 sees it once the 32X is on.
         cpu 68000
@@ -200,6 +200,15 @@ running: move.w #$2700,sr
         move.w COMM+14,d0
         bsr hex4
 
+; both add to one number, 2000 times each
+        lea t_lock,a0
+        bsr print
+        move.w #8,COMM
+        move.b #2,MARS+3
+        bsr done
+        move.w COMM+2,d0
+        bsr hex4
+
         lea t_done,a0
         bsr print
         move.w #7,COMM          ; the picture
@@ -270,7 +279,8 @@ t_divide: db 10,"THE DIVIDER    ",0
 t_asks: db 10,"BLANKS, LINES  ",0
 t_queue: db 10,"64 WORDS       ",0
 t_call: db 10,"CALLED         ",0
-t_done: db 10,10,10,10,10,"ALL SEEN, BEFORE AND BEHIND",0
+t_lock: db 10,"BY TURNS       ",0
+t_done: db 10,10,10,10,"ALL SEEN, BEFORE AND BEHIND",0
 t_good: db "GOOD",0
 t_bad:  db "BAD",0
         align 2
@@ -322,7 +332,7 @@ regs:   long $20004000
 counts: long counters+OPEN
 top:    long $06040000
 tasks:  long table+MEM
-table:  long 0,memory+MEM,times+MEM,sums+MEM,divide+MEM,asks+MEM,through+MEM,picture+MEM
+table:  long 0,memory+MEM,times+MEM,sums+MEM,divide+MEM,asks+MEM,through+MEM,picture+MEM,turns+MEM
 counters: long 0,0,0,0,0,0,0,0
 
 ; ---- 1: the memory from $4000 on ----
@@ -837,6 +847,8 @@ called: mov.l r0,@-sp
         mov.w @(14,r8),r0
         add #1,r0
         mov.w r0,@(14,r8)
+        cmp/eq #4,r0
+        movt r7                 ; the second one looks at it
         bra back
         mov.w r0,@(26,r2)
 
@@ -851,7 +863,39 @@ regs3:  long $20004000
 counts4: long counters+OPEN
 video2: long $20004100
 
-; ==== the second one: it only waits to be called ====
+; ---- 8: the first one's part of the count, which it says when the other has finished too ----
+turns:  sts.l pr,@-sp
+        bsr add_up
+        nop
+.wait:  mov.l @(8,r1),r0
+        tst r0,r0
+        bt .wait
+        mov.l @(4,r1),r0
+        mov.w r0,@(2,r8)
+        lds.l @sp+,pr
+        rts
+        nop
+
+; 2000 times: take the lock, add one, give it back
+add_up: mov.l @(lock2,pc),r1
+        mov.w @(rounds,pc),r2
+.again: tas.b @r1
+        bf .again
+        mov.l @(4,r1),r0
+        add #1,r0
+        mov.l r0,@(4,r1)
+        mov #0,r0
+        mov.b r0,@r1
+        dt r2
+        bf .again
+        rts
+        nop
+rounds: dwbe 2000
+        align 4
+lock2:  long lock+OPEN
+lock:   long 0,0,0              ; the lock, the number, whether the second one has finished
+
+; ==== the second one: it only waits to be called, and the fourth time it counts ====
 second: mov.l @(regs4,pc),r14
         mov r14,r8
         add #32,r8
@@ -865,7 +909,14 @@ second: mov.l @(regs4,pc),r14
         mov.b r0,@(1,r14)
         mov #0,r1
         ldc r1,sr
-.on:    bra .on
+        mov #0,r7
+.on:    tst r7,r7
+        bt .on
+        bsr add_up
+        nop
+        mov #1,r0
+        mov.l r0,@(8,r1)        ; it has finished
+.end:   bra .end
         nop
         align 4
 regs4:  long $20004000

@@ -594,6 +594,7 @@
           "BLANKS, LINES  000A",
           "64 WORDS       2820 00",
           "CALLED         0003",
+          "BY TURNS       0FA0",
           "ALL SEEN"
         ],
         "unwanted": [
@@ -601,9 +602,9 @@
         ]
       },
       "digests": {
-        "video": "e4ed08fe3abb9146",
-        "audio": "49758e900938680a",
-        "memory": "608c2955ea3f02a6",
+        "video": "64bc2001ecaab269",
+        "audio": "4da1e5bcebac8923",
+        "memory": "15ecfdd0e52e4830",
         "lag_frames": 300
       }
     },
@@ -629,6 +630,7 @@
           "BLANKS, LINES  000A",
           "64 WORDS       2820 00",
           "CALLED         0003",
+          "BY TURNS       0FA0",
           "ALL SEEN"
         ],
         "unwanted": [
@@ -636,9 +638,9 @@
         ]
       },
       "digests": {
-        "video": "0d59a85ed9eef75b",
-        "audio": "05565ecb3fb16479",
-        "memory": "19cbe7da08169aff",
+        "video": "3ee1075444210219",
+        "audio": "18e4d6d70f7ae587",
+        "memory": "30c973850aa28553",
         "lag_frames": 300
       }
     }

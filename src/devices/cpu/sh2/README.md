@@ -29,6 +29,8 @@ memory. Beyond that:
 - The divider takes 39 clocks beside the program.
 - DMA has its own time on the bus. In a burst the program waits at its next access outside; otherwise they take turns.
 
+- `TAS` tells the Link, if it has `sh2_lock`, that the bus stays this processor's until it has written.
+
 An access outside takes as long as the Link says.
 
 ## Programs that wait

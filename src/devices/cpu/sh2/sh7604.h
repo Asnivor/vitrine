@@ -243,7 +243,14 @@ private:
   void set_aside();
   void prepare(std::uint32_t op, std::uint32_t need);
   void spend(ShCost cost);
-  [[nodiscard]] std::uint32_t read_locked(std::uint32_t address) { return read_outside<1>(address); } // past the cache
+  // Past the cache. The bus stays this processor's until it has written, which a link with others on the bus is told.
+  [[nodiscard]] std::uint32_t read_locked(std::uint32_t address) {
+    if constexpr (requires { link_.sh2_lock(*this); }) {
+      finish_burst();
+      link_.sh2_lock(*this);
+    }
+    return read_outside<1>(address);
+  }
   void jump_now(std::uint32_t target) {
     constexpr int kMore = 2;
     time_ += kMore;
