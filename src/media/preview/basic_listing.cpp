@@ -303,6 +303,14 @@ std::optional<Listing> linked(Data d, std::size_t at, const Dialect& l, bool sur
   return !sure && !agree ? std::nullopt : lines.done(sure);
 }
 
+// The KC 85's and 87's BASIC on tape: "SSS" three times over and the name, eleven bytes that a file may have or not;
+// the program's length; then its lines.
+std::optional<Listing> kc(Data d, const Dialect& l, bool sure, std::size_t most) {
+  const bool named = d.size() > 11 && d[0] == 0xD3 && d[1] == 0xD3 && d[2] == 0xD3;
+  const std::size_t at = named ? 13 : 2;
+  return at < d.size() ? linked(d, at, l, sure, most) : std::nullopt;
+}
+
 // Sinclair's: each line has its length, and numbers follow their digits in binary.
 
 void sinclair_word(std::string& out, std::string_view word) {
@@ -711,6 +719,8 @@ const Dialect kGw{"GW-BASIC",
                   Numbers::Binary,
                   false,
                   {{{0xFD, &basic::kGwFiles}, {0xFE, &basic::kGwStatements}, {0xFF, &basic::kGwFunctions}}}};
+const Dialect kKc85{"KC 85 BASIC", &basic::kKc85, Characters::Ascii};
+const Dialect kKc87{"KC 87 BASIC", &basic::kKc87, Characters::Ascii};
 
 std::optional<Listing> commodore(Data d, const std::string& kind, bool sure, std::size_t most) {
   if (d.size() < 6) {
@@ -779,6 +789,9 @@ std::optional<Listing> list_basic(Data file, const FileAbout& a, std::size_t mos
   }
   if (contains(a.kind, "SAM BASIC")) {
     return sinclair(d, Sinclair::Sam, true, most);
+  }
+  if ((a.for_machine("kc85") || a.for_machine("kc87")) && extension(".SSS")) {
+    return kc(d, a.for_machine("kc85") ? kKc85 : kKc87, true, most);
   }
   if (contains(a.kind, "AMSDOS")) {
     return program ? locomotive(d, true, most) : std::nullopt;

@@ -11,6 +11,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <random>
 #include <string>
 #include <vector>
@@ -136,6 +138,40 @@ TEST_CASE("Preview: the MSX's and the PC's numbers", "[media][preview]") {
   REQUIRE(pc);
   CHECK(pc->language == "GW-BASIC");
   CHECK(pc->lines == Lines{"10 WHILE X<1.5:Y#=.25#:SOUND 440,7"});
+}
+
+TEST_CASE("Preview: KC 85 and KC 87 BASIC", "[media][preview]") {
+  // 10 PRINT "HI":COLOR 7: the byte of COLOR is PSET's on a KC 87
+  const Bytes lines = linked(0x0401, {{10, {0x9E, ' ', '"', 'H', 'I', '"', ':', 0xE2, ' ', '7'}}});
+  Bytes program = {static_cast<std::uint8_t>(lines.size()), 0};
+  add(program, lines);
+  CHECK(listed(program, {"A.SSS", "", "", "kc85"}) == Lines{"10 PRINT \"HI\":COLOR 7"});
+  CHECK(listed(program, {"A.SSS", "", "", "kc87"}) == Lines{"10 PRINT \"HI\":PSET 7"});
+  Bytes named = {0xD3, 0xD3, 0xD3, 'A', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+  add(named, program);
+  CHECK(listed(named, {"A.SSS", "", "", "kc85"}) == Lines{"10 PRINT \"HI\":COLOR 7"});
+}
+
+TEST_CASE("Preview: a KC 85 BASIC program from a tape (local)", "[media][preview][local]") {
+  const auto file = std::filesystem::path(VITRINE_SOURCE_DIR) /
+                    "tests/data/local/kc85/tosec/Robotron/HC900, KC85 2, KC85 3 & KC85 4/Various/"
+                    "Autolabyrint (1986)(D. Bachmann)/Autolabyrint (1986)(D. Bachmann).sss";
+  std::ifstream in(file, std::ios::binary);
+  if (!in) {
+    SKIP("Autolabyrint isn't in tests/data/local/kc85");
+  }
+  const Bytes data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto listing = list_basic(data, {"A.SSS", "", "", "kc85"});
+  REQUIRE(listing);
+  CHECK(listing->problem.empty());
+  CHECK(listing->lines.size() > 20);
+  std::string all;
+  for (const auto& line : listing->lines) {
+    all += line + "\n";
+  }
+  UNSCOPED_INFO(all);
+  CHECK(all.find("GOSUB") != std::string::npos);
+  CHECK(all.find('{') == std::string::npos);
 }
 
 TEST_CASE("Preview: Apple's, the Dragon's and the Oric's BASIC", "[media][preview]") {

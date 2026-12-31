@@ -36,6 +36,8 @@ extern const Words kGw;
 extern const Words kGwFunctions;
 extern const Words kGwFiles;
 extern const Words kGwStatements;
+extern const Words kKc85;
+extern const Words kKc87;
 extern const Words kLocomotive;
 extern const Words kLocomotiveFunctions;
 extern const Words kDragon;
