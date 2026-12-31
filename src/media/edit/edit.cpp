@@ -4,6 +4,8 @@
 #include "media/edit/edit.h"
 
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/storage/memory_card/psx/psx_card.h"
 #include "devices/storage/memory_card/saturn/saturn_backup.h"
@@ -79,6 +81,55 @@ void patch_dsk(Bytes& image, const EditSource& disk, const FluxLayout& layout) {
         throw std::runtime_error("the image leaves out a sector that has to change");
       }
     }
+  }
+}
+
+void patch_hfe(Bytes& image, const EditSource& disk, const FluxLayout& layout) {
+  devices::FluxDisk flux = devices::flux_from_hfe(image);
+  if (layout.sector_size <= 0 || layout.sectors <= 0 || layout.sides <= 0 ||
+      layout.sector_size % static_cast<int>(EditSource::kUnit) != 0) {
+    throw std::runtime_error("this HFE's sectors cannot be laid out for a change");
+  }
+  const auto size = static_cast<std::size_t>(layout.sector_size);
+  const auto units = size / EditSource::kUnit;
+  devices::WeakBitRng rng(1);
+  for (std::size_t n = 0; n < disk.size() / size; ++n) {
+    const auto changed = disk.changed().begin() + static_cast<std::ptrdiff_t>(n * units);
+    if (std::find(changed, changed + static_cast<std::ptrdiff_t>(units), true) ==
+        changed + static_cast<std::ptrdiff_t>(units)) {
+      continue;
+    }
+    const auto cylinder = static_cast<int>(n / (layout.sectors * layout.sides));
+    const auto side = static_cast<int>((n / layout.sectors) % layout.sides);
+    const auto track = flux.track(cylinder, side);
+    if (track == nullptr) {
+      throw std::runtime_error("a sector that has to change is protected or damaged");
+    }
+    auto sectors = devices::mfm_format::to_track_sectors(*track, rng);
+    const auto number = static_cast<std::uint8_t>(n % layout.sectors + layout.first_sector);
+    const auto it = std::find_if(sectors.begin(), sectors.end(),
+                                 [&](const devices::TrackSector& sector) { return sector.r == number; });
+    if (it == sectors.end() || it->size_bytes() != layout.sector_size) {
+      throw std::runtime_error("a sector that has to change is protected or damaged");
+    }
+    it->data = disk.bytes(n * size, size);
+    it->data_crc_error = false;
+    it->deleted = false;
+    it->weak_copies.clear();
+    flux.set_track(cylinder, side, devices::mfm_format::build_standard_track(sectors));
+  }
+  for (int c = 0; c < flux.cylinders(); ++c) {
+    for (int s = 0; s < flux.sides(); ++s) {
+      const auto track = flux.track(c, s);
+      if (track != nullptr && track->has_timing()) {
+        throw std::runtime_error("this HFE keeps measured timing that it cannot hold after a change");
+      }
+    }
+  }
+  try {
+    image = devices::hfe_from_flux(flux);
+  } catch (const devices::DiskFormatError&) {
+    throw std::runtime_error("this HFE is too large for the HFE writer");
   }
 }
 
@@ -190,9 +241,10 @@ ImageEdit::ImageEdit(const Medium& medium) {
     throw std::runtime_error("Vitrine can't change this kind of image yet");
   }
   // those whose sectors can be put back where they were
-  if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "mfi", "ipf", "ctraw", "udi", "td0",   "anadisk", "copyqm", "nfd", "scl",
-                        "g64", "g71",    "p64", "stx", "iso",   "chd", "chdhd", "mmi",     "rshdf",  "cue", "nib",
-                        "atx", "dcm",    "woz", "apd", "jfd",   "sad", "sdf",   "sbt",     "c64nib", "nbz", "apple2a2r"})) {
+  if (is_one_of(f->id,
+                {"hxcmfm", "scp", "mfi", "ipf", "ctraw", "udi", "td0",   "anadisk", "copyqm", "nfd", "scl",
+                 "g64",    "g71", "p64", "stx", "iso",   "chd", "chdhd", "mmi",     "rshdf",  "cue", "nib",
+                 "atx",    "dcm", "woz", "apd", "jfd",   "sad", "sdf",   "sbt",     "c64nib", "nbz", "apple2a2r"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
   }
   if ((is_one_of(f->id, {"dsk", "edsk"}) || can_patch_recorded(f->id)) && !medium.layout) {
@@ -567,6 +619,13 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
   }
   if (id == "dsk" || id == "edsk") {
     patch_dsk(out, *disk_, *original_.layout);
+    return out;
+  }
+  if (id == "hfe") {
+    if (original_.layout == std::nullopt) {
+      throw std::runtime_error("this HFE's sectors cannot be laid out for a change");
+    }
+    patch_hfe(out, *disk_, *original_.layout);
     return out;
   }
   if (can_patch_recorded(id)) {

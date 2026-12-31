@@ -130,7 +130,8 @@ that name already, nothing is done.
 - The changed image is read back before anything is written, and every file on it, changed or not, must be as it should be.
   If one isn't, nothing is written.
 - Saving over an image keeps the first version beside it as `<name>.bak`, and replaces the file whole.
-- An image that keeps a disk's recording (HFE, SCP, MFI, IPF, G64 and the like) has to be converted to a plain one first. So has
+- An HFE is changed as it is; a track with a sector that changes is laid out again, with standard gaps.
+- An image that keeps a disk's recording (SCP, MFI, IPF, G64 and the like) has to be converted to a plain one first. So has
   one in a zip or squeezed (ADZ): save it as a new image. D88, DMK, JV3, the Oric's own (MFM_DISK, ORICDISK), ImageDisk and
   FDI are changed as they are (`media/edit/recorded_sectors`): the sectors are written where the image has them, with their
   checksums, and gaps, marks and odd sectors stay. A disk whose tracks aren't all alike is refused.
@@ -460,8 +461,9 @@ recording of more than 64 MB (about 25 minutes) is too long to convert.
 
 ## Converting a hard disk or a CD
 
-A hard disk in a CHD or an RS-IDE file (HDF) is looked into like a plain one, and can be written as a plain one: every
-sector in its order. A CD, from a CHD, a cue sheet or an ISO, becomes an ISO (its first data track; the music is listed as
+A hard disk in a CHD or an RS-IDE file (HDF) is looked into like a plain one, and can be written as a plain one, every
+sector in its order, or as a CHD: compressed (zlib), or not, which is the kind that MAME can write to. The disk's size
+doesn't matter; it is written a piece at a time. A CD, from a CHD, a cue sheet or an ISO, becomes an ISO (its first data track; the music is listed as
 lost) or a cue sheet with one BIN beside it that holds every track. The subcode a few discs keep graphics in isn't kept.
 
 ## Not yet

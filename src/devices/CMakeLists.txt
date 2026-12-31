@@ -197,6 +197,8 @@ add_library(vitrine_devices STATIC
   storage/scsi/controllers/mb89352/mb89352.h
   storage/harddisk/chd/chd_disk.cpp
   storage/harddisk/chd/chd_disk.h
+  storage/harddisk/chd/chd_writer.cpp
+  storage/harddisk/chd/chd_writer.h
   storage/harddisk/image/hard_disk_image.cpp
   storage/harddisk/image/hard_disk_image.h
   storage/harddisk/image/image_store.cpp

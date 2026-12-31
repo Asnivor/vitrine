@@ -525,12 +525,12 @@ int convert(const media::Medium& m, const Options& o) {
     throw std::runtime_error(o.path + " is there already");
   }
   auto result = media::convert(m, *target);
-  const auto size = result.image.size();
   const auto losses = result.losses;
-  const bool write = !o.plan && size != 0 && (losses.empty() || o.allow_loss);
+  const bool possible = result.possible();
+  const bool write = !o.plan && possible && (losses.empty() || o.allow_loss);
   if (write) {
     for (const auto& file : media::output_files(std::move(result), out)) {
-      host::save_new_file(file.path, file.bytes);
+      host::save_new_file(file);
     }
   }
   if (o.json) {
@@ -546,8 +546,9 @@ int convert(const media::Medium& m, const Options& o) {
       }
     }
     if (write) {
-      std::printf("written: %s, %zu bytes\n", o.path.c_str(), size);
-    } else if (!o.plan && size != 0) {
+      std::printf("written: %s, %llu bytes\n", o.path.c_str(),
+                  static_cast<unsigned long long>(fs::file_size(host::long_path(out))));
+    } else if (!o.plan && possible) {
       std::printf("not written; --allow-loss writes it all the same\n");
     }
   }

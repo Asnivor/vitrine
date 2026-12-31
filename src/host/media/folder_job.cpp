@@ -224,13 +224,13 @@ private:
     }
     auto made = media::convert(m, *job_.format);
     line.details = made.losses;
-    if (made.image.empty() || (!made.losses.empty() && !job_.allow_loss)) {
+    if (!made.possible() || (!made.losses.empty() && !job_.allow_loss)) {
       line.about = "not all of it fits";
       return;
     }
     fs::create_directories(long_path(out.parent_path()));
     for (const auto& one : media::output_files(std::move(made), out)) {
-      save_new_file(one.path, one.bytes);
+      save_new_file(one);
     }
     line.result = line.details.empty() ? Result::Done : Result::Partly;
     line.about = to_utf8(out.filename());

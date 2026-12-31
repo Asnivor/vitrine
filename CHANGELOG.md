@@ -21,6 +21,8 @@ Changes that users will notice. For the technical details see the commit history
 - The Dragon and the Color Computer can have four disk drives, and the Spectravideo SVI-318 and 328 have a printer.
 - Amiga: a setting chooses which game of a WHDLoad pack with several starts.
 - The media tool lists BASIC programs of the KC 85 and KC 87 (`.sss`).
+- The media tool writes hard disks as `.chd`, compressed or in the plain kind that MAME can write to; it converts hard
+  disks of more than 2 GB; and a file can be changed inside an `.hfe` disk image.
 - The Sharp PC-1500 takes BASIC listings (`.bas`, `.txt`): Vitrine types them in and runs them.
 - The EXL 100, the KC 85 and the Memotech MTX save tapes as `.k7`, `.kcc` and `.mtx`.
 - Saves are kept in more cartridges: Jaguar and Lynx games with larger memories, and the ColecoVision and Bit 90 cartridges that have one. The CC-40 and the QL's Thor keep their memory when you close them.

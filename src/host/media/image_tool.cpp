@@ -137,14 +137,33 @@ void save_files(const media::FilingSystem& files, const media::FileEntry* what, 
 }
 
 void save_new_file(const fs::path& given, std::span<const std::uint8_t> data) {
-  const auto path = long_path(given);
+  save_new_file({given, {}, [data](std::ostream& out) {
+                   out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+                 }});
+}
+
+void save_new_file(const media::OutputFile& file) {
+  if (file.write == nullptr) {
+    save_new_file(file.path, file.bytes);
+    return;
+  }
+  const auto path = long_path(file.path);
   if (fs::exists(fs::symlink_status(path))) {
-    throw std::runtime_error(shown(given) + " is there already");
+    throw std::runtime_error(shown(file.path) + " is there already");
   }
   std::ofstream out(path, std::ios::binary);
-  out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
-  if (!out.flush()) {
-    throw std::runtime_error("can't write " + shown(given));
+  try {
+    file.write(out);
+    if (!out.flush()) {
+      throw std::runtime_error("can't write " + shown(file.path));
+    }
+  } catch (...) {
+    if (out.is_open()) {
+      out.close();
+      std::error_code ignored;
+      fs::remove(path, ignored);
+    }
+    throw;
   }
 }
 

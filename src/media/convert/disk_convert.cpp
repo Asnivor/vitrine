@@ -3,27 +3,34 @@
 
 #include "media/convert/disk_convert.h"
 
+#include "devices/storage/harddisk/chd/chd_writer.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <format>
+#include <ostream>
+#include <span>
 #include <stdexcept>
+#include <vector>
 
 namespace vitrine::media {
 namespace {
 
 namespace optical = devices::optical;
 
+constexpr std::size_t kPiece = 65536; // of a hard disk, at a time
+
 constexpr auto kHardDiskTargets = std::to_array<Target>({
     {"hdf", "hdf", "plain hard disk", "every sector in its order, for any emulator or a real drive"},
+    {"chd", "chd", "CHD", "MAME's compressed hard disk"},
+    {"chd-plain", "chd", "CHD, not compressed", "the kind that MAME can write to"},
 });
 constexpr auto kCdTargets = std::to_array<Target>({
     {"iso", "iso", "ISO", "the first data track's files; no music"},
     {"cue", "cue", "CUE and BIN", "the whole disc: a sheet that lists its tracks, and one file with all of them"},
 });
-
-constexpr std::uint64_t kLargest = 2ull << 30; // held in memory while it is written
 
 Conversion iso(const optical::CdImage& disc) {
   const auto& first = disc.tracks().front();
@@ -89,25 +96,43 @@ std::span<const Target> hard_disk_targets() { return kHardDiskTargets; }
 std::span<const Target> cd_targets() { return kCdTargets; }
 
 Conversion convert_hard_disk(const Medium& medium, std::string_view target) {
-  if (target != "hdf") {
-    throw std::runtime_error("a hard disk can only be written as a plain one, .hdf");
-  }
-  if (medium.sectors == nullptr) {
-    throw std::runtime_error(medium.problem.empty() ? "its sectors can't be read" : medium.problem);
-  }
-  if (medium.sectors->size() > kLargest) {
-    throw std::runtime_error("hard disks of more than 2 GB can't be converted yet");
-  }
   Conversion result;
-  result.image.resize(static_cast<std::size_t>(medium.sectors->size()));
-  constexpr std::size_t kPiece = 65536;
-  std::size_t unread = 0;
-  for (std::size_t at = 0; at < result.image.size(); at += kPiece) {
-    const auto piece = std::span(result.image).subspan(at, std::min(kPiece, result.image.size() - at));
-    unread += medium.sectors->read(at, piece) ? 0 : 1;
+  // A plain file reads or it doesn't; a CHD can have a piece that no longer decodes.
+  const auto size = medium.sectors->size();
+  if (medium.format() != nullptr && medium.format()->id == "chd") {
+    std::vector<std::uint8_t> piece(kPiece);
+    std::size_t unread = 0;
+    for (std::uint64_t at = 0; at < size; at += kPiece) {
+      unread += medium.sectors->read(
+                    at, std::span(piece).first(static_cast<std::size_t>(std::min<std::uint64_t>(kPiece, size - at))))
+                    ? 0
+                    : 1;
+    }
+    if (unread != 0) {
+      result.losses.push_back(std::format("{} pieces of 64 KB with something in them that can't be read", unread));
+    }
   }
-  if (unread != 0) {
-    result.losses.push_back(std::format("{} pieces of 64 KB with something in them that can't be read", unread));
+  const auto read = [sectors = medium.sectors, known = !result.losses.empty()](std::uint64_t at,
+                                                                               std::span<std::uint8_t> out) {
+    if (!sectors->read(at, out) && !known) {
+      throw std::runtime_error("the disk can't be read to its end");
+    }
+  };
+  if (target == "hdf") {
+    result.write = [read, size](std::ostream& out) {
+      std::vector<std::uint8_t> piece(kPiece);
+      for (std::uint64_t at = 0; at < size && out; at += kPiece) {
+        const auto part = std::span(piece).first(static_cast<std::size_t>(std::min<std::uint64_t>(kPiece, size - at)));
+        read(at, part);
+        out.write(reinterpret_cast<const char*>(part.data()), static_cast<std::streamsize>(part.size()));
+      }
+    };
+  } else if (target == "chd" || target == "chd-plain") {
+    result.write = [read, size, compressed = target == "chd"](std::ostream& out) {
+      devices::write_chd(out, {size, read}, devices::chd_geometry(size), compressed);
+    };
+  } else {
+    throw std::runtime_error("a hard disk can only be written as a plain one, .hdf, or as a .chd");
   }
   return result;
 }

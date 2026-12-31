@@ -101,7 +101,7 @@ const MediaDesk::View& MediaDesk::view() {
       v.formats.push_back({std::string(t->name), std::string(t->note), t == target_});
     }
     v.losses = conversion_.losses;
-    v.converted = target_ != nullptr && !conversion_.image.empty();
+    v.converted = target_ != nullptr && conversion_.possible();
   } else if (v.page == Page::Create) {
     for (const auto& b : media::blanks()) {
       v.blanks.push_back({std::string(b.name), std::string(b.note), &b == blank_});

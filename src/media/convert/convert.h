@@ -7,6 +7,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <iosfwd>
 #include <span>
 #include <string>
 #include <string_view>
@@ -35,9 +37,11 @@ struct Target {
 [[nodiscard]] std::vector<const Target*> targets_for(const Medium& medium);
 
 struct Conversion {
-  std::vector<std::uint8_t> image; // empty if the format can't hold this disk at all
+  std::vector<std::uint8_t> image; // empty if the format can't hold this disk at all, or if it is written by `write`
+  std::function<void(std::ostream&)> write; // of one that may be larger than memory
   std::vector<std::string> losses; // what it leaves out, for the user; empty: everything is there
   std::string cue_tracks;          // a CD's: what its cue sheet says after the file's name; `image` is that file
+  [[nodiscard]] bool possible() const { return !image.empty() || write != nullptr; }
   [[nodiscard]] std::string sheet(std::string_view file) const;
 };
 
@@ -45,6 +49,7 @@ struct Conversion {
 struct OutputFile {
   std::filesystem::path path;
   std::vector<std::uint8_t> bytes;
+  std::function<void(std::ostream&)> write; // instead of them
 };
 [[nodiscard]] std::vector<OutputFile> output_files(Conversion conversion, const std::filesystem::path& path);
 
