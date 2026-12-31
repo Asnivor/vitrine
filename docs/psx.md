@@ -258,6 +258,12 @@ includes the lines already displayed. Drawing changes VRAM immediately and
 holds the GPU busy for an estimated interval. Mid-line writes, FIFO timing
 and early CXD8514Q behaviour still need checking.
 
+A normal game draws in 2560 of the 2800 clocks and all 240 lines, which leaves a
+strip at each side. With the setting "Borders" on Crop, as from the start,
+the strips go. Without a bezel nothing else does (`Board::drawn`). In a bezel the
+picture also loses the same share of its lines, about what a television's frame
+hid (`Board::in_sight`), so that it keeps its shape and fills the screen.
+
 In 480-line mode with drawing to the displayed field disabled, fills
 and primitives preserve that field. The psx-spx description leaves the
 exact effect of this bit open. Without protection on GP0(02h), Dance

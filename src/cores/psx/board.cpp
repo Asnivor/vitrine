@@ -36,6 +36,31 @@ Board::Board(std::span<const std::byte> rom, bool pal, bool early)
   picture_.fill(0xff000000);
 }
 
+emu::VideoView::Area Board::drawn() const {
+  constexpr int kAperture = 2800, kLeast = 2520; // the GPU's clocks
+  const int left = std::clamp(static_cast<int>(gpu_.horizontal() & 4095) - 488, 0, kAperture);
+  const int right = std::clamp(static_cast<int>(gpu_.horizontal() >> 12) - 488, left, kAperture);
+  const int across = std::max(right - left, kLeast);
+  const int start = std::clamp(left + (right - left - across) / 2, 0, kAperture - across);
+  const int from = start * width_ / kAperture;
+  // to the end of the last dot
+  return {from, 0, ((start + across) * width_ + kAperture - 1) / kAperture - from, height_};
+}
+
+emu::VideoView::Area Board::in_sight() const {
+  emu::VideoView::Area area = drawn();
+  const bool pal = (gpu_.mode() & 8) != 0;
+  const int lines = pal ? 288 : 240, above = pal ? 20 : 16;
+  const int first = std::clamp(static_cast<int>(gpu_.vertical() & 1023) - above, 0, lines);
+  const int last = std::clamp(static_cast<int>(gpu_.vertical() >> 10) - above, first, lines);
+  const int down = lines * area.w / std::max(width_, 1);
+  const int top = std::clamp(first + (last - first - down) / 2, 0, lines - down);
+  const int rows = height_ / lines; // two where both fields are shown
+  area.y = top * rows;
+  area.h = down * rows;
+  return area;
+}
+
 void Board::scan_line() {
   const bool pal = (gpu_.mode() & 8) != 0;
   const bool weave = (gpu_.mode() & 0x24) == 0x24;

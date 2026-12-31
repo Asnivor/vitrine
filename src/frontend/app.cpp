@@ -4013,14 +4013,14 @@ void App::dump_frame() {
       int w = 0;
       int h = 0;
       SDL_GetWindowSizeInPixels(window_, &w, &h);
-      const auto shown = crop_.frame(video);
+      const auto shown = crop_.frame(video, presenter_->has_bezel());
       display = draw_window(static_cast<Uint32>(w), static_cast<Uint32>(h), &shown, false);
       if (display.empty()) {
         throw std::runtime_error("the display could not be read back");
       }
       video = {display.data(), w, h, w, w, h};
     } else if (dump_crop_) {
-      video = host::crop_view(video, *dump_crop_);
+      video = dump_crop_->frame(video);
     }
     dumper_->add(video, session_->audio(), session_->core().refresh_rate(), session_->core().counters().frame);
   } catch (const std::exception& e) {
@@ -4111,7 +4111,10 @@ void App::start_video(std::filesystem::path path, host::DumpSettings settings) {
     return;
   }
   dump_display_ = settings.capture_osd;
-  dump_crop_ = settings.crop ? crop_.current() : std::nullopt;
+  dump_crop_.reset();
+  if (settings.crop) {
+    dump_crop_.emplace(crop_.current());
+  }
   dump_path_ = path;
   ui_->set_video_active(true);
   notify("Recording video to " + path.filename().string());
@@ -4904,7 +4907,8 @@ void App::render() {
   if (presenter_->upload_pending(cmd)) {
     frame_ready_ = false;  // a loaded state's picture replaces the stale core buffer
   } else if (session_ && frame_ready_) {
-    presenter_->upload(cmd, crop_.frame(ahead_ != nullptr ? *ahead_ : session_->core().video()));
+    presenter_->upload(cmd,
+                       crop_.frame(ahead_ != nullptr ? *ahead_ : session_->core().video(), presenter_->has_bezel()));
     ahead_ = nullptr;
     frame_ready_ = false;
     new_frame = true;

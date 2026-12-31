@@ -122228,6 +122228,22 @@
      "name": "Recompiler",
      "about": "Translates the console's programs into this computer's own instructions, which is faster. What the console does stays the same.",
      "default": true
+    },
+    {
+     "key": "borders",
+     "name": "Borders",
+     "about": "The console leaves a black strip at the left and right of its picture, which a television's frame mostly hid. Crop: without them. In a bezel the picture also loses a few lines at the top and bottom, as it did behind a television's frame, so that it fills the screen. Show: everything that the console sends. Recorded video keeps the whole picture unless Vitrine's settings say otherwise.",
+     "default": "crop",
+     "options": [
+      {
+       "id": "crop",
+       "name": "Crop"
+      },
+      {
+       "id": "show",
+       "name": "Show"
+      }
+     ]
     }
    ],
    "firmware": [

@@ -147,6 +147,25 @@ TEST_CASE("PlayStation scanout retains completed lines and weaves fields", "[psx
   CHECK(board->picture()[board->width()] == 0xff00ff00);
 }
 
+TEST_CASE("PlayStation picture without the strips at its sides", "[psx][psxborders]") {
+  auto board = std::make_unique<Board>(std::span<const std::byte>{});
+  std::uint64_t clock = 0;
+  const auto control = [&](unsigned word) { board->write(0xbf801814, word, 0xffffffff, clock); };
+  const auto run_field = [&] { board->run_field(); };
+  control(0x08000001);                     // 320 by 240
+  control(0x06000000 | 3168u << 12 | 608); // 2560 clocks
+  control(0x07000000 | 256u << 10 | 16);   // 240 lines
+  run_field();
+  REQUIRE(board->width() == 350);
+  using Area = vitrine::emu::VideoView::Area;
+  CHECK(board->drawn() == Area{15, 0, 320, 240});
+  CHECK(board->in_sight() == Area{15, 10, 320, 219});
+  control(0x06000000 | 3288u << 12 | 488); // as wide as it goes: nothing is left out
+  run_field();
+  CHECK(board->drawn() == Area{0, 0, 350, 240});
+  CHECK(board->in_sight() == Area{0, 0, 350, 240});
+}
+
 TEST_CASE("PlayStation original firmware leaves diagnostic results in RAM", "[psx]") {
   const auto rom = vitrine::cores::testing::read_file(std::filesystem::path(VITRINE_SOURCE_DIR) /
                                                      "tests/roms/psx/psx.bin");

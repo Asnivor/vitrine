@@ -159,9 +159,9 @@ void App::save_timeline_video(std::optional<host::Timeline::Position> from, host
                                                      dump.dumper_options());
       host::SessionOptions options;
       options.firmware = firmware().provider(factory->firmware());
-      movie_video_ = std::make_unique<host::MovieVideo>(*factory, settings, std::move(options), std::move(*movie),
-                                                        media_from_memory(std::move(*media)), std::move(dumper),
-                                                        dump.crop ? crop : std::nullopt);
+      movie_video_ = std::make_unique<host::MovieVideo>(
+          *factory, settings, std::move(options), std::move(*movie), media_from_memory(std::move(*media)),
+          std::move(dumper), dump.crop ? std::optional(host::RecordingCrop(crop)) : std::nullopt);
       movie_video_path_ = path;
       movie_video_said_ = 0;
       notify("Making " + path.filename().string());

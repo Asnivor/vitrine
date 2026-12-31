@@ -564,7 +564,7 @@ private:
   int current_slot_ = 1;
   std::filesystem::path movie_path_;
   host::PictureCrop crop_; // the borders off the picture shown, where the core's settings ask for it
-  std::optional<emu::VideoView::Area> dump_crop_; // the recording's, fixed as it starts
+  std::optional<host::RecordingCrop> dump_crop_; // the recording's
   std::unique_ptr<host::AvDumper> dumper_;
   bool dump_display_ = false; // it records the picture as the window shows it
   host::DownloadProgress ffmpeg_progress_;

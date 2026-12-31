@@ -25,6 +25,9 @@ reads it back. It needs a graphics card but no window. It is in the library `vit
 (`bezel.h`) and the choice of a machine's monitor (`monitors.h`), which both `vitrine` and `vitrine-cli` link. The
 lettering is laid out by RmlUi with `ui/bezel.rcss`, the same rules as the window's.
 
+Inside a monitor, the picture is cropped as in the window, where the machine's own Borders setting asks for it. Without a
+monitor nothing is cropped: the video has everything that the machine sends.
+
 Nothing of it reaches the emulation: a filmed video and a plain one come from the same frames, and the sound is the same.
 
 ## In Vitrine

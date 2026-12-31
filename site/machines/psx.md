@@ -37,6 +37,12 @@ In the machine's settings you can plug in something else: the plain digital pad,
 
 Games save to the memory cards. Each console has two, and Vitrine keeps them for you. You can also insert a card as an `.mcr` or `.mcd` file.
 
+## Picture
+
+Borders is on Crop from the start. The console leaves a black strip at each side of its picture, which the frame of a television mostly hid, so
+Vitrine leaves the strips out. With a bezel round the picture, a few lines at the top and bottom are hidden too, as they were on a television, so that the
+picture fills the screen. Turn the bezel off, or choose Show, if a game writes close to the edge.
+
 ## Speed
 
 The Recompiler setting is on from the start. It runs the console's programs faster and plays exactly the same. Turn it off only to find out whether a

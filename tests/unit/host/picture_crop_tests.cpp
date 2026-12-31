@@ -66,3 +66,31 @@ TEST_CASE("The crop widens at once and moves in when the picture settles", "[hos
   CHECK(crop.frame(p.with({64, 36, 640, 512})).width == normal);
   CHECK(crop.frame(p.with({})).width == 768);
 }
+
+TEST_CASE("Without a television's frame a crop only takes what was black", "[host][crop]") {
+  Picture p;
+  auto view = p.with({64, 24, 640, 526});
+  view.unframed = {64, 0, 640, 574};
+  host::PictureCrop crop;
+  CHECK(crop.frame(view).height == 574);
+  CHECK(crop.frame(view).width == 640);
+  REQUIRE(crop.current());
+  CHECK(*crop.current() == Area{64, 0, 640, 574});
+  CHECK(crop.frame(view, true).height < 574); // at once, as the frame is put round it
+  CHECK(crop.frame(view).height == 574);
+}
+
+TEST_CASE("A recording's crop never cuts what the machine displays", "[host][crop]") {
+  Picture p;
+  host::RecordingCrop crop(Area{41, 36, 686, 512}); // as the window had it
+  CHECK(crop.frame(p.with({64, 36, 640, 512})).width == 686);
+  CHECK(crop.frame(p.with({64, 36, 700, 512})).width >= 723); // wider: from now on
+  const auto wide = crop.frame(p.with({64, 36, 640, 512}));
+  CHECK(wide.width >= 723);
+  CHECK(wide.pixels <= p.view.pixels + 36 * 768 + 41);
+  CHECK(crop.frame(p.with({})).width == 768); // no area given: all of it
+  // What a television's frame hid is part of the recording.
+  auto view = p.with({64, 24, 640, 526});
+  view.unframed = {64, 0, 640, 574};
+  CHECK(crop.frame(view).height == 574);
+}

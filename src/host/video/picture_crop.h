@@ -21,8 +21,9 @@ namespace vitrine::host {
 // screen change doesn't make it jump about.
 class PictureCrop {
 public:
-  // One new frame: the part of it to show (all of it, if the core gives no area).
-  [[nodiscard]] emu::VideoView frame(const emu::VideoView& view);
+  // One new frame: the part of it to show (all of it, if the core gives no area). `framed`: it is shown in the frame of
+  // a television or monitor, which may hide what theirs hid.
+  [[nodiscard]] emu::VideoView frame(const emu::VideoView& view, bool framed = false);
   // The crop in force, if there is one.
   [[nodiscard]] const std::optional<emu::VideoView::Area>& current() const { return current_; }
   void reset() { *this = {}; }
@@ -33,6 +34,21 @@ private:
   std::optional<emu::VideoView::Area> current_;
   emu::VideoView::Area wanted_;
   int steady_ = 0; // frames `wanted_` has been the same
+  int width_ = 0, height_ = 0;
+  bool framed_ = false;
+};
+
+// The same for a recording, which has no frame round it and must not lose anything that the machine displays: the crop
+// only ever widens, and takes a television's hidden edge for part of the picture. Its size can change, as a machine's
+// own can (AvDumper scales such a picture or starts another file).
+class RecordingCrop {
+public:
+  // `start`: the crop to begin with, as a window has it.
+  explicit RecordingCrop(std::optional<emu::VideoView::Area> start = std::nullopt) : area_(start) {}
+  [[nodiscard]] emu::VideoView frame(const emu::VideoView& view);
+
+private:
+  std::optional<emu::VideoView::Area> area_;
   int width_ = 0, height_ = 0;
 };
 

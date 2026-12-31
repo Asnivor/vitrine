@@ -50,6 +50,9 @@ struct VideoView {
     friend constexpr bool operator==(const Area&, const Area&) = default;
   };
   Area used{};
+  // Where `used` leaves out what only a television's frame hid: the part to show without such a frame, which loses
+  // nothing but black. Empty: `used`.
+  Area unframed{};
 
   [[nodiscard]] std::span<const std::uint32_t> row(int y) const {
     return {pixels + static_cast<std::ptrdiff_t>(y) * pitch, static_cast<std::size_t>(width)};

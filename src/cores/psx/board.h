@@ -3,6 +3,7 @@
 #pragma once
 
 #include "emu/state_archive.h"
+#include "emu/types.h"
 
 #include "cores/psx/cdrom.h"
 #include "cores/psx/dma.h"
@@ -97,6 +98,11 @@ public:
   const std::uint32_t* picture() const { return picture_.data(); }
   int width() const { return width_; }
   int height() const { return height_; }
+  // The width that the console draws in, over all lines: the picture without the black strips at its sides.
+  emu::VideoView::Area drawn() const;
+  // As much of the picture as a television's frame left in sight: that width, and the same share of the height. It is
+  // never less than nine tenths, and all of it where a game draws that wide.
+  emu::VideoView::Area in_sight() const;
 
 private:
   struct Store {

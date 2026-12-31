@@ -323,7 +323,12 @@ public:
   }
 
   VideoView video() const override {
-    return {board_->picture(), board_->width(), board_->height(), board_->width(), 640, 480};
+    VideoView view{board_->picture(), board_->width(), board_->height(), board_->width(), 640, 480};
+    if (crops_borders_) {
+      view.used = board_->in_sight();
+      view.unframed = board_->drawn();
+    }
+    return view;
   }
 
   AudioView audio() const override {
@@ -333,6 +338,7 @@ public:
   void put_settings(const SettingsValues& settings) override {
     recompiler_ = settings.get_bool("recompiler");
     board_->use_recompiler(recompiler_);
+    crops_borders_ = settings.get_string("borders") == "crop";
   }
 
   void sync_state(StateArchive& archive) override {
@@ -399,6 +405,7 @@ private:
   std::array<Motors, 8> motors_{};
   bool render_audio_ = false;
   bool recompiler_ = false;
+  bool crops_borders_ = false; // a cosmetic setting
   std::unique_ptr<Board> board_;
   Debug debug_{*board_};
   Ports ports_;
@@ -495,6 +502,13 @@ public:
                       "Translates the console's programs into this computer's own instructions, which is faster. What "
                       "the console does stays the same.",
                       true);
+      schema.add_enum("borders", "Borders",
+                      "The console leaves a black strip at the left and right of its picture, which a television's "
+                      "frame mostly hid. Crop: without them. In a bezel the picture also loses a few lines at the "
+                      "top and bottom, as it did behind a television's frame, so that it fills the screen. Show: "
+                      "everything that the console sends. Recorded video keeps the whole picture unless Vitrine's "
+                      "settings say otherwise.",
+                      "crop", {{"crop", "Crop"}, {"show", "Show"}});
       return schema;
     }();
     return kSchema;
