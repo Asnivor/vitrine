@@ -27,6 +27,9 @@ public:
              const MediaResolver& resolver, std::unique_ptr<AvDumper> dumper,
              std::optional<RecordingCrop> crop = std::nullopt, Film film = {});
 
+  // Only this stretch of the movie goes into the video: from frame `from` up to `to` (not included; 0: to the end).
+  void set_range(std::uint64_t from, std::uint64_t to);
+
   // Plays on for about this long (one frame at least). True once the video is finished.
   bool run(std::chrono::nanoseconds time);
 
@@ -39,6 +42,7 @@ private:
   std::optional<RecordingCrop> crop_;
   Film film_;
   emu::InputFrame input_;
+  std::uint64_t from_ = 0;
   std::uint64_t frames_ = 0;
   std::uint64_t length_ = 0;
   bool finished_ = false;

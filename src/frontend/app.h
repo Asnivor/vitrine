@@ -202,12 +202,16 @@ private:
   void load_reshoot(const std::filesystem::path& path);
   void restart_reshoot_preview();
   void move_reshoot_preview(int seconds);
-  [[nodiscard]] std::filesystem::path reshoot_picture(const host::FilmPreset& preset, int width);
+  [[nodiscard]] std::filesystem::path reshoot_picture(host::FilmLook look, int width);
   void make_reshoot_videos();
   void start_reshoot_job(std::size_t index);
   void cancel_reshoot();
   void update_reshoot();
   void show_reshoot();
+  void show_reshoot_settings();
+  void set_reshoot_look(const host::FilmLook& look); // the user's own
+  void change_reshoot(const std::string& page, const emu::SettingsValues& values);
+  void mark_reshoot(int end); // where the videos begin (0), end (1), or both anew (2)
   [[nodiscard]] ReshootTool::Callbacks reshoot_callbacks();
   [[nodiscard]] FilmedPicture& filmed_picture();
   std::shared_ptr<Reshoot> reshoot_;

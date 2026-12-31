@@ -5450,7 +5450,15 @@ timelinepicture { display: block; }
 .rs-time .button { margin: 0 3dp; padding: 4dp 9dp; font-size: 12dp; }
 .rs-clock { width: 90dp; text-align: center; font-size: 16dp; font-weight: 600; color: #e8ecf3; }
 .rs-clock.seeking { color: #6f7a90; }
-.rs-looks { flex: 1; margin-left: 16dp; }
+.rs-side { flex: 1; margin-left: 16dp; }
+.rs-tabs { justify-content: flex-start; max-width: none; margin-bottom: 8dp; }
+.rs-tabs .pill { margin: 0 6dp 4dp 0; padding: 4dp 10dp; font-size: 12dp; }
+.rs-range { margin-left: 8dp; font-size: 12dp; color: #9aa3b5; }
+.rs-options { max-height: 370dp; overflow: hidden auto; padding-right: 6dp; }
+.rs-options .row-text { min-width: 0; padding-right: 10dp; }
+.rs-options .row-label { font-size: 13dp; }
+.rs-options .row-desc { font-size: 11dp; line-height: 15dp; }
+.rs-options .pill { padding: 3dp 9dp; font-size: 12dp; }
 .rs-look { display: flex; align-items: center; padding: 5dp; margin-bottom: 4dp; border-radius: 6dp; border: 1dp #00000000; cursor: pointer; }
 .rs-look:hover { background-color: #1a2030; }
 .rs-look.shown { background-color: #1a2234; border-color: #5b8cff; }

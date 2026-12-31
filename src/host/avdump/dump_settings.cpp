@@ -112,11 +112,11 @@ const emu::SettingsSchema& dump_schema() {
                "On: the sound is recorded exactly as made, and pictures are dropped or repeated to follow it. Off: one "
                "picture for each frame of the machine, and the sound made to fit.",
                defaults.audio_sync);
-    s.add_bool(
-        "crop", "Crop the borders (Vitrine)",
-        "When a machine's borders are cropped in the window (its own Borders setting), crop the recording to "
-        "match. What the machine displays is never cut, also where a bezel hides its edge. Off: the whole picture.",
-        defaults.crop);
+    s.add_bool("crop", "Crop the borders (Vitrine)",
+               "When a machine's borders are cropped in the window (its own Borders setting), crop the recording to "
+               "match. What the machine displays is never cut, also where a bezel hides its edge: should it draw "
+               "wider later on, the recording goes on in a second file of that size. Off: the whole picture.",
+               defaults.crop);
     s.add_bool("capture_osd", "Capture the display",
                "Record the picture as the window shows it: its style, bezel and on-screen messages, at the window's "
                "size. Off: the machine's own picture.",

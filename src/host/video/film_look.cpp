@@ -26,6 +26,11 @@ const emu::SettingsSchema& film_schema() {
                d.tube_mask);
     s.add_bool("integer_scaling", "Whole-number scaling",
                "Every pixel the same size, with wider borders where that leaves room.", d.integer_scaling);
+    s.add_bool("crop", "Crop the borders",
+               "Without a monitor: leaves out the machine's borders, where its own Borders setting is on Crop, but "
+               "nothing that it displays. Off: everything the machine sends. On a monitor the picture is cropped as "
+               "in the window.",
+               d.crop);
     return s;
   }();
   return schema;
@@ -42,6 +47,7 @@ FilmLook film_look(const emu::SettingsValues& v) {
   look.style = v.get_string("style");
   look.tube_mask = v.get_bool("tube_mask");
   look.integer_scaling = v.get_bool("integer_scaling");
+  look.crop = v.get_bool("crop");
   return look;
 }
 
@@ -55,6 +61,7 @@ emu::SettingsValues film_values(const FilmLook& look) {
   v.set("style", look.style);
   v.set("tube_mask", look.tube_mask);
   v.set("integer_scaling", look.integer_scaling);
+  v.set("crop", look.crop);
   return v;
 }
 

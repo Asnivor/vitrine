@@ -4,6 +4,7 @@
 #include "frontend/settings_screen.h"
 
 #include "emu/core.h"
+#include "frontend/setting_rows.h"
 #include "host/core_settings.h"
 
 #include <RmlUi/Core.h>
@@ -14,24 +15,6 @@
 namespace vitrine::frontend {
 
 namespace {
-
-struct OptionView {
-  Rml::String value;
-  Rml::String label;
-};
-
-struct RowView {
-  Rml::String key;
-  Rml::String label;
-  Rml::String description;
-  Rml::String kind;  // "bool" | "enum" | "text"
-  Rml::String text;  // current value as text (enum: the option value)
-  bool on = false;
-  bool error = false;
-  bool stacked = false;  // many or long options: they go under the text, the row's full width
-  Rml::Vector<OptionView> options;
-  Rml::String heading; // the section this row starts (empty: it continues the one above)
-};
 
 constexpr const char* kPresetKey = "__preset";
 
@@ -47,16 +30,6 @@ struct BindView {
 struct TabView {
   Rml::String title;
 };
-
-std::string value_text(const emu::SettingValue& v) {
-  if (const auto* b = std::get_if<bool>(&v)) {
-    return *b ? "true" : "false";
-  }
-  if (const auto* i = std::get_if<std::int64_t>(&v)) {
-    return std::to_string(*i);
-  }
-  return std::get<std::string>(v);
-}
 
 } // namespace
 
@@ -75,7 +48,7 @@ struct SettingsScreen::Impl {
   int current = 0;
   bool is_binding_tab = false;
   Rml::String note;
-  Rml::Vector<RowView> rows;
+  Rml::Vector<SettingRowView> rows;
   Rml::Vector<Rml::String> problems; // the machine's sheet: combinations its core refuses
   Rml::Vector<BindView> binds;
   bool restart_visible = false;
@@ -111,7 +84,7 @@ struct SettingsScreen::Impl {
         }
         if (const auto presets = page->factory->presets(); !presets.empty()) {
           const auto chosen = host::matching_preset(*page->factory, page->values);
-          RowView row;
+          SettingRowView row;
           row.key = kPresetKey;
           row.label = "Preset";
           row.kind = "enum";
@@ -133,47 +106,7 @@ struct SettingsScreen::Impl {
           problems.push_back(problem);
         }
       }
-      std::string group;
-      for (const auto& field : page->values.schema().fields()) {
-        if (!page->fields.empty() && std::find(page->fields.begin(), page->fields.end(), field.key) == page->fields.end()) {
-          continue;
-        }
-        if (!model.empty() && !field.available_on(model)) {
-          continue;
-        }
-        RowView row;
-        if (field.group != group) {
-          row.heading = field.group;
-          group = field.group;
-        }
-        row.key = field.key;
-        row.label = field.label;
-        row.description = field.description;
-        const auto& value = page->values.get(field.key);
-        row.text = value_text(value);
-        switch (field.type) {
-        case emu::SettingType::Bool:
-          row.kind = "bool";
-          row.on = std::get<bool>(value);
-          break;
-        case emu::SettingType::Enum:
-          row.kind = "enum";
-          {
-            std::size_t chars = 0;
-            for (const auto& o : field.options) {
-              if (!model.empty() && !field.option_available(o.value, model)) {
-                continue;
-              }
-              row.options.push_back({o.value, o.label});
-              chars += o.label.size();
-            }
-            // beside the text they'd wrap into a ragged cloud and squeeze the description
-            row.stacked = field.options.size() > 4 || chars > 34;
-          }
-          break;
-        case emu::SettingType::Int:
-        case emu::SettingType::String: row.kind = "text"; break;
-        }
+      for (auto& row : setting_rows(page->values, page->fields, model)) {
         rows.push_back(std::move(row));
       }
     } else if (BindingPage* bpage = current_binding_page()) {
@@ -235,24 +168,7 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   if (!ctor) {
     throw std::runtime_error("could not create the settings data model");
   }
-  if (auto opt = ctor.RegisterStruct<OptionView>()) {
-    opt.RegisterMember("value", &OptionView::value);
-    opt.RegisterMember("label", &OptionView::label);
-  }
-  ctor.RegisterArray<Rml::Vector<OptionView>>();
-  if (auto row = ctor.RegisterStruct<RowView>()) {
-    row.RegisterMember("key", &RowView::key);
-    row.RegisterMember("label", &RowView::label);
-    row.RegisterMember("description", &RowView::description);
-    row.RegisterMember("kind", &RowView::kind);
-    row.RegisterMember("text", &RowView::text);
-    row.RegisterMember("on", &RowView::on);
-    row.RegisterMember("error", &RowView::error);
-    row.RegisterMember("stacked", &RowView::stacked);
-    row.RegisterMember("options", &RowView::options);
-    row.RegisterMember("heading", &RowView::heading);
-  }
-  ctor.RegisterArray<Rml::Vector<RowView>>();
+  register_setting_rows(ctor);
   if (auto bind = ctor.RegisterStruct<BindView>()) {
     bind.RegisterMember("name", &BindView::name);
     bind.RegisterMember("label", &BindView::label);

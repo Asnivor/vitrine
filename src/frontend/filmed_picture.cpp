@@ -45,6 +45,7 @@ struct FilmedPicture::Impl {
   Screen screen;                       // or its own screen
   const BezelModel* monitor = nullptr; // the one drawn: none, if the look has none
   host::PictureCrop crop;
+  host::RecordingCrop bare_crop; // without a monitor, if the look asks for it
   SDL_GPUTexture* target = nullptr;
   SDL_GPUTransferBuffer* buffer = nullptr;
   int width = 0, height = 0;
@@ -142,6 +143,7 @@ void FilmedPicture::set_look(const host::FilmLook& look, const BezelModel* monit
   }
   s.set = true;
   s.crop.reset();
+  s.bare_crop = host::RecordingCrop();
   s.machine = monitor;
   s.screen = screen;
   s.look = look;
@@ -164,8 +166,10 @@ emu::VideoView FilmedPicture::film(const emu::VideoView& video) {
   if (cmd == nullptr) {
     throw gpu_error("could not draw the picture");
   }
-  // On a monitor the picture fills the screen as in the window. Without one nothing is taken from it.
-  s.presenter.upload(cmd, s.monitor != nullptr ? s.crop.frame(video, true) : video);
+  // On a monitor the picture fills the screen as in the window. Without one it loses nothing that is displayed.
+  s.presenter.upload(cmd, s.monitor != nullptr ? s.crop.frame(video, true)
+                          : s.look.crop        ? s.bare_crop.frame(video)
+                                               : video);
   s.presenter.draw(cmd, s.target, w, h, Presenter::Mode::Picture);
   if (s.monitor != nullptr && s.presenter.bezel_layout()) {
     s.letter(*s.presenter.bezel_layout());
