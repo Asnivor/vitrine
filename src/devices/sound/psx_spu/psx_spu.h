@@ -26,6 +26,7 @@ public:
   unsigned dma_read();
   void advance(unsigned clocks);
   unsigned quiet() const; // the clocks before which a transfer can't interrupt
+  unsigned until_request() const; // the clocks before which it asks for no more data, or has none
   bool irq() const { return irq_; }
   using Stereo = std::array<int, 2>;
   Stereo sample(Stereo cd = {});
@@ -58,6 +59,7 @@ private:
   enum Mode : unsigned { kStop, kManual, kWrite, kRead };
   unsigned mode() const { return (applied_ >> 4) & 3; }
   bool busy() const;
+  bool watches() const; // for an address, to interrupt there
   void apply();
   void transfer();
   void push(unsigned half);

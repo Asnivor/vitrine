@@ -25,6 +25,8 @@ public:
   bool draws_or_decodes() const { // nothing is on but the GPU, the MDEC and the ordering table
     return (on_ & ~(1u << kGpu | 1u << kOtc | 1u << kMdecIn | 1u << kMdecOut)) == 0;
   }
+  bool leaves_drive_alone() const { return (on_ & (1u << kCdrom | 1u << kPio)) == 0; }
+  bool sounds() const { return (on_ & 1u << kSpu) != 0; }
   std::uint64_t next(std::uint64_t now) const; // when a channel that is on may go on after its pause, or never
   bool cd_burst(bool request) const {
     const auto& cd = channels_[kCdrom];

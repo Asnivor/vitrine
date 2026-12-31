@@ -251,7 +251,14 @@ unsigned Board::transfer() {
   const unsigned cost = dma_.step(*this, clock_, irq_);
   active_dma_ = dma_.active();
   if (!drawing) {
-    touched(); // it may have changed any of them
+    if (cost == 0 && active_dma_ && dma_.leaves_drive_alone()) {
+      // It waits for the sound chip to put away what it has. Nothing has changed, and until then nothing will.
+      const auto asks = dma_.sounds() ? clock_ + spu_.until_request() : ~std::uint64_t{0};
+      const auto ready = clock_ + std::min(drawing_clocks(gpu_.busy()), mdec_.quiet());
+      dma_ready_ = std::min(least(wake_, ready, dma_.next(clock_)), asks);
+    } else {
+      touched(); // it may have changed any of them
+    }
   } else {
     wake_ = std::min(wake_, clock_ + drawing_clocks(gpu_.next_command()));
     // Nothing to do until the GPU has drawn what it has, the MDEC is further, or the time between two nodes is over.
