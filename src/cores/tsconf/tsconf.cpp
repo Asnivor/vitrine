@@ -888,6 +888,7 @@ private:
     mouse_buttons_[0] = controller_.add_button("Mouse Left", "Mouse");
     mouse_buttons_[1] = controller_.add_button("Mouse Right", "Mouse");
     mouse_buttons_[2] = controller_.add_button("Mouse Middle", "Mouse");
+    mouse_axes_[2] = controller_.add_axis("Mouse Wheel", {-127, 127, 0}, "Mouse");
     static constexpr std::array<const char*, 9> kShiftKeys{
         "Left Ctrl", "Right Ctrl", "Alt", "Right Alt", "Left Shift", "Right Shift", "F12", "Left Win", "Right Win"};
     for (std::size_t key = 0; key < kShiftKeys.size(); ++key) {
@@ -912,13 +913,14 @@ private:
     gluk_.set_shifts(static_cast<std::uint8_t>(shifts & 0x7F), static_cast<std::uint8_t>(shifts >> 7));
     mouse_x_ = static_cast<std::uint8_t>(mouse_x_ + input.axis(mouse_axes_[0]));
     mouse_y_ = static_cast<std::uint8_t>(mouse_y_ - input.axis(mouse_axes_[1])); // it counts upwards
+    wheel_ = static_cast<std::uint8_t>((wheel_ + input.axis(mouse_axes_[2])) & 0x0F);
     mouse_down_ = 0;
     for (std::size_t button = 0; button < mouse_buttons_.size(); ++button) {
       mouse_down_ = static_cast<std::uint8_t>(mouse_down_ | (input.pressed(mouse_buttons_[button]) ? 1 << button : 0));
     }
   }
 
-  // A Kempston mouse, with a wheel that never turns.
+  // A Kempston mouse, with a wheel in the buttons port's high nibble.
   std::uint8_t read_mouse(int high) {
     polled_ = true;
     switch (high) {
@@ -992,7 +994,7 @@ private:
 
   // ---- the controls ----
   std::array<std::size_t, 6> stick_{};
-  std::array<std::size_t, 2> mouse_axes_{};
+  std::array<std::size_t, 3> mouse_axes_{};
   std::array<std::size_t, 3> mouse_buttons_{};
   std::array<std::optional<std::size_t>, 9> shift_keys_{};
   std::uint8_t joystick_ = 0;

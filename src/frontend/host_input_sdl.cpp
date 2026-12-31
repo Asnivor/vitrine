@@ -237,6 +237,8 @@ host::HostInput SdlHostInput::poll() const {
     in.axes[prefix + "DPadY"] = held(SDL_GAMEPAD_BUTTON_DPAD_DOWN) - held(SDL_GAMEPAD_BUTTON_DPAD_UP);
     stick(SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, "LStick");
     stick(SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, "RStick");
+    in.axes[prefix + "LT"] = axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+    in.axes[prefix + "RT"] = axis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
     if (axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >= kAxisThreshold) {
       in.pressed.insert(prefix + "LT");
     }

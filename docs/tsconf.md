@@ -28,7 +28,7 @@ Seen to work with the ROM of 28 July 2024 (2026-12-25):
 - **Interrupts:** from a chosen place of the frame, from each line and from the DMA's end, each with its own vector.
 - **Sound:** a YM2149, an 8-bit DAC and the beeper.
 - **Storage:** an SD card, a Beta 128 disk interface, a tape socket.
-- **A microcontroller** looks after the PC keyboard, the mouse and the clock.
+- **A microcontroller** looks after the PC keyboard, the mouse and wheel and the clock.
 
 ## 3. The hardware, as emulated
 
