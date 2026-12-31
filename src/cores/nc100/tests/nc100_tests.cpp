@@ -156,6 +156,18 @@ TEST_CASE("NC100: every ROM starts, draws its display and reads the keyboard", "
   }
 }
 
+TEST_CASE("NC100: with low batteries the Notepad says so", "[nc100][local]") {
+  for (const char* model : {"NC100", "NC200"}) {
+    DYNAMIC_SECTION(model) {
+      TestMachine full("nc100", model);
+      TestMachine low("nc100", model, {{"battery", std::string("low")}});
+      full.run(300);
+      low.run(300);
+      CHECK(low.rows_changed(full.picture()) > 4);
+    }
+  }
+}
+
 TEST_CASE("NC100: the On/Off button turns it off and on", "[nc100][local]") {
   for (const char* model : {"NC100", "NC200"}) {
     DYNAMIC_SECTION(model) {

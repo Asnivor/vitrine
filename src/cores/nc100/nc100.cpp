@@ -220,6 +220,7 @@ public:
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto& sync = params.sync_settings;
+    battery_low_ = sync.get_string("battery") == "low";
     auto rom = params.firmware ? params.firmware(system_.firmware) : std::nullopt;
     if (!rom || rom->empty() || rom->size() % kBankSize != 0 || rom->size() > system_.size) {
       throw std::runtime_error("The " + sync.get_string("model") + " needs its firmware (" + system_.firmware +
@@ -582,8 +583,12 @@ private:
     constexpr std::uint8_t kCardProtected = 0x40;
     constexpr std::uint8_t kNc100MainsAdaptor = 0x20; // on the NC200 this is a spent lithium battery
     constexpr std::uint8_t kCardBatteryGood = 0x10;
-    // The other bits are 0: good batteries, and the NC100's printer neither busy nor acknowledging.
+    // The other bits are 0: good batteries (bit 3 is the NC100's own, bit 2 the NC200's), and the NC100's printer
+    // neither busy nor acknowledging.
     auto status = static_cast<std::uint8_t>(kCardBatteryGood | (nc200_ ? 0 : kNc100MainsAdaptor));
+    if (battery_low_) {
+      status |= nc200_ ? 0x04 : 0x08;
+    }
     const nc100::MemoryCard* in = card();
     if (in == nullptr) {
       status |= kNoCard | kCardProtected;
@@ -796,6 +801,7 @@ private:
 
   const SystemRom& system_;
   const bool nc200_;
+  bool battery_low_ = false;
   DateTime date_;
   std::string date_text_;
   std::string save_name_;
@@ -945,6 +951,8 @@ public:
                         "The date and time the clock starts at, as YYYY-MM-DD HH:MM:SS (1980 to 2079). It counts "
                         "emulated time from there, never the computer's, so a run repeats.",
                         "1992-10-01 09:00:00");
+      schema.add_enum("battery", "Battery", "With low batteries the Notepad warns of them.", "full",
+                      {{"full", "Full"}, {"low", "Low"}});
       return schema;
     }();
     return kSync;

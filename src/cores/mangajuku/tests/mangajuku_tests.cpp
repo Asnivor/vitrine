@@ -7,6 +7,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -34,6 +36,14 @@ TEST_CASE("Mangajuku: it comes on ready to draw", "[mangajuku]") {
   const auto before = machine.picture();
   machine.run(200);
   CHECK(machine.rows_changed(before) > 8);
+}
+
+TEST_CASE("Mangajuku: with low batteries the console says so", "[mangajuku]") {
+  TestMachine full("mangajuku", "");
+  TestMachine low("mangajuku", "", {{"battery", std::string("low")}});
+  full.run(300);
+  low.run(300);
+  CHECK(low.rows_changed(full.picture()) > 4);
 }
 
 TEST_CASE("Mangajuku: games and design cartridges start", "[mangajuku]") {

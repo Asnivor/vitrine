@@ -86,6 +86,7 @@ public:
                            insert(1, image, restored);
                          }}},
         debug_(chip_.cpu(), clock_, [this](std::uint16_t address) { return look(address); }) {
+    battery_low_ = params.sync_settings.get_string("battery") == "low";
     pen_ = controller_.add_button(kPen, "Player 1");
     pen_x_ = controller_.add_axis("P1 Pen X", {0, kWidth - 1, kWidth / 2}, "Player 1");
     pen_y_ = controller_.add_axis("P1 Pen Y", {0, kHeight - 1, kHeight / 2}, "Player 1");
@@ -170,9 +171,10 @@ public:
     if (port != 7) {
       return 0xFF;
     }
-    // Low bits: the batteries are good, and there is a design cartridge. High ones: no light arrives (5), and the gate
-    // array is ready (7).
-    return static_cast<std::uint8_t>(0xFF & ~(kBatteriesLow | (design().empty() ? 0U : kNoDesign)));
+    // Low bits: the batteries are good, if they are, and there is a design cartridge. High ones: no light arrives (5),
+    // and the gate array is ready (7).
+    return static_cast<std::uint8_t>(0xFF &
+                                     ~((battery_low_ ? 0U : kBatteriesLow) | (design().empty() ? 0U : kNoDesign)));
   }
   // The pen joins two films. One is put between the poles at a time, and the other feels where.
   std::uint8_t h8_328_analog(unsigned channel) {
@@ -352,6 +354,7 @@ private:
   std::uint8_t touch_x_ = 0;
   std::uint8_t touch_y_ = 0;
   bool adjusting_ = false;
+  bool battery_low_ = false;
   std::int32_t level_ = 0;
 
   bool slow_ = true;
@@ -401,6 +404,8 @@ public:
                       "The console begins with its pen adjusted. Without it, it asks for two crosses to be touched the "
                       "first time, as a new one does.",
                       true);
+      schema.add_enum("battery", "Battery", "With low batteries the console warns of them.", "full",
+                      {{"full", "Full"}, {"low", "Low"}});
       return schema;
     }();
     return kSync;

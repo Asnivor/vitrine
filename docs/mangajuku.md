@@ -33,6 +33,8 @@ read by channels 2 and 3, and 6 for down, read by channels 0 and 1. The programs
 switch that asks for the pen to be adjusted. The first byte timer sounds at 1.95 kHz; the second one makes 37.7 kHz for
 the infrared light.
 
+The Battery setting selects full or low batteries.
+
 ### The panel is larger than the display
 
 The programs know seven places outside the picture: five side by side above it, and one each to the left and the right.

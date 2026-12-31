@@ -36,7 +36,8 @@ is the root of its light. This is worked out in whole numbers: a film is the sam
 | L, R (behind) | A, S | LB or LT, RB or RT |
 | Select, Start | Backspace, Return | Back, Start |
 
-**Settings:** what the screen shows (the left eye, the right one, both side by side, both for coloured glasses), red or grey, the volume.
+**Settings:** what the screen shows (the left eye, the right one, both side by side, both for coloured glasses), red or grey,
+the volume and whether the pad's battery is full or low.
 
 Cartridges are `.vb` files, with a power of two bytes. A cartridge's RAM is kept for its battery.
 
