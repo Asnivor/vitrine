@@ -14,6 +14,7 @@
 #include "host/media/media_files.h"
 #include "host/session.h"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -23,6 +24,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -210,6 +212,69 @@ TEST_CASE("Sorcerer: every model boots to the monitor's prompt (local)", "[sorce
     auto s = boot(model);
     CHECK(frames_to_prompt(*s, 300) >= 0);
     CHECK(non_blank(*s) > 20);
+  }
+}
+
+TEST_CASE("Sorcerer: each local monitor ROM boots to a prompt", "[sorcerer][local][monitor]") {
+  if (!have_firmware()) {
+    SKIP("the Sorcerer ROMs are not in tests/data/local/firmware");
+  }
+  const std::pair<const char*, std::array<const char*, 2>> monitors[] = {
+      {"EXMON 1.1", {"sorcerer.exm011_1", "sorcerer.exm011_2"}},
+      {"EXMON 1.2", {"sorcerer.exmon12_1", "sorcerer.exmon12_2"}},
+      {"DWMON 2.2A", {"sorcerer.dwmon22a_1", "sorcerer.dwmon22a_2"}},
+      {"DWMON 2.2C", {"sorcerer.dwmon22c_1", "sorcerer.dwmon22c_2"}},
+      {"DDMON 1.3", {"sorcerer.ddmon13_1", "sorcerer.ddmon13_2"}},
+      {"ADSMON", {"sorcerer.adsmon_1", "sorcerer.adsmon_2"}},
+      {"TVI-MON C V1.5", {"sorcerer.tvimonc15_1", "sorcerer.tvimonc15_2"}},
+      {"ESAG 1.3/B", {"sorcerer.esag13b_right", "sorcerer.esag13b_left"}},
+      {"Standard Monitor 658 ver 1.3/C", {"sorcerer.smn65813c_1", "sorcerer.smn65813c_2"}},
+  };
+  const auto* factory = cores::find_core("sorcerer");
+  REQUIRE(factory != nullptr);
+  host::FirmwareManager firmware(kLocal / "firmware", {});
+  const auto wanted = factory->firmware();
+  for (const auto& [monitor, ids] : monitors) {
+    DYNAMIC_SECTION(monitor) {
+      bool present = true;
+      for (const char* id : ids) {
+        const auto requirement =
+            std::ranges::find_if(wanted, [id](const emu::FirmwareRequirement& r) { return r.id == id; });
+        REQUIRE(requirement != wanted.end());
+        if (!firmware.resolve(*requirement).found()) {
+          present = false;
+        }
+      }
+      if (!present) {
+        SKIP("this monitor ROM is not in tests/data/local/firmware/sorcerer");
+      }
+      auto s = boot("SorcererII", {{"model", "SorcererII"}, {"monitor", monitor}});
+      CHECK(frames_to_prompt(*s, 300) >= 0);
+    }
+  }
+}
+
+TEST_CASE("Sorcerer: a missing monitor ROM names its firmware id", "[sorcerer][monitor]") {
+  const auto* factory = cores::find_core("sorcerer");
+  REQUIRE(factory != nullptr);
+  emu::SettingsValues sync(factory->sync_schema());
+  sync.set_from_string("model", "SorcererII");
+  sync.set_from_string("monitor", "EXMON 1.2");
+  host::SessionOptions options;
+  options.firmware = [](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+    if (id == "sorcerer.exmon12_1") {
+      return std::nullopt;
+    }
+    if (id == "sorcerer.exchr1") {
+      return std::vector<std::uint8_t>(0x400);
+    }
+    return std::vector<std::uint8_t>(0x800);
+  };
+  try {
+    host::Session session(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
+    CHECK(false);
+  } catch (const std::runtime_error& error) {
+    CHECK(std::string_view(error.what()).find("sorcerer.exmon12_1") != std::string_view::npos);
   }
 }
 

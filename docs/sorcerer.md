@@ -150,8 +150,29 @@ committed).
 video/disk unit's boot ROM at &BF00. Both are from MAME's merged `sorcererd` set, copied to the local firmware
 directory with the `sorcererd_` prefix. Both are needed when the disk setting is fitted.
 
-The other Sorcerer II monitors in the local set (EXMON 1.2, DWMON 2.2A/C, DDMON, ADSMON, TVI-MON) are not declared
-yet; see the open items.
+The `monitor` sync setting chooses among EXMON 1.1, EXMON 1.2, DWMON 2.2A and 2.2C, DDMON 1.3, ADSMON, TVI-MON C V1.5,
+ESAG 1.3/B and Standard Monitor 658 ver 1.3/C. EXMON 1.1 is the default: each model has its own dump of it. ADSMON was
+written for an 80-column card, which isn't there; typing `64` gives it 64 columns. TVI-MON's disk commands have no disk unit
+to talk to. The SCUAMON monitors aren't offered: they need the Digitrio or Dreamdisk hardware, or an 80-column card.
+
+| Id | File | Size | SHA-1 | Required |
+|---|---|---|---:|---|
+| `sorcerer.exmon12_1` | `sorcerer2_ex1-2.1e` | 2048 | `9b8cd779019bd736595af888dc86b1ec0e7066c2` | monitor choice |
+| `sorcerer.exmon12_2` | `sorcerer2_ex1-2.2e` | 2048 | `c3130a34365a1a7c5ef63188ade90a17780d7b0a` | monitor choice |
+| `sorcerer.dwmon22a_1` | `sorcerer2_dwmon22a.1e` | 2048 | `6b999738c160557452fc25cbbe9339cfe651768b` | monitor choice |
+| `sorcerer.dwmon22a_2` | `sorcerer2_dwmon22a.2e` | 2048 | `e687bc9669c310a3d2debb87f79d168017f35f34` | monitor choice |
+| `sorcerer.dwmon22c_1` | `sorcerer2_dwmon22c.1e` | 2048 | `ebedbce7454007f5a02fafe449fd09169173d7b3` | monitor choice |
+| `sorcerer.dwmon22c_2` | `sorcerer2_dwmon22c.2e` | 2048 | `7f23dd308f34b6d795d6df06f2387dfd17f69edd` | monitor choice |
+| `sorcerer.ddmon13_1` | `sorcerer2_ddmon.1e` | 2048 | `c927762b29a281b7c13d59bb17ea56494c64569b` | monitor choice |
+| `sorcerer.ddmon13_2` | `sorcerer2_ddmon.2e` | 2048 | `0808018830fac15cceaed8ff2b19900f77447470` | monitor choice |
+| `sorcerer.adsmon_1` | `sorcerer2_adsmon.1e` | 2048 | `bdae1d87b9e8ae2cae11663acd349b9ed2387094` | monitor choice |
+| `sorcerer.adsmon_2` | `sorcerer2_adsmon.2e` | 2048 | `3fc14306e83d73b9b9afd9b543566e52ba3e008f` | monitor choice |
+| `sorcerer.tvimonc15_1` | `sorcerer2_tvc-1.1e` | 2048 | `3dee821270a0d83453b18baed88a024dfd0d7a6c` | monitor choice |
+| `sorcerer.tvimonc15_2` | `sorcerer2_tvc-2.2e` | 2048 | `dcfd916558e3e3be22091c5558ea633c332cf6c7` | monitor choice |
+| `sorcerer.esag13b_right` | `sorcererd_right.1e` | 4096 | `9263b0c5f059b70799e0704aa18437b04487e1b0` | monitor choice |
+| `sorcerer.esag13b_left` | `sorcererd_left.2e` | 4096 | `e9421e8eeaa5945d0e1e5135058bfe9796db8458` | monitor choice |
+| `sorcerer.smn65813c_1` | `sorcererd_13c.1e` | 2048 | `6b88f9911b897825b10f8184ddf27af5d8cbdc4d` | monitor choice |
+| `sorcerer.smn65813c_2` | `sorcererd_13c.2e` | 2048 | `302096c500cc87f0441f000a01b5ddfa3c102662` | monitor choice |
 
 ## Controls
 
