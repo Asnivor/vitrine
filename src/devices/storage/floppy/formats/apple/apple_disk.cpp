@@ -3,6 +3,7 @@
 
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
 
+#include "devices/storage/floppy/formats/a2r/a2r.h"
 #include "devices/storage/floppy/formats/apple/sony_gcr.h"
 #include "devices/storage/floppy/formats/apple/two_img.h"
 
@@ -255,6 +256,8 @@ Image Image::load(std::span<const Byte> data, std::string_view extension, Medium
   }
   if (extension == "woz") {
     image.load_woz(data);
+  } else if (extension == "a2r" || is_a2r(data)) {
+    image.load_a2r(data);
   } else if (medium == Medium::Inch35) {
     image.load_35(contents);
   } else {
@@ -262,6 +265,61 @@ Image Image::load(std::span<const Byte> data, std::string_view extension, Medium
   }
   image.dirty_.resize(image.tracks_.size());
   return image;
+}
+
+// Applesauce's flux, one revolution of each track in cells of the usual length. Of several captures of a track, the
+// one put right by hand, else the first.
+void Image::load_a2r(std::span<const Byte> data) {
+  constexpr std::uint32_t kCell525 = 4'000'000; // picoseconds
+  constexpr std::uint32_t kCell35 = 2'000'000;
+  constexpr Byte kNoTrack = 255;
+  const bool small = medium_ == Medium::Inch35;
+  const A2rImage source = parse_a2r(data);
+  if (source.drive != (small ? A2rImage::kDriveApple35 : A2rImage::kDrive525)) {
+    throw std::runtime_error(small ? "The A2R image isn't of a 3.5-inch Apple disk"
+                                   : "The A2R image isn't of a 5.25-inch disk");
+  }
+  protected_ = true; // flux isn't written back
+  encoding_ = "a2r";
+  bit_time_ = small ? 16 : 32;
+  tracks_.resize(160);
+  for (std::size_t place = 0; place < tracks_.size(); ++place) {
+    const A2rCapture* chosen = nullptr;
+    for (const auto& capture : source.captures) {
+      if (capture.location != static_cast<int>(place) || capture.kind == A2rCapture::Kind::kBits ||
+          capture.flux.empty()) {
+        continue;
+      }
+      if (chosen == nullptr || capture.kind == A2rCapture::Kind::kSolved) {
+        chosen = &capture;
+      }
+    }
+    if (chosen == nullptr) {
+      continue;
+    }
+    auto cells = a2r_revolution(*chosen, small ? kCell35 : kCell525);
+    if (cells.count == 0) {
+      continue;
+    }
+    tracks_[place].bytes = std::move(cells.bits);
+    tracks_[place].cells = cells.count;
+    map_[place] = static_cast<Byte>(place);
+    cylinders_ = std::max(cylinders_, static_cast<unsigned>(place) / (small ? 2 : 4) + 1);
+    sides_ = small && place % 2 == 1 ? 2 : sides_;
+  }
+  if (cylinders_ == 0) {
+    throw std::runtime_error("The A2R image holds no track's flux");
+  }
+  if (!small) { // the head a quarter track beside a track still reads it
+    const auto captured = map_;
+    for (std::size_t place = 0; place < map_.size(); ++place) {
+      if (captured[place] == kNoTrack && place > 0 && captured[place - 1] != kNoTrack) {
+        map_[place] = captured[place - 1];
+      } else if (captured[place] == kNoTrack && place + 1 < map_.size() && captured[place + 1] != kNoTrack) {
+        map_[place] = captured[place + 1];
+      }
+    }
+  }
 }
 
 void Image::load_woz(std::span<const Byte> data) {

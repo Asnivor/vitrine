@@ -1707,6 +1707,18 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
   }
+  if (constexpr std::size_t kDrive = 49; ext == "a2r" && starts(d, "A2R") && d.size() > kDrive) {
+    switch (d[kDrive]) { // Applesauce's number for the drive the disk was in
+    case 1:
+      return {"apple2"};
+    case 2:
+      return {"mac", "apple2gs"};
+    case 3:
+      return {"victor9000"};
+    default:
+      break;
+    }
+  }
   // Machines that run MS-DOS without being a PC: by an image's header or a disk's label, or by their maker's mark in the
   // boot sector.
   if (starts(d, "ACT Apricot disk image")) {

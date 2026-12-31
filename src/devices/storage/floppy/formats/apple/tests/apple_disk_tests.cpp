@@ -15,6 +15,61 @@ using vitrine::emu::StateArchive;
 
 namespace {
 
+struct A2rBuilder {
+  std::vector<std::uint8_t> bytes;
+  void text(std::string_view text) { bytes.insert(bytes.end(), text.begin(), text.end()); }
+  void number(std::uint32_t value, unsigned count) {
+    for (unsigned i = 0; i < count; ++i) {
+      bytes.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+    }
+  }
+  void chunk(std::string_view tag, const A2rBuilder& data) {
+    text(tag);
+    number(static_cast<std::uint32_t>(data.bytes.size()), 4);
+    bytes.insert(bytes.end(), data.bytes.begin(), data.bytes.end());
+  }
+};
+
+A2rBuilder a2r_track(const Image& source, unsigned location, unsigned drive, unsigned ticks_per_cell) {
+  A2rBuilder file;
+  file.text("A2R");
+  file.bytes.push_back(static_cast<std::uint8_t>('2'));
+  file.number(0x0a0d0aff, 4);
+  A2rBuilder info;
+  info.number(1, 1);
+  info.text("Vitrine                         ");
+  info.number(drive, 1);
+  info.number(0, 1);
+  file.chunk("INFO", info);
+  A2rBuilder stream;
+  stream.number(location, 1);
+  stream.number(1, 1);
+  const auto* track = source.track(0);
+  REQUIRE(track != nullptr);
+  std::vector<std::uint8_t> flux;
+  std::uint32_t interval = 0;
+  for (std::uint32_t at = 0; at < track->cells; ++at) {
+    ++interval;
+    if (track->bit(at)) {
+      interval *= ticks_per_cell;
+      while (interval >= 255) {
+        flux.push_back(255);
+        interval -= 255;
+      }
+      if (interval != 0) {
+        flux.push_back(static_cast<std::uint8_t>(interval));
+      }
+      interval = 0;
+    }
+  }
+  stream.number(static_cast<std::uint32_t>(flux.size()), 4);
+  stream.number(0, 4);
+  stream.bytes.insert(stream.bytes.end(), flux.begin(), flux.end());
+  stream.bytes.push_back(255);
+  file.chunk("STRM", stream);
+  return file;
+}
+
 std::vector<std::uint8_t> woz(bool v2) {
   const auto append = [](auto& out, std::string_view chunk, unsigned size) {
     out.insert(out.end(), chunk.begin(), chunk.end());
@@ -120,6 +175,45 @@ TEST_CASE("Apple WOZ 1 and 2 preserve the quarter-track map, cell count, timing 
     CHECK(disk.track(1)->bytes[0] == 0x9a);
     CHECK_FALSE(disk.export_image());
   }
+}
+
+TEST_CASE("Apple 5.25-inch A2R flux becomes the known nibble track", "[apple2][apple-disk]") {
+  std::vector<std::uint8_t> raw(35 * 6656);
+  for (std::size_t at = 0; at < raw.size(); ++at) {
+    raw[at] = static_cast<std::uint8_t>((at * 37 + at / 256) & 0xff);
+  }
+  const Image nibble = Image::load(raw, "nib");
+  const A2rBuilder file = a2r_track(nibble, 0, 1, 32);
+  const Image flux = Image::load(file.bytes, "a2r", Medium::Inch525);
+  REQUIRE(flux.track(0));
+  // flux says nothing of the empty cells after the last reversal
+  REQUIRE(flux.track(0)->cells <= nibble.track(0)->cells);
+  CHECK(nibble.track(0)->cells - flux.track(0)->cells < 8);
+  bool same = true;
+  for (std::uint32_t at = 0; at < flux.track(0)->cells; ++at) {
+    same = same && flux.track(0)->bit(at) == nibble.track(0)->bit(at);
+  }
+  CHECK(same);
+  CHECK(flux.bit_time() == 32);
+  CHECK(flux.cylinders() == 1);
+}
+
+TEST_CASE("Apple IIGS 3.5-inch A2R flux becomes its 2 microsecond bittrack", "[apple2gs][apple-disk]") {
+  std::vector<std::uint8_t> sectors(819'200);
+  std::uint32_t seed = 1;
+  for (auto& byte : sectors) {
+    seed = seed * 1'103'515'245u + 12'345u;
+    byte = static_cast<std::uint8_t>(seed >> 16);
+  }
+  const Image sony = Image::load(sectors, "po", Medium::Inch35);
+  const A2rBuilder file = a2r_track(sony, 0, 2, 16);
+  const Image flux = Image::load(file.bytes, "a2r", Medium::Inch35);
+  REQUIRE(flux.track(0));
+  CHECK(flux.track(0)->cells == sony.track(0)->cells);
+  CHECK(flux.track(0)->bytes == sony.track(0)->bytes);
+  CHECK(flux.bit_time() == 16);
+  CHECK(flux.cylinders() == 1);
+  CHECK(flux.sides() == 1);
 }
 
 TEST_CASE("Apple 3.5-inch sector images are zoned GCR tracks that decode to the same sectors", "[apple-disk][apple2gs]") {

@@ -359,24 +359,11 @@ std::span<const std::uint8_t> moof_chunk(std::span<const std::uint8_t> image, st
   return {};
 }
 
-// A flux track's intervals (255 carried on) as cells: each interval is the nearest whole number of cells, the
-// difference carried into the next so that a slow or fast stretch keeps its length.
-SonyDisk::Track cells_from_flux(std::span<const std::uint8_t> flux, int ticks_per_cell) {
-  TrackWriter out;
-  int time = 0;
-  for (const std::uint8_t ticks : flux) {
-    time += ticks;
-    if (ticks == 0xff) {
-      continue;
-    }
-    const int cells = std::max(1, (time + ticks_per_cell / 2) / ticks_per_cell);
-    for (int i = 1; i < cells; ++i) {
-      out.write(0, 1);
-    }
-    out.write(1, 1);
-    time = (time - cells * ticks_per_cell) / 2;
-  }
-  return out.take();
+SonyDisk::Track track_from(FluxCells cells) {
+  SonyDisk::Track track;
+  track.cell_count = cells.count;
+  track.bits = std::move(cells.bits);
+  return track;
 }
 
 MacDisk load_moof(std::span<const std::uint8_t> image, bool superdrive) {
@@ -427,7 +414,8 @@ MacDisk load_moof(std::span<const std::uint8_t> image, bool superdrive) {
     }
     SonyDisk::Track track;
     if (flux_entry != kMoofNoTrack) {
-      track = cells_from_flux(image.subspan(start, bytes), high_density ? kTicksPerCell / 2 : kTicksPerCell);
+      track = track_from(
+          cells_from_flux(image.subspan(start, bytes), high_density ? kTicksPerCell / 2 : kTicksPerCell));
     } else {
       track.cell_count = count;
       const auto cells = image.subspan(start, bytes);
@@ -491,58 +479,6 @@ bool read_data_field(std::span<const std::uint8_t> bytes, MacSector& sector) {
 
 // ---- A2R ----
 
-// Where a capture of more than a revolution comes round to its start: near where the sync signal says, the place whose
-// cells are most like the first ones.
-std::uint32_t revolution_cells(const SonyDisk::Track& cells, std::uint32_t near) {
-  constexpr std::uint32_t kReach = 800;
-  constexpr std::uint32_t kFrom = 64;      // the signal's first cells may be spoiled
-  constexpr std::uint32_t kCompared = 3000; // longer than any gap, which looks like itself a few cells on
-  if (near <= kReach || near + kReach + kFrom + kCompared > cells.cell_count) {
-    return std::min(near, cells.cell_count);
-  }
-  std::uint32_t best = near;
-  std::uint32_t fewest = kCompared;
-  for (std::uint32_t length = near - kReach; length < near + kReach; ++length) {
-    std::uint32_t differences = 0;
-    for (std::uint32_t i = kFrom; i < kFrom + kCompared && differences < fewest; ++i) {
-      differences += cells.cell(i) != cells.cell(i + length) ? 1 : 0;
-    }
-    if (differences < fewest) {
-      fewest = differences;
-      best = length;
-    }
-  }
-  return best;
-}
-
-// The flux up to a time, in ticks.
-std::span<const std::uint8_t> flux_until(std::span<const std::uint8_t> flux, std::uint32_t ticks) {
-  std::uint64_t time = 0;
-  for (std::size_t i = 0; i < flux.size(); ++i) {
-    time += flux[i];
-    if (time > ticks) {
-      return flux.first(i);
-    }
-  }
-  return flux;
-}
-
-SonyDisk::Track track_from_capture(const A2rCapture& capture) {
-  constexpr std::uint32_t kCellPicoseconds = 2000000;
-  constexpr int kFewestTicks = 4;
-  const auto ticks = static_cast<int>(kCellPicoseconds / capture.tick_picoseconds);
-  if (ticks < kFewestTicks) {
-    throw MacDiskError("The A2R image's ticks are too long to tell a cell");
-  }
-  SonyDisk::Track track = cells_from_flux(capture.flux, ticks);
-  if (capture.kind != A2rCapture::Kind::kSolved && capture.loop_ticks != 0) {
-    const auto once = cells_from_flux(flux_until(capture.flux, capture.loop_ticks), ticks);
-    track.cell_count = revolution_cells(track, once.cell_count);
-    track.bits.resize((track.cell_count + 7) / 8);
-  }
-  return track;
-}
-
 // Of a track's captures, the first in which every sector reads; or the one with the most.
 MacDisk load_a2r(std::span<const std::uint8_t> image) {
   A2rImage source;
@@ -554,6 +490,7 @@ MacDisk load_a2r(std::span<const std::uint8_t> image) {
   if (source.drive != A2rImage::kDriveApple35) {
     throw MacDiskError("The A2R image is of a 5.25-inch disk");
   }
+  constexpr std::uint32_t kCellPicoseconds = 2000000;
   MacDisk result;
   result.format = MacDiskFormat::kMoof; // flux isn't written back
   result.disk.write_protected = source.write_protected;
@@ -567,7 +504,7 @@ MacDisk load_a2r(std::span<const std::uint8_t> image) {
       if (capture.location != number || capture.kind == A2rCapture::Kind::kBits || capture.flux.empty()) {
         continue;
       }
-      SonyDisk::Track track = track_from_capture(capture);
+      SonyDisk::Track track = track_from(a2r_revolution(capture, kCellPicoseconds));
       if (track.cell_count == 0) {
         continue;
       }

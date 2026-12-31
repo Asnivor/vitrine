@@ -101,6 +101,42 @@ void read_entries(A2rImage& image, Reader reader, bool solved) {
   }
 }
 
+// Where a capture of more than a revolution comes round to its start: near where the sync signal says, the place whose
+// cells are most like the first ones.
+std::uint32_t revolution_cells(const FluxCells& cells, std::uint32_t near) {
+  constexpr std::uint32_t kReach = 800;
+  constexpr std::uint32_t kFrom = 64;      // the signal's first cells may be spoiled
+  constexpr std::uint32_t kCompared = 3000; // longer than any gap, which looks like itself a few cells on
+  if (near <= kReach || near + kReach + kFrom + kCompared > cells.count) {
+    return std::min(near, cells.count);
+  }
+  std::uint32_t best = near;
+  std::uint32_t fewest = kCompared;
+  for (std::uint32_t length = near - kReach; length < near + kReach; ++length) {
+    std::uint32_t differences = 0;
+    for (std::uint32_t i = kFrom; i < kFrom + kCompared && differences < fewest; ++i) {
+      differences += cells.cell(i) != cells.cell(i + length) ? 1 : 0;
+    }
+    if (differences < fewest) {
+      fewest = differences;
+      best = length;
+    }
+  }
+  return best;
+}
+
+// The flux up to a time, in ticks.
+std::span<const std::uint8_t> flux_until(std::span<const std::uint8_t> flux, std::uint32_t ticks) {
+  std::uint64_t time = 0;
+  for (std::size_t i = 0; i < flux.size(); ++i) {
+    time += flux[i];
+    if (time > ticks) {
+      return flux.first(i);
+    }
+  }
+  return flux;
+}
+
 } // namespace
 
 bool is_a2r(std::span<const std::uint8_t> image) {
@@ -136,6 +172,47 @@ A2rImage parse_a2r(std::span<const std::uint8_t> image) {
     rest = rest.subspan(kChunkHeader + size);
   }
   return result;
+}
+
+FluxCells cells_from_flux(std::span<const std::uint8_t> flux, int ticks_per_cell) {
+  FluxCells out;
+  out.bits.reserve(flux.size() / 4);
+  const auto write = [&](bool on) {
+    if ((out.count & 7) == 0) {
+      out.bits.push_back(0);
+    }
+    out.bits.back() |= static_cast<std::uint8_t>(on ? 0x80 >> (out.count & 7) : 0);
+    ++out.count;
+  };
+  int time = 0;
+  for (const std::uint8_t ticks : flux) {
+    time += ticks;
+    if (ticks == 0xff) {
+      continue;
+    }
+    const int cells = std::max(1, (time + ticks_per_cell / 2) / ticks_per_cell);
+    for (int i = 1; i < cells; ++i) {
+      write(false);
+    }
+    write(true);
+    time = (time - cells * ticks_per_cell) / 2;
+  }
+  return out;
+}
+
+FluxCells a2r_revolution(const A2rCapture& capture, std::uint32_t cell_picoseconds) {
+  constexpr int kFewestTicks = 4;
+  const auto ticks = capture.tick_picoseconds == 0 ? 0 : static_cast<int>(cell_picoseconds / capture.tick_picoseconds);
+  if (ticks < kFewestTicks) {
+    throw A2rError("The A2R image's ticks are too long to tell a cell");
+  }
+  FluxCells track = cells_from_flux(capture.flux, ticks);
+  if (capture.kind != A2rCapture::Kind::kSolved && capture.loop_ticks != 0) {
+    const auto once = cells_from_flux(flux_until(capture.flux, capture.loop_ticks), ticks);
+    track.count = revolution_cells(track, once.count);
+    track.bits.resize((track.count + 7) / 8);
+  }
+  return track;
 }
 
 } // namespace vitrine::devices

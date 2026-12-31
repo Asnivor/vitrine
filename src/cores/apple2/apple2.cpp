@@ -307,7 +307,7 @@ public:
     fit_clone();
     if (model_ == Model::IIcPlus) {
       plus_.emplace();
-      const std::vector<std::string> images{"2mg", "po", "dsk", "do", "woz", "dc42", "image", "img"};
+      const std::vector<std::string> images{"2mg", "po", "dsk", "do", "woz", "a2r", "dc42", "image", "img"};
       media_slots_[0].label = "5.25\" drive 1";
       media_slots_[1].label = "5.25\" drive 2";
       media_slots_.push_back({"disk35_1", "Built-in 3.5\" drive", images});
@@ -2023,6 +2023,7 @@ private:
     report.cylinders = static_cast<int>(entry->value->cylinders());
     report.sides = static_cast<int>(entry->value->sides());
     report.layout = extension == "woz"                                 ? "WOZ bitstream"
+                    : extension == "a2r"                               ? "A2R flux"
                     : extension == "nib"                               ? "Raw nibbles"
                     : drive >= static_cast<int>(PlusDisks::kDrives525) ? "512-byte sectors, 12 to 8 a track"
                                                                        : "16 sectors of 256 bytes";
@@ -2283,8 +2284,8 @@ private:
   bool disk_installed_;
   devices::Disk2 disk_;
   std::array<MediaQueue<std::unique_ptr<devices::apple_disk::Image>>, PlusDisks::kDrives> disks_;
-  std::vector<MediaSlot> media_slots_{{"disk1", "Drive 1", {"dsk", "do", "po", "nib", "woz"}},
-                                      {"disk2", "Drive 2", {"dsk", "do", "po", "nib", "woz"}}};
+  std::vector<MediaSlot> media_slots_{{"disk1", "Drive 1", {"dsk", "do", "po", "nib", "woz", "a2r"}},
+                                      {"disk2", "Drive 2", {"dsk", "do", "po", "nib", "woz", "a2r"}}};
   struct TapeClock final : devices::TapeHost {
     explicit TapeClock(const Apple2& machine) : machine(machine) {}
     std::int64_t total_cycles() const override { return static_cast<std::int64_t>(machine.cycles_); }

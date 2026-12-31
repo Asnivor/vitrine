@@ -475,6 +475,8 @@ private:
     const std::string& extension = entry->value->extension();
     if (extension == "woz") {
       report.layout = "WOZ bitstream";
+    } else if (extension == "a2r") {
+      report.layout = "A2R flux";
     } else if (extension == "nib") {
       report.layout = "Raw nibbles";
     } else if (drive < static_cast<int>(kFirst525)) {
@@ -676,10 +678,10 @@ private:
   std::array<MediaQueue<std::unique_ptr<DiskImage>>, kFirstHard> disks_;
   std::array<MediaQueue<std::unique_ptr<BlockDisk>>, kSlots - kFirstHard> hard_disks_;
   std::vector<MediaSlot> media_slots_{
-      {"disk1", "3.5\" drive 1", {"2mg", "po", "dsk", "do", "woz", "dc42", "image", "img"}},
-      {"disk2", "3.5\" drive 2", {"2mg", "po", "dsk", "do", "woz", "dc42", "image", "img"}},
-      {"disk525_1", "5.25\" drive 1", {"dsk", "do", "po", "nib", "woz", "2mg"}},
-      {"disk525_2", "5.25\" drive 2", {"dsk", "do", "po", "nib", "woz", "2mg"}},
+      {"disk1", "3.5\" drive 1", {"2mg", "po", "dsk", "do", "woz", "a2r", "dc42", "image", "img"}},
+      {"disk2", "3.5\" drive 2", {"2mg", "po", "dsk", "do", "woz", "a2r", "dc42", "image", "img"}},
+      {"disk525_1", "5.25\" drive 1", {"dsk", "do", "po", "nib", "woz", "a2r", "2mg"}},
+      {"disk525_2", "5.25\" drive 2", {"dsk", "do", "po", "nib", "woz", "a2r", "2mg"}},
       {"hard1", "Hard disk 1", {"hdv", "2mg", "po"}},
       {"hard2", "Hard disk 2", {"hdv", "2mg", "po"}}};
 

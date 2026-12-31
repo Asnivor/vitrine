@@ -616,8 +616,14 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
     Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac lisa", [](Data d, std::uint64_t) {
              return starts(d, "MOOF") ? kSignature : kNo; }, kHeader},
-    // Applesauce images 5.25-inch disks so as well, which are an Apple II's
-    Format{"a2r", "A2R flux (Macintosh)", Kind::Disk, "a2r", "mac", [](Data d, std::uint64_t) {
+    Format{"apple2a2r", "A2R flux (Apple II)", Kind::Disk, "a2r", "apple2 apple2gs apple3", [](Data d, std::uint64_t) {
+             constexpr std::size_t kDrive = 49;
+             constexpr std::uint8_t kApple525 = 1;
+             return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&
+                            d[kDrive] == kApple525
+                        ? kSignature
+                        : kNo; }, "it is of a 5.25-inch disk with 40 tracks"},
+    Format{"a2r", "A2R flux (Macintosh and Apple II)", Kind::Disk, "a2r", "mac apple2 apple2gs", [](Data d, std::uint64_t) {
              constexpr std::size_t kDrive = 49;
              constexpr std::uint8_t kApple35 = 2;
              return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&

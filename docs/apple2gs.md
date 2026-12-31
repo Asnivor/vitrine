@@ -98,8 +98,8 @@ emulated seconds.
 
 | Slot | Drive | Formats |
 |---|---|---|
-| `disk1`, `disk2` | 3.5-inch, 800 KB | `.2mg`, `.po`, `.dsk`, `.do`, `.dc42`, `.image`, `.woz` |
-| `disk525_1`, `disk525_2` | 5.25-inch, slot 6 | `.dsk`, `.do`, `.po`, `.nib`, `.2mg`, `.woz` |
+| `disk1`, `disk2` | 3.5-inch, 800 KB | `.2mg`, `.po`, `.dsk`, `.do`, `.dc42`, `.image`, `.woz`, `.a2r` |
+| `disk525_1`, `disk525_2` | 5.25-inch, slot 6 | `.dsk`, `.do`, `.po`, `.nib`, `.2mg`, `.woz`, `.a2r` |
 | `hard1`, `hard2` | SmartPort hard disk, up to 32 MB for ProDOS | `.hdv`, `.2mg`, `.po` |
 
 All are written back in the format they came in. Disks are encoded and read as bits through the IWM, at the speeds of the

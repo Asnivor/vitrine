@@ -12,6 +12,7 @@ Laser 128, 128EX and 128EX/2 run with their own ROMs. Use Ctrl+Pause for Reset t
 and enter BASIC. Disabling the Disk II card lets the II+ and IIe boot straight
 to Applesoft. Real DOS 3.3 and ProDOS media boot, list their catalogs and save a
 BASIC program through the Disk II bitstream.
+Applesauce A2R flux captures load through the Disk II or IWM bitstream for 5.25-inch and 3.5-inch drives.
 
 ## Machines and hardware
 
@@ -216,10 +217,10 @@ the CPU polls $C064–$C067.
 
 ## Media and debugging
 
-Both disk queues accept .do/.dsk (DOS order), .po (ProDOS order), .nib and bitstream
-WOZ 1/2. Writeback uses the original format. Sector images require valid copies
+Both disk queues accept .do/.dsk (DOS order), .po (ProDOS order), .nib, bitstream
+WOZ 1/2 and .a2r flux. Writeback uses the original format. Sector images require valid copies
 of all sectors in each changed track. The IIc Plus's two
-3.5-inch drives take 800K disks as .po, .dsk, .2mg, .woz and DiskCopy images. The media panel reports the write-protect
+3.5-inch drives take 800K disks as .po, .dsk, .2mg, .woz, .a2r and DiskCopy images. The media panel reports the write-protect
 tab, format, drive activity and head cylinder.
 
 The II, II+ and IIe accept WAV and CSW through the cassette input. Start the ROM
