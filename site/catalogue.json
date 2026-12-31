@@ -30648,7 +30648,8 @@
      "name": "Cartridge",
      "extensions": [
       "crt",
-      "bin"
+      "bin",
+      "rom"
      ]
     }
    ]
@@ -80233,14 +80234,16 @@
      "id": "drive_a",
      "name": "Drive A",
      "extensions": [
-      "img"
+      "img",
+      "a2r"
      ]
     },
     {
      "id": "drive_b",
      "name": "Drive B",
      "extensions": [
-      "img"
+      "img",
+      "a2r"
      ]
     }
    ]
@@ -126389,6 +126392,16 @@
    ],
    "machines": [
     "mac"
+   ]
+  },
+  {
+   "id": "victora2r",
+   "name": "A2R flux (Victor 9000)",
+   "extensions": [
+    "a2r"
+   ],
+   "machines": [
+    "victor9000"
    ]
   },
   {
