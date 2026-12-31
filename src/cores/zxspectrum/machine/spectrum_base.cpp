@@ -92,7 +92,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     if1_ = std::make_unique<Interface1>(config.interface1_rom, config.printer, config.hc_interface);
   }
   if (!config.multiface_rom.empty()) {
-    mf_ = std::make_unique<Multiface>(config.multiface, config.multiface_rom);
+    mf_ = std::make_unique<Multiface>(config.multiface, config.multiface_rom, config.multiface_switch);
   }
   if (!config.currah_rom.empty() && !config.sp0256_rom.empty()) {
     speech_ = std::make_unique<CurrahSpeech>(config.currah_rom, config.sp0256_rom, ula_->clock_speed);

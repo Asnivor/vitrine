@@ -705,8 +705,11 @@ void Ula::render_timex(int to_cycle) {
   const int wide_ink = (display_control >> 3) & 0x07;
   const std::uint32_t wide_ink_argb = kPalette[static_cast<std::size_t>(8 + wide_ink)];
   const std::uint32_t wide_paper_argb = kPalette[static_cast<std::size_t>(8 + (wide_ink ^ 0x07))];
+  const bool plus_palette = ulaplus_on();
   const auto border = [&](int offset) {
-    const std::uint32_t colour = wide ? wide_paper_argb : kPalette[static_cast<std::size_t>(fetch_border_)];
+    const std::uint32_t colour = wide           ? wide_paper_argb
+                                 : plus_palette ? ulaplus_argb_[8 + static_cast<std::size_t>(fetch_border_ & 7)]
+                                                : kPalette[static_cast<std::size_t>(fetch_border_)];
     std::fill_n(screen_.begin() + offset, 4, colour);
   };
   // `phase` is the T-state within the cell (0-3), `bitmap` its bitmap byte as fetched, `attribute` the second fetch

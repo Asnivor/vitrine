@@ -17,6 +17,10 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/multiface.*`), ported from Fuse
   - The One and the 128 fit the 16K, 48K, 128 and +2; the 3 fits the +2A and +3.
   - On another model the setting is ignored.
   - It goes alongside a disk interface or the Interface 1. Its ROM, paged, is over theirs.
+- **The One's switch:** the sync setting "Multiface One switch", on by default. Off makes the One invisible and leaves
+  its red button ineffective.
+- **Kempston joystick:** the One's port &1F also accepts Kempston joystick input from the core's existing P1
+  controls. Its read and the paging decode are ANDed on the bus.
 - **The control:** "Red Button" (group "Multiface").
 - **Firmware:** `zx.mf1`, `zx.mf128` and `zx.mf3`, TOSEC's dumps (each named with its screen number, "ScNu").
   - The One: MU21 (two dumps), MU20 (two) and MU12.
@@ -39,7 +43,7 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/multiface.*`), ported from Fuse
     &1FFD, &3FFD, &5FFD and &7FFD, which the +3 can't read, so the menu can save the paging.
   - An OUT to the port arms the button. On the 128 and 3, while paged in, its A7 decides whether software can find the
     Multiface again: A7 low hides it.
-  - The One can always be paged by software (its switch on, as in Fuse). The 128 and 3 stay hidden until the button
+  - The One can be paged by software when its switch is on (as in Fuse). The 128 and 3 stay hidden until the button
     is first used.
   - Its reads are ANDed with the rest of the bus.
 - **State:** its RAM, its paging and the button's flip-flops.
@@ -55,10 +59,6 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/multiface.*`), ported from Fuse
   paging ports is taken from the snapshot's &7FFD and &1FFD.
 - A .z80 can't hold it.
 
-## Not modelled
-
-- The Multiface One's joystick port (Fuse has none either) and its on/off switch (always on).
-
 ## Tests (`src/cores/zxspectrum/tests/multiface_tests.cpp`)
 
 - **Each one** (the One on a 48K at its start-up screen, the 128 and the 3 at their menus): the red button brings up
@@ -68,5 +68,7 @@ Built 2026-11-02 (`src/cores/zxspectrum/hardware/multiface.*`), ported from Fuse
 - **Snapshots:** the menu opened on the One (48K) and the 3 (+3), exported as SZX, loaded into a fresh machine: R
   returns the program's screen. The `MFCE` block reads back as written.
 - **The ports:** paging in and out, the RAM and ROM halves, hiding, and the button spent until an OUT.
+- **The One's switch and Kempston port:** off leaves it invisible and disables the red button. On, port &1F
+  exposes the existing Kempston joystick buttons and pages it out.
 
 The ROMs are local, in `tests/data/local/firmware/zxspectrum/multiface`.
