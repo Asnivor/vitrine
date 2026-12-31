@@ -49,6 +49,9 @@ The keys by their legends, `Key KP0` and so on for the number pad, `Key New Line
 | `phosphor` | cosmetic | green, white or amber |
 | `speaker_volume` | cosmetic | the beeper |
 
+To print on the parallel port, set `printer` to parallel and run `SETUP` once: B for port B, P for its protocol, C for
+"Centronics parallel", then X, which writes the choice on the disk. CP/M's Ctrl+P then prints there.
+
 ## 6. Media
 
 Two disk drives, for IMD, Teledisk (TD0), DSK and Extended DSK, HFE and SCP, and for IMG files of the sectors alone

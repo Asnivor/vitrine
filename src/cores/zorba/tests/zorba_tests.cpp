@@ -7,6 +7,7 @@
 #include "cores/cpm/tests/cpm_test_support.h"
 
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -106,16 +107,21 @@ TEST_CASE("Zorba: a program runs from drive B (local)", "[zorba][disk][local]") 
   CHECK(started);
 }
 
-TEST_CASE("Zorba: what CP/M prints goes to the serial printer (local)", "[zorba][local]") {
+TEST_CASE("Zorba: what CP/M prints goes to the serial printer, and to the parallel one after SETUP (local)", "[zorba][local]") {
   if (!ready()) {
     SKIP("the Zorba's ROM or its disks are not in tests/data/local");
   }
-  const auto session = start({{"printer", "serial"}});
+  const char* port = GENERATE("serial", "parallel");
+  CAPTURE(port);
+  const auto session = start({{"printer", port}});
   REQUIRE(prompts(*session));
   host::Typist typist(session->core(), kCore);
+  if (std::string_view(port) == "parallel") {
+    typist.type("SETUP\n~700B~150P~150C~200X~500"); // port B's protocol is "Centronics parallel"
+  }
   typist.type("{Ctrl+P}DIR A*.*\n~200");
   std::string printed;
-  for (int frame = 0; frame < 2000 && typist.busy(); ++frame) {
+  for (int frame = 0; frame < 4000 && typist.busy(); ++frame) {
     auto input = session->make_input();
     typist.fill(input);
     session->run_frame(input);
