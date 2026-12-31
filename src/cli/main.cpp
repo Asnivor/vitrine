@@ -1470,35 +1470,29 @@ void write_vgm(const jukebox::VgmRecorder& vgm, const emu::CoreFactory& factory,
 }
 
 // --save-ram: the battery's memory read in as the run starts and written back as it ends (whichever way).
-class SaveRamFile {
+class SaveRamKeeper {
 public:
-  SaveRamFile(host::Session& session, std::string path) : session_(session), path_(std::move(path)) {
-    if (path_.empty()) {
+  SaveRamKeeper(host::Session& session, const std::string& path) : session_(session) {
+    if (path.empty()) {
       return;
     }
     if (!session_.save_ram()) {
       throw std::runtime_error(session_.factory().info().name + " has no battery-backed memory to keep");
     }
-    if (std::filesystem::exists(path_)) {
-      const auto bytes = host::read_file(path_);
-      session_.load_save_ram(std::span(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()));
+    session_.keep_save_ram_in(std::filesystem::path(std::u8string(path.begin(), path.end())));
+  }
+  ~SaveRamKeeper() {
+    try {
+      session_.update_save_ram(true);
+    } catch (const std::exception& e) {
+      std::fprintf(stderr, "%s\n", e.what());
     }
   }
-  ~SaveRamFile() {
-    if (path_.empty() || !session_.save_ram_is_users()) {
-      return;
-    }
-    if (const auto ram = session_.save_ram()) {
-      std::ofstream out(path_, std::ios::binary);
-      out.write(reinterpret_cast<const char*>(ram->data()), static_cast<std::streamsize>(ram->size()));
-    }
-  }
-  SaveRamFile(const SaveRamFile&) = delete;
-  SaveRamFile& operator=(const SaveRamFile&) = delete;
+  SaveRamKeeper(const SaveRamKeeper&) = delete;
+  SaveRamKeeper& operator=(const SaveRamKeeper&) = delete;
 
 private:
   host::Session& session_;
-  std::string path_;
 };
 
 // --printer: a printer of dots' rows (the ZX Printer), collected as they come and written as a PNG as the run ends
@@ -1564,7 +1558,7 @@ int cmd_run(const Args& args) {
   auto fw = make_firmware(args);
   host::Session session(factory, make_sync(factory, args.sync),
                         make_values(factory.settings_schema(), args.settings), session_options(factory, fw));
-  const SaveRamFile save_ram(session, args.save_ram_path);
+  const SaveRamKeeper save_ram(session, args.save_ram_path);
   MidiFileOut midi(session, args.midi_path);  // (not const: its sink adds to it)
   // --printer: what the machine prints, appended to the file as it goes (with a printer of dots, the file is only
   // made if something else prints too: the dots go to a PNG)

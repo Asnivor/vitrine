@@ -24,7 +24,7 @@ input; the GUI`, ``vitrine-cli`, Lua and the tests all go through it. Nothing he
 | `program/` | which files the desktop opens with Vitrine, and one running copy at a time |
 | `rewind/` | the store of states for rewinding |
 | `shelf/` | games in folders, which machine each is for, and starting one |
-| `state/` | savestate files and their packing |
+| `state/` | savestate files and their packing, and the file of saved games (batteries, memory cards) |
 | `testrom/` | runs the test ROMs of `tests/roms` |
 | `timeline/` | the moments of a session, to go back to |
 | `trace/` | instruction traces written to a file |

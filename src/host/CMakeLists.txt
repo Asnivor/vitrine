@@ -114,6 +114,8 @@ add_library(vitrine_host STATIC
   session.h
   state/codec.cpp
   state/codec.h
+  state/save_ram_file.cpp
+  state/save_ram_file.h
   state/savestate_file.cpp
   state/savestate_file.h
   trace/trace_logger.cpp

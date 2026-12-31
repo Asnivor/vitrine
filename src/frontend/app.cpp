@@ -5019,13 +5019,14 @@ std::filesystem::path App::save_ram_path() const {
 
 // ---- writing changed media back (decision 20) ----
 
-// Every couple of seconds while the option is on: what the machine has written, saved.
+// Every couple of seconds: the saved games, and what else the machine has written while that option is on.
 void App::update_written_media() {
   const Uint64 now = SDL_GetTicksNS();
   if (now - written_media_checked_ns_ < 2'000'000'000ull) {
     return;
   }
   written_media_checked_ns_ = now;
+  save_saved_games(false);
   keep_written_media();
   if (session_) {
     session_->save_image_changes(false);
@@ -5261,33 +5262,32 @@ void App::finish_midi() {
 // As the machine starts: what it held when it was last switched off, if anything.
 void App::restore_save_ram() {
   const auto path = save_ram_path();
-  if (path.empty() || !std::filesystem::exists(path)) {
+  if (path.empty()) {
     return;
   }
   try {
-    const auto bytes = host::read_file(path);
-    session_->load_save_ram(std::span(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()));
+    session_->keep_save_ram_in(path);
   } catch (const std::exception& e) {
     SDL_Log("Vitrine: %s: %s", path.string().c_str(), e.what());
   }
 }
 
 // As the machine goes: kept, unless a movie put the defaults in (the user's settings stay as they were).
-void App::keep_save_ram() {
-  if (!session_ || !session_->save_ram_is_users()) {
+void App::keep_save_ram() { save_saved_games(true); }
+
+void App::save_saved_games(bool now) {
+  if (!session_) {
     return;
   }
-  const auto ram = session_->save_ram();
-  const auto path = save_ram_path();
-  if (!ram || ram->empty() || path.empty()) {
-    return;  // (none to keep: a VIC-20 that never had a Mega-Cart in)
-  }
   try {
-    std::filesystem::create_directories(path.parent_path());
-    std::ofstream out(path, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(ram->data()), static_cast<std::streamsize>(ram->size()));
+    session_->update_save_ram(now);
+    save_ram_problem_.clear();
   } catch (const std::exception& e) {
-    SDL_Log("Vitrine: %s: %s", path.string().c_str(), e.what());
+    if (save_ram_problem_ != e.what()) { // once, not every two seconds
+      save_ram_problem_ = e.what();
+      SDL_Log("Vitrine: %s", e.what());
+      notify("The saved games can't be kept: " + save_ram_problem_);
+    }
   }
 }
 

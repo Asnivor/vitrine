@@ -11,6 +11,7 @@
 #include "host/midi/roland_module.h"
 #include "host/movie/movie_session.h"
 #include "host/rewind/rewinder.h"
+#include "host/state/save_ram_file.h"
 #include "host/timeline/timeline.h"
 
 #include <cstdint>
@@ -207,6 +208,11 @@ public:
   // False once a movie has put the defaults in: what the machine holds is no longer the user's, so it
   // must not be kept over theirs.
   [[nodiscard]] bool save_ram_is_users() const { return save_ram_is_users_; }
+  // Its file, read in now if it is there and written from here on by update_save_ram(), to be called every couple of
+  // seconds, and with `now` before the session ends (host/state/save_ram_file.h). Both throw std::runtime_error for a
+  // file that can't be read or written.
+  void keep_save_ram_in(std::filesystem::path file);
+  void update_save_ram(bool now);
   [[nodiscard]] MovieSession* movie() { return movie_ ? &*movie_ : nullptr; }
   [[nodiscard]] const MovieSession* movie() const { return movie_ ? &*movie_ : nullptr; }
   // True once, after the frame in which playback reached the end of the movie.
@@ -306,6 +312,8 @@ private:
   bool movie_ended_ = false;
   bool skip_media_at_frame0_ = false;
   bool save_ram_is_users_ = true;
+  std::optional<SaveRamFile> save_ram_file_;
+  void save_ram_goes_back(); // the machine is about to get an earlier one
   ImageChangesKeeper image_changes_;
   bool media_are_users_ = true; // false once a movie has put its own in
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;

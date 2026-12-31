@@ -267,14 +267,19 @@ void Session::sync_with_header(emu::StateArchive& ar) {
 
 void Session::load_state(std::span<const std::byte> state) {
   save_image_changes(true);
+  save_ram_goes_back();
+  // other games' saves stay as they are; with a movie the state is what it recorded
+  auto* const memory = movie_ ? nullptr : core_->service<emu::SaveRam>();
+  const auto others = memory != nullptr ? memory->elsewhere() : std::vector<std::uint8_t>{};
   load_state_keep_rewind(state);
+  const bool as_saved = memory == nullptr || !memory->put_elsewhere(others);
   follow_loaded_images(true);
   if (rewinder_) {
     rewinder_->clear();
   }
   if (timeline_) {
     // one saved earlier in this session is a place on the timeline; any other begins a new one
-    if (const auto place = timeline_->find_state(fnv1a64(state))) {
+    if (const auto place = timeline_->find_state(fnv1a64(state)); place && as_saved) {
       timeline_->moved_to(*place);
     } else {
       timeline_->state_from_elsewhere();
@@ -596,6 +601,38 @@ void Session::load_save_ram(std::span<const std::uint8_t> data) {
   }
 }
 
+void Session::keep_save_ram_in(std::filesystem::path file) {
+  save_ram_file_.emplace(std::move(file));
+  if (const auto held = save_ram_file_->read()) {
+    load_save_ram(*held);
+  }
+}
+
+void Session::update_save_ram(bool now) {
+  const auto* s = core_->service<emu::SaveRam>();
+  if (!save_ram_file_ || s == nullptr || !save_ram_is_users_) {
+    return;
+  }
+  settle_debugger();
+  if (const auto ram = s->save_ram(); !ram.empty()) { // none: a VIC-20 that never had a Mega-Cart in
+    save_ram_file_->keep(ram, now);
+  }
+}
+
+void Session::save_ram_goes_back() {
+  if (!save_ram_file_ || save_ram_file_->went_back()) {
+    return;
+  }
+  try {
+    update_save_ram(true);
+  } catch (const std::exception& e) {
+    if (options_.message) {
+      options_.message(e.what());
+    }
+  }
+  save_ram_file_->going_back();
+}
+
 // A movie from power-on: the machine's own defaults, not this user's settings.
 void Session::save_ram_to_defaults() {
   if (auto* s = core_->service<emu::SaveRam>()) {
@@ -690,6 +727,7 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
     movie_media_.emplace_back(e.sha1, *image);
   }
   save_image_changes(true);
+  save_ram_goes_back();
   movie_.reset();
   image_changes_.forget_all();
   media_are_users_ = false;
@@ -702,6 +740,7 @@ void Session::start_playback(Movie movie, const MediaResolver& resolver) {
       apply_media_event(event);
     }
     load_state_keep_rewind(*movie_->movie().anchor_state);
+    save_ram_is_users_ = false; // they are the saved games of whoever recorded it
     // The anchor already has them in, at their recorded positions: don't insert them again.
     skip_media_at_frame0_ = true;
   } else {
@@ -732,6 +771,7 @@ bool Session::rewind_step() {
   if (state.empty()) {
     return false;
   }
+  save_ram_goes_back();
   load_state_keep_rewind(state);
   follow_loaded_images(false);
   if (timeline_) {
@@ -854,6 +894,7 @@ void Session::go_to(Timeline::Position position) {
     throw std::runtime_error("that moment is not on the timeline");
   }
   save_image_changes(true);
+  save_ram_goes_back();
   const auto backup = write_state();
   const auto backup_history = media_history_;
   auto media = media_;  // (loading an earlier moment may empty the slots)

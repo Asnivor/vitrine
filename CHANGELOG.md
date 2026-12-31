@@ -16,6 +16,7 @@ Changes that users will notice. For the technical details see the commit history
 - The Saturn, PC-FX, Pippin, Loopy, Super A'Can, Cortex and MPF-II now have a television round their picture, like the other machines.
 - Super Nintendo: old copies of Pilotwings that were changed for a floppy disk copier no longer show a black screen when you fly.
 - A recording with cropped borders no longer loses part of the picture when a program draws wider later on.
+- Saved games in battery memory and on memory cards are safer. They are written soon after the game saves, not only when you close the machine. When you load an old state or rewind, the newer saves are kept as a dated copy, and your other games' saves stay as they are.
 - Rewind no longer slows down machines with a lot of memory, such as the PlayStation and the Saturn. Another processor of your computer packs its data.
 - The PlayStation's CD drive pauses, restarts and finds its place as the real one does. Loading can take a moment longer than before.
 - 32X games run up to half as fast again, with a recompiler for the 32X's two processors (a setting, on from the start).

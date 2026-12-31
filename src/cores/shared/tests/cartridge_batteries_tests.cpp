@@ -88,3 +88,29 @@ TEST_CASE("Cartridge batteries: a state brings the other cartridges' memories al
   batteries.insert("one", memory);
   CHECK(memory[0] == 5);
 }
+
+TEST_CASE("Cartridge batteries: those of other cartridges are left as they are", "[batteries]") {
+  std::array<std::uint8_t, 4> memory{};
+  CartridgeBatteries batteries("Console-cartridges");
+  batteries.insert("one", memory);
+  memory = {1};
+  batteries.insert("two", memory);
+  memory = {2};
+  const auto then = batteries.save_ram();
+  batteries.insert("one", memory);
+  memory = {3};
+  batteries.insert("three", memory);
+  memory = {4};
+  batteries.insert("two", memory);
+  const auto others = batteries.elsewhere(); // "one" as it is now, and "three"
+
+  batteries.load_save_ram(then);
+  memory = {2, 2};
+  CHECK(batteries.put_elsewhere(others));
+  CHECK_FALSE(batteries.put_elsewhere(others));
+  CHECK(memory == std::array<std::uint8_t, 4>{2, 2}); // the one that is in
+  batteries.insert("one", memory);
+  CHECK(memory[0] == 3);
+  batteries.insert("three", memory);
+  CHECK(memory[0] == 4);
+}

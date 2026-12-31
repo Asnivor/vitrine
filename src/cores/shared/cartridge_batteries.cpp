@@ -119,6 +119,25 @@ void CartridgeBatteries::load_save_ram(std::span<const std::uint8_t> data) {
   }
 }
 
+bool CartridgeBatteries::put_elsewhere(std::span<const std::uint8_t> data) {
+  bool changed = false;
+  for (Kept& other : unpack(data)) {
+    if (std::ranges::find(present_, other.cartridge, &Present::cartridge) != present_.end()) {
+      continue;
+    }
+    const auto found = std::ranges::find(kept_, other.cartridge, &Kept::cartridge);
+    if (found == kept_.end()) {
+      kept_.push_back(std::move(other));
+    } else if (found->bytes != other.bytes) {
+      found->bytes = std::move(other.bytes);
+    } else {
+      continue;
+    }
+    changed = true;
+  }
+  return changed;
+}
+
 void CartridgeBatteries::sync_state(emu::StateArchive& archive) {
   archive.section("batteries", 1, [&] {
     auto data = pack(kept_);

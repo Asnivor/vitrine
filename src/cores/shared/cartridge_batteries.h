@@ -32,6 +32,8 @@ public:
   [[nodiscard]] std::string save_ram_name() const override { return name_; }
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override;
   void load_save_ram(std::span<const std::uint8_t> data) override;
+  [[nodiscard]] std::vector<std::uint8_t> elsewhere() const override { return pack(kept_); }
+  bool put_elsewhere(std::span<const std::uint8_t> data) override;
 
   // The other cartridges' memories; those of the present ones are the machine's to save, after this.
   void sync_state(emu::StateArchive& archive);

@@ -150,6 +150,7 @@ add_executable(vitrine_tests
   unit/host/picture_crop_tests.cpp
   unit/host/recent_media_tests.cpp
   unit/host/movie_tests.cpp
+  unit/host/save_ram_file_tests.cpp
   unit/host/savestate_tests.cpp
   unit/host/session_tests.cpp
   ${VITRINE_DEVICE_TESTS}

@@ -677,6 +677,11 @@ public:
   [[nodiscard]] virtual std::vector<std::uint8_t> save_ram() const = 0;
   // Puts it back; empty, or the wrong size, is the machine's defaults (a fresh battery).
   virtual void load_save_ram(std::span<const std::uint8_t> data) = 0;
+
+  // What it keeps of cartridges that aren't in it now, for a state that is loaded to leave alone: it is another game's.
+  // put_elsewhere() says whether that changed anything.
+  [[nodiscard]] virtual std::vector<std::uint8_t> elsewhere() const { return {}; }
+  virtual bool put_elsewhere(std::span<const std::uint8_t> /*data*/) { return false; }
 };
 
 // ---- The cartridge in a cartridge port (the cartridge panel) ----
