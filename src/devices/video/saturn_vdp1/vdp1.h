@@ -94,6 +94,9 @@ private:
   int polygon(std::uint32_t address);
   int outline(std::uint32_t address, unsigned lines);
   int line(Point from, Point to, Brush& brush, bool smooth, bool& plotted);
+  template <bool kEasy>
+  int plain_dots(Point from, Point to, Brush& brush, bool smooth, bool& plotted);
+  [[nodiscard]] bool easy(Point from, Point to, std::uint16_t mode) const;
   [[nodiscard]] bool outside(std::span<const Point> points) const;
   [[nodiscard]] bool missed(const std::array<Point, 2>& ends, std::uint16_t mode) const;
   [[nodiscard]] static int line_start(std::uint16_t mode);
@@ -104,6 +107,16 @@ private:
   }
   [[nodiscard]] bool clipped(Point at, std::uint16_t mode) const;
   bool plot(Point at, const Brush& brush);
+  void plot_easily(Point at, const Brush& brush);
+  template <bool kEasy>
+  bool put(Point at, const Brush& brush) {
+    if constexpr (kEasy) {
+      plot_easily(at, brush);
+      return true;
+    } else {
+      return plot(at, brush);
+    }
+  }
   void erase(const Screen& screen, bool counted, int clocks);
 
   std::vector<std::uint8_t> memory_;

@@ -5,10 +5,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <vector>
 
 using vitrine::devices::SaturnVdp1;
 
@@ -44,6 +46,49 @@ TEST_CASE("Saturn's VDP1: draws a polygon from its list", "[saturn_vdp1]") {
   CHECK(dot(99, 50) == 0);
   CHECK(dot(121, 55) == 0);
   CHECK(dot(110, 61) == 0);
+}
+
+TEST_CASE("Saturn's VDP1: lines that lie in the picture as a whole are drawn like all others", "[saturn_vdp1]") {
+  // Drawn outside a window far from the shape, every dot is looked at by itself; without the window none is.
+  constexpr std::uint16_t kOutsideWindow = 0x0600, kShaded = 4;
+  const auto draw = [](std::uint16_t frame, std::uint16_t change, std::uint16_t command, std::uint16_t mode) {
+    const auto chip = std::make_unique<SaturnVdp1>();
+    chip->power_on();
+    chip->write(0, frame);
+    chip->write(2, change);
+    put(*chip, 0x00, {9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 319, 223});
+    put(*chip, 0x20, {8, 0, 0, 0, 0, 0, 300, 200, 0, 0, 310, 210});
+    put(*chip, 0x40, {10, 0, 0, 0, 0, 0, 100, 50});
+    put(*chip, 0x60, {command, 0, mode, 0x8210, 0x100, 0x0820, 0, 0, 90, 13, 71, 80, 10, 61, 0x80});
+    put(*chip, 0x80, {0x8000});
+    put(*chip, 0x400, {0x8010, 0xC210, 0x801F, 0xFC00});
+    for (unsigned at = 0; at < 0x800; at += 2) {
+      chip->write_memory(0x800 + at, static_cast<std::uint16_t>(at * 0x1357 | 0x1111), 0xFFFF);
+    }
+    chip->write(4, 1);
+    int rounds = 0;
+    for (; rounds < 10000 && chip->drawing(); ++rounds) {
+      chip->run(10);
+    }
+    std::vector<std::uint16_t> dots{static_cast<std::uint16_t>(rounds)};
+    for (std::uint32_t at = 0; at < 0x40000; at += 2) {
+      dots.push_back(chip->read_frame(at));
+    }
+    return dots;
+  };
+  for (const std::uint16_t frame : {0, 1, 3}) {
+    for (const std::uint16_t change : {0, 8, 12}) {
+      for (const std::uint16_t command : {2, 4, 5}) { // a sprite, a polygon, an outline
+        for (const std::uint16_t mode : {0x00C0, 0x00C0 | kShaded}) {
+          CAPTURE(frame, change, command, mode);
+          const auto quick = draw(frame, change, command, mode);
+          const bool same = quick == draw(frame, change, command, static_cast<std::uint16_t>(mode | kOutsideWindow));
+          CHECK(same);
+          CHECK(std::ranges::count_if(quick, [](std::uint16_t dot) { return dot != 0; }) > 100);
+        }
+      }
+    }
+  }
 }
 
 TEST_CASE("Saturn's VDP1: how long a list takes", "[saturn_vdp1]") {
