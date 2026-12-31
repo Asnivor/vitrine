@@ -16,6 +16,7 @@
 
 #include "cores/compis/compis.h"
 
+#include "common/least.h"
 #include "cores/compis/keyboard.h"
 #include "cores/compis/video.h"
 #include "cores/shared/i80186_unit.h"
@@ -304,7 +305,7 @@ public:
   [[nodiscard]] std::int64_t next_event() const {
     // How long the CPU may run before the keyboard's processor does: 8 us.
     constexpr std::int64_t kSlice = 64;
-    std::int64_t next = std::min({clock_ + kSlice, video_.next_event(), kernel_.next_event()});
+    std::int64_t next = least(clock_ + kSlice, video_.next_event(), kernel_.next_event());
     for (const PcDriveSlot& drive : drives_) {
       next = std::min(next, drive.next_event());
     }

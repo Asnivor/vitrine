@@ -9,6 +9,8 @@
 #include <climits>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::cores::pc88va {
 namespace {
 
@@ -203,8 +205,8 @@ void Board::schedule() {
   timer_event_ = clocks == INT_MAX ? INT64_MAX : timer_time_ + clocks * timer_ticks();
   // Once a frame is over its limit no longer counts: the host is about to start the next.
   const std::int64_t limit = frame_over_ ? INT64_MAX : frame_start_ + kLongestFrame;
-  next_event_ = std::min({video_.next_event(), timer_event_, disks_.next_event(), sgp_.next_event(),
-                          keyboard_.next_event(), interval_time_, sound_.next_event(), limit});
+  next_event_ = least(video_.next_event(), timer_event_, disks_.next_event(), sgp_.next_event(), keyboard_.next_event(),
+                      interval_time_, sound_.next_event(), limit);
 }
 
 // ---- the processor's own devices ----

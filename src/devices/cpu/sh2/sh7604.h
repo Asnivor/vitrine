@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "common/least.h"
 #include "devices/cpu/sh2/sh2_cache.h"
 #include "devices/cpu/sh2/sh2_units.h"
 #include "devices/cpu/sh2/sh_program.h"
@@ -226,7 +227,7 @@ private:
   // ---- interrupts, and what else comes by itself ----
   void settle_interrupts();
   void find_attention() {
-    attention_ = std::min({free_timer_.due(), watchdog_.due(), serial_.due(), dma_on_ ? dma_time_ : kSh2Never});
+    attention_ = least(free_timer_.due(), watchdog_.due(), serial_.due(), dma_on_ ? dma_time_ : kSh2Never);
   }
   void attend();
   void take_interrupt();

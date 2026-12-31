@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 #include "cores/psx/board.h"
+#include "common/least.h"
 #include "cores/psx/ports.h"
 
 #include <algorithm>
@@ -230,7 +231,7 @@ unsigned Board::transfer() {
     wake_ = std::min(wake_, clock_ + drawing_clocks(gpu_.next_command()));
     // Nothing to do until the GPU has drawn what it has, the MDEC is further, or the time between two nodes is over.
     const auto ready = clock_ + std::min(drawing_clocks(gpu_.busy()), mdec_.quiet());
-    dma_ready_ = cost == 0 ? std::min({wake_, ready, dma_.next(clock_)}) : clock_;
+    dma_ready_ = cost == 0 ? least(wake_, ready, dma_.next(clock_)) : clock_;
   }
   return cost;
 }

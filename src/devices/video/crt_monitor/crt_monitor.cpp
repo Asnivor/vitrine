@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 CrtMonitor::Profile CrtMonitor::Profile::ctm644(bool visible) {
@@ -614,8 +616,8 @@ std::int64_t CrtMonitor::before_mark(std::int64_t mark) const {
 // How many come before the field's timebase does something, or the beam's row changes.
 std::int64_t CrtMonitor::before_field_mark() const {
   const int total = total_pixels();
-  return std::min({v_escape_pixels_ - since_vsync_ - 1, v_free_run_pixels_ - time_pos_v_ - 1,
-                   total - 1 - time_pos_v_ % total});
+  return least(v_escape_pixels_ - since_vsync_ - 1, v_free_run_pixels_ - time_pos_v_ - 1,
+               total - 1 - time_pos_v_ % total);
 }
 
 int CrtMonitor::quiet_run() const { return tube_ == Tube::Green ? 0 : calm_run(); }

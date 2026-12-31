@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -239,7 +241,7 @@ void NecCdFx::fail(std::uint8_t key, std::uint8_t code, std::int64_t clock) {
 }
 
 void NecCdFx::reply(std::span<const std::uint8_t> bytes, std::size_t limit, std::int64_t clock) {
-  const std::size_t count = std::min({bytes.size(), limit, buffer_.size()});
+  const std::size_t count = least(bytes.size(), limit, buffer_.size());
   if (count == 0) {
     good(clock);
     return;

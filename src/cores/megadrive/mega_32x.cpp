@@ -6,6 +6,7 @@
 
 #include "cores/megadrive/mega_32x.h"
 
+#include "common/least.h"
 #include "devices/cpu/sh2/sh7604.h"
 
 #include <algorithm>
@@ -193,7 +194,7 @@ public:
   void run_to(std::int64_t crystal) {
     const std::int64_t end = own_time(crystal);
     while (reached_ < end) {
-      const std::int64_t next = std::min({end, raster_.blank, raster_.latch, raster_.draw, pulses_.next});
+      const std::int64_t next = least(end, raster_.blank, raster_.latch, raster_.draw, pulses_.next);
       if (next > reached_) {
         run_processors(next);
         reached_ = next;

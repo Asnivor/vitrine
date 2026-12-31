@@ -11,6 +11,7 @@
 
 #include "cores/ampro/ampro.h"
 
+#include "common/least.h"
 #include "cores/cpm/daisy_chain.h"
 #include "cores/cpm/hard_disk_machine.h"
 #include "cores/cpm/mono_screen.h"
@@ -273,7 +274,7 @@ public:
     }
     cpu_.FlagI = cpm::daisy_request(timers_, serial_);
     constexpr std::int64_t kSliceCycles = 32;
-    next_sync_ = std::max(std::min({time + kSliceCycles, timers_.next_event(), frame_at_ + kFrameCycles}), time + 1);
+    next_sync_ = std::max(least(time + kSliceCycles, timers_.next_event(), frame_at_ + kFrameCycles), time + 1);
   }
 
 private:

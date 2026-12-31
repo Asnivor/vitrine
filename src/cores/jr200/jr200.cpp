@@ -22,6 +22,7 @@
 
 #include "cores/jr200/jr200.h"
 
+#include "common/least.h"
 #include "cores/jr200/keyboard.h"
 #include "cores/jr200/keyboard_processor.h"
 #include "cores/jr200/tape_loader.h"
@@ -306,7 +307,7 @@ private:
     while (cycles > 0) {
       draw_lines();
       const int to_line = line_ < kLines ? line_start(line_) - frame_cycle_ : std::numeric_limits<int>::max();
-      const int part = std::min({cycles, chip_.cycles_to_event(), keyboard_processor_.cycles_to_event(), to_line});
+      const int part = least(cycles, chip_.cycles_to_event(), keyboard_processor_.cycles_to_event(), to_line);
       chip_.run(part);
       keyboard_processor_.run(part);
       advance_clock(part);

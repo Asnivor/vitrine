@@ -18,6 +18,7 @@
 
 #include "cores/mindset/mindset.h"
 
+#include "common/least.h"
 #include "cores/mindset/coprocessor.h"
 #include "cores/mindset/display.h"
 #include "cores/mindset/keyboard.h"
@@ -260,7 +261,7 @@ public:
   [[nodiscard]] std::int64_t next_event() const {
     // How long the CPU may run before the microcontrollers do: 8 us, about four of their instructions.
     constexpr std::int64_t kSlice = 48;
-    std::int64_t next = std::min({clock_ + kSlice, display_.next_event(), copy_done_});
+    std::int64_t next = least(clock_ + kSlice, display_.next_event(), copy_done_);
     for (const PcDriveSlot& drive : drives_) {
       next = std::min(next, drive.next_event());
     }

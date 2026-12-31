@@ -19,6 +19,7 @@
 #include "cores/megadrive/mega_cd.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/megadrive/cd_drive.h"
 #include "cores/megadrive/rotation.h"
 #include "devices/sound/rf5c68/rf5c68.h"
@@ -485,8 +486,7 @@ void MegaCd::Unit::advance(int cycles) {
 
 void MegaCd::Unit::find_next_event() {
   const auto clocks = [](std::int64_t thirds) { return thirds == kNever ? kNever : (thirds + kThirds - 1) / kThirds; };
-  next_event_ =
-      std::min({timer_at_, rotation_at_, transfer_at_, clocks(drive_at_), clocks(block_at_), clocks(block_end_)});
+  next_event_ = least(timer_at_, rotation_at_, transfer_at_, clocks(drive_at_), clocks(block_at_), clocks(block_end_));
 }
 
 void MegaCd::Unit::run_events() {

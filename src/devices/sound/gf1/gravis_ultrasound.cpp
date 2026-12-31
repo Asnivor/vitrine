@@ -10,6 +10,8 @@
 #include <array>
 #include <span>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -146,7 +148,7 @@ std::int64_t GravisUltrasound::timer_ticks(int timer) const {
 
 std::int64_t GravisUltrasound::next_event() const {
   const std::int64_t samples = sample_event_ == kNever ? kNever : sample_event_ + (kSamplesAtOnce - 1) * sample_ticks();
-  return std::min({samples, timer_event_[0], timer_event_[1], dma_event_});
+  return least(samples, timer_event_[0], timer_event_[1], dma_event_);
 }
 
 void GravisUltrasound::run_to(std::int64_t time) {

@@ -17,6 +17,7 @@
 
 #include "cores/sms/sms.h"
 
+#include "common/least.h"
 #include "common/sha1.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cartridge_batteries.h"
@@ -408,7 +409,7 @@ private:
   [[nodiscard]] std::int64_t dot() const { return clock_ * 3 / 2; }
 
   void picture_changed() {
-    next_event_ = std::min({vdp_.next_event(), gun_dot(0), gun_dot(1)});
+    next_event_ = least(vdp_.next_event(), gun_dot(0), gun_dot(1));
     cpu_.FlagI = vdp_.interrupt();
   }
 

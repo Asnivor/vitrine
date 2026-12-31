@@ -16,6 +16,7 @@
 
 #include "cores/specnext/specnext.h"
 
+#include "common/least.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/image_file_slot.h"
 #include "cores/shared/machine_base.h"
@@ -1069,8 +1070,8 @@ private:
   }
 
   void schedule() {
-    next_event_ = std::min({ula_interrupt_at_, line_interrupt_at_, copper_frame_at_, copper_.due(), ctc_.next_event(),
-                            pulse_end_ != 0 ? pulse_end_ : kNever});
+    next_event_ = least(ula_interrupt_at_, line_interrupt_at_, copper_frame_at_, copper_.due(), ctc_.next_event(),
+                        pulse_end_ != 0 ? pulse_end_ : kNever);
   }
 
   void run_events() {
@@ -1224,7 +1225,7 @@ private:
       if (dma_.burst()) {
         return false;
       }
-      const std::int64_t until = std::min({dma_due_, next_event_, clock_ + kPrescalerClocks});
+      const std::int64_t until = least(dma_due_, next_event_, clock_ + kPrescalerClocks);
       advance_clock(static_cast<int>(until - clock_));
       return true;
     }

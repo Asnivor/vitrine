@@ -5,6 +5,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::cores::ibmpc {
 namespace {
 
@@ -210,7 +212,7 @@ void Keyboard::schedule(std::int64_t time) {
     --queue_count_;
     sent_time_ = time + kCodeTime;
   }
-  next_event_ = std::min({sent_time_, repeat_time_, reset_time_});
+  next_event_ = least(sent_time_, repeat_time_, reset_time_);
 }
 
 std::map<std::string, std::string> Keyboard::bindings() {

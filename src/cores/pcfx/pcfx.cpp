@@ -18,6 +18,7 @@
 
 #include "cores/pcfx/pcfx.h"
 
+#include "common/least.h"
 #include "cores/pcfx/ports.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
@@ -531,8 +532,8 @@ private:
     return line_start_ + (part_ == kFirstHalf ? kHalf : part_ == kSecondHalf ? HuC6261::kSyncStart : kLine);
   }
   [[nodiscard]] std::int64_t next_event() const {
-    return std::min({next_part(), next_sample_, timer_.next_event(), pads_[0].next_event(), pads_[1].next_event(),
-                     drive_.next_event()});
+    return least(next_part(), next_sample_, timer_.next_event(), pads_[0].next_event(), pads_[1].next_event(),
+                 drive_.next_event());
   }
   void catch_up(std::int64_t time) {
     while (synced_ < time) {

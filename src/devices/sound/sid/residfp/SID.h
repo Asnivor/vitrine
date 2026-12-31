@@ -32,6 +32,7 @@
 #include <cassert>
 #include <cstdint>
 
+#include "common/least.h"
 #include "devices/sound/sid/residfp/residfp_defs.h"
 #include "devices/sound/sid/residfp/siddefs-fp.h"
 #include "devices/sound/sid/residfp/ExternalFilter.h"
@@ -463,7 +464,7 @@ int SID::clock(unsigned int cycles, int16_t* buf)
 
     while (cycles != 0)
     {
-        const unsigned int delta_t = std::min({nextVoiceSync, cycles, BLOCK});
+        const unsigned int delta_t = least(nextVoiceSync, cycles, BLOCK);
 
         if (likely(delta_t > 0))
         {

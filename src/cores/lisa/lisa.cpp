@@ -8,6 +8,7 @@
 #include "cores/lisa/lisa.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/lisa/keyboard.h"
 #include "cores/lisa/mmu.h"
 #include "cores/lisa/sound.h"
@@ -922,7 +923,7 @@ public:
       schedule();
     }
   }
-  void schedule() { next_event_ = std::min({via_time_, cop_time_, raster_time_, scc_.next_event()}); }
+  void schedule() { next_event_ = least(via_time_, cop_time_, raster_time_, scc_.next_event()); }
 
   // A cycle of both VIAs' clock.
   void via_event() {

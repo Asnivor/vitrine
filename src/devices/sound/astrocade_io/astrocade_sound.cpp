@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <span>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -111,8 +113,7 @@ void AstrocadeSound::step(int cycles) {
 void AstrocadeSound::run_to(StereoSynth& synth, int time) {
   output(synth); // a volume may have changed
   while (time - time_ >= clock_ticks_) {
-    const int cycles =
-        std::min({(time - time_) / clock_ticks_, kMasterCycles - master_, kNoiseCycles - noise_clock_});
+    const int cycles = least((time - time_) / clock_ticks_, kMasterCycles - master_, kNoiseCycles - noise_clock_);
     step(cycles);
     time_ += cycles * clock_ticks_;
     output(synth);

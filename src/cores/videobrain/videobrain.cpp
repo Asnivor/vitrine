@@ -20,6 +20,7 @@
 
 #include "cores/videobrain/videobrain.h"
 
+#include "common/least.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/f8_debug.h"
 #include "cores/shared/machine_base.h"
@@ -278,7 +279,7 @@ private:
     constexpr std::int64_t kStride = 32;
     while (video_.now() < end) {
       const std::int64_t due = charge_end();
-      video_.run_to(std::min({end, video_.now() + kStride, std::max(due, video_.now())}));
+      video_.run_to(least(end, video_.now() + kStride, std::max(due, video_.now())));
       if (due <= video_.now()) {
         charged_ = true;
         update_joystick_timer();

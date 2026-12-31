@@ -12,6 +12,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::neo6502 {
 
 namespace {
@@ -123,7 +125,7 @@ void Board::sync_state(emu::StateArchive& s) {
 
 std::string Board::text_at(int number, int most) const {
   const int at = word(number);
-  const int length = std::min({static_cast<int>(memory_.read(at)), most, 0xFFFF - at});
+  const int length = least(static_cast<int>(memory_.read(at)), most, 0xFFFF - at);
   std::string text;
   for (int i = 1; i <= length; ++i) {
     text += static_cast<char>(memory_.read(at + i));

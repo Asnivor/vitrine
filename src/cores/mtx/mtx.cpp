@@ -9,6 +9,7 @@
 #include "cores/mtx/mtx.h"
 
 #include "common/hash.h"
+#include "common/least.h"
 #include "cores/mtx/cfx.h"
 #include "cores/mtx/crt80.h"
 #include "cores/mtx/keyboard.h"
@@ -909,7 +910,7 @@ private:
       }
     }
     cpu_.FlagI = interrupt_line();
-    next_sync_ = std::min({ctc_.next_event(), cycle_of(vdp_.next_event()), tape_next});
+    next_sync_ = least(ctc_.next_event(), cycle_of(vdp_.next_event()), tape_next);
     next_sync_ = std::max(next_sync_, t + 1);
   }
 

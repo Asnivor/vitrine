@@ -20,6 +20,7 @@
 
 #include "cores/saturn/saturn.h"
 
+#include "common/least.h"
 #include "cores/saturn/cartridge.h"
 #include "cores/saturn/controllers.h"
 #include "cores/saturn/follower.h"
@@ -630,7 +631,7 @@ private:
   // ---- the bus ----
   // The two processors have one, and the SCU takes it for its transfers.
   std::int64_t take_bus(std::int64_t time, int clocks) {
-    bus_free_ = std::max({time, bus_free_, scu_.busy_until()}) + clocks;
+    bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
     return bus_free_;
   }
   [[nodiscard]] static bool on_chips(std::uint32_t address) { return address >= 0x5A00000 && address < 0x5FC0000; }

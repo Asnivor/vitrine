@@ -8,6 +8,8 @@
 #include <optional>
 #include <ymfm_opn.h>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 constexpr int kStopped = 0x3FFFFFFF;
@@ -78,7 +80,7 @@ struct YmOpn::Engine final : ymfm::ymfm_interface {
 
   void advance(int end, StereoSynth& synth) {
     while (time_ < end) {
-      time_ = std::min({end, deadline_[0], deadline_[1]});
+      time_ = least(end, deadline_[0], deadline_[1]);
       if (opn_) {
         render(*opn_, time_, synth);
       } else {

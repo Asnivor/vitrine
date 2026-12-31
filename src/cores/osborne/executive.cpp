@@ -11,6 +11,7 @@
 
 #include "cores/osborne/executive.h"
 
+#include "common/least.h"
 #include "cores/cpm/cpm_machine.h"
 #include "cores/cpm/floppy_board.h"
 #include "cores/osborne/keyboard.h"
@@ -272,7 +273,7 @@ public:
     parallel_pia_.run_events(time);
     cpu_.FlagI = system_pia_.irqa() || system_pia_.irqb() || parallel_pia_.irqa() || parallel_pia_.irqb() ||
                  sio_.interrupt_request();
-    next_sync_ = std::max(time + 1, std::min({next_line_at_, system_pia_.next_event(), parallel_pia_.next_event()}));
+    next_sync_ = std::max(time + 1, least(next_line_at_, system_pia_.next_event(), parallel_pia_.next_event()));
   }
 
 private:

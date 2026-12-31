@@ -8,6 +8,8 @@
 #include <type_traits>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 namespace {
 
@@ -41,7 +43,7 @@ int Tms9902::half_bit(std::uint16_t rate) const {
   return divider() * slow * std::max(rate & 0x3FF, 1);
 }
 
-std::int64_t Tms9902::next_event() const { return std::min({timer_at_, send_at_, receive_at_}); }
+std::int64_t Tms9902::next_event() const { return least(timer_at_, send_at_, receive_at_); }
 
 void Tms9902::advance(std::int64_t now) {
   // A start bit is seen when the line is looked at: the machine does so whenever it changes.

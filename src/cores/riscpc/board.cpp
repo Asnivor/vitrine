@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <bit>
 
+#include "common/least.h"
+
 namespace vitrine::cores::riscpc {
 namespace {
 
@@ -293,7 +295,7 @@ void Board::update_lines() {
 // ---- Time -----------------------------------------------------------------------------------------------------------
 
 std::int64_t Board::next_event() const {
-  return std::min({line_end_, input_time_, iomd_.next_event(), storage_.next_event(), vidc_.sound_event()});
+  return least(line_end_, input_time_, iomd_.next_event(), storage_.next_event(), vidc_.sound_event());
 }
 
 void Board::catch_up(std::int64_t time) {
@@ -370,7 +372,7 @@ void Board::fetch_line(int bytes) {
   while (left > 0) {
     const std::uint32_t address = iomd_.video_address();
     const std::uint32_t in_page = kPage - (address & (kPage - 1));
-    const std::uint32_t count = std::min({left, in_page, iomd_.video_run()});
+    const std::uint32_t count = least(left, in_page, iomd_.video_run());
     const Memory page = from_dram || video_ram_.empty()
                             ? memory(address)
                             : memory(0x02000000 | (address & static_cast<std::uint32_t>(video_ram_.size() - 1)));

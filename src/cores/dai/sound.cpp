@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cstddef>
 
+#include "common/least.h"
+
 namespace vitrine::cores::dai {
 namespace {
 
@@ -44,7 +46,7 @@ void Sound::run_to(std::int64_t now) {
       counters_.gate(0, false);
       update();
     }
-    std::int64_t quiet = std::min({now, next_noise_, gate_closes_}) - now_;
+    std::int64_t quiet = least(now, next_noise_, gate_closes_) - now_;
     if (now_ >= next_noise_) {
       next_noise_ = now_ + kNoiseCycles;
       const std::uint32_t feedback = (noise_register_ ^ (noise_register_ >> 3)) & 1;

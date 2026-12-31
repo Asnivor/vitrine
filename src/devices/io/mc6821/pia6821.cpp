@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 void Pia6821::reset() {
@@ -26,7 +28,7 @@ void Pia6821::reset() {
 }
 
 void Pia6821::recompute_next() {
-  next_ = std::min({a.irq_at, a.strobe_at, a.restore_at, b.irq_at, b.strobe_at, b.restore_at});
+  next_ = least(a.irq_at, a.strobe_at, a.restore_at, b.irq_at, b.strobe_at, b.restore_at);
 }
 
 void Pia6821::set_cx1(Side& side, bool level, std::int64_t now) {

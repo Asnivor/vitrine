@@ -8,6 +8,7 @@
 
 #include "devices/video/saturn_vdp1/vdp1.h"
 
+#include "common/least.h"
 #include "devices/video/saturn_vdp1/steppers.h"
 
 #include <algorithm>
@@ -570,8 +571,8 @@ namespace {
 struct Shape {
   template <class Corners>
   explicit Shape(const Corners& at)
-      : steps(std::max({std::abs(signed13(at[3].x - at[0].x)), std::abs(signed13(at[3].y - at[0].y)),
-                        std::abs(signed13(at[2].x - at[1].x)), std::abs(signed13(at[2].y - at[1].y))}) &
+      : steps(greatest(std::abs(signed13(at[3].x - at[0].x)), std::abs(signed13(at[3].y - at[0].y)),
+                       std::abs(signed13(at[2].x - at[1].x)), std::abs(signed13(at[2].y - at[1].y))) &
               0xFFF),
         left(at[0].x, at[0].y, at[3].x, at[3].y, steps), right(at[1].x, at[1].y, at[2].x, at[2].y, steps),
         parts(crossed({at[0].x, at[1].x, at[2].x, at[3].x}, {at[0].y, at[1].y, at[2].y, at[3].y}) ? 2 : 1) {}

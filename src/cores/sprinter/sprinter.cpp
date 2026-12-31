@@ -22,6 +22,7 @@
 
 #include "cores/sprinter/sprinter.h"
 
+#include "common/least.h"
 #include "cores/ibmpc/at_keys.h"
 #include "cores/ibmpc/keyboard.h"
 #include "cores/ibmpc/keyboard_layouts.h"
@@ -781,7 +782,7 @@ private:
   }
 
   void plan() {
-    next_event_ = std::min({interrupt_at_, interrupt_ends_, millisecond_at_, covox_.next_event()});
+    next_event_ = least(interrupt_at_, interrupt_ends_, millisecond_at_, covox_.next_event());
     if (const std::int64_t timer = ctc_.next_event(); timer != devices::Z80Ctc::kNever) {
       next_event_ = std::min(next_event_, timer * kSlowState);
     }

@@ -11,6 +11,7 @@
 
 #include "cores/attache/attache.h"
 
+#include "common/least.h"
 #include "cores/attache/keyboard.h"
 #include "cores/cpm/cpm_machine.h"
 #include "cores/cpm/daisy_chain.h"
@@ -291,7 +292,7 @@ public:
     catch_up(time);
     cpu_.FlagI = cpm::daisy_request(timers_, serial_);
     constexpr std::int64_t kSliceCycles = 32;
-    next_sync_ = dma_.active() ? time + 1 : std::min({frame_at_, timers_.next_event(), time + kSliceCycles});
+    next_sync_ = dma_.active() ? time + 1 : least(frame_at_, timers_.next_event(), time + kSliceCycles);
     next_sync_ = std::max(next_sync_, time + 1);
   }
 

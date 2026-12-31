@@ -21,6 +21,8 @@
 #include <array>
 #include <cstring>
 
+#include "common/least.h"
+
 namespace vitrine::cores::mc10 {
 
 using devices::Mc6847;
@@ -180,7 +182,7 @@ void Machine::reschedule() {
     next_event_ = ef_next_;
     return;
   }
-  next_event_ = std::min({vdg.next_event(), pal_rise_at_, pal_fall_at_});
+  next_event_ = least(vdg.next_event(), pal_rise_at_, pal_fall_at_);
 }
 
 void Machine::run_events_at(std::int64_t at) {

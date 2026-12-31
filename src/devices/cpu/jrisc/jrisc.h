@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "common/least.h"
 #include "devices/cpu/jrisc/jrisc_disassembler.h"
 #include "emu/state_archive.h"
 
@@ -377,7 +378,7 @@ private:
   void wait_for_two(unsigned source, unsigned target) {
     const std::uint32_t first = bank_ + source;
     const std::uint32_t second = bank_ + target;
-    time_ = std::max({time_, ready_[first], ready_[second]});
+    time_ = greatest(time_, ready_[first], ready_[second]);
     if (source == target) {
       return;
     }

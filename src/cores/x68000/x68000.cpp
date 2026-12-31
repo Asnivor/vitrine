@@ -6,6 +6,7 @@
 #include "cores/x68000/x68000.h"
 
 #include "Moira.h"
+#include "common/least.h"
 #include "cores/x68000/bus.h"
 #include "cores/x68000/disks.h"
 #include "cores/x68000/firmware.h"
@@ -266,9 +267,9 @@ public:
     const std::int64_t scsi = scsi_.next_event();
     scsi_event_ = scsi == INT64_MAX ? INT64_MAX : scsi * kScsiTicks;
     const auto serial = static_cast<std::int64_t>(std::min<std::uint64_t>(serial_.next_event(), INT64_MAX));
-    next_event_ = std::min({video_.next_event(), mfp_event_, disks_.next_event(), sasi_.next_event(),
-                            adpcm == INT64_MAX ? INT64_MAX : adpcm * kSoundTicks, fm_event_, scsi_event_,
-                            keyboard_.next_event(), mouse_.next_event(), midi_.next_event(), serial});
+    next_event_ = least(video_.next_event(), mfp_event_, disks_.next_event(), sasi_.next_event(),
+                        adpcm == INT64_MAX ? INT64_MAX : adpcm * kSoundTicks, fm_event_, scsi_event_,
+                        keyboard_.next_event(), mouse_.next_event(), midi_.next_event(), serial);
   }
 
   void catch_up_mfp() {

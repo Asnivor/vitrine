@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 namespace {
@@ -350,7 +352,7 @@ void Gime::reset_timer(std::int64_t now) {
 
 // ---- the chip's events ----
 
-std::int64_t Gime::next_event() const { return std::min({hs_rise_at_, hs_fall_at_, timer_at_}); }
+std::int64_t Gime::next_event() const { return least(hs_rise_at_, hs_fall_at_, timer_at_); }
 
 Gime::Event Gime::run_event(std::int64_t at) {
   if (hs_rise_at_ == at) {

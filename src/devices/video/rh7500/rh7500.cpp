@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "common/least.h"
+
 namespace vitrine::devices {
 
 namespace {
@@ -153,7 +155,7 @@ void Rh7500::plan_compare(std::int64_t time) {
 }
 
 std::int64_t Rh7500::due() const {
-  return std::min({line_start_ + line_clocks_, compare_at_, rise_at_, fall_at_, switch_at_, convert_at_});
+  return least(line_start_ + line_clocks_, compare_at_, rise_at_, fall_at_, switch_at_, convert_at_);
 }
 
 Rh7500::Events Rh7500::run_to(std::int64_t time) {

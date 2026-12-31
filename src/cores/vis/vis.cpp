@@ -15,6 +15,7 @@
 
 #include "cores/vis/vis.h"
 
+#include "common/least.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -732,7 +733,7 @@ private:
   void after_access() { cpu_.set_intr(pic_.interrupt()); }
 
   void schedule() {
-    next_event_ = std::min({timer_event_, slow_time_ + kSlowStep, video_event_, pcm_.next_event()});
+    next_event_ = least(timer_event_, slow_time_ + kSlowStep, video_event_, pcm_.next_event());
     if (drive_.next_event() != devices::MitsumiCd::kNever) {
       next_event_ = std::min(next_event_, (drive_.next_event() + 1) * kMicrosecond);
     }
@@ -794,7 +795,7 @@ private:
     timer_event_ = timer_time_ + quiet_clocks() * kTimerTicks;
   }
   [[nodiscard]] int quiet_clocks() const {
-    return std::min({timer_.quiet_clocks(0), timer_.quiet_clocks(1), timer_.quiet_clocks(2)});
+    return least(timer_.quiet_clocks(0), timer_.quiet_clocks(1), timer_.quiet_clocks(2));
   }
 
   void run_slow_chips() {
@@ -853,7 +854,7 @@ private:
       if (drive_.next_event() != devices::MitsumiCd::kNever) {
         disc = drive_.next_event() * kMicrosecond;
       }
-      const std::int64_t time = std::min({end, pcm_.next_event(), disc});
+      const std::int64_t time = least(end, pcm_.next_event(), disc);
       mix_disc(time);
       if (time == end && pcm_.next_event() > end && disc > end) {
         break;
