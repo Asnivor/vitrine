@@ -456,7 +456,37 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
   const std::uint16_t mode = brush.mode;
   if (missed({from, to}, mode))
     return missed_line({from, to}, mode);
-  const unsigned format = std::min(mode >> 3 & 7, 6);
+  const auto drawn_in = [&](Point at) {
+    const bool in_window = at.x >= window_x0_ && at.x <= window_x1_ && at.y >= window_y0_ && at.y <= window_y1_;
+    return in_screen(at) && ((mode & kWindow) == 0 || (in_window && (mode & kOutside) == 0));
+  };
+  const bool easy = (mode & (kMesh | kMsbOn | kShaded | 3)) == 0 && (mode_ & 1) == 0 && (change_ & 8) == 0 &&
+                    drawn_in(from) && drawn_in(to);
+  const auto draw = [&]<unsigned kFormat>() {
+    return easy ? textured_dots<kFormat, true>(from, to, brush, plotted)
+                : textured_dots<kFormat, false>(from, to, brush, plotted);
+  };
+  switch (mode >> 3 & 7) {
+  case 0:
+    return draw.template operator()<0>();
+  case 1:
+    return draw.template operator()<1>();
+  case 2:
+    return draw.template operator()<2>();
+  case 3:
+    return draw.template operator()<3>();
+  case 4:
+    return draw.template operator()<4>();
+  case 5:
+    return draw.template operator()<5>();
+  default:
+    return draw.template operator()<6>();
+  }
+}
+
+template <unsigned kFormat, bool kEasy>
+int SaturnVdp1::textured_dots(Point from, Point to, Brush& brush, bool& plotted) {
+  const std::uint16_t mode = brush.mode;
   const std::uint16_t bank = brush.colour;
   LineStepper step(from.x, from.y, to.x, to.y, true);
   const bool shaded = (mode & kShaded) != 0, solid = (mode & kSolid) != 0, codes = (mode & kNoEndCodes) == 0;
@@ -472,7 +502,7 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
   const auto take = [&] {
     const auto place = static_cast<std::uint32_t>(across.value() + brush.row * width);
     unsigned dot = 0, end = 0xFF;
-    switch (format) {
+    switch (kFormat) {
     case 0:
     case 1:
       dot = texel(brush.characters + (place >> 1)) >> ((place & 1) != 0 ? 0 : 4) & 15;
@@ -489,8 +519,8 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
     end_code = codes && dot == end;
     if (end_code)
       ++ends;
-    clear = format == 5 ? (dot & 0x8000) == 0 : dot == 0;
-    switch (format) {
+    clear = kFormat == 5 ? (dot & 0x8000) == 0 : dot == 0;
+    switch (kFormat) {
     case 0:
       brush.colour = static_cast<std::uint16_t>((bank & 0xFFF0) | dot);
       break;
@@ -513,7 +543,20 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
   };
   const auto stopped = [&] { return !shrink && ends >= 2; };
   const auto reaches = [&](bool corner) {
-    return !clipped({step.x(), step.y()}, mode) || (corner && !clipped({step.extra_x(), step.extra_y()}, mode));
+    return kEasy || !clipped({step.x(), step.y()}, mode) ||
+           (corner && !clipped({step.extra_x(), step.extra_y()}, mode));
+  };
+  std::uint8_t* const frame = frames_[drawn_].data();
+  const auto put = [&](std::int32_t x, std::int32_t y) {
+    if constexpr (kEasy) {
+      const std::uint32_t address =
+          ((static_cast<std::uint32_t>(y) * 512U + static_cast<std::uint32_t>(x)) * 2) & (kFrame - 1);
+      frame[address] = static_cast<std::uint8_t>(brush.colour >> 8);
+      frame[address + 1] = static_cast<std::uint8_t>(brush.colour);
+      return true;
+    } else {
+      return plot({x, y}, brush);
+    }
   };
   take();
   int dots = 0;
@@ -530,9 +573,9 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
     if (end_code || (clear && !solid)) {
       drew = reaches(corner);
     } else {
-      drew = plot({step.x(), step.y()}, brush);
+      drew = put(step.x(), step.y());
       if (corner)
-        drew |= plot({step.extra_x(), step.extra_y()}, brush);
+        drew |= put(step.extra_x(), step.extra_y());
     }
     if (drew)
       plotted = true;

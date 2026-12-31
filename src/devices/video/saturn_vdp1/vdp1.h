@@ -86,6 +86,9 @@ private:
   int sprite(std::uint32_t address, std::uint16_t control);
   int textured(std::uint32_t address, std::uint16_t control, const std::array<Point, 4>& corners);
   int textured_line(Point from, Point to, Brush& brush, bool& plotted);
+  // `kEasy`: all of it lies in the part that is drawn in, and its dots replace what is there.
+  template <unsigned kFormat, bool kEasy>
+  int textured_dots(Point from, Point to, Brush& brush, bool& plotted);
   int polygon(std::uint32_t address);
   int outline(std::uint32_t address, unsigned lines);
   int line(Point from, Point to, Brush& brush, bool smooth, bool& plotted);
