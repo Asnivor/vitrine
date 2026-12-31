@@ -297,6 +297,48 @@ TEST_CASE("CreatiVision and Laser CSAVE recordings load on a fresh machine", "[c
   }
 }
 
+TEST_CASE("Laser DOS formats a disk, saves on it and loads it again (local)", "[crvision][laserdos][local]") {
+  const auto dos = kLocal / "crvision/mame-sl/laser2001_cart/laser2001_cart/disk.zip";
+  constexpr std::size_t kCartridge = 0, kDisk = 2, kDiskBytes = 40 * 14 * 256;
+  constexpr int kSecond = 50;
+  const auto wait = [](host::Session& session, std::string_view words, int seconds) {
+    for (int i = 0; i < seconds && screen_text(session).find(words) == std::string::npos; ++i) {
+      run(session, kSecond);
+    }
+    return screen_text(session).find(words) != std::string::npos;
+  };
+
+  auto writer = boot("laser2001");
+  insert(*writer, kCartridge, dos);
+  auto* bay = writer->core().service<emu::MediaBay>();
+  const std::vector<std::uint8_t> blank(kDiskBytes);
+  bay->insert(kDisk, blank, "blank.img");
+  REQUIRE(wait(*writer, "DISK I/O ERROR", 60)); // it looks for a program to start, and a new disk has no sectors
+  type(*writer, "NEW\n");
+  type(*writer, "10 PRINT \"HELLO\"\nFORMAT\n");
+  run(*writer, 60 * kSecond);
+  type(*writer, "SAVE \"TEST\"\n");
+  run(*writer, 20 * kSecond);
+  INFO(screen_text(*writer));
+  CHECK(screen_text(*writer).find("ERROR") == screen_text(*writer).rfind("ERROR")); // the first one only
+  CHECK(screen_text(*writer).find("FULL") == std::string::npos);
+  const auto written = bay->written(kDisk, 0);
+  REQUIRE(written.has_value());
+  const auto& file = written->image;
+  REQUIRE(file.size() == kDiskBytes);
+
+  auto reader = boot("laser2001");
+  insert(*reader, kCartridge, dos);
+  reader->core().service<emu::MediaBay>()->insert(kDisk, file, "saved.img");
+  run(*reader, 10 * kSecond);
+  type(*reader, "DIR\n");
+  CHECK(wait(*reader, "TEST", 20));
+  run(*reader, 10 * kSecond);
+  type(*reader, "LOAD \"TEST\"\n");
+  run(*reader, 20 * kSecond);
+  type(*reader, "LIST\n");
+  CHECK(wait(*reader, "HELLO", 5));
+}
 
 TEST_CASE("TOSEC Sonic Invader plays sound and replays with joystick input", "[crvision]") {
   auto session = boot();

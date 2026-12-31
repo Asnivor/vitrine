@@ -23,6 +23,11 @@ constexpr std::array<Byte, 16> kPro{0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 1
 // Laser DOS 1.0 uses the same 6-and-2 coding. Its format loop at $17F8 stops
 // after 14 sectors. IMG stores them in physical order, with DOS doing the skew at $187C.
 constexpr std::array<Byte, 14> kLaser{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
+constexpr std::uint32_t kAppleCells = 50'000;
+// A turn of the Laser's disk is taken from its FORMAT: the 14 sectors and gaps it writes are about 45,400 cells, of
+// which the first 1,280 are a gap for the end to run into. A longer turn leaves an old sector standing, and FORMAT
+// gives up.
+constexpr std::uint32_t kLaserCells = 45'000;
 
 std::span<const Byte> sector_order(std::string_view extension) {
   if (extension == "laser2001") {
@@ -110,7 +115,7 @@ public:
   Track track;
 };
 
-Track encode_track(std::span<const Byte> data, unsigned cylinder, std::span<const Byte> order) {
+Track encode_track(std::span<const Byte> data, unsigned cylinder, std::span<const Byte> order, std::uint32_t cells) {
   TrackWriter writer;
   writer.sync(48);
   for (unsigned sector = 0; sector < order.size(); ++sector) {
@@ -127,7 +132,7 @@ Track encode_track(std::span<const Byte> data, unsigned cylinder, std::span<cons
     writer.data(data.subspan(order[sector] * kSector, kSector));
     writer.field({0xde, 0xaa, 0xeb});
   }
-  while (writer.track.cells < 50'000)
+  while (writer.track.cells < cells)
     writer.sync(1);
   return std::move(writer.track);
 }
@@ -464,7 +469,14 @@ Track Image::encode(std::size_t index) const {
   if (encoding_ == "nib") {
     return {{data.begin(), data.end()}, static_cast<std::uint32_t>(data.size() * 8)};
   }
-  return encode_track(data, static_cast<unsigned>(index), sector_order(encoding_));
+  if (encoding_ == "laser2001") {
+    // A file of zeros is a new disk, which has no sectors. Laser DOS would read them as a disk of none a track, and
+    // format it so.
+    const bool blank = std::ranges::all_of(original_, [](Byte byte) { return byte == 0; });
+    return encode_track(data, static_cast<unsigned>(index), blank ? std::span<const Byte>{} : sector_order(encoding_),
+                        kLaserCells);
+  }
+  return encode_track(data, static_cast<unsigned>(index), sector_order(encoding_), kAppleCells);
 }
 
 bool Image::decode(std::size_t index, std::span<Byte> file) const {

@@ -10,6 +10,8 @@ Changes that users will notice. For the technical details see the commit history
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".
 - *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
 - The configuration now keeps only the settings and hotkeys you have changed. When a later version comes with a better standard setting, you get it unless you chose your own.
+- The Laser 2001 and Salora Manager format disks and save programs on them, and the media tool makes new disks for them.
+- The Tandy 2000 shows underlined text and its block graphics, and the Game Master and Game Pocket Computer have a contrast setting.
 - More machines print, and what they print is kept in a file: the Acorn Atom, Colour Genie, CreatiVision, Einstein, Lviv, Tandy 2000, MC-10 and the Color Computers. The ZX Printer keeps its text as well as its picture.
 - The Epson HX-20 can have a second TF-20 disk unit, with drives C: and D:. The Super-80 also has drives C and D.
 - The ULAplus colours work on the Timex machines, and the Multiface One has its on/off switch.

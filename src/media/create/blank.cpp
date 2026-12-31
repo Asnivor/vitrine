@@ -57,6 +57,7 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"apple2", "do", "Apple II disk, DOS 3.3", "for files; it doesn't start a machine; 140K"},
     {"prodos", "po", "Apple II disk, ProDOS", "5.25-inch, for files; 140K", true},
     {"prodos-800", "po", "Apple II or IIGS disk, ProDOS", "3.5-inch, for files; 800K", true},
+    {"laser2001", "img", "Laser 2001 disk", "not formatted: Laser DOS's FORMAT does that; 140K"},
     {"dragon", "vdk", "Dragon disk", "DragonDOS and SuperDOS, 40 tracks, one side; 175K"},
     {"dragon-ds", "vdk", "Dragon disk, both sides", "DragonDOS and SuperDOS, 80 tracks; 720K"},
     {"os9", "vdk", "OS-9 disk", "Dragon and Color Computer, for files, 40 tracks, two sides; 360K", true},
@@ -1237,6 +1238,9 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "apple2") {
     return apple_dos(o);
+  }
+  if (id == "laser2001") {
+    return Bytes(std::size_t{40} * 14 * 256);
   }
   if (id == "prodos" || id == "prodos-800") {
     return prodos(o, id == "prodos" ? 280 : 1600);
