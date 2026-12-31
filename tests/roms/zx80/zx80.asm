@@ -21,7 +21,7 @@ RPTR    equ $432C
 REPORT  equ $4330               ; the same in ASCII
 STACK   equ $4400
 LINE    equ 207                 ; cycles
-ABOVE   equ 56*LINE             ; from the sync to the picture: rows of characters begin at every eighth line after it
+ABOVE   equ 49*LINE             ; from the sync to the picture and its first eight interrupts: the ULA counts them for the characters' lines
 BELOW   equ 63*LINE
 
         org $0000
@@ -85,7 +85,7 @@ delay:  dec hl                  ; 26 cycles each
 
 picture:
         ld hl,SCREEN|ECHO
-        ld bc,$1901             ; the first HALT stands for a row of one line
+        ld bc,$1908             ; the first HALT stands for a row
         ld a,$F6
         ld r,a
         ld a,$DD

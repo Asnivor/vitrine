@@ -121,7 +121,7 @@ In `tests/data/local/firmware/apple2gs/`, or the firmware manager. Not distribut
 | `341-0728`, `341-0748` | `c0f4704233ead14cb8e1e8a68fbd7063c56afd27`, `c70576869deec92ca82c78438b1d5c686eac7480` | ROM 03 |
 | `341s0345.bin` | `97e421f5247c00a0ca34cd08b6209df573101480` | ROM 00 and 01, the keyboard microcontroller |
 | `341s0632-2.bin` | `141d18c36a617ab9dce668445440d34354be0672` | ROM 03, the same |
-| `344s0047.bin` | `5a5a77c8ec45632aea1a57cd9c9257f7f6e44668` | The Mega II's characters in eight languages. **Missing here.** |
+| `344s0047.bin` | `5a5a77c8ec45632aea1a57cd9c9257f7f6e44668` | The Mega II's characters in eight languages (each seen on the screen: US, UK, French, Danish, Spanish, Italian, German, Swedish) |
 | `apple2gs.chr` | `34e2443e2ef960a36c047a09ed5a93f471797f89` | The US characters, used without the one above |
 
 ## Sources

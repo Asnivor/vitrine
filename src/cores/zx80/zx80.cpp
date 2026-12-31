@@ -209,7 +209,6 @@ public:
     compose_window();
     line_ = 0;
     line_cycle_ = 0;
-    row_ = 0;
     chars_this_line_ = 0;
     cpu_.TotalExecutedCycles -= executed;
     frame_base_ += executed;
@@ -252,11 +251,14 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("line", line_);
         ar.sync("line_cycle", line_cycle_);
         ar.sync("row", row_);
+        if (ar.section_version() >= 2) {
+          ar.sync("in_sync", in_sync_);
+        }
         ar.sync("chars_this_line", chars_this_line_);
         ar.sync("int_ticks", int_ticks_);
         ar.sync("frame_lines", frame_lines_);
@@ -328,6 +330,8 @@ public:
     // there, as the ZX80's does. A TV ignores a sync long before its next field is due (its vertical timebase
     // freewheels), so one counts only after three quarters of a field: LOAD's loop reads the port with any value
     // in A, and the picture just rolls, as on the machine.
+    in_sync_ = true;
+    row_ = 0;
     if ((port & 0x0100u) == 0 && sync_due()) {
       frame_done_ = true;
     }
@@ -338,6 +342,7 @@ public:
     if (port_write_hook_) [[unlikely]] {
       port_write_hook_(port, v);
     }
+    in_sync_ = false;
     if ((port & 0xFF) == 0xFF) {
       // the cassette output: bit 0 (the ROM's SAVE shifts its bits into it)
       const bool level = (v & 1) != 0;
@@ -413,7 +418,6 @@ private:
     if (line_cycle_ >= kLineCycles) {
       line_cycle_ = 0;
       ++line_;
-      row_ = static_cast<std::uint8_t>((row_ + 1) & 7);
     }
   }
 
@@ -466,6 +470,7 @@ private:
     line_ = 0;
     line_cycle_ = 0;
     row_ = 0;
+    in_sync_ = false;
     chars_this_line_ = 0;
     int_ticks_ = 0;
     reset_machine();
@@ -862,7 +867,8 @@ private:
   int line_ = 0, line_cycle_ = 0, int_ticks_ = 0, frame_lines_ = 0;
   int paper_top_ = kLinesPal - 192, last_char_line_ = -1;
   bool frame_done_ = false, display_shown_ = false;
-  std::uint8_t row_ = 0;
+  std::uint8_t row_ = 0; // of the characters: each interrupt acknowledged is a line; the sync holds it at 0
+  bool in_sync_ = false; // from any read of the keyboard's port to the next output
   int chars_this_line_ = 0;
   std::uint32_t paper_ = 0xFFFFFFFFu;
   std::int64_t frame_base_ = 0;
@@ -927,7 +933,12 @@ void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
 std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
 std::uint8_t Link::FetchDB() { return 0xFF; }
-void Link::IRQCallback() { m->int_ticks_ = 0; }
+void Link::IRQCallback() {
+  m->int_ticks_ = 0;
+  if (!m->in_sync_) {
+    m->row_ = static_cast<std::uint8_t>((m->row_ + 1) & 7);
+  }
+}
 // The refresh had R before it counted on. It is the HALT's first repeat, then, that ends a line, 207 cycles after the
 // last one's end.
 void Link::OnInstructionEnd() { m->cpu_.FlagI = ((m->cpu_.Regs[Cpu::R] - 1) & 0x40) == 0; }

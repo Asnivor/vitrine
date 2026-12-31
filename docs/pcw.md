@@ -33,7 +33,8 @@ new shared MCS-48 CPU (`src/devices/cpu/mcs48/`).
     sector. They are run from CP/M, booted from another disc.
   - Gnome Ranger, Dungeon Master and a few others are not boot discs either.
   - 29 aren't DSK images at all (`.pcw` snapshots, CPC discs).
-- **No LocoScript disc** is in the local set: LocoScript is untested.
+- **LocoScript** 2.03 and 2.16 (Spanish) start on the 8256 and reach their disc manager, about a minute and a half after the
+  title page's first line; a new document opens and takes text. 4.10 starts too and asks for its second disc.
 - The 9512's parallel port is a stub: &FC reads as a byte the printer has taken (0) and &FD as a printer that is
   there and idle, with no printout. Its status is what the 9512's CP/M printer driver waits on (see Decisions).
 
