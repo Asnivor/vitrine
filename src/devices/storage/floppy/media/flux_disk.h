@@ -175,6 +175,8 @@ public:
   // The size the image declares, unformatted tracks included: a disk whose tracks are all unformatted (a blank
   // disc) still has its cylinders, and a drive holding it is ready.
   void declare_geometry(int cylinders, int sides);
+  // A dump made in an 80-track drive from a 40-track disk: keep its even-numbered cylinders.
+  void keep_every_second_cylinder();
   [[nodiscard]] Track track(int cylinder, int side) const;
   // A write by the machine (kept apart from the image so it can be saved and reverted).
   void write_track(int cylinder, int side, Track track);

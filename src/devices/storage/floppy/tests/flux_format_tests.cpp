@@ -11,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -131,10 +132,72 @@ int weak_count(const MfmTrack& t) {
   return n;
 }
 
+void append_kryoflux_revolution(std::vector<std::uint8_t>& stream, std::size_t& stream_pos,
+                                 const MfmTrack& revolution) {
+  int previous = -1;
+  for (int i = 0; i < revolution.cell_count(); ++i) {
+    if (!revolution.cell(i)) {
+      continue;
+    }
+    const int ticks = (i - previous) * 48;
+    previous = i;
+    if (ticks < 256) {
+      stream.push_back(static_cast<std::uint8_t>(ticks));
+      ++stream_pos;
+    } else {
+      stream.push_back(static_cast<std::uint8_t>(0x0C));
+      stream.push_back(static_cast<std::uint8_t>(ticks >> 8));
+      stream.push_back(static_cast<std::uint8_t>(ticks));
+      stream_pos += 3;
+    }
+  }
+}
+
+std::vector<std::uint8_t> make_kryoflux_revolutions(const MfmTrack& first, const MfmTrack& second) {
+  std::vector<std::uint8_t> stream;
+  std::size_t stream_pos = 0;
+  const auto index = [&] {
+    stream.insert(stream.end(), {0x0D, 0x02, 12, 0});
+    for (int i = 0; i < 12; ++i) {
+      stream.push_back(i < 4 ? static_cast<std::uint8_t>(stream_pos >> (8 * i)) : std::uint8_t{0});
+    }
+  };
+  index();
+  append_kryoflux_revolution(stream, stream_pos, first);
+  index();
+  append_kryoflux_revolution(stream, stream_pos, second);
+  index();
+  stream.insert(stream.end(), {0x0D, 0x0D, 0x0D, 0x0D});
+  return stream;
+}
+
 std::vector<std::uint8_t> read_local(const char* name) {
   const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/disks/flux" / name;
   std::ifstream in(path, std::ios::binary);
   return {std::istreambuf_iterator<char>(in), {}};
+}
+
+std::vector<std::uint8_t> kryoflux_track(const MfmTrack& source) {
+  std::vector<std::uint8_t> stream{0x0D, 0x01, 0, 0};
+  int previous = -1;
+  for (int i = 0; i < source.cell_count(); ++i) {
+    if (!source.cell(i)) {
+      continue;
+    }
+    const int distance = (i - previous) * 48;
+    previous = i;
+    if (distance <= 7) {
+      stream.push_back(static_cast<std::uint8_t>(0));
+      stream.push_back(static_cast<std::uint8_t>(distance));
+    } else if (distance >= 14 && distance <= 255) {
+      stream.push_back(static_cast<std::uint8_t>(distance));
+    } else {
+      stream.push_back(static_cast<std::uint8_t>(0x0C));
+      stream.push_back(static_cast<std::uint8_t>(distance >> 8));
+      stream.push_back(static_cast<std::uint8_t>(distance));
+    }
+  }
+  return stream;
 }
 
 } // namespace
@@ -394,6 +457,33 @@ TEST_CASE("Flux stream sets: track file names, packing, and one track alone refu
   CHECK_THROWS_AS(load_disk_image(kf), DiskFormatError);
 }
 
+TEST_CASE("Flux stream sets: an 80-track dump of 40 tracks uses every second cylinder", "[floppy][flux]") {
+  std::vector<FluxStreamTrack> duplicate_tracks;
+  for (int cylinder = 0; cylinder < 40; ++cylinder) {
+    const auto source = nine_sector_track(cylinder, 1, 0x40);
+    const auto stream = kryoflux_track(*source);
+    duplicate_tracks.push_back({cylinder * 2, 0, stream});
+    duplicate_tracks.push_back({cylinder * 2 + 1, 0, stream});
+  }
+  const auto duplicate_set = pack_flux_stream_set(std::move(duplicate_tracks));
+  const auto duplicate_disk = load_disk_image(duplicate_set);
+  CHECK(duplicate_disk.cylinders() == 40);
+  CHECK(duplicate_disk.sides() == 1);
+  REQUIRE(duplicate_disk.track(39, 0));
+  CHECK(good_sectors(*duplicate_disk.track(39, 0), 39) == 9);
+
+  std::vector<FluxStreamTrack> eighty_tracks;
+  for (int cylinder = 0; cylinder < 80; ++cylinder) {
+    const auto source = nine_sector_track(cylinder, 1, 0x40);
+    eighty_tracks.push_back({cylinder, 0, kryoflux_track(*source)});
+  }
+  const auto eighty_set = pack_flux_stream_set(std::move(eighty_tracks));
+  const auto eighty_disk = load_disk_image(eighty_set);
+  CHECK(eighty_disk.cylinders() == 80);
+  REQUIRE(eighty_disk.track(79, 0));
+  CHECK(good_sectors(*eighty_disk.track(79, 0), 79) == 9);
+}
+
 TEST_CASE("LZ4 blocks decode literals and overlapping matches", "[floppy][flux]") {
   // "abc" then a match of 6 at offset 3 (abcabc), then literals "!"
   const std::vector<std::uint8_t> block{0x32, 'a', 'b', 'c', 0x03, 0x00, 0x10, '!'};
@@ -617,6 +707,32 @@ TEST_CASE("KryoFlux: a stream can begin with the index", "[floppy][flux]") {
     CHECK(is_kryoflux_stream(std::vector<std::uint8_t>{0x0D, kind, 8, 0, 0, 0, 0, 0}));
   }
   CHECK_FALSE(is_kryoflux_stream(std::vector<std::uint8_t>{0x0D, 0x0A, 8, 0, 0, 0, 0, 0}));
+}
+
+TEST_CASE("KryoFlux: several revolutions mark differing bad-sector bytes weak", "[floppy][flux]") {
+  std::vector<TrackSector> sectors;
+  for (int i = 0; i < 9; ++i) {
+    TrackSector sector;
+    sector.c = 0;
+    sector.r = static_cast<std::uint8_t>(i + 1);
+    sector.n = 2;
+    sector.data.resize(512, static_cast<std::uint8_t>(0x40 + i));
+    sectors.push_back(std::move(sector));
+  }
+  sectors[1].data_crc_error = true;
+  const auto first = mfm_format::build_standard_track(sectors);
+
+  sectors[1].data[0] ^= 0xFF;
+  sectors[1].data[1] = 0;
+  const auto second = mfm_format::build_standard_track(sectors);
+
+  const auto stream = make_kryoflux_revolutions(*first, *second);
+  REQUIRE(is_kryoflux_stream(stream));
+  const auto decoded = decode_kryoflux_track(stream);
+  REQUIRE(decoded);
+  CHECK(good_sectors(*decoded, 0) == 8);
+  CHECK(weak_count(*decoded) > 0);
+  CHECK(weak_count(*decoded) <= 512);
 }
 
 TEST_CASE("MFM track: cells and marks are found the same however they are read", "[floppy][flux]") {

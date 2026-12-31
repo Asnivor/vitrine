@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <map>
 #include <string>
 
 namespace vitrine::devices {
@@ -160,7 +161,128 @@ std::shared_ptr<const MfmTrack> best_revolution(std::span<const std::int64_t> fl
         std::make_shared<const MfmTrack>(std::move(packed), count, std::vector<std::uint8_t>{}, std::move(timing)));
   }
   const auto base = best_revolution(tracks);
-  return base < tracks.size() ? tracks[base] : nullptr;
+  if (base >= tracks.size()) {
+    return nullptr;
+  }
+  auto weak = tracks.size() > 1 ? weak_sector_mask(tracks, base) : std::vector<std::uint8_t>{};
+  if (weak.empty()) {
+    return tracks[base];
+  }
+  std::vector<std::uint32_t> timing;
+  int count = 0;
+  auto packed = flux_to_cells(revolutions[base], cell_time_ns, count, &timing);
+  return std::make_shared<const MfmTrack>(std::move(packed), count, std::move(weak), std::move(timing));
+}
+
+std::vector<std::uint8_t> weak_sector_mask(std::span<const std::shared_ptr<const MfmTrack>> revolutions,
+                                           std::size_t base) {
+  if (base >= revolutions.size() || revolutions[base] == nullptr) {
+    return {};
+  }
+  WeakBitRng rng;
+  const auto base_locs = mfm_format::decode_sector_locations(*revolutions[base], rng);
+  if (base_locs.empty()) {
+    return {};
+  }
+  std::map<std::uint8_t, std::vector<std::vector<std::uint8_t>>> copies;
+  for (const auto& revolution : revolutions) {
+    if (revolution == nullptr) {
+      continue;
+    }
+    WeakBitRng revolution_rng;
+    for (const auto& loc : mfm_format::decode_sector_locations(*revolution, revolution_rng)) {
+      copies[loc.sector.r].push_back(loc.sector.data);
+    }
+  }
+  std::vector<bool> weak(static_cast<std::size_t>(revolutions[base]->cell_count()));
+  bool any = false;
+  for (const auto& loc : base_locs) {
+    if (loc.sector.data_crc_ok) {
+      continue;
+    }
+    const auto it = copies.find(loc.sector.r);
+    if (it == copies.end() || it->second.size() < 2) {
+      continue;
+    }
+    const auto& b0 = loc.sector.data;
+    for (int j = 0; j < loc.sector.size_bytes(); ++j) {
+      const int cell_base = loc.data_start_cell + j * 16;
+      if (cell_base + 16 > revolutions[base]->cell_count()) {
+        break;
+      }
+      const auto at = static_cast<std::size_t>(j);
+      const std::uint8_t v0 = at < b0.size() ? b0[at] : 0;
+      bool differs = false;
+      for (const auto& c : it->second) {
+        if ((at < c.size() ? c[at] : 0) != v0) {
+          differs = true;
+          break;
+        }
+      }
+      if (differs) {
+        for (int k = 0; k < 16; ++k) {
+          weak[static_cast<std::size_t>(cell_base + k)] = true;
+        }
+        any = true;
+      }
+    }
+  }
+  if (!any) {
+    return {};
+  }
+  std::vector<std::uint8_t> mask((weak.size() + 7) >> 3);
+  for (std::size_t i = 0; i < weak.size(); ++i) {
+    if (weak[i]) {
+      mask[i >> 3] |= static_cast<std::uint8_t>(1 << (i & 7));
+    }
+  }
+  return mask;
+}
+
+void collapse_duplicate_flux_tracks(FluxDisk& disk) {
+  constexpr int kFewest = 78; // a dump may stop short of the 80th cylinder, or go a few past it
+  constexpr int kMost = 84;
+  constexpr int kFewestTracks = 20; // that are read, for their numbers to say anything
+  if (disk.cylinders() < kFewest || disk.cylinders() > kMost) {
+    return;
+  }
+  // The track numbers in the good headers of a track, MFM or FM.
+  const auto numbers = [&disk](int cylinder, int side) {
+    std::vector<int> out;
+    const auto track = disk.track(cylinder, side);
+    if (!track) {
+      return out;
+    }
+    WeakBitRng rng;
+    for (const auto& sector : mfm_format::decode_sectors(*track, rng)) {
+      if (sector.id_crc_ok) {
+        out.push_back(sector.c);
+      }
+    }
+    if (out.empty()) {
+      for (const auto& loc : fm_format::decode_sector_locations(*track, rng)) {
+        if (loc.sector.id_crc_ok) {
+          out.push_back(loc.sector.c);
+        }
+      }
+    }
+    return out;
+  };
+  int read = 0;
+  for (int cylinder = 0; cylinder < disk.cylinders(); ++cylinder) {
+    for (int side = 0; side < disk.sides(); ++side) {
+      const auto found = numbers(cylinder, side);
+      // between two tracks the head may read either of them
+      const int own = cylinder / 2, next = own + cylinder % 2;
+      if (std::ranges::any_of(found, [&](int number) { return number != own && number != next; })) {
+        return;
+      }
+      read += cylinder % 2 == 0 && !found.empty() ? 1 : 0;
+    }
+  }
+  if (read >= kFewestTracks) {
+    disk.keep_every_second_cylinder();
+  }
 }
 
 std::size_t best_revolution(std::span<const std::shared_ptr<const MfmTrack>> revolutions) {

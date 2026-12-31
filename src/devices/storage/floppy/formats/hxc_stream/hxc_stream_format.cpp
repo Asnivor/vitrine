@@ -8,7 +8,7 @@
 //   1  an LZ4-packed IO dump of 16-bit words, one per 16 sample ticks, bit 0 the index;
 //   2  an LZ4-packed pulse stream, after packed size, unpacked size and pulse count.
 // A pulse is a variable-length tick count: 0xxxxxxx is 7 bits (zero skipped), 10xxxxxx adds a byte,
-// 110xxxxx two, 1110xxxx three.
+// 110xxxxx two, 1110xxxx three. Revolutions at index pulses are compared as for KryoFlux streams.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"

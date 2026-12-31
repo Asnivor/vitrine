@@ -13,7 +13,6 @@
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
-#include <map>
 
 namespace vitrine::devices {
 
@@ -71,66 +70,6 @@ bool clean(const Revolution& r) {
                              [](const SectorLocation& loc) { return loc.sector.id_crc_ok && loc.sector.data_crc_ok; });
 }
 
-// Bytes of the base revolution's not-cleanly-read sectors that differ across revolutions, as weak
-// cells. Empty if nothing is weak.
-std::vector<std::uint8_t> weak_mask(const std::vector<Revolution>& revs, std::size_t base, int base_cells) {
-  const auto& base_locs = revs[base].sectors;
-  if (base_locs.empty()) {
-    return {};
-  }
-  std::map<std::uint8_t, std::vector<const std::vector<std::uint8_t>*>> copies;
-  for (const auto& r : revs) {
-    for (const auto& loc : r.sectors) {
-      copies[loc.sector.r].push_back(&loc.sector.data);
-    }
-  }
-  std::vector<bool> weak(static_cast<std::size_t>(base_cells));
-  bool any = false;
-  for (const auto& loc : base_locs) {
-    if (loc.sector.data_crc_ok) {
-      continue;  // a solid read stays solid
-    }
-    const auto it = copies.find(loc.sector.r);
-    if (it == copies.end() || it->second.size() < 2) {
-      continue;
-    }
-    const auto& b0 = loc.sector.data;
-    for (int j = 0; j < loc.sector.size_bytes(); ++j) {
-      // Stop at the end of the track rather than wrap: an oversized protection sector declares more
-      // data than fits, and wrapping would make its own address mark weak.
-      const int cell_base = loc.data_start_cell + j * 16;
-      if (cell_base + 16 > base_cells) {
-        break;
-      }
-      const auto at = static_cast<std::size_t>(j);
-      const std::uint8_t v0 = at < b0.size() ? b0[at] : 0;
-      bool differs = false;
-      for (const auto* c : it->second) {
-        if ((at < c->size() ? (*c)[at] : 0) != v0) {
-          differs = true;
-          break;
-        }
-      }
-      if (differs) {
-        for (int k = 0; k < 16; ++k) {
-          weak[static_cast<std::size_t>(cell_base + k)] = true;
-        }
-        any = true;
-      }
-    }
-  }
-  if (!any) {
-    return {};
-  }
-  std::vector<std::uint8_t> mask((weak.size() + 7) >> 3);
-  for (std::size_t i = 0; i < weak.size(); ++i) {
-    if (weak[i]) {
-      mask[i >> 3] |= static_cast<std::uint8_t>(1 << (i & 7));
-    }
-  }
-  return mask;
-}
-
 } // namespace
 
 bool is_scp(std::span<const std::uint8_t> d) { return d.size() >= 16 && d[0] == 'S' && d[1] == 'C' && d[2] == 'P'; }
@@ -177,7 +116,7 @@ FluxDisk flux_from_scp(std::span<const std::uint8_t> d) {
       continue;
     }
     auto& chosen = decoded[base];
-    auto weak = revs > 1 ? weak_mask(decoded, base, chosen.cells) : std::vector<std::uint8_t>{};
+    auto weak = revs > 1 ? weak_sector_mask(tracks, base) : std::vector<std::uint8_t>{};
     // Track slots are physical (cylinder * 2 + head) even for a single-sided image; the head mode
     // only says which head a single-sided image's slots belong to.
     const int head = head_mode == 1 ? 0 : head_mode == 2 ? 1 : (t & 1);

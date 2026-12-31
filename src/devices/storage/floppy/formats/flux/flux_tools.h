@@ -34,12 +34,18 @@ inline constexpr std::int64_t kHighDensityCellTimeNs = 1000;
                                                       int& cell_count, std::vector<std::uint32_t>* timing = nullptr);
 
 // Of a capture over several revolutions (cut at `cuts`, the flux index of each index pulse), the
-// revolution that decodes the most sectors with good CRCs. Null if nothing decodes.
+// revolution that decodes the most sectors with good CRCs, with weak bytes compared across the
+// revolutions. Null if nothing decodes.
 [[nodiscard]] std::shared_ptr<const MfmTrack> best_revolution(std::span<const std::int64_t> flux,
                                                               std::span<const int> cuts, std::int64_t cell_time_ns);
 // The index of the revolution with the most sectors whose checksums are good. Empty revolutions and
 // ties leave the earliest revolution in place.
 [[nodiscard]] std::size_t best_revolution(std::span<const std::shared_ptr<const MfmTrack>> revolutions);
+
+// Weak bytes from several revolutions: the base revolution is kept, and bytes in sectors that
+// fail their CRC are weak only where the revolutions decode different values.
+[[nodiscard]] std::vector<std::uint8_t> weak_sector_mask(std::span<const std::shared_ptr<const MfmTrack>> revolutions,
+                                                         std::size_t base);
 
 // The weak mask of a track known only by its cells, `count` of them packed LSB first.
 // MFM never leaves more than three cells without a flux transition. A drive still holds its level for one or two
@@ -61,6 +67,9 @@ struct FluxStreamTrack {
 // Sorted by cylinder, then side.
 [[nodiscard]] std::vector<std::uint8_t> pack_flux_stream_set(std::vector<FluxStreamTrack> tracks);
 [[nodiscard]] FluxDisk flux_from_stream_set(std::span<const std::uint8_t> d);
+// A 40-track disk dumped in an 80-track drive has each of its tracks on two cylinders, or on every second one: where the
+// sectors' headers say so, only the even cylinders stay.
+void collapse_duplicate_flux_tracks(FluxDisk& disk);
 // The cylinder and side a stream file's name stands for ("track07.1.raw", or a dump's own name before two digits,
 // "Game (Disk 1)07.1.raw"), if it is one; `data` must look like the matching stream format.
 [[nodiscard]] bool parse_flux_stream_name(std::string_view file_name, std::span<const std::uint8_t> data, int& cylinder,

@@ -135,7 +135,7 @@ TEST_CASE("Flux revolution: FM sectors choose the better revolution", "[scp][rev
 TEST_CASE("Flux revolution: Amiga sectors choose the better revolution", "[scp][revolution][amiga]") {
   std::vector<std::uint8_t> data(amiga_format::kSectorBytes * 11);
   const auto clean = amiga_format::build_track(0, 0, data);
-  const auto spoiled = corrupt_cell(clean, amiga_format::kHeaderCells + 16);
+  const auto spoiled = corrupt_cell(clean, amiga_format::kHeaderCells + 17); // a data cell: a clock is ignored
 
   const std::vector<std::shared_ptr<const MfmTrack>> revolutions{spoiled, clean};
   CHECK(best_revolution(revolutions) == 1);
