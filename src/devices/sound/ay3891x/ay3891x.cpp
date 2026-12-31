@@ -101,6 +101,12 @@ void Ay3891x::set_pan(Pan pan) {
   rebuild_volume_tables();
 }
 
+void Ay3891x::set_side_outputs(bool left, bool right) {
+  left_output_ = left;
+  right_output_ = right;
+  rebuild_volume_tables();
+}
+
 void Ay3891x::set_volume(int volume) {
   volume_ = volume;
   rebuild_volume_tables();
@@ -120,7 +126,10 @@ void Ay3891x::rebuild_volume_tables() {
   for (std::size_t j = 0; j < 6; ++j) {
     for (std::size_t i = 0; i < 32; ++i) {
       const auto gain = static_cast<std::uint64_t>(channel_gain_[j / 2]);
-      volume_tables_[j][i] = static_cast<std::uint32_t>((pan[j] * amps[i] * vol * gain) / (3ull * 65535 * 100 * 100));
+      const bool side = (j & 1) == 0 ? left_output_ : right_output_;
+      volume_tables_[j][i] =
+          static_cast<std::uint32_t>((pan[j] * amps[i] * vol * gain * (side ? 1ull : 0ull)) /
+                                     (3ull * 65535 * 100 * 100));
     }
   }
 }

@@ -43,8 +43,9 @@ One model, `next`: the Next of the first Kickstarter campaigns with all of its 2
   &C0 bit 3).
 - **Interrupts.** The ULA's, one at any line, and four timers' (ports &183B to &1B3B); as a pulse, or with a vector for
   each (register &C0).
-- **Sound.** Three AYs or YMs on ports &FFFD and &BFFD, in stereo or mono; four DACs on the ports of the Soundrive,
-  the Covoxes and the SpecDrum; the beeper.
+- **Sound.** Three AYs or YMs on ports &FFFD and &BFFD, in stereo or mono; a write to &FFFD selects a chip and may
+  mute its left or right output with its side-enable bits; four DACs on the ports of the Soundrive, the Covoxes and
+  the SpecDrum; the beeper.
 - **Controls.** The 58 keys, two joysticks (Sinclair, cursor, Kempston, Mega Drive pads), the Kempston mouse.
 
 The machine answers as an emulator (register &00 is &08) with core 3.02.04.

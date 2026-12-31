@@ -397,7 +397,7 @@ public:
     sync_base(archive);
     program_slot_.sync_state(archive);
     card_slot_.sync_state(archive);
-    archive.section("specnext", 2, [&] {
+    archive.section("specnext", 3, [&] {
       if (archive.section_version() >= 2) {
         files_.sync_state(archive);
       }
@@ -432,6 +432,9 @@ public:
       archive.sync("copper_address", copper_address_);
       archive.sync("copper_first", copper_first_);
       archive.sync("ay", ay_);
+      if (archive.section_version() >= 3) {
+        archive.sync_array("ay_sides", std::span(ay_sides_));
+      }
       archive.sync("dma_due", dma_due_);
       archive.sync("dma_exact", dma_exact_);
       archive.sync("ctc_enabled", ctc_enabled_);
@@ -625,6 +628,7 @@ private:
     ula_plus_index_ = 0;
     copper_address_ = 0;
     copper_first_ = 0;
+    ay_sides_.fill(0x03);
     ctc_enabled_ = 0;
     asking_ = 0;
     in_service_ = 0;
@@ -1265,6 +1269,7 @@ private:
       sound_[chip].set_variant(mode == 1 ? Ay3891x::Variant::AY_3_8910 : Ay3891x::Variant::YM2149);
       const bool alone = ((mono >> chip) & 1) != 0;
       sound_[chip].set_pan(alone ? Ay3891x::Pan::Mono : acb ? Ay3891x::Pan::ACB : Ay3891x::Pan::ABC);
+      sound_[chip].set_side_outputs((ay_sides_[chip] & 0x01) != 0, (ay_sides_[chip] & 0x02) != 0);
     }
   }
 
@@ -1273,10 +1278,15 @@ private:
   }
 
   // Port &FFFD: a register's number, or 1xx111nn for one of the three chips, the first being 11.
+  // Bit 6 enables the left output and bit 5 the right output for the selected chip.
   void select_sound(std::uint8_t value) {
     if ((registers_[kRegPeripheral3] & kThreeAys) != 0 && (value & 0x9C) == 0x9C) {
       if ((value & 3) != 0) {
+        update_sound();
         ay_ = static_cast<std::uint8_t>(3 - (value & 3));
+        ay_sides_[ay_] = static_cast<std::uint8_t>(
+            ((value & 0x40) != 0 ? 0x01 : 0) | ((value & 0x20) != 0 ? 0x02 : 0));
+        sound_[ay_].set_side_outputs((ay_sides_[ay_] & 0x01) != 0, (ay_sides_[ay_] & 0x02) != 0);
       }
     } else if ((value & 0xE0) == 0) {
       chosen_chip().select_register(value & 0x0F);
@@ -2156,6 +2166,7 @@ private:
   std::uint16_t copper_address_ = 0; // in bytes
   std::uint8_t copper_first_ = 0;
   std::uint8_t ay_ = 0;
+  std::array<std::uint8_t, 3> ay_sides_{0x03, 0x03, 0x03}; // left and right enable, as bits 6 and 5
   std::int64_t dma_due_ = 0;
   bool dma_exact_ = true;
   std::uint8_t ctc_enabled_ = 0;
