@@ -519,9 +519,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.image", bytes("")) == "mac?");
   auto flux = bytes("A2R2", 100); // of a 5.25-inch disk, then of a 3.5-inch one
   flux[49] = 1;
-  CHECK(first("g/x.a2r", flux).empty());
+  CHECK(first("g/x.a2r", flux) == "apple2");
   flux[49] = 2;
-  CHECK(first("g/x.a2r", flux) == "mac");
+  CHECK(first("g/x.a2r", flux) == "mac?"); // or an Apple IIGS's
   // a Lisa's disks: the Office System's, MacWorks', one that doesn't start, and a ProFile's
   auto lisa = bytes("\x16-not a Macintosh disk-", 419284);
   lisa[0x52] = 0x01;

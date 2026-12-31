@@ -12,6 +12,8 @@
 #include <span>
 #include <stdexcept>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 // Where each format keeps its sectors is as its own reader in devices/storage/floppy/formats has it. A mistake here
 // can't spoil a file: ImageEdit reads the finished image again and compares every sector.
@@ -270,7 +272,7 @@ void patch_recorded(std::vector<std::uint8_t>& image, std::string_view format, c
     }
   }
   const auto size = static_cast<std::size_t>(layout.sector_size), units = size / EditSource::kUnit;
-  std::map<std::size_t, std::span<const std::uint8_t>, std::greater<>> larger; // by place, the last first
+  std::map<std::size_t, std::vector<std::uint8_t>, std::greater<>> larger; // by place, the last first
   for (std::size_t n = 0; n < disk.size() / size; ++n) {
     const auto changed = disk.changed().begin() + static_cast<std::ptrdiff_t>(n * units);
     if (std::find(changed, changed + static_cast<std::ptrdiff_t>(units), true) ==
@@ -287,14 +289,13 @@ void patch_recorded(std::vector<std::uint8_t>& image, std::string_view format, c
     if (place.damaged || place.size != size) {
       throw std::runtime_error("a sector that has to change is protected or damaged");
     }
-    const auto got = disk.bytes(n * size, size);
-    const auto data = std::span(got);
+    auto data = disk.bytes(n * size, size);
     if (!place.one_byte) {
       put(image, place, data);
     } else if (std::ranges::all_of(data, [&](std::uint8_t byte) { return byte == data[0]; })) {
       image[place.at] = data[0];
     } else {
-      larger.emplace(place.at, data);
+      larger.emplace(place.at, std::move(data));
     }
   }
   for (const auto& [at, data] : larger) { // from the end, so that the places before stay right

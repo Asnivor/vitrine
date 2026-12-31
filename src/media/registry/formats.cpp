@@ -1264,7 +1264,7 @@ const auto kFormats = std::to_array<Format>({
            [](Data d, std::uint64_t size) {
              return size > 5 && size <= 0x1800 && d.size() >= 2 && d[0] == 2 && d[1] >= 0x08 && d[1] < 0x20 ? kSize : kNo;
            }, kBySize},
-    Format{"microbee", "Microbee program", Kind::Program, "bee com mwb bin", "microbee", nullptr, ""},
+    Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     Format{"rc2014com", "CP/M program (RC2014 made card)", Kind::Program, "com", "rc2014", nullptr, ""},
     Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     // ---- music

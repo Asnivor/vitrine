@@ -115,7 +115,7 @@ std::string text(std::span<const std::uint8_t> data) {
 VmuVmi vmu_vmi(std::span<const std::uint8_t> data) {
   constexpr std::size_t kVmiSize = 108;
   if (data.size() != kVmiSize) {
-    throw std::runtime_error("This .vmi is cut short: a Visual Memory import is 108 bytes.");
+    throw std::runtime_error("This .vmi isn't one: a Visual Memory import has 108 bytes.");
   }
   VmuVmi vmi;
   vmi.description_ = text(data.subspan(0, 32));

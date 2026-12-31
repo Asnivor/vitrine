@@ -109,8 +109,7 @@ Tapes: `.cas`, `.wav`, `.csw`. `.cas` is handled by the core (`tape.cpp`); WAV/C
 (`disk.cpp`): its 80-byte header gives the geometry (tracks, sides, 18 sectors of 256 bytes), four
 more reserved sectors follow, then the sectors track by track (cylinder by cylinder, side 0 then
 side 1) as 36-track/18-sector MFM in the Colour Genie's sector-ID order, with the directory track's
-deleted data mark. The media tool recognises the CGDOS directory in a `.cgd` as TRSDOS-family
-directory data. A `.td0` is handled by the shared TD0 reader in `devices::load_disk_image`. An
+deleted data mark. A `.td0` is handled by the shared TD0 reader in `devices::load_disk_image`. An
 extended DSK goes through the shared reader; a raw image is taken as 40 tracks, one side, 9 x 512
 bytes (or 16 x 256 for a 160K image). A written disk comes back as an extended DSK.
 

@@ -84,6 +84,7 @@ TEST_CASE("RC759: 77-track and 80-track sector disks keep their geometry", "[rc7
     const std::size_t last_track = static_cast<std::size_t>(cylinders - 1) * 2 * 8 * 1024 + 8 * 1024;
     image[last_track] = 0xA5;
     machine.insert("drive_a", image, "tracks.img");
+    machine.run(120); // a disk takes a moment to arrive
     const auto* disk_info = machine.session().core().service<emu::DiskInfo>();
     REQUIRE(disk_info != nullptr);
     const auto report = disk_info->disk_report(0);
