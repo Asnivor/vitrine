@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Branches, versions and releases
 
-**Status:** written 2026-12-27, in use since 2026-12-29. No release has been made yet.
+**Status:** written 2026-12-27, in use since 2026-12-29. The first release, 0.1.0, was made on 2026-12-30.
 
 ## Branches
 
@@ -61,4 +61,3 @@ once it is in `main`), each night if it has changed (`nightly.yml`) or by hand, 
 
 - Protect `main`: pull requests only, with the tests green.
 - Workflows of people from outside need an approval before they run (the repository's Actions settings).
-- The status badges in the README show nothing until the tests and a nightly build have run once (#1355).
