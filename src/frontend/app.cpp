@@ -90,11 +90,6 @@ const emu::SettingsSchema& host_schema() {
   static const emu::SettingsSchema schema = [] {
     emu::SettingsSchema s;
     s.add_int("volume", "Volume", "Output volume, 0 to 100.", 100, 0, 100);
-    s.add_enum("input_priority", "Input priority",
-               "When a key is both a hotkey and a machine control. Hotkeys first: the hotkey wins. Machine "
-               "first: the machine gets it and the hotkey is ignored. Both: both get it. Scroll Lock cycles "
-               "this. A gamepad's buttons that the machine uses are always the machine's.",
-               "hotkeys", {{"hotkeys", "Hotkeys first"}, {"machine", "Machine first"}, {"both", "Both"}});
     s.add_bool("vibration", "Vibration", "Let games run the motors in your gamepad.", true);
     s.add_int("audio_buffer_ms", "Audio buffer (ms)",
               "Lower is more responsive, higher is safer on busy machines. Takes effect when Vitrine restarts.", 80,
@@ -372,13 +367,8 @@ std::string file_label(std::string name) {
   return name.empty() ? "NoMedia" : name;
 }
 
-bool is_no_pad(const std::string& name) { return !name.starts_with("Pad"); }
 bool is_keyboard_key(const std::string& name) { return !name.starts_with("Pad") && !name.starts_with("Mouse "); }
 
-bool is_modifier(const std::string& name) {
-  return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
-         name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
-}
 
 } // namespace
 
@@ -397,33 +387,7 @@ App::App(Options options)
     startup_notice = "Your settings file could not be read, so defaults are in use. The old file was kept.";
   }
   SDL_Log("Vitrine: config %s", config_path_.string().c_str());
-  hotkeys_.load(config_);
-  {
-    std::vector<std::string> problems;
-    host_settings_ = config_.get_settings("host", host_schema(), nullptr);
-    dump_settings_ = config_.get_settings("recording", host::dump_schema(), nullptr);
-    view_settings_ = config_.get_settings("view", view_schema(), nullptr); // older builds kept device options here
-    if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
-      devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
-    } else {
-      // first run after the split: the options from where older builds kept them
-      const auto from_view = config_.get_settings("view", devices_schema(), nullptr);
-      const auto from_host = config_.get_settings("host", devices_schema(), nullptr);
-      for (const auto& field : devices_schema().fields()) {
-        const bool host_key =
-            field.key == "drive_sounds" || field.key == "drive_sounds_level" || field.key == "artwork";
-        devices_settings_.set(field.key, (host_key ? from_host : from_view).get(field.key));
-      }
-    }
-    speed_settings_ = config_.get_settings("speed", speed_schema(), &problems);
-    // Unthrottled (F3) mutes the sound, so it is for this session only, like fast-forward: a
-    // forgotten toggle must not leave the next start silent.
-    speed_settings_.set("unthrottled", false);
-    for (const auto& p : problems) {
-      SDL_Log("Vitrine: config: %s", p.c_str());
-    }
-    current_slot_ = static_cast<int>(std::clamp<std::int64_t>(config_.get_int("states/slot", 1), 1, kSlotCount));
-  }
+  read_config();
 
   const float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
   auto width = static_cast<int>(config_.get_int("window/width", static_cast<std::int64_t>(kDefaultWindowWidth * scale)));
@@ -587,7 +551,7 @@ App::App(Options options)
               [this](const std::string& page, const std::string& name, host::Binding::Device column) {
                 capture_ = Capture{page, name, column, host_input_->poll(), SDL_GetTicksNS()};
               },
-              [this](const std::string& page) { restore_default_bindings(page); },
+              [this](const std::string& what) { reset_to_defaults(what); },
               [this] {
                 capture_.reset();
                 ui_->show(Ui::Screen::Paused);
@@ -734,6 +698,7 @@ App::App(Options options)
           media_desk_.get(),
           [this] { open_media_tool(); },
           [this] { toggle_timeline(); },
+          [this](const std::string& id) { set_key_priority(key_priority(id)); },
           MusicBrowser::Callbacks{
               [this] { stop_music_scan(false); },
               [this](int i) { play_found_tune(i); },
@@ -904,6 +869,39 @@ App::~App() {
   SDL_Quit();
 }
 
+// What the configuration says, into the settings in use.
+void App::read_config() {
+  hotkeys_.load(config_);
+  // Until version 0.2.0 one choice was for every machine.
+  if (const auto old = config_.get_string("host/input_priority", "hotkeys"); old != "hotkeys") {
+    config_.set_string("key_priority", old);
+  }
+  std::vector<std::string> problems;
+  host_settings_ = config_.get_settings("host", host_schema(), nullptr);
+  dump_settings_ = config_.get_settings("recording", host::dump_schema(), nullptr);
+  view_settings_ = config_.get_settings("view", view_schema(), nullptr); // older builds kept device options here
+  if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
+    devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
+  } else {
+    // first run after the split: the options from where older builds kept them
+    const auto from_view = config_.get_settings("view", devices_schema(), nullptr);
+    const auto from_host = config_.get_settings("host", devices_schema(), nullptr);
+    for (const auto& field : devices_schema().fields()) {
+      const bool host_key =
+          field.key == "drive_sounds" || field.key == "drive_sounds_level" || field.key == "artwork";
+      devices_settings_.set(field.key, (host_key ? from_host : from_view).get(field.key));
+    }
+  }
+  speed_settings_ = config_.get_settings("speed", speed_schema(), &problems);
+  // Unthrottled (F3) mutes the sound, so it is for this session only, like fast-forward: a
+  // forgotten toggle must not leave the next start silent.
+  speed_settings_.set("unthrottled", false);
+  for (const auto& p : problems) {
+    SDL_Log("Vitrine: config: %s", p.c_str());
+  }
+  current_slot_ = static_cast<int>(std::clamp<std::int64_t>(config_.get_int("states/slot", 1), 1, kSlotCount));
+}
+
 void App::save_config() {
   if (window_ != nullptr) {
     const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
@@ -960,18 +958,13 @@ int App::run() {
       hotkeys_.resync(host_state_);  // keys used while capturing must not fire hotkeys
       host_state_.pressed.clear();   // ...or reach the machine
     } else {
-      // BizHawk's input priority: who gets a key that is both a hotkey and a machine control.
-      const std::string priority = host_settings_.get_string("input_priority");
-      // A gamepad has too few buttons to share: those that the machine uses are always the machine's.
-      std::unordered_set<std::string> machine_keys;
-      if (session_) {
-        machine_keys = input_chain_.bound_names();
-        if (priority != "machine") {
-          std::erase_if(machine_keys, is_no_pad);
-        }
+      const bool running = session_ && state_ == State::Running;
+      hotkeys_.update(host_state_, session_ ? input_chain_.bound_names() : std::unordered_set<std::string>{},
+                      running ? key_priority_ : KeyPriority::Vitrine); // (a menu has no use for the machine's keys)
+      if (running && !hotkeys_.clash().empty()) {
+        tell_of_clash(hotkeys_.clash());
       }
-      hotkeys_.update(host_state_, &machine_keys);
-      if (priority == "hotkeys") {
+      if (key_priority_ == KeyPriority::Vitrine) {
         hotkeys_.strip_held(host_state_);
       }
       if (mouse_on_ui_) { // a click on the menu bar or on a panel is no click of the machine's mouse
@@ -1333,14 +1326,8 @@ void App::handle_hotkeys() {
     notify(unthrottled ? "Unthrottled" : "Throttled");
     save_config();
   }
-  if (hotkeys_.pressed(Hotkey::ToggleInputPriority)) {
-    const std::string now = host_settings_.get_string("input_priority");
-    const std::string next = now == "hotkeys" ? "machine" : now == "machine" ? "both" : "hotkeys";
-    host_settings_.set("input_priority", next);
-    notify(next == "hotkeys"   ? "Input priority: hotkeys first"
-           : next == "machine" ? "Input priority: machine first (hotkeys on its keys are ignored)"
-                               : "Input priority: both");
-    save_config();
+  if (hotkeys_.pressed(Hotkey::ToggleInputPriority) && session_ != nullptr) {
+    set_key_priority(next(key_priority_));
   }
   if (hotkeys_.pressed(Hotkey::ToggleReadOnly) && session_ != nullptr && session_->movie() != nullptr) {
     auto* movie = session_->movie();
@@ -1906,6 +1893,8 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     bindings[control] = binding;
   }
   input_chain_.set_bindings(bindings);
+  key_priority_ = key_priority(config_.get_string(core_path(core_id, "key_priority"), config_.get_string("key_priority", "")));
+  ui_->set_key_priority(to_string(key_priority_), label(key_priority_));
 
   // Write everything back, defaults included, so config.json shows every option. (A movie's own
   // settings are used for its playback only, not saved as the user's.)
@@ -2104,13 +2093,17 @@ void App::open_settings() {
   pages.push_back({"speed", "Speed", "How fast emulation runs and what paces it. Shared by every machine.",
                    speed_settings_, false});
   pages.push_back({"host", "Vitrine", "Options for Vitrine itself, shared by every machine.", host_settings_, false});
+  pages.back().resets = {{"everything", "Reset everything…",
+                          "Every setting, control and folder goes back to how Vitrine came, and the machine stops. The "
+                          "old configuration is kept as a copy. Saved games, states, movies, firmware and games stay."}};
   pages.push_back({"recording", "Recording", recording_note(), dump_settings_, false});
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
   SettingsScreen::BindingPage hotkeys{"hotkeys", "Hotkeys",
-                                      "Vitrine's own keys. F-keys by default, so machines with full keyboards keep "
-                                      "every key they need. The keys for a machine's own panels are in its menu.",
-                                      {}};
+                                      "Vitrine's own keys. Where the machine uses the same one, Keys in the menu bar "
+                                      "says who gets it. The keys for a machine's own panels are in its menu.",
+                                      {},
+                                      {{"hotkeys", "Reset the hotkeys", ""}}};
   for (std::size_t i = 0; i < static_cast<std::size_t>(Hotkey::Count); ++i) {
     const auto h = static_cast<Hotkey>(i);
     if (h != Hotkey::ToggleKeyboard && h != Hotkey::ToggleTapePanel && h != Hotkey::ToggleDiskPanel) {
@@ -2180,9 +2173,13 @@ void App::open_core_settings(const std::string& tab) {
                                        "The " + system +
                                            "'s controls. Each can have a key or mouse button and a gamepad button at "
                                            "the same time. Click one, then press "
-                                           "what you want there.",
+                                           "what you want there. Where Vitrine uses the same key, Keys in the menu "
+                                           "bar says who gets it.",
                                        {},
-                                       true};
+                                       {{"machine", "Reset this machine's controls", ""},
+                                        {"machines", "Reset every machine's controls…",
+                                         "The controls of every machine go back to their defaults, on the keyboard and "
+                                         "on gamepads."}}};
   const auto bindings = input_chain_.bindings();
   for (const auto& button : session_->controller().buttons()) {
     const auto it = bindings.find(button.name);
@@ -2224,21 +2221,96 @@ void App::open_core_settings(const std::string& tab) {
   ui_->settings().select_tab(index);
 }
 
-void App::restore_default_bindings(const std::string& page) {
-  if (page != "controls" || !session_) {
+// Tells once for each machine that a key is wanted by both, and where to choose.
+void App::tell_of_clash(const std::string& key) {
+  const auto told = core_path(session_->factory().info().id, "key_priority_told");
+  if (config_.get_bool(told, false)) {
+    return;
+  }
+  config_.set_bool(told, true);
+  notify(key + " is a key of Vitrine and of the machine. " +
+         (key_priority_ == KeyPriority::Vitrine   ? "Vitrine took it"
+          : key_priority_ == KeyPriority::Machine ? "The machine took it"
+                                                  : "Both took it") +
+         ": change that with Keys in the menu bar");
+  save_config();
+}
+
+void App::set_key_priority(KeyPriority priority) {
+  if (!session_) {
+    return;
+  }
+  key_priority_ = priority;
+  const auto& id = session_->factory().info().id;
+  config_.set_string(core_path(id, "key_priority"), to_string(priority));
+  config_.set_bool(core_path(id, "key_priority_told"), true); // (they know)
+  ui_->set_key_priority(to_string(priority), label(priority));
+  notify(priority == KeyPriority::Vitrine   ? "Keys: Vitrine first"
+         : priority == KeyPriority::Machine ? "Keys: machine first (hotkeys on its keys do nothing)"
+                                            : "Keys: both get them");
+  save_config();
+}
+
+void App::reset_to_defaults(const std::string& what) {
+  if (!session_) {
     return;
   }
   capture_.reset();
+  if (what == "hotkeys") {
+    for (std::size_t i = 0; i < static_cast<std::size_t>(Hotkey::Count); ++i) {
+      const auto h = static_cast<Hotkey>(i);
+      hotkeys_.restore_default(h);
+      ui_->settings().set_binding("hotkeys", hotkey_info(h).id, hotkeys_.binding_text(h));
+    }
+    ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
+    save_config();
+    notify("The hotkeys are back to their defaults");
+  } else if (what == "machine" || what == "machines") {
+    if (what == "machines") {
+      for (const auto* factory : cores::all_cores()) {
+        config_.erase(core_path(factory->info().id, "changed_bindings"));
+        config_.erase(core_path(factory->info().id, "bindings"));
+      }
+    }
+    restore_default_bindings();
+    notify(what == "machine" ? "The controls are back to their defaults"
+                             : "The controls of every machine are back to their defaults");
+  } else if (what == "everything") {
+    reset_everything();
+  }
+}
+
+void App::reset_everything() {
+  stop_core();
+  std::filesystem::path copy;
+  try {
+    copy = config_.reset(config_path_);
+  } catch (const std::exception& e) {
+    SDL_Log("Vitrine: %s", e.what());
+    notify("Nothing was reset: the old configuration could not be kept");
+    return;
+  }
+  read_config();
+  firmware_.reset();
+  shelf_.reset();
+  apply_speed_settings();
+  apply_host_settings();
+  ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));
+  save_config();
+  select_machine(config_.get_string("launcher/last_core", "zxspectrum"));
+  notify("Everything is back to its defaults. The old configuration is " + copy.filename().string());
+}
+
+void App::restore_default_bindings() {
   for (const auto& [control, binding] : input_chain_.bindings()) {
     const auto at = default_bindings_.find(control);
     const auto text = at != default_bindings_.end() ? at->second : std::string();
     input_chain_.set_binding(control, text);
     if (text != binding) {
-      ui_->settings().set_binding(page, control, text);
+      ui_->settings().set_binding("controls", control, text);
     }
   }
   save_config();
-  notify("The controls are back to their defaults");
 }
 
 // Rebinding: the first key or pad button pressed after capture began (with any modifiers held as
@@ -2341,7 +2413,7 @@ void App::process_capture(const host::HostInput& raw) {
       message += "  ·  also the \"" + std::string(hotkey_info(h).label) + "\" hotkey";
     }
   } else if (!text.empty() && page == "hotkeys" && session_ && input_chain_.bound_names().contains(key)) {
-    message += "  ·  also a machine control (see Input priority)";
+    message += "  ·  also a control of the machine (see Keys in the menu bar)";
   }
   notify(message);
   ui_->set_menu_key(hotkeys_.primary(Hotkey::Menu));

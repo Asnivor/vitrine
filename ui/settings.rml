@@ -62,7 +62,15 @@
           <div class="bind-value" data-class-capturing="b.capturing_pad"
                data-event-click="capture(b.name, true)">{{ b.pad }}</div>
         </div>
-        <div class="button quiet" data-if="defaults_visible" data-event-click="restore_defaults">Restore the defaults</div>
+      </div>
+
+      <div class="resets" data-if="question == ''">
+        <div class="button quiet" data-for="r : resets" data-event-click="reset(r.id)">{{ r.label }}</div>
+      </div>
+      <div class="resets" data-if="question != ''">
+        <div class="note">{{ question }}</div>
+        <div class="button danger" data-event-click="answer(true)">Reset</div>
+        <div class="button quiet" data-event-click="answer(false)">Cancel</div>
       </div>
     </div>
   </div>

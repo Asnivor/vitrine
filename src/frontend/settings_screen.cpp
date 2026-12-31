@@ -10,7 +10,9 @@
 #include <RmlUi/Core.h>
 
 #include <stdexcept>
+#include <utility>
 #include <variant>
+#include <vector>
 
 namespace vitrine::frontend {
 
@@ -25,6 +27,11 @@ struct BindView {
   Rml::String pad;
   bool capturing_keys = false;
   bool capturing_pad = false;
+};
+
+struct ResetView {
+  Rml::String id;
+  Rml::String label;
 };
 
 struct TabView {
@@ -52,8 +59,16 @@ struct SettingsScreen::Impl {
   Rml::Vector<Rml::String> problems; // the machine's sheet: combinations its core refuses
   Rml::Vector<BindView> binds;
   bool restart_visible = false;
-  bool defaults_visible = false;
+  Rml::Vector<ResetView> resets;
+  Rml::String question; // of the reset that waits for a yes
+  Rml::String asked;    // its id
   std::vector<bool> dirty;  // per settings page
+
+  void show_resets(const std::vector<Reset>& of_page) {
+    for (const auto& reset : of_page) {
+      resets.push_back({reset.id, reset.label});
+    }
+  }
 
   SettingsPage* current_page() {
     return !is_binding_tab && current < static_cast<int>(pages.size()) ? &pages[static_cast<std::size_t>(current)]
@@ -72,7 +87,9 @@ struct SettingsScreen::Impl {
     binds.clear();
     problems.clear();
     restart_visible = false;
-    defaults_visible = false;
+    resets.clear();
+    question.clear();
+    asked.clear();
     if (SettingsPage* page = current_page()) {
       note = page->note;
       restart_visible = page->apply_on_restart && dirty[static_cast<std::size_t>(current)];
@@ -109,9 +126,10 @@ struct SettingsScreen::Impl {
       for (auto& row : setting_rows(page->values, page->fields, model)) {
         rows.push_back(std::move(row));
       }
+      show_resets(page->resets);
     } else if (BindingPage* bpage = current_binding_page()) {
       note = bpage->note;
-      defaults_visible = bpage->has_defaults;
+      show_resets(bpage->resets);
       for (const auto& r : bpage->rows) {
         using Device = host::Binding::Device;
         const auto binding = host::Binding::parse(r.binding);
@@ -193,7 +211,13 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   ctor.Bind("problems", &s.problems);
   ctor.Bind("binds", &s.binds);
   ctor.Bind("restart_visible", &s.restart_visible);
-  ctor.Bind("defaults_visible", &s.defaults_visible);
+  if (auto reset = ctor.RegisterStruct<ResetView>()) {
+    reset.RegisterMember("id", &ResetView::id);
+    reset.RegisterMember("label", &ResetView::label);
+  }
+  ctor.RegisterArray<Rml::Vector<ResetView>>();
+  ctor.Bind("resets", &s.resets);
+  ctor.Bind("question", &s.question);
 
   using Args = const Rml::VariantList&;
   ctor.BindEventCallback("tab", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
@@ -266,9 +290,33 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
       s.callbacks.restart(page->id, page->values);
     }
   });
-  ctor.BindEventCallback("restore_defaults", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
-    if (const BindingPage* page = s.current_binding_page()) {
-      s.callbacks.restore_defaults(page->id);
+  ctor.BindEventCallback("reset", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (args.empty()) {
+      return;
+    }
+    const auto id = args[0].Get<Rml::String>();
+    const auto* page = s.current_page();
+    const auto* bpage = s.current_binding_page();
+    for (const auto& reset : page != nullptr ? page->resets : bpage != nullptr ? bpage->resets : std::vector<Reset>{}) {
+      if (reset.id != id) {
+        continue;
+      }
+      if (reset.question.empty()) {
+        s.callbacks.reset(std::string(id));
+      } else {
+        s.asked = id;
+        s.question = reset.question;
+        s.model.DirtyVariable("question");
+      }
+      return;
+    }
+  });
+  ctor.BindEventCallback("answer", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    const std::string id = std::exchange(s.asked, {});
+    s.question.clear();
+    s.model.DirtyVariable("question");
+    if (!args.empty() && args[0].Get<bool>() && !id.empty()) {
+      s.callbacks.reset(id);
     }
   });
   ctor.BindEventCallback("back", [&s](Rml::DataModelHandle, Rml::Event&, Args) { s.callbacks.close(); });

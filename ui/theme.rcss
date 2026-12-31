@@ -510,6 +510,8 @@ body {
   border-radius: 0 0 12dp 12dp;
 }
 .mb-drop .item { padding: 9dp 12dp; font-size: 13dp; }
+.mb-drop .item.chosen { color: #ffffff; background-color: #25407c; }
+.mb-drop .mb-note { padding: 6dp 12dp 8dp 12dp; font-size: 12dp; line-height: 17dp; font-weight: 400; color: #8b95a7; }
 
 
 
@@ -615,6 +617,10 @@ body {
 .offer-buttons .button { margin: 0 6dp; }
 .button.quiet { background-color: #2b3449; color: #c9d1e0; }
 .button.quiet:hover, .button.quiet:focus { background-color: #3a4560; }
+.button.danger { background-color: #b23b3b; color: #ffffff; }
+.button.danger:hover, .button.danger:focus { background-color: #d14949; }
+.resets { margin-top: 18dp; }
+.resets .button { display: inline-block; margin-right: 10dp; }
 
 .info {
   position: absolute;

@@ -43,6 +43,17 @@ enum class Hotkey : std::size_t {
   Count
 };
 
+// Who gets a key that is both a hotkey and a control of the machine (BizHawk's key priority). Each machine has its own.
+enum class KeyPriority { Vitrine, Machine, Both };
+
+[[nodiscard]] const char* to_string(KeyPriority priority); // as the configuration has it
+[[nodiscard]] const char* label(KeyPriority priority);     // as the user sees it
+[[nodiscard]] KeyPriority key_priority(std::string_view text); // Vitrine if it is none
+[[nodiscard]] KeyPriority next(KeyPriority priority);
+
+// Shift, Ctrl, Alt or the system key, either one's or both's.
+[[nodiscard]] bool is_modifier(std::string_view name);
+
 struct HotkeyInfo {
   const char* id;               // config key
   const char* label;
@@ -53,8 +64,7 @@ struct HotkeyInfo {
 // nullopt if no hotkey has that config id.
 [[nodiscard]] std::optional<Hotkey> find_hotkey(std::string_view id);
 
-// Host actions bound to keys, polled once per loop. A key held for an active hotkey is removed from
-// what the emulated machine sees that frame (hotkeys win). When one hotkey's chord contains
+// Host actions bound to keys, polled once per loop. When one hotkey's chord contains
 // another's (Shift+F6 vs F6), only the more specific one fires.
 class Hotkeys {
 public:
@@ -63,16 +73,20 @@ public:
   void load(const host::Config& config);   // "hotkeys/<id>", default when absent
   void save(host::Config& config) const;
 
-  // Call once per loop with the current host input. Hotkeys whose matched keys are in `reserved`
-  // (keys the machine owns, under "machine first" priority) don't fire - except the priority toggle
-  // itself, so the user can always switch back, and the menu's button on a gamepad.
-  void update(const host::HostInput& input, const std::unordered_set<std::string>* reserved = nullptr);
+  // Call once per loop with the current host input. machine_keys: the names that the machine's controls use. With the
+  // machine first, a hotkey on one of them doesn't fire, except the priority's own, so the user can always switch
+  // back, and the menu's button on a gamepad. A gamepad has too few buttons to share: those are always the machine's.
+  void update(const host::HostInput& input, const std::unordered_set<std::string>& machine_keys = {},
+              KeyPriority priority = KeyPriority::Vitrine);
+  // The key that went down this update and that both a hotkey and the machine want. Empty: none.
+  [[nodiscard]] const std::string& clash() const { return clash_; }
   [[nodiscard]] bool pressed(Hotkey h) const { return pressed_[index(h)]; }  // went down this update
   [[nodiscard]] bool released(Hotkey h) const { return released_[index(h)]; }
   [[nodiscard]] bool held(Hotkey h) const { return held_[index(h)]; }
 
   [[nodiscard]] std::string binding_text(Hotkey h) const { return bindings_[index(h)].to_string(); }
   void set_binding(Hotkey h, const std::string& text) { bindings_[index(h)] = host::Binding::parse(text); }
+  void restore_default(Hotkey h) { set_binding(h, hotkey_info(h).default_binding); }
   // Absorbs the current input without reporting edges (after a key-capture, say).
   void resync(const host::HostInput& input);
 
@@ -82,7 +96,8 @@ public:
   // Which hotkeys use `name` (for clash warnings when rebinding).
   [[nodiscard]] std::vector<Hotkey> using_name(const std::string& name) const;
 
-  // Removes the names used by currently-held hotkeys.
+  // Removes the keys that hold the current hotkeys down, so that the machine doesn't see them. A chord's modifiers stay:
+  // the machine has seen Shift go down before the hotkey's other key.
   void strip_held(host::HostInput& input) const;
 
 private:
@@ -93,6 +108,8 @@ private:
   std::array<bool, kCount> held_{};
   std::array<bool, kCount> pressed_{};
   std::array<bool, kCount> released_{};
+  std::unordered_set<std::string> clashing_; // the keys held that both want
+  std::string clash_;
 };
 
 } // namespace vitrine::frontend

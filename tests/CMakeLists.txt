@@ -31,7 +31,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/frontend/viewer_frame.cpp
   unit/frontend/fit_tests.cpp
   unit/frontend/host_name_tests.cpp
+  unit/frontend/hotkeys_tests.cpp
   unit/frontend/key_presser_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/frontend/hotkeys.cpp
   unit/emu/controller_tests.cpp
   unit/emu/settings_tests.cpp
   unit/emu/state_archive_tests.cpp

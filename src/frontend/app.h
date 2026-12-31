@@ -455,7 +455,13 @@ private:
   // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.
   void open_core_settings(const std::string& tab = {});
   void process_capture(const host::HostInput& raw);
-  void restore_default_bindings(const std::string& page);
+  void restore_default_bindings();
+  // what: "hotkeys", "machine", "machines" (their controls) or "everything"
+  void reset_to_defaults(const std::string& what);
+  void reset_everything();
+  void read_config();
+  void set_key_priority(KeyPriority priority);
+  void tell_of_clash(const std::string& key);
 
   host::Config config_;
   std::filesystem::path config_path_;
@@ -517,6 +523,7 @@ private:
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
   std::unique_ptr<host::Session> session_;
+  KeyPriority key_priority_ = KeyPriority::Vitrine; // the running machine's
   host::Bindings default_bindings_; // the running machine's, before the user's changes
   host::InputChain input_chain_;  // rebuilt for each session (it refers to the core's controller)
   std::unique_ptr<automation::Api> api_;

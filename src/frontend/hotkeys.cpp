@@ -26,7 +26,7 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"next_slot", "Next state slot", "F6"},
     {"previous_slot", "Previous state slot", "Shift+F6"},
     {"toggle_read_only", "Movie: toggle read-only", "Shift+F9"},
-    {"toggle_input_priority", "Cycle input priority (hotkeys / machine / both)", "ScrollLock"},
+    {"toggle_input_priority", "Who gets a shared key: Vitrine, the machine or both", "ScrollLock"},
     {"fullscreen", "Fullscreen", "F11, Alt+Return"},
     {"debug_tools", "Debug tools (CPU, memory, trace)", "Shift+F12"},
     {"toggle_keyboard", "Show or hide the on-screen keyboard", "Shift+F10"},
@@ -38,6 +38,29 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
 }};
 
 } // namespace
+
+const char* to_string(KeyPriority priority) {
+  return priority == KeyPriority::Machine ? "machine" : priority == KeyPriority::Both ? "both" : "hotkeys";
+}
+
+const char* label(KeyPriority priority) {
+  return priority == KeyPriority::Machine ? "Machine first" : priority == KeyPriority::Both ? "Both" : "Vitrine first";
+}
+
+KeyPriority key_priority(std::string_view text) {
+  return text == "machine" ? KeyPriority::Machine : text == "both" ? KeyPriority::Both : KeyPriority::Vitrine;
+}
+
+KeyPriority next(KeyPriority priority) {
+  return priority == KeyPriority::Vitrine   ? KeyPriority::Machine
+         : priority == KeyPriority::Machine ? KeyPriority::Both
+                                            : KeyPriority::Vitrine;
+}
+
+bool is_modifier(std::string_view name) {
+  return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
+         name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
+}
 
 const HotkeyInfo& hotkey_info(Hotkey hotkey) { return kHotkeys[static_cast<std::size_t>(hotkey)]; }
 
@@ -92,21 +115,40 @@ void Hotkeys::save(host::Config& config) const {
   }
 }
 
-void Hotkeys::update(const host::HostInput& input, const std::unordered_set<std::string>* reserved) {
+void Hotkeys::update(const host::HostInput& input, const std::unordered_set<std::string>& machine_keys,
+                     KeyPriority priority) {
+  std::unordered_set<std::string> clashing;
   std::array<const std::vector<std::string>*, kCount> matched{};
   for (std::size_t i = 0; i < kCount; ++i) {
     matched[i] = bindings_[i].matched(input);
     // The menu's button on a gamepad opens it whatever the machine is.
     const bool always = i == index(Hotkey::ToggleInputPriority) ||
                         (i == index(Hotkey::Menu) && matched[i] != nullptr && matched[i]->front().starts_with("Pad"));
-    if (matched[i] != nullptr && reserved != nullptr && !always) {
-      const bool machine_key = std::any_of(matched[i]->begin(), matched[i]->end(),
-                                           [&](const std::string& n) { return reserved->contains(n); });
-      if (machine_key) {
-        matched[i] = nullptr;
-      }
+    if (matched[i] == nullptr || always) {
+      continue;
+    }
+    // A chord's modifiers don't make it the machine's: Shift+F6 is its own only where F6 is.
+    const auto shared = std::find_if(matched[i]->begin(), matched[i]->end(), [&](const std::string& n) {
+      return machine_keys.contains(n) && (matched[i]->size() == 1 || !is_modifier(n));
+    });
+    if (shared == matched[i]->end()) {
+      continue;
+    }
+    const bool pad = shared->starts_with("Pad");
+    if (!pad) {
+      clashing.insert(*shared);
+    }
+    if (pad || priority == KeyPriority::Machine) {
+      matched[i] = nullptr;
     }
   }
+  clash_.clear();
+  for (const auto& name : clashing) {
+    if (!clashing_.contains(name)) {
+      clash_ = name;
+    }
+  }
+  clashing_ = std::move(clashing);
   // A chord that is a strict subset of another active hotkey's chord yields to it.
   for (std::size_t i = 0; i < kCount; ++i) {
     for (std::size_t j = 0; j < kCount && matched[i] != nullptr; ++j) {
@@ -136,8 +178,12 @@ std::string Hotkeys::primary(Hotkey h) const {
 
 void Hotkeys::strip_held(host::HostInput& input) const {
   for (std::size_t i = 0; i < kCount; ++i) {
-    if (held_[i]) {
-      for (const auto& name : bindings_[i].names()) {
+    const auto* chord = held_[i] ? bindings_[i].matched(input) : nullptr;
+    if (chord == nullptr) {
+      continue;
+    }
+    for (const auto& name : *chord) {
+      if (chord->size() == 1 || !is_modifier(name)) {
         input.pressed.erase(name);
       }
     }

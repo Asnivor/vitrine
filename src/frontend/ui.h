@@ -83,6 +83,7 @@ public:
     host::MediaDesk* media_desk;
     std::function<void()> open_media_tool;
     std::function<void()> toggle_timeline;
+    std::function<void(const std::string& id)> set_key_priority;
     MusicBrowser::Callbacks music;
     NowPlaying::Callbacks now_playing;
   };
@@ -211,6 +212,8 @@ public:
   void set_movie_badge(const std::string& text, bool recording, bool wide = false);
   // The video-recording items in the pause menu.
   void set_video_active(bool active);
+  // Who gets a key that Vitrine and the machine share, in the menu bar.
+  void set_key_priority(const std::string& id, const std::string& label);
   // Whether to offer a download of ffmpeg in the Video menu.
   void set_ffmpeg_missing(bool missing);
   // True while a screen over the pause menu (settings, states) is open.
