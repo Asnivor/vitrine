@@ -4,7 +4,8 @@
 // The Microbee core: each model boots (local firmware), the prompt answers PRINT 6*7 with 42 (the
 // monitor on the disk models: CP/M's BASIC-80 / Microbee BASIC), runs are deterministic and states
 // replay, real .tap/.bee/.com/.dsk/.img media load, tape loader acceleration gives the same memory
-// as real time, CP/M lists, runs and writes back a disk, and the speaker gives the frame's audio.
+// as real time, a saved tape loads, CP/M lists, runs and writes back a disk, and
+// the speaker gives the frame's audio.
 
 #include "cores/microbee/microbee_tape.h"
 #include "cores/registry.h"
@@ -503,6 +504,39 @@ TEST_CASE("Microbee: .tap parser reads its header and program", "[microbee][tape
     }
   }
   CHECK(has_title);
+}
+
+TEST_CASE("Microbee: a program saved on a tape loads in another machine (local)", "[microbee][tape][local]") {
+  if (!have_firmware("mbeeic")) {
+    SKIP("the Microbee 32K IC firmware is not in tests/data/local/firmware");
+  }
+  constexpr int kSaving = 600, kLoading = 1200;
+  auto writer = boot_to_basic("mbeeic");
+  const auto blank = writer->core().service<emu::TapeDeckStatus>()->blank_tape();
+  REQUIRE(blank.has_value());
+  writer->insert_media(0, blank->image, "blank.csw");
+  type_text(*writer, "10 PRINT 6*7\nSAVE \"SAVED\"");
+  press(*writer, {"Record Tape"});
+  idle(*writer, 10);
+  press(*writer, {"Key Return"});
+  idle(*writer, kSaving);
+  press(*writer, {"Stop Tape"});
+  INFO(screen_text(*writer));
+  const auto written = writer->written_media();
+  REQUIRE(!written.empty());
+  CHECK(written.front().extension == "csw");
+
+  auto reader = boot_to_basic("mbeeic");
+  reader->insert_media(0, written.front().image, "saved.csw");
+  type_text(*reader, "LOAD");
+  press(*reader, {"Play Tape"});
+  press(*reader, {"Key Return"});
+  idle(*reader, kLoading);
+  type_text(*reader, "LIST\nRUN\n");
+  idle(*reader, 60);
+  INFO(screen_text(*reader));
+  CHECK(screen_text(*reader).find("PRINT 6*7") != std::string::npos);
+  CHECK(screen_text(*reader).find("42") != std::string::npos);
 }
 
 TEST_CASE("Microbee: a 300-baud program loads and accelerates (local)", "[microbee][tape][local]") {

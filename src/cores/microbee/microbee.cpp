@@ -309,8 +309,10 @@ private:
   [[nodiscard]] double position_seconds() const override;
   [[nodiscard]] double length_seconds() const override;
   [[nodiscard]] Controls controls() const override;
-  [[nodiscard]] bool tape_recording() const override { return false; }
-  [[nodiscard]] std::optional<BlankTape> blank_tape() const override { return std::nullopt; }
+  [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  [[nodiscard]] std::optional<BlankTape> blank_tape() const override {
+    return BlankTape{devices::write_csw({}), "csw"};
+  }
 
   // ---- DriveLight ----
   [[nodiscard]] bool light_on() const override;
@@ -417,7 +419,7 @@ private:
   std::array<std::uint8_t, 8> matrix_{};
   std::array<std::array<int, 8>, 8> key_index_{};
   std::vector<std::size_t> tape_buttons_;
-  std::array<bool, 5> tape_held_{};
+  std::array<bool, 6> tape_held_{};
   std::size_t btn_reset_ = 0;
   std::size_t btn_power_ = 0;
   bool reset_held_ = false;
@@ -552,7 +554,7 @@ Microbee::Microbee(const CoreCreateParams& params)
       }
     }
   }
-  for (const char* name : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"}) {
+  for (const char* name : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
     tape_buttons_.push_back(controller_def_.add_button(name, "Tape"));
   }
   btn_reset_ = controller_def_.add_button("Reset", "Power");
@@ -1372,7 +1374,11 @@ void Microbee::watch_pio_b7() {
 }
 
 void Microbee::pio_port_b_output(std::uint8_t value) {
-  set_speaker((value & 0x40) != 0);
+  constexpr std::uint8_t kSpeaker = 0x40, kCassetteOut = 0x02;
+  set_speaker((value & kSpeaker) != 0);
+  if (deck_.recording()) {
+    deck_.record_level((value & kCassetteOut) == 0, now());
+  }
 }
 
 void Microbee::set_speaker(bool level) {
@@ -1406,6 +1412,9 @@ void Microbee::tape_button(int button) {
   case 2: deck_.rewind(); break;
   case 3: deck_.skip_block(true); break;
   case 4: deck_.skip_block(false); break;
+  case 5:
+    deck_.record();
+    break;
   default: break;
   }
 }
@@ -1645,6 +1654,12 @@ std::optional<std::size_t> Microbee::position(std::size_t slot) const {
 }
 
 std::optional<MediaBay::Written> Microbee::written(std::size_t slot, std::size_t index) const {
+  if (slot == kTapeSlot) {
+    if (tapes_.current() != index || !deck_.has_recordings()) {
+      return std::nullopt;
+    }
+    return Written{devices::write_csw(deck_.blocks()), "csw"};
+  }
   if (!is_disk_slot(slot)) {
     return std::nullopt;
   }
@@ -1683,7 +1698,7 @@ double Microbee::length_seconds() const {
 }
 
 TapeDeckStatus::Controls Microbee::controls() const {
-  return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", ""};
+  return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
 }
 
 // ---- DriveLight ----
@@ -1930,7 +1945,7 @@ void Microbee::sync_state(StateArchive& archive) {
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
     });
-    archive.section("machine", 1, [&] {
+    archive.section("machine", 2, [&] {
       archive.sync("frame_start_cycle", frame_start_cycle_);
       archive.sync("crtc_next_master", crtc_next_master_);
       archive.sync("video_row", video_row_);
@@ -1953,7 +1968,10 @@ void Microbee::sync_state(StateArchive& archive) {
       archive.sync("quick_pending", quick_pending_);
       archive.sync("quick_pending_name", quick_pending_name_);
       archive.sync_vector("quick_pending_image", quick_pending_image_);
-      archive.sync_array("tape_held", std::span(tape_held_));
+      archive.sync_array("tape_held", std::span(tape_held_).first<5>());
+      if (archive.section_version() >= 2) {
+        archive.sync("tape_record_down", tape_held_[5]);
+      }
       archive.sync_array("matrix", std::span(matrix_));
       archive.sync_vector("ram", ram_);
       archive.sync_vector("vram", vram_);
