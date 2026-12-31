@@ -228,7 +228,7 @@ TEST_CASE("SH-2: a program that waits is passed over, to the same clock", "[sh2]
   std::int64_t now = 100;
   std::uint32_t chance = 1;
   int passed = 0;
-  for (int turn = 0; turn < 20000; ++turn) {
+  for (int turn = 0; turn < 60000; ++turn) { // the free timer, which nobody reads, comes round several times
     chance = chance * 1103515245 + 12345;
     now += chance >> 16 & 63;
     while (plain.cpu.time() < now) {
@@ -251,7 +251,7 @@ TEST_CASE("SH-2: a program that waits is passed over, to the same clock", "[sh2]
       }
     }
   }
-  CHECK(passed > 10000);
+  CHECK(passed > 30000);
   CHECK(plain.cpu.reg(8) > 100);
   CHECK(plain.cpu.reg(5) > 100);
 }
