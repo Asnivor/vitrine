@@ -1256,18 +1256,22 @@ void SaturnVdp2::compose() {
     marked[layer ^ 7U] = plane ? layers_[layer].calculates.data() : all.data();
   }
 
+  // As the screen has it: the layer's offsets on its three parts, and red where blue is.
+  const auto shown = [&](std::uint32_t colour, unsigned layer) {
+    if (!offset[layer])
+      return 0xFF000000 | (colour & 0xFF) << 16 | (colour & 0xFF00) | (colour >> 16 & 0xFF);
+    const auto part = [&](unsigned which) {
+      const int value = static_cast<int>(colour >> which * 8 & 0xFF) + offsets[layer][which];
+      return static_cast<std::uint32_t>(std::clamp(value, 0, 255));
+    };
+    return 0xFF000000 | part(0) << 16 | part(1) << 8 | part(2);
+  };
+
   const int row = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
   std::uint32_t* const out = pixels_.data() + static_cast<std::size_t>(row) * dots;
   for (std::size_t x = 0; x < dots; ++x) {
     if (const unsigned topmost = orders[0][x] & 7U; plain[x] && (!mixes[topmost] || still[x] || !marked[topmost][x])) {
-      const std::uint32_t colour = colours[topmost][x];
-      std::array<int, 3> parts{static_cast<int>(colour & 0xFF), static_cast<int>(colour >> 8 & 0xFF),
-                               static_cast<int>(colour >> 16 & 0xFF)};
-      if (offset[topmost ^ 7U])
-        for (unsigned part = 0; part < 3; ++part)
-          parts[part] = std::clamp(parts[part] + offsets[topmost ^ 7U][part], 0, 255);
-      out[x] = 0xFF000000 | static_cast<std::uint32_t>(parts[0]) << 16 | static_cast<std::uint32_t>(parts[1]) << 8 |
-               static_cast<std::uint32_t>(parts[2]);
+      out[x] = shown(colours[topmost][x], topmost ^ 7U);
       continue;
     }
     const std::array<unsigned, 3> order{orders[0][x], orders[1][x], orders[2][x]};
@@ -1321,13 +1325,7 @@ void SaturnVdp2::compose() {
       if (darker)
         colour = colour >> 1 & 0x7F7F7F;
     }
-    std::array<int, 3> parts{static_cast<int>(colour & 0xFF), static_cast<int>(colour >> 8 & 0xFF),
-                             static_cast<int>(colour >> 16 & 0xFF)};
-    if (offset[top])
-      for (unsigned part = 0; part < 3; ++part)
-        parts[part] = std::clamp(parts[part] + offsets[top][part], 0, 255);
-    out[x] = 0xFF000000 | static_cast<std::uint32_t>(parts[0]) << 16 | static_cast<std::uint32_t>(parts[1]) << 8 |
-             static_cast<std::uint32_t>(parts[2]);
+    out[x] = shown(colour, top);
   }
 }
 
