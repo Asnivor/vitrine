@@ -12,6 +12,9 @@ Changes that users will notice. For the technical details see the commit history
 - The PC-98, IBM PC, Amiga, Macintosh, Archimedes and Sprinter take CD images of 256 MB and more in one file, which they refused.
 - The ZX80 with the 8K ROM draws whole characters. Their upper lines were shown twice and their lower ones left out.
 - Tapes on the Z80NE start by themselves.
+- Printing on more machines: the Osborne 1 (serial and parallel), the serial printer port of the later Kaypros, and MS-DOS's
+  `PRN` on the RM Nimbus.
+- The Sega SC-3000 prints: BASIC's `LPRINT` and `LLIST`, and the printer of the SF-7000 disk unit.
 - Coleco Adam: the 1.44 MB disk controller reads its disks; before, nothing started from one. Disk files of odd sizes
   work as well (Buck Rogers, Donkey Kong Jr, Jeopardy, Super Zaxxon, 2010, Modem Chess).
 - The configuration now keeps only the settings and hotkeys you have changed. When a later version comes with a better standard setting, you get it unless you chose your own.

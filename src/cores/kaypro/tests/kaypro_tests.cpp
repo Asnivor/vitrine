@@ -8,6 +8,8 @@
 #include "cores/kaypro/keyboard.h"
 #include "cores/kaypro/models.h"
 
+#include <catch2/generators/catch_generators.hpp>
+
 #include <algorithm>
 #include <map>
 
@@ -207,11 +209,14 @@ TEST_CASE("Kaypro 10: CP/M is put on a new hard disk and starts from it (local)"
 }
 
 TEST_CASE("Kaypro: what a program prints reaches the printer (local)", "[kaypro][local]") {
-  if (!ready("kaypro2")) {
+  const auto [model, device] = GENERATE(table<const char*, const char*>({{"kaypro2", "LPT:"}, {"kaypro2x", "UL1:"}}));
+  CAPTURE(model, device);
+  if (!ready(model)) {
     SKIP("the Kaypro's ROMs or its system disks are not in tests/data/local");
   }
-  const auto session = start_cpm("kaypro2");
+  const auto session = start_cpm(model);
   REQUIRE(prompts(*session));
+  type(*session, kCore, std::string("STAT LST:=") + device + "\n", 400); // the parallel port, the serial one
   std::string paper;
   host::Typist typist(session->core(), kCore);
   typist.type("{Ctrl+P}DIR\n"); // CP/M copies the screen to the printer

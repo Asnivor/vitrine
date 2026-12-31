@@ -50,7 +50,8 @@ Every model has the ROM of the Kaypro 10's keyboard (an 8049).
 - **The picture:** the II and 4 have characters of 7 dots by 10 lines, and bit 7 makes one flash. The later boards have
   characters of 8 by 16, with reverse, dim, flashing and underline; codes &80 to &FF are blocks of 2 by 4 dots.
 - **The clock** of the 2X starts at the `clock_start` setting and counts emulated time only.
-- **The printer** on the parallel port: what is printed goes to a file, as on the other machines. Without
+- **The printer** is on the parallel port (`LST:=LPT:`) and, on the boards of 1983 and 1984, on the serial printer port too
+  (`UL1:`): what is printed goes to a file, as on the other machines. Without
   the `printer` setting the line says busy, and CP/M waits for ever, as it does with nothing plugged in. On the early
   boards bit 3 of the system port is 1 when the printer is *ready* (the ROM at 05EAh waits for a 1), and not when it is
   busy, as MAME has it; the later boards' bit 6 is BUSY itself.
@@ -65,7 +66,7 @@ The keys by their legends, `Key Pad 0` and so on for the number pad, `Reset` and
 | Setting | Kind | What it does |
 |---|---|---|
 | `model` | sync | see §2 |
-| `printer` | sync | a printer on the parallel port |
+| `printer` | sync | a printer on the parallel and the serial printer port |
 | `clock_start` | sync | where the 2X's clock starts |
 | `phosphor` | cosmetic | green, white or amber |
 | `keyboard_volume` | cosmetic | the click and the bell |

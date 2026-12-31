@@ -7,6 +7,8 @@
 #include "cores/cpm/tests/cpm_test_support.h"
 #include "cores/osborne/keyboard.h"
 
+#include <catch2/generators/catch_generators.hpp>
+
 #include <algorithm>
 
 using namespace vitrine;
@@ -99,6 +101,33 @@ TEST_CASE("Osborne: CP/M starts and answers a typed command (local)", "[osborne]
   INFO(screen(*session));
   CHECK(shows(*session, "A>dir")); // the keys send small letters
   CHECK(shows(*session, "PIP"));
+}
+
+TEST_CASE("Osborne: a printer on the serial port, and on the IEEE one (local)", "[osborne][disk][local]") {
+  const char* device = GENERATE("CRT:", "LPT:"); // the serial port; a parallel printer
+  CAPTURE(device);
+  if (!ready()) {
+    SKIP("the Osborne's ROMs or its system disk are not in tests/data/local");
+  }
+  const auto session = start_cpm(kSystemDisk);
+  REQUIRE(prompts(*session));
+  type(*session, kCore, std::string("STAT LST:=") + device + "\n", 300);
+  const auto* printer = session->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  std::string paper;
+  host::Typist typist(session->core(), kCore);
+  typist.type("{Ctrl+P}DIR\n"); // CP/M copies the screen to the printer
+  for (int frame = 0; frame < 900; ++frame) {
+    auto input = session->make_input();
+    typist.fill(input);
+    session->run_frame(input);
+    for (const auto character : printer->printed()) {
+      paper += static_cast<char>(character & 0x7F);
+    }
+  }
+  INFO(screen(*session));
+  INFO(paper);
+  CHECK(paper.find("PIP") != std::string::npos);
 }
 
 TEST_CASE("Osborne: every key reaches the matrix (local)", "[osborne][local]") {

@@ -353,6 +353,7 @@ private:
     sio_.set_transmit_listener(&Kaypro::serial_sent, this);
     sio_.set_receive_fifo(true);
     second_sio_.set_receive_fifo(true);
+    second_sio_.set_transmit_listener(&Kaypro::printer_sent, this);
     if (model_.early) {
       system_pio_.in_pa = [this] {
         return static_cast<std::uint8_t>(has_printer_ ? 0x88 : 0x80); // bit 3: the printer is ready; 7 is pulled up
@@ -438,7 +439,8 @@ private:
     }
     switch (port >> 2) {
     case 0x04 >> 2: return read_serial(sio_, port & 1, (port & 2) != 0);
-    case 0x0C >> 2: return read_serial(second_sio_, port >> 1 & 1, (port & 1) != 0);
+    case 0x0C >> 2:
+      return read_serial(second_sio_, port & 1, (port & 2) != 0);
     case 0x10 >> 2: return floppy_.read(port & 3, time);
     case 0x14 >> 2: return static_cast<std::uint8_t>((system_port_ & 0xBF) | (has_printer_ ? 0 : 0x40)); // bit 6: BUSY
     case 0x1C >> 2:
@@ -462,7 +464,9 @@ private:
     case 0x00 >> 2: set_rate(0, value); break;
     case 0x04 >> 2: write_serial(sio_, port & 1, (port & 2) != 0, value); break;
     case 0x08 >> 2: set_rate(2, value); break;
-    case 0x0C >> 2: write_serial(second_sio_, port >> 1 & 1, (port & 1) != 0, value); break;
+    case 0x0C >> 2:
+      write_serial(second_sio_, port & 1, (port & 2) != 0, value);
+      break;
     case 0x10 >> 2: floppy_.write(port & 3, value, time); break;
     case 0x14 >> 2: write_late_system_port(value, time); break;
     case 0x18 >> 2: printer_data_ = value; break;
@@ -542,6 +546,12 @@ private:
   static void serial_sent(void* context, int channel, std::uint8_t character) {
     if (channel == 1) {
       static_cast<Kaypro*>(context)->keyboard_.receive(character);
+    }
+  }
+  static void printer_sent(void* context, int channel, std::uint8_t character) {
+    auto& machine = *static_cast<Kaypro*>(context);
+    if (channel == 0 && machine.has_printer_) {
+      machine.print(character);
     }
   }
   void keyboard_sent(std::uint8_t character) override { sio_.receive(1, character); }
@@ -678,6 +688,8 @@ private:
         sio->set_dcd(channel, false);
       }
     }
+    second_sio_.set_cts(0, has_printer_);
+    second_sio_.set_dcd(0, has_printer_);
     system_pio_.reset();
     general_pio_.reset();
     system_pio_.strobe_a(false);

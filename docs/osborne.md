@@ -52,6 +52,9 @@ Left out:
   serial port (&2A00), and a second 6821 for the screen and the drives (&2C00).
 - **The picture:** 52 columns of 8 dots by 24 rows of 10 lines, taken from anywhere on a page of 128 by 32; the first
   column and row come from the second 6821. Bit 7 of a character underlines it, and the attribute bit dims it.
+- **Printing.** A printer is on the serial port (`STAT LST:=CRT:`, whatever the name says) and a parallel one on the IEEE-488
+  port (`LPT:`: port A has the byte upside down, port B bit 5 the strobe). `UL1:` is a printer that speaks IEEE-488, which
+  nothing here does: CP/M waits for it.
 - **Sound:** the beeper's line is let through in four lines out of each row's ten, which gives 2.4 kHz.
 - **Drives:** 40 tracks, one side, 5 ms and more a step. The WD1793's READY is tied. A disk turns on for a quarter of a
   second (an estimate) after its drive is let go: the Executive's ROM lets go of it for some microseconds, several times
