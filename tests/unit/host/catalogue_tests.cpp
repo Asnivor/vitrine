@@ -54,6 +54,17 @@ TEST_CASE("The site's catalogue is what the cores say", "[catalogue]") {
   CHECK(kept.size() == shown);
 }
 
+TEST_CASE("Every core's folder has a README", "[catalogue]") {
+  std::string without;
+  for (const auto& folder : std::filesystem::directory_iterator(std::filesystem::path(VITRINE_SOURCE_DIR) / "src/cores")) {
+    if (folder.is_directory() && !std::filesystem::exists(folder.path() / "README.md")) {
+      without += " " + folder.path().filename().string();
+    }
+  }
+  INFO(without);
+  CHECK(without.empty());
+}
+
 TEST_CASE("docs/machines.md names every system and model", "[catalogue]") {
   const auto page = read("docs/machines.md");
   for (const auto* core : cores::all_cores()) {

@@ -143,6 +143,9 @@ def table(head, rows, markup=esc, kind=""):
 # ---- what goes with the catalogue ----
 # The documents that aren't named after their core.
 DOCUMENTS = {"v1050": "visual1050", "yes": "philips-yes", "psion2": "psion"}
+# Cores that share a source folder, by core.
+FOLDERS = {"gamewatch": "lcdgames", "rzone": "lcdgames"} | {
+    x: "boards" for x in ("aim65", "et3400", "instructor50", "kim1", "lc80", "mk14", "mpf1", "mpf1p", "pmi80", "sym1", "tec1")}
 
 
 def starts():
@@ -436,7 +439,11 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         doc = ROOT / "docs" / (DOCUMENTS.get(cid, cid) + ".md")
         if not doc.is_file():
             raise SystemExit(f"{cid} has no document of its own: {doc}")
-        more = f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/{self.branch}/docs/{doc.name}">the core\'s own document</a>.</p>'
+        folder = f"src/cores/{FOLDERS.get(cid, cid)}"
+        if not (ROOT / folder / "README.md").is_file():
+            raise SystemExit(f"{cid} has no README in its source folder")
+        more = (f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/{self.branch}/docs/{doc.name}">the core\'s own document</a>. '
+                f'Its source is in <a href="{REPOSITORY}/tree/{self.branch}/{folder}">{folder}</a>.</p>')
         credit = self.credit(card)
         body = f"""
 <section class="machine{'' if card else ' plain'}"><div class="say"><p class="where"><a href="index.html">Machines</a></p><h1>{esc(s["system"])}</h1>
