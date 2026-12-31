@@ -28,6 +28,7 @@ struct Revolution {
   std::vector<std::uint32_t> timing;
   int cells = 0;
   std::vector<SectorLocation> sectors;
+  std::shared_ptr<const MfmTrack> track;
 };
 
 // One revolution's flux as cells; empty if the revolution is missing.
@@ -58,8 +59,9 @@ Revolution decode_revolution(std::span<const std::uint8_t> d, std::size_t tdh, i
   }
   r.packed = flux_to_cells(flux, nominal_cell_time(flux), r.cells, &r.timing);
   if (r.cells > 0) {
+    r.track = std::make_shared<const MfmTrack>(r.packed, r.cells, std::vector<std::uint8_t>{}, r.timing);
     WeakBitRng rng;
-    r.sectors = mfm_format::decode_sector_locations(MfmTrack(r.packed, r.cells), rng);
+    r.sectors = mfm_format::decode_sector_locations(*r.track, rng);
   }
   return r;
 }
@@ -160,32 +162,22 @@ FluxDisk flux_from_scp(std::span<const std::uint8_t> d) {
     for (int rev = 0; rev < revs; ++rev) {
       decoded.push_back(decode_revolution(d, tdh, rev, tick_ns));
       // Two revolutions that agree, with nothing unreadable, leave nothing for the others to add.
-      if (rev == 1 && decoded[0].cells > 0 && decoded[0].sectors.size() == decoded[1].sectors.size() &&
+      if (rev == 1 && !decoded[0].sectors.empty() && decoded[0].sectors.size() == decoded[1].sectors.size() &&
           clean(decoded[0]) && clean(decoded[1])) {
         break;
       }
     }
-    // the revolution with the most clean sectors; the first wins ties
-    int base = -1;
-    int best_good = -1;
-    for (int rev = 0; rev < static_cast<int>(decoded.size()); ++rev) {
-      if (decoded[static_cast<std::size_t>(rev)].cells == 0) {
-        continue;
-      }
-      int good = 0;
-      for (const auto& loc : decoded[static_cast<std::size_t>(rev)].sectors) {
-        good += loc.sector.id_crc_ok && loc.sector.data_crc_ok ? 1 : 0;
-      }
-      if (good > best_good) {
-        best_good = good;
-        base = rev;
-      }
+    std::vector<std::shared_ptr<const MfmTrack>> tracks;
+    tracks.reserve(decoded.size());
+    for (const auto& revolution : decoded) {
+      tracks.push_back(revolution.track);
     }
-    if (base < 0) {
+    const auto base = best_revolution(tracks);
+    if (base == tracks.size()) {
       continue;
     }
-    auto& chosen = decoded[static_cast<std::size_t>(base)];
-    auto weak = revs > 1 ? weak_mask(decoded, static_cast<std::size_t>(base), chosen.cells) : std::vector<std::uint8_t>{};
+    auto& chosen = decoded[base];
+    auto weak = revs > 1 ? weak_mask(decoded, base, chosen.cells) : std::vector<std::uint8_t>{};
     // Track slots are physical (cylinder * 2 + head) even for a single-sided image; the head mode
     // only says which head a single-sided image's slots belong to.
     const int head = head_mode == 1 ? 0 : head_mode == 2 ? 1 : (t & 1);

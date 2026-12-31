@@ -37,6 +37,9 @@ inline constexpr std::int64_t kHighDensityCellTimeNs = 1000;
 // revolution that decodes the most sectors with good CRCs. Null if nothing decodes.
 [[nodiscard]] std::shared_ptr<const MfmTrack> best_revolution(std::span<const std::int64_t> flux,
                                                               std::span<const int> cuts, std::int64_t cell_time_ns);
+// The index of the revolution with the most sectors whose checksums are good. Empty revolutions and
+// ties leave the earliest revolution in place.
+[[nodiscard]] std::size_t best_revolution(std::span<const std::shared_ptr<const MfmTrack>> revolutions);
 
 // The weak mask of a track known only by its cells, `count` of them packed LSB first.
 // MFM never leaves more than three cells without a flux transition. A drive still holds its level for one or two

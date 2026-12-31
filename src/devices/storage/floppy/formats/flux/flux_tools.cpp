@@ -4,6 +4,8 @@
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/amiga_format.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -109,8 +111,9 @@ std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std:
       // boundary among them (cell 0's is the table's first)
       const auto end = static_cast<std::int64_t>(cells.size());
       constexpr std::int64_t kStride = MfmTrack::kTimingStride;
-      for (std::int64_t at = std::max(kStride, (first + kStride - 1) / kStride * kStride); at < end; at += kStride) {
-        timing->push_back(static_cast<std::uint32_t>(elapsed_ns + f * (at - first) / n));
+      for (std::int64_t entry = std::max(kStride, (first + kStride - 1) / kStride * kStride); entry < end;
+           entry += kStride) {
+        timing->push_back(static_cast<std::uint32_t>(elapsed_ns + f * (entry - first) / n));
       }
     }
     elapsed_ns += f;
@@ -143,27 +146,59 @@ std::shared_ptr<const MfmTrack> best_revolution(std::span<const std::int64_t> fl
     revolutions.push_back(flux);  // no whole revolution between index pulses: the capture as one pass
   }
 
-  std::shared_ptr<const MfmTrack> best;
-  int best_good = -1;
-  WeakBitRng rng;
+  std::vector<std::shared_ptr<const MfmTrack>> tracks;
+  tracks.reserve(revolutions.size());
   for (const auto rev : revolutions) {
-    int count = 0;
     std::vector<std::uint32_t> timing;
+    int count = 0;
     auto packed = flux_to_cells(rev, cell_time_ns, count, &timing);
     if (count == 0) {
+      tracks.push_back(nullptr);
       continue;
     }
-    auto track =
-        std::make_shared<const MfmTrack>(std::move(packed), count, std::vector<std::uint8_t>{}, std::move(timing));
+    tracks.push_back(
+        std::make_shared<const MfmTrack>(std::move(packed), count, std::vector<std::uint8_t>{}, std::move(timing)));
+  }
+  const auto base = best_revolution(tracks);
+  return base < tracks.size() ? tracks[base] : nullptr;
+}
+
+std::size_t best_revolution(std::span<const std::shared_ptr<const MfmTrack>> revolutions) {
+  std::size_t best = revolutions.size();
+  int best_good = -1;
+  for (std::size_t i = 0; i < revolutions.size(); ++i) {
+    const auto& track = revolutions[i];
+    if (!track) {
+      continue;
+    }
+    WeakBitRng rng;
     int good = 0;
-    for (const auto& loc : mfm_format::decode_sector_locations(*track, rng)) {
-      if (loc.sector.id_crc_ok && loc.sector.data_crc_ok) {
-        ++good;
+    const auto mfm = mfm_format::decode_sector_locations(*track, rng);
+    if (!mfm.empty()) {
+      for (const auto& loc : mfm) {
+        if (loc.sector.id_crc_ok && loc.sector.data_crc_ok) {
+          ++good;
+        }
+      }
+    } else {
+      const auto fm = fm_format::decode_sector_locations(*track, rng);
+      if (!fm.empty()) {
+        for (const auto& loc : fm) {
+          if (loc.sector.id_crc_ok && loc.sector.data_crc_ok) {
+            ++good;
+          }
+        }
+      } else {
+        for (const auto& loc : amiga_format::decode_sector_locations(*track)) {
+          if (loc.sector.id_crc_ok && loc.sector.data_crc_ok) {
+            ++good;
+          }
+        }
       }
     }
     if (good > best_good) {
       best_good = good;
-      best = std::move(track);
+      best = i;
     }
   }
   return best;
