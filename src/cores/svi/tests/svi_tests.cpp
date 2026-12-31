@@ -483,8 +483,6 @@ struct Asm {
   }
 };
 
-// The SV-801's probe: restore, read track 0's sector 1 into &9000, then write sector 2 from &9100 and halt at
-// &9200 with &42.
 std::vector<std::uint8_t> disk_probe() {
   Asm a;
   a.bytes({0xF3});                 // di
@@ -552,8 +550,28 @@ std::vector<std::uint8_t> disk_probe() {
 
 } // namespace
 
-// The SV-801: a blank 40-track disk's sectors read, a sector written, and the image read back. The template's track 0
-// sector 1 holds a pattern; the probe reads it and writes another; `written` gives the disk back as an .dsk.
+TEST_CASE("SVI: BASIC prints through the SV-802 (local)", "[svi][printer][local]") {
+  CHECK(boot("328", {{"printer", "None"}})->core().service<emu::Printer>() == nullptr);
+  auto session = boot("328", {{"printer", "SV-802"}});
+  auto* printer = session->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  run(*session, 200);
+  type(*session, "LPRINT 6*7");
+  std::string text;
+  auto input = session->make_input();
+  for (int frame = 0; frame < 60; ++frame) {
+    input.clear();
+    if (frame < 4) {
+      input.set_pressed(*session->controller().find_button("Key Return"), true);
+    }
+    session->run_frame(input);
+    for (const std::uint8_t byte : printer->printed()) {
+      text += static_cast<char>(byte);
+    }
+  }
+  CHECK(text == " 42 \r\n");
+}
+
 TEST_CASE("SVI: the SV-801 reads a sector and writes one back (local)", "[svi][disk][local]") {
   if (!have_bios()) {
     SKIP("no SVI BIOS in tests/data/local/firmware");
