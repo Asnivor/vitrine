@@ -42,13 +42,27 @@ std::uint32_t dyuv_color(int y, int u, int v) {
   return (clamp_level(red) & kEven) << 16 | (clamp_level(green) & kEven) << 8 | (clamp_level(blue) & kEven);
 }
 
-// One of a dot's three colours: both planes by their weights, then from the range 16 to 235 to the full one.
-std::uint32_t mix_level(const std::array<std::uint32_t, 2>& colors, const std::array<int, 2>& weights, unsigned shift) {
-  const int first = static_cast<int>(colors[0] >> shift & 0xFF) - 16;
-  const int second = static_cast<int>(colors[1] >> shift & 0xFF) - 16;
-  const int mixed = clamp_level(((first * weights[0]) >> 6) + ((second * weights[1]) >> 6) + 16);
-  return static_cast<std::uint32_t>(clamp_level(((mixed - 16) * 298 + 128) >> 8)) << shift;
-}
+// A plane's level by its weight, 0 to 63, before the two planes go together.
+constexpr auto kWeighted = [] {
+  std::array<std::array<std::int16_t, 256>, 64> table{};
+  for (int weight = 0; weight < 64; ++weight) {
+    for (int level = 0; level < 256; ++level) {
+      table[static_cast<std::size_t>(weight)][static_cast<std::size_t>(level)] =
+          static_cast<std::int16_t>(((level - 16) * weight) >> 6);
+    }
+  }
+  return table;
+}();
+// The planes' sum, from the range 16 to 235 to the full one. The least is two levels of 0 at their full weight.
+constexpr int kLeastSum = -32;
+constexpr auto kFullRange = [] {
+  std::array<std::uint8_t, 512> table{};
+  for (int place = 0; place < static_cast<int>(table.size()); ++place) {
+    const int mixed = clamp_level(place + kLeastSum + 16);
+    table[static_cast<std::size_t>(place)] = static_cast<std::uint8_t>(clamp_level(((mixed - 16) * 298 + 128) >> 8));
+  }
+  return table;
+}();
 
 } // namespace
 
@@ -512,22 +526,37 @@ void Mcd212::mix(std::span<std::uint32_t> out) const {
   }
   std::ranges::fill(out.first(border), simple_color(0));
   std::ranges::fill(out.subspan(border + dots), simple_color(0));
+  const auto plane_color = [&](std::size_t plane, std::size_t x) {
+    return plane_[plane][hold[plane] != 0 ? x - x % hold[plane] : x];
+  };
+  // A dot is mostly as the one before it, as a colour is held for two dots or more.
+  std::uint32_t last_first = 0, last_second = 0, last_mixed = 0;
+  int last_weights = -1;
   for (std::size_t x = 0; x < dots; ++x) {
     std::uint32_t& dot = out[border + x];
-    if (transparent_[0][x] && transparent_[1][x]) {
+    const bool no_first = transparent_[0][x], no_second = transparent_[1][x];
+    if (no_first && no_second) {
       const std::uint32_t seen = external && border + x < outside_.size() ? outside_[border + x] : 0;
       dot = seen >> 24 != 0 ? seen : backdrop;
       continue;
     }
-    std::array<std::uint32_t, 2> color{};
-    for (std::size_t plane = 0; plane < 2; ++plane) {
-      color[plane] = transparent_[plane][x] ? kDark : plane_[plane][hold[plane] != 0 ? x - x % hold[plane] : x];
+    const bool only_first = one_only && front == 0 && !no_first, only_second = one_only && front == 1 && !no_second;
+    const std::uint32_t first = no_first || only_second ? kDark : plane_color(0, x);
+    const std::uint32_t second = no_second || only_first ? kDark : plane_color(1, x);
+    const int weights = weights_[0][x] << 8 | weights_[1][x];
+    if (first != last_first || second != last_second || weights != last_weights) {
+      last_first = first;
+      last_second = second;
+      last_weights = weights;
+      const auto& first_levels = kWeighted[weights_[0][x]];
+      const auto& second_levels = kWeighted[weights_[1][x]];
+      const auto level = [&](unsigned shift) {
+        const int sum = first_levels[first >> shift & 0xFF] + second_levels[second >> shift & 0xFF];
+        return std::uint32_t{kFullRange[static_cast<std::size_t>(sum - kLeastSum)]} << shift;
+      };
+      last_mixed = kOpaque | level(16) | level(8) | level(0);
     }
-    if (one_only && !transparent_[front][x]) {
-      color[front ^ 1] = kDark;
-    }
-    const std::array<int, 2> weights = {weights_[0][x], weights_[1][x]};
-    dot = kOpaque | mix_level(color, weights, 16) | mix_level(color, weights, 8) | mix_level(color, weights, 0);
+    dot = last_mixed;
   }
 }
 

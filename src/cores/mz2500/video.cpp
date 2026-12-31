@@ -487,18 +487,18 @@ void Video::draw_cg16_screen(int plane, int x_size, int priority) {
   const int base_offset = ((plane & 1) * 0x2000) + (((plane & 2) >> 1) * 0x10000);
   for (int y = 0; y < 200; ++y) {
     for (int x = 0; x < x_size; x += 8) {
+      const auto address = static_cast<int>(count + static_cast<std::uint32_t>(base_offset));
+      const std::array<int, 4> planes = {cgram_read(address), cgram_read(address + 0x4000), cgram_read(address + 0x8000),
+                                         cgram_read(address + 0xc000)}; // blue, red, green, intensity
       for (int xi = 0; xi < 8; ++xi) {
         const int res_x = x + xi + scroll_x;
         const int res_y = y;
         if (res_x < cg_hs_ || res_x >= cg_he_ || res_y < cg_vs_ || res_y >= cg_ve_) {
           continue;
         }
-        const std::uint32_t address = count + static_cast<std::uint32_t>(base_offset);
-        const int blue = ((cgram_read(static_cast<int>(address + 0x0000)) >> xi) & 1) != 0 ? (pen_mask & 0x01) : 0;
-        const int red = ((cgram_read(static_cast<int>(address + 0x4000)) >> xi) & 1) != 0 ? (pen_mask & 0x02) : 0;
-        const int green = ((cgram_read(static_cast<int>(address + 0x8000)) >> xi) & 1) != 0 ? (pen_mask & 0x04) : 0;
-        const int intensity = ((cgram_read(static_cast<int>(address + 0xc000)) >> xi) & 1) != 0 ? (pen_mask & 0x08) : 0;
-        const int pen = blue | red | green | intensity;
+        const int pen = ((planes[0] >> xi & 1) | (planes[1] >> xi & 1) << 1 | (planes[2] >> xi & 1) << 2 |
+                         (planes[3] >> xi & 1) << 3) &
+                        pen_mask;
         if (priority == ((clut16_[static_cast<std::size_t>(pen)] & 0x10) >> 4) &&
             clut16_[static_cast<std::size_t>(pen)] != 0x00 && pen_mask != 0) {
           draw_pixel(res_x, res_y,

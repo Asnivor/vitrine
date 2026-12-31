@@ -477,24 +477,29 @@ void Vic3::group(int number) {
 void Vic3::output(int cycle) {
   const std::size_t offset = row_offset(field_, row_);
   const auto from = static_cast<std::size_t>(cycle % kSlotsPerGroup * kClocksPerCycle);
+  int last = -1; // the code before, with its colours
+  bool multiplexed = false;
+  auto early = colours_[0], late = colours_[0];
   for (int i = 0; i < kClocksPerCycle; ++i) {
     const std::uint16_t code = group_[from + static_cast<std::size_t>(i)];
-    int index = (code & kFromRegister) != 0 ? registers_[static_cast<std::size_t>(code & 0x3F)] & 0x0F : code & 0xFF;
-    if ((code & kHighlighted) != 0) {
-      index += 16;
+    if (code != last) {
+      last = code;
+      int index = (code & kFromRegister) != 0 ? registers_[static_cast<std::size_t>(code & 0x3F)] & 0x0F : code & 0xFF;
+      if ((code & kHighlighted) != 0) {
+        index += 16;
+      }
+      multiplexed = (code & kMultiplexed) != 0;
+      early = colours_[static_cast<std::size_t>(multiplexed ? index & 0x7F : index)];
+      late = multiplexed ? colours_[static_cast<std::size_t>(index | 0x80)] : early;
     }
     const int x = cycle * kClocksPerCycle + i - shift_;
     if (x < 0 || x >= kWidth) {
       continue;
     }
     const std::size_t at = offset + static_cast<std::size_t>(x);
-    if ((code & kMultiplexed) != 0) {
-      early_[at] = colours_[static_cast<std::size_t>(index & 0x7F)];
-      late_[at] = colours_[static_cast<std::size_t>(index | 0x80)];
-      used_1280_ = true;
-    } else {
-      early_[at] = late_[at] = colours_[static_cast<std::size_t>(index)];
-    }
+    early_[at] = early;
+    late_[at] = late;
+    used_1280_ = used_1280_ || multiplexed;
   }
 }
 
@@ -511,9 +516,17 @@ void Vic3::fetch_cell(int number) {
 
 // A byte's eight dots, each `step` half dots wide.
 void Vic3::draw_byte(int half_dot, int step, std::uint8_t bits, std::uint16_t on, std::uint16_t off) {
-  auto out = line_.begin() + half_dot;
-  for (int bit = 7; bit >= 0; --bit) {
-    out = std::fill_n(out, step, (bits >> bit & 1) != 0 ? on : off);
+  auto* out = line_.data() + half_dot;
+  const auto draw = [&](auto width) { // the usual widths known to the compiler
+    for (int bit = 7; bit >= 0; --bit) {
+      out = std::fill_n(out, static_cast<int>(width), (bits >> bit & 1) != 0 ? on : off);
+    }
+  };
+  switch (step) {
+  case 1: draw(std::integral_constant<int, 1>{}); break;
+  case 2: draw(std::integral_constant<int, 2>{}); break;
+  case 4: draw(std::integral_constant<int, 4>{}); break;
+  default: draw(step); break;
   }
 }
 

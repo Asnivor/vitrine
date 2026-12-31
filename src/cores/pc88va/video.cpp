@@ -481,12 +481,24 @@ void Video::draw_line(int y) {
     }
     line.fill(0);
     draw_layer(priority >= 4 ? kGraphics0 + (choice & 1) : choice & 3, y, line);
-    for (int x = 0; x < kWidth; ++x) {
-      const bool inside = crosses && x >= left && x <= right;
-      const std::uint32_t colour = line[static_cast<std::size_t>(x)];
-      if (colour != 0 && !(inside_only && !inside) && !(outside_only && inside)) {
-        target[x] = colour;
+    const auto show = [&](int from, int to) {
+      for (int x = std::max(from, 0); x < std::min(to, kWidth); ++x) {
+        const std::uint32_t colour = line[static_cast<std::size_t>(x)];
+        target[x] = colour != 0 ? colour : target[x];
       }
+    };
+    if (!crosses || left > right) { // nothing of the line is inside
+      if (!inside_only) {
+        show(0, kWidth);
+      }
+      continue;
+    }
+    if (!inside_only) {
+      show(0, left);
+      show(right + 1, kWidth);
+    }
+    if (!outside_only) {
+      show(left, right + 1);
     }
   }
 }

@@ -73,19 +73,21 @@ void Vidc::draw(unsigned end, Memc& memory, std::span<const std::uint8_t> ram) {
     }
   }
   const bool looked_up = bits != 8 && end - begin > 16;
+  auto data = data_;
+  auto remaining = remaining_;
   for (auto x = begin; x < end; ++x) {
     auto pixel = border;
     if (x >= start && x < stop) {
-      if (remaining_ == 0) {
-        data_ = memory.video_dma();
-        remaining_ = 16;
+      if (remaining == 0) {
+        data = memory.video_dma();
+        remaining = 16;
       }
       const auto shift = ((x - start) * bits) & 7;
-      const auto index = (ram[data_] >> shift) & ((1u << bits) - 1);
+      const auto index = (ram[data] >> shift) & ((1u << bits) - 1);
       pixel = looked_up ? colours[index] : colour(index, bits == 8);
       if (shift + bits == 8) {
-        ++data_;
-        --remaining_;
+        ++data;
+        --remaining;
       }
     }
     if (visible && x >= pointer && x < pointer + 32) {
@@ -101,6 +103,8 @@ void Vidc::draw(unsigned end, Memc& memory, std::span<const std::uint8_t> ram) {
     }
     row[x] = pixel;
   }
+  data_ = data;
+  remaining_ = remaining;
 }
 
 int Vidc::amplitude(unsigned sample) {
