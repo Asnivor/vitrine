@@ -2347,7 +2347,7 @@ void App::process_capture(const host::HostInput& raw) {
     if (analogue && (!is_keyboard_key(name) || name == cap.first_key)) {
       continue; // (a pad's sticks and cross are axes there)
     }
-    if (!cap.baseline.is_pressed(name) && !is_modifier(name) &&
+    if (!cap.baseline.is_pressed(name) && !host::is_modifier(name) &&
         (cap.page == "controls" || !name.starts_with("Mouse "))) {
       key = name;
       break;

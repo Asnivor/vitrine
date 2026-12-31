@@ -54,7 +54,7 @@ TEST_CASE("With the machine first, the hotkeys on other keys still work", "[fron
   keys.update({{"Shift", "F6"}, {}}, kMachine, KeyPriority::Machine);
   CHECK(keys.pressed(Hotkey::PreviousSlot));
   // the way back works even where the machine has that key
-  keys.update({{"ScrollLock"}, {}}, {"ScrollLock"}, KeyPriority::Machine);
+  keys.update({{"Shift", "ScrollLock"}, {}}, {"ScrollLock"}, KeyPriority::Machine);
   CHECK(keys.pressed(Hotkey::ToggleInputPriority));
 }
 

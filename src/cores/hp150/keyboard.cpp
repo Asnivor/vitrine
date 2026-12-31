@@ -114,7 +114,7 @@ std::vector<MatrixRow> keyboard_rows() {
         key(0x62, "Key Pad 3", "3", "", "Keypad 3"),
         key(0x60, "Key Pad Enter", "ENTER", "", "Keypad Enter", 1.0f, kModifier)}},
       {{key(kCapsKey, "Key Caps", "CAPS", "", "CapsLock", 1.25f, kModifier),
-        key(0x71, "Key Esc", "ESC", "DEL", "ScrollLock", 1.0f, kModifier),
+        key(0x71, "Key Esc", "ESC", "DEL", "Escape, ScrollLock", 1.0f, kModifier),
         key(kExtendLeftKey, "Key Left Extend", "EXTEND CHAR", "", "Left Alt", 1.25f, kShift),
         key(0x37, "Key Space", "", "", "Space", 6.0f),
         key(kExtendRightKey, "Key Right Extend", "EXTEND CHAR", "", "Right Alt", 1.25f, kShift),

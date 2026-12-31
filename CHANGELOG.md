@@ -5,6 +5,10 @@ Changes that users will notice. For the technical details see the commit history
 
 ## 0.2.0 (in work)
 
+- Every key of every machine now has a key on your keyboard, function keys included. Before, many computers had no function keys because Vitrine's hotkeys were in the way.
+- **Keys** in the menu bar chooses who gets a key that Vitrine and the machine both use: Vitrine first, Machine first or Both. Each machine remembers its own choice. `Shift+Scroll Lock` changes it too (it was `Scroll Lock`, which many machines need themselves).
+- You can reset the controls of one machine or of all of them, the hotkeys, or everything. The old configuration is kept as a copy.
+- On machines whose function keys are on `Alt` with a number, that number is no longer typed as well.
 - The Saturn and the PlayStation run a good deal faster, which helps older computers most. PlayStation films and games with a lot of program code, such as *Spyro: Year of the Dragon*, gain the most.
 - The Saturn has a recompiler, like the PlayStation (a setting, on from the start). It runs games faster and plays exactly the same.
 - The Saturn's picture is drawn on a second processor of your computer, if it has four or more, which makes 3D games about a fifth faster (a setting, on from the start). Recordings and saved states stay exactly the same.

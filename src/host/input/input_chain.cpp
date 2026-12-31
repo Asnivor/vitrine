@@ -3,6 +3,7 @@
 
 #include "host/input/input_chain.h"
 
+#include <algorithm>
 #include <charconv>
 #include <system_error>
 
@@ -156,8 +157,22 @@ void InputChain::set_keyboard_joystick(const std::map<std::string, std::string>&
 }
 
 void InputChain::apply_bindings(const HostInput& host) {
+  // A chord's key is the chord's alone: with F1 on Left Alt+1, those two press no 1. Its modifiers stay as they are,
+  // since the machine has seen them go down already.
+  chord_keys_.clear();
+  for (const auto& binding : button_bindings_) {
+    if (const auto* chord = binding.matched(host); chord != nullptr && chord->size() > 1) {
+      for (const auto& name : *chord) {
+        if (!is_modifier(name) && !name.starts_with("Pad")) {
+          chord_keys_.push_back(name);
+        }
+      }
+    }
+  }
   for (std::size_t i = 0; i < button_bindings_.size(); ++i) {
-    if (button_bindings_[i].active(host)) {
+    const auto* chord = button_bindings_[i].matched(host);
+    if (chord != nullptr &&
+        (chord->size() > 1 || std::ranges::find(chord_keys_, chord->front()) == chord_keys_.end())) {
       frame_.set_pressed(i, true);
     }
   }

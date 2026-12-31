@@ -171,8 +171,7 @@ core uses it and says so. Local path: `tests/data/local/firmware/einstein/`.
 - **The Einstein 256's joysticks:** `P1 Up`, `P1 Down`, `P1 Left`, `P1 Right`, `P1 Button 1`, and `P2`'s. Its on-screen
   keyboard is the TC-01's with ALPHA LOCK on the lock key; its own layout is not drawn, for want of a photograph.
 - **Power:** `Reset`, `Power`.
-- `default_bindings()` maps the PC keyboard; the function keys F0-F7 are left for the on-screen keyboard because
-  the host's hotkeys are on the PC's F-keys.
+- `default_bindings()` maps the PC keyboard; F0 is F10 and F1 to F7 are the PC's.
 
 ## 7. Settings
 

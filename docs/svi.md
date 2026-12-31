@@ -200,7 +200,7 @@ The BIOS setting: Automatic takes the newest present (1.11, then 1.1, then 1.0);
 - **Power:** Reset, Power.
 
 The PC bindings follow the keys' positions (Graph is Left Alt, Code Right Alt, Select End, Stop Page Down). F1-F5 are
-left to the host's hotkeys and are on the on-screen keyboard.
+the PC's, and Print is Page Up.
 
 ## 7. Settings
 

@@ -1196,7 +1196,6 @@ public:
         {"Attack 1", "Left Alt, Pad1 B"},
         {"Attack 2", "Pad1 X"},
         {"Attack 3", "Pad1 Y"},
-        // (F-keys are the host's hotkeys; Stop is on Escape and F1 for remapping)
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

@@ -12,6 +12,11 @@ namespace vitrine::host {
 
 using Bindings = std::map<std::string, std::string>; // by control
 
+// A core's own bindings, with each of its F keys on the PC's F key of the same number as well: F1, f1 and PF1 on F1,
+// and F0 on F10 where there is no other. Vitrine has hotkeys there: who gets the key is the user's choice for each
+// machine.
+[[nodiscard]] Bindings with_function_keys(Bindings cores_own);
+
 // The bindings a machine starts with: the core's own, the host's mouse buttons for the machine's first mouse, and a
 // gamepad for each joystick, paddle pair or pad that the core binds to none. The first of those gets Pad1, the next
 // Pad2 and so on, leaving out the pads that the core uses. Analogue joysticks and paddles get the pad's sticks as they

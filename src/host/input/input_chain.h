@@ -80,6 +80,7 @@ private:
   std::vector<std::pair<std::size_t, Binding>> joystick_buttons_; // the keyboard joystick's controls
   std::vector<std::pair<std::size_t, AxisBinding>> joystick_axes_;
   std::vector<std::string> joystick_names_; // and the host keys that they take
+  std::vector<std::string> chord_keys_;     // held in a chord now (kept for its memory)
 };
 
 } // namespace vitrine::host

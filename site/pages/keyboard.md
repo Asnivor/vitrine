@@ -1,19 +1,37 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Keyboard, mouse and controllers
 
-What you type goes to the emulated machine, apart from the function keys, which Vitrine uses for its own shortcuts.
+What you type goes to the emulated machine. Vitrine has shortcuts of its own on the function keys, and where a machine has function keys too, [you choose who gets them](#who-gets-a-key).
 
 ## Finding the keys
 
-Letters and numbers are where you would expect. Old keyboards had keys that yours doesn't, and Vitrine puts those on whatever is nearest. The page for each machine lists them. You can change any of them in the machine's own menu.
+Letters and numbers are where you would expect. Old keyboards had keys that yours doesn't, and Vitrine puts those on whatever is nearest. Every key of every machine is on your keyboard somewhere, apart from a few that restart the machine. The page for each machine lists them. You can change any of them in the machine's own menu, under **Controls**.
 
 If you can't find a key, show the on-screen keyboard and click it there. It is laid out like the real one.
+
+## Who gets a key
+
+Many computers had function keys, and Vitrine puts them on your `F1` to `F12`. Those are also Vitrine's hotkeys, so `F5` could mean the machine's F5 or "save a state". **Keys** in the menu bar shows who gets such a key now, and lets you choose:
+
+| Choice | What happens |
+|---|---|
+| **Vitrine first** | Vitrine's hotkey works, and the machine doesn't see the key. Every machine starts like this. |
+| **Machine first** | The machine gets the key, and that hotkey does nothing. Hotkeys on keys that the machine doesn't have still work. |
+| **Both** | The machine gets the key and the hotkey works too. Take care: on a machine with an F7, that key also loads a state. |
+
+Each machine remembers its own choice. You can have the function keys on a Commodore 64 and still save a state with `F5` on a NES. `Shift+Scroll Lock` goes through the three choices without the menu. The first time you press a key that both want, Vitrine tells you who got it.
+
+You can't lock yourself out. The menu bar appears when you move the mouse, and `Shift+Scroll Lock` and the middle button of a gamepad work whatever you choose. The menus always listen to Vitrine's hotkeys.
+
+A gamepad's buttons are never shared: the ones that the machine uses are the machine's.
+
+Machines whose function keys are on a combination such as `Alt+1` or on the numeric keypad keep those as well, so with **Vitrine first** you can still reach them.
 
 ## Hotkeys
 
 | Key | What it does |
 |---|---|
-| `Esc`, `F12` | Menu |
+| `F12` | Menu (`Esc` closes it) |
 | `F1`, `F2` | Slower, faster |
 | `F3` | Unlimited speed on or off |
 | `F4` (hold), `Shift+F4` | Rewind while held, or until pressed again |
@@ -25,10 +43,11 @@ If you can't find a key, show the on-screen keyboard and click it there. It is l
 | `F11`, `Alt+Enter` | Full screen |
 | `Shift+F1` | Swap the joystick ports |
 | `Shift+F2` | Play the joystick with the cursor keys, or stop |
+| `Shift+Scroll Lock` | Change who gets a shared key |
 
 On a gamepad the button in the middle (Xbox, PS or Home) opens the menu. If the machine has no use for the two triggers, hold the left one to rewind and the right one to fast forward.
 
-You can change these in **Settings > Hotkeys**, which helps if the machine itself needs one of the function keys.
+You can change these in **Settings > Hotkeys**.
 
 ## Joysticks
 
@@ -43,3 +62,16 @@ Some machines had analogue joysticks or paddles: the Apple II, the Dragon and th
 If your gamepad has motors, it vibrates in games that used them: on the PlayStation, and in the Game Boy and Game Boy Advance cartridges that had a motor of their own. To switch this off, use **Vibration** in the **Vitrine** settings.
 
 You can choose other keys, sticks and buttons in the machine's own settings, under **Controls**. Every control has two columns, one for the keyboard and mouse and one for a gamepad, and both work at the same time. For an analogue joystick, either push a stick or press two keys: the one for left or up, then the one for right or down.
+
+## Going back to the defaults
+
+| To reset | Go to |
+|---|---|
+| This machine's controls | The machine's own menu, **Controls**, then **Reset this machine's controls** |
+| The controls of every machine | The same page, **Reset every machine's controls** |
+| Vitrine's hotkeys | **Settings > Hotkeys**, then **Reset the hotkeys** |
+| Everything | **Settings > Vitrine**, then **Reset everything** |
+
+The first three change keys and gamepad buttons only. **Reset everything** puts all of Vitrine back to how it was when you first started it: settings, controls, the machines' own set-ups, your list of game folders, recent files, and any folders you chose for states or videos. It asks first, stops the machine and goes back to the start screen.
+
+Your saved games, states, movies, videos, firmware and games stay where they are. The old configuration is kept beside the new one, as `config-` with the date and time in its name. To have it back, close Vitrine and rename that file to `config.json`.

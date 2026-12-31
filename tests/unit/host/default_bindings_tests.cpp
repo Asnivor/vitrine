@@ -221,3 +221,20 @@ TEST_CASE("Default bindings: the first joystick has keys as well as a gamepad", 
     CHECK_FALSE(bindings.contains("P1 Down"));
   }
 }
+
+TEST_CASE("Default bindings: a machine's F keys are on the PC's", "[host][binds]") {
+  const auto bindings = host::with_function_keys({{"Key F1", "Keypad 1"},
+                                                  {"Key PF2", "Left Alt+2"},
+                                                  {"f0", ""},
+                                                  {"Key F13", "Left Alt+3"},
+                                                  {"Key F3", "F4"},
+                                                  {"Key F4", "Home"},
+                                                  {"Key F", "F"}});
+  CHECK(bindings.at("Key F1") == "Keypad 1, F1");
+  CHECK(bindings.at("Key PF2") == "Left Alt+2, F2");
+  CHECK(bindings.at("f0") == "F10");
+  CHECK(bindings.at("Key F13") == "Left Alt+3");
+  CHECK(bindings.at("Key F3") == "F4, F3");
+  CHECK(bindings.at("Key F4") == "Home"); // another key has it
+  CHECK(bindings.at("Key F") == "F");
+}

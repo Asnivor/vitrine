@@ -26,7 +26,7 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"next_slot", "Next state slot", "F6"},
     {"previous_slot", "Previous state slot", "Shift+F6"},
     {"toggle_read_only", "Movie: toggle read-only", "Shift+F9"},
-    {"toggle_input_priority", "Who gets a shared key: Vitrine, the machine or both", "ScrollLock"},
+    {"toggle_input_priority", "Who gets a shared key: Vitrine, the machine or both", "Shift+ScrollLock"},
     {"fullscreen", "Fullscreen", "F11, Alt+Return"},
     {"debug_tools", "Debug tools (CPU, memory, trace)", "Shift+F12"},
     {"toggle_keyboard", "Show or hide the on-screen keyboard", "Shift+F10"},
@@ -55,11 +55,6 @@ KeyPriority next(KeyPriority priority) {
   return priority == KeyPriority::Vitrine   ? KeyPriority::Machine
          : priority == KeyPriority::Machine ? KeyPriority::Both
                                             : KeyPriority::Vitrine;
-}
-
-bool is_modifier(std::string_view name) {
-  return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
-         name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
 }
 
 const HotkeyInfo& hotkey_info(Hotkey hotkey) { return kHotkeys[static_cast<std::size_t>(hotkey)]; }
@@ -92,6 +87,10 @@ void Hotkeys::load(const host::Config& config) {
     std::string text = config.get_string(std::string("hotkeys/") + kHotkeys[i].id, kHotkeys[i].default_binding);
     // Migration: Escape was the menu key until full-keyboard machines needed it.
     if (i == static_cast<std::size_t>(Hotkey::Menu) && text == "Escape, F12, Pad1 Guide") {
+      text = kHotkeys[i].default_binding;
+    }
+    // Many machines have a Scroll Lock of their own.
+    if (i == static_cast<std::size_t>(Hotkey::ToggleInputPriority) && text == "ScrollLock") {
       text = kHotkeys[i].default_binding;
     }
     bindings_[i] = host::Binding::parse(text);
@@ -129,7 +128,7 @@ void Hotkeys::update(const host::HostInput& input, const std::unordered_set<std:
     }
     // A chord's modifiers don't make it the machine's: Shift+F6 is its own only where F6 is.
     const auto shared = std::find_if(matched[i]->begin(), matched[i]->end(), [&](const std::string& n) {
-      return machine_keys.contains(n) && (matched[i]->size() == 1 || !is_modifier(n));
+      return machine_keys.contains(n) && (matched[i]->size() == 1 || !host::is_modifier(n));
     });
     if (shared == matched[i]->end()) {
       continue;
@@ -183,7 +182,7 @@ void Hotkeys::strip_held(host::HostInput& input) const {
       continue;
     }
     for (const auto& name : *chord) {
-      if (chord->size() == 1 || !is_modifier(name)) {
+      if (chord->size() == 1 || !host::is_modifier(name)) {
         input.pressed.erase(name);
       }
     }

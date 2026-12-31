@@ -903,10 +903,10 @@ public:
     bindings["Freeze"] = "Ctrl+Page Down";
     bindings["Play Tape"] = "Ctrl+Home";
     bindings["Stop Tape"] = "Ctrl+End";
-    bindings["Key F1"] = "Ctrl+1";
-    bindings["Key F3"] = "Ctrl+3";
-    bindings["Key F5"] = "Ctrl+5";
-    bindings["Key F7"] = "Ctrl+7";
+    bindings["Key F1"] = "Right Alt+1";
+    bindings["Key F3"] = "Right Alt+3";
+    bindings["Key F5"] = "Right Alt+5";
+    bindings["Key F7"] = "Right Alt+7";
     for (const auto& key : kExtra) {
       bindings[std::string("Key ") + key.name] = key.binding;
     }

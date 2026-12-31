@@ -53,4 +53,4 @@ The keys are named from the SAM's own keycaps:
   "Key Comma", "Key Period", "Key Delete", "Key Return", "Key Space", and the cursor keys.
 
 BizHawk has no SAM core, so there is no input log to stay exchangeable with. The default bindings
-put the SAM's F-keys on the keypad, as SimCoupe and MAME do, since Vitrine's hotkeys use the PC's.
+put the SAM's F-keys on the keypad, as SimCoupe and MAME do, and on the PC's as well.

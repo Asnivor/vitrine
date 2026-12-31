@@ -1478,6 +1478,10 @@ public:
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{
+        {"Key f1/f2", "F1"},
+        {"Key f3/f4", "F3"},
+        {"Key f5/f6", "F5"},
+        {"Key f7/f8", "F7"},
         {"Key Stop", "Escape"},
         {"Key Del Left", "Backspace"},
         {"Key Del Right", "Delete"},
@@ -1509,7 +1513,6 @@ public:
         {"Key Copy", "Keypad *"},
         {"Key Paste", "Keypad -"},
         {"Key Pad Period", "Keypad ."},
-        // (f1-f8: the host's hotkeys are on the PC's F-keys; left for the on-screen keyboard and remapping)
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

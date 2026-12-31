@@ -84,6 +84,9 @@ Movies depend on this.
 **Porting from ZXHawk and CPCHawk**
 - Keep control names **verbatim** ("Key Caps Shift", "P1 Up", "Play Tape"…), along with their
   ordering. A movie's input log names them.
+- **Every key of a machine has a default key on the PC**, in the same change that adds it. F keys go on the PC's (the host adds
+  F1 to "Key F1" by itself where the core names it). Only keys that restart the machine have none; Reset, Power and the
+  buttons of drives have none either. The `[osk]` test names what is missing and what shares a key.
 - Every core gets a determinism test: save at N/2, run to N, reload, replay, compare frame hashes.
 
 **Shared components layout**
@@ -256,7 +259,7 @@ Use `--watchdog <s>` on unattended runs.
 | Config | Portable: `userdata/config.json` next to the exe, with states, movies, videos, user firmware and the artwork cache beside it; the per-user folder (`%APPDATA%\Vitrine\Vitrine`) only when the exe's folder is read-only. `VITRINE_CONFIG=<file>` overrides it; use that for automated runs so the user's real config is untouched. |
 | Audio in automated runs | Set `SDL_AUDIO_DRIVER=dummy`. |
 | Logs | Go to stderr (`SDL_Log`). Audio underruns are counted and logged on exit. |
-| Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu Esc/F12, rewind F4 (hold), toggle rewind Shift+F4, save state F5, next/previous slot F6/Shift+F6, load state F7, fast-forward F8 (hold), turbo Shift+F8 (hold), speed down/up F1/F2, toggle throttle F3, pause Pause/F9, frame advance F10, fullscreen F11/Alt+Enter, swap the joystick ports Shift+F1, the cursor keys as the joystick Shift+F2 (both remembered per game). A more specific chord wins over the hotkeys it contains. |
+| Default hotkeys | F-keys, because ZX and CPC need the rest of the keyboard: menu F12, rewind F4 (hold), toggle rewind Shift+F4, save state F5, next/previous slot F6/Shift+F6, load state F7, fast-forward F8 (hold), turbo Shift+F8 (hold), speed down/up F1/F2, toggle throttle F3, pause Pause/F9, frame advance F10, fullscreen F11/Alt+Enter, swap the joystick ports Shift+F1, the cursor keys as the joystick Shift+F2 (both remembered per game). A more specific chord wins over the hotkeys it contains. A key that the machine has as well goes to whom the user chose for that machine (Keys in the menu bar; Vitrine first at the start; Shift+Scroll Lock changes it), so cores bind their F keys to the PC's. |
 | UI | RmlUi documents in `ui/` (`.rml`/`.rcss`, read from the source tree in dev builds). RmlUi follows CSS stacking rules: positioned elements paint above in-flow ones. It does not clip to `border-radius`. |
 | Shaders | HLSL in `shaders/` (`<name>.vert.hlsl` / `<name>.frag.hlsl`), compiled at build time by shadercross to SPIR-V, DXIL and MSL. SDL_GPU registers: vertex uniforms `b0, space1`; fragment textures/samplers `t0/s0, space2`; fragment uniforms `b0, space3`. |
 

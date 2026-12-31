@@ -1475,21 +1475,41 @@ public:
     return std::make_unique<Vic20Core>(params);
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
-    // where the VIC-20's keys sit, by position, on a UK PC keyboard (the C64's: the same keyboard); F1-F7 are left
-    // to the on-screen keyboard and remapping (the host's hotkeys use the F-keys)
+    // where the VIC-20's keys sit, by position, on a UK PC keyboard (the C64's: the same keyboard)
     std::map<std::string, std::string> b{
-        {"Key Left Arrow", "`"},          {"Key Plus", "-"},              {"Key Minus", "="},
-        {"Key Pound", "\\"},              {"Key Clear/Home", "Home"},     {"Key Insert/Delete", "Backspace"},
-        {"Key Control", "Tab"},           {"Key At", "["},                {"Key Asterisk", "]"},
-        {"Key Up Arrow", "Delete"},       {"Key Restore", "Page Up"},     {"Key Run/Stop", "Escape"},
-        {"Key Lck", "CapsLock"},          {"Key Colon", ";"},             {"Key Semicolon", "'"},
-        {"Key Equal", "#"},               {"Key Return", "Return"},       {"Key Commodore", "Left Ctrl"},
-        {"Key Left Shift", "Left Shift"}, {"Key Right Shift", "Right Shift"},
-        {"Key Comma", ","},               {"Key Period", "."},            {"Key Slash", "/"},
-        {"Key Cursor Up/Down", "Down"},   {"Key Cursor Left/Right", "Right"},
+        {"Key F1", "F1"},
+        {"Key F3", "F3"},
+        {"Key F5", "F5"},
+        {"Key F7", "F7"},
+        {"Key Left Arrow", "`"},
+        {"Key Plus", "-"},
+        {"Key Minus", "="},
+        {"Key Pound", "\\"},
+        {"Key Clear/Home", "Home"},
+        {"Key Insert/Delete", "Backspace"},
+        {"Key Control", "Tab"},
+        {"Key At", "["},
+        {"Key Asterisk", "]"},
+        {"Key Up Arrow", "Delete"},
+        {"Key Restore", "Page Up"},
+        {"Key Run/Stop", "Escape"},
+        {"Key Lck", "CapsLock"},
+        {"Key Colon", ";"},
+        {"Key Semicolon", "'"},
+        {"Key Equal", "#"},
+        {"Key Return", "Return"},
+        {"Key Commodore", "Left Ctrl"},
+        {"Key Left Shift", "Left Shift"},
+        {"Key Right Shift", "Right Shift"},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key Cursor Up/Down", "Down"},
+        {"Key Cursor Left/Right", "Right"},
         {"Key Space", "Space"},
         {"P1 Button", "Pad1 A"},
-        {"P1 Paddle X Fire", "Mouse Left"}, {"P1 Paddle Y Fire", "Mouse Right"},
+        {"P1 Paddle X Fire", "Mouse Left"},
+        {"P1 Paddle Y Fire", "Mouse Right"},
         {"Pen On Screen", "Mouse Left"},
     };
     b["P1 Up"] = "Pad1 Up, Pad1 LStickUp";

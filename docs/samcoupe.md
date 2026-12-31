@@ -504,7 +504,7 @@ movies and states, and defaults to a fixed date, like every RNG.
 - CNTRL on Left Alt (beside SYMBOL, as Alt is beside Ctrl);
 - EDIT on AltGr (right of the space bar);
 - `=` and `"` on `[` and `]`, `;` and `:` on `;` and `'`, INV on `\`;
-- the F-keys on the keypad, as SimCoupe and MAME do (Vitrine's hotkeys use the PC's F-keys).
+- the F-keys on the keypad, as SimCoupe and MAME do, and on the PC's F-keys (F0 on F10).
 
 **Joysticks:**
 - The SAM's joystick port is wired into the matrix as the Spectrum's Sinclair Interface 2 is:

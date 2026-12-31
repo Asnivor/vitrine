@@ -1612,6 +1612,18 @@ public:
 
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> map{
+        {"Key !", "Left Alt+1"},
+        {"Key $", "Left Alt+4"},
+        {"Key %", "Left Alt+5"},
+        {"Key &", "Left Alt+7"},
+        {"Key (", "Left Alt+9"},
+        {"Key )", "Left Alt+0"},
+        {"Key #", "Left Alt+3"},
+        {"Key '", "Left Alt+'"},
+        {"Key ?", "Left Alt+/"},
+        {"Key @", "Left Alt+2"},
+        {"Key <", "Left Alt+,"},
+        {"Key >", "Left Alt+."},
         {"Key Left Shift", "Left Shift"},
         {"Key Right Shift", "Right Shift"},
         {"Key Shift Lock", "CapsLock"},

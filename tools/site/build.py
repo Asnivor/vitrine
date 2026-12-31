@@ -389,6 +389,10 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         if moved or others:
             parts.append('<h2 id="keys">Keys and controllers</h2><p>Keys that are the same on your keyboard aren\'t listed. '
                          'You can change any of them in the machine\'s own menu.</p>')
+            if shared := self.shared_keys(s["keys"]):
+                parts.append(f'<p>This machine and Vitrine both use {shared}. Vitrine gets them unless you choose '
+                             '<b>Machine first</b> under <b>Keys</b> in the menu bar '
+                             f'(<a href="../guide/keyboard.html#who-gets-a-key">more about this</a>).</p>')
             if moved:
                 parts.append(f"<details{' open' if len(moved) < 16 else ''}><summary>{len(moved)} keys that are somewhere else</summary>" +
                              table(("Original key", "Your key"), [(f"<kbd>{esc(a)}</kbd>", self.host_keys(b)) for a, b in moved], markup=str, kind="keys") + "</details>")
@@ -527,6 +531,21 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
             return "Not started for you: " + esc(reason)
         return {"itself": "Starts on its own, with no keys needed",
                 "by its contents": "Vitrine looks at what is on it and types what that needs"}.get(found, "")
+
+    @staticmethod
+    def shared_keys(keys):
+        """The hotkeys (src/frontend/hotkeys.cpp) that the machine's controls use as well, as text."""
+        used = {name.strip() for binding in keys.values() for name in binding.split(",")}
+        numbers = [n for n in range(1, 13) if f"F{n}" in used]
+        runs = []
+        for n in numbers:
+            if runs and runs[-1][1] == n - 1:
+                runs[-1][1] = n
+            else:
+                runs.append([n, n])
+        names = [f"<kbd>F{a}</kbd>" if a == b else f"<kbd>F{a}</kbd> to <kbd>F{b}</kbd>" for a, b in runs]
+        names += ["<kbd>Pause</kbd>"] if "Pause" in used else []
+        return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if names else ""
 
     @staticmethod
     def host_keys(binding):

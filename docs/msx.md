@@ -205,7 +205,7 @@ Shipped: C-BIOS (`firmware/msx`, see its README). Local only (`tests/data/local/
 - **Power:** Reset, Power.
 
 The PC keyboard binds by position. Graph is Left Alt, Code is Right Alt, Select is End, Stop is Page Down. F1-F5
-are left to the host's hotkeys, and are on the on-screen keyboard.
+are the PC's, and the turbo R's Pause is Page Up.
 
 ## 7. Settings
 

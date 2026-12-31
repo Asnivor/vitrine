@@ -239,8 +239,9 @@ std::vector<MatrixRow> keyboard_rows() {
   constexpr auto kGrey = MatrixKey::kModifier;
   constexpr auto kPad = MatrixKey::kAccent;
   return {
-      {{key("Key K1", "k1", "k5", 0, 5, ""), key("Key K2", "k2", "k6", 0, 4, ""), key("Key K3", "k3", "k7", 0, 3, ""),
-        key("Key K4", "k4", "k8", 0, 2, ""), key("Key Key Label", "KEY LABEL", "", 0, 6, "", 1.5f, kGrey), gap(0.5f),
+      {{key("Key K1", "k1", "k5", 0, 5, "F1"), key("Key K2", "k2", "k6", 0, 4, "F2"),
+        key("Key K3", "k3", "k7", 0, 3, "F3"), key("Key K4", "k4", "k8", 0, 2, "F4"),
+        key("Key Key Label", "KEY LABEL", "", 0, 6, "F8", 1.5f, kGrey), gap(0.5f),
         key("Key Roll", "ROLL", "", 9, 4, "Page Down", 1.0f, kGrey),
         key("Key Left", "←", "GRAPH", 9, 0, "Left", 1.0f, kGrey),
         key("Key Right", "→", "COPY", 9, 1, "Right", 1.0f, kGrey), key("Key Up", "↑", "HOME", 0, 1, "Up", 1.0f, kGrey),
@@ -248,16 +249,18 @@ std::vector<MatrixRow> keyboard_rows() {
         key("Key Rpl", "RPL", "INS", 9, 2, "Insert", 1.0f, kGrey),
         key("Key Del Char", "-CHAR", "DEL", 9, 3, "Delete", 1.0f, kGrey),
         key("Key Del Line", "-LINE", "CLEAR", 7, 5, "End", 1.0f, kGrey), gap(0.5f),
-        key("Key Load", "LOAD", "REW", 9, 5, "", 1.0f, kGrey), key("Key Store", "STORE", "TEST", 9, 6, "", 1.0f, kGrey),
-        key("Key Paper Advance", "PAPER ADV", "", 9, 7, "", 1.5f, kGrey)},
+        key("Key Load", "LOAD", "REW", 9, 5, "F9", 1.0f, kGrey),
+        key("Key Store", "STORE", "TEST", 9, 6, "F10", 1.0f, kGrey),
+        key("Key Paper Advance", "PAPER ADV", "", 9, 7, "Page Up", 1.5f, kGrey)},
        0.0f},
       {{key("Key 1", "1", "!", 1, 7, "1"), key("Key 2", "2", "@", 1, 6, "2"), key("Key 3", "3", "#", 1, 5, "3"),
         key("Key 4", "4", "$", 1, 4, "4"), key("Key 5", "5", "%", 1, 3, "5"), key("Key 6", "6", "^", 1, 2, "6"),
         key("Key 7", "7", "&", 1, 1, "7"), key("Key 8", "8", "*", 1, 0, "8"), key("Key 9", "9", "(", 8, 0, "9"),
         key("Key 0", "0", ")", 8, 1, "0"), key("Key -", "-", "_", 8, 2, "-"), key("Key =", "=", "+", 8, 3, "="),
         key("Key \\", "\\", "|", 8, 4, "\\"), key("Key Backspace", "BACK SPACE", "", 8, 5, "Backspace", 1.5f, kGrey),
-        gap(0.5f), key("Keypad (", "(", "RESET", 8, 6, "", 1.0f, kPad),
-        key("Keypad )", ")", "INIT", 7, 6, "", 1.0f, kPad), key("Keypad ^", "^", "RESLT", 8, 7, "", 1.0f, kPad),
+        gap(0.5f), key("Keypad (", "(", "RESET", 8, 6, "`", 1.0f, kPad),
+        key("Keypad )", ")", "INIT", 7, 6, "#", 1.0f, kPad),
+        key("Keypad ^", "^", "RESLT", 8, 7, "Keypad Enter", 1.0f, kPad),
         key("Keypad /", "/", "", 6, 7, "Keypad /", 1.0f, kPad)},
        0.0f},
       {{key("Key Ctrl", "CTRL", "", -1, 0, "Left Ctrl", 1.5f, kGrey), key("Key Q", "Q", "", 2, 7, "Q"),
@@ -284,9 +287,10 @@ std::vector<MatrixRow> keyboard_rows() {
         gap(0.5f), key("Key 1", "1", "", 1, 7, ""), key("Key 2", "2", "", 1, 6, ""), key("Key 3", "3", "", 1, 5, ""),
         key("Keypad +", "+", "", 5, 5, "Keypad +", 1.0f, kPad)},
        0.0f},
-      {{key("Key Pause", "PAUSE", "STEP", 5, 3, "", 1.5f, kGrey), key("Key Run", "RUN", "", 5, 4, "", 1.5f, kGrey),
-        key("Key Space", "", "", 4, 7, "Space", 7.0f), key("Key Cont", "CONT", "SCRATCH", 7, 4, "", 1.5f, kGrey),
-        key("Key List", "LIST", "P LST", 6, 4, "", 1.5f, kGrey), gap(1.5f), key("Key 0", "0", "", 8, 1, ""),
+      {{key("Key Pause", "PAUSE", "STEP", 5, 3, "Pause", 1.5f, kGrey),
+        key("Key Run", "RUN", "", 5, 4, "F11", 1.5f, kGrey), key("Key Space", "", "", 4, 7, "Space", 7.0f),
+        key("Key Cont", "CONT", "SCRATCH", 7, 4, "F12", 1.5f, kGrey),
+        key("Key List", "LIST", "P LST", 6, 4, "Home", 1.5f, kGrey), gap(1.5f), key("Key 0", "0", "", 8, 1, ""),
         key("Key ,", ",", "", 5, 0, ""), key("Key .", ".", "", 5, 1, "")},
        0.0f},
   };
@@ -298,16 +302,17 @@ std::vector<MatrixRow> keyboard_rows86() {
   constexpr auto kGrey = MatrixKey::kModifier;
   constexpr auto kPad = MatrixKey::kAccent;
   std::vector<MatrixRow> rows = keyboard_rows();
-  rows[0] = {
-      {key("Key K1", "k1", "k8", 0, 5, ""), key("Key K2", "k2", "k9", 0, 4, ""), key("Key K3", "k3", "k10", 0, 3, ""),
-       key("Key K4", "k4", "k11", 0, 2, ""), key("Key K5", "k5", "k12", 0, 1, ""), key("Key K6", "k6", "k13", 0, 0, ""),
-       key("Key K7", "k7", "k14", 9, 0, ""), key("Key Key Label", "KEY LABEL", "", 0, 6, "", 1.5f, kGrey), gap(0.5f),
-       key("Key Roll", "ROLL", "", 9, 6, "Page Down", 1.0f, kGrey),
-       key("Key Left", "←", "I/R", 9, 4, "Left", 1.0f, kGrey),
-       key("Key Right", "→", "-CHAR", 9, 5, "Right", 1.0f, kGrey), key("Key Up", "↑", "HOME", 9, 2, "Up", 1.0f, kGrey),
-       key("Key Down", "↓", "A/G", 9, 3, "Down", 1.0f, kGrey),
-       key("Key Del Line", "-LINE", "CLEAR", 9, 1, "End", 1.0f, kGrey)},
-      0.0f};
+  rows[0] = {{key("Key K1", "k1", "k8", 0, 5, "F1"), key("Key K2", "k2", "k9", 0, 4, "F2"),
+              key("Key K3", "k3", "k10", 0, 3, "F3"), key("Key K4", "k4", "k11", 0, 2, "F4"),
+              key("Key K5", "k5", "k12", 0, 1, "F5"), key("Key K6", "k6", "k13", 0, 0, "F6"),
+              key("Key K7", "k7", "k14", 9, 0, "F7"), key("Key Key Label", "KEY LABEL", "", 0, 6, "F8", 1.5f, kGrey),
+              gap(0.5f), key("Key Roll", "ROLL", "", 9, 6, "Page Down", 1.0f, kGrey),
+              key("Key Left", "←", "I/R", 9, 4, "Left", 1.0f, kGrey),
+              key("Key Right", "→", "-CHAR", 9, 5, "Right", 1.0f, kGrey),
+              key("Key Up", "↑", "HOME", 9, 2, "Up", 1.0f, kGrey),
+              key("Key Down", "↓", "A/G", 9, 3, "Down", 1.0f, kGrey),
+              key("Key Del Line", "-LINE", "CLEAR", 9, 1, "End", 1.0f, kGrey)},
+             0.0f};
   // the number pad's * is on another contact, and E takes the place below it
   for (MatrixRow& row : rows) {
     for (MatrixKey& one : row.keys) {
@@ -319,7 +324,7 @@ std::vector<MatrixRow> keyboard_rows86() {
       }
     }
   }
-  rows[5].keys.push_back(key("Keypad E", "E", "TEST", 7, 5, "", 1.0f, kPad));
+  rows[5].keys.push_back(key("Keypad E", "E", "TEST", 7, 5, "Tab", 1.0f, kPad));
   return rows;
 }
 

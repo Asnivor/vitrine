@@ -948,10 +948,6 @@ public:
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = Keyboard::bindings();
     bindings.merge(ibmpc::Keyboard::bindings()); // the Thor's
-    // The host's keypad has the QL's F1 to F5, which its programs ask for; the Thor's own 1 to 5 there are left free.
-    for (int digit = 1; digit <= 5; ++digit) {
-      bindings.erase(std::format("Key Pad {}", digit));
-    }
     return bindings;
   }
 

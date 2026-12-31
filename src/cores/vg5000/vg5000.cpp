@@ -637,6 +637,8 @@ public:
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{
+        {"Key Run Stop", "Escape"},
+        {"Key Print", "Page Up"},
         {"Key Space", "Space"},
         {"Key Return", "Return"},
         {"Key Shift", "Left Shift"},

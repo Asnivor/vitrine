@@ -171,7 +171,7 @@ disks, the BAS games disk (archive.org `bas-games-disk-sdx-fdx-type-07`) and the
 The keys by their legends ("Key RET", "Key EOL", "Key BRK", "Key Line Feed", "Key Alpha Lock", "Key F1".."Key
 F8"...), "P1 Up/Down/Left/Right/Button" (the right port), "P2 ..." (the left port), the tape's controls, "Reset"
 (the two reset keys) and "Power". Default bindings: the PC's keyboard by position, the editing pad on the PC's
-keypad and its editing keys and arrows; F1-F8 unbound (the host's hotkeys).
+keypad and its editing keys and arrows; F1-F8 on the PC's.
 
 ## 7. Settings
 

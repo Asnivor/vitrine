@@ -131,7 +131,7 @@ const std::vector<MatrixRow>& Keyboard::rows() {
         {"", "", "", "", -1, 0, "", 3.0f},
         {"", "", "", "", -1, 0, "", 0.5f},
         {"Pad 0", "0", "", "", 9, 5, "Keypad 0", 2.0f, kPlain},
-        {"Pad 00", "00", "", "", 9, 6, "", 1.0f, kPlain},
+        {"Pad 00", "00", "", "", 9, 6, "Numlock", 1.0f, kPlain},
         {"Pad .", ".", "", "", 9, 7, "Keypad .", 1.0f, kPlain}},
        0.0f},
       {{{"Key Ctrl", "CTRL", "", "", 9, 0, "Left Ctrl, Right Ctrl", 1.50f, kShift},

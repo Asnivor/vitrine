@@ -26,17 +26,27 @@ std::vector<MatrixRow> make_rows() {
   constexpr float kPadGap = 0.5f;
   std::vector<MatrixRow> rows(6);
   rows[0].keys = {
-      {"Key F1", "F1", "", "", 1, 7, "", 1.0f, kModifier},    {"Key F2", "F2", "", "", 5, 7, "", 1.0f, kModifier},
-      {"Key F3", "F3", "", "", 4, 7, "", 1.0f, kModifier},    {"Key F4", "F4", "", "", 2, 7, "", 1.0f, kModifier},
-      {"Key F5", "F5", "", "", 0, 7, "", 1.0f, kModifier},    {"Key F6", "F6", "", "", 3, 7, "", 1.0f, kModifier},
-      {"Key F7", "F7", "", "", 8, 7, "", 1.0f, kModifier},    {"Key F8", "F8", "", "", 10, 7, "", 1.0f, kModifier},
-      {"Key F9", "F9", "", "", 12, 7, "", 1.0f, kModifier},   {"Key F10", "F10", "", "", 6, 7, "", 1.0f, kModifier},
-      {"Key F11", "F11", "", "", 9, 7, "", 1.0f, kModifier},  {"Key F12", "F12", "", "", 11, 7, "", 1.0f, kModifier},
-      {"Key F13", "F13", "", "", 7, 7, "", 1.0f, kModifier},  {"Key F14", "F14", "", "", 7, 0, "", 1.0f, kModifier},
-      {"Key F15", "F15", "", "", 11, 0, "", 1.0f, kModifier}, gap(kPadGap),
-      {"Key F16", "F16", "", "", 9, 0, "", 1.0f, kModifier},  {"Key F17", "F17", "", "", 11, 3, "", 1.0f, kModifier},
-      {"Key F18", "F18", "", "", 9, 3, "", 1.0f, kModifier},  {"Key F19", "F19", "", "", 10, 3, "", 1.0f, kModifier},
-      {"Key F20", "F20", "", "", 12, 3, "", 1.0f, kModifier},
+      {"Key F1", "F1", "", "", 1, 7, "F1", 1.0f, kModifier},
+      {"Key F2", "F2", "", "", 5, 7, "F2", 1.0f, kModifier},
+      {"Key F3", "F3", "", "", 4, 7, "F3", 1.0f, kModifier},
+      {"Key F4", "F4", "", "", 2, 7, "F4", 1.0f, kModifier},
+      {"Key F5", "F5", "", "", 0, 7, "F5", 1.0f, kModifier},
+      {"Key F6", "F6", "", "", 3, 7, "F6", 1.0f, kModifier},
+      {"Key F7", "F7", "", "", 8, 7, "F7", 1.0f, kModifier},
+      {"Key F8", "F8", "", "", 10, 7, "F8", 1.0f, kModifier},
+      {"Key F9", "F9", "", "", 12, 7, "F9", 1.0f, kModifier},
+      {"Key F10", "F10", "", "", 6, 7, "F10", 1.0f, kModifier},
+      {"Key F11", "F11", "", "", 9, 7, "F11", 1.0f, kModifier},
+      {"Key F12", "F12", "", "", 11, 7, "F12", 1.0f, kModifier},
+      {"Key F13", "F13", "", "", 7, 7, "Left Alt+3", 1.0f, kModifier},
+      {"Key F14", "F14", "", "", 7, 0, "Left Alt+4", 1.0f, kModifier},
+      {"Key F15", "F15", "", "", 11, 0, "Left Alt+5", 1.0f, kModifier},
+      gap(kPadGap),
+      {"Key F16", "F16", "", "", 9, 0, "Left Alt+6", 1.0f, kModifier},
+      {"Key F17", "F17", "", "", 11, 3, "Left Alt+7", 1.0f, kModifier},
+      {"Key F18", "F18", "", "", 9, 3, "Left Alt+8", 1.0f, kModifier},
+      {"Key F19", "F19", "", "", 10, 3, "Left Alt+9", 1.0f, kModifier},
+      {"Key F20", "F20", "", "", 12, 3, "Left Alt+0", 1.0f, kModifier},
   };
   rows[1].keys = {
       {"Key Esc", "ESC", "", "", 1, 6, "Escape", 1.0f, kAccent},
@@ -133,7 +143,7 @@ std::vector<MatrixRow> make_rows() {
       gap(3.75f),
       gap(kPadGap),
       {"Key Pad 0", "0", "", "", 1, 0, "Keypad 0", 2.0f},
-      {"Key Pad 00", "00", "", "", 1, 3, ""},
+      {"Key Pad 00", "00", "", "", 1, 3, "Numlock"},
       {"Key Pad Period", ".", "", "", 1, 4, "Keypad ."},
   };
   return rows;

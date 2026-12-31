@@ -9,9 +9,12 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <charconv>
 #include <map>
 #include <set>
+#include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -436,8 +439,46 @@ void share_out_keys(Bindings& bindings, const emu::ControllerDefinition& control
 
 } // namespace
 
+Bindings with_function_keys(Bindings bindings) {
+  // 0: not an F key
+  const auto number = [](std::string_view control) {
+    if (control.starts_with("Key ")) {
+      control.remove_prefix(4);
+    }
+    if (control.starts_with("PF")) {
+      control.remove_prefix(1);
+    }
+    if (control.size() < 2 || control.size() > 3 || (control[0] != 'F' && control[0] != 'f')) {
+      return 0;
+    }
+    int n = 0;
+    const auto [end, error] = std::from_chars(control.data() + 1, control.data() + control.size(), n);
+    if (error != std::errc{} || end != control.data() + control.size() || n > 12) {
+      return 0;
+    }
+    return n == 0 ? 10 : n;
+  };
+  std::set<std::string> taken;
+  for (const auto& [control, binding] : bindings) {
+    for (auto& key : Binding::parse(binding).alternatives()) {
+      taken.insert(std::move(key));
+    }
+  }
+  for (auto& [control, binding] : bindings) {
+    const int n = number(control);
+    if (n == 0 || (control.ends_with("0") && !control.ends_with("10") &&
+                   bindings.contains(control.substr(0, control.size() - 1) + "10"))) {
+      continue;
+    }
+    if (const auto key = "F" + std::to_string(n); !taken.contains(key)) {
+      binding += (binding.empty() ? "" : ", ") + key;
+    }
+  }
+  return bindings;
+}
+
 Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefinition& controls) {
-  auto bindings = cores_own;
+  auto bindings = with_function_keys(cores_own);
   share_out_keys(bindings, controls);
   bind_mouse(bindings, controls);
   const auto found = joysticks(cores_own, controls);

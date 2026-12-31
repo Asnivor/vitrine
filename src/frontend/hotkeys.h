@@ -51,9 +51,6 @@ enum class KeyPriority { Vitrine, Machine, Both };
 [[nodiscard]] KeyPriority key_priority(std::string_view text); // Vitrine if it is none
 [[nodiscard]] KeyPriority next(KeyPriority priority);
 
-// Shift, Ctrl, Alt or the system key, either one's or both's.
-[[nodiscard]] bool is_modifier(std::string_view name);
-
 struct HotkeyInfo {
   const char* id;               // config key
   const char* label;

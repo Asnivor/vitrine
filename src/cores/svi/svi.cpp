@@ -1680,6 +1680,12 @@ public:
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{
+        {"Key F1", "F1"},
+        {"Key F2", "F2"},
+        {"Key F3", "F3"},
+        {"Key F4", "F4"},
+        {"Key F5", "F5"},
+        {"Key Print", "Page Up"},
         {"Key Esc", "Escape"},
         {"Key Backspace", "Backspace"},
         {"Key Tab", "Tab"},
@@ -1715,7 +1721,6 @@ public:
         {"Key Pad -", "Keypad -"},
         {"Key Pad ,", "Keypad ."},
         {"Key Pad Enter", "Keypad Enter"},
-        // (F1-F5: the host's hotkeys are on the PC's F-keys; left for the on-screen keyboard and remapping)
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

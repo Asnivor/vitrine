@@ -649,10 +649,15 @@ public:
     return kFirmware;
   }
   std::map<std::string, std::string> default_bindings() const override {
-    std::map<std::string, std::string> bindings = {{"Key FCTN", "Right Alt"},      {"Key CTRL", "Left Ctrl"},
-                                                   {"Key Shift", "Left Shift"},    {"Key Right Shift", "Right Shift"},
-                                                   {"Key Alpha Lock", "CapsLock"}, {"Key Enter", "Return"},
-                                                   {"Key Space", "Space"},         {"Key ,", ","}};
+    std::map<std::string, std::string> bindings = {{"Key Left Space", "Left Alt"},
+                                                   {"Key FCTN", "Right Alt"},
+                                                   {"Key CTRL", "Left Ctrl"},
+                                                   {"Key Shift", "Left Shift"},
+                                                   {"Key Right Shift", "Right Shift"},
+                                                   {"Key Alpha Lock", "CapsLock"},
+                                                   {"Key Enter", "Return"},
+                                                   {"Key Space", "Space"},
+                                                   {"Key ,", ","}};
     for (char key : std::string_view("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789=.;/")) {
       bindings[std::string("Key ") + key] = std::string(1, key);
     }

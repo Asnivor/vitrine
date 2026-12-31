@@ -1268,19 +1268,57 @@ public:
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     // where the BBC's keys sit, on a UK PC keyboard
     std::map<std::string, std::string> b{
-        {"Mouse Left", "Mouse Left"},   {"Mouse Middle", "Mouse Middle"}, {"Mouse Right", "Mouse Right"},
-        {"Key ESCAPE", "Escape"},       {"Key Minus", "-"},          {"Key Caret", "="},
-        {"Key Backslash", "\\"},        {"Key Left", "Left"},        {"Key Right", "Right"},
-        {"Key TAB", "Tab"},             {"Key At", "["},             {"Key LeftBracket", "]"},
-        {"Key Underscore", "#"},        {"Key Up", "Up"},            {"Key Down", "Down"},
-        {"Key CAPS LOCK", "CapsLock"},  {"Key CTRL", "Left Ctrl, Right Ctrl"},
-        {"Key SemiColon", ";"},         {"Key Colon", "'"},          {"Key RightBracket", "Right Alt"},
-        {"Key RETURN", "Return"},       {"Key SHIFT LOCK", "Left Alt"},
+        {"Key f0", "F10"},
+        {"Key f1", "F1"},
+        {"Key f2", "F2"},
+        {"Key f3", "F3"},
+        {"Key f4", "F4"},
+        {"Key f5", "F5"},
+        {"Key f6", "F6"},
+        {"Key f7", "F7"},
+        {"Key f8", "F8"},
+        {"Key f9", "F9"},
+        {"Key Keypad Plus", "Keypad +"},
+        {"Key Keypad Minus", "Keypad -"},
+        {"Key Keypad Star", "Keypad *"},
+        {"Key Keypad Slash", "Keypad /"},
+        {"Key Keypad Hash", "Home"},
+        {"Key Keypad Comma", "Page Up"},
+        {"Key Keypad Stop", "Keypad ."},
+        {"Key Keypad DELETE", "Delete"},
+        {"Key Keypad RETURN", "Keypad Enter"},
+        {"Mouse Left", "Mouse Left"},
+        {"Mouse Middle", "Mouse Middle"},
+        {"Mouse Right", "Mouse Right"},
+        {"Key ESCAPE", "Escape"},
+        {"Key Minus", "-"},
+        {"Key Caret", "="},
+        {"Key Backslash", "\\"},
+        {"Key Left", "Left"},
+        {"Key Right", "Right"},
+        {"Key TAB", "Tab"},
+        {"Key At", "["},
+        {"Key LeftBracket", "]"},
+        {"Key Underscore", "#"},
+        {"Key Up", "Up"},
+        {"Key Down", "Down"},
+        {"Key CAPS LOCK", "CapsLock"},
+        {"Key CTRL", "Left Ctrl, Right Ctrl"},
+        {"Key SemiColon", ";"},
+        {"Key Colon", "'"},
+        {"Key RightBracket", "Right Alt"},
+        {"Key RETURN", "Return"},
+        {"Key SHIFT LOCK", "Left Alt"},
         {"Key SHIFT", "Left Shift, Right Shift"},
-        {"Key Comma", ","},             {"Key Period", "."},         {"Key Slash", "/"},
-        {"Key DELETE", "Backspace"},    {"Key COPY", "End"},         {"Key SPACE", "Space"},
-        {"Key BREAK", "Insert"},  // (the PC's Pause is the pause hotkey, which would win)
-        {"P1 Fire", "Pad1 A"},          {"P2 Fire", "Pad2 A"},
+        {"Key Comma", ","},
+        {"Key Period", "."},
+        {"Key Slash", "/"},
+        {"Key DELETE", "Backspace"},
+        {"Key COPY", "End"},
+        {"Key SPACE", "Space"},
+        {"Key BREAK", "Insert"}, // (the PC's Pause is a hotkey too)
+        {"P1 Fire", "Pad1 A"},
+        {"P2 Fire", "Pad2 A"},
     };
     for (int p = 1; p <= 2; ++p) {
       const auto pad = "Pad" + std::to_string(p) + " ";
@@ -1297,8 +1335,6 @@ public:
     for (char c = 'A'; c <= 'Z'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);
     }
-    // f0-f9: the red keys, on the PC's Insert/Home/Page Up block and the keypad's top row would clash with
-    // the host's F-key hotkeys; left for the on-screen keyboard and remapping
     return b;
   }
 };
