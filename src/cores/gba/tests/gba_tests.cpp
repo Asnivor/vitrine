@@ -147,5 +147,12 @@ TEST_CASE("GBA: nothing at power-on is left from the computer's memory", "[gba]"
   TestMachine second("gba", "gba");
   first.run(1);
   second.run(1);
+  // The first line that differs says what was left over.
+  const std::string text = first.session().dump_state_text();
+  const std::string other = second.session().dump_state_text();
+  const auto place = static_cast<std::size_t>(std::ranges::mismatch(text, other).in1 - text.begin());
+  const std::size_t line = place == 0 ? 0 : text.rfind('\n', place - 1) + 1;
+  INFO(text.substr(line, 60) << " ... at " << place - line << ": " << text.substr(place, 40) << " / "
+                             << (place < other.size() ? other.substr(place, 40) : std::string()));
   CHECK((first.session().save_state() == second.session().save_state()));
 }
