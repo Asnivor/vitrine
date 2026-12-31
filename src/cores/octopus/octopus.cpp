@@ -124,6 +124,7 @@ public:
     offer<OnScreenKeyboard>(*this);
     offer<Printer>(*this);
     offer<SaveRam>(*this);
+    serial_.set_transmit_listener(&Octopus::serial_sent, this);
     put_settings(params.settings);
     start_clock_chip();
     power_on();
@@ -428,6 +429,8 @@ private:
       timers_.gate(channel, true);
     }
     serial_.reset();
+    serial_.set_cts(0, true); // a printer is on channel A, and is ready
+    serial_.set_dcd(0, true);
     keyboard_port_.reset();
     floppy_.reset();
     controller_card_.reset();
@@ -837,6 +840,11 @@ private:
   // ---- services ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"octopus"}; }
+  static void serial_sent(void* context, int channel, std::uint8_t character) {
+    if (channel == 0) {
+      static_cast<Octopus*>(context)->printed_.push_back(character);
+    }
+  }
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
   // The clock chip's 50 bytes, which its battery keeps.
   [[nodiscard]] std::string save_ram_name() const override { return "Octopus-clock"; }
