@@ -194,6 +194,25 @@ TEST_CASE("alphaTronic PC: disks start", "[alphatronic]") {
   }
 }
 
+TEST_CASE("alphaTronic PC: CP/M runs a lone .com, which is put on a disk", "[alphatronic][media]") {
+  TestMachine machine("alphatronic", "pal");
+  machine.insert_file("disk1", tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0"));
+  // LD C,9 : LD DE,0109h : CALL 5 : RET, then the text
+  std::vector<std::uint8_t> program{0x0E, 0x09, 0x11, 0x09, 0x01, 0xCD, 0x05, 0x00, 0xC9};
+  for (const char letter : std::string_view("IT RUNS$")) {
+    program.push_back(static_cast<std::uint8_t>(letter));
+  }
+  machine.insert("disk2", program, "game.com");
+  machine.press({"Reset"});
+  machine.run(kDiskFrames);
+  type(machine, "b");
+  machine.press_shifted("Key Shift", "Key ."); // a colon on the German keys
+  type(machine, "game\n");
+  machine.run(400);
+  INFO(screen(machine));
+  CHECK(shows(machine, "IT RUNS"));
+}
+
 TEST_CASE("alphaTronic PC: states replay", "[alphatronic]") {
   TestMachine machine("alphatronic", "pal");
   machine.insert_file("disk1", tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0"));

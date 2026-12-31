@@ -57,7 +57,8 @@ std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const dev
 std::size_t DiskSlot::add(std::vector<std::uint8_t> image, std::string name) {
   std::shared_ptr<devices::FluxDisk> disk;
   try {
-    disk = std::make_shared<devices::FluxDisk>(devices::load_disk_image(image, &geometry_));
+    disk =
+        std::make_shared<devices::FluxDisk>(load_ ? load_(image, name) : devices::load_disk_image(image, &geometry_));
   } catch (const devices::DiskFormatError& error) {
     throw std::runtime_error(error.what());
   }
@@ -128,14 +129,15 @@ void DiskSlot::sync_state(emu::StateArchive& archive) {
 
 // ---- DiskDrives ----
 
-DiskDrives::DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> extensions, DiskMechanism mechanism)
+DiskDrives::DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> extensions, DiskMechanism mechanism,
+                       DiskSlot::Load load)
     : drives_{devices::FloppyDrive(mechanism.profile), devices::FloppyDrive(mechanism.profile)}, mechanism_(mechanism),
       slots_{DiskSlot({slot_id(static_cast<std::size_t>(mechanism.first_slot)),
                        mechanism.first_slot == 0 ? "Disk drive A" : "Disk drive C", extensions},
-                      geometry, drives_[0], mechanism.two_steps_for_40_tracks),
+                      geometry, drives_[0], mechanism.two_steps_for_40_tracks, load),
              DiskSlot({slot_id(static_cast<std::size_t>(mechanism.first_slot + 1)),
                        mechanism.first_slot == 0 ? "Disk drive B" : "Disk drive D", extensions},
-                      geometry, drives_[1], mechanism.two_steps_for_40_tracks)} {}
+                      geometry, drives_[1], mechanism.two_steps_for_40_tracks, load)} {}
 
 void DiskDrives::attach(SlotBay& bay) {
   for (std::size_t drive = 0; drive < fitted(); ++drive) {
@@ -187,8 +189,8 @@ std::optional<emu::DiskInfo::Report> DiskDrives::disk_report(int drive) const {
 // ---- DiskStation ----
 
 DiskStation::DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
-                         DiskMechanism mechanism)
-    : DiskDrives(geometry, std::move(extensions), mechanism) {
+                         DiskMechanism mechanism, DiskSlot::Load load)
+    : DiskDrives(geometry, std::move(extensions), mechanism, std::move(load)) {
   controller_.drives = {&drives_[0], mechanism.drives > 1 ? &drives_[1] : nullptr};
   controller_.paced_reads = true;
   controller_.configure_timing(clock_hz);
@@ -209,8 +211,8 @@ void DiskStation::select(int drive, int side, bool double_density, bool motor) {
 // ---- Upd765Station ----
 
 Upd765Station::Upd765Station(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
-                             DiskMechanism mechanism)
-    : DiskDrives(geometry, std::move(extensions), mechanism) {
+                             DiskMechanism mechanism, DiskSlot::Load load)
+    : DiskDrives(geometry, std::move(extensions), mechanism, std::move(load)) {
   for (auto& drive : drives_) {
     drive.configure_timing(clock_hz);
   }

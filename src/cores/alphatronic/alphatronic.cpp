@@ -34,6 +34,7 @@
 #include "devices/io/i8257/i8257.h"
 #include "devices/io/i8259/i8259.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
@@ -110,6 +111,10 @@ constexpr int kFrameInterrupt = 7;
 // The floppy unit's disks: 40 cylinders, two sides, 16 sectors of 256 bytes.
 constexpr devices::DiskGeometry kDiskGeometry{40, 2, 16, 256, 1, 50};
 
+devices::FluxDisk load_disk(std::span<const std::uint8_t> image, std::string_view name) {
+  return devices::load_cpm_disk(image, name, "alphatronic", "alphatronic");
+}
+
 enum class DiskUnit { kAutomatic, kOn, kOff };
 
 class AlphatronicPc;
@@ -144,11 +149,10 @@ class AlphatronicPc final : public MachineBase, private OnScreenKeyboard, privat
 public:
   explicit AlphatronicPc(const CoreCreateParams& params)
       : MachineBase("alphaTronic PC", kClockHz, Video::frame_cycles(standard_of(params.sync_settings))),
-        standard_(standard_of(params.sync_settings)),
-        german_(params.sync_settings.get_string("keyboard") == "german"),
+        standard_(standard_of(params.sync_settings)), german_(params.sync_settings.get_string("keyboard") == "german"),
         accelerate_(params.sync_settings.get_bool("accelerate")), cpu_(Link{this}), video_(standard_),
         keyboard_(controller_, alphatronic::keyboard_rows(german_)), cassette_({}, read_no_tape, clock_, kClockHz),
-        disks_(kDiskGeometry, {"dsk", "img", "td0", "imd", "hfe"}, kClockHz), dma_(*this),
+        disks_(kDiskGeometry, {"dsk", "img", "td0", "imd", "hfe", "com"}, kClockHz, {}, load_disk), dma_(*this),
         cartridge_slot_({"cartridge", "Cartridge", {"bin", "rom"}}, check_cartridge,
                         [this](std::span<const std::uint8_t> image, const std::string& /*name*/, bool /*restored*/) {
                           put_cartridge(image);

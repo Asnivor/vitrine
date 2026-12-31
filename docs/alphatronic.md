@@ -62,9 +62,11 @@ and `Power`.
 |---|---|
 | Cartridge | `.bin`, `.rom` of 8K or 16K |
 | Tape | `.wav`, `.csw` |
-| Drives A and B | `.td0`, `.dsk`, `.img`, `.imd`, `.hfe` |
+| Drives A and B | `.td0`, `.dsk`, `.img`, `.imd`, `.hfe`, `.com` |
 
 - **Disk**: put it in drive A before the machine is on, or press `Reset` after.
+- **A lone `.com`** is put on a disk in the alphaTronic PC's CP/M format. Start it under CP/M from another drive,
+  with a system disk in drive A.
 - **Cartridge**: put it in and press `Reset`.
 - **Tape**: `CLOAD`, Return, Play; then `RUN`, Return.
 
