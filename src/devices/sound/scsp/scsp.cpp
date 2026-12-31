@@ -314,16 +314,18 @@ void Scsp::transfer() {
   const bool zeroes = (transfer_mode_ & kZeroes) != 0, to_memory = (transfer_mode_ & kToMemory) != 0;
   const std::uint32_t count = transfer_length_ == 0 ? 0x800U : transfer_length_ / 2U;
   for (std::uint32_t index = 0; index < count; ++index) {
-    const std::size_t place = transfer_memory_ & (kMemory - 2);
+    const std::size_t place = transfer_memory_ & (kSpace - 2);
     if (to_memory) {
       const std::uint16_t value = zeroes ? std::uint16_t{0} : read(transfer_register_);
-      memory_[place] = static_cast<std::uint8_t>(value >> 8);
-      memory_[place + 1] = static_cast<std::uint8_t>(value);
+      if (place < kMemory) {
+        memory_[place] = static_cast<std::uint8_t>(value >> 8);
+        memory_[place + 1] = static_cast<std::uint8_t>(value);
+      }
     } else if ((transfer_register_ & 0xFFE) != 0x416) {
       write(transfer_register_,
             zeroes ? std::uint16_t{0} : static_cast<std::uint16_t>(memory_[place] << 8 | memory_[place + 1]), 0xFFFF);
     }
-    transfer_memory_ = (transfer_memory_ + 2) & (kMemory - 2);
+    transfer_memory_ = (transfer_memory_ + 2) & (kSpace - 2);
     transfer_register_ = (transfer_register_ + 2) & 0xFFE;
   }
   transfer_length_ = 0;
@@ -451,10 +453,10 @@ std::int16_t Scsp::sample_at(const Slot& slot, std::uint32_t sample, std::uint32
   const std::int32_t whole = extend<11>(static_cast<std::uint32_t>(slot.modulation >> 5));
   const std::int32_t place = extend<17>((sample + static_cast<std::uint32_t>(whole) + (phase >> 6)) & slot.wrap);
   if (slot.eight_bits) {
-    const std::size_t at = (slot.start + static_cast<std::uint32_t>(place)) & (kMemory - 1);
+    const std::size_t at = (slot.start + static_cast<std::uint32_t>(place)) & (kSpace - 1);
     return static_cast<std::int16_t>(memory_[at] << 8);
   }
-  const std::size_t at = (slot.start + static_cast<std::uint32_t>(place) * 2U) & (kMemory - 2);
+  const std::size_t at = (slot.start + static_cast<std::uint32_t>(place) * 2U) & (kSpace - 2);
   return static_cast<std::int16_t>(memory_[at] << 8 | memory_[at + 1]);
 }
 
@@ -667,7 +669,7 @@ bool Scsp::step() {
 
 void Scsp::sync_state(emu::StateArchive& archive) {
   archive.section("scsp", 1, [&] {
-    archive.sync_array("memory", std::span(memory_));
+    archive.sync_array("memory", memory());
     for (Slot& slot : slots_) {
       archive.sync_array("registers", std::span(slot.registers));
       archive.sync("active", slot.active);
