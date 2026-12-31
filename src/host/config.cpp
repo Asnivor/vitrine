@@ -197,7 +197,13 @@ emu::SettingsValues Config::get_settings(std::string_view path, const emu::Setti
 }
 
 void Config::set_settings(std::string_view path, const emu::SettingsValues& values) {
-  impl_->root[pointer(path)] = nlohmann::json::parse(values.to_json());
+  auto changed = nlohmann::json::parse(values.to_json());
+  for (const auto& field : values.schema().fields()) {
+    if (values.get(field.key) == field.default_value) {
+      changed.erase(field.key);
+    }
+  }
+  impl_->root[pointer(path)] = std::move(changed);
 }
 
 bool Config::contains(std::string_view path) const { return impl_->find(path) != nullptr; }

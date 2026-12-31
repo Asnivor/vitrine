@@ -881,7 +881,7 @@ void App::read_config() {
   host_settings_ = config_.get_settings("host", host_schema(), nullptr);
   dump_settings_ = config_.get_settings("recording", host::dump_schema(), nullptr);
   view_settings_ = config_.get_settings("view", view_schema(), nullptr); // older builds kept device options here
-  if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
+  if (config_.contains("devices")) {
     devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
   } else {
     // first run after the split: the options from where older builds kept them
@@ -1897,8 +1897,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   key_priority_ = key_priority(config_.get_string(core_path(core_id, "key_priority"), config_.get_string("key_priority", "")));
   ui_->set_key_priority(to_string(key_priority_), label(key_priority_));
 
-  // Write everything back, defaults included, so config.json shows every option. (A movie's own
-  // settings are used for its playback only, not saved as the user's.)
+  // A movie's own settings are used for its playback only, not saved as the user's.
   if (!sync_override && !playing_) {
     host::save_sync_settings(config_, *factory, sync);
   }

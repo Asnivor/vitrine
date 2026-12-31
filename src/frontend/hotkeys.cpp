@@ -110,7 +110,14 @@ std::vector<Hotkey> Hotkeys::using_name(const std::string& name) const {
 
 void Hotkeys::save(host::Config& config) const {
   for (std::size_t i = 0; i < kCount; ++i) {
-    config.set_string(std::string("hotkeys/") + kHotkeys[i].id, bindings_[i].to_string());
+    // Only the changed ones, so that a default that a later version changes reaches the others.
+    const auto path = std::string("hotkeys/") + kHotkeys[i].id;
+    const auto text = bindings_[i].to_string();
+    if (text == host::Binding::parse(kHotkeys[i].default_binding).to_string()) {
+      config.erase(path);
+    } else {
+      config.set_string(path, text);
+    }
   }
 }
 

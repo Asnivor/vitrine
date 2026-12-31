@@ -31,7 +31,7 @@ void apply_model_defaults(const emu::CoreFactory& factory, emu::SettingsValues& 
 
 // Saves them: the per-model settings under their model, the rest for the core. When the model has
 // changed, a per-model setting left at the previous model's value isn't taken as a choice for the new
-// one, which keeps its own.
+// one, which keeps its own. Only the model, and what differs from its defaults, are written.
 void save_sync_settings(Config& config, const emu::CoreFactory& factory, const emu::SettingsValues& sync);
 
 // A model's parts, put together from the core's rows (emu::ModelParts; `models` is then the model). Empty strings for a

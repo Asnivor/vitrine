@@ -9,6 +9,7 @@ Changes that users will notice. For the technical details see the commit history
 - The Videoton TVC takes cartridges in `.rom` files.
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".
 - *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
+- The configuration now keeps only the settings and hotkeys you have changed. When a later version comes with a better standard setting, you get it unless you chose your own.
 
 ## 0.2.0 (2026-12-31)
 

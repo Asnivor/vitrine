@@ -52,6 +52,8 @@ public:
   // build must not stop a core from starting.
   [[nodiscard]] emu::SettingsValues get_settings(std::string_view path, const emu::SettingsSchema& schema,
                                                  std::vector<std::string>* problems = nullptr) const;
+  // Keeps only what differs from the schema's defaults, so that a default that a later version changes reaches everyone
+  // who never chose another value. The object is there even when nothing differs.
   void set_settings(std::string_view path, const emu::SettingsValues& values);
 
   [[nodiscard]] bool contains(std::string_view path) const;

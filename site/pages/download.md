@@ -22,7 +22,7 @@ How the last automatic runs went:
 
 ## Updating
 
-Close Vitrine and copy everything inside the new version's folder over your old one. Your settings, keys, saved states, movies and firmware are in the `userdata` folder beside the program. No download contains that folder, so nothing in it is overwritten. Settings that are new in a version are added to yours with their usual values.
+Close Vitrine and copy everything inside the new version's folder over your old one. Your settings, keys, saved states, movies and firmware are in the `userdata` folder beside the program. No download contains that folder, so nothing in it is overwritten. Vitrine only keeps the settings you have changed, so anything new or improved in a version works from the start.
 
 If you would rather start with a clean folder, unpack the new version somewhere else and move `userdata` into it, beside the program.
 

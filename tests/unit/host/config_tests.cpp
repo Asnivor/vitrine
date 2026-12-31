@@ -74,10 +74,10 @@ TEST_CASE("Config saves and reloads every value type", "[host][config]") {
   CHECK_FALSE(fs::exists(dir.path / "sub" / "config.json.tmp"));
 }
 
-TEST_CASE("Config of an older version keeps its values and gains the new settings", "[host][config]") {
+TEST_CASE("Config keeps only the settings that were changed", "[host][config]") {
   TempDir dir;
   const auto file = dir.path / "config.json";
-  std::ofstream(file) << R"({"version": 1, "devices": {"ram_kb": 128}, "other": {"x": 1}})";
+  std::ofstream(file) << R"({"version": 1, "devices": {"ram_kb": 128, "turbo": false}, "other": {"x": 1}})";
   Config c;
   CHECK(c.load(file).empty());
   std::vector<std::string> problems;
@@ -87,7 +87,13 @@ TEST_CASE("Config of an older version keeps its values and gains the new setting
   Config again;
   CHECK(again.load(file).empty());
   CHECK(again.get_int("devices/ram_kb", 0) == 128);
-  CHECK(again.contains("devices/turbo"));
+  CHECK_FALSE(again.contains("devices/turbo")); // as the default is, so a new default will count
+  auto values = again.get_settings("devices", schema());
+  CHECK_FALSE(values.get_bool("turbo"));
+  values.set("ram_kb", std::int64_t{64}); // back to the default
+  again.set_settings("devices", values);
+  CHECK_FALSE(again.contains("devices/ram_kb"));
+  CHECK(again.contains("devices"));
   CHECK(again.get_int("other/x", 0) == 1);
 }
 
