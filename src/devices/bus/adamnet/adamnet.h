@@ -81,6 +81,7 @@ struct FdcLink {
   void io_write(std::uint16_t, std::uint8_t) {}
   void serial_tx_event(bool high, std::int64_t time);
   [[nodiscard]] std::uint8_t serial_rx_at(std::int64_t time) const;
+  [[nodiscard]] int external_serial_divisor() const;
 };
 
 struct PrinterLink {
@@ -109,6 +110,12 @@ struct AdamFdc {
   [[nodiscard]] std::uint8_t port_in(int port);
   void port_out(int port, std::uint8_t value);
   void clock(int cycles);
+  // The board for 1.44 MB disks: its 6803 and its WD2793 at twice the speed, for bits at twice the rate, and a 500 kHz
+  // clock for the 6803's serial port, so that the network's rate stays the same.
+  void set_high_density();
+  // The 6803's own time to the network's 1 MHz cycles, and back to the last moment that is still within them.
+  [[nodiscard]] std::int64_t net_time(std::int64_t cpu_time) const { return cpu_time / speed; }
+  [[nodiscard]] std::int64_t cpu_time(std::int64_t net_time) const { return net_time * speed + (speed - 1); }
   void sync_state(emu::StateArchive& ar);
 
   FdcLink link;
@@ -119,7 +126,9 @@ struct AdamFdc {
   std::array<std::uint8_t, 0x400> ram{};
   int unit = 0;          // 0: drive 1 (SW3 = DS1), 1: drive 2 (SW3 = DS2)
   bool a720dipi = false; // the A720DIPI controller inverts the disk-in-place line
-  std::int64_t executed = 0;
+  int speed = 1;         // 2: the 1.44 MB board
+  std::int64_t executed = 0; // in the network's cycles
+  int half = 0;              // and what is left of the 6803's
   std::uint8_t p1 = 0;
 };
 

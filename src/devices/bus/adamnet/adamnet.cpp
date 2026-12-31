@@ -85,8 +85,11 @@ void FdcLink::port_out(int port, std::uint8_t value, std::uint8_t) {
     net->fdc(unit).port_out(port, value);
   }
 }
-void FdcLink::serial_tx_event(bool high, std::int64_t time) { net->serial_tx_event(3 + unit, high, time); }
-std::uint8_t FdcLink::serial_rx_at(std::int64_t time) const { return net->serial_rx_at(time); }
+void FdcLink::serial_tx_event(bool high, std::int64_t time) {
+  net->serial_tx_event(3 + unit, high, net->fdc(unit).net_time(time));
+}
+std::uint8_t FdcLink::serial_rx_at(std::int64_t time) const { return net->serial_rx_at(net->fdc(unit).net_time(time)); }
+int FdcLink::external_serial_divisor() const { return net->fdc(unit).speed == 2 ? 32 : 0; }
 
 std::uint8_t PrinterLink::read(std::uint16_t address) {
   if (address >= 0xF800) {
@@ -215,12 +218,26 @@ void AdamFdc::port_out(int port, std::uint8_t value) {
   }
 }
 
-void AdamFdc::clock(int cycles) { fdc.clock(cycles); }
+void AdamFdc::clock(int cycles) {
+  fdc.clock(cycles);
+  half += cycles;
+  executed += half / speed;
+  half %= speed;
+}
+
+void AdamFdc::set_high_density() {
+  speed = 2;
+  fdc.configure_timing(2'000'000);
+  fdc.set_rates(true, true);
+}
 
 void AdamFdc::sync_state(emu::StateArchive& ar) {
-  ar.section("adamfdc", 1, [&] {
+  ar.section("adamfdc", 2, [&] {
     ar.sync("unit", unit);
     ar.sync("executed", executed);
+    if (ar.section_version() >= 2) {
+      ar.sync("half", half);
+    }
     ar.sync("p1", p1);
     ar.sync_array("ram", std::span(ram));
     fdc.sync_state(ar);
@@ -283,8 +300,8 @@ void AdamNet::power_on() {
   ddp_.power_on();
   fdc1_.cpu.power_on();
   fdc2_.cpu.power_on();
-  fdc1_.executed = 0;
-  fdc2_.executed = 0;
+  fdc1_.executed = fdc2_.executed = 0;
+  fdc1_.half = fdc2_.half = 0;
   fdc1_.p1 = 0;
   fdc2_.p1 = 0;
   fdc1_.ram.fill(0);
@@ -333,8 +350,8 @@ void AdamNet::run_to(std::int64_t target_cycles) {
     master_.flush_serial_rx(up_to);
     keyboard_.flush_serial_rx(up_to);
     ddp_.flush_serial_rx(up_to);
-    fdc1_.cpu.flush_serial_rx(up_to);
-    fdc2_.cpu.flush_serial_rx(up_to);
+    fdc1_.cpu.flush_serial_rx(fdc1_.cpu_time(up_to));
+    fdc2_.cpu.flush_serial_rx(fdc2_.cpu_time(up_to));
     printer_.flush_serial_rx(up_to);
   };
   flush(min_all());
@@ -385,9 +402,7 @@ void AdamNet::run_to(std::int64_t target_cycles) {
     case 3:
     case 4: {
       AdamFdc& f = unit == 3 ? fdc1_ : fdc2_;
-      const int cycles = f.cpu.step();
-      f.executed += cycles;
-      f.clock(cycles);
+      f.clock(f.cpu.step());
       break;
     }
     default:
@@ -400,8 +415,8 @@ void AdamNet::run_to(std::int64_t target_cycles) {
   keep = std::min(keep, master_.pending_serial_time());
   keep = std::min(keep, keyboard_.pending_serial_time());
   keep = std::min(keep, ddp_.pending_serial_time());
-  keep = std::min(keep, fdc1_.cpu.pending_serial_time());
-  keep = std::min(keep, fdc2_.cpu.pending_serial_time());
+  keep = std::min(keep, fdc1_.net_time(fdc1_.cpu.pending_serial_time()));
+  keep = std::min(keep, fdc2_.net_time(fdc2_.cpu.pending_serial_time()));
   keep = std::min(keep, printer_.pending_serial_time());
   for (auto& ring : tx_rings_) {
     ring.prune(keep);

@@ -178,6 +178,9 @@ public:
       auto& unit = net_.fdc(i);
       unit.drive.set_profile(fdc35_ ? devices::FloppyDriveProfile::kFloppy35 : devices::FloppyDriveProfile::kFloppy525);
       unit.a720dipi = a720dipi_;
+      if (fdc_choice == "1.44M") {
+        unit.set_high_density();
+      }
     }
     vdp_.set_ideal_timing(sync.get_string("vdp_timing") == "Ideal");
 
@@ -657,6 +660,10 @@ public:
         disk = std::make_shared<FluxDisk>(adam::load_dsk(image));
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
+      }
+      if (const bool disk35 = disk->cylinders() >= 80; !devices::is_flux_image(image) && disk35 != fdc35_) {
+        throw std::runtime_error(disk35 ? "This is a 3.5-inch disk: choose the 720K or the 1.44M disk controller"
+                                        : "This is a 5.25-inch disk: choose the 160K or the 320K disk controller");
       }
       return disks_[slot - kDisk1Slot].add(std::move(name), hash, std::move(disk));
     }
