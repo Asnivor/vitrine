@@ -734,6 +734,25 @@ std::string m100_file(std::string_view ext, std::string_view model, Bytes data) 
                     : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
 }
 
+// A listing for the PC-1500: the question about its new memory, each line, and RUN in the other mode. The signs that
+// mean something to the typist are none of the machine's.
+std::string pc1500_listing(Bytes data) {
+  std::string script = "~250{Key CL}NEW{Key 0}\n";
+  for (const std::uint8_t byte : data) {
+    if (byte == '\r' || byte == '\n') {
+      if (script.back() != '\n') {
+        script += '\n';
+      }
+    } else if (byte >= ' ' && byte < 0x7F && byte != '{' && byte != '}' && byte != '~') {
+      script += static_cast<char>(byte);
+    }
+  }
+  if (script.back() != '\n') {
+    script += '\n';
+  }
+  return script + "{Key MODE}RUN\n";
+}
+
 // ---- what a disk holds ----
 
 struct DiskFile {
@@ -2644,6 +2663,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
     return m100_file(ext, model, data);
+  }
+  if (core == "pc1500" && one_of(ext, "bas txt")) {
+    return pc1500_listing(data);
   }
   if (core == "hx20") {
     return hx20_file(data, name, ext, model, sync.get_string("country"));

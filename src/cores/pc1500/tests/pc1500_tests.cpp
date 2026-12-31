@@ -5,6 +5,7 @@
 // stopped by the ON key, the power keys, and a replay from a state.
 
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/loading.h"
 #include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -172,4 +173,15 @@ TEST_CASE("PC-1500: a program saved on tape through the CE-150 loads again", "[p
   type(reader, "LIST\n", 400);
   INFO(shown(reader));
   CHECK(shown(reader).find("10:PRINT \"HELLO\"") != std::string::npos);
+}
+
+TEST_CASE("PC-1500: a listing is typed in and run", "[pc1500][local]") {
+  const std::string listing = "10 A=6*7\r\n20 PRINT A\r\n";
+  const std::vector<std::uint8_t> file(listing.begin(), listing.end());
+  TestMachine machine("pc1500", "");
+  machine.insert("listing", file, "sum.bas");
+  const auto& session = machine.session();
+  type(machine, host::loading_script(session.factory(), session.sync_settings(), "sum.bas", file), 1500);
+  INFO(shown(machine));
+  CHECK(shown(machine).find(" 42") != std::string::npos);
 }

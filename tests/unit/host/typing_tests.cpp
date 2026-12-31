@@ -205,6 +205,14 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(rca, "tmc600", "=") == "2:Key Shift 4:Key Shift,Key - 1:Key Shift 4:");
 }
 
+TEST_CASE("A PC-1500 text file is made into a BASIC typing script", "[typing][pc1500]") {
+  CHECK(loading("pc1500", "hello.bas", bytes("10 PRINT \"HELLO\"\r\n20 END\r\n")) ==
+        "~250{Key CL}NEW{Key 0}\n10 PRINT \"HELLO\"\n20 END\n{Key MODE}RUN\n");
+  CHECK(loading("pc1500", "hello.txt", bytes("10 PRINT 6*7\n20 END")) ==
+        "~250{Key CL}NEW{Key 0}\n10 PRINT 6*7\n20 END\n{Key MODE}RUN\n");
+  CHECK(loading("pc1500", "hello.bin", bytes("10 END")).empty());
+}
+
 TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
   const auto svi = [](std::string_view kind) { return bytes(std::string(16, 'U') + "\x7F" + std::string(kind)); };
   CHECK(loading("svi", "a.cas", svi("\xD3")) == "~200CLOAD\n{Play}{Tape}RUN\n");

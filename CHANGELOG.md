@@ -17,6 +17,8 @@ Changes that users will notice. For the technical details see the commit history
 - The ULAplus colours work on the Timex machines, and the Multiface One has its on/off switch.
 - The PV-2000, the VZ200 and the Aquarius can show their picture as a television does, with its colour fringes (the setting Signal or Picture).
 - Programs, disks and tapes of more kinds go in: Applesauce's flux images (`.a2r`) for the Apple II, IIGS and III, 80-track disks for the RC759, Microbee `.bin` programs, Nascom `.chr` character sets, Visual Memory `.vmi` files, and a CP/M `.com` by itself for the alphaTronic PC.
+- The Microbee records tapes. The MPF-II and TK2000 have a second recorder, which runs while MOTOR B is on.
+- The Sharp PC-1500 takes BASIC listings (`.bas`, `.txt`): Vitrine types them in and runs them.
 - The EXL 100, the KC 85 and the Memotech MTX save tapes as `.k7`, `.kcc` and `.mtx`.
 - Saves are kept in more cartridges: Jaguar and Lynx games with larger memories, and the ColecoVision and Bit 90 cartridges that have one. The CC-40 and the QL's Thor keep their memory when you close them.
 - The Super Nintendo's Twin Tap, the Master System's Japanese Sports Pad and the Sord M5's Brno board ports are there. TS-Conf has the mouse's wheel, and the Aquarius's hand controllers use a gamepad's stick in all sixteen directions.

@@ -179,8 +179,12 @@ public:
   explicit Pc1500(const CoreCreateParams& params)
       : MachineBase("PC-1500", kClockHz, kFrameCycles), rom_(rom_of(params, "pc1500.system", kRomSize)), cpu_(*this),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
-        cassette_({}, no_other_tapes, clock_, kClockHz), keyboard_(controller_, keyboard_rows()),
-        on_key_(keyboard_.key_index("Key ON")) {
+        cassette_({}, no_other_tapes, clock_, kClockHz),
+        listing_slot_(
+            {"listing", "BASIC listing", {"bas", "txt"}, false},
+            [](std::span<const std::uint8_t> /*image*/, const std::string& /*name*/) {},
+            [](std::span<const std::uint8_t> /*image*/, const std::string& /*name*/, bool /*restored*/) {}),
+        keyboard_(controller_, keyboard_rows()), on_key_(keyboard_.key_index("Key ON")) {
     // The CE-150, where its ROM is to hand: without it the machine is the computer alone.
     if (params.sync_settings.get_bool("ce150")) {
       if (auto data = params.firmware ? params.firmware("pc1500.ce150") : std::nullopt;
@@ -210,8 +214,9 @@ public:
       cassette_.set_slot_number(bay_.attach(cassette_));
       offer<TapeDeckStatus>(cassette_);
       offer<DriveLight>(cassette_);
-      offer<MediaBay>(bay_);
     }
+    bay_.attach(listing_slot_);
+    offer<MediaBay>(bay_);
     add_domain(ram_domain_);
     add_domain(display_domain_);
     offer<OnScreenKeyboard>(*this);
@@ -264,7 +269,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("pc1500", 1, [&] {
+    archive.section("pc1500", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       cpu_.sync_state(archive);
       ports_.sync_state(archive);
@@ -275,6 +280,9 @@ public:
       sounder_.sync_state(archive);
       archive.sync("powered", powered_);
       archive.sync("on_held", on_held_);
+      if (archive.section_version() >= 2) {
+        listing_slot_.sync_state(archive);
+      }
     });
   }
 
@@ -458,6 +466,7 @@ private:
   devices::Lh5810 ports_;
   devices::Lh5810 interface_ports_; // the CE-150's
   Cassette cassette_;
+  ImageSlot listing_slot_;
   SlotBay bay_;
   bool tape_out_ = false;
   devices::Upd1990a calendar_;
@@ -495,7 +504,7 @@ public:
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Sharp LH5801, 1.3 MHz", "liquid crystal: 156 by 7 dots", "a sounder", "2K, and 4K to 16K in a module",
-         "cassettes (with the CE-150)"},
+         "cassettes (with the CE-150), BASIC listings (.bas, .txt)"},
     };
     return kParts;
   }
