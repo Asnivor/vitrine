@@ -128,6 +128,7 @@ private:
   void stop_at(std::uint8_t status);
   bool begin_play(std::uint32_t from, std::uint32_t to, unsigned repeats);
   void seek_to(std::uint32_t address);
+  void go_on();
   void seek_command(std::uint32_t where);
   [[nodiscard]] std::uint32_t track_start(int track) const;
   [[nodiscard]] std::uint32_t track_last(int track) const;
@@ -183,6 +184,7 @@ private:
   std::int64_t period_ = 1;
   std::uint32_t from_ = 0, to_ = 0, first_ = 0, last_ = 0;
   std::uint8_t repeat_mode_ = 0, most_repeats_ = 0;
+  std::uint8_t full_for_ = 0; // reports since it found no room for a sector
   bool plays_file_ = false, full_ = false, ended_ = false, backwards_ = false;
   std::uint8_t scan_count_ = 0, seek_ticks_ = 0, busy_for_ = 0, speed_ = 1;
   std::uint8_t disc_checked_ = 0, mpeg_checked_ = 0;

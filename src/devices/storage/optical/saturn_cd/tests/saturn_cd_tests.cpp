@@ -18,12 +18,12 @@ using vitrine::devices::optical::SaturnCd;
 namespace {
 
 struct Bench {
-  std::vector<std::uint8_t> bytes = std::vector<std::uint8_t>(32 * 2048);
+  std::vector<std::uint8_t> bytes;
   CdImage disc;
   std::unique_ptr<SaturnCd> drive = std::make_unique<SaturnCd>();
   std::int64_t clock = 0;
 
-  Bench() {
+  explicit Bench(std::size_t sectors = 32) : bytes(sectors * 2048) {
     for (std::size_t at = 0; at < bytes.size(); ++at) {
       bytes[at] = static_cast<std::uint8_t>(at * 7 + at / 2048);
     }
@@ -166,6 +166,28 @@ TEST_CASE("Saturn's CD block: it never says that it plays when it reads a single
   };
   CHECK_FALSE(says_play(1));
   CHECK(says_play(3));
+}
+
+TEST_CASE("Saturn's CD block: the drive pauses while there is no room for sectors", "[saturn_cd]") {
+  constexpr unsigned kBusy = 0, kPause = 1;
+  Bench bench(300);
+  bench.drive->set_disc(&bench.disc);
+  bench.run(SaturnCd::kClockHz * 3);
+  bench.command({0x48FC, 0, 0, 0});
+  bench.command({0x3000, 0, 0, 0});
+  const auto status = [&bench] { return bench.command({0, 0, 0, 0})[0] >> 8 & 15U; };
+  bench.command({0x1080, 150, 0x80, 280});
+  REQUIRE(bench.wait(8)); // full
+  bench.run(SaturnCd::kClockHz / 10);
+  CHECK(status() == kPause);
+  bench.drive->write(0x08, 0xFFFB, bench.clock);
+  bench.command({0x4804, 0, 0, 0});
+  const std::int64_t begun = bench.clock;
+  CHECK(status() == kBusy);
+  REQUIRE(bench.wait(4)); // the next sector, after a seek
+  const std::int64_t milliseconds = (bench.clock - begun) * 1000 / SaturnCd::kClockHz;
+  CHECK(milliseconds >= 80);
+  CHECK(milliseconds <= 130);
 }
 
 TEST_CASE("Saturn's CD block: the drive takes its time to another place", "[saturn_cd]") {

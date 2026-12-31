@@ -200,17 +200,22 @@ std::uint8_t SaturnCd::status(bool as_it_is) const {
     const bool at_once = seek_ticks_ != 0;
     return at_once ? kBusy : kPlay;
   }
+  if (full_ && status_ == kPlay) { // it waits for room in its memory
+    constexpr std::uint8_t kSettled = 2;
+    return full_for_ < kSettled ? kBusy : kPause;
+  }
   return status_;
 }
 
 void SaturnCd::run_to(std::int64_t now) {
   constexpr std::int64_t kOwnClock = 11'289'600;
   while (next_event() <= now) {
+    const std::int64_t at = next_event();
     if (unread_due_ <= command_due_ && unread_due_ <= drive_due_ && unread_due_ <= selectors_due_) {
       unread_due_ = kNever;
       position_flags_ = 0;
     } else if (command_due_ <= drive_due_ && command_due_ <= selectors_due_) {
-      const std::int64_t at = std::exchange(command_due_, kNever);
+      command_due_ = kNever;
       const unsigned command = commands_[0] >> 8;
       // While it resets its selectors, it still says where the drive's sectors go, and as before: Independence Day
       // (USA) asks at once and hangs if it is nowhere. Any other command waits for the reset to end.
@@ -218,20 +223,23 @@ void SaturnCd::run_to(std::int64_t now) {
         reset_selectors();
       }
       execute();
+      if (full_ && free_sectors() > 0) {
+        go_on();
+      }
       if (command == kResetSelectors && selectors_reset_ != 0) {
         constexpr std::int64_t kLong = 400, kShort = 300;
         selectors_due_ = at + ((selectors_reset_ & 0xAC) != 0 ? kLong : kShort) * kClockHz / kOwnClock;
-      }
-      if (std::exchange(seeks_, false)) {
-        // For a moment it still says that it reads data. The introduction of Magical Drop III waits for that to change.
-        constexpr std::int64_t kMoment = 500;
-        unread_due_ = at + kMoment * kClockHz / kOwnClock;
       }
     } else if (selectors_due_ <= drive_due_) {
       reset_selectors();
     } else {
       step_drive();
       drive_due_ += period_;
+    }
+    if (std::exchange(seeks_, false)) {
+      // For a moment it still says that it reads data. The introduction of Magical Drop III waits for that to change.
+      constexpr std::int64_t kMoment = 500;
+      unread_due_ = at + kMoment * kClockHz / kOwnClock;
     }
   }
 }
@@ -403,6 +411,9 @@ void SaturnCd::reset_selectors() {
     }
   }
   raise(kSelected);
+  if (full_ && free_sectors() > 0) {
+    go_on();
+  }
 }
 
 void SaturnCd::selector_command(unsigned command) {
@@ -741,6 +752,16 @@ void SaturnCd::seek_to(std::uint32_t address) {
   seek_ticks_ = static_cast<std::uint8_t>(std::min(kMost, (time + period_ / 2) / period_ + 1));
 }
 
+// There is room again after its memory was full: it looks for its place anew, and says at once that it is busy. Dragon
+// Force II hangs for a while if it doesn't.
+void SaturnCd::go_on() {
+  const std::uint8_t repeats = repeats_;
+  full_ = false;
+  seek_to(address_);
+  repeats_ = repeats;
+  busy_for_ = std::max<std::uint8_t>(busy_for_, 1);
+}
+
 // Places are addresses with the highest bit set, or a track and an index in it.
 bool SaturnCd::begin_play(std::uint32_t from, std::uint32_t to, unsigned repeats) {
   constexpr std::uint32_t kByAddress = 0x80'0000;
@@ -845,8 +866,12 @@ void SaturnCd::end_play() {
 
 void SaturnCd::step_drive() {
   end_play();
-  if (full_ && free_sectors() > 0) {
-    full_ = false;
+  if (full_) {
+    if (free_sectors() > 0) {
+      go_on();
+    } else if (full_for_ < 0xFF) {
+      ++full_for_;
+    }
   }
   if (busy_for_ > 0) {
     --busy_for_;
@@ -866,7 +891,7 @@ void SaturnCd::step_drive() {
     play_on();
   }
   if (reports_ && !awaits_reading_) {
-    report(static_cast<std::uint8_t>((ended_ ? static_cast<std::uint8_t>(kBusy) : status_) | kPeriodic));
+    report(static_cast<std::uint8_t>((ended_ ? static_cast<std::uint8_t>(kBusy) : status(true)) | kPeriodic));
     raise(kSubcode);
   }
 }
@@ -902,6 +927,7 @@ void SaturnCd::play_on() {
       }
     } else if (free_sectors() == 0) {
       full_ = true;
+      full_for_ = 0;
       raise(kFull);
       return;
     } else {
@@ -1436,8 +1462,10 @@ void SaturnCd::sync_state(emu::StateArchive& archive) {
     }
     if (archive.section_version() > 2) {
       archive.sync("unread_due", unread_due_);
+      archive.sync("full_for", full_for_);
     } else {
       unread_due_ = kNever;
+      full_for_ = 0;
     }
     archive.sync("status", status_);
     archive.sync("position_flags", position_flags_);
