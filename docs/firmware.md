@@ -617,6 +617,22 @@ file can also be chosen by hand for any id.
 | `sorcerer.exchr1` | Sorcerer character ROM (128 characters, &F800-&FBFF) | **required** | no | `EXCHR-1.20d`, 1024, `2bf07a59c506b6e0c01ec721fb7b747b20f5dced`, `4a7e1cdd`, ideal |
 | `sorcerer.exm011_1` | Sorcerer II monitor ROM, first half (&E000-&E7FF) | optional | no | `EXM011 1.1e (exm011-1.1e)`, 2048, `d7e0ada64d72d33e0790690be86a36020b41fd0d`, `af9394dc`, ideal |
 | `sorcerer.exm011_2` | Sorcerer II monitor ROM, second half (&E800-&EFFF) | optional | no | `EXM011 2.2e (exm011-2.2e)`, 2048, `b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0`, `49978d6c`, ideal |
+| `sorcerer.exmon12_1` | EXMON 1.2 monitor ROM, first half (&E000-&E7FF) | optional | no | `EXMON 1.2 ex1-2.1e (CRC 7f915d7b)`, 2048, `9b8cd779019bd736595af888dc86b1ec0e7066c2`, ideal |
+| `sorcerer.exmon12_2` | EXMON 1.2 monitor ROM, second half (&E800-&EFFF) | optional | no | `EXMON 1.2 ex1-2.2e (CRC dc859453)`, 2048, `c3130a34365a1a7c5ef63188ade90a17780d7b0a`, ideal |
+| `sorcerer.dwmon22a_1` | DWMON 2.2A monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2A dwmon22a.1e (CRC 82f78769)`, 2048, `6b999738c160557452fc25cbbe9339cfe651768b`, ideal |
+| `sorcerer.dwmon22a_2` | DWMON 2.2A monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2A dwmon22a.2e (CRC 6239871b)`, 2048, `e687bc9669c310a3d2debb87f79d168017f35f34`, ideal |
+| `sorcerer.dwmon22c_1` | DWMON 2.2C monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2C dwmon22c.1e (CRC a22db498)`, 2048, `ebedbce7454007f5a02fafe449fd09169173d7b3`, ideal |
+| `sorcerer.dwmon22c_2` | DWMON 2.2C monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2C dwmon22c.2e (CRC 7b22b65a)`, 2048, `7f23dd308f34b6d795d6df06f2387dfd17f69edd`, ideal |
+| `sorcerer.ddmon13_1` | DDMON 1.3 monitor ROM, first half (&E000-&E7FF) | optional | no | `DDMON 1.3 ddmon.1e (CRC 6ce481da)`, 2048, `c927762b29a281b7c13d59bb17ea56494c64569b`, ideal |
+| `sorcerer.ddmon13_2` | DDMON 1.3 monitor ROM, second half (&E800-&EFFF) | optional | no | `DDMON 1.3 ddmon.2e (CRC 50069b13)`, 2048, `0808018830fac15cceaed8ff2b19900f77447470`, ideal |
+| `sorcerer.adsmon_1` | ADSMON monitor ROM, first half (&E000-&E7FF) | optional | no | `ADSMON adsmon.1e (CRC 460f981a)`, 2048, `bdae1d87b9e8ae2cae11663acd349b9ed2387094`, ideal |
+| `sorcerer.adsmon_2` | ADSMON monitor ROM, second half (&E800-&EFFF) | optional | no | `ADSMON adsmon.2e (CRC cb3f1dda)`, 2048, `3fc14306e83d73b9b9afd9b543566e52ba3e008f`, ideal |
+| `sorcerer.tvimonc15_1` | TVI-MON C V1.5 monitor ROM, first half (&E000-&E7FF) | optional | no | `TVI-MON C V1.5 tvc-1.1e (CRC efc15a18)`, 2048, `3dee821270a0d83453b18baed88a024dfd0d7a6c`, ideal |
+| `sorcerer.tvimonc15_2` | TVI-MON C V1.5 monitor ROM, second half (&E800-&EFFF) | optional | no | `TVI-MON C V1.5 tvc-2.2e (CRC bc194487)`, 2048, `dcfd916558e3e3be22091c5558ea633c332cf6c7`, ideal |
+| `sorcerer.esag13b_right` | ESAG 1.3/B monitor ROM, first half (&E000-&E7FF) | optional | no | `ESAG 1.3/B right.1e (CRC 95586fea)`, 4096, `9263b0c5f059b70799e0704aa18437b04487e1b0`, ideal |
+| `sorcerer.esag13b_left` | ESAG 1.3/B monitor ROM, second half (&E800-&EFFF) | optional | no | `ESAG 1.3/B left.2e (CRC 153d1628)`, 4096, `e9421e8eeaa5945d0e1e5135058bfe9796db8458`, ideal |
+| `sorcerer.smn65813c_1` | Standard Monitor 658 ver 1.3/C, first half (&E000-&E7FF) | optional | no | `SM658 13c.1e (CRC c3c56505)`, 2048, `6b88f9911b897825b10f8184ddf27af5d8cbdc4d`, ideal |
+| `sorcerer.smn65813c_2` | Standard Monitor 658 ver 1.3/C, second half (&E800-&EFFF) | optional | no | `SM658 13c.2e (CRC e1ac92a8)`, 2048, `302096c500cc87f0441f000a01b5ddfa3c102662`, ideal |
 | `sorcerer.diskboot` | Sorcerer Micropolis disk boot ROM (&BC00-&BCFF) | optional | no | `DiskBoot (1979)(Exidy Inc.)`, 256, `cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b`, `d82a40d6`, ideal |
 | `sorcerer.videodisk` | Sorcerer video/disk unit boot ROM (&BF00-&BFFF) | optional | no | `boot.bin (video/disk unit)`, 256, `99678e3cc4f315a0cf7d52aae511e405dc314190`, `352e36bc`, ideal |
 | `sorcerer.basic` | Standard BASIC ROM-PAC (8K), put in for a BASIC tape that is started | optional | no | `exidy standard basic v1.rom`, 8192, `d9e6d50b97b6777720ca32c31760ed3d62dbe3fd`, `3468d561`, ideal |
@@ -2461,20 +2477,6 @@ file can also be chosen by hand for any id.
 | `genex_3.ic43` | Excalibur 64 characters | **required** | no | `Excalibur 64 characters`, 4096, `2ced636cb7b94ba9d329868d7ecf79963cefe9d9`, `b91619a9`, ideal |
 | `hm7603.ic55` | Excalibur 64 colours | **required** | no | `Excalibur 64 colours`, 32, `331ff3c913846191ddd97cacb80bd19438c1ff71`, `c74f47dc`, ideal |
 
-## Wren Executive (`wren`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `wren.u105` | Wren ROM, U105 | **required** | no | `Wren ROM, U105`, 8192, `3412cd8b3a03f68d564a2da04ec3fc7d68cb6b99`, `8b4e4fe4`, ideal |
-| `wren.u120` | Wren ROM, U120 | **required** | no | `Wren ROM, U120`, 8192, `d979c33c1607fbf7048f46ef22e2030935f9eb59`, `dd7ed73e`, ideal |
-
-## North Star Advantage (`advantage`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `advantage.rom_b` | Advantage boot PROM, revision B | **required** | no | `Advantage boot PROM, revision B`, 4096, `1acabc66709b236fb94951a40d20f55bed9adfdd`, `7d392ac8`, ideal |
-| `advantage.rom_a` | Advantage boot PROM, revision A | optional | no | `Advantage boot PROM, revision A`, 4096, `4b7134b589d13c4de7081fc7da648a66613e1288`, `61c53b6e`, ideal |
-
 ## Epson HX-20 (`hx20`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
@@ -2917,7 +2919,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `pcw16.system` | PcW16 flash memory with system 1.12 | **required** | yes | `pcw045.sys`, 524288, `8a5c05de92e7b2c5acdfb038217503ad363285b5`, `c642f498`, ideal |
+| `pcw16.system` | PcW16 flash memory with system 1.12 | **required** | no | `pcw045.sys`, 524288, `8a5c05de92e7b2c5acdfb038217503ad363285b5`, `c642f498`, ideal |
 
 ## LSI Octopus (`octopus`)
 
@@ -3211,894 +3213,6 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `pmi80.monitor` | Monitor | **required** | no | `PMI-80 monitor`, 1024, `43153441070ed0572f33d2815635eb7bae878e38`, `b93f4407`, ideal |
-
-## Fairchild Channel F (`channelf`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `channelf.sl31253` | Channel F ROM 1 (SL31253), Hockey and Tennis | **required** | no | `SL31253`, 1024, `81193965a374d77b99b4743d317824b53c3e3c78`, `04694ed9`, ideal |
-| `channelf.sl31254` | Channel F ROM 2 (SL31254) | **required** | no | `SL31254`, 1024, `8f70d1b74483ba3a37e86cf16c849d601a8c3d2c`, `9c047ba3`, ideal |
-| `channelf.sl90025` | Channel F II ROM 1 (SL90025) | optional | no | `SL90025`, 1024, `759e2ed31fbde4a2d8daf8b9f3e0dffebc90dae2`, `015c1e38`, ideal |
-
-## Elektor TV Games Computer (`tvgc`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `tvgc.monitor` | TV Games Computer monitor | **required** | no | `Elektor TV Games Computer`, 2048, `6823b5a22582344016415f2a37f9f3a2dc75d2a7`, `e6ef1ee1`, ideal |
-
-## Mattel Intellivision (`intellivision`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `intv.exec` | Intellivision EXEC | **required** | no | `RO-3-9502-011 and RO-3-9504-021`, 8192, `5a65b922b562cb1f57dab51b73151283f0e20c7a`, `cbce86f7`, ideal |
-| `intv.grom` | Intellivision graphics ROM | **required** | no | `RO-3-9503-003`, 2048, `f9608bb4ad1cfe3640d02844c7ad8e0bcd974917`, `683a4158`, ideal |
-| `intv.exec_sears` | Sears Super Video Arcade EXEC | optional | no | `Sears EXEC`, 8192, `834339de056d42a35571cae7fd5b04d1344001e9`, `ea552a22`, ideal |
-| `intv.exec2` | Intellivision II EXEC | optional | no | `RO-3-9506-010`, 8704, `fb821a643b7714ed4c812553cd3f668766fd44ab`, `dd7e1237`, ideal |
-| `intv.voice` | Intellivoice (SP0256-012) | optional | no | `SP0256-012`, 2048, `618563e512ff5665183664f52270fa9606c9d289`, `0de7579d`, ideal |
-| `intv.ecs20` | Entertainment Computer System, 2000h | optional | no | `ecs_rom.20`, 8192, `083a3e7405b8f8b4b8a5003ca9c31b8d824b535c`, `5f9d05e5`, ideal |
-| `intv.ecs70` | Entertainment Computer System, 7000h | optional | no | `ecs_rom.70`, 8192, `eda44a8476fdada1ae90fba0d0287611e2efa074`, `46bb1f48`, ideal |
-| `intv.ecse0` | Entertainment Computer System, E000h | optional | no | `ecs_rom.e0`, 8192, `b3c14955f56c57e6f0d8fbb695771946cfcf6582`, `c2ebcd90`, ideal |
-
-## Unisonic Champion 2711 (`champion2711`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `champion2711.exec` | Champion 2711 program (9501-01009) | **required** | no | `9501-01009`, 4096, `f4d126d3462ad351da4b75d76c75942d5a6f27ef`, `49a0bd8f`, ideal |
-| `champion2711.charset` | AY-3-8800-1 character set | **required** | no | `AY-3-8800-1, drawn by hand`, 512, `60ef45d51d102cd3af78787008d9aed848137bee`, `d9f11d2b`, ideal |
-
-## Atari 5200 (`atari5200`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `atari5200.os` | 5200 ROM | optional | no | `5200 ROM (CO19156)`, 2048, `6ad7a1e8c9fad486fbec9498cb48bf5bc3adc530`, `4248d3e3`, ideal |
-| `atari5200.os_a` | 5200 ROM, the model with two sockets | optional | no | `5200 ROM (CO19156A)`, 2048, `1d2a3f00109d75d2d79fecb565775eb95b7d04d5`, `c2ba2613`, ideal |
-| `atari5200.altirra_os` | AltirraOS (5200) | **required** | yes | `AltirraOS for the 5200`, 2048, `4d39662841c2045bd050c52bb44429b221ba9d6b`, `fdb1fe1f`, acceptable |
-
-## ColecoVision (`coleco`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `coleco.bios` | ColecoVision ROM | **required** | no | `ColecoVision ROM`, 8192, `45bedc4cbdeac66c7df59e9e599195c778d86a92`, `3aa93ef3`, ideal |
-| `coleco.bios_pal` | European ColecoVision ROM | optional | no | `European ColecoVision ROM`, 8192, `160077afb139943725c634d6539898db59f33657`, `d393c0cc`, ideal |
-| `coleco.bios_splice` | Splice Vision ROM | optional | no | `Splice Vision ROM`, 8192, `faffd3f2a42d38e13638c2d69d8e06f83de267c7`, ideal |
-| `coleco.bios_onyx` | Onyx ROM | optional | no | `Onyx ROM`, 8192, `f44263221e330b2590dffc1a6f43ed2591fe19be`, `011c32e7`, ideal |
-| `coleco.bios_dina` | Dina ROM | optional | no | `Dina ROM`, 16384, `96aecec3712c94517103d894405bc98a7dafa440`, `4999abc6`, ideal |
-
-## Magnavox Odyssey 2 and Philips Videopac (`odyssey2`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `odyssey2.bios` | Magnavox Odyssey 2 BIOS | **required** | no | `Magnavox Odyssey 2`, 1024, `b2e1955d957a475de2411770452eff4ea19f4cee`, `8016a315`, ideal |
-| `odyssey2.bios_c52` | Philips Videopac C52 BIOS | **required** | no | `Philips Videopac C52`, 1024, `a6120aed50831c9c0d95dbdf707820f601d9452e`, `a318e8d6`, ideal |
-| `odyssey2.bios_g7400` | Philips Videopac+ G7400 BIOS | **required** | no | `Philips Videopac+ G7400`, 1024, `5130243429b40b01a14e1304d0394b8459a6fbae`, `e20a9f41`, ideal |
-| `odyssey2.bios_jo7400` | Brandt Jopac JO7400 BIOS | **required** | no | `Brandt Jopac JO7400`, 1024, `54b8d2c1317628de51a85fc1c424423a986775e4`, `11647ca5`, ideal |
-| `odyssey2.bios_odyssey3` | Magnavox Odyssey 3 Command Center BIOS | **required** | no | `Magnavox Odyssey 3 Command Center`, 1024, `0a38c5f2cea929d2fe0a23e5e1a60de9155815dc`, `e2b23324`, ideal |
-| `odyssey2.charset` | Videopac+ EF9340 character set | optional | no | `Videopac+ EF9340 character set`, 2560, `f8e3892234da6626eb4302e171179ada5a51fca8`, `8de85988`, ideal |
-| `odyssey2.voice` | The Voice's SP0256B-019 | optional | no | `The Voice's SP0256B-019`, 2048, `49f5326ad45392dc96c89d1d4e089a20bd21e609`, `4bb43724`, ideal |
-| `odyssey2.voice_words` | The Voice's speech ROM (SPR128-003) | optional | no | `The Voice's speech ROM (SPR128-003)`, 16384, `0f31f46bc02e9272885779a6dd7102c78b18895b`, `509367b5`, ideal |
-| `odyssey2.voice_sid` | Sid the Spellbinder's speech ROM (SPR128-004) | optional | no | `Sid the Spellbinder's speech ROM (SPR128-004)`, 16384, `37f33d79ffd1739d7c2f226b010a1eac28d74ca0`, `e79dfb75`, ideal |
-| `odyssey2.chess` | Chess module C7010, the console's side | optional | no | `Chess module C7010, the console's side`, 2048, `7162359313f66fe759bdd8a34755a5f62f3cadfb`, `77066338`, ideal |
-| `odyssey2.chess_nsc800` | Chess module C7010, the NSC800's ROM | optional | no | `Chess module C7010, the NSC800's ROM`, 8192, `fff3e6449a0e82e8e4ff45e5830c98fc38a8848e`, `45080245`, ideal |
-| `odyssey2.c7420` | Home Computer Module C7420, the console's side | optional | no | `Home Computer Module C7420, the console's side`, 2048, `60dfc1eea93c25f30d25e549f32f837e22735224`, `8e824b98`, ideal |
-| `odyssey2.c7420_basic` | Home Computer Module C7420, Microsoft BASIC | optional | no | `Home Computer Module C7420, Microsoft BASIC`, 16384, `24c334ba4321f3dd30ac659d35e43f74283ad93b`, `939f0e4c`, ideal |
-
-## RCA Studio II (`studio2`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `studio2.ic11` | Studio II ROM 1 (84932) | **required** | no | `84932`, 512, `4b6d21cde59712ecb5941ff63d8eb161420b0aac`, `283b7e65`, ideal |
-| `studio2.ic12` | Studio II ROM 2 (84933) | **required** | no | `84933`, 512, `023517f67af61790e6916b6c4dbe2d9dc07ae3ff`, `a396b77c`, ideal |
-| `studio2.ic13` | Studio II ROM 3 (85456), games | **required** | no | `85456`, 512, `d489f41f1125c76cc8ed9defa82a877ae014ef21`, `d25cf97f`, ideal |
-| `studio2.ic14` | Studio II ROM 4 (85457), games | **required** | no | `85457`, 512, `085832f29e0d2a387c75463d66c54fb6c1e9e72c`, `74aa724f`, ideal |
-| `visicom.rom` | Visicom COM-100 ROM | optional | no | `Visicom COM-100`, 2048, `a0a8be23f70621a2bd8010b1134e8a0019075bf1`, `23d22074`, ideal |
-| `mpt02.ic13` | MPT-02 ROM 1 (86676) | optional | no | `86676`, 1024, `e1881ab4d67a5d735dd2c8d7e924e41df6f2aeec`, `a7d0dd3b`, ideal |
-| `mpt02.ic14` | MPT-02 ROM 2 (86677B), games | optional | no | `86677B`, 1024, `37e02089d611db10bad070d89c8801de41521189`, `82a2d29e`, ideal |
-| `mpt02.ic12` | MPT-02 ROM 3 (87201), games | optional | no | `87201`, 1024, `b67612d98231485fce55d604915abd19b6d64eac`, `8006a1e3`, ideal |
-
-## VTech Game Machine (`gamemachine`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `gamemachine.gamemach` | The Game Machine: program | **required** | no | `MK14154N 2001`, 2048, `73d84e59952b751c76dff8bf259b98e1f9136b41`, `6d524c32`, ideal |
-| `gamemachine.v4in1eg` | 4 in 1 Electronic Games: program | optional | no | `MK14336N 2011`, 2048, `8bceff44d80a5d3c1ef6f80a79d03f4083edc280`, `1846a033`, ideal |
-
-## TMS1000 handheld games (`tms1000`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `tms1000.simon` | Simon: program | **required** | no | `tms1000.u1`, 1024, `35dddb018a8a2b31f377ab49c1f0cb76951b81c0`, `9961719d`, ideal<br>`mp3300, revision F`, 1024, `45960e4242a08495f2a99fc5d44728eabd93cd9f`, `b9fcf93a`, acceptable |
-| `tms1000.ssimon` | Super Simon: program | optional | no | `mp3476`, 2048, `cbd0bcfc11a534aa0be5d011584cdcac58ff437a`, `98200571`, ideal |
-| `tms1000.merlin` | Merlin: program | optional | no | `mp3404a`, 2048, `76ca3605d3fde1df62f79b9bb1f534c2a2ae0229`, `7515a75d`, ideal |
-| `tms1000.merlin.outputs` | Merlin: output array | optional | no | `tms1100_merlin_output.pla`, 365, `12bd58e4d6676eb8c7059ef53598279e4f1a32ea`, `3921b074`, ideal |
-| `tms1000.mmerlin` | Master Merlin: program | optional | no | `mp7351`, 4096, `242c1278ddfe92c28fd7cd87300e48e7a4827831`, `0f7a4c83`, ideal |
-| `tms1000.mmerlin.outputs` | Master Merlin: output array | optional | no | `tms1400_mmerlin_output.pla`, 557, `f2afc52df700daa0eb7356c7876af9b2966f971b`, `fd3dcd93`, ideal |
-| `tms1000.copycat` | Copy Cat: program | optional | no | `mp0919`, 1024, `16daadb8dbf53aaab8a71833017b4a578d035d6d`, `92a21299`, ideal |
-| `tms1000.copycat.outputs` | Copy Cat: output array | optional | no | `tms1000_copycat_output.pla`, 365, `ac1a003eab3f69e09e9050cb24ea17211e0523fe`, `b1d0c96d`, ideal |
-| `tms1000.comp4` | Comp IV: program | optional | no | `tmc0904nl_cp0904a`, 1024, `738e109b38c97804b4ec52bed80b00a8634ad453`, `6233ee1b`, ideal |
-| `tms1000.comp4.outputs` | Comp IV: output array | optional | no | `tms0980_comp4_output.pla`, 352, `459b92ad62421932df61b7e3965f1821f9636a2c`, `144ce2d5`, ideal |
-| `tms1000.comp4.instructions` | Comp IV: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, `e038fc44`, ideal |
-| `tms1000.comp4.micro` | Comp IV: micro-instruction array | optional | no | `tms0970_comp4_micro.pla`, 860, `25484e18f6a07f7cdb21a07220e2f2a82fadfe7b`, `ee9d7d9e`, ideal |
-| `tms1000.comp4.segments` | Comp IV: segment array | optional | no | `tms0980_comp4_segment.pla`, 157, `311be3f95a97936b6d1a4dcfa7746da26318ce54`, `73426b07`, ideal |
-| `tms1000.amaztron` | Amaze-A-Tron: program | optional | no | `mp3405`, 2048, `17772681271b59280687492f37fa0859998f041d`, `9cbc0009`, ideal |
-| `tms1000.amaztron.outputs` | Amaze-A-Tron: output array | optional | no | `tms1100_amaztron_output.pla`, 365, `3c256a3db4f0aa9d93cf78124db39f4cbdc57e4a`, `f3875384`, ideal |
-| `tms1000.cqback` | Electronic Quarterback: program | optional | no | `mp3415.u4`, 2048, `9b5cf5adaf9132ced87f611ae8c3148b9b62ba89`, `65ebdabf`, ideal |
-| `tms1000.cqback.outputs` | Electronic Quarterback: output array | optional | no | `tms1100_cqback_output.pla`, 365, `593b6b7de981a28d1b4a33336b39df92d02ed4f4`, `c6dcbfd0`, ideal |
-| `tms1000.h2hfootb` | Head to Head Football: program | optional | no | `mp3460.u3`, 2048, `5052e706f992c6c4bada1fa7769589eec3df6471`, `3a4e53a8`, ideal |
-| `tms1000.h2hfootb.outputs` | Head to Head Football: output array | optional | no | `tms1100_h2hfootb_output.pla`, 365, `16bd6fc8e3cd16d5f8fd32d0c74e67de77f5487e`, `c8d85873`, ideal |
-| `tms1000.bankshot` | Bank Shot: program | optional | no | `mp7313`, 4096, `a8730dc8a282ffaa3d89e675f371d43eb39f39b4`, `7a5016a9`, ideal |
-| `tms1000.bankshot.outputs` | Bank Shot: output array | optional | no | `tms1400_bankshot_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, `7539283b`, ideal |
-| `tms1000.splitsec` | Split Second: program | optional | no | `mp7314`, 4096, `f0fc1f56a829252185592a2508740354c50bedf8`, `e94b2098`, ideal |
-| `tms1000.splitsec.outputs` | Split Second: output array | optional | no | `tms1400_splitsec_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, `7539283b`, ideal |
-| `tms1000.h2hbaskb` | Head to Head Basketball: program | optional | no | `mp3320a`, 1024, `14a765e42a39f8d3a465c990e09dd651e595a1c5`, `39a63f43`, ideal |
-| `tms1000.h2hbaskb.outputs` | Head to Head Basketball: output array | optional | no | `tms1000_h2hbaskb_output.pla`, 365, `96303eb22375129b0dfbfcd823c8ca5b919511bc`, `9d1a91e1`, ideal |
-| `tms1000.h2hhockey` | Head to Head Hockey: program | optional | no | `mp3321a`, 1024, `ed740c98ce96ad70ee5237eccae1f54a75ad8100`, `e974e604`, ideal |
-| `tms1000.h2hhockey.outputs` | Head to Head Hockey: output array | optional | no | `tms1000_h2hhockey_output.pla`, 365, `96303eb22375129b0dfbfcd823c8ca5b919511bc`, `9d1a91e1`, ideal |
-| `tms1000.h2hbaseb` | Head to Head Baseball: program | optional | no | `mp1525`, 2048, `2cc9f35f077c1209c46d16ec853af87e4725c2fd`, `b5d6bf9b`, ideal |
-| `tms1000.h2hbaseb.outputs` | Head to Head Baseball: output array | optional | no | `tms1100_h2hbaseb_output.pla`, 365, `6ab4a7c52e6010b7c7158463cb499973e52ff556`, `cb3d7e38`, ideal |
-| `tms1000.tc4` | Total Control 4: program | optional | no | `mp7334`, 4096, `a9ae342d7ff8dae1dedcd1e4984bcfae68586581`, `923f3821`, ideal |
-| `tms1000.tc4.outputs` | Total Control 4: output array | optional | no | `tms1400_tc4_output.pla`, 557, `f83bf5faa5b3cb51f87adc1639b00d6f9a71ad19`, `3b908725`, ideal |
-| `tms1000.esoccer` | Electronic Soccer: program | optional | no | `mp0158.ic1`, 1024, `5f6881f8247094abf8cffb17f6e6586e94cff38c`, `ae4581ea`, ideal |
-| `tms1000.esoccer.outputs` | Electronic Soccer: output array | optional | no | `tms1000_esoccer_output.pla`, 365, `99d07902126b5a1c1abf43340f30d3390da5fa92`, `c6eeabbd`, ideal |
-| `tms1000.ebball` | Electronic Baseball: program | optional | no | `mp0914`, 1024, `b2fe4b3ca72d6b4c9bfa84d67f64afdc215e7178`, `3c6fb05b`, ideal |
-| `tms1000.ebball.outputs` | Electronic Baseball: output array | optional | no | `tms1000_ebball_output.pla`, 365, `8d73ee35444299595961225528b153e3a5fe66bf`, `062bf5bb`, ideal |
-| `tms1000.ebball2` | Electronic Baseball 2: program | optional | no | `mp0923`, 1024, `a294ce7614b2cdb01c754a7a50d60d807e3f0939`, `077acfe2`, ideal |
-| `tms1000.ebball2.outputs` | Electronic Baseball 2: output array | optional | no | `tms1000_ebball2_output.pla`, 365, `d69e590d288ef99293d86716498f3971528e30de`, `adcd73d1`, ideal |
-| `tms1000.ebball3` | Electronic Baseball 3: program | optional | no | `6007_mp1204`, 2048, `9481ae244152187d85349d1a08e439e798182938`, `987a29ba`, ideal |
-| `tms1000.ebball3.outputs` | Electronic Baseball 3: output array | optional | no | `tms1100_ebball3_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, `00db663b`, ideal |
-| `tms1000.einvader` | Space Invader: program | optional | no | `mp1211`, 2048, `d7d54921dab22bb0c2956c896a5d5b56b6f64969`, `b6efbe8e`, ideal |
-| `tms1000.einvader.outputs` | Space Invader: output array | optional | no | `tms1100_einvader_output.pla`, 365, `61cace1eb09244663de98d8fb04d9459b19668fd`, `490158e1`, ideal |
-| `tms1000.raisedvl` | Raise the Devil: program | optional | no | `mp1221`, 2048, `214249406fcaf44efc6350022bd534e59ec69c88`, `782791cc`, ideal |
-| `tms1000.raisedvl.outputs` | Raise the Devil: output array | optional | no | `tms1100_raisedvl_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, `00db663b`, ideal |
-| `tms1000.f2pbball` | 2 Player Baseball: program | optional | no | `mp0154`, 1024, `b2de32e83ab447b22d6828f0081843f364040b01`, `c5b45ace`, ideal |
-| `tms1000.f2pbball.outputs` | 2 Player Baseball: output array | optional | no | `tms1000_f2pbball_output.pla`, 365, `db969b22475f37f083c3594f5e4f5759048377b8`, `30c2f28f`, ideal |
-| `tms1000.f3in1` | 3 in 1: Football, Basketball, Soccer: program | optional | no | `mp1185`, 2048, `2249890e3a259095193b4331ca88c29ccd81eefe`, `53f7b28d`, ideal |
-| `tms1000.f3in1.outputs` | 3 in 1: Football, Basketball, Soccer: output array | optional | no | `tms1100_f3in1_output.pla`, 365, `f766397d84f038be96e83d40989195c98ddcb1d9`, `51d947bc`, ideal |
-| `tms1000.cnfball` | Electronic Football (Conic): program | optional | no | `mp0170`, 1024, `fea6ae03c4ef329d825f8688e6854df15023d47e`, `50e8a44f`, ideal |
-| `tms1000.cnfball.outputs` | Electronic Football (Conic): output array | optional | no | `tms1000_cnfball_output.pla`, 365, `b4cf450e4d895eddb67448aa69e4f18a5a84e033`, `0af52f64`, ideal |
-| `tms1000.cnbaskb` | Electronic Basketball (Conic): program | optional | no | `mp0907`, 1024, `744ca60bb853a2785184042e747530a9e02488f8`, `35f84f0f`, ideal |
-| `tms1000.cnbaskb.outputs` | Electronic Basketball (Conic): output array | optional | no | `tms1000_cnbaskb_output.pla`, 365, `8356112da71b351420a88d7e394e7d03e429368c`, `b4e28956`, ideal |
-| `tms1000.tmvolleyb` | Volleyball: program | optional | no | `mp0159_tomy_volley`, 1024, `90f222d6a3bef7b27709ef2816c15867921a8d4c`, `0088b0cc`, ideal |
-| `tms1000.tmvolleyb.outputs` | Volleyball: output array | optional | no | `tms1000_tmvolleyb_output.pla`, 365, `d90656a7884b37c7fd49989f8d38dd376b74557b`, `01af7efd`, ideal |
-| `tms1000.ssports4` | Super Sports-4: program | optional | no | `mp1219`, 2048, `12a625a13bdb57b82b35c42b175d38756a1e2e04`, `865c06d6`, ideal |
-| `tms1000.ssports4.outputs` | Super Sports-4: output array | optional | no | `tms1100_ssports4_output.bin`, 32, `3348edb697e996b5ab82be54076b9cd444e0f2b1`, `cd6f162f`, ideal |
-| `tms1000.scruiser` | Space Cruiser and Strategy Football: program | optional | no | `mp1209`, 2048, `52beb30d8a5e4c85433db5722024f4011a07345b`, `a0280de4`, ideal |
-| `tms1000.scruiser.outputs` | Space Cruiser and Strategy Football: output array | optional | no | `tms1100_scruiser_output.bin`, 32, `3348edb697e996b5ab82be54076b9cd444e0f2b1`, `cd6f162f`, ideal |
-| `tms1000.playmaker` | Playmaker: Hockey, Soccer, Basketball: program | optional | no | `mp1215`, 2048, `33f6e2b86fae2fd9e4b0a4b8dc842c257ca3047d`, `bfc7b6c8`, ideal |
-| `tms1000.playmaker.outputs` | Playmaker: Hockey, Soccer, Basketball: output array | optional | no | `tms1100_playmaker_output.pla`, 365, `4a9af9f3d18af504145690cb0f6444ff1aef26ca`, `0cd484d6`, ideal |
-| `tms1000.dxfootb` | Deluxe Football with Instant Replay: program | optional | no | `mp7302`, 4096, `c1318fe5c8f2db021d7d1264fc70158944045fa3`, `a8077062`, ideal |
-| `tms1000.dxfootb.outputs` | Deluxe Football with Instant Replay: output array | optional | no | `tms1400_dxfootb_output.pla`, 557, `8030e6dcd3878b58668c98cff36d93b764e1d67f`, `a1b3d2c0`, ideal |
-| `tms1000.fingbowl` | Finger Bowl: program | optional | no | `mp1288`, 2048, `65efe9fb25f6a5e0a1319558388d84053e003e93`, `8eb489ad`, ideal |
-| `tms1000.fingbowl.outputs` | Finger Bowl: output array | optional | no | `tms1100_fingbowl_output.bin`, 32, `777c06c1ebb7884a268385b0f9d6d064400ff757`, `b84a8afb`, ideal |
-| `tms1000.t7in1ss` | 7 in 1 Sports Stadium: program | optional | no | `mp7304`, 4096, `fa10e60686af6828a61f05046abc3854ab49af95`, `2a1c8390`, ideal |
-| `tms1000.t7in1ss.outputs` | 7 in 1 Sports Stadium: output array | optional | no | `tms1400_t7in1ss_output.pla`, 557, `bb7d58fa04e7606ccdf5b209e1b089948bdd1e7c`, `6b7660f7`, ideal |
-| `tms1000.ebaskb2` | Basketball 2: program | optional | no | `6010_mp1218`, 2048, `c8a79d5aca7e37b637a4d152150acba9f41aad96`, `0089ede8`, ideal |
-| `tms1000.ebaskb2.outputs` | Basketball 2: output array | optional | no | `tms1100_ebaskb2_output.pla`, 365, `5a9bb8e1d95a9f6919b05ff9471fa0a8014b8b81`, `c18103ae`, ideal |
-| `tms1000.h2hboxing` | Head to Head Boxing: program | optional | no | `m34018`, 2048, `aa2735088d709fa8d9188c4fb7982a53e3a8c1bc`, `e26a11a3`, ideal |
-| `tms1000.h2hboxing.outputs` | Head to Head Boxing: output array | optional | no | `tms1100_h2hboxing_output.pla`, 365, `31ee3f779270a23f05f9ad508283d2569ef069f1`, `ffb0e63d`, ideal |
-| `tms1000.tcfball` | Championship Football: program | optional | no | `mp1193`, 2048, `bb6af47b42d989494f21475a73f072cddf58c99f`, `7d9f446f`, ideal |
-| `tms1000.tcfball.outputs` | Championship Football: output array | optional | no | `tms1100_tcfball_output.pla`, 365, `df0e706c552bf74123aa65e71b0c9b4d33cddb2b`, `26b2996e`, ideal |
-| `tms1000.starwbc` | Star Wars Electronic Battle Command: program | optional | no | `mp3438a`, 2048, `d1f39c69a543c128023ba11cc6228bacdfab04de`, `c12b7069`, ideal |
-| `tms1000.starwbc.outputs` | Star Wars Electronic Battle Command: output array | optional | no | `tms1100_starwbc_output.pla`, 365, `06b60b207540e9b726439141acadea9aba718013`, `d358a76d`, ideal |
-| `tms1000.lostreas` | Lost Treasure: program | optional | no | `m34038`, 2048, `ebbaa8b2f909f4300887aa2dbdb7185eedc75d3f`, `4c996f63`, ideal |
-| `tms1000.lostreas.outputs` | Lost Treasure: output array | optional | no | `tms1100_lostreas_output.pla`, 365, `d25974e6901eb10c52cdda12e6d4a13e26745e6f`, `c62d850f`, ideal |
-| `tms1000.cnsector` | Code Name: Sector: program | optional | no | `mp0905bnl_za0379`, 1024, `b37fef86bb2bceaf0ac8bb3745b4702d17366914`, `201036e9`, ideal |
-| `tms1000.cnsector.outputs` | Code Name: Sector: output array | optional | no | `tms0980_cnsector_output.pla`, 352, `30c3c73cec194debdcb1dd01b4adfefaeddf9516`, `c8bfb9d2`, ideal |
-| `tms1000.cnsector.instructions` | Code Name: Sector: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, `e038fc44`, ideal |
-| `tms1000.cnsector.micro` | Code Name: Sector: micro-instruction array | optional | no | `tms0970_common3_micro.pla`, 860, `2653766f9fd74d41d44013bb6f54c0973a6080c9`, `059f5bb4`, ideal |
-| `tms1000.cnsector.segments` | Code Name: Sector: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, `c03cccd8`, ideal |
-| `tms1000.elecdet` | Electronic Detective: program | optional | no | `mp6100a`, 4096, `240bdb44b7d67d3b13ebf75851635ac4b4ca2bfd`, `9522fb2d`, ideal |
-| `tms1000.elecdet.outputs` | Electronic Detective: output array | optional | no | `tms0980_elecdet_output.pla`, 352, `e486802151a704c6273d4a8682c9c374d27d1e6d`, `5d12c24a`, ideal |
-| `tms1000.elecdet.instructions` | Electronic Detective: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, `42db9a38`, ideal |
-| `tms1000.elecdet.micro` | Electronic Detective: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, `3709014f`, ideal |
-| `tms1000.elecdet.segments` | Electronic Detective: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, `399aa481`, ideal |
-| `tms1000.stopthief` | Stop Thief: program | optional | no | `mp6101b`, 4096, `481f8653064c142fe5d9314b750bcd73797b92b2`, `b9c9d64a`, ideal |
-| `tms1000.stopthief.outputs` | Stop Thief: output array | optional | no | `tms0980_stopthief_output.pla`, 352, `dea6365f2e6b50a52f1a8f1d8417176b905d2bc9`, `680ca1c1`, ideal |
-| `tms1000.stopthief.instructions` | Stop Thief: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, `42db9a38`, ideal |
-| `tms1000.stopthief.micro` | Stop Thief: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, `3709014f`, ideal |
-| `tms1000.stopthief.segments` | Stop Thief: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, `399aa481`, ideal |
-| `tms1000.arcmania` | Electronic Arcade Mania: program | optional | no | `m34078a`, 2048, `9780c9c1ba89300b1bbe72c47e5fec68d8bb6a77`, `90ea0087`, ideal |
-| `tms1000.arcmania.outputs` | Electronic Arcade Mania: output array | optional | no | `tms1100_arcmania_output.pla`, 365, `72eedd7fd41de9c9102219f325fe8668a7c02663`, `a1517b15`, ideal |
-| `tms1000.mbdtower` | Dark Tower: program | optional | no | `mp7332`, 4096, `7edbff437da371390fa8f28b3d183f833eaa9be9`, `ebeab91a`, ideal |
-| `tms1000.mbdtower.outputs` | Dark Tower: output array | optional | no | `tms1400_mbdtower_output.pla`, 557, `72ce6d24cedf9c606f1742cd5620f75907246e87`, `64c84697`, ideal |
-| `tms1000.matchnum` | Match Number: program | optional | no | `mp0163`, 1024, `b1d4d8ea563e97ef378b42c44cb3ea4eb6abe0d2`, `37507600`, ideal |
-| `tms1000.matchnum.outputs` | Match Number: output array | optional | no | `tms1000_matchnum_output.pla`, 365, `bcec28bf25dc8c81d08851ad8a3f4e89f413017a`, `da29670c`, ideal |
-| `tms1000.eleciq` | Electronic I.Q.: program | optional | no | `mp0908`, 1024, `c9a6bcba208969560495ad9f8775f53de16a69c3`, `db59b82c`, ideal |
-| `tms1000.eleciq.outputs` | Electronic I.Q.: output array | optional | no | `tms1000_eleciq_output.pla`, 365, `22eed6d9b1fb1e5c9974ea3df16cda71a39aad57`, `b8e04232`, ideal |
-| `tms1000.phpball` | Power House Pinball: program | optional | no | `mp1180_tomy_pinb`, 2048, `bc53d1911e88b4e89d951c6f769703105c13389c`, `2163b92d`, ideal |
-| `tms1000.phpball.outputs` | Power House Pinball: output array | optional | no | `tms1100_phpball_output.pla`, 365, `ebc7bae1352f39173f1bf0dc10cdc6f635dedab4`, `87e67aaf`, ideal |
-| `tms1000.strobe` | Strobe: program | optional | no | `mp3487`, 2048, `69bba74bafc60573ed29451c3939c479851fe867`, `aaa999d3`, ideal |
-| `tms1000.strobe.outputs` | Strobe: output array | optional | no | `tms1100_strobe_output.pla`, 365, `1360e9f05bac922a27379058de16c92aca3df663`, `021bc65b`, ideal |
-| `tms1000.starwlb` | Star Wars Electronic Laser Battle Game: program | optional | no | `mp3209`, 1024, `5db191462521c4ae0b6955b31d5e8c6de65dd6a0`, `99628f9c`, ideal |
-| `tms1000.starwlb.outputs` | Star Wars Electronic Laser Battle Game: output array | optional | no | `tms1000_starwlb_output.pla`, 365, `8c74ca6af5d76425ff451bb5140a8dd2cfde850a`, `80a2d158`, ideal |
-| `tms1000.pbmastm` | Electronic Master Mind: program | optional | no | `mp3200`, 1024, `20e3f6aeecce167371bda914f263daf53c50c839`, `059dbb88`, ideal |
-| `tms1000.pbmastm.outputs` | Electronic Master Mind: output array | optional | no | `tms1000_pbmastm_output.pla`, 365, `43cc971a4feacfddfe810c8983c65d9eef3ed57b`, `b355c4d9`, ideal |
-| `tms1000.astro` | Astro: program | optional | no | `mp1133`, 4096, `05a433cce587d5c0c2d28b5fda5f0853ea6726bf`, `bc21109c`, ideal |
-| `tms1000.astro.outputs` | Astro: output array | optional | no | `tms1400_astro_output.pla`, 557, `62ae0d13a1eaafb34f1b27d7df51441b400ccd56`, `eb08957e`, ideal |
-| `tms1000.monkeysee` | Monkey See: program | optional | no | `mp0271`, 1024, `226f7688caf4a94a88241d3b61ddc4254e4a918c`, `acab0f05`, ideal |
-| `tms1000.monkeysee.outputs` | Monkey See: output array | optional | no | `tms1000_monkeysee_output.pla`, 365, `3ffbabc5d6c9b34cc06d290817d15b2be42d8b17`, `8a010e89`, ideal |
-| `tms1000.subwars` | Sub Wars: program | optional | no | `mp3352`, 1024, `65ef77b063c94ff4b6c83dace54ea2f75bd3d6a9`, `5dece1e4`, ideal |
-| `tms1000.subwars.outputs` | Sub Wars: output array | optional | no | `tms1000_subwars_output.pla`, 365, `06a875e114b7757c6f4f1727416d1739ebe60931`, `372b9bbc`, ideal |
-| `tms1000.ebknight` | Black Knight Pinball: program | optional | no | `mp1296`, 2048, `f60843779f49a8bd28291df3390086e54b9e3f40`, `bc57a46a`, ideal |
-| `tms1000.ebknight.outputs` | Black Knight Pinball: output array | optional | no | `tms1100_ebknight_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, `00db663b`, ideal |
-| `tms1000.zodiac` | Zodiac: The Astrology Computer: program | optional | no | `mp3435`, 2048, `a7e82d66314a039fcffeddf99919d9f9ad42d61d`, `ecdc3160`, ideal |
-| `tms1000.zodiac.outputs` | Zodiac: The Astrology Computer: output array | optional | no | `tms1100_zodiac_output.bin`, 32, `315e7ca9a18a06ff7dc0b95c6f119e093b15a41f`, `d35d64cb`, ideal |
-| `tms1000.esbattle` | Space Battle: program | optional | no | `en-6004_mp0920`, 1024, `be855054b4a98b05b34fd931d5c247c5c0f9b036`, `7460c179`, ideal |
-| `tms1000.esbattle.outputs` | Space Battle: output array | optional | no | `tms1000_esbattle_output.pla`, 365, `a5a9dc9bef8adb761845ad548058b55e970517d3`, `861b45a2`, ideal |
-| `tms1000.blastit` | Blast It: program | optional | no | `mp0230`, 1024, `76cd8c0e04368aa2150d428018643e1d0b9adda0`, `1eb5f473`, ideal |
-| `tms1000.blastit.outputs` | Blast It: output array | optional | no | `tms1000_blastit_output.pla`, 365, `99706d5ad58a76d47446576fac18964e602171c8`, `fa8081df`, ideal |
-| `tms1000.qfire` | Quickfire: program | optional | no | `mp3260`, 1024, `6129584c55a1629b458694cdc97edccb77ab00ba`, `f6e28376`, ideal |
-| `tms1000.qfire.outputs` | Quickfire: output array | optional | no | `tms1000_qfire_output.pla`, 365, `c8faeff0f88bfea8f032ce5bc583f049e8930c11`, `8f7668a9`, ideal |
-| `tms1000.gpoker` | Poker: program | optional | no | `mp2105`, 2048, `d14f00ba9f57e437264d972baa14a14a28ff8719`, `95a8f5b4`, ideal |
-| `tms1000.gpoker.outputs` | Poker: output array | optional | no | `tms1100_gpoker_output.pla`, 365, `cc3abd89afb1d2145dc47636553ccd0ba7de70d9`, `f7e2d812`, ideal |
-| `tms1000.ditto` | Ditto: program | optional | no | `mp1801`, 512, `4ec334be6835688413637ff9d9d7a5f0d61eba27`, `cee6043b`, ideal |
-| `tms1000.ditto.outputs` | Ditto: output array | optional | no | `tms1000_ditto_output.pla`, 365, `e95415e51ffbe5da3bde1484fcd20467dde9f09a`, `2b708a27`, ideal |
-| `tms1000.wizatron` | Wiz-A-Tron: program | optional | no | `tmc0907nl_za0379_bsp`, 1024, `b1f27e1f13f4db3b052dd50fb08dbf9c4d8db26e`, `5a6af094`, ideal |
-| `tms1000.wizatron.outputs` | Wiz-A-Tron: output array | optional | no | `tms0980_wizatron_output.pla`, 352, `e9fadcef688309adbe6c1c0545aac6883ce4a1ac`, `c0ee5c04`, ideal |
-| `tms1000.wizatron.instructions` | Wiz-A-Tron: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, `05306ef8`, ideal |
-| `tms1000.wizatron.micro` | Wiz-A-Tron: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, `7f50ab2e`, ideal |
-| `tms1000.wizatron.segments` | Wiz-A-Tron: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, `c03cccd8`, ideal |
-| `tms1000.lilprof` | Little Professor: program | optional | no | `tmc1993nl`, 1024, `7e1542045d1e731cea81a639c9ac9e91bb233b15`, `e941316b`, ideal |
-| `tms1000.lilprof.outputs` | Little Professor: output array | optional | no | `tms0980_lilprof_output.pla`, 352, `57891ffeaf34aafe8a915086c6d2feb78f5113af`, `b7416cc0`, ideal |
-| `tms1000.lilprof.instructions` | Little Professor: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, `05306ef8`, ideal |
-| `tms1000.lilprof.micro` | Little Professor: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, `7f50ab2e`, ideal |
-| `tms1000.lilprof.segments` | Little Professor: segment array | optional | no | `tms0980_common3_segment.pla`, 157, `e0145c729695a4f962970aee0571d42cee6f5a9e`, `b5b3153f`, ideal |
-| `tms1000.mathmagi` | Mathemagician: program | optional | no | `mp1030`, 2048, `4756ce42f1ea28ce5fe6498312f8306f10370969`, `a81d7ccb`, ideal |
-| `tms1000.comparc` | Computerized Arcade: program | optional | no | `cd7282sl`, 2048, `42ebd3de3449f371b99937f9df39c240d15ac686`, `a10013dd`, ideal |
-| `tms1000.xl25` | XL 25: program | optional | no | `mp4486a`, 1024, `377fcc68a517260acd51eb9746cd62914a75d739`, `bd84b515`, ideal |
-| `tms1000.xl25.outputs` | XL 25: output array | optional | no | `tms1000c_xl25_output.pla`, 558, `e0fa1b9388948197b4de2edd3cd02fbde1dbabbb`, `06ecc6e0`, ideal |
-| `tms1000.quizwizc` | Quiz Wiz Challenger: program | optional | no | `m32001`, 1024, `38c84f7416f79aa679f434a3d35df54cd9aa528a`, `053657eb`, ideal |
-| `tms1000.quizwizc.outputs` | Quiz Wiz Challenger: output array | optional | no | `tms1000_quizwizc_output.pla`, 365, `8f61bf736eb41d7029a6b165cc0a184ba0a70a2a`, `475b7053`, ideal |
-
-## Nintendo Game & Watch (`gamewatch`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `gamewatch.ball` | Ball: program | **required** | no | `ac-01`, 1856, `8270cb61f9fbff252eafec411b4c67f0171f8687`, `ac94e6e4`, ideal |
-| `gamewatch.ball.lcd` | Ball: drawing of the display | **required** | no | `gnw_ball.svg`, 71748, `578882af492b8a9f1eb72e06a547c8b574255fb9`, `7c116eaf`, ideal |
-| `gamewatch.flagman` | Flagman: program | optional | no | `fl-02`, 1856, `d03d9a6b278bc11df7839708831241b5fa805f69`, `cc7a99e4`, ideal |
-| `gamewatch.flagman.lcd` | Flagman: drawing of the display | optional | no | `gnw_flagman.svg`, 56163, `a363e71d371e5c85835cb3a0679760d0aedc75d5`, `3aa97c65`, ideal |
-| `gamewatch.vermin` | Vermin: program | optional | no | `mt-03`, 1856, `d629432ef8e9fbd7bbdc3fbeb45d9bd70d9d571b`, `f8493177`, ideal |
-| `gamewatch.vermin.lcd` | Vermin: drawing of the display | optional | no | `gnw_vermin.svg`, 105603, `099120105e80d4753838ea513ffa784c4690cf5f`, `1bd59ef4`, ideal |
-| `gamewatch.fires` | Fire (Silver): program | optional | no | `rc-04`, 1856, `fb65826dfd405ad05fe0f5f947c213214bbd61c0`, `154ef27d`, ideal |
-| `gamewatch.fires.lcd` | Fire (Silver): drawing of the display | optional | no | `gnw_fires.svg`, 102678, `2873629f0e36d3170bc284fa031a9c6181021495`, `4f61f2f8`, ideal |
-| `gamewatch.judge` | Judge: program | optional | no | `ip-15`, 1856, `97bc1b5c383fb4077d982cfdc5a7d7603a0b5e2f`, `f6ed6f62`, ideal |
-| `gamewatch.judge.lcd` | Judge: drawing of the display | optional | no | `gnw_judge.svg`, 105108, `cfc1f08465ecc8ac3385bcb078268cbbfca9fc41`, `7760e82e`, ideal |
-| `gamewatch.manholeg` | Manhole (Gold): program | optional | no | `mh-06`, 1856, `8da8a714ecbdde7d0f257b52a5014993675a5f3f`, `ae52c425`, ideal |
-| `gamewatch.manholeg.lcd` | Manhole (Gold): drawing of the display | optional | no | `gnw_manholeg.svg`, 125607, `18f212ab5738756e0841d6afa401a03f7aaddf7b`, `4b281ff2`, ideal |
-| `gamewatch.helmet` | Helmet: program | optional | no | `cn-17`, 1856, `c61f591514de36fb2270038a6505945564c9f90e`, `6d251e2e`, ideal |
-| `gamewatch.helmet.lcd` | Helmet: drawing of the display | optional | no | `gnw_helmet.svg`, 109404, `412e69054b95f17fe08545f3c303c11abbe26304`, `0dce1694`, ideal |
-| `gamewatch.lion` | Lion: program | optional | no | `ln-08`, 1856, `6f7c960e04b63f1b7d926b598413f4c818b8fe53`, `9677681d`, ideal |
-| `gamewatch.lion.lcd` | Lion: drawing of the display | optional | no | `gnw_lion.svg`, 155863, `49d894d6e1d1fb35cd11f08c7ce30518be89dd0f`, `b5a5a4dc`, ideal |
-| `gamewatch.pchute` | Parachute: program | optional | no | `pr-21`, 1856, `e71940cd4cee07ba1e62c1c7d9e9b19410e7232d`, `392b545e`, ideal |
-| `gamewatch.pchute.lcd` | Parachute: drawing of the display | optional | no | `gnw_pchute.svg`, 169640, `676989a418ae0dfe6bb1b097640422219c930453`, `f30a0b31`, ideal |
-| `gamewatch.octopus` | Octopus: program | optional | no | `oc-22`, 1856, `07b4feb9265c83b159f96c7e8ee1c61a2cc17dc5`, `bd27781d`, ideal |
-| `gamewatch.octopus.lcd` | Octopus: drawing of the display | optional | no | `gnw_octopus.svg`, 119827, `42c746bef282176d59f57ddf7328f8d034f4ca02`, `efbdaa65`, ideal |
-| `gamewatch.popeye` | Popeye (Wide Screen): program | optional | no | `pp-23`, 1856, `ad90659a3ce7169a4df16367c5307435d9f9d956`, `49987769`, ideal |
-| `gamewatch.popeye.lcd` | Popeye (Wide Screen): drawing of the display | optional | no | `gnw_popeye.svg`, 218587, `a46ab455f2dd41caabd6c85cfa7dfde70805f157`, `4740bcd5`, ideal |
-| `gamewatch.chef` | Chef: program | optional | no | `fp-24`, 1856, `18261a80eec5bf768bb88b803c598f80e078c71f`, `2806ab39`, ideal |
-| `gamewatch.chef.lcd` | Chef: drawing of the display | optional | no | `gnw_chef.svg`, 199518, `1c0b7dfff71faa4d4395c19a84454870e403f927`, `ecc18d28`, ideal |
-| `gamewatch.mmouse` | Mickey Mouse (Wide Screen): program | optional | no | `mc-25`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `gamewatch.mmouse.lcd` | Mickey Mouse (Wide Screen): drawing of the display | optional | no | `gnw_mmouse.svg`, 181706, `09755abd16222c1a0fe6c7ebb902706440d3e369`, `60cdc76a`, ideal |
-| `gamewatch.egg` | Egg: program | optional | no | `mc-25`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `gamewatch.egg.lcd` | Egg: drawing of the display | optional | no | `gnw_egg.svg`, 193119, `bc80114337feefca590e48c823e8488f6b63f896`, `1e469fe5`, ideal |
-| `gamewatch.fire` | Fire (Wide Screen): program | optional | no | `fr-27`, 1856, `6b57120a0f9d2fd4dcd65ad57a5f32def71d905f`, `f4c53ef0`, ideal |
-| `gamewatch.fire.lcd` | Fire (Wide Screen): drawing of the display | optional | no | `gnw_fire.svg`, 163920, `644d8bed6228fa7e2f541b60fcfc1a0d97df0df6`, `be8a9f05`, ideal |
-| `gamewatch.tbridge` | Turtle Bridge: program | optional | no | `tl-28`, 4096, `b50d7f3a527ffe50771ef55fdf8214929bfa2253`, `284e7224`, ideal |
-| `gamewatch.tbridge.lcd` | Turtle Bridge: drawing of the display | optional | no | `gnw_tbridge.svg`, 242944, `3f19d1e6584062944e56107d47ebe26335d50f42`, `bf66cb38`, ideal |
-| `gamewatch.fireatk` | Fire Attack: program | optional | no | `id-29`, 4096, `63afc3acd8a2a996095fa8ba2dfccd48e5214478`, `5f6e8042`, ideal |
-| `gamewatch.fireatk.lcd` | Fire Attack: drawing of the display | optional | no | `gnw_fireatk.svg`, 267914, `1fbc224dac447fe3902920ee3f1afc11150b5962`, `f9eea340`, ideal |
-| `gamewatch.stennis` | Snoopy Tennis: program | optional | no | `sp-30`, 4096, `ff601765d88564b1570a59f5b1a4005c7b0fd66c`, `ba1d9504`, ideal |
-| `gamewatch.stennis.lcd` | Snoopy Tennis: drawing of the display | optional | no | `gnw_stennis.svg`, 228125, `6f35a4d610c952663761f7ccb74c6650752cac77`, `1134ef9a`, ideal |
-| `gamewatch.opanic` | Oil Panic: program | optional | no | `op-51`, 4096, `4bfd0fba94a9927cefc925db8196b063c5dd9b19`, `31c288c9`, ideal |
-| `gamewatch.opanic.lcd` | Oil Panic: drawing of the upper display | optional | no | `gnw_opanic_top.svg`, 79771, `15d5ec48cad65759a50ed624e4161a8f2513f704`, `0e1e6485`, ideal |
-| `gamewatch.opanic.lcd2` | Oil Panic: drawing of the lower display | optional | no | `gnw_opanic_bottom.svg`, 112962, `97907bea3ca92759a0ea889e80d60d25a701027a`, `ae4f4f1f`, ideal |
-| `gamewatch.dkong` | Donkey Kong: program | optional | no | `dk-52`, 4096, `5174570a8d6a601226f51e972bac6735535fe11d`, `5180cbf8`, ideal |
-| `gamewatch.dkong.lcd` | Donkey Kong: drawing of the upper display | optional | no | `gnw_dkong_top.svg`, 176843, `fa2e54c04366a30b51de024296b9f94c1cb76d68`, `16c16b84`, ideal |
-| `gamewatch.dkong.lcd2` | Donkey Kong: drawing of the lower display | optional | no | `gnw_dkong_bottom.svg`, 145516, `0e263020cbe0e8b88bb68e3176630639b518935e`, `2b711e9d`, ideal |
-| `gamewatch.mickdon` | Mickey & Donald: program | optional | no | `dm-53_565`, 4096, `3b65ccf9f98813319410414e11a3231b787cdee6`, `e21fc0f5`, ideal |
-| `gamewatch.mickdon.lcd` | Mickey & Donald: drawing of the upper display | optional | no | `gnw_mickdon_top.svg`, 126477, `fe2700711c73940a9488a6d223db4c4e92df4188`, `11e02fce`, ideal |
-| `gamewatch.mickdon.lcd2` | Mickey & Donald: drawing of the lower display | optional | no | `gnw_mickdon_bottom.svg`, 122915, `2406c9826f94a345ca9641e51fb26088f434960c`, `b8cf63c2`, ideal |
-| `gamewatch.ghouse` | Green House: program | optional | no | `gh-54`, 4096, `708be5fef8dbd9337f5ab35baaca5bdf21e1f36c`, `4df12b4d`, ideal |
-| `gamewatch.ghouse.lcd` | Green House: drawing of the upper display | optional | no | `gnw_ghouse_top.svg`, 159258, `e83d114e702b6da3cba4e45bd48edfe9882afac1`, `308c9c86`, ideal |
-| `gamewatch.ghouse.lcd2` | Green House: drawing of the lower display | optional | no | `gnw_ghouse_bottom.svg`, 149922, `7a0d6f38ecdbfcd09ab967417fa9d06b5c5c21e4`, `c07c6bb8`, ideal |
-| `gamewatch.dkong2` | Donkey Kong II: program | optional | no | `jr-55_560`, 4096, `72f75ccbd84aea094148c872fc7cc1683619a18a`, `46aed0ae`, ideal |
-| `gamewatch.dkong2.lcd` | Donkey Kong II: drawing of the upper display | optional | no | `gnw_dkong2_top.svg`, 267462, `20c7af7c64e12273320029eecc5a33ec65d15bc5`, `41bb5414`, ideal |
-| `gamewatch.dkong2.lcd2` | Donkey Kong II: drawing of the lower display | optional | no | `gnw_dkong2_bottom.svg`, 390601, `8964f02e8372f5d8dd5e8edfe0b79dae31b59b3a`, `3f85bb01`, ideal |
-| `gamewatch.mario` | Mario Bros.: program | optional | no | `mw-56`, 4096, `2f79281bdf2f2afca2fb5bd7b9a3beeffc9c4eb7`, `385e59da`, ideal |
-| `gamewatch.mario.lcd` | Mario Bros.: drawing of the left display | optional | no | `gnw_mario_left.svg`, 154916, `ad286039a215dfa0f02bb1caf875d55dedb9b71e`, `8ea82355`, ideal |
-| `gamewatch.mario.lcd2` | Mario Bros.: drawing of the right display | optional | no | `gnw_mario_right.svg`, 202902, `87cd54a8104e9bb4f266b137b043e32a0c1d9772`, `cfe8c0ba`, ideal |
-| `gamewatch.rshower` | Rain Shower: program | optional | no | `lp-57`, 4096, `d60542e6785ba7b6a44153a66c739787cf670816`, `51a2c5c4`, ideal |
-| `gamewatch.rshower.lcd` | Rain Shower: drawing of the left display | optional | no | `gnw_rshower_left.svg`, 135868, `0287fba2c2962aced8156c2ebc4f299c4703acf2`, `806493f1`, ideal |
-| `gamewatch.rshower.lcd2` | Rain Shower: drawing of the right display | optional | no | `gnw_rshower_right.svg`, 140445, `a3929e0043ff5132fb4cf7a41edece96926f50d2`, `bead097a`, ideal |
-| `gamewatch.lboat` | Life Boat: program | optional | no | `tc-58`, 4096, `22fd62127dda43a0ada2fe89b0518eec8cbe2a25`, `1f88f6a2`, ideal |
-| `gamewatch.lboat.lcd` | Life Boat: drawing of the left display | optional | no | `gnw_lboat_left.svg`, 156441, `b1dd24f99496d215a3083a138fc3fff923303d34`, `a1727890`, ideal |
-| `gamewatch.lboat.lcd2` | Life Boat: drawing of the right display | optional | no | `gnw_lboat_right.svg`, 155258, `b44d57e2f4a2cecf98e402adf802d16c5934d301`, `76619ad3`, ideal |
-| `gamewatch.pinball` | Pinball: program | optional | no | `pb-59.program`, 4096, `69ac9ee63eda67360c21627b7d625093709b5cd9`, `d29dab34`, ideal |
-| `gamewatch.pinball.melody` | Pinball: melody | optional | no | `pb-59.melody`, 256, `1bada6caf3609f969421087219e6635f4c135282`, `5c9ccb55`, ideal |
-| `gamewatch.pinball.lcd` | Pinball: drawing of the upper display | optional | no | `gnw_pinball_top.svg`, 83191, `b32327b81b788896150e709ab8dc4a2155ae0995`, `abe3edd9`, ideal |
-| `gamewatch.pinball.lcd2` | Pinball: drawing of the lower display | optional | no | `gnw_pinball_bottom.svg`, 63618, `73f73d246630d0b9efeb8dc72f37a2b88f735ceb`, `1db44191`, ideal |
-| `gamewatch.bjack` | Black Jack: program | optional | no | `bj-60.program`, 4096, `54b0f65ee716d2820a9ed9c743755d2a2d99ce4d`, `8e74f633`, ideal |
-| `gamewatch.bjack.melody` | Black Jack: melody | optional | no | `bj-60.melody`, 256, `44d630902e2666c23208f0fd4887262adec9e659`, ideal<br>`bj-60.melody, older dump`, 256, `b65dc590b6eb1de793e980af236ccf8360b3cfee`, `2619224e`, acceptable |
-| `gamewatch.bjack.lcd` | Black Jack: drawing of the upper display | optional | no | `gnw_bjack_top.svg`, 75366, `7f2a0256d78eb01e757208ead0fd52ee63ce8efa`, `d36fb4e4`, ideal |
-| `gamewatch.bjack.lcd2` | Black Jack: drawing of the lower display | optional | no | `gnw_bjack_bottom.svg`, 112599, `60f3723f81965fe4891f25a3522351872f338389`, `04880ae1`, ideal |
-| `gamewatch.squish` | Squish: program | optional | no | `mg-61`, 4096, `969e5425984ba9e5183c68b38b3588f53d1e8e5d`, `79cd509c`, ideal |
-| `gamewatch.squish.lcd` | Squish: drawing of the upper display | optional | no | `gnw_squish_top.svg`, 70456, `33854e7ea8f02adceb597c9ba259aa553953e698`, `8d10b94e`, ideal |
-| `gamewatch.squish.lcd2` | Squish: drawing of the lower display | optional | no | `gnw_squish_bottom.svg`, 279739, `e625910101896cf3a6d41e28ccda77f902f71c7a`, `7f4bd704`, ideal |
-| `gamewatch.bsweep` | Bomb Sweeper: program | optional | no | `bd-62.program`, 4096, `3fbf444ade5bc96cf0073ca72f1d583cb0f48fc5`, `f3ac66ea`, ideal |
-| `gamewatch.bsweep.melody` | Bomb Sweeper: melody | optional | no | `bd-62.melody`, 256, `fc488bdf1c2ea5ca84cc66762126bb5874659d8f`, `addc0368`, ideal |
-| `gamewatch.bsweep.lcd` | Bomb Sweeper: drawing of the upper display | optional | no | `gnw_bsweep_top.svg`, 218174, `9f7d5973a5f920845c83d30f7ebbbec93232c41e`, `b2c8e895`, ideal |
-| `gamewatch.bsweep.lcd2` | Bomb Sweeper: drawing of the lower display | optional | no | `gnw_bsweep_bottom.svg`, 277420, `48390a77b0e436ec7d7e8835923faef787e163d4`, `8a9786cb`, ideal |
-| `gamewatch.sbuster` | Safe Buster: program | optional | no | `jb-63.program`, 4096, `c748788da125e77b9d0fe1228f64de71f41af42b`, `231d358d`, ideal |
-| `gamewatch.sbuster.melody` | Safe Buster: melody | optional | no | `jb-63.melody`, 256, `52d34265611f786b597653193752d16563dd5e82`, `28cb2914`, ideal |
-| `gamewatch.sbuster.lcd` | Safe Buster: drawing of the upper display | optional | no | `gnw_sbuster_top.svg`, 221903, `902998ead1a13d3c26854393283ab622e1fd3f70`, `adb9b67f`, ideal |
-| `gamewatch.sbuster.lcd2` | Safe Buster: drawing of the lower display | optional | no | `gnw_sbuster_bottom.svg`, 282593, `fb05b8f4a2cbeeb566ae111cd27ff486c1478d7b`, `12542c5e`, ideal |
-| `gamewatch.gcliff` | Gold Cliff: program | optional | no | `mv-64.program`, 4096, `bfb1a1b500321f8ee0b6f07ef8503e64fe6d37c0`, `2448a3bf`, ideal |
-| `gamewatch.gcliff.melody` | Gold Cliff: melody | optional | no | `mv-64.melody`, 256, `516dcc8a1edffe02f50d349389caac0676de1eba`, `cb938709`, ideal |
-| `gamewatch.gcliff.lcd` | Gold Cliff: drawing of the upper display | optional | no | `gnw_gcliff_top.svg`, 530731, `e7dac1fcbe7b682c9d988443c1446e5ad28d3baa`, `3bb60d8f`, ideal |
-| `gamewatch.gcliff.lcd2` | Gold Cliff: drawing of the lower display | optional | no | `gnw_gcliff_bottom.svg`, 519321, `0f87167614c1ba65915fa7205a6bb44778e443a8`, `1117041e`, ideal |
-| `gamewatch.zelda` | Zelda: program | optional | no | `zl-65.program`, 4096, `d1f0c64104eb3ecbf370674d5078a3a85b2b7227`, `b96aa64e`, ideal |
-| `gamewatch.zelda.melody` | Zelda: melody | optional | no | `zl-65.melody`, 256, `44899ff1c31cf69b105ed83a8bb6576551649379`, ideal<br>`zl-65.melody, older dump`, 256, `7a236775557939050bbcd6f9d0a598d219a032f2`, `3a281b0f`, acceptable |
-| `gamewatch.zelda.lcd` | Zelda: drawing of the upper display | optional | no | `gnw_zelda_top.svg`, 283029, `fe01e8a92e6dcf457da87afe6bf39fcf511da9db`, `aaab1d7e`, ideal |
-| `gamewatch.zelda.lcd2` | Zelda: drawing of the lower display | optional | no | `gnw_zelda_bottom.svg`, 424886, `33045028bd7e0df4e976e79dc180028c6886359a`, `09f00d09`, ideal |
-| `gamewatch.dkjr` | Donkey Kong Jr. (New Wide Screen): program | optional | no | `dj-101`, 4096, `e0ef578e9362eb9a3cab631376df3cf55978f2de`, `8dcfb5d1`, ideal |
-| `gamewatch.dkjr.lcd` | Donkey Kong Jr. (New Wide Screen): drawing of the display | optional | no | `gnw_dkjr.svg`, 281202, `fa8321b3d8f81685da763d66fc148d339e6bcd55`, `f8b18d58`, ideal |
-| `gamewatch.mariocm` | Mario's Cement Factory (New Wide Screen): program | optional | no | `ml-102_577`, 4096, `8647e36f43a0e37756a3c7b6a3f08d4c8243f1cc`, `c1128dea`, ideal |
-| `gamewatch.mariocm.lcd` | Mario's Cement Factory (New Wide Screen): drawing of the display | optional | no | `gnw_mariocm.svg`, 302983, `ce7c5ae7a179ec9bcd17db7d7a27780801f7c1cb`, `32ed7941`, ideal |
-| `gamewatch.manhole` | Manhole (New Wide Screen): program | optional | no | `nh-103`, 4096, `b74ae672d8f8a155b2ea4ecee9afbaed95ec0ceb`, `ec03acf7`, ideal |
-| `gamewatch.manhole.lcd` | Manhole (New Wide Screen): drawing of the display | optional | no | `gnw_manhole.svg`, 223414, `acb730d8e397eb29988a353e0a9db8ae69913117`, `774d806b`, ideal |
-| `gamewatch.tfish` | Tropical Fish: program | optional | no | `tf-104`, 4096, `bc1e1b8f8b282bb886bb076c1c7ce35d00eca6fc`, `53cde918`, ideal |
-| `gamewatch.tfish.lcd` | Tropical Fish: drawing of the display | optional | no | `gnw_tfish.svg`, 257396, `0b748c9573ff96b99f4fa0adb17d218e89b56d3f`, `6f457a30`, ideal |
-| `gamewatch.smb` | Super Mario Bros. (Crystal Screen): program | optional | no | `ym-801.program`, 4096, `3fa83f88e49ea9d7080fe935ec90ce69acbe8850`, `0dff3b12`, ideal |
-| `gamewatch.smb.melody` | Super Mario Bros. (Crystal Screen): melody | optional | no | `ym-801.melody`, 256, `a1ce1e52627767752974ab0d49bec48ead36663e`, `b48c6d90`, ideal |
-| `gamewatch.smb.lcd` | Super Mario Bros. (Crystal Screen): drawing of the display | optional | no | `gnw_smb.svg`, 342106, `9b7f41abe4e340e32893ff1ef6e4d696deadc637`, `243224ac`, ideal |
-| `gamewatch.smbn` | Super Mario Bros. (New Wide Screen): program | optional | no | `ym-105.program`, 4096, `3fa83f88e49ea9d7080fe935ec90ce69acbe8850`, `0dff3b12`, ideal |
-| `gamewatch.smbn.melody` | Super Mario Bros. (New Wide Screen): melody | optional | no | `ym-105.melody`, 256, `a1ce1e52627767752974ab0d49bec48ead36663e`, `b48c6d90`, ideal |
-| `gamewatch.smbn.lcd` | Super Mario Bros. (New Wide Screen): drawing of the display | optional | no | `gnw_smbn.svg`, 648313, `06b90993eb9db2a1909509f99ebf00e27c20dcad`, `5808c793`, ideal |
-| `gamewatch.climber` | Climber (Crystal Screen): program | optional | no | `dr-802.program`, 4096, `110dc08c65120ab2c76ee647e89aa2726e24ac1a`, `2adcbd6d`, ideal |
-| `gamewatch.climber.melody` | Climber (Crystal Screen): melody | optional | no | `dr-802.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal<br>`dr-802.melody, older dump`, 256, `fad00d650b4864135c7d50f6fae735b7fffe720f`, `7c49a3a3`, acceptable |
-| `gamewatch.climber.lcd` | Climber (Crystal Screen): drawing of the display | optional | no | `gnw_climber.svg`, 564868, `51047db960c8f110c1b681347cf8efd1d6263b85`, `a50ebd1c`, ideal |
-| `gamewatch.climbern` | Climber (New Wide Screen): program | optional | no | `dr-106.program`, 4096, `110dc08c65120ab2c76ee647e89aa2726e24ac1a`, `2adcbd6d`, ideal |
-| `gamewatch.climbern.melody` | Climber (New Wide Screen): melody | optional | no | `dr-106.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal<br>`dr-106.melody, older dump`, 256, `fad00d650b4864135c7d50f6fae735b7fffe720f`, `7c49a3a3`, acceptable |
-| `gamewatch.climbern.lcd` | Climber (New Wide Screen): drawing of the display | optional | no | `gnw_climbern.svg`, 542453, `7e9c99d372b6e547b9b3e789dca9dee60455a427`, `2ded966e`, ideal |
-| `gamewatch.bfight` | Balloon Fight (Crystal Screen): program | optional | no | `bf-803.program`, 4096, `a8974dff85d5f3bacaadb71b86e9b30994b6d129`, `4c8d07ed`, ideal |
-| `gamewatch.bfight.melody` | Balloon Fight (Crystal Screen): melody | optional | no | `bf-803.melody`, 256, `e9cb3a340924363eeef5ab453c452b9cc69207b9`, `ffddf9ed`, ideal |
-| `gamewatch.bfight.lcd` | Balloon Fight (Crystal Screen): drawing of the display | optional | no | `gnw_bfight.svg`, 586453, `96ed909647229cfde6d733ba10d54ace29e5618a`, `40d81b65`, ideal |
-| `gamewatch.bfightn` | Balloon Fight (New Wide Screen): program | optional | no | `bf-107.program`, 4096, `a8974dff85d5f3bacaadb71b86e9b30994b6d129`, `4c8d07ed`, ideal |
-| `gamewatch.bfightn.melody` | Balloon Fight (New Wide Screen): melody | optional | no | `bf-107.melody`, 256, `e9cb3a340924363eeef5ab453c452b9cc69207b9`, `ffddf9ed`, ideal |
-| `gamewatch.bfightn.lcd` | Balloon Fight (New Wide Screen): drawing of the display | optional | no | `gnw_bfightn.svg`, 558496, `f9a042799a1489f83b07a91827b8b421238a67e8`, `c488000e`, ideal |
-| `gamewatch.mariotj` | Mario the Juggler: program | optional | no | `mb-108.program`, 4096, `c3117fd009e4686a149f85fb65786ddffc091eeb`, `f7118bb4`, ideal |
-| `gamewatch.mariotj.melody` | Mario the Juggler: melody | optional | no | `mb-108.melody`, 256, `4bbb470ef01777b0c1dbd7b84dc560da6d3b87e7`, `d8cc1f74`, ideal |
-| `gamewatch.mariotj.lcd` | Mario the Juggler: drawing of the display | optional | no | `gnw_mariotj.svg`, 210391, `4ecad443142330470384659af1e8dd59bca519e4`, `8f1e6118`, ideal |
-| `gamewatch.snoopyp` | Snoopy (Panorama Screen): program | optional | no | `sm-91.program`, 4096, `94e218f464b2ec8c81bd4c0f13f3a3049c4effe9`, `893bd7e3`, ideal |
-| `gamewatch.snoopyp.melody` | Snoopy (Panorama Screen): melody | optional | no | `sm-91.melody`, 256, `906eff1d2eaf7ff040d833b4513a995e7026279b`, `09360aaf`, ideal |
-| `gamewatch.snoopyp.lcd` | Snoopy (Panorama Screen): drawing of the display | optional | no | `gnw_snoopyp.svg`, 353488, `2abe74299db7241c66f9631b01d0ea336ec411ad`, `30cfa42e`, ideal |
-| `gamewatch.popeyep` | Popeye (Panorama Screen): program | optional | no | `pg-92.program`, 4096, `f97969abe63285964ef9585660e82590014bbece`, `f9a2f181`, ideal |
-| `gamewatch.popeyep.melody` | Popeye (Panorama Screen): melody | optional | no | `pg-92.melody`, 256, `cb7e4c64639579349aa944e4bfff7b05cf49ce0e`, `ce2a0e03`, ideal |
-| `gamewatch.popeyep.lcd` | Popeye (Panorama Screen): drawing of the display | optional | no | `gnw_popeyep.svg`, 541218, `b02c1fec1d8388878b5f21887f19aa5007b8ae43`, `ad93aa24`, ideal |
-| `gamewatch.dkjrp` | Donkey Kong Jr. (Panorama Screen): program | optional | no | `cj-93.program`, 4096, `33f6fd1530e5522491851f16d7c9f928b2dbdc3b`, `a2cd5a91`, ideal |
-| `gamewatch.dkjrp.melody` | Donkey Kong Jr. (Panorama Screen): melody | optional | no | `cj-93.melody`, 256, `affdb8514d32dc9dbf2ccc1c4a0394e68ebc61cb`, `38946be7`, ideal |
-| `gamewatch.dkjrp.lcd` | Donkey Kong Jr. (Panorama Screen): drawing of the display | optional | no | `gnw_dkjrp.svg`, 340751, `5b148557d3ade2e2050ddde879a6cc05e119b446`, `eb3cb98b`, ideal |
-| `gamewatch.mbaway` | Mario's Bombs Away: program | optional | no | `tb-94.program`, 4096, `afccfa19dace7c4fcc15a84ecfcfb9d7ae3861e4`, `11d18a48`, ideal |
-| `gamewatch.mbaway.melody` | Mario's Bombs Away: melody | optional | no | `tb-94.melody`, 256, `8789d7cd39111fe01848a89748ab91731de5caef`, `60d98353`, ideal |
-| `gamewatch.mbaway.lcd` | Mario's Bombs Away: drawing of the display | optional | no | `gnw_mbaway.svg`, 514643, `8e2fd20615d867aac97e443fb977513ff98138b4`, `2ec2f18b`, ideal |
-| `gamewatch.mmousep` | Mickey Mouse (Panorama Screen): program | optional | no | `dc-95.program`, 4096, `25c67dac7320fe00990989cd42438461950a68ec`, `39dd864a`, ideal |
-| `gamewatch.mmousep.melody` | Mickey Mouse (Panorama Screen): melody | optional | no | `dc-95.melody`, 256, `4e704a1d61126465b14e3889b4a0179c5568b90b`, `6ccde8e3`, ideal |
-| `gamewatch.mmousep.lcd` | Mickey Mouse (Panorama Screen): drawing of the display | optional | no | `gnw_mmousep.svg`, 275609, `3ddcb4416bc5b8615b2854434ef78acac204a583`, `bac13689`, ideal |
-| `gamewatch.dkcirc` | Donkey Kong Circus: program | optional | no | `mk-96.program`, 4096, `25c67dac7320fe00990989cd42438461950a68ec`, `39dd864a`, ideal |
-| `gamewatch.dkcirc.melody` | Donkey Kong Circus: melody | optional | no | `mk-96.melody`, 256, `4e704a1d61126465b14e3889b4a0179c5568b90b`, `6ccde8e3`, ideal |
-| `gamewatch.dkcirc.lcd` | Donkey Kong Circus: drawing of the display | optional | no | `gnw_dkcirc.svg`, 367718, `bc000267deab83dfd460aea5c4102a23ac51f169`, `f8571437`, ideal |
-| `gamewatch.ssparky` | Spitball Sparky: program | optional | no | `bu-201`, 4096, `1427cca1f3aaf3ef6fc3499171a5220428d9894f`, `ae0d28e7`, ideal |
-| `gamewatch.ssparky.lcd` | Spitball Sparky: drawing of the display | optional | no | `gnw_ssparky.svg`, 136929, `b666f675abb8edef65ff402e8bc9a5213b630851`, `66e5d586`, ideal |
-| `gamewatch.cgrab` | Crab Grab: program | optional | no | `ud-202`, 4096, `f6d589fac337e2c4acdaa8f1281912feabc54198`, `65e97963`, ideal |
-| `gamewatch.cgrab.lcd` | Crab Grab: drawing of the display | optional | no | `gnw_cgrab.svg`, 354770, `8dd44cfb3720740150defdfbebe0bd52a3b3a377`, `d61478aa`, ideal |
-| `gamewatch.boxing` | Micro Vs. System: Boxing: program | optional | no | `bx-301_744.program`, 4096, `0b791c9d4874e9534d0a9b7a8968ce02fe4bee96`, `0fdf0303`, ideal |
-| `gamewatch.boxing.melody` | Micro Vs. System: Boxing: melody | optional | no | `bx-301_744.melody`, 256, `52880df15ec7513f96482f455ef3d9778aa24750`, `439d943d`, ideal |
-| `gamewatch.boxing.lcd` | Micro Vs. System: Boxing: drawing of the display | optional | no | `gnw_boxing.svg`, 265217, `8c80df1295ff0889e16ef9a14e45b27a6ebaa9a2`, `306c733e`, ideal |
-| `gamewatch.dkong3` | Micro Vs. System: Donkey Kong 3: program | optional | no | `ak-302.program`, 4096, `94f6ce23677d2150c9f86c4b1954f5f531693b21`, `ed59c15e`, ideal |
-| `gamewatch.dkong3.melody` | Micro Vs. System: Donkey Kong 3: melody | optional | no | `ak-302.melody`, 256, `54ebdeff4dd56a8bc2cd39bca1deada14bb90cce`, `8b8f3d55`, ideal |
-| `gamewatch.dkong3.lcd` | Micro Vs. System: Donkey Kong 3: drawing of the display | optional | no | `gnw_dkong3.svg`, 292480, `8578bdf4a3814401d9a79867252ee09ed7df253c`, `980d2486`, ideal |
-| `gamewatch.dkhockey` | Micro Vs. System: Donkey Kong Hockey: program | optional | no | `hk-303.program`, 4096, `daaca286de326321335fd26d9b435b444787f609`, `dc73eec7`, ideal |
-| `gamewatch.dkhockey.melody` | Micro Vs. System: Donkey Kong Hockey: melody | optional | no | `hk-303.melody`, 256, `b0fd9077fb5e59ca2787c828c78c35116c48c245`, `3f61032c`, ideal |
-| `gamewatch.dkhockey.lcd` | Micro Vs. System: Donkey Kong Hockey: drawing of the display | optional | no | `gnw_dkhockey.svg`, 263239, `9a7ca67c35fcfb5858227f3ef2a6027c877c64d3`, `3a576c12`, ideal |
-| `gamewatch.bassmate` | Bassmate Computer: program | optional | no | `bm-501.program`, 4096, `986b3b84184a987ae383c325700df21d8915f0e2`, `9bdd0501`, ideal |
-| `gamewatch.bassmate.melody` | Bassmate Computer: melody | optional | no | `bm-501.melody`, 256, `8be64792fffe5b8913a55b9b2624dd57dc238be7`, `fbe15600`, ideal |
-| `gamewatch.bassmate.lcd` | Bassmate Computer: drawing of the upper display | optional | no | `bassmate_top.svg`, 42305, `4d0e5b115adf513f5b3148ca7e39e0acbafd925c`, `0cc056fe`, ideal |
-| `gamewatch.bassmate.lcd2` | Bassmate Computer: drawing of the lower display | optional | no | `bassmate_bottom.svg`, 19775, `903ef3944810c0efdc02f46a619891c1ef17c483`, `9561d52d`, ideal |
-
-## LCD handheld games (`lcdgames`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `lcdgames.kdribble` | Double Dribble: program | **required** | no | `584`, 4096, `64567f9f161e830a0634d5c89917ab866c26c0f8`, `1d9022c8`, ideal |
-| `lcdgames.kdribble.lcd` | Double Dribble: drawing of the display | **required** | no | `kdribble.svg`, 450349, `b5deb398bb9f5e56e5bbcbe477d54528fb989487`, `0ea4153e`, ideal |
-| `lcdgames.kcontra` | Contra: program | optional | no | `773.program`, 4096, `055dd56ec16d63afba61ab866481fd9c029fb54d`, `bf834877`, ideal |
-| `lcdgames.kcontra.melody` | Contra: melody | optional | no | `773.melody`, 256, `703938e496db0eeacd14fe7605d4b5c39e0a5bc8`, `23d02b99`, ideal |
-| `lcdgames.kcontra.lcd` | Contra: drawing of the display | optional | no | `kcontra.svg`, 721055, `7d8f2fac40605a3fd6f1386c945a53412b2f2b15`, `f1ce8d19`, ideal |
-| `lcdgames.ktopgun` | Top Gun: program | optional | no | `598`, 4096, `cda1260c2e1c180995eced04b7d7ff51616dcef5`, `50870b35`, ideal |
-| `lcdgames.ktopgun.lcd` | Top Gun: drawing of the display | optional | no | `ktopgun.svg`, 425839, `cbdc7cfaf1785b393c806dabd1a355d325bddc3f`, `f0eb200f`, ideal |
-| `lcdgames.kgradius` | Gradius: program | optional | no | `771.program`, 4096, `bb9ebd4e52831cc02cd92dd4b37675f34cf37b8c`, `830c2afc`, ideal |
-| `lcdgames.kgradius.melody` | Gradius: melody | optional | no | `771.melody`, 256, `14c5ab2898013a577f678970a648c374749cc66d`, `4c586b73`, ideal |
-| `lcdgames.kgradius.lcd` | Gradius: drawing of the display | optional | no | `kgradius.svg`, 638136, `bd75d0c08387a69bbcf4fd100252846499a261b3`, `85dd296e`, ideal |
-| `lcdgames.ktmnt` | Teenage Mutant Ninja Turtles: program | optional | no | `774.program`, 4096, `92156c35fbbb414007ee6804fe635128a741d5f1`, `a1064f87`, ideal |
-| `lcdgames.ktmnt.melody` | Teenage Mutant Ninja Turtles: melody | optional | no | `774.melody`, 256, `bd91ca1d5cd7e2a62eef05c0033b19dcdbe441ca`, `8270d626`, ideal |
-| `lcdgames.ktmnt.lcd` | Teenage Mutant Ninja Turtles: drawing of the display | optional | no | `ktmnt.svg`, 610309, `917c0ed8e83d949e5115c897cacda8d60e42d74d`, `9f48c50d`, ideal |
-| `lcdgames.kskatedie` | Skate or Die: program | optional | no | `775.program`, 4096, `1fe0795515c6787c2af1d38f18a5c4c5c9d87408`, `067b11db`, ideal |
-| `lcdgames.kskatedie.melody` | Skate or Die: melody | optional | no | `775.melody`, 256, `c33da2415bbd1a414e5dda3b05e139c1d22d267a`, `d8c59670`, ideal |
-| `lcdgames.kskatedie.lcd` | Skate or Die: drawing of the display | optional | no | `kskatedie.svg`, 395160, `402dfba32947aac75bc9386079b95e7223f78e6d`, `34fbb7b8`, ideal |
-| `lcdgames.kbilly` | The Adventures of Bayou Billy: program | optional | no | `780.program`, 4096, `619dd527187b43276d081cdb1b13e0a9a81f2c6a`, `b8b1f734`, ideal |
-| `lcdgames.kbilly.melody` | The Adventures of Bayou Billy: melody | optional | no | `780.melody`, 256, `8fc60081f46e392978d6950c74711fb7ebd154de`, `cd488bea`, ideal |
-| `lcdgames.kbilly.lcd` | The Adventures of Bayou Billy: drawing of the display | optional | no | `kbilly.svg`, 598317, `3e5f520733e8b720966028ed6a72062be5381f27`, `fec67ddf`, ideal |
-| `lcdgames.kbottom9` | Bottom of the Ninth: program | optional | no | `779.program`, 4096, `01f67fad87648e00278a5aa707a3cd827e6d68cf`, `2f566534`, ideal |
-| `lcdgames.kbottom9.melody` | Bottom of the Ninth: melody | optional | no | `779.melody`, 256, `24f1d9b381c3f6a3f9ee1b336593d0ca46744978`, `eaa2aa04`, ideal |
-| `lcdgames.kbottom9.lcd` | Bottom of the Ninth: drawing of the display | optional | no | `kbottom9.svg`, 411107, `eba3bee0dba7c2d37405fea6156adc0e2fe6cb07`, `04a50349`, ideal |
-| `lcdgames.kloneran` | The Lone Ranger: program | optional | no | `781.program`, 4096, `06c5ef6e7e781b1176d4c1f2445f765ccf18b3f7`, `52b9735f`, ideal |
-| `lcdgames.kloneran.melody` | The Lone Ranger: melody | optional | no | `781.melody`, 256, `55089f04833ccb318524ab2b584c4817505f4019`, `a393de36`, ideal |
-| `lcdgames.kloneran.lcd` | The Lone Ranger: drawing of the display | optional | no | `kloneran.svg`, 633161, `9e5841dc67e50b789f0161693ebbd75f79915980`, `1fb937ff`, ideal |
-| `lcdgames.knascar` | Bill Elliott's NASCAR Racing: program | optional | no | `783.program`, 4096, `199203fad96e0d2b173b876b9746064b0c30dc7b`, `0a08536a`, ideal |
-| `lcdgames.knascar.melody` | Bill Elliott's NASCAR Racing: melody | optional | no | `783.melody`, 256, `a3b21eefb170aa54eb53cf56f88b0c00dd29703f`, `ffeef4bc`, ideal |
-| `lcdgames.knascar.lcd` | Bill Elliott's NASCAR Racing: drawing of the display | optional | no | `knascar.svg`, 474061, `6fd061eda61f925a9f85cf5fb4b7024f15e1e1fe`, `d30f639a`, ideal |
-| `lcdgames.kchqflag` | Chequered Flag: program | optional | no | `783.program`, 4096, `199203fad96e0d2b173b876b9746064b0c30dc7b`, `0a08536a`, ideal |
-| `lcdgames.kchqflag.melody` | Chequered Flag: melody | optional | no | `783.melody`, 256, `a3b21eefb170aa54eb53cf56f88b0c00dd29703f`, `ffeef4bc`, ideal |
-| `lcdgames.kchqflag.lcd` | Chequered Flag: drawing of the display | optional | no | `kchqflag.svg`, 439251, `eb0fe02a4f285081f0fd422df17bca48498112de`, `8d477ab1`, ideal |
-| `lcdgames.kblades` | Blades of Steel: program | optional | no | `782.program`, 4096, `84c64b65d3cabfa20c18f4649c9ede2578b82523`, `3351a35d`, ideal |
-| `lcdgames.kblades.melody` | Blades of Steel: melody | optional | no | `782.melody`, 256, `3852c014dc9136566322b4f9e2aab0e3ec3a7387`, `e8bf48ba`, ideal |
-| `lcdgames.kblades.lcd` | Blades of Steel: drawing of the display | optional | no | `kblades.svg`, 455154, `ed999ef4b3f0ae94c243219ea8ea1eedd7179c26`, `f17ec8ba`, ideal |
-| `lcdgames.knfl` | NFL Football: program | optional | no | `786.program`, 4096, `44cdcd284713ff0b194b24beff9f1b94c8bc63b2`, `0535c565`, ideal |
-| `lcdgames.knfl.melody` | NFL Football: melody | optional | no | `786.melody`, 256, `d3c21e2f8491fef101907b8e0871b1e1c1ed58f5`, `6c80263b`, ideal |
-| `lcdgames.knfl.lcd` | NFL Football: drawing of the display | optional | no | `knfl.svg`, 571173, `1f3a704f091b78c89c06108ba11310f4072cc178`, `406c5bed`, ideal |
-| `lcdgames.ktmnt3` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: program | optional | no | `794.program`, 4096, `45badb94fb3e32350efb7e46e2e271c18135e2aa`, `fcbd6f79`, ideal |
-| `lcdgames.ktmnt3.melody` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: melody | optional | no | `794.melody`, 256, `443c4b9c2564e0901a0777d90ab8c138b24788ea`, `9731c180`, ideal |
-| `lcdgames.ktmnt3.lcd` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: drawing of the display | optional | no | `ktmnt3.svg`, 563465, `276e42a7dce9d57647b9168a0843dd988d043d88`, `7877c17e`, ideal |
-| `lcdgames.ktmntbb` | Teenage Mutant Ninja Turtles: Basketball: program | optional | no | `793.program`, 4096, `1c4161e5c53f6c6dd9752a228f361cf053f181f4`, `0973b329`, ideal |
-| `lcdgames.ktmntbb.melody` | Teenage Mutant Ninja Turtles: Basketball: melody | optional | no | `793.melody`, 256, `e9b6d3947c415a3ed520a3dab66a381159dfd79b`, `cddefb96`, ideal |
-| `lcdgames.ktmntbb.lcd` | Teenage Mutant Ninja Turtles: Basketball: drawing of the display | optional | no | `ktmntbb.svg`, 873508, `1b300e24a8890ad36a7f6e65ba8d5e41e2de2858`, `cc4bbfbd`, ideal |
-| `lcdgames.kbucky` | Bucky O'Hare: program | optional | no | `n58.program`, 4096, `1b55ac64a71af746fd0a0f44266fcc92cca77482`, `7c36a0c4`, ideal |
-| `lcdgames.kbucky.melody` | Bucky O'Hare: melody | optional | no | `n58.melody`, 256, `3e9a3843c6ab392f5989f3366df87a2d26cb8620`, `7e99e469`, ideal |
-| `lcdgames.kbucky.lcd` | Bucky O'Hare: drawing of the display | optional | no | `kbucky.svg`, 727879, `60c0120c7955a694bb07eb013e42c7a71757ab9f`, `64cde7e6`, ideal |
-| `lcdgames.kgarfld` | Garfield: program | optional | no | `n62.program`, 4096, `26d4d891160d254dfd752734e1047126243f88dd`, `5a762049`, ideal |
-| `lcdgames.kgarfld.melody` | Garfield: melody | optional | no | `n62.melody`, 256, `76f6a19e8182ee3f00c9f4ef007b5dde75a9c00d`, `232b7d55`, ideal |
-| `lcdgames.kgarfld.lcd` | Garfield: drawing of the display | optional | no | `kgarfld.svg`, 581147, `fbf0236cd0d4228403823d2623c6fd2d68349f7a`, `ef2e5a61`, ideal |
-| `lcdgames.tgaunt` | Gauntlet: program | optional | no | `583`, 4096, `9f776e8b9b4321e8118481e6b1304f8a38f9932e`, `598d8156`, ideal |
-| `lcdgames.tgaunt.lcd` | Gauntlet: drawing of the display | optional | no | `tgaunt.svg`, 713071, `3e57c6aaa665e2874e6e7e051245a81ab7a917b3`, `b2dfb31b`, ideal |
-| `lcdgames.tddragon` | Double Dragon: program | optional | no | `593`, 4096, `fee77acf93e057a8b4627389dfd481c6d9cbd02b`, `2642f778`, ideal |
-| `lcdgames.tddragon.lcd` | Double Dragon: drawing of the display | optional | no | `tddragon.svg`, 511477, `15fd328e28362402eab1094851dddd8e20a0bcec`, `d3046671`, ideal |
-| `lcdgames.tsimquest` | Castlevania II: Simon's Quest: program | optional | no | `581`, 4096, `86255bf9fea63f27d10552fbbfc5f8764846f0ab`, `f6bd105f`, ideal |
-| `lcdgames.tsimquest.lcd` | Castlevania II: Simon's Quest: drawing of the display | optional | no | `tsimquest.svg`, 413414, `42cff257f28a1796a66fffd142c95644e0130e3b`, `fe59b341`, ideal |
-| `lcdgames.tkarnov` | Karnov: program | optional | no | `582`, 4096, `143e39524f1dea523e0575f327ed189343cc87f5`, `cee85bdd`, ideal |
-| `lcdgames.tkarnov.lcd` | Karnov: drawing of the display | optional | no | `tkarnov.svg`, 527432, `087cfde97e106c6fd8c52d3a1138e6bde2ad9289`, `9317066c`, ideal |
-| `lcdgames.tvindictr` | Vindicators: program | optional | no | `595`, 4096, `d2cb0f2e21ca2defe49a4b45f4c8e169ae9979ab`, `b574d16f`, ideal |
-| `lcdgames.tvindictr.lcd` | Vindicators: drawing of the display | optional | no | `tvindictr.svg`, 314205, `3c8e7ab2cd81de72740b2948def07a2fc000a78a`, `fefe9f31`, ideal |
-| `lcdgames.tgaiden` | Ninja Gaiden: program | optional | no | `m82`, 4096, `14396a0010bade0fde705969151200ed432321e7`, `278eafb0`, ideal |
-| `lcdgames.tgaiden.lcd` | Ninja Gaiden: drawing of the display | optional | no | `tgaiden.svg`, 588916, `c4b0d4d85e4b58a051920b6b34668847049c57a7`, `5845c630`, ideal |
-| `lcdgames.tddragon2` | Double Dragon II: The Revenge: program | optional | no | `m84`, 4096, `44c6ad512a01126799cfbc87634fa04edf81b6af`, `fe4d3618`, ideal |
-| `lcdgames.tddragon2.lcd` | Double Dragon II: The Revenge: drawing of the display | optional | no | `tddragon2.svg`, 435894, `578f1b3bf7fe757162d231cd0f93d05bbb120ed1`, `6244f507`, ideal |
-| `lcdgames.tbatman` | Batman: program | optional | no | `597`, 4096, `fe811675dc5c5ef9f6f969685c933926c8b9e868`, `8b7acc97`, ideal |
-| `lcdgames.tbatman.lcd` | Batman: drawing of the display | optional | no | `tbatman.svg`, 551931, `0508f925f29b2152b41c478447e63c74fce718ad`, `95ae104b`, ideal |
-| `lcdgames.tsharr2` | Space Harrier II: program | optional | no | `m91`, 4096, `9889dfec26089313ba2bdac845a75a26742d09e1`, `b207ac79`, ideal |
-| `lcdgames.tsharr2.lcd` | Space Harrier II: drawing of the display | optional | no | `tsharr2.svg`, 555177, `2c523531059acdfa3a0cebac9d8f84f1971e1086`, `842f8f7e`, ideal |
-| `lcdgames.tstrider` | Strider: program | optional | no | `m92`, 4096, `b037c220c4a456f0dac67d759736f202a7609ee5`, `4b488e8f`, ideal |
-| `lcdgames.tstrider.lcd` | Strider: drawing of the display | optional | no | `tstrider.svg`, 554858, `9d67a96affee18dacaf3d49d89f60940c33492aa`, `12767799`, ideal |
-| `lcdgames.tgoldnaxe` | Golden Axe: program | optional | no | `m94`, 4096, `23716e2a7c4bb4842b2af1a43fe88db44e18dc17`, `af183fbf`, ideal |
-| `lcdgames.tgoldnaxe.lcd` | Golden Axe: drawing of the display | optional | no | `tgoldnaxe.svg`, 605525, `bf9c2a1f4ae98ebe5eb9d381b0729588a150fa27`, `9c1097c5`, ideal |
-| `lcdgames.trobocop2` | Robocop 2: program | optional | no | `m96`, 4096, `04275833e1a79fd33226faf060890b66ae54e1d3`, `3704b60c`, ideal |
-| `lcdgames.trobocop2.lcd` | Robocop 2: drawing of the display | optional | no | `trobocop2.svg`, 463572, `2932825ca03e008e5c2993882d363ae00df43f26`, `0218c1d9`, ideal |
-| `lcdgames.taltbeast` | Altered Beast: program | optional | no | `m88`, 4096, `78371230dff872d6c07eefdbc4856c2a3336eb61`, `1b3d15e7`, ideal |
-| `lcdgames.taltbeast.lcd` | Altered Beast: drawing of the display | optional | no | `taltbeast.svg`, 667931, `ad005deaa35189e59317a07d860403adeef51aad`, `a642d5f7`, ideal |
-| `lcdgames.tmegaman3` | Mega Man 3: program | optional | no | `ma4`, 4096, `0b67db3fe6ffcdee0427d9fea895de6943a28abc`, `851ef37a`, ideal |
-| `lcdgames.tmegaman3.lcd` | Mega Man 3: drawing of the display | optional | no | `tmegaman3.svg`, 320824, `0fc68b999aa4d00eef3fa1d1226dfdf8ee2aeb7b`, `770e9497`, ideal |
-| `lcdgames.tsf2010` | Street Fighter 2010: The Final Fight: program | optional | no | `ma2`, 4096, `c5f90b860128658576bb837e9cabbb3045ad2756`, `764b3757`, ideal |
-| `lcdgames.tsf2010.lcd` | Street Fighter 2010: The Final Fight: drawing of the display | optional | no | `tsf2010.svg`, 595191, `4389580e3d47dda0243b01625427013eb7ec4336`, `78f96bad`, ideal |
-| `lcdgames.tswampt` | Swamp Thing: program | optional | no | `mb0`, 4096, `60716d3bba92dc8ac3f1ee29c5734c9e894a1aff`, `8433530c`, ideal |
-| `lcdgames.tswampt.lcd` | Swamp Thing: drawing of the display | optional | no | `tswampt.svg`, 578544, `176426fe9bf4855256e0ff7804ca48e619fa0cf3`, `921e2b43`, ideal |
-| `lcdgames.tspidman` | Spider-Man: program | optional | no | `ma5`, 4096, `7c10434ae899637264de706045d48e3fce1d30a7`, `2624daed`, ideal |
-| `lcdgames.tspidman.lcd` | Spider-Man: drawing of the display | optional | no | `tspidman.svg`, 605375, `69043096e28709821ddc26ef05f60f353fc3e35d`, `6c032ce4`, ideal |
-| `lcdgames.txmen` | X-Men: program | optional | no | `ma7`, 4096, `aa24fbc3a4117ea51ebf951ee343a36c77692b72`, `6f3ff34f`, ideal |
-| `lcdgames.txmen.lcd` | X-Men: drawing of the display | optional | no | `txmen.svg`, 543273, `bd57cba8f380185beda2eb5ea7b5d1f25c8d447b`, `039b37bb`, ideal |
-| `lcdgames.tddragon3` | Double Dragon 3: The Rosetta Stone: program | optional | no | `ma6`, 4096, `54dd05124b4c605975b0cb1eadd7456ff4a94d68`, `8e2da0d9`, ideal |
-| `lcdgames.tddragon3.lcd` | Double Dragon 3: The Rosetta Stone: drawing of the display | optional | no | `tddragon3.svg`, 615734, `e2717db6c0279da4813550f0035a23bdaaa8b7bb`, `4c94d574`, ideal |
-| `lcdgames.tflash` | The Flash: program | optional | no | `mb5`, 4096, `49a7a931450cf27fe69076c4e15ffb34814e25d4`, `f7f1d082`, ideal |
-| `lcdgames.tflash.lcd` | The Flash: drawing of the display | optional | no | `tflash.svg`, 587863, `fa8b4610a914de8ae95123c4273a12cdb4353a39`, `8ddb9391`, ideal |
-| `lcdgames.trobhood` | Robin Hood: program | optional | no | `583`, 4096, `9f776e8b9b4321e8118481e6b1304f8a38f9932e`, `598d8156`, ideal |
-| `lcdgames.trobhood.lcd` | Robin Hood: drawing of the display | optional | no | `trobhood.svg`, 704816, `8f68a7f4240489d42934d3875f82456aceabfb48`, `f4b94f32`, ideal |
-| `lcdgames.tpitfight` | Pit-Fighter: program | optional | no | `ma8`, 4096, `f857da9a498dfbae10307c55f3c4e49c94fe4ea8`, `8470a539`, ideal |
-| `lcdgames.tpitfight.lcd` | Pit-Fighter: drawing of the display | optional | no | `tpitfight.svg`, 330535, `e489c63a4bbbf9f146a25a451227f1916df7e868`, `5407b415`, ideal |
-| `lcdgames.trockteer` | The Rocketeer: program | optional | no | `m96`, 4096, `04275833e1a79fd33226faf060890b66ae54e1d3`, `3704b60c`, ideal |
-| `lcdgames.trockteer.lcd` | The Rocketeer: drawing of the display | optional | no | `trockteer.svg`, 558128, `5cd94655654614206ed11844ba31650edb51eb22`, `70ff1f46`, ideal |
-| `lcdgames.tmchammer` | MC Hammer: U Can't Touch This: program | optional | no | `n63.program`, 4096, `296689be1ee05238e52e9882812868b2ea96202c`, `303aa6f7`, ideal |
-| `lcdgames.tmchammer.melody` | MC Hammer: U Can't Touch This: melody | optional | no | `n63.melody`, 256, `c00ae3b7c64dd9db96eab520fe674a40571fc15f`, `77c1a5a3`, ideal |
-| `lcdgames.tmchammer.lcd` | MC Hammer: U Can't Touch This: drawing of the display | optional | no | `tmchammer.svg`, 456487, `092396c56adae7f872c3b5916ef3ecf67ab30161`, `1cd10ff3`, ideal |
-| `lcdgames.tbtoads` | Battletoads: program | optional | no | `mb3`, 4096, `2be97e63dfed51313e180d7388dd431058db5a51`, `8fa4c55a`, ideal |
-| `lcdgames.tbtoads.lcd` | Battletoads: drawing of the display | optional | no | `tbtoads.svg`, 694417, `def54ab2f10123246f7809fc3caf3e9d26800f87`, `c0fbc25d`, ideal |
-| `lcdgames.thook` | Hook: program | optional | no | `mb7`, 4096, `f4a09ab95c968b0ddbe56cd7bb2667881c145731`, `7eb1a6e2`, ideal |
-| `lcdgames.thook.lcd` | Hook: drawing of the display | optional | no | `thook.svg`, 680544, `438b0fe6f4c0196952bd179075498d6bd19c3e48`, `bddefb9b`, ideal |
-| `lcdgames.tbttf` | Back to the Future: program | optional | no | `mc3`, 4096, `c09fa5caac8b574f8460265b98c0bea1d5e78c6a`, `9c37a23c`, ideal |
-| `lcdgames.tbttf.lcd` | Back to the Future: drawing of the display | optional | no | `tbttf.svg`, 667741, `9b622e08cc44e3d48b71a283cd07b89fbcc6faa4`, `1a57e35a`, ideal |
-| `lcdgames.taddams` | The Addams Family: program | optional | no | `mc2`, 4096, `676ada238c389d1dd02dcb29731d69624f60b342`, `af33d432`, ideal |
-| `lcdgames.taddams.lcd` | The Addams Family: drawing of the display | optional | no | `taddams.svg`, 554703, `088dbfbe760b782988bbfe6d29d89b8427844992`, `85f15123`, ideal |
-| `lcdgames.thalone` | Home Alone: program | optional | no | `mc7`, 4096, `20c9ffcf914db61aba03716fe146bac42873ac82`, `eceda335`, ideal |
-| `lcdgames.thalone.lcd` | Home Alone: drawing of the display | optional | no | `thalone.svg`, 494279, `061413d6e0893106b335ca42cf0260f45c7dacc7`, `2479d88d`, ideal |
-| `lcdgames.tgaiden3` | Ninja Gaiden III: program | optional | no | `md6`, 4096, `ca1e9f87706e44fb14c302626bdb4d1b274ffe03`, `00037018`, ideal |
-| `lcdgames.tgaiden3.lcd` | Ninja Gaiden III: drawing of the display | optional | no | `tgaiden3.svg`, 512535, `c50279d8133f5fb4d1e3da5c6ebefbc9bbd9dbcd`, `c9006c7b`, ideal |
-| `lcdgames.txmenpx` | X-Men: Project X: program | optional | no | `md3`, 4096, `f94b1e3e60f002398b39c98946469dd1a6aa8e77`, `11c2b09a`, ideal |
-| `lcdgames.txmenpx.lcd` | X-Men: Project X: drawing of the display | optional | no | `txmenpx.svg`, 572583, `78ac7cd32b36f214b5e6eada725378ccbca91987`, `b98f3134`, ideal |
-| `lcdgames.thalone2` | Home Alone 2: Lost in New York: program | optional | no | `md7`, 4096, `9024f74e34056f90b7dbf439300797183f74eb00`, `ac8a21e9`, ideal |
-| `lcdgames.thalone2.lcd` | Home Alone 2: Lost in New York: drawing of the display | optional | no | `thalone2.svg`, 748928, `7df9654b7f700662f29ca7cabe25ac78b2c4b04b`, `d42ec743`, ideal |
-| `lcdgames.tsonic` | Sonic The Hedgehog: program | optional | no | `n71.program`, 4096, `bf8d0ab88d153fabc688ffec19959209ca79c3db`, `44cafd68`, ideal |
-| `lcdgames.tsonic.melody` | Sonic The Hedgehog: melody | optional | no | `n71.melody`, 256, `81cb75d73fab4479cd92fcb13d9cb03cec2afdd5`, `bae258c8`, ideal |
-| `lcdgames.tsonic.lcd` | Sonic The Hedgehog: drawing of the display | optional | no | `tsonic.svg`, 541491, `fa944958eb64e8283d35951ff105cead28e6ab8a`, `ac6bff26`, ideal |
-| `lcdgames.trobocop3` | Robocop 3: program | optional | no | `mc6`, 4096, `3165c85e16c062d2d9d0c0f1b1f6bd6079b4de15`, `07b44e4c`, ideal |
-| `lcdgames.trobocop3.lcd` | Robocop 3: drawing of the display | optional | no | `trobocop3.svg`, 612142, `e8f692deecf489be22be570510175b750d65d5c5`, `b55c1440`, ideal |
-| `lcdgames.tdummies` | The Incredible Crash Dummies: program | optional | no | `me0`, 4096, `0b26913a3fd2fde2b39549f0f7cbc3daaa41eb50`, `29efae4a`, ideal |
-| `lcdgames.tdummies.lcd` | The Incredible Crash Dummies: drawing of the display | optional | no | `tdummies.svg`, 525535, `937b3edd9c0949b9f7d01ef8920ac63b61e64909`, `b0db8655`, ideal |
-| `lcdgames.tsfight2` | Street Fighter II: program | optional | no | `me1`, 4096, `350417d101ce034b3974b4a1d2e04bcb3bf70605`, `73384e94`, ideal |
-| `lcdgames.tsfight2.lcd` | Street Fighter II: drawing of the display | optional | no | `tsfight2.svg`, 630444, `8e18d0cfd629478973f2c857105daad70eae46d9`, `42b82c9b`, ideal |
-| `lcdgames.twworld` | Wayne's World: program | optional | no | `me7`, 4096, `539989e12bbc4a719818546c5edcfda02b98210e`, `dcb16d98`, ideal |
-| `lcdgames.twworld.lcd` | Wayne's World: drawing of the display | optional | no | `twworld.svg`, 527901, `e9c5adfb02b860fb97968957f282e685b1a4e3bc`, `515fede8`, ideal |
-| `lcdgames.tjpark` | Jurassic Park: program | optional | no | `mf4`, 4096, `4cfa743dcd6e44a3c1f56206d5824fddba16df01`, `f66faf73`, ideal |
-| `lcdgames.tjpark.lcd` | Jurassic Park: drawing of the display | optional | no | `tjpark.svg`, 812619, `97f67bb496d985b62dc094f6f1d6b5597a4df895`, `04d85ec6`, ideal |
-| `lcdgames.tsonic2` | Sonic The Hedgehog 2: program | optional | no | `n86.program`, 4096, `b7eb1f56cbc781ba0b90f6b4b5b51944120733cc`, `782874c5`, ideal |
-| `lcdgames.tsonic2.melody` | Sonic The Hedgehog 2: melody | optional | no | `n86.melody`, 256, `222772d311fd3b3b05d80cfd539c2c862bed0be5`, `c16fa2b2`, ideal |
-| `lcdgames.tsonic2.lcd` | Sonic The Hedgehog 2: drawing of the display | optional | no | `tsonic2.svg`, 667927, `24ffbc8fae606dcd2f60a4d95fe1dcfd261c3576`, `d2c52e67`, ideal |
-| `lcdgames.tsddragon` | Super Double Dragon: program | optional | no | `mf5`, 4096, `470eb2f09a58ef05eb0b7c8e11380ad1d8ce4e1a`, `264c8e82`, ideal |
-| `lcdgames.tsddragon.lcd` | Super Double Dragon: drawing of the display | optional | no | `tsddragon.svg`, 753572, `4e4acb1b97845e529522ba21de846ce1dc74357d`, `0759388b`, ideal |
-| `lcdgames.tdennis` | Dennis the Menace: program | optional | no | `mf9`, 4096, `1b3a170f32deec98e54ad09c04b404f5ae03dcea`, `d95f54d5`, ideal |
-| `lcdgames.tdennis.lcd` | Dennis the Menace: drawing of the display | optional | no | `tdennis.svg`, 754896, `b84ef988051a6a883f3435a779ea67e544d50dae`, `6e7512c3`, ideal |
-| `lcdgames.ttransf2` | Transformers: Generation 2: program | optional | no | `mg2`, 4096, `b1bc3887c5088b3fe359585658e5c5236c09af9e`, `65c0f456`, ideal |
-| `lcdgames.ttransf2.lcd` | Transformers: Generation 2: drawing of the display | optional | no | `ttransf2.svg`, 727708, `9ce35bbfe1ea61c431eccaf32274faa4181587da`, `bd527f23`, ideal |
-| `lcdgames.topaliens` | Operation: Aliens: program | optional | no | `mj1`, 4096, `f18f7cf842cddecf90d05ab0f90257bb76514f54`, `ccc196cf`, ideal |
-| `lcdgames.topaliens.lcd` | Operation: Aliens: drawing of the display | optional | no | `topaliens.svg`, 1214917, `efac0833f421212a81a8fc9b35c97369375aa1a9`, `cbd57ab4`, ideal |
-| `lcdgames.tmkombat` | Mortal Kombat: program | optional | no | `mg6`, 4096, `a711199c2623979f19c11067ebfff9355256c2c3`, `f6375dc7`, ideal |
-| `lcdgames.tmkombat.lcd` | Mortal Kombat: drawing of the display | optional | no | `tmkombat.svg`, 841871, `4d093f34c64caf60233e156fe160d8fceb15b6c6`, `3bd5a963`, ideal |
-| `lcdgames.tshadow` | The Shadow: program | optional | no | `mj5`, 4096, `30cae8b783a4f388193aee248fa18c6c1042e0ec`, `09822d73`, ideal |
-| `lcdgames.tshadow.lcd` | The Shadow: drawing of the display | optional | no | `tshadow.svg`, 946494, `94fcef33066e97266efcd0d91b60229859088b36`, `e62de82e`, ideal |
-| `lcdgames.tskelwarr` | Skeleton Warriors: The Dark Crusade: program | optional | no | `mk0`, 4096, `74ff143605684df0c70db604a5f22dbf512044d7`, `dc7827a1`, ideal |
-| `lcdgames.tskelwarr.lcd` | Skeleton Warriors: The Dark Crusade: drawing of the display | optional | no | `tskelwarr.svg`, 1125043, `70e06a7fe8a1a8b8fee483c08522996da9917501`, `ee086073`, ideal |
-| `lcdgames.tbatfor` | Batman Forever: Double Dose of Doom: program | optional | no | `mk3`, 4096, `0c89e21024315ce7c086af5390c60f5766028c4f`, `9993c382`, ideal |
-| `lcdgames.tbatfor.lcd` | Batman Forever: Double Dose of Doom: drawing of the display | optional | no | `tbatfor.svg`, 902412, `fa8b4198099748570a9cc9772c81aa583ac7ea72`, `d92d799e`, ideal |
-| `lcdgames.tjdredd` | Judge Dredd: program | optional | no | `mk5`, 4096, `9a190197c5751b43a9ab2dc8c536934dc5fc5e83`, `7beee5a7`, ideal |
-| `lcdgames.tjdredd.lcd` | Judge Dredd: drawing of the display | optional | no | `tjdredd.svg`, 1051637, `9838e2ae5806a48be595f53e6096b7c150b91651`, `0f3541c6`, ideal |
-| `lcdgames.tapollo13` | Apollo 13: program | optional | no | `10_07`, 4096, `d5de99d5e0ee08ec2ebeef7189ebac1c008d2e7d`, `63d0deaa`, ideal |
-| `lcdgames.tapollo13.lcd` | Apollo 13: drawing of the display | optional | no | `tapollo13.svg`, 643219, `d67367212f2be1685de0f3acaebaae0dc67734c4`, `f4b94141`, ideal |
-| `lcdgames.tgoldeye` | 007: GoldenEye: program | optional | no | `10_06`, 4096, `3c90c0fa43e6e5e1f76b306e402f902d19175c96`, `fe053efb`, ideal |
-| `lcdgames.tgoldeye.lcd` | 007: GoldenEye: drawing of the display | optional | no | `tgoldeye.svg`, 938956, `23555bd5fdaebed190ce02054a8ee681c88a8afb`, `c4ad9836`, ideal |
-| `lcdgames.tkazaam` | Kazaam: program | optional | no | `10_18`, 4096, `fdaea736e1df46c19fca08ed981e9659e038d15a`, `aa796372`, ideal |
-| `lcdgames.tkazaam.lcd` | Kazaam: drawing of the display | optional | no | `tkazaam.svg`, 929109, `bcf64df4f342d16d5fd3d4cb503fceb1e5485591`, `5eb178d4`, ideal |
-| `lcdgames.tsjam` | Space Jam: program | optional | no | `10_23`, 4096, `f0ecbd6f65fe72ce2d8a452685be2e77a63fc9f0`, `6eaabfbd`, ideal |
-| `lcdgames.tsjam.lcd` | Space Jam: drawing of the display | optional | no | `tsjam.svg`, 1046158, `f277a064e6ecd6219c930736a0bdf56196279b42`, `29187365`, ideal |
-| `lcdgames.tinday` | Independence Day: program | optional | no | `10_16`, 4096, `06326b26d0f6757180724ba0bdeb4110cc7e29d6`, `77c2c2f7`, ideal |
-| `lcdgames.tinday.lcd` | Independence Day: drawing of the display | optional | no | `tinday.svg`, 1162716, `0348f0aca5d9b8e24f83c7e73b5e31f419fe60df`, `97056e62`, ideal |
-| `lcdgames.tbatmana` | Batman: The Animated Series: program | optional | no | `n81.program`, 4096, `d55c2fb92fb9bd41d6001f42143691b84f3f389a`, `efb3f122`, ideal |
-| `lcdgames.tbatmana.melody` | Batman: The Animated Series: melody | optional | no | `n81.melody`, 256, `5c286ae1bfc943bbe8c8f4cdc9c8b73d9b3c186e`, `56ba8fe5`, ideal |
-| `lcdgames.tbatmana.lcd` | Batman: The Animated Series: drawing of the display | optional | no | `tbatmana.svg`, 618872, `d8c52441466943254bffcd6449af47a9fad6296b`, `8c721273`, ideal |
-| `lcdgames.tmigmax` | Mighty Max: program | optional | no | `nd1.program`, 4096, `829c722bf2c9554cb22baa6e987034c417196cc4`, `0950a05e`, ideal |
-| `lcdgames.tmigmax.melody` | Mighty Max: melody | optional | no | `nd1.melody`, 256, `6bf2e3e8cecf9ec659ca587d53a2428521b702d8`, `9f8e719a`, ideal |
-| `lcdgames.tmigmax.lcd` | Mighty Max: drawing of the display | optional | no | `tmigmax.svg`, 735451, `ade145888aee60aac1a184d5b35754711dab22a0`, `4d83d754`, ideal |
-| `lcdgames.tgargnf` | Gargoyles: Night Flight: program | optional | no | `ne1.program`, 4096, `dc01a89ac856133f948453aca5367b49d1b4b42b`, `187b1f47`, ideal |
-| `lcdgames.tgargnf.melody` | Gargoyles: Night Flight: melody | optional | no | `ne1.melody`, 256, `81590f6a6c2b1aa53a9e9260a0e79eb4ce2f2d62`, `840cfed6`, ideal |
-| `lcdgames.tgargnf.lcd` | Gargoyles: Night Flight: drawing of the display | optional | no | `tgargnf.svg`, 1110760, `2c382b483683f1b9ea9ba2dd7d27479c0524a511`, `7883d3a7`, ideal |
-| `lcdgames.tsuperman` | Superman: program | optional | no | `ne1.program`, 4096, `dc01a89ac856133f948453aca5367b49d1b4b42b`, `187b1f47`, ideal |
-| `lcdgames.tsuperman.melody` | Superman: melody | optional | no | `ne1.melody`, 256, `81590f6a6c2b1aa53a9e9260a0e79eb4ce2f2d62`, `840cfed6`, ideal |
-| `lcdgames.tsuperman.lcd` | Superman: drawing of the display | optional | no | `tsuperman.svg`, 853009, `d25a0198a705ed84ef00a9020819d047f10192a6`, `d9a4a681`, ideal |
-| `lcdgames.taynyoke` | Tayny okeana: program | optional | no | `im-03.bin`, 1856, `07b4feb9265c83b159f96c7e8ee1c61a2cc17dc5`, `bd27781d`, ideal |
-| `lcdgames.taynyoke.lcd` | Tayny okeana: drawing of the display | optional | no | `taynyoke.svg`, 93910, `1fe427a60bbf78fdf29ea401ec86b225098b68bb`, `da7a835e`, ideal |
-| `lcdgames.vespovar` | Vesyolyy povar: program | optional | no | `im-04.bin`, 1856, `18261a80eec5bf768bb88b803c598f80e078c71f`, `2806ab39`, ideal |
-| `lcdgames.vespovar.lcd` | Vesyolyy povar: drawing of the display | optional | no | `vespovar.svg`, 144128, `e15bf643f17b7ead37407c985e053e6434683d7c`, `dcd1c073`, ideal |
-| `lcdgames.nupogodi` | Nu, pogodi!: program | optional | no | `im-02.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.nupogodi.lcd` | Nu, pogodi!: drawing of the display | optional | no | `nupogodi.svg`, 154233, `249ca7ec78066b57f9a18e48ada64712c944e461`, `42cfb84a`, ideal |
-| `lcdgames.ehockey` | Hockey: program | optional | no | `im-10.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.ehockey.lcd` | Hockey: drawing of the display | optional | no | `ehockey.svg`, 94977, `4353505709612344cd3b597c3b4e9f6b441ddb66`, `98cf43b0`, ideal |
-| `lcdgames.rkosmosa` | Razvedchiki kosmosa: program | optional | no | `im-13.bin`, 1856, `2b74f8437b881fbb62b61f25435a5bfc66872a9a`, `553e2b09`, ideal |
-| `lcdgames.rkosmosa.lcd` | Razvedchiki kosmosa: drawing of the display | optional | no | `rkosmosa.svg`, 81420, `0906d933f4cda39ee1e57b502651a821e61e95ef`, `dc6632be`, ideal |
-| `lcdgames.okhota` | Okhota: program | optional | no | `im-16.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.okhota.lcd` | Okhota: drawing of the display | optional | no | `okhota.svg`, 117838, `c876ea16bd8af033086e2e20860d2e1d09296d59`, `7de707c6`, ideal |
-| `lcdgames.biathlon` | Biathlon: program | optional | no | `im-19.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.biathlon.lcd` | Biathlon: drawing of the display | optional | no | `biathlon.svg`, 116377, `671f9496e2bfe7b4800ee7bad039485e19958428`, `fadf729e`, ideal |
-| `lcdgames.vfutbol` | Vesyolye futbolisty: program | optional | no | `im-22.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.vfutbol.lcd` | Vesyolye futbolisty: drawing of the display | optional | no | `vfutbol.svg`, 131901, `288aa41bade08c61e0d346b9c1109179564e34ed`, `85811308`, ideal |
-| `lcdgames.krybolov` | Kot-rybolov: program | optional | no | `im-32.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.krybolov.lcd` | Kot-rybolov: drawing of the display | optional | no | `krybolov.svg`, 132804, `18f1300afa601deb6ac01dcf7dca88187b7940a3`, `4e3e70d3`, ideal |
-| `lcdgames.kvakazad` | Kvaka-zadavaka: program | optional | no | `im-33.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.kvakazad.lcd` | Kvaka-zadavaka: drawing of the display | optional | no | `kvakazad.svg`, 131961, `25d9e273f056c10e3a5bc4476ce980bfdb8095e1`, `37b27420`, ideal |
-| `lcdgames.atakaast` | Ataka asteroidov: program | optional | no | `im-53.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
-| `lcdgames.atakaast.lcd` | Ataka asteroidov: drawing of the display | optional | no | `atakaast.svg`, 105570, `bc25969f4d6fa75b320130c920ac0bdc8fb44cbd`, `3d79aacc`, ideal |
-| `lcdgames.kosmicmt` | Kosmicheskiy most: program | optional | no | `im-09.bin`, 1856, `6b57120a0f9d2fd4dcd65ad57a5f32def71d905f`, `f4c53ef0`, ideal |
-| `lcdgames.kosmicmt.lcd` | Kosmicheskiy most: drawing of the display | optional | no | `kosmicmt.svg`, 124578, `6e72f7f517da754075af11283d71fc8d24ac0529`, `913324ef`, ideal |
-| `lcdgames.vinnpukh` | Vinni-Pukh: program | optional | no | `vinnpukh.program`, 4096, `33f6fd1530e5522491851f16d7c9f928b2dbdc3b`, `a2cd5a91`, ideal |
-| `lcdgames.vinnpukh.melody` | Vinni-Pukh: melody | optional | no | `vinnpukh.melody`, 256, `affdb8514d32dc9dbf2ccc1c4a0394e68ebc61cb`, `38946be7`, ideal |
-| `lcdgames.vinnpukh.lcd` | Vinni-Pukh: drawing of the display | optional | no | `vinnpukh.svg`, 193376, `313f164706c3d24e2fc1363ff9730a21e5b1ca6c`, `69c4e5c5`, ideal |
-| `lcdgames.auslalom` | Autoslalom: program | optional | no | `im-23.bin`, 1856, `eabd04722811d1cc6519db9386b14a535f5aa865`, `3b6e726f`, ideal |
-| `lcdgames.auslalom.lcd` | Autoslalom: drawing of the display | optional | no | `auslalom.svg`, 117520, `f0de58b1fe2f7c18fc219f9f9a94c227ca1245e4`, `2f90fd4c`, ideal |
-| `lcdgames.supkubik` | Superkubiki: program | optional | no | `im-20`, 4096, `3815b52ff69891d9a4915e4ad396114404cb608c`, ideal |
-| `lcdgames.supkubik.lcd` | Superkubiki: drawing of the display | optional | no | `supkubik.svg`, 115698, `2ac980f6b0c01bbada162c4f826684a932532c61`, ideal |
-| `lcdgames.vesarif` | Vesolaya arifmetika: program | optional | no | `vesarif.program`, 4096, `40dcda3616c9f430e04e20aef22e7db6b2b94f37`, `ae9053ef`, ideal |
-| `lcdgames.vesarif.melody` | Vesolaya arifmetika: melody | optional | no | `vesarif.melody`, 256, `18db11d27d8af2fddf8bba8080e05e2fa50b8215`, `28fb8872`, ideal |
-| `lcdgames.vesarif.lcd` | Vesolaya arifmetika: drawing of the display | optional | no | `vesarif.svg`, 81240, `63d53e5718b1a014a5cfd7dffa5cb17469fa3182`, `27121109`, ideal |
-| `lcdgames.uchitari` | Uchitel' arifmetiki: program | optional | no | `uchitari.program`, 4096, `10d90f63813cddc5c986ed3942c64ee6d67f545e`, `1d2d7abb`, ideal |
-| `lcdgames.uchitari.melody` | Uchitel' arifmetiki: melody | optional | no | `uchitari.melody`, 256, `a36e246b215499b7392c28fddf1aad499016a480`, `28041942`, ideal |
-| `lcdgames.uchitari.lcd` | Uchitel' arifmetiki: drawing of the display | optional | no | `uchitari.svg`, 98294, `a05713d571824d11f037b7592c0d280e418dc8b3`, `f84b9d59`, ideal |
-| `lcdgames.naltair` | Altair: program | optional | no | `dbgb-06i.bin`, 1856, `588db84d8c9a1abaae77534321dec8466967eb5f`, `7e5bf42b`, ideal |
-| `lcdgames.naltair.lcd` | Altair: drawing of the display | optional | no | `naltair.svg`, 131901, `288aa41bade08c61e0d346b9c1109179564e34ed`, `85811308`, ideal |
-| `lcdgames.trshutvoy` | Shuttle Voyage: program | optional | no | `0019_238e`, 4096, `7bb5eb30d569901dce52d777bc01c0979e4afa06`, `8bd0eadd`, ideal |
-| `lcdgames.trshutvoy.lcd` | Shuttle Voyage: drawing of the display | optional | no | `trshutvoy.svg`, 221748, `7e2a3a82519f29f7b1b92930604e010b5b9fdb06`, `9e630b4e`, ideal |
-| `lcdgames.tigarden` | Thief in Garden: program | optional | no | `0019_238e`, 4096, `7bb5eb30d569901dce52d777bc01c0979e4afa06`, `8bd0eadd`, ideal |
-| `lcdgames.tigarden.lcd` | Thief in Garden: drawing of the display | optional | no | `tigarden.svg`, 409134, `5fa4843be61b52660a932e0d1efad403cf12de88`, `628f4aee`, ideal |
-| `lcdgames.trsrescue` | Space Rescue: program | optional | no | `0015_224b`, 4096, `2d843b3520de66463e628cea9344a04015d1f5f1`, `f58a3832`, ideal |
-| `lcdgames.trsrescue.lcd` | Space Rescue: drawing of the display | optional | no | `trsrescue.svg`, 178760, `9762ebbe4753a3194d7f0844c91addb8e1f8930b`, `40756fd3`, ideal |
-| `lcdgames.trthuball` | Thunder Ball: program | optional | no | `0015_236d`, 4096, `2d843b3520de66463e628cea9344a04015d1f5f1`, `f58a3832`, ideal |
-| `lcdgames.trthuball.lcd` | Thunder Ball: drawing of the display | optional | no | `trthuball.svg`, 175018, `4cebe3c742c6947c6fddb8a84ae2f7d0cea1b527`, `3404cc1d`, ideal |
-| `lcdgames.trsgkeep` | Super Goal Keeper: program | optional | no | `0132_238a`, 1856, `030e18ec05bbc98a474105d8d6f503082ab638cc`, `db80f1ed`, ideal |
-| `lcdgames.trsgkeep.lcd` | Super Goal Keeper: drawing of the display | optional | no | `trsgkeep.svg`, 119358, `359fb4eee1cfd85965efd1308f0002ebf38d231a`, `4108349e`, ideal |
-| `lcdgames.trspacmis` | Space Mission: program | optional | no | `0126_228b`, 1856, `007d376cfd29574554caa59ed9163178179ae9c5`, `3d319537`, ideal |
-| `lcdgames.trspacmis.lcd` | Space Mission: drawing of the display | optional | no | `trspacmis.svg`, 106675, `db08fef21462507a115547ecf8eac38260a0c868`, `45d7b798`, ideal |
-| `lcdgames.trspider` | Spider: program | optional | no | `0126_22yc`, 1856, `007d376cfd29574554caa59ed9163178179ae9c5`, `3d319537`, ideal |
-| `lcdgames.trspider.lcd` | Spider: drawing of the display | optional | no | `trspider.svg`, 130534, `348c47dbe87ce8537c9b1c91d0d8bbf0809546e8`, `d3f00245`, ideal |
-| `lcdgames.trspacadv` | Space Adventure: program | optional | no | `1112_237c.program`, 4096, `1c65f9f8166162c2cd203967ae3d0d49cc14baf7`, `7c863fbc`, ideal |
-| `lcdgames.trspacadv.melody` | Space Adventure: melody | optional | no | `1112_237c.melody`, 256, `31b948dbd0fbae3517db505bc58904092c2b077f`, `685a3305`, ideal |
-| `lcdgames.trspacadv.lcd` | Space Adventure: drawing of the display | optional | no | `trspacadv.svg`, 117824, `3851eb2221660a33c521bbd3b01d7a76a558d07c`, `5b7c7f28`, ideal |
-| `lcdgames.trtreisl` | Treasure Island: program | optional | no | `1113_239b.program`, 4096, `f2725a077cff9dbed9cd324ff802d10dcbdb4451`, `fec16266`, ideal |
-| `lcdgames.trtreisl.melody` | Treasure Island: melody | optional | no | `1113_239b.melody`, 256, `17e7a3947a457580efefa544c3132e93e20cbc71`, `2de3f974`, ideal |
-| `lcdgames.trtreisl.lcd` | Treasure Island: drawing of the left display | optional | no | `trtreisl_left.svg`, 59803, `fdf8edf7742d2e0d2893e2226872c897e966f64e`, `92f5f11e`, ideal |
-| `lcdgames.trtreisl.lcd2` | Treasure Island: drawing of the middle display | optional | no | `trtreisl_middle.svg`, 94316, `0c7932e4ba7a3daba24f0ff385c21035b86f4e23`, `adcf5308`, ideal |
-| `lcdgames.trtreisl.lcd3` | Treasure Island: drawing of the right display | optional | no | `trtreisl_right.svg`, 46905, `7469f2d5291f20621dc3f2b7f260cf4b4681f95b`, `26e6b4bd`, ideal |
-| `lcdgames.trdivadv` | Diver's Adventure: program | optional | no | `0029_235d`, 4096, `9ac413efedcff8b53b859420c0575c66e7be6e73`, `8977a1cf`, ideal |
-| `lcdgames.trdivadv.lcd` | Diver's Adventure: drawing of the display | optional | no | `trdivadv.svg`, 165418, `2318d6973a165eedcd369bd11342eca7efd24c39`, `727040f1`, ideal |
-| `lcdgames.trclchick` | Clever Chicken: program | optional | no | `0029_238c`, 4096, `9ac413efedcff8b53b859420c0575c66e7be6e73`, `8977a1cf`, ideal |
-| `lcdgames.trclchick.lcd` | Clever Chicken: drawing of the display | optional | no | `trclchick.svg`, 122284, `d3d113c7bcb597fafddb0fab5410808360ad9a4b`, `c8e67d54`, ideal |
-| `lcdgames.nummunch` | Electronic Number Muncher: program | optional | no | `772.program`, 4096, `132e7c5c4d69170953b2e51731992d6d6ba829f9`, `2f7ff516`, ideal |
-| `lcdgames.nummunch.melody` | Electronic Number Muncher: melody | optional | no | `772.melody`, 256, `dcef5eee15a3f6d21e0db1b8ae3fbddc81633fc8`, `96fe463a`, ideal |
-| `lcdgames.nummunch.lcd` | Electronic Number Muncher: drawing of the display | optional | no | `nummunch.svg`, 140704, `3671d0e1b0cc788d74df0c6adb57a01729f66d7c`, `050301d7`, ideal |
-
-## Fluorescent tabletop games (`vfdgames`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `vfdgames.bambball` | Dribble Away Basketball: program | optional | no | `hd38750a08`, 2176, `73fe7ca7c6332268a3a9abc5ac88ada2991012fb`, `907fef18`, ideal |
-| `vfdgames.bambball.display` | Dribble Away Basketball: drawing of the display | optional | no | `bambball.svg`, 281982, `cc7bd74f805cced9c14faae3cf0e3f2c85a8a001`, `df113d8a`, ideal |
-| `vfdgames.bmboxing` | Knock-Em Out Boxing: program | optional | no | `hd38750a07`, 2176, `c5fcdd6bf060c96666354f09f0570c754f6ed4e0`, `7f33e259`, ideal |
-| `vfdgames.bmboxing.display` | Knock-Em Out Boxing: drawing of the display | optional | no | `bmboxing.svg`, 257149, `bfbd791c237a89d4021dd81b7f89326cac19ab03`, `f8d38287`, ideal |
-| `vfdgames.ufombs` | UFO Master-Blaster Station: program | optional | no | `d552c_017`, 1024, `57db6566916c94325e2b67ccb94b4ea3b233487d`, `0e208cb3`, ideal |
-| `vfdgames.ufombs.display` | UFO Master-Blaster Station: drawing of the display | optional | no | `ufombs.svg`, 222402, `221ea9f95af8ff30b0b83440a9f1b5302e25bce6`, `322c12d5`, ideal |
-| `vfdgames.ssfball` | Super Star Football: program | optional | no | `d553c_031`, 2048, `9b2c0ae45f1e3535108ee5fef8a9010e00c8d5c3`, `ff5d91d0`, ideal |
-| `vfdgames.ssfball.display` | Super Star Football: drawing of the display | optional | no | `ssfball.svg`, 331365, `61ff517c2d766dae49170c807e75f99333cf5c88`, `25685f1f`, ideal |
-| `vfdgames.bmsoccer` | Kick The Goal Soccer: program | optional | no | `d552c_043`, 1024, `6ebca7d406e22ff7a8cd529579b55a700da487b4`, `10c2a4ea`, ideal |
-| `vfdgames.bmsoccer.display` | Kick The Goal Soccer: drawing of the display | optional | no | `bmsoccer.svg`, 273809, `58a505ed72952ba8e37fa15b493742f6af458eee`, `e9e29724`, ideal |
-| `vfdgames.splasfgt` | Space Laser Fight: program | optional | no | `d553c_055`, 2048, `f06cfe567bf6f9ed4dcdc88acdcfad50cd370a02`, `eb471fbd`, ideal |
-| `vfdgames.splasfgt.display` | Space Laser Fight: drawing of the display | optional | no | `splasfgt.svg`, 246609, `3bf059397728f6aca211ae55074fc7bc76fb9058`, `df3270cc`, ideal |
-| `vfdgames.bmsafari` | Safari: program | optional | no | `d552c_049`, 1024, `019e7ec784e977eba09997fc46af253054fb222c`, `82fa3cbe`, ideal |
-| `vfdgames.bmsafari.display` | Safari: drawing of the display | optional | no | `bmsafari.svg`, 275393, `11e5db6d57e2206a18eca11894d91d7ae2d41544`, `a6a91b41`, ideal |
-| `vfdgames.bmcfball` | Football Classic: program | optional | no | `d553c_031`, 2048, `9b2c0ae45f1e3535108ee5fef8a9010e00c8d5c3`, `ff5d91d0`, ideal |
-| `vfdgames.bmcfball.display` | Football Classic: drawing of the display | optional | no | `bmcfball.svg`, 331365, `588078824e9ce27c397a536a2c6cd2b80142b50c`, `15cbfc6e`, ideal |
-| `vfdgames.bgunf` | Gunfighter: program | optional | no | `d553c_084`, 2048, `31a0beaf31b530ec1a7e25b316acdf22f78e4423`, `a924ba9b`, ideal |
-| `vfdgames.bgunf.display` | Gunfighter: drawing of the display | optional | no | `bgunf.svg`, 140908, `b30d701bbc89a0c32f640ea734b89070bbfe4820`, `6bbeb80b`, ideal |
-| `vfdgames.packmon` | Packri Monster: program | optional | no | `hd38800a27`, 4352, `ac7d3c43667d5720ca513f8ff51d146d9f2af124`, `86e09e84`, ideal |
-| `vfdgames.packmon.display` | Packri Monster: drawing of the display | optional | no | `packmon.svg`, 224385, `d31a9ed5bde174df5256a77c9c1cdd6dd3d89c37`, `4fe7f59e`, ideal |
-| `vfdgames.bgalaxn` | Galaxian: program | optional | no | `d553c_103`, 2048, `23498346aee1de93f11045a30aa331271052c1f4`, `a6330519`, ideal |
-| `vfdgames.bgalaxn.display` | Galaxian: drawing of the display | optional | no | `bgalaxn.svg`, 153620, `1aea3e4c8e17ceee377340e2798799158d90280d`, `6ef7249d`, ideal |
-| `vfdgames.bfriskyt` | Frisky Tom: program | optional | no | `hd38800a77`, 4352, `0aaccfec90b66d27dae194d4462d88e654c41578`, `a2445c4f`, ideal |
-| `vfdgames.bfriskyt.display` | Frisky Tom: drawing of the display | optional | no | `bfriskyt.svg`, 413553, `8aeb5266401850e5defd69ce08071f0536c043b7`, `8c7e96f9`, ideal |
-| `vfdgames.bzaxxon` | Zaxxon: program | optional | no | `hd38800b19`, 4352, `7adf079480ffd3825ad5ae1eaa4d892eecbcc42d`, `4fecb80d`, ideal |
-| `vfdgames.bzaxxon.display` | Zaxxon: drawing of the display | optional | no | `bzaxxon.svg`, 521091, `804cabe09d11bf79592e25615fd6914ef0d337d8`, `3df4c10b`, ideal |
-| `vfdgames.bcclimbr` | Crazy Climber: program | optional | no | `d553c_170`, 2048, `0f5cc854be7fdf105d9bd2114659d40c65f9d782`, `fc2eabdb`, ideal |
-| `vfdgames.bcclimbr.display` | Crazy Climber: drawing of the display | optional | no | `bcclimbr.svg`, 219983, `61495edf276b517118280f6c8bdbf0c812338ba5`, `776a80ad`, ideal |
-| `vfdgames.zackman` | Zackman: program | optional | no | `hd38820a49`, 4352, `7fe20e8107361caf9ea657e504be1f8b10b8b03f`, `b97f5ef6`, ideal |
-| `vfdgames.zackman.display` | Zackman: drawing of the display | optional | no | `zackman.svg`, 910695, `eec68a9f677e3ae849414278f6461929d77f3169`, `8385497b`, ideal |
-| `vfdgames.bpengo` | Pengo: program | optional | no | `hd38820a63`, 4352, `0a322c47b9553a2739a85908ce64b9650cf93d49`, `ebd6bc64`, ideal |
-| `vfdgames.bpengo.display` | Pengo: drawing of the display | optional | no | `bpengo.svg`, 565069, `9ed56ff7bfbf70ead9bd7921f46d86f4b96ee9df`, `29ad1525`, ideal |
-| `vfdgames.bbtime` | Burger Time: program | optional | no | `hd38820a65`, 4352, `29b6a30ed543688d31ec2aa18f7938fa4eef30b0`, `33611faf`, ideal |
-| `vfdgames.bbtime.display` | Burger Time: drawing of the display | optional | no | `bbtime.svg`, 461598, `a5f38cd9c5d5ba9392c5d57ac85ecc2782b6ae7a`, `297f30de`, ideal |
-| `vfdgames.bdoramon` | Dokodemo Dorayaki Doraemon: program | optional | no | `hd38800b43`, 4352, `8937e208934b34bd9f49700aa50287dfc8bda76c`, `9387ca42`, ideal |
-| `vfdgames.bdoramon.display` | Dokodemo Dorayaki Doraemon: drawing of the display | optional | no | `bdoramon.svg`, 624751, `a9bd544a8753435bdfb8f06285aa799c47c9ff24`, `fc6ae4e4`, ideal |
-| `vfdgames.bultrman` | Ultraman Monster Battle: program | optional | no | `hd38800b52`, 4352, `f2ac3b89be8afe6fb65914ccebe1a56316b9472a`, `88d372dc`, ideal |
-| `vfdgames.bultrman.display` | Ultraman Monster Battle: drawing of the display | optional | no | `bultrman.svg`, 405725, `193ad1138bc0b8596c42517ade3dd128bacd587e`, `dfbe1dd2`, ideal |
-| `vfdgames.machiman` | Machine Man: program | optional | no | `hd38820a85`, 4352, `cab49638a326b031aa548301beb16f818759ef62`, `894b4954`, ideal |
-| `vfdgames.machiman.display` | Machine Man: drawing of the display | optional | no | `machiman.svg`, 374093, `beca9bc7fb7ef31cfecdb87b258ff91cee6a05c4`, `41436ebc`, ideal |
-| `vfdgames.pairmtch` | Pair Match: program | optional | no | `hd38820a88`, 4352, `5a80b9025aaad2ac0ab0b1436a1355ae8cd3f868`, `ffa35730`, ideal |
-| `vfdgames.pairmtch.sound` | Pair Match: the sound processor's program | optional | no | `hd38820a89`, 4352, `556d69e78a0ee1bf766fce16ed58992d7272d57f`, `3533ec56`, ideal |
-| `vfdgames.alnattck` | Alien Attack: program | optional | no | `hd38800a25`, 4352, `11e9d5f7b4ae818b077b0ee14a3b43190e20bff3`, `18b50869`, ideal |
-| `vfdgames.alnattck.display` | Alien Attack: drawing of the display | optional | no | `alnattck.svg`, 564266, `d8931a9e4faa31de292a57dfae0834da8dd8fc15`, `386bf327`, ideal |
-| `vfdgames.cpacman` | Pac-Man: program | **required** | no | `hd38820a29`, 4352, `0ef73132bd41f6ca1e4c001ae19f7f7c97eaa8d1`, `1082d577`, ideal<br>`hd38820a28`, 4352, `f56f1341485ac28ea9e6cc4d162fab18d8a4c977`, `d2ed57e5`, acceptable |
-| `vfdgames.cpacman.display` | Pac-Man: drawing of the display | **required** | no | `cpacman.svg`, 359763, `3ddb04f8d0671e1696f0a048c4064d4d9858db59`, `2e078065`, ideal |
-| `vfdgames.cdkong` | Donkey Kong: program | optional | no | `hd38820a45`, 4352, `da85d1eb4b048b77f3168630662ab94ec9baa262`, `196b8070`, ideal |
-| `vfdgames.cdkong.display` | Donkey Kong: drawing of the display | optional | no | `cdkong.svg`, 359187, `32d77aa05620127e346f07a64f1fe102ecdd960e`, `cc9f4e32`, ideal |
-| `vfdgames.cgalaxn` | Galaxian: program | optional | no | `hd38800a70`, 4352, `0f647cb78437d7e62411febf7c9ce3c5b6753a80`, `a4c5ed1d`, ideal |
-| `vfdgames.cgalaxn.display` | Galaxian: drawing of the display | optional | no | `cgalaxn.svg`, 712225, `de55011338deca7fb7f1a06040492b897ce2cadb`, `c351da8e`, ideal |
-| `vfdgames.cfrogger` | Frogger: program | optional | no | `m58846-701p`, 4096, `7fa53b617f4bb54be32eb209e9b88131e11cb518`, `ba52a242`, ideal |
-| `vfdgames.cfrogger.display` | Frogger: drawing of the display | optional | no | `cfrogger.svg`, 786254, `d1b3f504a649c29b2f47ee1715d47dfd0f3eca05`, `1d63f0ad`, ideal |
-| `vfdgames.cmspacmn` | Ms. Pac-Man: program | optional | no | `hd38820a61`, 4352, `9d6ff3f49b4cdaee5c9e238c1ed638bfb9b99aa7`, `76276318`, ideal |
-| `vfdgames.cmspacmn.display` | Ms. Pac-Man: drawing of the display | optional | no | `cmspacmn.svg`, 849283, `8bb27f23e3dbecbb4c6d31553732cfdc850da067`, `73e192cb`, ideal |
-| `vfdgames.egalaxn2` | Galaxian 2: program | optional | no | `hd38820a13`, 4352, `4a185bc57ea03fe64f61f7db4da37b16eeb0cb54`, `112b721b`, ideal |
-| `vfdgames.egalaxn2.display` | Galaxian 2: drawing of the display | optional | no | `egalaxn2.svg`, 507935, `0009ea1a4c82041eec8168dff6181670edcac581`, `e6df6664`, ideal |
-| `vfdgames.epacman2` | Pac Man 2: program | optional | no | `hd38820a23`, 4352, `509bdd02be915089e13769f22a08e03509f03af4`, `6eab640f`, ideal |
-| `vfdgames.epacman2.display` | Pac Man 2: drawing of the display | optional | no | `epacman2.svg`, 262468, `636eed1ff8fd0371a720c31bbf24b27117f620ac`, `95aeee41`, ideal |
-| `vfdgames.epacman2r` | Pac Man 2, red Pac Man: program | optional | no | `hd38820a23`, 4352, `509bdd02be915089e13769f22a08e03509f03af4`, `6eab640f`, ideal |
-| `vfdgames.epacman2r.display` | Pac Man 2, red Pac Man: drawing of the display | optional | no | `epacman2r.svg`, 262471, `7de4f2836ad03c99fc36b59ada08aff44322beb3`, `3bf12392`, ideal |
-| `vfdgames.einvader2` | Super Space Invader 2: program | optional | no | `inv2_hd38800a31`, 4352, `41d86696e518ea071e75ed37d5dc63c0408c262e`, `10e39521`, ideal |
-| `vfdgames.einvader2.display` | Super Space Invader 2: drawing of the display | optional | no | `einvader2.svg`, 217430, `4af77438e1e00e344966a289dab633903e9c6843`, `31badc0c`, ideal |
-| `vfdgames.eturtles` | Turtles: program | optional | no | `hd38820a43`, 4352, `d1c0fb14ea7081def53b1174964b39eed1e5d5e6`, `446aa4e2`, ideal |
-| `vfdgames.eturtles.sound` | Turtles: the sound processor's program | optional | no | `cop411l-ked_n`, 512, `a53d24d62195bfbceff2e4a43199846e0950aef6`, `503d26e9`, ideal |
-| `vfdgames.eturtles.display` | Turtles: drawing of the display | optional | no | `eturtles.svg`, 1027549, `039be17b2df4beecab637cebbe48c3e3b3c2797e`, `34c16de6`, ideal |
-| `vfdgames.estargte` | Stargate: program | optional | no | `hd38820a42`, 4352, `0da32149790fa5f16097338fc80536b462169e0c`, `5f6d55a6`, ideal |
-| `vfdgames.estargte.sound` | Stargate: the sound processor's program | optional | no | `cop411l-kec_n`, 512, `65b8b24d38678c3fa970bfd639e9449a75a28927`, `fbd3c2d3`, ideal |
-| `vfdgames.estargte.display` | Stargate: drawing of the display | optional | no | `estargte.svg`, 462205, `905ae1285eb7d789f9887054192be6e954de3eab`, `e67defb1`, ideal |
-| `vfdgames.einspace` | Invader From Space: program | optional | no | `d552c_054`, 1024, `f20edb5458e54d2f6d4e45e5d59efd87e05a6f3f`, `913d9c13`, ideal |
-| `vfdgames.einspace.display` | Invader From Space: drawing of the display | optional | no | `einspace.svg`, 110894, `847621c7d6c10b254b715642d63efc9c30a701c1`, `1ec324b8`, ideal |
-| `vfdgames.galaxy2` | Galaxy II: program | optional | no | `d553c_153.s01`, 2048, `72d50647701cb4bf85ea947a149a317aaec0f52c`, `70d552b3`, ideal |
-| `vfdgames.galaxy2.display` | Galaxy II: drawing of the display | optional | no | `galaxy2d.svg`, 325057, `526d90762fc27e441d872e03d07d80dd727777a6`, `c5e5a09d`, ideal |
-| `vfdgames.galaxy2b` | Galaxy II, earlier display: program | optional | no | `d553c_153.s01`, 2048, `72d50647701cb4bf85ea947a149a317aaec0f52c`, `70d552b3`, ideal |
-| `vfdgames.galaxy2b.display` | Galaxy II, earlier display: drawing of the display | optional | no | `galaxy2b.svg`, 266375, `f6f08f2988c3069c447727841e75cc0b11e9e4f8`, `6c758744`, ideal |
-| `vfdgames.astrocmd` | Astro Command: program | optional | no | `d553c_202.s01`, 2048, `6246d561c2df1f2124575d2ca671ef85b1819edd`, `b4b34883`, ideal |
-| `vfdgames.astrocmd.display` | Astro Command: drawing of the display | optional | no | `astrocmd.svg`, 335380, `8a8c27a4442c94f3fff82206aa48fe76e2952064`, `950af2c4`, ideal |
-| `vfdgames.edracula` | Dracula: program | optional | no | `d553c_206.s01`, 2048, `c1c89ed5dd4bb1e6e98462dc8fa5af2aa48d8ede`, `b524857b`, ideal |
-| `vfdgames.edracula.display` | Dracula: drawing of the display | optional | no | `edracula.svg`, 793604, `8c2194824cd537073c9757207f671c35bc8614f3`, `062bd9b0`, ideal |
-| `vfdgames.ghalien` | Heiankyo Alien: program | optional | no | `hd38800a04`, 4352, `9f1029c5c479f78350952c4f18747341ba5ea7a0`, `019c3328`, ideal |
-| `vfdgames.ghalien.display` | Heiankyo Alien: drawing of the display | optional | no | `ghalien.svg`, 462751, `f3c2fa9ab9df9af038400a4fcfb2e9901eea6437`, `d5f2c87d`, ideal |
-| `vfdgames.gckong` | Crazy Kong: program | optional | no | `hd38800b01`, 4352, `37bb5784383daab672ed1e0e2362c7a40d8d9b3f`, `d5a2cca3`, ideal |
-| `vfdgames.gckong.display` | Crazy Kong: drawing of the display | optional | no | `gckong.svg`, 346544, `654b170f276e58f9a13d3a873efc12b574e377cf`, `a0885a76`, ideal |
-| `vfdgames.gscobra` | Super Cobra: program | optional | no | `hd38820a32`, 4352, `91dd280e4108fad7ba99191355364bd3217b9d17`, `7bbd130f`, ideal |
-| `vfdgames.gscobra.display` | Super Cobra: drawing of the display | optional | no | `gscobra.svg`, 232919, `042d5490f6fa26e3c7071f05ac88c53163b9ffca`, `c0fb4e67`, ideal |
-| `vfdgames.gjungler` | Jungler: program | optional | no | `m58846-702p`, 4096, `3389bc115d1df8d01a30611fa9e95a900d32b29b`, `94ab7060`, ideal |
-| `vfdgames.gjungler.display` | Jungler: drawing of the display | optional | no | `gjungler.svg`, 419707, `e25002377a6eab25607949b6cc49894fbdaa44a9`, `c43d55d7`, ideal |
-| `vfdgames.gdigdug` | Dig Dug: program | optional | no | `hd38820a69`, 4352, `8a15d00c4aa66e870cadde33148426463560d2e6`, `501165a9`, ideal |
-| `vfdgames.gdigdug.display` | Dig Dug: drawing of the display | optional | no | `gdigdug.svg`, 809074, `4af095cd61351348ab4b2358f134fe9161e9d626`, `0a311f63`, ideal |
-| `vfdgames.mwcbaseb` | World Championship Baseball: program | optional | no | `hd38820a09`, 4352, `69e0a867fdcf07b454b1faf835e576ae782432c0`, `25ba7dc0`, ideal |
-| `vfdgames.mwcbaseb.display` | World Championship Baseball: drawing of the display | optional | no | `mwcbaseb.svg`, 178441, `2de0f75d06714fe5e223f3221cfeaac213c41ca7`, `5522a567`, ideal |
-| `vfdgames.msthawk` | Star Hawk: program | optional | no | `hd38800a73`, 4352, `465f06b02e2e7d2277218fd447830725790a816c`, `a4f9a523`, ideal |
-| `vfdgames.msthawk.display` | Star Hawk: drawing of the display | optional | no | `msthawk.svg`, 191888, `23afe1a7413ce552fb74cee61dce90f7bc92a8f3`, `67ab8dec`, ideal |
-| `vfdgames.pbqbert` | Q*Bert: program | optional | no | `hd38820a70`, 4352, `0617a80ef7fe188ea221de32e760d45fd4318c67`, `be7c80b4`, ideal |
-| `vfdgames.pbqbert.display` | Q*Bert: drawing of the display | optional | no | `pbqbert.svg`, 456572, `26030c05b9b8c1f62050a77a26be84681ff5bdf7`, `87845a8b`, ideal |
-| `vfdgames.tccombat` | Cosmic Combat: program | optional | no | `d552c_042`, 1024, `a267be8e43b7740758eb0881b655b1cc8aec43da`, `d7b5cfeb`, ideal |
-| `vfdgames.tccombat.display` | Cosmic Combat: drawing of the display | optional | no | `tccombat.svg`, 210933, `f479b9667d0169e383a8513cff6be948fe87cc13`, `73b4e4da`, ideal |
-| `vfdgames.tmtennis` | Tennis: program | optional | no | `d552c_048`, 1024, `4d427d4dbeed901770c682338867f58c7b54eee3`, `78702003`, ideal |
-| `vfdgames.tmtennis.display` | Tennis: drawing of the display | optional | no | `tmtennis.svg`, 204490, `d59962245107da28047d6e1dfab00fe9b398c3d0`, `b000e7cb`, ideal |
-| `vfdgames.tmtron` | Tron: program | optional | no | `hd38800a88`, 4352, `d6f747a59356526698784047bcfdbb59e79b9a23`, `33db9670`, ideal |
-| `vfdgames.tmtron.display` | Tron: drawing of the display | optional | no | `tmtron.svg`, 384163, `87769420e8597fe5109f4011353334c57967084a`, `16325e35`, ideal |
-| `vfdgames.kingman` | Kingman: program | optional | no | `hd38800b23`, 4352, `660610d92ae7e5f92bddf5a3bcc2296b2ec3946b`, `f8dfe14f`, ideal |
-| `vfdgames.kingman.display` | Kingman: drawing of the display | optional | no | `kingman.svg`, 396312, `af679a5d487248a17f2d2d2a8953d2165eca346e`, `025f8b94`, ideal |
-| `vfdgames.tmpacman` | Pac Man: program | optional | no | `d553c_160`, 2048, `e3122be1873ce76a4067386bf250802776f0c2f9`, `b21a8af7`, ideal |
-| `vfdgames.tmpacman.display` | Pac Man: drawing of the display | optional | no | `tmpacman.svg`, 230222, `c3c88cb4a01a70b450fbef7e51eaeb2ffed7dc66`, `824160e5`, ideal |
-| `vfdgames.tmscramb` | Scramble: program | optional | no | `d553c_192`, 2048, `a7771e934bf8268c83f38c7ec0acc668836e0939`, `00fcc501`, ideal |
-| `vfdgames.tmscramb.display` | Scramble: drawing of the display | optional | no | `tmscramb.svg`, 243853, `045a661dd5f8af1833fd17210fba398ec2805b41`, `0c506407`, ideal |
-| `vfdgames.tcaveman` | Caveman: program | optional | no | `d553c_209`, 2048, `2fb12b60410f5567c5e3afab7b8f5aa855d283be`, `d230d4b7`, ideal |
-| `vfdgames.tcaveman.display` | Caveman: drawing of the display | optional | no | `tcaveman.svg`, 306924, `a42506d8f82ccad7598f91603e3b264ce700ca1e`, `4e214216`, ideal |
-| `vfdgames.alnchase` | Alien Chase: program | optional | no | `d553c_258`, 2048, `6a20aaacc9748f0e0335958f3cea482e36153704`, `c5284ff5`, ideal |
-| `vfdgames.alnchase.display` | Alien Chase: drawing of the display | optional | no | `alnchase.svg`, 576555, `087e2fd66e978f9b3b10401dd0935b4b28a7823f`, `b2c1734b`, ideal |
-| `vfdgames.vinvader` | Invaders: program | optional | no | `hd38750a45`, 2176, `70238c6c40c3d513f8eced1cb81bdd4dbe12f16c`, `32de6056`, ideal |
-| `vfdgames.vinvader.display` | Invaders: drawing of the display | optional | no | `vinvader.svg`, 166391, `323efa378cd47297b55be5d93b130bb8f955fbe9`, `baa5595a`, ideal |
-
-## Mattel Electronics handheld games (`b6000`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `b6000.mfootb` | Football: program | **required** | no | `b6100eb`, 896, `667ff6cabced89ef4ad848b73d66a06526edc5e6`, `5b27620f`, ideal |
-| `b6000.autorace` | Auto Race: program | optional | no | `b6000ca`, 512, `aa5d0b46a08e2460081d4148cf254dc5ec53817e`, `a112c928`, ideal |
-| `b6000.misatk` | Missile Attack: program | optional | no | `b6001ea`, 512, `6f33f57ea312cb2018fb59f72eaff3a9642e74a2`, `56564b79`, ideal |
-| `b6000.mbaseb` | Baseball: program | optional | no | `b6101-12`, 896, `cd43126db7c6262f659f325aa58420e1a8a1a659`, `7720ddcc`, ideal |
-| `b6000.gravity` | Gravity: program | optional | no | `b6102-11`, 896, `593224d3a2a5b6022f0d73b6e6fb9093d2d54f68`, `532f332e`, ideal |
-
-## Electronic games on NEC's uCOM-4 (`ucom4`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `ucom4.grobot9` | Game Robot 9: program | **required** | no | `ttgr-511`, 2048, `55ae7e23f6dd46cc6e1a65839327726678410c3a`, `1f25b2bb`, ideal |
-| `ucom4.tactix` | Tactix: program | optional | no | `d557lc_512`, 2048, `15a5de28a3c03e6894d29c56b5b424983569ccf2`, `1df738cb`, ideal |
-| `ucom4.ctntune` | Name That Tune: program | optional | no | `d557lc_513`, 2048, `32b8fc8cb92fc1fd27da9148788a09d3bcd46a92`, `cd85ee23`, ideal |
-| `ucom4.mvbfree` | Mini-Vid: Break Free: program | optional | no | `d553c_049`, 2048, `97887e486fa29b1fc4a5a40cacf3c960f67aacbf`, `d64a8399`, ideal |
-| `ucom4.efball` | Electronic Football: program | optional | no | `d553c_080`, 2048, `6cc98074dae9361fa8c0ed6501b6a57ad325ccbd`, `54c1027f`, ideal |
-
-## Electronic games on National's COP400 (`cop400`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `cop400.h2hbaskbc` | Head to Head Basketball (slower): program | **required** | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, `87152509`, ideal |
-| `cop400.h2hhockeyc` | Head to Head Hockey (slower): program | optional | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, `87152509`, ideal |
-| `cop400.h2hsoccerc` | Head to Head Soccer: program | optional | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, `87152509`, ideal |
-| `cop400.mbaskb2` | Basketball 2: first program | optional | no | `cop420l_nmp`, 1024, `e96435bd1d0b2bea5140efdfe21f4684f2525075`, `afc44378`, ideal |
-| `cop400.mbaskb2.second` | Basketball 2: second program | optional | no | `cop420l_nmq`, 1024, `3f711d8b7c7c5dd13c68bf1ef980d2f784b748f4`, `70943f6f`, ideal |
-| `cop400.msoccer2` | Soccer 2: first program | optional | no | `cop420l_nnm`, 1024, `525486e8a18ec6132e53f9be582b2667172230a9`, `c9169aca`, ideal |
-| `cop400.msoccer2.second` | Soccer 2: second program | optional | no | `cop420l_nnk`, 1024, `5d269816248319a2bca1708d5022af455d52682d`, `a84dd5f4`, ideal |
-| `cop400.lafootb` | Look Alive! Football: program | optional | no | `cop421l_hcj`, 1024, `7a39f5a5f10b8a2bd72da3ff3f3fcfaad35ead5f`, `a9cc1e94`, ideal |
-| `cop400.ctstein` | Einstein: program | optional | no | `cop421-nez_n`, 1024, `b2b74891d36813d9a1eefd56a925054997c4b7f7`, `16148e03`, ideal |
-| `cop400.lchicken` | I Took a Lickin' From a Chicken: program | optional | no | `cop421-njc_n`, 1024, `9714327518f65ebefe38ac7911bed2b9b9c77307`, `319e7985`, ideal |
-| `cop400.funjacks` | Funtronics: Jacks: program | optional | no | `cop410l_b_ngs`, 512, `f116cc27ae721b3a3e178fa13765808bdc275663`, `863368ea`, ideal |
-| `cop400.funrlgl` | Funtronics: Red Light Green Light: program | optional | no | `cop410l_b_nhz`, 512, `f0bc8125d922949e0d7ab1ba89c805a836d20e09`, `4065c3ce`, ideal |
-| `cop400.funtag` | Funtronics: Tag: program | optional | no | `cop410l_b_gtj`, 512, `34e5f39e32f220007d353c93787c1a6d117592c1`, `ce565da6`, ideal |
-| `cop400.minspace` | Invasion From Space: program | optional | no | `cop421_us4345764`, 1024, `4e5fd566a5a26c066cc14623a9bd01e109ebf797`, `0068c3a3`, ideal |
-| `cop400.plus1` | Plus One: program | optional | no | `cop410l_b_nne`, 512, `8e7284b526dc6b99b9d921c9ad608972a761dc36`, `dbde3864`, ideal |
-| `cop400.lightfgt` | Lightfight: program | optional | no | `cop421l-hla_n`, 1024, `2328cbb195faf93c575f3afa3a1fe0079180edd7`, `aceb2d65`, ideal |
-| `cop400.bshipg` | Electronic Battleship: program | optional | no | `cop420-jwe_n`, 1024, `34931463b806b48dce4f8ae2361512510bae0ebf`, `5ea8111a`, ideal |
-| `cop400.lilcomp` | My Little Computer: program | optional | no | `cop444l_1066666`, 2048, `2c38c2f0bd4222166298a50dec88339b06362005`, `fb4674d2`, ideal |
-| `cop400.mdallas` | Dalla$: program | optional | no | `cop444l-hyn_n`, 2048, `778d24512180892f58c49df3c72ca77b2618d63b`, `7848b78c`, ideal |
-| `cop400.copspa` | COPS Pocket Assistant: program | optional | no | `cop444l-jxy_n`, 2048, `d557a5ede206fa0dff7b549acef9e0ef48e48c8a`, `8e5da5d2`, ideal |
-| `cop400.dimension` | The Dimension: program | optional | no | `nmc27c16q`, 2048, `f593b7bcd1b0217d3b7bce23a58271e651aa7b2e`, `9123e684`, ideal |
-| `cop400.solution` | The Solution: program | optional | no | `etc2716q`, 2048, `6d505fdc94028cbdf6445df9e9451156a9d5f372`, `cf990f88`, ideal |
-| `cop400.einvaderc` | Space Invader (grey case): program | optional | no | `copl444-hrz_n_inv_ii`, 2048, `0e92ab0517f7b7687293b189d30d57110df20fe0`, `76400f38`, ideal |
-| `cop400.qkracera` | QuizKid Racer (later chip): program | optional | no | `cop420-npg_n`, 1024, `23d1a1819e6ba552d8da83da2948af1cf5b13d5b`, `17f8e538`, ideal |
-| `cop400.comparca` | Computerized Arcade (later chip): program | optional | no | `cop421-upg_n.ic1`, 1024, `68bc84a108476c41f91b882d24cb516ba72a8d99`, `dcaf8655`, ideal |
-
-## Electronic games on General Instrument's PIC (`pic165x`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `pic165x.touchme` | Touch Me: program | **required** | no | `pic_1655a-053`, 1024, `53ffe111d43db1c110847590350ef62f02ed5e0e`, `f0858f0a`, ideal |
-| `pic165x.maniac` | Maniac: program | optional | no | `pic_1655a-036`, 1024, `e97ae44d3c1e74c7e1024bb0bdab03eecdc9f827`, `a96f7011`, ideal |
-| `pic165x.flash` | Flash: program | optional | no | `pic_1655a-078`, 1024, `57ac4620d87492280ab8cf69c148f98e38ecedc4`, `bf780733`, ideal |
-| `pic165x.matchme` | Match Me: program | optional | no | `pic_1655a-049`, 1024, `57cbac18baa201927e99cd69cc2ffda4d2e642bb`, `fa3f4805`, ideal |
-| `pic165x.melodym` | Melody Madness: program | optional | no | `pic_1655a-094`, 1024, `20e326085878f69a9d4ef1651ef4443f27188567`, `6d35bd7b`, ideal |
-| `pic165x.leboom` | Le Boom: program | optional | no | `pic_1655a-061`, 1024, `e3795b347fd5df9de084da36e33f6b70fbc0b0ae`, `5880eea1`, ideal |
-| `pic165x.sfxphasor` | Sound FX Phasor: program | optional | no | `pic_1655a-522`, 1024, `49b089681149254041c14a740cad19a619725c3c`, `0af77e83`, ideal |
-| `pic165x.rockpin` | Rocket Pinball: program | optional | no | `pic_1650a-110_69-11397`, 1024, `952feaff70fde53a9eda84c54704520d50749e78`, `d5396e77`, ideal |
-| `pic165x.hccbaskb` | Half Court Computer Basketball: program | optional | no | `69-11557`, 1024, `1933f87f82c4c53f953534dba7757c9afc52d5bc`, `56e81079`, ideal |
-| `pic165x.drdunk` | Dr. Dunk: program | optional | no | `pic_1655a-051`, 1024, `7055e32846c913e68f7d35f279cd537f6325f4f2`, `92534b40`, ideal |
-| `pic165x.ttfball` | Football (1655A-033): program | optional | no | `pic_1655a-033`, 1024, `f7fe464663c56e2181a31a1dc5f1f5239df57bed`, `2b500501`, ideal |
-| `pic165x.ttfballa` | Football (1655-024): program | optional | no | `pic_1655-024`, 1024, `ef72759f20b5a99e0366863caad1e26be114263f`, ideal |
-| `pic165x.us2pfball` | Electronic 2-Player Football: program | optional | no | `pic_1650a-144`, 1024, `33f89c79e7e090710681dffe09eddaf66b5cb794`, `ef3677c9`, ideal |
-
-## Electronic games on National's MM5799 (`mm5799`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `mm5799.mbaskb` | Basketball: program | **required** | no | `mm4799_c_ncx`, 1536, `04708c043a763bf92d765095e9551388a1d967e8`, `d0e5fce1`, ideal |
-| `mm5799.mbaskb.figures` | Basketball: figures of the display | **required** | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
-| `mm5799.msoccer` | Soccer: program | optional | no | `mm4799_c_ndc`, 1536, `6b3d58f633b4b36f533e9a3b3ca091b2e5ea5018`, `4b5ce604`, ideal |
-| `mm5799.msoccer.figures` | Soccer: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
-| `mm5799.mhockey` | Hockey: program | optional | no | `mm4799_c_nfr`, 1536, `e6c81572f47d93f4c13472f477aac67e05841976`, `979e5c5b`, ideal |
-| `mm5799.mhockey.figures` | Hockey: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
-| `mm5799.mhockeya` | Hockey (Canada and Europe): program | optional | no | `mm4799_c_ndc`, 1536, `6b3d58f633b4b36f533e9a3b3ca091b2e5ea5018`, `4b5ce604`, ideal |
-| `mm5799.mhockeya.figures` | Hockey (Canada and Europe): figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
-| `mm5799.qkracer` | QuizKid Racer: program | optional | no | `mm4799_c_duz`, 1536, `809e902a11e23bed010ac795ab8dc50e5c1869dc`, `8b484d2a`, ideal |
-| `mm5799.qkracer.figures` | QuizKid Racer: figures of the display | optional | no | `mm5799_qkracer_output.pla`, 254, `e3321d5cc4ecef363df7ef94f47e860c7a6d8c7e`, `f095fc51`, ideal |
-| `mm5799.qkspeller` | QuizKid Speller: program | optional | no | `mm4799_c_ndf`, 1536, `78eb79dcc414ed2a955450ffb3be431ecc2edb0c`, `0f497a12`, ideal |
-| `mm5799.qkspeller.figures` | QuizKid Speller: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
-| `mm5799.cambrp` | Cambridge Programmable: program | optional | no | `mm5799nbp_n`, 1536, `04b7bf24e994cd453584d233405621f8110feded`, `f4e9063b`, ideal |
-| `mm5799.cambrp.figures` | Cambridge Programmable: figures of the display | optional | no | `mm5799_cambrp_output.pla`, 254, `acd77c066a7b7d18c3ea10f137a45ab83d1c53e1`, `eb882256`, ideal |
-
-## Wildfire (`amis2000`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `amis2000.wildfire` | Wildfire: program | **required** | no | `us4334679`, 1536, `1e00ddd402acfc2cc267c34eed4b89d863e2144f`, `84ac0f1f`, ideal |
-
-## Scrabble Lexor (`mb8841`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `mb8841.scrablex` | Scrabble Lexor: program | **required** | no | `mb8841_320m`, 2048, `44e385225c5e8818ed93c3654a294aa412042e34`, `bef4ab5a`, ideal |
-
-## Adventure Vision (`advision`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `advision.bios` | The 8048's ROM | **required** | no | `ins8048-11kdp_n.u5`, 1024, `bf7b0663e9125c9bfb950232eab627d9dbda8460`, `279e33d1`, ideal |
-| `advision.sound` | The sound processor's ROM | **required** | no | `cop411l-kcn_n.u8`, 512, `8b6f8c30dd3e9d8e43f1ea20fba2361b383790eb`, `81e95975`, ideal |
-
-## K-2-8 (`k28`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `k28.program` | Program of the TMS1400 | **required** | no | `mp7324`, 4096, `d649b6477ea8634b3a3ba34dde7e5e913855801f`, `8d304cf2`, ideal |
-| `k28.outputs` | Output array of the TMS1400 | **required** | no | `tms1400_k28_output.pla`, 557, `3fe5819c138a90e7fc12817415f2622ca81b40b2`, `3a5c7005`, ideal |
-| `k28.display` | Program of the SMC1112, for the display | **required** | no | `smc1112_d2n0`, 2048, `a0b0280920bf0ac02a1aaf02d534dddbae829433`, `e985fd67`, ideal |
-| `k28.speech` | Speech ROM | **required** | no | `cm62084`, 16384, `96fa484c392c451599bc083b8376cad9c998df7d`, `cd1376f7`, ideal |
-
-## K-2-8 of 1981 (`k28o`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `k28o.program` | Program of the 8021 | **required** | no | `p8021_7-230-itl`, 1024, `fac98ce652340ffb2d00952697c3a9ce75393fa4`, `15536d20`, ideal |
-| `k28o.speech.1` | First speech ROM | **required** | no | `cm62050u`, 16384, `e22435568ed11c6516a3b4008131f99cd4e47aa9`, `6afb8645`, ideal |
-| `k28o.speech.2` | Second speech ROM | **required** | no | `cm62051u`, 16384, `831be669423ba60c7f85a896b4b09a1295478bd9`, `0fa61baa`, ideal |
-| `k28o.phonemes` | Phonemes of the Votrax SC-01-A | **required** | no | `sc01a.bin`, 512, `1d6da90b1807a01b5e186ef08476119a862b5e6d`, `fc416227`, ideal |
-
-## Electronic games on Matsushita's MN1400 (`mn1400`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `mn1400.compperf` | Computer Perfection: program | **required** | no | `mn1400ml`, 1024, `f6281bb5a5a7ffeead107681d68b66a4844e93ad`, `8d5ab2af`, ideal |
-| `mn1400.compperf.outputs` | Computer Perfection: what the D outputs show for a digit | **required** | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, `07489d8b`, ideal |
-| `mn1400.tmbaskb` | Basketball: program | optional | no | `tomy_basket_mn9008`, 1024, `17855397cf05963c1381191cd4731860b8e180a8`, `25be3560`, ideal |
-| `mn1400.tmbaskb.outputs` | Basketball: what the D outputs show for a digit | optional | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, `07489d8b`, ideal |
-| `mn1400.scrablexa` | Scrabble Lexor (MN1405): program | optional | no | `mn1405ms`, 2048, `b319cb0f0539e7516bb28f1182665b05b7dd16b1`, `d6d61d03`, ideal |
-| `mn1400.scrablexa.outputs` | Scrabble Lexor (MN1405): what the D outputs show for a digit | optional | no | `mn1400_scrablexa_output.pla`, 428, `cf19be34391dae0a8aacc7be53f2a3415fed3108`, `555fe168`, ideal |
 
 ## ET-3400 (`et3400`)
 
@@ -4579,6 +3693,1156 @@ file can also be chosen by hand for any id.
 | `dim68k.keyboard` | Dimension 68000 keyboard: the 8048's program | **required** | no | `20-08048-399`, 1024, `a0a356e355b4df6c9565d186e2c878a6302de1b8`, `558ad86a`, ideal |
 | `dim68k.keyboard_table` | Dimension 68000 keyboard: the codes' EPROM (MC114) | **required** | no | `mc114 rev A`, 4096, `d1e87c8ccd17e4e2249fe89f13111ec881b7ebae`, `950542e3`, ideal |
 
+## Texas Instruments TMS1000 Handhelds (`tms1000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `tms1000.simon` | Simon: program | **required** | no | `tms1000.u1`, 1024, `35dddb018a8a2b31f377ab49c1f0cb76951b81c0`, `9961719d`, ideal<br>`mp3300, revision F`, 1024, `45960e4242a08495f2a99fc5d44728eabd93cd9f`, `b9fcf93a`, acceptable |
+| `tms1000.ssimon` | Super Simon: program | optional | no | `mp3476`, 2048, `cbd0bcfc11a534aa0be5d011584cdcac58ff437a`, `98200571`, ideal |
+| `tms1000.merlin` | Merlin: program | optional | no | `mp3404a`, 2048, `76ca3605d3fde1df62f79b9bb1f534c2a2ae0229`, `7515a75d`, ideal |
+| `tms1000.merlin.outputs` | Merlin: output array | optional | no | `tms1100_merlin_output.pla`, 365, `12bd58e4d6676eb8c7059ef53598279e4f1a32ea`, `3921b074`, ideal |
+| `tms1000.mmerlin` | Master Merlin: program | optional | no | `mp7351`, 4096, `242c1278ddfe92c28fd7cd87300e48e7a4827831`, `0f7a4c83`, ideal |
+| `tms1000.mmerlin.outputs` | Master Merlin: output array | optional | no | `tms1400_mmerlin_output.pla`, 557, `f2afc52df700daa0eb7356c7876af9b2966f971b`, `fd3dcd93`, ideal |
+| `tms1000.copycat` | Copy Cat: program | optional | no | `mp0919`, 1024, `16daadb8dbf53aaab8a71833017b4a578d035d6d`, `92a21299`, ideal |
+| `tms1000.copycat.outputs` | Copy Cat: output array | optional | no | `tms1000_copycat_output.pla`, 365, `ac1a003eab3f69e09e9050cb24ea17211e0523fe`, `b1d0c96d`, ideal |
+| `tms1000.comp4` | Comp IV: program | optional | no | `tmc0904nl_cp0904a`, 1024, `738e109b38c97804b4ec52bed80b00a8634ad453`, `6233ee1b`, ideal |
+| `tms1000.comp4.outputs` | Comp IV: output array | optional | no | `tms0980_comp4_output.pla`, 352, `459b92ad62421932df61b7e3965f1821f9636a2c`, `144ce2d5`, ideal |
+| `tms1000.comp4.instructions` | Comp IV: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, `e038fc44`, ideal |
+| `tms1000.comp4.micro` | Comp IV: micro-instruction array | optional | no | `tms0970_comp4_micro.pla`, 860, `25484e18f6a07f7cdb21a07220e2f2a82fadfe7b`, `ee9d7d9e`, ideal |
+| `tms1000.comp4.segments` | Comp IV: segment array | optional | no | `tms0980_comp4_segment.pla`, 157, `311be3f95a97936b6d1a4dcfa7746da26318ce54`, `73426b07`, ideal |
+| `tms1000.amaztron` | Amaze-A-Tron: program | optional | no | `mp3405`, 2048, `17772681271b59280687492f37fa0859998f041d`, `9cbc0009`, ideal |
+| `tms1000.amaztron.outputs` | Amaze-A-Tron: output array | optional | no | `tms1100_amaztron_output.pla`, 365, `3c256a3db4f0aa9d93cf78124db39f4cbdc57e4a`, `f3875384`, ideal |
+| `tms1000.cqback` | Electronic Quarterback: program | optional | no | `mp3415.u4`, 2048, `9b5cf5adaf9132ced87f611ae8c3148b9b62ba89`, `65ebdabf`, ideal |
+| `tms1000.cqback.outputs` | Electronic Quarterback: output array | optional | no | `tms1100_cqback_output.pla`, 365, `593b6b7de981a28d1b4a33336b39df92d02ed4f4`, `c6dcbfd0`, ideal |
+| `tms1000.h2hfootb` | Head to Head Football: program | optional | no | `mp3460.u3`, 2048, `5052e706f992c6c4bada1fa7769589eec3df6471`, `3a4e53a8`, ideal |
+| `tms1000.h2hfootb.outputs` | Head to Head Football: output array | optional | no | `tms1100_h2hfootb_output.pla`, 365, `16bd6fc8e3cd16d5f8fd32d0c74e67de77f5487e`, `c8d85873`, ideal |
+| `tms1000.bankshot` | Bank Shot: program | optional | no | `mp7313`, 4096, `a8730dc8a282ffaa3d89e675f371d43eb39f39b4`, `7a5016a9`, ideal |
+| `tms1000.bankshot.outputs` | Bank Shot: output array | optional | no | `tms1400_bankshot_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, `7539283b`, ideal |
+| `tms1000.splitsec` | Split Second: program | optional | no | `mp7314`, 4096, `f0fc1f56a829252185592a2508740354c50bedf8`, `e94b2098`, ideal |
+| `tms1000.splitsec.outputs` | Split Second: output array | optional | no | `tms1400_splitsec_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, `7539283b`, ideal |
+| `tms1000.h2hbaskb` | Head to Head Basketball: program | optional | no | `mp3320a`, 1024, `14a765e42a39f8d3a465c990e09dd651e595a1c5`, `39a63f43`, ideal |
+| `tms1000.h2hbaskb.outputs` | Head to Head Basketball: output array | optional | no | `tms1000_h2hbaskb_output.pla`, 365, `96303eb22375129b0dfbfcd823c8ca5b919511bc`, `9d1a91e1`, ideal |
+| `tms1000.h2hhockey` | Head to Head Hockey: program | optional | no | `mp3321a`, 1024, `ed740c98ce96ad70ee5237eccae1f54a75ad8100`, `e974e604`, ideal |
+| `tms1000.h2hhockey.outputs` | Head to Head Hockey: output array | optional | no | `tms1000_h2hhockey_output.pla`, 365, `96303eb22375129b0dfbfcd823c8ca5b919511bc`, `9d1a91e1`, ideal |
+| `tms1000.h2hbaseb` | Head to Head Baseball: program | optional | no | `mp1525`, 2048, `2cc9f35f077c1209c46d16ec853af87e4725c2fd`, `b5d6bf9b`, ideal |
+| `tms1000.h2hbaseb.outputs` | Head to Head Baseball: output array | optional | no | `tms1100_h2hbaseb_output.pla`, 365, `6ab4a7c52e6010b7c7158463cb499973e52ff556`, `cb3d7e38`, ideal |
+| `tms1000.tc4` | Total Control 4: program | optional | no | `mp7334`, 4096, `a9ae342d7ff8dae1dedcd1e4984bcfae68586581`, `923f3821`, ideal |
+| `tms1000.tc4.outputs` | Total Control 4: output array | optional | no | `tms1400_tc4_output.pla`, 557, `f83bf5faa5b3cb51f87adc1639b00d6f9a71ad19`, `3b908725`, ideal |
+| `tms1000.esoccer` | Electronic Soccer: program | optional | no | `mp0158.ic1`, 1024, `5f6881f8247094abf8cffb17f6e6586e94cff38c`, `ae4581ea`, ideal |
+| `tms1000.esoccer.outputs` | Electronic Soccer: output array | optional | no | `tms1000_esoccer_output.pla`, 365, `99d07902126b5a1c1abf43340f30d3390da5fa92`, `c6eeabbd`, ideal |
+| `tms1000.ebball` | Electronic Baseball: program | optional | no | `mp0914`, 1024, `b2fe4b3ca72d6b4c9bfa84d67f64afdc215e7178`, `3c6fb05b`, ideal |
+| `tms1000.ebball.outputs` | Electronic Baseball: output array | optional | no | `tms1000_ebball_output.pla`, 365, `8d73ee35444299595961225528b153e3a5fe66bf`, `062bf5bb`, ideal |
+| `tms1000.ebball2` | Electronic Baseball 2: program | optional | no | `mp0923`, 1024, `a294ce7614b2cdb01c754a7a50d60d807e3f0939`, `077acfe2`, ideal |
+| `tms1000.ebball2.outputs` | Electronic Baseball 2: output array | optional | no | `tms1000_ebball2_output.pla`, 365, `d69e590d288ef99293d86716498f3971528e30de`, `adcd73d1`, ideal |
+| `tms1000.ebball3` | Electronic Baseball 3: program | optional | no | `6007_mp1204`, 2048, `9481ae244152187d85349d1a08e439e798182938`, `987a29ba`, ideal |
+| `tms1000.ebball3.outputs` | Electronic Baseball 3: output array | optional | no | `tms1100_ebball3_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, `00db663b`, ideal |
+| `tms1000.einvader` | Space Invader: program | optional | no | `mp1211`, 2048, `d7d54921dab22bb0c2956c896a5d5b56b6f64969`, `b6efbe8e`, ideal |
+| `tms1000.einvader.outputs` | Space Invader: output array | optional | no | `tms1100_einvader_output.pla`, 365, `61cace1eb09244663de98d8fb04d9459b19668fd`, `490158e1`, ideal |
+| `tms1000.raisedvl` | Raise the Devil: program | optional | no | `mp1221`, 2048, `214249406fcaf44efc6350022bd534e59ec69c88`, `782791cc`, ideal |
+| `tms1000.raisedvl.outputs` | Raise the Devil: output array | optional | no | `tms1100_raisedvl_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, `00db663b`, ideal |
+| `tms1000.f2pbball` | 2 Player Baseball: program | optional | no | `mp0154`, 1024, `b2de32e83ab447b22d6828f0081843f364040b01`, `c5b45ace`, ideal |
+| `tms1000.f2pbball.outputs` | 2 Player Baseball: output array | optional | no | `tms1000_f2pbball_output.pla`, 365, `db969b22475f37f083c3594f5e4f5759048377b8`, `30c2f28f`, ideal |
+| `tms1000.f3in1` | 3 in 1: Football, Basketball, Soccer: program | optional | no | `mp1185`, 2048, `2249890e3a259095193b4331ca88c29ccd81eefe`, `53f7b28d`, ideal |
+| `tms1000.f3in1.outputs` | 3 in 1: Football, Basketball, Soccer: output array | optional | no | `tms1100_f3in1_output.pla`, 365, `f766397d84f038be96e83d40989195c98ddcb1d9`, `51d947bc`, ideal |
+| `tms1000.cnfball` | Electronic Football (Conic): program | optional | no | `mp0170`, 1024, `fea6ae03c4ef329d825f8688e6854df15023d47e`, `50e8a44f`, ideal |
+| `tms1000.cnfball.outputs` | Electronic Football (Conic): output array | optional | no | `tms1000_cnfball_output.pla`, 365, `b4cf450e4d895eddb67448aa69e4f18a5a84e033`, `0af52f64`, ideal |
+| `tms1000.cnbaskb` | Electronic Basketball (Conic): program | optional | no | `mp0907`, 1024, `744ca60bb853a2785184042e747530a9e02488f8`, `35f84f0f`, ideal |
+| `tms1000.cnbaskb.outputs` | Electronic Basketball (Conic): output array | optional | no | `tms1000_cnbaskb_output.pla`, 365, `8356112da71b351420a88d7e394e7d03e429368c`, `b4e28956`, ideal |
+| `tms1000.tmvolleyb` | Volleyball: program | optional | no | `mp0159_tomy_volley`, 1024, `90f222d6a3bef7b27709ef2816c15867921a8d4c`, `0088b0cc`, ideal |
+| `tms1000.tmvolleyb.outputs` | Volleyball: output array | optional | no | `tms1000_tmvolleyb_output.pla`, 365, `d90656a7884b37c7fd49989f8d38dd376b74557b`, `01af7efd`, ideal |
+| `tms1000.ssports4` | Super Sports-4: program | optional | no | `mp1219`, 2048, `12a625a13bdb57b82b35c42b175d38756a1e2e04`, `865c06d6`, ideal |
+| `tms1000.ssports4.outputs` | Super Sports-4: output array | optional | no | `tms1100_ssports4_output.bin`, 32, `3348edb697e996b5ab82be54076b9cd444e0f2b1`, `cd6f162f`, ideal |
+| `tms1000.scruiser` | Space Cruiser and Strategy Football: program | optional | no | `mp1209`, 2048, `52beb30d8a5e4c85433db5722024f4011a07345b`, `a0280de4`, ideal |
+| `tms1000.scruiser.outputs` | Space Cruiser and Strategy Football: output array | optional | no | `tms1100_scruiser_output.bin`, 32, `3348edb697e996b5ab82be54076b9cd444e0f2b1`, `cd6f162f`, ideal |
+| `tms1000.playmaker` | Playmaker: Hockey, Soccer, Basketball: program | optional | no | `mp1215`, 2048, `33f6e2b86fae2fd9e4b0a4b8dc842c257ca3047d`, `bfc7b6c8`, ideal |
+| `tms1000.playmaker.outputs` | Playmaker: Hockey, Soccer, Basketball: output array | optional | no | `tms1100_playmaker_output.pla`, 365, `4a9af9f3d18af504145690cb0f6444ff1aef26ca`, `0cd484d6`, ideal |
+| `tms1000.dxfootb` | Deluxe Football with Instant Replay: program | optional | no | `mp7302`, 4096, `c1318fe5c8f2db021d7d1264fc70158944045fa3`, `a8077062`, ideal |
+| `tms1000.dxfootb.outputs` | Deluxe Football with Instant Replay: output array | optional | no | `tms1400_dxfootb_output.pla`, 557, `8030e6dcd3878b58668c98cff36d93b764e1d67f`, `a1b3d2c0`, ideal |
+| `tms1000.fingbowl` | Finger Bowl: program | optional | no | `mp1288`, 2048, `65efe9fb25f6a5e0a1319558388d84053e003e93`, `8eb489ad`, ideal |
+| `tms1000.fingbowl.outputs` | Finger Bowl: output array | optional | no | `tms1100_fingbowl_output.bin`, 32, `777c06c1ebb7884a268385b0f9d6d064400ff757`, `b84a8afb`, ideal |
+| `tms1000.t7in1ss` | 7 in 1 Sports Stadium: program | optional | no | `mp7304`, 4096, `fa10e60686af6828a61f05046abc3854ab49af95`, `2a1c8390`, ideal |
+| `tms1000.t7in1ss.outputs` | 7 in 1 Sports Stadium: output array | optional | no | `tms1400_t7in1ss_output.pla`, 557, `bb7d58fa04e7606ccdf5b209e1b089948bdd1e7c`, `6b7660f7`, ideal |
+| `tms1000.ebaskb2` | Basketball 2: program | optional | no | `6010_mp1218`, 2048, `c8a79d5aca7e37b637a4d152150acba9f41aad96`, `0089ede8`, ideal |
+| `tms1000.ebaskb2.outputs` | Basketball 2: output array | optional | no | `tms1100_ebaskb2_output.pla`, 365, `5a9bb8e1d95a9f6919b05ff9471fa0a8014b8b81`, `c18103ae`, ideal |
+| `tms1000.h2hboxing` | Head to Head Boxing: program | optional | no | `m34018`, 2048, `aa2735088d709fa8d9188c4fb7982a53e3a8c1bc`, `e26a11a3`, ideal |
+| `tms1000.h2hboxing.outputs` | Head to Head Boxing: output array | optional | no | `tms1100_h2hboxing_output.pla`, 365, `31ee3f779270a23f05f9ad508283d2569ef069f1`, `ffb0e63d`, ideal |
+| `tms1000.tcfball` | Championship Football: program | optional | no | `mp1193`, 2048, `bb6af47b42d989494f21475a73f072cddf58c99f`, `7d9f446f`, ideal |
+| `tms1000.tcfball.outputs` | Championship Football: output array | optional | no | `tms1100_tcfball_output.pla`, 365, `df0e706c552bf74123aa65e71b0c9b4d33cddb2b`, `26b2996e`, ideal |
+| `tms1000.starwbc` | Star Wars Electronic Battle Command: program | optional | no | `mp3438a`, 2048, `d1f39c69a543c128023ba11cc6228bacdfab04de`, `c12b7069`, ideal |
+| `tms1000.starwbc.outputs` | Star Wars Electronic Battle Command: output array | optional | no | `tms1100_starwbc_output.pla`, 365, `06b60b207540e9b726439141acadea9aba718013`, `d358a76d`, ideal |
+| `tms1000.lostreas` | Lost Treasure: program | optional | no | `m34038`, 2048, `ebbaa8b2f909f4300887aa2dbdb7185eedc75d3f`, `4c996f63`, ideal |
+| `tms1000.lostreas.outputs` | Lost Treasure: output array | optional | no | `tms1100_lostreas_output.pla`, 365, `d25974e6901eb10c52cdda12e6d4a13e26745e6f`, `c62d850f`, ideal |
+| `tms1000.cnsector` | Code Name: Sector: program | optional | no | `mp0905bnl_za0379`, 1024, `b37fef86bb2bceaf0ac8bb3745b4702d17366914`, `201036e9`, ideal |
+| `tms1000.cnsector.outputs` | Code Name: Sector: output array | optional | no | `tms0980_cnsector_output.pla`, 352, `30c3c73cec194debdcb1dd01b4adfefaeddf9516`, `c8bfb9d2`, ideal |
+| `tms1000.cnsector.instructions` | Code Name: Sector: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, `e038fc44`, ideal |
+| `tms1000.cnsector.micro` | Code Name: Sector: micro-instruction array | optional | no | `tms0970_common3_micro.pla`, 860, `2653766f9fd74d41d44013bb6f54c0973a6080c9`, `059f5bb4`, ideal |
+| `tms1000.cnsector.segments` | Code Name: Sector: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, `c03cccd8`, ideal |
+| `tms1000.elecdet` | Electronic Detective: program | optional | no | `mp6100a`, 4096, `240bdb44b7d67d3b13ebf75851635ac4b4ca2bfd`, `9522fb2d`, ideal |
+| `tms1000.elecdet.outputs` | Electronic Detective: output array | optional | no | `tms0980_elecdet_output.pla`, 352, `e486802151a704c6273d4a8682c9c374d27d1e6d`, `5d12c24a`, ideal |
+| `tms1000.elecdet.instructions` | Electronic Detective: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, `42db9a38`, ideal |
+| `tms1000.elecdet.micro` | Electronic Detective: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, `3709014f`, ideal |
+| `tms1000.elecdet.segments` | Electronic Detective: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, `399aa481`, ideal |
+| `tms1000.stopthief` | Stop Thief: program | optional | no | `mp6101b`, 4096, `481f8653064c142fe5d9314b750bcd73797b92b2`, `b9c9d64a`, ideal |
+| `tms1000.stopthief.outputs` | Stop Thief: output array | optional | no | `tms0980_stopthief_output.pla`, 352, `dea6365f2e6b50a52f1a8f1d8417176b905d2bc9`, `680ca1c1`, ideal |
+| `tms1000.stopthief.instructions` | Stop Thief: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, `42db9a38`, ideal |
+| `tms1000.stopthief.micro` | Stop Thief: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, `3709014f`, ideal |
+| `tms1000.stopthief.segments` | Stop Thief: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, `399aa481`, ideal |
+| `tms1000.arcmania` | Electronic Arcade Mania: program | optional | no | `m34078a`, 2048, `9780c9c1ba89300b1bbe72c47e5fec68d8bb6a77`, `90ea0087`, ideal |
+| `tms1000.arcmania.outputs` | Electronic Arcade Mania: output array | optional | no | `tms1100_arcmania_output.pla`, 365, `72eedd7fd41de9c9102219f325fe8668a7c02663`, `a1517b15`, ideal |
+| `tms1000.mbdtower` | Dark Tower: program | optional | no | `mp7332`, 4096, `7edbff437da371390fa8f28b3d183f833eaa9be9`, `ebeab91a`, ideal |
+| `tms1000.mbdtower.outputs` | Dark Tower: output array | optional | no | `tms1400_mbdtower_output.pla`, 557, `72ce6d24cedf9c606f1742cd5620f75907246e87`, `64c84697`, ideal |
+| `tms1000.matchnum` | Match Number: program | optional | no | `mp0163`, 1024, `b1d4d8ea563e97ef378b42c44cb3ea4eb6abe0d2`, `37507600`, ideal |
+| `tms1000.matchnum.outputs` | Match Number: output array | optional | no | `tms1000_matchnum_output.pla`, 365, `bcec28bf25dc8c81d08851ad8a3f4e89f413017a`, `da29670c`, ideal |
+| `tms1000.eleciq` | Electronic I.Q.: program | optional | no | `mp0908`, 1024, `c9a6bcba208969560495ad9f8775f53de16a69c3`, `db59b82c`, ideal |
+| `tms1000.eleciq.outputs` | Electronic I.Q.: output array | optional | no | `tms1000_eleciq_output.pla`, 365, `22eed6d9b1fb1e5c9974ea3df16cda71a39aad57`, `b8e04232`, ideal |
+| `tms1000.phpball` | Power House Pinball: program | optional | no | `mp1180_tomy_pinb`, 2048, `bc53d1911e88b4e89d951c6f769703105c13389c`, `2163b92d`, ideal |
+| `tms1000.phpball.outputs` | Power House Pinball: output array | optional | no | `tms1100_phpball_output.pla`, 365, `ebc7bae1352f39173f1bf0dc10cdc6f635dedab4`, `87e67aaf`, ideal |
+| `tms1000.strobe` | Strobe: program | optional | no | `mp3487`, 2048, `69bba74bafc60573ed29451c3939c479851fe867`, `aaa999d3`, ideal |
+| `tms1000.strobe.outputs` | Strobe: output array | optional | no | `tms1100_strobe_output.pla`, 365, `1360e9f05bac922a27379058de16c92aca3df663`, `021bc65b`, ideal |
+| `tms1000.starwlb` | Star Wars Electronic Laser Battle Game: program | optional | no | `mp3209`, 1024, `5db191462521c4ae0b6955b31d5e8c6de65dd6a0`, `99628f9c`, ideal |
+| `tms1000.starwlb.outputs` | Star Wars Electronic Laser Battle Game: output array | optional | no | `tms1000_starwlb_output.pla`, 365, `8c74ca6af5d76425ff451bb5140a8dd2cfde850a`, `80a2d158`, ideal |
+| `tms1000.pbmastm` | Electronic Master Mind: program | optional | no | `mp3200`, 1024, `20e3f6aeecce167371bda914f263daf53c50c839`, `059dbb88`, ideal |
+| `tms1000.pbmastm.outputs` | Electronic Master Mind: output array | optional | no | `tms1000_pbmastm_output.pla`, 365, `43cc971a4feacfddfe810c8983c65d9eef3ed57b`, `b355c4d9`, ideal |
+| `tms1000.astro` | Astro: program | optional | no | `mp1133`, 4096, `05a433cce587d5c0c2d28b5fda5f0853ea6726bf`, `bc21109c`, ideal |
+| `tms1000.astro.outputs` | Astro: output array | optional | no | `tms1400_astro_output.pla`, 557, `62ae0d13a1eaafb34f1b27d7df51441b400ccd56`, `eb08957e`, ideal |
+| `tms1000.monkeysee` | Monkey See: program | optional | no | `mp0271`, 1024, `226f7688caf4a94a88241d3b61ddc4254e4a918c`, `acab0f05`, ideal |
+| `tms1000.monkeysee.outputs` | Monkey See: output array | optional | no | `tms1000_monkeysee_output.pla`, 365, `3ffbabc5d6c9b34cc06d290817d15b2be42d8b17`, `8a010e89`, ideal |
+| `tms1000.subwars` | Sub Wars: program | optional | no | `mp3352`, 1024, `65ef77b063c94ff4b6c83dace54ea2f75bd3d6a9`, `5dece1e4`, ideal |
+| `tms1000.subwars.outputs` | Sub Wars: output array | optional | no | `tms1000_subwars_output.pla`, 365, `06a875e114b7757c6f4f1727416d1739ebe60931`, `372b9bbc`, ideal |
+| `tms1000.ebknight` | Black Knight Pinball: program | optional | no | `mp1296`, 2048, `f60843779f49a8bd28291df3390086e54b9e3f40`, `bc57a46a`, ideal |
+| `tms1000.ebknight.outputs` | Black Knight Pinball: output array | optional | no | `tms1100_ebknight_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, `00db663b`, ideal |
+| `tms1000.zodiac` | Zodiac: The Astrology Computer: program | optional | no | `mp3435`, 2048, `a7e82d66314a039fcffeddf99919d9f9ad42d61d`, `ecdc3160`, ideal |
+| `tms1000.zodiac.outputs` | Zodiac: The Astrology Computer: output array | optional | no | `tms1100_zodiac_output.bin`, 32, `315e7ca9a18a06ff7dc0b95c6f119e093b15a41f`, `d35d64cb`, ideal |
+| `tms1000.esbattle` | Space Battle: program | optional | no | `en-6004_mp0920`, 1024, `be855054b4a98b05b34fd931d5c247c5c0f9b036`, `7460c179`, ideal |
+| `tms1000.esbattle.outputs` | Space Battle: output array | optional | no | `tms1000_esbattle_output.pla`, 365, `a5a9dc9bef8adb761845ad548058b55e970517d3`, `861b45a2`, ideal |
+| `tms1000.blastit` | Blast It: program | optional | no | `mp0230`, 1024, `76cd8c0e04368aa2150d428018643e1d0b9adda0`, `1eb5f473`, ideal |
+| `tms1000.blastit.outputs` | Blast It: output array | optional | no | `tms1000_blastit_output.pla`, 365, `99706d5ad58a76d47446576fac18964e602171c8`, `fa8081df`, ideal |
+| `tms1000.qfire` | Quickfire: program | optional | no | `mp3260`, 1024, `6129584c55a1629b458694cdc97edccb77ab00ba`, `f6e28376`, ideal |
+| `tms1000.qfire.outputs` | Quickfire: output array | optional | no | `tms1000_qfire_output.pla`, 365, `c8faeff0f88bfea8f032ce5bc583f049e8930c11`, `8f7668a9`, ideal |
+| `tms1000.gpoker` | Poker: program | optional | no | `mp2105`, 2048, `d14f00ba9f57e437264d972baa14a14a28ff8719`, `95a8f5b4`, ideal |
+| `tms1000.gpoker.outputs` | Poker: output array | optional | no | `tms1100_gpoker_output.pla`, 365, `cc3abd89afb1d2145dc47636553ccd0ba7de70d9`, `f7e2d812`, ideal |
+| `tms1000.ditto` | Ditto: program | optional | no | `mp1801`, 512, `4ec334be6835688413637ff9d9d7a5f0d61eba27`, `cee6043b`, ideal |
+| `tms1000.ditto.outputs` | Ditto: output array | optional | no | `tms1000_ditto_output.pla`, 365, `e95415e51ffbe5da3bde1484fcd20467dde9f09a`, `2b708a27`, ideal |
+| `tms1000.wizatron` | Wiz-A-Tron: program | optional | no | `tmc0907nl_za0379_bsp`, 1024, `b1f27e1f13f4db3b052dd50fb08dbf9c4d8db26e`, `5a6af094`, ideal |
+| `tms1000.wizatron.outputs` | Wiz-A-Tron: output array | optional | no | `tms0980_wizatron_output.pla`, 352, `e9fadcef688309adbe6c1c0545aac6883ce4a1ac`, `c0ee5c04`, ideal |
+| `tms1000.wizatron.instructions` | Wiz-A-Tron: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, `05306ef8`, ideal |
+| `tms1000.wizatron.micro` | Wiz-A-Tron: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, `7f50ab2e`, ideal |
+| `tms1000.wizatron.segments` | Wiz-A-Tron: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, `c03cccd8`, ideal |
+| `tms1000.lilprof` | Little Professor: program | optional | no | `tmc1993nl`, 1024, `7e1542045d1e731cea81a639c9ac9e91bb233b15`, `e941316b`, ideal |
+| `tms1000.lilprof.outputs` | Little Professor: output array | optional | no | `tms0980_lilprof_output.pla`, 352, `57891ffeaf34aafe8a915086c6d2feb78f5113af`, `b7416cc0`, ideal |
+| `tms1000.lilprof.instructions` | Little Professor: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, `05306ef8`, ideal |
+| `tms1000.lilprof.micro` | Little Professor: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, `7f50ab2e`, ideal |
+| `tms1000.lilprof.segments` | Little Professor: segment array | optional | no | `tms0980_common3_segment.pla`, 157, `e0145c729695a4f962970aee0571d42cee6f5a9e`, `b5b3153f`, ideal |
+| `tms1000.mathmagi` | Mathemagician: program | optional | no | `mp1030`, 2048, `4756ce42f1ea28ce5fe6498312f8306f10370969`, `a81d7ccb`, ideal |
+| `tms1000.comparc` | Computerized Arcade: program | optional | no | `cd7282sl`, 2048, `42ebd3de3449f371b99937f9df39c240d15ac686`, `a10013dd`, ideal |
+| `tms1000.xl25` | XL 25: program | optional | no | `mp4486a`, 1024, `377fcc68a517260acd51eb9746cd62914a75d739`, `bd84b515`, ideal |
+| `tms1000.xl25.outputs` | XL 25: output array | optional | no | `tms1000c_xl25_output.pla`, 558, `e0fa1b9388948197b4de2edd3cd02fbde1dbabbb`, `06ecc6e0`, ideal |
+| `tms1000.quizwizc` | Quiz Wiz Challenger: program | optional | no | `m32001`, 1024, `38c84f7416f79aa679f434a3d35df54cd9aa528a`, `053657eb`, ideal |
+| `tms1000.quizwizc.outputs` | Quiz Wiz Challenger: output array | optional | no | `tms1000_quizwizc_output.pla`, 365, `8f61bf736eb41d7029a6b165cc0a184ba0a70a2a`, `475b7053`, ideal |
+
+## Mattel Electronics Handhelds (`b6000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `b6000.mfootb` | Football: program | **required** | no | `b6100eb`, 896, `667ff6cabced89ef4ad848b73d66a06526edc5e6`, `5b27620f`, ideal |
+| `b6000.autorace` | Auto Race: program | optional | no | `b6000ca`, 512, `aa5d0b46a08e2460081d4148cf254dc5ec53817e`, `a112c928`, ideal |
+| `b6000.misatk` | Missile Attack: program | optional | no | `b6001ea`, 512, `6f33f57ea312cb2018fb59f72eaff3a9642e74a2`, `56564b79`, ideal |
+| `b6000.mbaseb` | Baseball: program | optional | no | `b6101-12`, 896, `cd43126db7c6262f659f325aa58420e1a8a1a659`, `7720ddcc`, ideal |
+| `b6000.gravity` | Gravity: program | optional | no | `b6102-11`, 896, `593224d3a2a5b6022f0d73b6e6fb9093d2d54f68`, `532f332e`, ideal |
+
+## uCOM-4 Games (`ucom4`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `ucom4.grobot9` | Game Robot 9: program | **required** | no | `ttgr-511`, 2048, `55ae7e23f6dd46cc6e1a65839327726678410c3a`, `1f25b2bb`, ideal |
+| `ucom4.tactix` | Tactix: program | optional | no | `d557lc_512`, 2048, `15a5de28a3c03e6894d29c56b5b424983569ccf2`, `1df738cb`, ideal |
+| `ucom4.ctntune` | Name That Tune: program | optional | no | `d557lc_513`, 2048, `32b8fc8cb92fc1fd27da9148788a09d3bcd46a92`, `cd85ee23`, ideal |
+| `ucom4.mvbfree` | Mini-Vid: Break Free: program | optional | no | `d553c_049`, 2048, `97887e486fa29b1fc4a5a40cacf3c960f67aacbf`, `d64a8399`, ideal |
+| `ucom4.efball` | Electronic Football: program | optional | no | `d553c_080`, 2048, `6cc98074dae9361fa8c0ed6501b6a57ad325ccbd`, `54c1027f`, ideal |
+
+## COP400 Games (`cop400`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `cop400.h2hbaskbc` | Head to Head Basketball (slower): program | **required** | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, `87152509`, ideal |
+| `cop400.h2hhockeyc` | Head to Head Hockey (slower): program | optional | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, `87152509`, ideal |
+| `cop400.h2hsoccerc` | Head to Head Soccer: program | optional | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, `87152509`, ideal |
+| `cop400.mbaskb2` | Basketball 2: first program | optional | no | `cop420l_nmp`, 1024, `e96435bd1d0b2bea5140efdfe21f4684f2525075`, `afc44378`, ideal |
+| `cop400.mbaskb2.second` | Basketball 2: second program | optional | no | `cop420l_nmq`, 1024, `3f711d8b7c7c5dd13c68bf1ef980d2f784b748f4`, `70943f6f`, ideal |
+| `cop400.msoccer2` | Soccer 2: first program | optional | no | `cop420l_nnm`, 1024, `525486e8a18ec6132e53f9be582b2667172230a9`, `c9169aca`, ideal |
+| `cop400.msoccer2.second` | Soccer 2: second program | optional | no | `cop420l_nnk`, 1024, `5d269816248319a2bca1708d5022af455d52682d`, `a84dd5f4`, ideal |
+| `cop400.lafootb` | Look Alive! Football: program | optional | no | `cop421l_hcj`, 1024, `7a39f5a5f10b8a2bd72da3ff3f3fcfaad35ead5f`, `a9cc1e94`, ideal |
+| `cop400.ctstein` | Einstein: program | optional | no | `cop421-nez_n`, 1024, `b2b74891d36813d9a1eefd56a925054997c4b7f7`, `16148e03`, ideal |
+| `cop400.lchicken` | I Took a Lickin' From a Chicken: program | optional | no | `cop421-njc_n`, 1024, `9714327518f65ebefe38ac7911bed2b9b9c77307`, `319e7985`, ideal |
+| `cop400.funjacks` | Funtronics: Jacks: program | optional | no | `cop410l_b_ngs`, 512, `f116cc27ae721b3a3e178fa13765808bdc275663`, `863368ea`, ideal |
+| `cop400.funrlgl` | Funtronics: Red Light Green Light: program | optional | no | `cop410l_b_nhz`, 512, `f0bc8125d922949e0d7ab1ba89c805a836d20e09`, `4065c3ce`, ideal |
+| `cop400.funtag` | Funtronics: Tag: program | optional | no | `cop410l_b_gtj`, 512, `34e5f39e32f220007d353c93787c1a6d117592c1`, `ce565da6`, ideal |
+| `cop400.minspace` | Invasion From Space: program | optional | no | `cop421_us4345764`, 1024, `4e5fd566a5a26c066cc14623a9bd01e109ebf797`, `0068c3a3`, ideal |
+| `cop400.plus1` | Plus One: program | optional | no | `cop410l_b_nne`, 512, `8e7284b526dc6b99b9d921c9ad608972a761dc36`, `dbde3864`, ideal |
+| `cop400.lightfgt` | Lightfight: program | optional | no | `cop421l-hla_n`, 1024, `2328cbb195faf93c575f3afa3a1fe0079180edd7`, `aceb2d65`, ideal |
+| `cop400.bshipg` | Electronic Battleship: program | optional | no | `cop420-jwe_n`, 1024, `34931463b806b48dce4f8ae2361512510bae0ebf`, `5ea8111a`, ideal |
+| `cop400.lilcomp` | My Little Computer: program | optional | no | `cop444l_1066666`, 2048, `2c38c2f0bd4222166298a50dec88339b06362005`, `fb4674d2`, ideal |
+| `cop400.mdallas` | Dalla$: program | optional | no | `cop444l-hyn_n`, 2048, `778d24512180892f58c49df3c72ca77b2618d63b`, `7848b78c`, ideal |
+| `cop400.copspa` | COPS Pocket Assistant: program | optional | no | `cop444l-jxy_n`, 2048, `d557a5ede206fa0dff7b549acef9e0ef48e48c8a`, `8e5da5d2`, ideal |
+| `cop400.dimension` | The Dimension: program | optional | no | `nmc27c16q`, 2048, `f593b7bcd1b0217d3b7bce23a58271e651aa7b2e`, `9123e684`, ideal |
+| `cop400.solution` | The Solution: program | optional | no | `etc2716q`, 2048, `6d505fdc94028cbdf6445df9e9451156a9d5f372`, `cf990f88`, ideal |
+| `cop400.einvaderc` | Space Invader (grey case): program | optional | no | `copl444-hrz_n_inv_ii`, 2048, `0e92ab0517f7b7687293b189d30d57110df20fe0`, `76400f38`, ideal |
+| `cop400.qkracera` | QuizKid Racer (later chip): program | optional | no | `cop420-npg_n`, 1024, `23d1a1819e6ba552d8da83da2948af1cf5b13d5b`, `17f8e538`, ideal |
+| `cop400.comparca` | Computerized Arcade (later chip): program | optional | no | `cop421-upg_n.ic1`, 1024, `68bc84a108476c41f91b882d24cb516ba72a8d99`, `dcaf8655`, ideal |
+
+## PIC Games (`pic165x`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `pic165x.touchme` | Touch Me: program | **required** | no | `pic_1655a-053`, 1024, `53ffe111d43db1c110847590350ef62f02ed5e0e`, `f0858f0a`, ideal |
+| `pic165x.maniac` | Maniac: program | optional | no | `pic_1655a-036`, 1024, `e97ae44d3c1e74c7e1024bb0bdab03eecdc9f827`, `a96f7011`, ideal |
+| `pic165x.flash` | Flash: program | optional | no | `pic_1655a-078`, 1024, `57ac4620d87492280ab8cf69c148f98e38ecedc4`, `bf780733`, ideal |
+| `pic165x.matchme` | Match Me: program | optional | no | `pic_1655a-049`, 1024, `57cbac18baa201927e99cd69cc2ffda4d2e642bb`, `fa3f4805`, ideal |
+| `pic165x.melodym` | Melody Madness: program | optional | no | `pic_1655a-094`, 1024, `20e326085878f69a9d4ef1651ef4443f27188567`, `6d35bd7b`, ideal |
+| `pic165x.leboom` | Le Boom: program | optional | no | `pic_1655a-061`, 1024, `e3795b347fd5df9de084da36e33f6b70fbc0b0ae`, `5880eea1`, ideal |
+| `pic165x.sfxphasor` | Sound FX Phasor: program | optional | no | `pic_1655a-522`, 1024, `49b089681149254041c14a740cad19a619725c3c`, `0af77e83`, ideal |
+| `pic165x.rockpin` | Rocket Pinball: program | optional | no | `pic_1650a-110_69-11397`, 1024, `952feaff70fde53a9eda84c54704520d50749e78`, `d5396e77`, ideal |
+| `pic165x.hccbaskb` | Half Court Computer Basketball: program | optional | no | `69-11557`, 1024, `1933f87f82c4c53f953534dba7757c9afc52d5bc`, `56e81079`, ideal |
+| `pic165x.drdunk` | Dr. Dunk: program | optional | no | `pic_1655a-051`, 1024, `7055e32846c913e68f7d35f279cd537f6325f4f2`, `92534b40`, ideal |
+| `pic165x.ttfball` | Football (1655A-033): program | optional | no | `pic_1655a-033`, 1024, `f7fe464663c56e2181a31a1dc5f1f5239df57bed`, `2b500501`, ideal |
+| `pic165x.ttfballa` | Football (1655-024): program | optional | no | `pic_1655-024`, 1024, `ef72759f20b5a99e0366863caad1e26be114263f`, ideal |
+| `pic165x.us2pfball` | Electronic 2-Player Football: program | optional | no | `pic_1650a-144`, 1024, `33f89c79e7e090710681dffe09eddaf66b5cb794`, `ef3677c9`, ideal |
+
+## MM5799 Games (`mm5799`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `mm5799.mbaskb` | Basketball: program | **required** | no | `mm4799_c_ncx`, 1536, `04708c043a763bf92d765095e9551388a1d967e8`, `d0e5fce1`, ideal |
+| `mm5799.mbaskb.figures` | Basketball: figures of the display | **required** | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
+| `mm5799.msoccer` | Soccer: program | optional | no | `mm4799_c_ndc`, 1536, `6b3d58f633b4b36f533e9a3b3ca091b2e5ea5018`, `4b5ce604`, ideal |
+| `mm5799.msoccer.figures` | Soccer: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
+| `mm5799.mhockey` | Hockey: program | optional | no | `mm4799_c_nfr`, 1536, `e6c81572f47d93f4c13472f477aac67e05841976`, `979e5c5b`, ideal |
+| `mm5799.mhockey.figures` | Hockey: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
+| `mm5799.mhockeya` | Hockey (Canada and Europe): program | optional | no | `mm4799_c_ndc`, 1536, `6b3d58f633b4b36f533e9a3b3ca091b2e5ea5018`, `4b5ce604`, ideal |
+| `mm5799.mhockeya.figures` | Hockey (Canada and Europe): figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
+| `mm5799.qkracer` | QuizKid Racer: program | optional | no | `mm4799_c_duz`, 1536, `809e902a11e23bed010ac795ab8dc50e5c1869dc`, `8b484d2a`, ideal |
+| `mm5799.qkracer.figures` | QuizKid Racer: figures of the display | optional | no | `mm5799_qkracer_output.pla`, 254, `e3321d5cc4ecef363df7ef94f47e860c7a6d8c7e`, `f095fc51`, ideal |
+| `mm5799.qkspeller` | QuizKid Speller: program | optional | no | `mm4799_c_ndf`, 1536, `78eb79dcc414ed2a955450ffb3be431ecc2edb0c`, `0f497a12`, ideal |
+| `mm5799.qkspeller.figures` | QuizKid Speller: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, `c8d225f1`, ideal |
+| `mm5799.cambrp` | Cambridge Programmable: program | optional | no | `mm5799nbp_n`, 1536, `04b7bf24e994cd453584d233405621f8110feded`, `f4e9063b`, ideal |
+| `mm5799.cambrp.figures` | Cambridge Programmable: figures of the display | optional | no | `mm5799_cambrp_output.pla`, 254, `acd77c066a7b7d18c3ea10f137a45ab83d1c53e1`, `eb882256`, ideal |
+
+## MN1400 Games (`mn1400`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `mn1400.compperf` | Computer Perfection: program | **required** | no | `mn1400ml`, 1024, `f6281bb5a5a7ffeead107681d68b66a4844e93ad`, `8d5ab2af`, ideal |
+| `mn1400.compperf.outputs` | Computer Perfection: what the D outputs show for a digit | **required** | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, `07489d8b`, ideal |
+| `mn1400.tmbaskb` | Basketball: program | optional | no | `tomy_basket_mn9008`, 1024, `17855397cf05963c1381191cd4731860b8e180a8`, `25be3560`, ideal |
+| `mn1400.tmbaskb.outputs` | Basketball: what the D outputs show for a digit | optional | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, `07489d8b`, ideal |
+| `mn1400.scrablexa` | Scrabble Lexor (MN1405): program | optional | no | `mn1405ms`, 2048, `b319cb0f0539e7516bb28f1182665b05b7dd16b1`, `d6d61d03`, ideal |
+| `mn1400.scrablexa.outputs` | Scrabble Lexor (MN1405): what the D outputs show for a digit | optional | no | `mn1400_scrablexa_output.pla`, 428, `cf19be34391dae0a8aacc7be53f2a3415fed3108`, `555fe168`, ideal |
+
+## Wildfire (`amis2000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `amis2000.wildfire` | Wildfire: program | **required** | no | `us4334679`, 1536, `1e00ddd402acfc2cc267c34eed4b89d863e2144f`, `84ac0f1f`, ideal |
+
+## Scrabble Lexor (`mb8841`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `mb8841.scrablex` | Scrabble Lexor: program | **required** | no | `mb8841_320m`, 2048, `44e385225c5e8818ed93c3654a294aa412042e34`, `bef4ab5a`, ideal |
+
+## Fairchild Channel F (`channelf`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `channelf.sl31253` | Channel F ROM 1 (SL31253), Hockey and Tennis | **required** | no | `SL31253`, 1024, `81193965a374d77b99b4743d317824b53c3e3c78`, `04694ed9`, ideal |
+| `channelf.sl31254` | Channel F ROM 2 (SL31254) | **required** | no | `SL31254`, 1024, `8f70d1b74483ba3a37e86cf16c849d601a8c3d2c`, `9c047ba3`, ideal |
+| `channelf.sl90025` | Channel F II ROM 1 (SL90025) | optional | no | `SL90025`, 1024, `759e2ed31fbde4a2d8daf8b9f3e0dffebc90dae2`, `015c1e38`, ideal |
+
+## RCA Studio II (`studio2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `studio2.ic11` | Studio II ROM 1 (84932) | **required** | no | `84932`, 512, `4b6d21cde59712ecb5941ff63d8eb161420b0aac`, `283b7e65`, ideal |
+| `studio2.ic12` | Studio II ROM 2 (84933) | **required** | no | `84933`, 512, `023517f67af61790e6916b6c4dbe2d9dc07ae3ff`, `a396b77c`, ideal |
+| `studio2.ic13` | Studio II ROM 3 (85456), games | **required** | no | `85456`, 512, `d489f41f1125c76cc8ed9defa82a877ae014ef21`, `d25cf97f`, ideal |
+| `studio2.ic14` | Studio II ROM 4 (85457), games | **required** | no | `85457`, 512, `085832f29e0d2a387c75463d66c54fb6c1e9e72c`, `74aa724f`, ideal |
+| `visicom.rom` | Visicom COM-100 ROM | optional | no | `Visicom COM-100`, 2048, `a0a8be23f70621a2bd8010b1134e8a0019075bf1`, `23d22074`, ideal |
+| `mpt02.ic13` | MPT-02 ROM 1 (86676) | optional | no | `86676`, 1024, `e1881ab4d67a5d735dd2c8d7e924e41df6f2aeec`, `a7d0dd3b`, ideal |
+| `mpt02.ic14` | MPT-02 ROM 2 (86677B), games | optional | no | `86677B`, 1024, `37e02089d611db10bad070d89c8801de41521189`, `82a2d29e`, ideal |
+| `mpt02.ic12` | MPT-02 ROM 3 (87201), games | optional | no | `87201`, 1024, `b67612d98231485fce55d604915abd19b6d64eac`, `8006a1e3`, ideal |
+
+## VTech Game Machine (`gamemachine`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `gamemachine.gamemach` | The Game Machine: program | **required** | no | `MK14154N 2001`, 2048, `73d84e59952b751c76dff8bf259b98e1f9136b41`, `6d524c32`, ideal |
+| `gamemachine.v4in1eg` | 4 in 1 Electronic Games: program | optional | no | `MK14336N 2011`, 2048, `8bceff44d80a5d3c1ef6f80a79d03f4083edc280`, `1846a033`, ideal |
+
+## Interton VC 4000 and its relatives (`vc4000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `vc4000.hobby` | Hobby Module's monitor | optional | no | `HobbyModule.bin`, 2048, `43956f8e2a8e59238ed7a50e98aef0c7646730d9`, `8a33c6cc`, ideal |
+
+## Elektor TV Games Computer (`tvgc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `tvgc.monitor` | TV Games Computer monitor | **required** | no | `Elektor TV Games Computer`, 2048, `6823b5a22582344016415f2a37f9f3a2dc75d2a7`, `e6ef1ee1`, ideal |
+
+## Magnavox Odyssey 2 and Philips Videopac (`odyssey2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `odyssey2.bios` | Magnavox Odyssey 2 BIOS | **required** | no | `Magnavox Odyssey 2`, 1024, `b2e1955d957a475de2411770452eff4ea19f4cee`, `8016a315`, ideal |
+| `odyssey2.bios_c52` | Philips Videopac C52 BIOS | **required** | no | `Philips Videopac C52`, 1024, `a6120aed50831c9c0d95dbdf707820f601d9452e`, `a318e8d6`, ideal |
+| `odyssey2.bios_g7400` | Philips Videopac+ G7400 BIOS | **required** | no | `Philips Videopac+ G7400`, 1024, `5130243429b40b01a14e1304d0394b8459a6fbae`, `e20a9f41`, ideal |
+| `odyssey2.bios_jo7400` | Brandt Jopac JO7400 BIOS | **required** | no | `Brandt Jopac JO7400`, 1024, `54b8d2c1317628de51a85fc1c424423a986775e4`, `11647ca5`, ideal |
+| `odyssey2.bios_odyssey3` | Magnavox Odyssey 3 Command Center BIOS | **required** | no | `Magnavox Odyssey 3 Command Center`, 1024, `0a38c5f2cea929d2fe0a23e5e1a60de9155815dc`, `e2b23324`, ideal |
+| `odyssey2.charset` | Videopac+ EF9340 character set | optional | no | `Videopac+ EF9340 character set`, 2560, `f8e3892234da6626eb4302e171179ada5a51fca8`, `8de85988`, ideal |
+| `odyssey2.voice` | The Voice's SP0256B-019 | optional | no | `The Voice's SP0256B-019`, 2048, `49f5326ad45392dc96c89d1d4e089a20bd21e609`, `4bb43724`, ideal |
+| `odyssey2.voice_words` | The Voice's speech ROM (SPR128-003) | optional | no | `The Voice's speech ROM (SPR128-003)`, 16384, `0f31f46bc02e9272885779a6dd7102c78b18895b`, `509367b5`, ideal |
+| `odyssey2.voice_sid` | Sid the Spellbinder's speech ROM (SPR128-004) | optional | no | `Sid the Spellbinder's speech ROM (SPR128-004)`, 16384, `37f33d79ffd1739d7c2f226b010a1eac28d74ca0`, `e79dfb75`, ideal |
+| `odyssey2.chess` | Chess module C7010, the console's side | optional | no | `Chess module C7010, the console's side`, 2048, `7162359313f66fe759bdd8a34755a5f62f3cadfb`, `77066338`, ideal |
+| `odyssey2.chess_nsc800` | Chess module C7010, the NSC800's ROM | optional | no | `Chess module C7010, the NSC800's ROM`, 8192, `fff3e6449a0e82e8e4ff45e5830c98fc38a8848e`, `45080245`, ideal |
+| `odyssey2.c7420` | Home Computer Module C7420, the console's side | optional | no | `Home Computer Module C7420, the console's side`, 2048, `60dfc1eea93c25f30d25e549f32f837e22735224`, `8e824b98`, ideal |
+| `odyssey2.c7420_basic` | Home Computer Module C7420, Microsoft BASIC | optional | no | `Home Computer Module C7420, Microsoft BASIC`, 16384, `24c334ba4321f3dd30ac659d35e43f74283ad93b`, `939f0e4c`, ideal |
+
+## Unisonic Champion 2711 (`champion2711`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `champion2711.exec` | Champion 2711 program (9501-01009) | **required** | no | `9501-01009`, 4096, `f4d126d3462ad351da4b75d76c75942d5a6f27ef`, `49a0bd8f`, ideal |
+| `champion2711.charset` | AY-3-8800-1 character set | **required** | no | `AY-3-8800-1, drawn by hand`, 512, `60ef45d51d102cd3af78787008d9aed848137bee`, `d9f11d2b`, ideal |
+
+## Mattel Intellivision (`intellivision`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `intv.exec` | Intellivision EXEC | **required** | no | `RO-3-9502-011 and RO-3-9504-021`, 8192, `5a65b922b562cb1f57dab51b73151283f0e20c7a`, `cbce86f7`, ideal |
+| `intv.grom` | Intellivision graphics ROM | **required** | no | `RO-3-9503-003`, 2048, `f9608bb4ad1cfe3640d02844c7ad8e0bcd974917`, `683a4158`, ideal |
+| `intv.exec_sears` | Sears Super Video Arcade EXEC | optional | no | `Sears EXEC`, 8192, `834339de056d42a35571cae7fd5b04d1344001e9`, `ea552a22`, ideal |
+| `intv.exec2` | Intellivision II EXEC | optional | no | `RO-3-9506-010`, 8704, `fb821a643b7714ed4c812553cd3f668766fd44ab`, `dd7e1237`, ideal |
+| `intv.voice` | Intellivoice (SP0256-012) | optional | no | `SP0256-012`, 2048, `618563e512ff5665183664f52270fa9606c9d289`, `0de7579d`, ideal |
+| `intv.ecs20` | Entertainment Computer System, 2000h | optional | no | `ecs_rom.20`, 8192, `083a3e7405b8f8b4b8a5003ca9c31b8d824b535c`, `5f9d05e5`, ideal |
+| `intv.ecs70` | Entertainment Computer System, 7000h | optional | no | `ecs_rom.70`, 8192, `eda44a8476fdada1ae90fba0d0287611e2efa074`, `46bb1f48`, ideal |
+| `intv.ecse0` | Entertainment Computer System, E000h | optional | no | `ecs_rom.e0`, 8192, `b3c14955f56c57e6f0d8fbb695771946cfcf6582`, `c2ebcd90`, ideal |
+
+## Nintendo Game & Watch (`gamewatch`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `gamewatch.ball` | Ball: program | **required** | no | `ac-01`, 1856, `8270cb61f9fbff252eafec411b4c67f0171f8687`, `ac94e6e4`, ideal |
+| `gamewatch.ball.lcd` | Ball: drawing of the display | **required** | no | `gnw_ball.svg`, 71748, `578882af492b8a9f1eb72e06a547c8b574255fb9`, `7c116eaf`, ideal |
+| `gamewatch.flagman` | Flagman: program | optional | no | `fl-02`, 1856, `d03d9a6b278bc11df7839708831241b5fa805f69`, `cc7a99e4`, ideal |
+| `gamewatch.flagman.lcd` | Flagman: drawing of the display | optional | no | `gnw_flagman.svg`, 56163, `a363e71d371e5c85835cb3a0679760d0aedc75d5`, `3aa97c65`, ideal |
+| `gamewatch.vermin` | Vermin: program | optional | no | `mt-03`, 1856, `d629432ef8e9fbd7bbdc3fbeb45d9bd70d9d571b`, `f8493177`, ideal |
+| `gamewatch.vermin.lcd` | Vermin: drawing of the display | optional | no | `gnw_vermin.svg`, 105603, `099120105e80d4753838ea513ffa784c4690cf5f`, `1bd59ef4`, ideal |
+| `gamewatch.fires` | Fire (Silver): program | optional | no | `rc-04`, 1856, `fb65826dfd405ad05fe0f5f947c213214bbd61c0`, `154ef27d`, ideal |
+| `gamewatch.fires.lcd` | Fire (Silver): drawing of the display | optional | no | `gnw_fires.svg`, 102678, `2873629f0e36d3170bc284fa031a9c6181021495`, `4f61f2f8`, ideal |
+| `gamewatch.judge` | Judge: program | optional | no | `ip-15`, 1856, `97bc1b5c383fb4077d982cfdc5a7d7603a0b5e2f`, `f6ed6f62`, ideal |
+| `gamewatch.judge.lcd` | Judge: drawing of the display | optional | no | `gnw_judge.svg`, 105108, `cfc1f08465ecc8ac3385bcb078268cbbfca9fc41`, `7760e82e`, ideal |
+| `gamewatch.manholeg` | Manhole (Gold): program | optional | no | `mh-06`, 1856, `8da8a714ecbdde7d0f257b52a5014993675a5f3f`, `ae52c425`, ideal |
+| `gamewatch.manholeg.lcd` | Manhole (Gold): drawing of the display | optional | no | `gnw_manholeg.svg`, 125607, `18f212ab5738756e0841d6afa401a03f7aaddf7b`, `4b281ff2`, ideal |
+| `gamewatch.helmet` | Helmet: program | optional | no | `cn-17`, 1856, `c61f591514de36fb2270038a6505945564c9f90e`, `6d251e2e`, ideal |
+| `gamewatch.helmet.lcd` | Helmet: drawing of the display | optional | no | `gnw_helmet.svg`, 109404, `412e69054b95f17fe08545f3c303c11abbe26304`, `0dce1694`, ideal |
+| `gamewatch.lion` | Lion: program | optional | no | `ln-08`, 1856, `6f7c960e04b63f1b7d926b598413f4c818b8fe53`, `9677681d`, ideal |
+| `gamewatch.lion.lcd` | Lion: drawing of the display | optional | no | `gnw_lion.svg`, 155863, `49d894d6e1d1fb35cd11f08c7ce30518be89dd0f`, `b5a5a4dc`, ideal |
+| `gamewatch.pchute` | Parachute: program | optional | no | `pr-21`, 1856, `e71940cd4cee07ba1e62c1c7d9e9b19410e7232d`, `392b545e`, ideal |
+| `gamewatch.pchute.lcd` | Parachute: drawing of the display | optional | no | `gnw_pchute.svg`, 169640, `676989a418ae0dfe6bb1b097640422219c930453`, `f30a0b31`, ideal |
+| `gamewatch.octopus` | Octopus: program | optional | no | `oc-22`, 1856, `07b4feb9265c83b159f96c7e8ee1c61a2cc17dc5`, `bd27781d`, ideal |
+| `gamewatch.octopus.lcd` | Octopus: drawing of the display | optional | no | `gnw_octopus.svg`, 119827, `42c746bef282176d59f57ddf7328f8d034f4ca02`, `efbdaa65`, ideal |
+| `gamewatch.popeye` | Popeye (Wide Screen): program | optional | no | `pp-23`, 1856, `ad90659a3ce7169a4df16367c5307435d9f9d956`, `49987769`, ideal |
+| `gamewatch.popeye.lcd` | Popeye (Wide Screen): drawing of the display | optional | no | `gnw_popeye.svg`, 218587, `a46ab455f2dd41caabd6c85cfa7dfde70805f157`, `4740bcd5`, ideal |
+| `gamewatch.chef` | Chef: program | optional | no | `fp-24`, 1856, `18261a80eec5bf768bb88b803c598f80e078c71f`, `2806ab39`, ideal |
+| `gamewatch.chef.lcd` | Chef: drawing of the display | optional | no | `gnw_chef.svg`, 199518, `1c0b7dfff71faa4d4395c19a84454870e403f927`, `ecc18d28`, ideal |
+| `gamewatch.mmouse` | Mickey Mouse (Wide Screen): program | optional | no | `mc-25`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `gamewatch.mmouse.lcd` | Mickey Mouse (Wide Screen): drawing of the display | optional | no | `gnw_mmouse.svg`, 181706, `09755abd16222c1a0fe6c7ebb902706440d3e369`, `60cdc76a`, ideal |
+| `gamewatch.egg` | Egg: program | optional | no | `mc-25`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `gamewatch.egg.lcd` | Egg: drawing of the display | optional | no | `gnw_egg.svg`, 193119, `bc80114337feefca590e48c823e8488f6b63f896`, `1e469fe5`, ideal |
+| `gamewatch.fire` | Fire (Wide Screen): program | optional | no | `fr-27`, 1856, `6b57120a0f9d2fd4dcd65ad57a5f32def71d905f`, `f4c53ef0`, ideal |
+| `gamewatch.fire.lcd` | Fire (Wide Screen): drawing of the display | optional | no | `gnw_fire.svg`, 163920, `644d8bed6228fa7e2f541b60fcfc1a0d97df0df6`, `be8a9f05`, ideal |
+| `gamewatch.tbridge` | Turtle Bridge: program | optional | no | `tl-28`, 4096, `b50d7f3a527ffe50771ef55fdf8214929bfa2253`, `284e7224`, ideal |
+| `gamewatch.tbridge.lcd` | Turtle Bridge: drawing of the display | optional | no | `gnw_tbridge.svg`, 242944, `3f19d1e6584062944e56107d47ebe26335d50f42`, `bf66cb38`, ideal |
+| `gamewatch.fireatk` | Fire Attack: program | optional | no | `id-29`, 4096, `63afc3acd8a2a996095fa8ba2dfccd48e5214478`, `5f6e8042`, ideal |
+| `gamewatch.fireatk.lcd` | Fire Attack: drawing of the display | optional | no | `gnw_fireatk.svg`, 267914, `1fbc224dac447fe3902920ee3f1afc11150b5962`, `f9eea340`, ideal |
+| `gamewatch.stennis` | Snoopy Tennis: program | optional | no | `sp-30`, 4096, `ff601765d88564b1570a59f5b1a4005c7b0fd66c`, `ba1d9504`, ideal |
+| `gamewatch.stennis.lcd` | Snoopy Tennis: drawing of the display | optional | no | `gnw_stennis.svg`, 228125, `6f35a4d610c952663761f7ccb74c6650752cac77`, `1134ef9a`, ideal |
+| `gamewatch.opanic` | Oil Panic: program | optional | no | `op-51`, 4096, `4bfd0fba94a9927cefc925db8196b063c5dd9b19`, `31c288c9`, ideal |
+| `gamewatch.opanic.lcd` | Oil Panic: drawing of the upper display | optional | no | `gnw_opanic_top.svg`, 79771, `15d5ec48cad65759a50ed624e4161a8f2513f704`, `0e1e6485`, ideal |
+| `gamewatch.opanic.lcd2` | Oil Panic: drawing of the lower display | optional | no | `gnw_opanic_bottom.svg`, 112962, `97907bea3ca92759a0ea889e80d60d25a701027a`, `ae4f4f1f`, ideal |
+| `gamewatch.dkong` | Donkey Kong: program | optional | no | `dk-52`, 4096, `5174570a8d6a601226f51e972bac6735535fe11d`, `5180cbf8`, ideal |
+| `gamewatch.dkong.lcd` | Donkey Kong: drawing of the upper display | optional | no | `gnw_dkong_top.svg`, 176843, `fa2e54c04366a30b51de024296b9f94c1cb76d68`, `16c16b84`, ideal |
+| `gamewatch.dkong.lcd2` | Donkey Kong: drawing of the lower display | optional | no | `gnw_dkong_bottom.svg`, 145516, `0e263020cbe0e8b88bb68e3176630639b518935e`, `2b711e9d`, ideal |
+| `gamewatch.mickdon` | Mickey & Donald: program | optional | no | `dm-53_565`, 4096, `3b65ccf9f98813319410414e11a3231b787cdee6`, `e21fc0f5`, ideal |
+| `gamewatch.mickdon.lcd` | Mickey & Donald: drawing of the upper display | optional | no | `gnw_mickdon_top.svg`, 126477, `fe2700711c73940a9488a6d223db4c4e92df4188`, `11e02fce`, ideal |
+| `gamewatch.mickdon.lcd2` | Mickey & Donald: drawing of the lower display | optional | no | `gnw_mickdon_bottom.svg`, 122915, `2406c9826f94a345ca9641e51fb26088f434960c`, `b8cf63c2`, ideal |
+| `gamewatch.ghouse` | Green House: program | optional | no | `gh-54`, 4096, `708be5fef8dbd9337f5ab35baaca5bdf21e1f36c`, `4df12b4d`, ideal |
+| `gamewatch.ghouse.lcd` | Green House: drawing of the upper display | optional | no | `gnw_ghouse_top.svg`, 159258, `e83d114e702b6da3cba4e45bd48edfe9882afac1`, `308c9c86`, ideal |
+| `gamewatch.ghouse.lcd2` | Green House: drawing of the lower display | optional | no | `gnw_ghouse_bottom.svg`, 149922, `7a0d6f38ecdbfcd09ab967417fa9d06b5c5c21e4`, `c07c6bb8`, ideal |
+| `gamewatch.dkong2` | Donkey Kong II: program | optional | no | `jr-55_560`, 4096, `72f75ccbd84aea094148c872fc7cc1683619a18a`, `46aed0ae`, ideal |
+| `gamewatch.dkong2.lcd` | Donkey Kong II: drawing of the upper display | optional | no | `gnw_dkong2_top.svg`, 267462, `20c7af7c64e12273320029eecc5a33ec65d15bc5`, `41bb5414`, ideal |
+| `gamewatch.dkong2.lcd2` | Donkey Kong II: drawing of the lower display | optional | no | `gnw_dkong2_bottom.svg`, 390601, `8964f02e8372f5d8dd5e8edfe0b79dae31b59b3a`, `3f85bb01`, ideal |
+| `gamewatch.mario` | Mario Bros.: program | optional | no | `mw-56`, 4096, `2f79281bdf2f2afca2fb5bd7b9a3beeffc9c4eb7`, `385e59da`, ideal |
+| `gamewatch.mario.lcd` | Mario Bros.: drawing of the left display | optional | no | `gnw_mario_left.svg`, 154916, `ad286039a215dfa0f02bb1caf875d55dedb9b71e`, `8ea82355`, ideal |
+| `gamewatch.mario.lcd2` | Mario Bros.: drawing of the right display | optional | no | `gnw_mario_right.svg`, 202902, `87cd54a8104e9bb4f266b137b043e32a0c1d9772`, `cfe8c0ba`, ideal |
+| `gamewatch.rshower` | Rain Shower: program | optional | no | `lp-57`, 4096, `d60542e6785ba7b6a44153a66c739787cf670816`, `51a2c5c4`, ideal |
+| `gamewatch.rshower.lcd` | Rain Shower: drawing of the left display | optional | no | `gnw_rshower_left.svg`, 135868, `0287fba2c2962aced8156c2ebc4f299c4703acf2`, `806493f1`, ideal |
+| `gamewatch.rshower.lcd2` | Rain Shower: drawing of the right display | optional | no | `gnw_rshower_right.svg`, 140445, `a3929e0043ff5132fb4cf7a41edece96926f50d2`, `bead097a`, ideal |
+| `gamewatch.lboat` | Life Boat: program | optional | no | `tc-58`, 4096, `22fd62127dda43a0ada2fe89b0518eec8cbe2a25`, `1f88f6a2`, ideal |
+| `gamewatch.lboat.lcd` | Life Boat: drawing of the left display | optional | no | `gnw_lboat_left.svg`, 156441, `b1dd24f99496d215a3083a138fc3fff923303d34`, `a1727890`, ideal |
+| `gamewatch.lboat.lcd2` | Life Boat: drawing of the right display | optional | no | `gnw_lboat_right.svg`, 155258, `b44d57e2f4a2cecf98e402adf802d16c5934d301`, `76619ad3`, ideal |
+| `gamewatch.pinball` | Pinball: program | optional | no | `pb-59.program`, 4096, `69ac9ee63eda67360c21627b7d625093709b5cd9`, `d29dab34`, ideal |
+| `gamewatch.pinball.melody` | Pinball: melody | optional | no | `pb-59.melody`, 256, `1bada6caf3609f969421087219e6635f4c135282`, `5c9ccb55`, ideal |
+| `gamewatch.pinball.lcd` | Pinball: drawing of the upper display | optional | no | `gnw_pinball_top.svg`, 83191, `b32327b81b788896150e709ab8dc4a2155ae0995`, `abe3edd9`, ideal |
+| `gamewatch.pinball.lcd2` | Pinball: drawing of the lower display | optional | no | `gnw_pinball_bottom.svg`, 63618, `73f73d246630d0b9efeb8dc72f37a2b88f735ceb`, `1db44191`, ideal |
+| `gamewatch.bjack` | Black Jack: program | optional | no | `bj-60.program`, 4096, `54b0f65ee716d2820a9ed9c743755d2a2d99ce4d`, `8e74f633`, ideal |
+| `gamewatch.bjack.melody` | Black Jack: melody | optional | no | `bj-60.melody`, 256, `44d630902e2666c23208f0fd4887262adec9e659`, ideal<br>`bj-60.melody, older dump`, 256, `b65dc590b6eb1de793e980af236ccf8360b3cfee`, `2619224e`, acceptable |
+| `gamewatch.bjack.lcd` | Black Jack: drawing of the upper display | optional | no | `gnw_bjack_top.svg`, 75366, `7f2a0256d78eb01e757208ead0fd52ee63ce8efa`, `d36fb4e4`, ideal |
+| `gamewatch.bjack.lcd2` | Black Jack: drawing of the lower display | optional | no | `gnw_bjack_bottom.svg`, 112599, `60f3723f81965fe4891f25a3522351872f338389`, `04880ae1`, ideal |
+| `gamewatch.squish` | Squish: program | optional | no | `mg-61`, 4096, `969e5425984ba9e5183c68b38b3588f53d1e8e5d`, `79cd509c`, ideal |
+| `gamewatch.squish.lcd` | Squish: drawing of the upper display | optional | no | `gnw_squish_top.svg`, 70456, `33854e7ea8f02adceb597c9ba259aa553953e698`, `8d10b94e`, ideal |
+| `gamewatch.squish.lcd2` | Squish: drawing of the lower display | optional | no | `gnw_squish_bottom.svg`, 279739, `e625910101896cf3a6d41e28ccda77f902f71c7a`, `7f4bd704`, ideal |
+| `gamewatch.bsweep` | Bomb Sweeper: program | optional | no | `bd-62.program`, 4096, `3fbf444ade5bc96cf0073ca72f1d583cb0f48fc5`, `f3ac66ea`, ideal |
+| `gamewatch.bsweep.melody` | Bomb Sweeper: melody | optional | no | `bd-62.melody`, 256, `fc488bdf1c2ea5ca84cc66762126bb5874659d8f`, `addc0368`, ideal |
+| `gamewatch.bsweep.lcd` | Bomb Sweeper: drawing of the upper display | optional | no | `gnw_bsweep_top.svg`, 218174, `9f7d5973a5f920845c83d30f7ebbbec93232c41e`, `b2c8e895`, ideal |
+| `gamewatch.bsweep.lcd2` | Bomb Sweeper: drawing of the lower display | optional | no | `gnw_bsweep_bottom.svg`, 277420, `48390a77b0e436ec7d7e8835923faef787e163d4`, `8a9786cb`, ideal |
+| `gamewatch.sbuster` | Safe Buster: program | optional | no | `jb-63.program`, 4096, `c748788da125e77b9d0fe1228f64de71f41af42b`, `231d358d`, ideal |
+| `gamewatch.sbuster.melody` | Safe Buster: melody | optional | no | `jb-63.melody`, 256, `52d34265611f786b597653193752d16563dd5e82`, `28cb2914`, ideal |
+| `gamewatch.sbuster.lcd` | Safe Buster: drawing of the upper display | optional | no | `gnw_sbuster_top.svg`, 221903, `902998ead1a13d3c26854393283ab622e1fd3f70`, `adb9b67f`, ideal |
+| `gamewatch.sbuster.lcd2` | Safe Buster: drawing of the lower display | optional | no | `gnw_sbuster_bottom.svg`, 282593, `fb05b8f4a2cbeeb566ae111cd27ff486c1478d7b`, `12542c5e`, ideal |
+| `gamewatch.gcliff` | Gold Cliff: program | optional | no | `mv-64.program`, 4096, `bfb1a1b500321f8ee0b6f07ef8503e64fe6d37c0`, `2448a3bf`, ideal |
+| `gamewatch.gcliff.melody` | Gold Cliff: melody | optional | no | `mv-64.melody`, 256, `516dcc8a1edffe02f50d349389caac0676de1eba`, `cb938709`, ideal |
+| `gamewatch.gcliff.lcd` | Gold Cliff: drawing of the upper display | optional | no | `gnw_gcliff_top.svg`, 530731, `e7dac1fcbe7b682c9d988443c1446e5ad28d3baa`, `3bb60d8f`, ideal |
+| `gamewatch.gcliff.lcd2` | Gold Cliff: drawing of the lower display | optional | no | `gnw_gcliff_bottom.svg`, 519321, `0f87167614c1ba65915fa7205a6bb44778e443a8`, `1117041e`, ideal |
+| `gamewatch.zelda` | Zelda: program | optional | no | `zl-65.program`, 4096, `d1f0c64104eb3ecbf370674d5078a3a85b2b7227`, `b96aa64e`, ideal |
+| `gamewatch.zelda.melody` | Zelda: melody | optional | no | `zl-65.melody`, 256, `44899ff1c31cf69b105ed83a8bb6576551649379`, ideal<br>`zl-65.melody, older dump`, 256, `7a236775557939050bbcd6f9d0a598d219a032f2`, `3a281b0f`, acceptable |
+| `gamewatch.zelda.lcd` | Zelda: drawing of the upper display | optional | no | `gnw_zelda_top.svg`, 283029, `fe01e8a92e6dcf457da87afe6bf39fcf511da9db`, `aaab1d7e`, ideal |
+| `gamewatch.zelda.lcd2` | Zelda: drawing of the lower display | optional | no | `gnw_zelda_bottom.svg`, 424886, `33045028bd7e0df4e976e79dc180028c6886359a`, `09f00d09`, ideal |
+| `gamewatch.dkjr` | Donkey Kong Jr. (New Wide Screen): program | optional | no | `dj-101`, 4096, `e0ef578e9362eb9a3cab631376df3cf55978f2de`, `8dcfb5d1`, ideal |
+| `gamewatch.dkjr.lcd` | Donkey Kong Jr. (New Wide Screen): drawing of the display | optional | no | `gnw_dkjr.svg`, 281202, `fa8321b3d8f81685da763d66fc148d339e6bcd55`, `f8b18d58`, ideal |
+| `gamewatch.mariocm` | Mario's Cement Factory (New Wide Screen): program | optional | no | `ml-102_577`, 4096, `8647e36f43a0e37756a3c7b6a3f08d4c8243f1cc`, `c1128dea`, ideal |
+| `gamewatch.mariocm.lcd` | Mario's Cement Factory (New Wide Screen): drawing of the display | optional | no | `gnw_mariocm.svg`, 302983, `ce7c5ae7a179ec9bcd17db7d7a27780801f7c1cb`, `32ed7941`, ideal |
+| `gamewatch.manhole` | Manhole (New Wide Screen): program | optional | no | `nh-103`, 4096, `b74ae672d8f8a155b2ea4ecee9afbaed95ec0ceb`, `ec03acf7`, ideal |
+| `gamewatch.manhole.lcd` | Manhole (New Wide Screen): drawing of the display | optional | no | `gnw_manhole.svg`, 223414, `acb730d8e397eb29988a353e0a9db8ae69913117`, `774d806b`, ideal |
+| `gamewatch.tfish` | Tropical Fish: program | optional | no | `tf-104`, 4096, `bc1e1b8f8b282bb886bb076c1c7ce35d00eca6fc`, `53cde918`, ideal |
+| `gamewatch.tfish.lcd` | Tropical Fish: drawing of the display | optional | no | `gnw_tfish.svg`, 257396, `0b748c9573ff96b99f4fa0adb17d218e89b56d3f`, `6f457a30`, ideal |
+| `gamewatch.smb` | Super Mario Bros. (Crystal Screen): program | optional | no | `ym-801.program`, 4096, `3fa83f88e49ea9d7080fe935ec90ce69acbe8850`, `0dff3b12`, ideal |
+| `gamewatch.smb.melody` | Super Mario Bros. (Crystal Screen): melody | optional | no | `ym-801.melody`, 256, `a1ce1e52627767752974ab0d49bec48ead36663e`, `b48c6d90`, ideal |
+| `gamewatch.smb.lcd` | Super Mario Bros. (Crystal Screen): drawing of the display | optional | no | `gnw_smb.svg`, 342106, `9b7f41abe4e340e32893ff1ef6e4d696deadc637`, `243224ac`, ideal |
+| `gamewatch.smbn` | Super Mario Bros. (New Wide Screen): program | optional | no | `ym-105.program`, 4096, `3fa83f88e49ea9d7080fe935ec90ce69acbe8850`, `0dff3b12`, ideal |
+| `gamewatch.smbn.melody` | Super Mario Bros. (New Wide Screen): melody | optional | no | `ym-105.melody`, 256, `a1ce1e52627767752974ab0d49bec48ead36663e`, `b48c6d90`, ideal |
+| `gamewatch.smbn.lcd` | Super Mario Bros. (New Wide Screen): drawing of the display | optional | no | `gnw_smbn.svg`, 648313, `06b90993eb9db2a1909509f99ebf00e27c20dcad`, `5808c793`, ideal |
+| `gamewatch.climber` | Climber (Crystal Screen): program | optional | no | `dr-802.program`, 4096, `110dc08c65120ab2c76ee647e89aa2726e24ac1a`, `2adcbd6d`, ideal |
+| `gamewatch.climber.melody` | Climber (Crystal Screen): melody | optional | no | `dr-802.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal<br>`dr-802.melody, older dump`, 256, `fad00d650b4864135c7d50f6fae735b7fffe720f`, `7c49a3a3`, acceptable |
+| `gamewatch.climber.lcd` | Climber (Crystal Screen): drawing of the display | optional | no | `gnw_climber.svg`, 564868, `51047db960c8f110c1b681347cf8efd1d6263b85`, `a50ebd1c`, ideal |
+| `gamewatch.climbern` | Climber (New Wide Screen): program | optional | no | `dr-106.program`, 4096, `110dc08c65120ab2c76ee647e89aa2726e24ac1a`, `2adcbd6d`, ideal |
+| `gamewatch.climbern.melody` | Climber (New Wide Screen): melody | optional | no | `dr-106.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal<br>`dr-106.melody, older dump`, 256, `fad00d650b4864135c7d50f6fae735b7fffe720f`, `7c49a3a3`, acceptable |
+| `gamewatch.climbern.lcd` | Climber (New Wide Screen): drawing of the display | optional | no | `gnw_climbern.svg`, 542453, `7e9c99d372b6e547b9b3e789dca9dee60455a427`, `2ded966e`, ideal |
+| `gamewatch.bfight` | Balloon Fight (Crystal Screen): program | optional | no | `bf-803.program`, 4096, `a8974dff85d5f3bacaadb71b86e9b30994b6d129`, `4c8d07ed`, ideal |
+| `gamewatch.bfight.melody` | Balloon Fight (Crystal Screen): melody | optional | no | `bf-803.melody`, 256, `e9cb3a340924363eeef5ab453c452b9cc69207b9`, `ffddf9ed`, ideal |
+| `gamewatch.bfight.lcd` | Balloon Fight (Crystal Screen): drawing of the display | optional | no | `gnw_bfight.svg`, 586453, `96ed909647229cfde6d733ba10d54ace29e5618a`, `40d81b65`, ideal |
+| `gamewatch.bfightn` | Balloon Fight (New Wide Screen): program | optional | no | `bf-107.program`, 4096, `a8974dff85d5f3bacaadb71b86e9b30994b6d129`, `4c8d07ed`, ideal |
+| `gamewatch.bfightn.melody` | Balloon Fight (New Wide Screen): melody | optional | no | `bf-107.melody`, 256, `e9cb3a340924363eeef5ab453c452b9cc69207b9`, `ffddf9ed`, ideal |
+| `gamewatch.bfightn.lcd` | Balloon Fight (New Wide Screen): drawing of the display | optional | no | `gnw_bfightn.svg`, 558496, `f9a042799a1489f83b07a91827b8b421238a67e8`, `c488000e`, ideal |
+| `gamewatch.mariotj` | Mario the Juggler: program | optional | no | `mb-108.program`, 4096, `c3117fd009e4686a149f85fb65786ddffc091eeb`, `f7118bb4`, ideal |
+| `gamewatch.mariotj.melody` | Mario the Juggler: melody | optional | no | `mb-108.melody`, 256, `4bbb470ef01777b0c1dbd7b84dc560da6d3b87e7`, `d8cc1f74`, ideal |
+| `gamewatch.mariotj.lcd` | Mario the Juggler: drawing of the display | optional | no | `gnw_mariotj.svg`, 210391, `4ecad443142330470384659af1e8dd59bca519e4`, `8f1e6118`, ideal |
+| `gamewatch.snoopyp` | Snoopy (Panorama Screen): program | optional | no | `sm-91.program`, 4096, `94e218f464b2ec8c81bd4c0f13f3a3049c4effe9`, `893bd7e3`, ideal |
+| `gamewatch.snoopyp.melody` | Snoopy (Panorama Screen): melody | optional | no | `sm-91.melody`, 256, `906eff1d2eaf7ff040d833b4513a995e7026279b`, `09360aaf`, ideal |
+| `gamewatch.snoopyp.lcd` | Snoopy (Panorama Screen): drawing of the display | optional | no | `gnw_snoopyp.svg`, 353488, `2abe74299db7241c66f9631b01d0ea336ec411ad`, `30cfa42e`, ideal |
+| `gamewatch.popeyep` | Popeye (Panorama Screen): program | optional | no | `pg-92.program`, 4096, `f97969abe63285964ef9585660e82590014bbece`, `f9a2f181`, ideal |
+| `gamewatch.popeyep.melody` | Popeye (Panorama Screen): melody | optional | no | `pg-92.melody`, 256, `cb7e4c64639579349aa944e4bfff7b05cf49ce0e`, `ce2a0e03`, ideal |
+| `gamewatch.popeyep.lcd` | Popeye (Panorama Screen): drawing of the display | optional | no | `gnw_popeyep.svg`, 541218, `b02c1fec1d8388878b5f21887f19aa5007b8ae43`, `ad93aa24`, ideal |
+| `gamewatch.dkjrp` | Donkey Kong Jr. (Panorama Screen): program | optional | no | `cj-93.program`, 4096, `33f6fd1530e5522491851f16d7c9f928b2dbdc3b`, `a2cd5a91`, ideal |
+| `gamewatch.dkjrp.melody` | Donkey Kong Jr. (Panorama Screen): melody | optional | no | `cj-93.melody`, 256, `affdb8514d32dc9dbf2ccc1c4a0394e68ebc61cb`, `38946be7`, ideal |
+| `gamewatch.dkjrp.lcd` | Donkey Kong Jr. (Panorama Screen): drawing of the display | optional | no | `gnw_dkjrp.svg`, 340751, `5b148557d3ade2e2050ddde879a6cc05e119b446`, `eb3cb98b`, ideal |
+| `gamewatch.mbaway` | Mario's Bombs Away: program | optional | no | `tb-94.program`, 4096, `afccfa19dace7c4fcc15a84ecfcfb9d7ae3861e4`, `11d18a48`, ideal |
+| `gamewatch.mbaway.melody` | Mario's Bombs Away: melody | optional | no | `tb-94.melody`, 256, `8789d7cd39111fe01848a89748ab91731de5caef`, `60d98353`, ideal |
+| `gamewatch.mbaway.lcd` | Mario's Bombs Away: drawing of the display | optional | no | `gnw_mbaway.svg`, 514643, `8e2fd20615d867aac97e443fb977513ff98138b4`, `2ec2f18b`, ideal |
+| `gamewatch.mmousep` | Mickey Mouse (Panorama Screen): program | optional | no | `dc-95.program`, 4096, `25c67dac7320fe00990989cd42438461950a68ec`, `39dd864a`, ideal |
+| `gamewatch.mmousep.melody` | Mickey Mouse (Panorama Screen): melody | optional | no | `dc-95.melody`, 256, `4e704a1d61126465b14e3889b4a0179c5568b90b`, `6ccde8e3`, ideal |
+| `gamewatch.mmousep.lcd` | Mickey Mouse (Panorama Screen): drawing of the display | optional | no | `gnw_mmousep.svg`, 275609, `3ddcb4416bc5b8615b2854434ef78acac204a583`, `bac13689`, ideal |
+| `gamewatch.dkcirc` | Donkey Kong Circus: program | optional | no | `mk-96.program`, 4096, `25c67dac7320fe00990989cd42438461950a68ec`, `39dd864a`, ideal |
+| `gamewatch.dkcirc.melody` | Donkey Kong Circus: melody | optional | no | `mk-96.melody`, 256, `4e704a1d61126465b14e3889b4a0179c5568b90b`, `6ccde8e3`, ideal |
+| `gamewatch.dkcirc.lcd` | Donkey Kong Circus: drawing of the display | optional | no | `gnw_dkcirc.svg`, 367718, `bc000267deab83dfd460aea5c4102a23ac51f169`, `f8571437`, ideal |
+| `gamewatch.ssparky` | Spitball Sparky: program | optional | no | `bu-201`, 4096, `1427cca1f3aaf3ef6fc3499171a5220428d9894f`, `ae0d28e7`, ideal |
+| `gamewatch.ssparky.lcd` | Spitball Sparky: drawing of the display | optional | no | `gnw_ssparky.svg`, 136929, `b666f675abb8edef65ff402e8bc9a5213b630851`, `66e5d586`, ideal |
+| `gamewatch.cgrab` | Crab Grab: program | optional | no | `ud-202`, 4096, `f6d589fac337e2c4acdaa8f1281912feabc54198`, `65e97963`, ideal |
+| `gamewatch.cgrab.lcd` | Crab Grab: drawing of the display | optional | no | `gnw_cgrab.svg`, 354770, `8dd44cfb3720740150defdfbebe0bd52a3b3a377`, `d61478aa`, ideal |
+| `gamewatch.boxing` | Micro Vs. System: Boxing: program | optional | no | `bx-301_744.program`, 4096, `0b791c9d4874e9534d0a9b7a8968ce02fe4bee96`, `0fdf0303`, ideal |
+| `gamewatch.boxing.melody` | Micro Vs. System: Boxing: melody | optional | no | `bx-301_744.melody`, 256, `52880df15ec7513f96482f455ef3d9778aa24750`, `439d943d`, ideal |
+| `gamewatch.boxing.lcd` | Micro Vs. System: Boxing: drawing of the display | optional | no | `gnw_boxing.svg`, 265217, `8c80df1295ff0889e16ef9a14e45b27a6ebaa9a2`, `306c733e`, ideal |
+| `gamewatch.dkong3` | Micro Vs. System: Donkey Kong 3: program | optional | no | `ak-302.program`, 4096, `94f6ce23677d2150c9f86c4b1954f5f531693b21`, `ed59c15e`, ideal |
+| `gamewatch.dkong3.melody` | Micro Vs. System: Donkey Kong 3: melody | optional | no | `ak-302.melody`, 256, `54ebdeff4dd56a8bc2cd39bca1deada14bb90cce`, `8b8f3d55`, ideal |
+| `gamewatch.dkong3.lcd` | Micro Vs. System: Donkey Kong 3: drawing of the display | optional | no | `gnw_dkong3.svg`, 292480, `8578bdf4a3814401d9a79867252ee09ed7df253c`, `980d2486`, ideal |
+| `gamewatch.dkhockey` | Micro Vs. System: Donkey Kong Hockey: program | optional | no | `hk-303.program`, 4096, `daaca286de326321335fd26d9b435b444787f609`, `dc73eec7`, ideal |
+| `gamewatch.dkhockey.melody` | Micro Vs. System: Donkey Kong Hockey: melody | optional | no | `hk-303.melody`, 256, `b0fd9077fb5e59ca2787c828c78c35116c48c245`, `3f61032c`, ideal |
+| `gamewatch.dkhockey.lcd` | Micro Vs. System: Donkey Kong Hockey: drawing of the display | optional | no | `gnw_dkhockey.svg`, 263239, `9a7ca67c35fcfb5858227f3ef2a6027c877c64d3`, `3a576c12`, ideal |
+| `gamewatch.bassmate` | Bassmate Computer: program | optional | no | `bm-501.program`, 4096, `986b3b84184a987ae383c325700df21d8915f0e2`, `9bdd0501`, ideal |
+| `gamewatch.bassmate.melody` | Bassmate Computer: melody | optional | no | `bm-501.melody`, 256, `8be64792fffe5b8913a55b9b2624dd57dc238be7`, `fbe15600`, ideal |
+| `gamewatch.bassmate.lcd` | Bassmate Computer: drawing of the upper display | optional | no | `bassmate_top.svg`, 42305, `4d0e5b115adf513f5b3148ca7e39e0acbafd925c`, `0cc056fe`, ideal |
+| `gamewatch.bassmate.lcd2` | Bassmate Computer: drawing of the lower display | optional | no | `bassmate_bottom.svg`, 19775, `903ef3944810c0efdc02f46a619891c1ef17c483`, `9561d52d`, ideal |
+
+## Konami, Tiger and other LCD games (`lcdgames`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `lcdgames.kdribble` | Double Dribble: program | **required** | no | `584`, 4096, `64567f9f161e830a0634d5c89917ab866c26c0f8`, `1d9022c8`, ideal |
+| `lcdgames.kdribble.lcd` | Double Dribble: drawing of the display | **required** | no | `kdribble.svg`, 450349, `b5deb398bb9f5e56e5bbcbe477d54528fb989487`, `0ea4153e`, ideal |
+| `lcdgames.kcontra` | Contra: program | optional | no | `773.program`, 4096, `055dd56ec16d63afba61ab866481fd9c029fb54d`, `bf834877`, ideal |
+| `lcdgames.kcontra.melody` | Contra: melody | optional | no | `773.melody`, 256, `703938e496db0eeacd14fe7605d4b5c39e0a5bc8`, `23d02b99`, ideal |
+| `lcdgames.kcontra.lcd` | Contra: drawing of the display | optional | no | `kcontra.svg`, 721055, `7d8f2fac40605a3fd6f1386c945a53412b2f2b15`, `f1ce8d19`, ideal |
+| `lcdgames.ktopgun` | Top Gun: program | optional | no | `598`, 4096, `cda1260c2e1c180995eced04b7d7ff51616dcef5`, `50870b35`, ideal |
+| `lcdgames.ktopgun.lcd` | Top Gun: drawing of the display | optional | no | `ktopgun.svg`, 425839, `cbdc7cfaf1785b393c806dabd1a355d325bddc3f`, `f0eb200f`, ideal |
+| `lcdgames.kgradius` | Gradius: program | optional | no | `771.program`, 4096, `bb9ebd4e52831cc02cd92dd4b37675f34cf37b8c`, `830c2afc`, ideal |
+| `lcdgames.kgradius.melody` | Gradius: melody | optional | no | `771.melody`, 256, `14c5ab2898013a577f678970a648c374749cc66d`, `4c586b73`, ideal |
+| `lcdgames.kgradius.lcd` | Gradius: drawing of the display | optional | no | `kgradius.svg`, 638136, `bd75d0c08387a69bbcf4fd100252846499a261b3`, `85dd296e`, ideal |
+| `lcdgames.ktmnt` | Teenage Mutant Ninja Turtles: program | optional | no | `774.program`, 4096, `92156c35fbbb414007ee6804fe635128a741d5f1`, `a1064f87`, ideal |
+| `lcdgames.ktmnt.melody` | Teenage Mutant Ninja Turtles: melody | optional | no | `774.melody`, 256, `bd91ca1d5cd7e2a62eef05c0033b19dcdbe441ca`, `8270d626`, ideal |
+| `lcdgames.ktmnt.lcd` | Teenage Mutant Ninja Turtles: drawing of the display | optional | no | `ktmnt.svg`, 610309, `917c0ed8e83d949e5115c897cacda8d60e42d74d`, `9f48c50d`, ideal |
+| `lcdgames.kskatedie` | Skate or Die: program | optional | no | `775.program`, 4096, `1fe0795515c6787c2af1d38f18a5c4c5c9d87408`, `067b11db`, ideal |
+| `lcdgames.kskatedie.melody` | Skate or Die: melody | optional | no | `775.melody`, 256, `c33da2415bbd1a414e5dda3b05e139c1d22d267a`, `d8c59670`, ideal |
+| `lcdgames.kskatedie.lcd` | Skate or Die: drawing of the display | optional | no | `kskatedie.svg`, 395160, `402dfba32947aac75bc9386079b95e7223f78e6d`, `34fbb7b8`, ideal |
+| `lcdgames.kbilly` | The Adventures of Bayou Billy: program | optional | no | `780.program`, 4096, `619dd527187b43276d081cdb1b13e0a9a81f2c6a`, `b8b1f734`, ideal |
+| `lcdgames.kbilly.melody` | The Adventures of Bayou Billy: melody | optional | no | `780.melody`, 256, `8fc60081f46e392978d6950c74711fb7ebd154de`, `cd488bea`, ideal |
+| `lcdgames.kbilly.lcd` | The Adventures of Bayou Billy: drawing of the display | optional | no | `kbilly.svg`, 598317, `3e5f520733e8b720966028ed6a72062be5381f27`, `fec67ddf`, ideal |
+| `lcdgames.kbottom9` | Bottom of the Ninth: program | optional | no | `779.program`, 4096, `01f67fad87648e00278a5aa707a3cd827e6d68cf`, `2f566534`, ideal |
+| `lcdgames.kbottom9.melody` | Bottom of the Ninth: melody | optional | no | `779.melody`, 256, `24f1d9b381c3f6a3f9ee1b336593d0ca46744978`, `eaa2aa04`, ideal |
+| `lcdgames.kbottom9.lcd` | Bottom of the Ninth: drawing of the display | optional | no | `kbottom9.svg`, 411107, `eba3bee0dba7c2d37405fea6156adc0e2fe6cb07`, `04a50349`, ideal |
+| `lcdgames.kloneran` | The Lone Ranger: program | optional | no | `781.program`, 4096, `06c5ef6e7e781b1176d4c1f2445f765ccf18b3f7`, `52b9735f`, ideal |
+| `lcdgames.kloneran.melody` | The Lone Ranger: melody | optional | no | `781.melody`, 256, `55089f04833ccb318524ab2b584c4817505f4019`, `a393de36`, ideal |
+| `lcdgames.kloneran.lcd` | The Lone Ranger: drawing of the display | optional | no | `kloneran.svg`, 633161, `9e5841dc67e50b789f0161693ebbd75f79915980`, `1fb937ff`, ideal |
+| `lcdgames.knascar` | Bill Elliott's NASCAR Racing: program | optional | no | `783.program`, 4096, `199203fad96e0d2b173b876b9746064b0c30dc7b`, `0a08536a`, ideal |
+| `lcdgames.knascar.melody` | Bill Elliott's NASCAR Racing: melody | optional | no | `783.melody`, 256, `a3b21eefb170aa54eb53cf56f88b0c00dd29703f`, `ffeef4bc`, ideal |
+| `lcdgames.knascar.lcd` | Bill Elliott's NASCAR Racing: drawing of the display | optional | no | `knascar.svg`, 474061, `6fd061eda61f925a9f85cf5fb4b7024f15e1e1fe`, `d30f639a`, ideal |
+| `lcdgames.kchqflag` | Chequered Flag: program | optional | no | `783.program`, 4096, `199203fad96e0d2b173b876b9746064b0c30dc7b`, `0a08536a`, ideal |
+| `lcdgames.kchqflag.melody` | Chequered Flag: melody | optional | no | `783.melody`, 256, `a3b21eefb170aa54eb53cf56f88b0c00dd29703f`, `ffeef4bc`, ideal |
+| `lcdgames.kchqflag.lcd` | Chequered Flag: drawing of the display | optional | no | `kchqflag.svg`, 439251, `eb0fe02a4f285081f0fd422df17bca48498112de`, `8d477ab1`, ideal |
+| `lcdgames.kblades` | Blades of Steel: program | optional | no | `782.program`, 4096, `84c64b65d3cabfa20c18f4649c9ede2578b82523`, `3351a35d`, ideal |
+| `lcdgames.kblades.melody` | Blades of Steel: melody | optional | no | `782.melody`, 256, `3852c014dc9136566322b4f9e2aab0e3ec3a7387`, `e8bf48ba`, ideal |
+| `lcdgames.kblades.lcd` | Blades of Steel: drawing of the display | optional | no | `kblades.svg`, 455154, `ed999ef4b3f0ae94c243219ea8ea1eedd7179c26`, `f17ec8ba`, ideal |
+| `lcdgames.knfl` | NFL Football: program | optional | no | `786.program`, 4096, `44cdcd284713ff0b194b24beff9f1b94c8bc63b2`, `0535c565`, ideal |
+| `lcdgames.knfl.melody` | NFL Football: melody | optional | no | `786.melody`, 256, `d3c21e2f8491fef101907b8e0871b1e1c1ed58f5`, `6c80263b`, ideal |
+| `lcdgames.knfl.lcd` | NFL Football: drawing of the display | optional | no | `knfl.svg`, 571173, `1f3a704f091b78c89c06108ba11310f4072cc178`, `406c5bed`, ideal |
+| `lcdgames.ktmnt3` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: program | optional | no | `794.program`, 4096, `45badb94fb3e32350efb7e46e2e271c18135e2aa`, `fcbd6f79`, ideal |
+| `lcdgames.ktmnt3.melody` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: melody | optional | no | `794.melody`, 256, `443c4b9c2564e0901a0777d90ab8c138b24788ea`, `9731c180`, ideal |
+| `lcdgames.ktmnt3.lcd` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: drawing of the display | optional | no | `ktmnt3.svg`, 563465, `276e42a7dce9d57647b9168a0843dd988d043d88`, `7877c17e`, ideal |
+| `lcdgames.ktmntbb` | Teenage Mutant Ninja Turtles: Basketball: program | optional | no | `793.program`, 4096, `1c4161e5c53f6c6dd9752a228f361cf053f181f4`, `0973b329`, ideal |
+| `lcdgames.ktmntbb.melody` | Teenage Mutant Ninja Turtles: Basketball: melody | optional | no | `793.melody`, 256, `e9b6d3947c415a3ed520a3dab66a381159dfd79b`, `cddefb96`, ideal |
+| `lcdgames.ktmntbb.lcd` | Teenage Mutant Ninja Turtles: Basketball: drawing of the display | optional | no | `ktmntbb.svg`, 873508, `1b300e24a8890ad36a7f6e65ba8d5e41e2de2858`, `cc4bbfbd`, ideal |
+| `lcdgames.kbucky` | Bucky O'Hare: program | optional | no | `n58.program`, 4096, `1b55ac64a71af746fd0a0f44266fcc92cca77482`, `7c36a0c4`, ideal |
+| `lcdgames.kbucky.melody` | Bucky O'Hare: melody | optional | no | `n58.melody`, 256, `3e9a3843c6ab392f5989f3366df87a2d26cb8620`, `7e99e469`, ideal |
+| `lcdgames.kbucky.lcd` | Bucky O'Hare: drawing of the display | optional | no | `kbucky.svg`, 727879, `60c0120c7955a694bb07eb013e42c7a71757ab9f`, `64cde7e6`, ideal |
+| `lcdgames.kgarfld` | Garfield: program | optional | no | `n62.program`, 4096, `26d4d891160d254dfd752734e1047126243f88dd`, `5a762049`, ideal |
+| `lcdgames.kgarfld.melody` | Garfield: melody | optional | no | `n62.melody`, 256, `76f6a19e8182ee3f00c9f4ef007b5dde75a9c00d`, `232b7d55`, ideal |
+| `lcdgames.kgarfld.lcd` | Garfield: drawing of the display | optional | no | `kgarfld.svg`, 581147, `fbf0236cd0d4228403823d2623c6fd2d68349f7a`, `ef2e5a61`, ideal |
+| `lcdgames.tgaunt` | Gauntlet: program | optional | no | `583`, 4096, `9f776e8b9b4321e8118481e6b1304f8a38f9932e`, `598d8156`, ideal |
+| `lcdgames.tgaunt.lcd` | Gauntlet: drawing of the display | optional | no | `tgaunt.svg`, 713071, `3e57c6aaa665e2874e6e7e051245a81ab7a917b3`, `b2dfb31b`, ideal |
+| `lcdgames.tddragon` | Double Dragon: program | optional | no | `593`, 4096, `fee77acf93e057a8b4627389dfd481c6d9cbd02b`, `2642f778`, ideal |
+| `lcdgames.tddragon.lcd` | Double Dragon: drawing of the display | optional | no | `tddragon.svg`, 511477, `15fd328e28362402eab1094851dddd8e20a0bcec`, `d3046671`, ideal |
+| `lcdgames.tsimquest` | Castlevania II: Simon's Quest: program | optional | no | `581`, 4096, `86255bf9fea63f27d10552fbbfc5f8764846f0ab`, `f6bd105f`, ideal |
+| `lcdgames.tsimquest.lcd` | Castlevania II: Simon's Quest: drawing of the display | optional | no | `tsimquest.svg`, 413414, `42cff257f28a1796a66fffd142c95644e0130e3b`, `fe59b341`, ideal |
+| `lcdgames.tkarnov` | Karnov: program | optional | no | `582`, 4096, `143e39524f1dea523e0575f327ed189343cc87f5`, `cee85bdd`, ideal |
+| `lcdgames.tkarnov.lcd` | Karnov: drawing of the display | optional | no | `tkarnov.svg`, 527432, `087cfde97e106c6fd8c52d3a1138e6bde2ad9289`, `9317066c`, ideal |
+| `lcdgames.tvindictr` | Vindicators: program | optional | no | `595`, 4096, `d2cb0f2e21ca2defe49a4b45f4c8e169ae9979ab`, `b574d16f`, ideal |
+| `lcdgames.tvindictr.lcd` | Vindicators: drawing of the display | optional | no | `tvindictr.svg`, 314205, `3c8e7ab2cd81de72740b2948def07a2fc000a78a`, `fefe9f31`, ideal |
+| `lcdgames.tgaiden` | Ninja Gaiden: program | optional | no | `m82`, 4096, `14396a0010bade0fde705969151200ed432321e7`, `278eafb0`, ideal |
+| `lcdgames.tgaiden.lcd` | Ninja Gaiden: drawing of the display | optional | no | `tgaiden.svg`, 588916, `c4b0d4d85e4b58a051920b6b34668847049c57a7`, `5845c630`, ideal |
+| `lcdgames.tddragon2` | Double Dragon II: The Revenge: program | optional | no | `m84`, 4096, `44c6ad512a01126799cfbc87634fa04edf81b6af`, `fe4d3618`, ideal |
+| `lcdgames.tddragon2.lcd` | Double Dragon II: The Revenge: drawing of the display | optional | no | `tddragon2.svg`, 435894, `578f1b3bf7fe757162d231cd0f93d05bbb120ed1`, `6244f507`, ideal |
+| `lcdgames.tbatman` | Batman: program | optional | no | `597`, 4096, `fe811675dc5c5ef9f6f969685c933926c8b9e868`, `8b7acc97`, ideal |
+| `lcdgames.tbatman.lcd` | Batman: drawing of the display | optional | no | `tbatman.svg`, 551931, `0508f925f29b2152b41c478447e63c74fce718ad`, `95ae104b`, ideal |
+| `lcdgames.tsharr2` | Space Harrier II: program | optional | no | `m91`, 4096, `9889dfec26089313ba2bdac845a75a26742d09e1`, `b207ac79`, ideal |
+| `lcdgames.tsharr2.lcd` | Space Harrier II: drawing of the display | optional | no | `tsharr2.svg`, 555177, `2c523531059acdfa3a0cebac9d8f84f1971e1086`, `842f8f7e`, ideal |
+| `lcdgames.tstrider` | Strider: program | optional | no | `m92`, 4096, `b037c220c4a456f0dac67d759736f202a7609ee5`, `4b488e8f`, ideal |
+| `lcdgames.tstrider.lcd` | Strider: drawing of the display | optional | no | `tstrider.svg`, 554858, `9d67a96affee18dacaf3d49d89f60940c33492aa`, `12767799`, ideal |
+| `lcdgames.tgoldnaxe` | Golden Axe: program | optional | no | `m94`, 4096, `23716e2a7c4bb4842b2af1a43fe88db44e18dc17`, `af183fbf`, ideal |
+| `lcdgames.tgoldnaxe.lcd` | Golden Axe: drawing of the display | optional | no | `tgoldnaxe.svg`, 605525, `bf9c2a1f4ae98ebe5eb9d381b0729588a150fa27`, `9c1097c5`, ideal |
+| `lcdgames.trobocop2` | Robocop 2: program | optional | no | `m96`, 4096, `04275833e1a79fd33226faf060890b66ae54e1d3`, `3704b60c`, ideal |
+| `lcdgames.trobocop2.lcd` | Robocop 2: drawing of the display | optional | no | `trobocop2.svg`, 463572, `2932825ca03e008e5c2993882d363ae00df43f26`, `0218c1d9`, ideal |
+| `lcdgames.taltbeast` | Altered Beast: program | optional | no | `m88`, 4096, `78371230dff872d6c07eefdbc4856c2a3336eb61`, `1b3d15e7`, ideal |
+| `lcdgames.taltbeast.lcd` | Altered Beast: drawing of the display | optional | no | `taltbeast.svg`, 667931, `ad005deaa35189e59317a07d860403adeef51aad`, `a642d5f7`, ideal |
+| `lcdgames.tmegaman3` | Mega Man 3: program | optional | no | `ma4`, 4096, `0b67db3fe6ffcdee0427d9fea895de6943a28abc`, `851ef37a`, ideal |
+| `lcdgames.tmegaman3.lcd` | Mega Man 3: drawing of the display | optional | no | `tmegaman3.svg`, 320824, `0fc68b999aa4d00eef3fa1d1226dfdf8ee2aeb7b`, `770e9497`, ideal |
+| `lcdgames.tsf2010` | Street Fighter 2010: The Final Fight: program | optional | no | `ma2`, 4096, `c5f90b860128658576bb837e9cabbb3045ad2756`, `764b3757`, ideal |
+| `lcdgames.tsf2010.lcd` | Street Fighter 2010: The Final Fight: drawing of the display | optional | no | `tsf2010.svg`, 595191, `4389580e3d47dda0243b01625427013eb7ec4336`, `78f96bad`, ideal |
+| `lcdgames.tswampt` | Swamp Thing: program | optional | no | `mb0`, 4096, `60716d3bba92dc8ac3f1ee29c5734c9e894a1aff`, `8433530c`, ideal |
+| `lcdgames.tswampt.lcd` | Swamp Thing: drawing of the display | optional | no | `tswampt.svg`, 578544, `176426fe9bf4855256e0ff7804ca48e619fa0cf3`, `921e2b43`, ideal |
+| `lcdgames.tspidman` | Spider-Man: program | optional | no | `ma5`, 4096, `7c10434ae899637264de706045d48e3fce1d30a7`, `2624daed`, ideal |
+| `lcdgames.tspidman.lcd` | Spider-Man: drawing of the display | optional | no | `tspidman.svg`, 605375, `69043096e28709821ddc26ef05f60f353fc3e35d`, `6c032ce4`, ideal |
+| `lcdgames.txmen` | X-Men: program | optional | no | `ma7`, 4096, `aa24fbc3a4117ea51ebf951ee343a36c77692b72`, `6f3ff34f`, ideal |
+| `lcdgames.txmen.lcd` | X-Men: drawing of the display | optional | no | `txmen.svg`, 543273, `bd57cba8f380185beda2eb5ea7b5d1f25c8d447b`, `039b37bb`, ideal |
+| `lcdgames.tddragon3` | Double Dragon 3: The Rosetta Stone: program | optional | no | `ma6`, 4096, `54dd05124b4c605975b0cb1eadd7456ff4a94d68`, `8e2da0d9`, ideal |
+| `lcdgames.tddragon3.lcd` | Double Dragon 3: The Rosetta Stone: drawing of the display | optional | no | `tddragon3.svg`, 615734, `e2717db6c0279da4813550f0035a23bdaaa8b7bb`, `4c94d574`, ideal |
+| `lcdgames.tflash` | The Flash: program | optional | no | `mb5`, 4096, `49a7a931450cf27fe69076c4e15ffb34814e25d4`, `f7f1d082`, ideal |
+| `lcdgames.tflash.lcd` | The Flash: drawing of the display | optional | no | `tflash.svg`, 587863, `fa8b4610a914de8ae95123c4273a12cdb4353a39`, `8ddb9391`, ideal |
+| `lcdgames.trobhood` | Robin Hood: program | optional | no | `583`, 4096, `9f776e8b9b4321e8118481e6b1304f8a38f9932e`, `598d8156`, ideal |
+| `lcdgames.trobhood.lcd` | Robin Hood: drawing of the display | optional | no | `trobhood.svg`, 704816, `8f68a7f4240489d42934d3875f82456aceabfb48`, `f4b94f32`, ideal |
+| `lcdgames.tpitfight` | Pit-Fighter: program | optional | no | `ma8`, 4096, `f857da9a498dfbae10307c55f3c4e49c94fe4ea8`, `8470a539`, ideal |
+| `lcdgames.tpitfight.lcd` | Pit-Fighter: drawing of the display | optional | no | `tpitfight.svg`, 330535, `e489c63a4bbbf9f146a25a451227f1916df7e868`, `5407b415`, ideal |
+| `lcdgames.trockteer` | The Rocketeer: program | optional | no | `m96`, 4096, `04275833e1a79fd33226faf060890b66ae54e1d3`, `3704b60c`, ideal |
+| `lcdgames.trockteer.lcd` | The Rocketeer: drawing of the display | optional | no | `trockteer.svg`, 558128, `5cd94655654614206ed11844ba31650edb51eb22`, `70ff1f46`, ideal |
+| `lcdgames.tmchammer` | MC Hammer: U Can't Touch This: program | optional | no | `n63.program`, 4096, `296689be1ee05238e52e9882812868b2ea96202c`, `303aa6f7`, ideal |
+| `lcdgames.tmchammer.melody` | MC Hammer: U Can't Touch This: melody | optional | no | `n63.melody`, 256, `c00ae3b7c64dd9db96eab520fe674a40571fc15f`, `77c1a5a3`, ideal |
+| `lcdgames.tmchammer.lcd` | MC Hammer: U Can't Touch This: drawing of the display | optional | no | `tmchammer.svg`, 456487, `092396c56adae7f872c3b5916ef3ecf67ab30161`, `1cd10ff3`, ideal |
+| `lcdgames.tbtoads` | Battletoads: program | optional | no | `mb3`, 4096, `2be97e63dfed51313e180d7388dd431058db5a51`, `8fa4c55a`, ideal |
+| `lcdgames.tbtoads.lcd` | Battletoads: drawing of the display | optional | no | `tbtoads.svg`, 694417, `def54ab2f10123246f7809fc3caf3e9d26800f87`, `c0fbc25d`, ideal |
+| `lcdgames.thook` | Hook: program | optional | no | `mb7`, 4096, `f4a09ab95c968b0ddbe56cd7bb2667881c145731`, `7eb1a6e2`, ideal |
+| `lcdgames.thook.lcd` | Hook: drawing of the display | optional | no | `thook.svg`, 680544, `438b0fe6f4c0196952bd179075498d6bd19c3e48`, `bddefb9b`, ideal |
+| `lcdgames.tbttf` | Back to the Future: program | optional | no | `mc3`, 4096, `c09fa5caac8b574f8460265b98c0bea1d5e78c6a`, `9c37a23c`, ideal |
+| `lcdgames.tbttf.lcd` | Back to the Future: drawing of the display | optional | no | `tbttf.svg`, 667741, `9b622e08cc44e3d48b71a283cd07b89fbcc6faa4`, `1a57e35a`, ideal |
+| `lcdgames.taddams` | The Addams Family: program | optional | no | `mc2`, 4096, `676ada238c389d1dd02dcb29731d69624f60b342`, `af33d432`, ideal |
+| `lcdgames.taddams.lcd` | The Addams Family: drawing of the display | optional | no | `taddams.svg`, 554703, `088dbfbe760b782988bbfe6d29d89b8427844992`, `85f15123`, ideal |
+| `lcdgames.thalone` | Home Alone: program | optional | no | `mc7`, 4096, `20c9ffcf914db61aba03716fe146bac42873ac82`, `eceda335`, ideal |
+| `lcdgames.thalone.lcd` | Home Alone: drawing of the display | optional | no | `thalone.svg`, 494279, `061413d6e0893106b335ca42cf0260f45c7dacc7`, `2479d88d`, ideal |
+| `lcdgames.tgaiden3` | Ninja Gaiden III: program | optional | no | `md6`, 4096, `ca1e9f87706e44fb14c302626bdb4d1b274ffe03`, `00037018`, ideal |
+| `lcdgames.tgaiden3.lcd` | Ninja Gaiden III: drawing of the display | optional | no | `tgaiden3.svg`, 512535, `c50279d8133f5fb4d1e3da5c6ebefbc9bbd9dbcd`, `c9006c7b`, ideal |
+| `lcdgames.txmenpx` | X-Men: Project X: program | optional | no | `md3`, 4096, `f94b1e3e60f002398b39c98946469dd1a6aa8e77`, `11c2b09a`, ideal |
+| `lcdgames.txmenpx.lcd` | X-Men: Project X: drawing of the display | optional | no | `txmenpx.svg`, 572583, `78ac7cd32b36f214b5e6eada725378ccbca91987`, `b98f3134`, ideal |
+| `lcdgames.thalone2` | Home Alone 2: Lost in New York: program | optional | no | `md7`, 4096, `9024f74e34056f90b7dbf439300797183f74eb00`, `ac8a21e9`, ideal |
+| `lcdgames.thalone2.lcd` | Home Alone 2: Lost in New York: drawing of the display | optional | no | `thalone2.svg`, 748928, `7df9654b7f700662f29ca7cabe25ac78b2c4b04b`, `d42ec743`, ideal |
+| `lcdgames.tsonic` | Sonic The Hedgehog: program | optional | no | `n71.program`, 4096, `bf8d0ab88d153fabc688ffec19959209ca79c3db`, `44cafd68`, ideal |
+| `lcdgames.tsonic.melody` | Sonic The Hedgehog: melody | optional | no | `n71.melody`, 256, `81cb75d73fab4479cd92fcb13d9cb03cec2afdd5`, `bae258c8`, ideal |
+| `lcdgames.tsonic.lcd` | Sonic The Hedgehog: drawing of the display | optional | no | `tsonic.svg`, 541491, `fa944958eb64e8283d35951ff105cead28e6ab8a`, `ac6bff26`, ideal |
+| `lcdgames.trobocop3` | Robocop 3: program | optional | no | `mc6`, 4096, `3165c85e16c062d2d9d0c0f1b1f6bd6079b4de15`, `07b44e4c`, ideal |
+| `lcdgames.trobocop3.lcd` | Robocop 3: drawing of the display | optional | no | `trobocop3.svg`, 612142, `e8f692deecf489be22be570510175b750d65d5c5`, `b55c1440`, ideal |
+| `lcdgames.tdummies` | The Incredible Crash Dummies: program | optional | no | `me0`, 4096, `0b26913a3fd2fde2b39549f0f7cbc3daaa41eb50`, `29efae4a`, ideal |
+| `lcdgames.tdummies.lcd` | The Incredible Crash Dummies: drawing of the display | optional | no | `tdummies.svg`, 525535, `937b3edd9c0949b9f7d01ef8920ac63b61e64909`, `b0db8655`, ideal |
+| `lcdgames.tsfight2` | Street Fighter II: program | optional | no | `me1`, 4096, `350417d101ce034b3974b4a1d2e04bcb3bf70605`, `73384e94`, ideal |
+| `lcdgames.tsfight2.lcd` | Street Fighter II: drawing of the display | optional | no | `tsfight2.svg`, 630444, `8e18d0cfd629478973f2c857105daad70eae46d9`, `42b82c9b`, ideal |
+| `lcdgames.twworld` | Wayne's World: program | optional | no | `me7`, 4096, `539989e12bbc4a719818546c5edcfda02b98210e`, `dcb16d98`, ideal |
+| `lcdgames.twworld.lcd` | Wayne's World: drawing of the display | optional | no | `twworld.svg`, 527901, `e9c5adfb02b860fb97968957f282e685b1a4e3bc`, `515fede8`, ideal |
+| `lcdgames.tjpark` | Jurassic Park: program | optional | no | `mf4`, 4096, `4cfa743dcd6e44a3c1f56206d5824fddba16df01`, `f66faf73`, ideal |
+| `lcdgames.tjpark.lcd` | Jurassic Park: drawing of the display | optional | no | `tjpark.svg`, 812619, `97f67bb496d985b62dc094f6f1d6b5597a4df895`, `04d85ec6`, ideal |
+| `lcdgames.tsonic2` | Sonic The Hedgehog 2: program | optional | no | `n86.program`, 4096, `b7eb1f56cbc781ba0b90f6b4b5b51944120733cc`, `782874c5`, ideal |
+| `lcdgames.tsonic2.melody` | Sonic The Hedgehog 2: melody | optional | no | `n86.melody`, 256, `222772d311fd3b3b05d80cfd539c2c862bed0be5`, `c16fa2b2`, ideal |
+| `lcdgames.tsonic2.lcd` | Sonic The Hedgehog 2: drawing of the display | optional | no | `tsonic2.svg`, 667927, `24ffbc8fae606dcd2f60a4d95fe1dcfd261c3576`, `d2c52e67`, ideal |
+| `lcdgames.tsddragon` | Super Double Dragon: program | optional | no | `mf5`, 4096, `470eb2f09a58ef05eb0b7c8e11380ad1d8ce4e1a`, `264c8e82`, ideal |
+| `lcdgames.tsddragon.lcd` | Super Double Dragon: drawing of the display | optional | no | `tsddragon.svg`, 753572, `4e4acb1b97845e529522ba21de846ce1dc74357d`, `0759388b`, ideal |
+| `lcdgames.tdennis` | Dennis the Menace: program | optional | no | `mf9`, 4096, `1b3a170f32deec98e54ad09c04b404f5ae03dcea`, `d95f54d5`, ideal |
+| `lcdgames.tdennis.lcd` | Dennis the Menace: drawing of the display | optional | no | `tdennis.svg`, 754896, `b84ef988051a6a883f3435a779ea67e544d50dae`, `6e7512c3`, ideal |
+| `lcdgames.ttransf2` | Transformers: Generation 2: program | optional | no | `mg2`, 4096, `b1bc3887c5088b3fe359585658e5c5236c09af9e`, `65c0f456`, ideal |
+| `lcdgames.ttransf2.lcd` | Transformers: Generation 2: drawing of the display | optional | no | `ttransf2.svg`, 727708, `9ce35bbfe1ea61c431eccaf32274faa4181587da`, `bd527f23`, ideal |
+| `lcdgames.topaliens` | Operation: Aliens: program | optional | no | `mj1`, 4096, `f18f7cf842cddecf90d05ab0f90257bb76514f54`, `ccc196cf`, ideal |
+| `lcdgames.topaliens.lcd` | Operation: Aliens: drawing of the display | optional | no | `topaliens.svg`, 1214917, `efac0833f421212a81a8fc9b35c97369375aa1a9`, `cbd57ab4`, ideal |
+| `lcdgames.tmkombat` | Mortal Kombat: program | optional | no | `mg6`, 4096, `a711199c2623979f19c11067ebfff9355256c2c3`, `f6375dc7`, ideal |
+| `lcdgames.tmkombat.lcd` | Mortal Kombat: drawing of the display | optional | no | `tmkombat.svg`, 841871, `4d093f34c64caf60233e156fe160d8fceb15b6c6`, `3bd5a963`, ideal |
+| `lcdgames.tshadow` | The Shadow: program | optional | no | `mj5`, 4096, `30cae8b783a4f388193aee248fa18c6c1042e0ec`, `09822d73`, ideal |
+| `lcdgames.tshadow.lcd` | The Shadow: drawing of the display | optional | no | `tshadow.svg`, 946494, `94fcef33066e97266efcd0d91b60229859088b36`, `e62de82e`, ideal |
+| `lcdgames.tskelwarr` | Skeleton Warriors: The Dark Crusade: program | optional | no | `mk0`, 4096, `74ff143605684df0c70db604a5f22dbf512044d7`, `dc7827a1`, ideal |
+| `lcdgames.tskelwarr.lcd` | Skeleton Warriors: The Dark Crusade: drawing of the display | optional | no | `tskelwarr.svg`, 1125043, `70e06a7fe8a1a8b8fee483c08522996da9917501`, `ee086073`, ideal |
+| `lcdgames.tbatfor` | Batman Forever: Double Dose of Doom: program | optional | no | `mk3`, 4096, `0c89e21024315ce7c086af5390c60f5766028c4f`, `9993c382`, ideal |
+| `lcdgames.tbatfor.lcd` | Batman Forever: Double Dose of Doom: drawing of the display | optional | no | `tbatfor.svg`, 902412, `fa8b4198099748570a9cc9772c81aa583ac7ea72`, `d92d799e`, ideal |
+| `lcdgames.tjdredd` | Judge Dredd: program | optional | no | `mk5`, 4096, `9a190197c5751b43a9ab2dc8c536934dc5fc5e83`, `7beee5a7`, ideal |
+| `lcdgames.tjdredd.lcd` | Judge Dredd: drawing of the display | optional | no | `tjdredd.svg`, 1051637, `9838e2ae5806a48be595f53e6096b7c150b91651`, `0f3541c6`, ideal |
+| `lcdgames.tapollo13` | Apollo 13: program | optional | no | `10_07`, 4096, `d5de99d5e0ee08ec2ebeef7189ebac1c008d2e7d`, `63d0deaa`, ideal |
+| `lcdgames.tapollo13.lcd` | Apollo 13: drawing of the display | optional | no | `tapollo13.svg`, 643219, `d67367212f2be1685de0f3acaebaae0dc67734c4`, `f4b94141`, ideal |
+| `lcdgames.tgoldeye` | 007: GoldenEye: program | optional | no | `10_06`, 4096, `3c90c0fa43e6e5e1f76b306e402f902d19175c96`, `fe053efb`, ideal |
+| `lcdgames.tgoldeye.lcd` | 007: GoldenEye: drawing of the display | optional | no | `tgoldeye.svg`, 938956, `23555bd5fdaebed190ce02054a8ee681c88a8afb`, `c4ad9836`, ideal |
+| `lcdgames.tkazaam` | Kazaam: program | optional | no | `10_18`, 4096, `fdaea736e1df46c19fca08ed981e9659e038d15a`, `aa796372`, ideal |
+| `lcdgames.tkazaam.lcd` | Kazaam: drawing of the display | optional | no | `tkazaam.svg`, 929109, `bcf64df4f342d16d5fd3d4cb503fceb1e5485591`, `5eb178d4`, ideal |
+| `lcdgames.tsjam` | Space Jam: program | optional | no | `10_23`, 4096, `f0ecbd6f65fe72ce2d8a452685be2e77a63fc9f0`, `6eaabfbd`, ideal |
+| `lcdgames.tsjam.lcd` | Space Jam: drawing of the display | optional | no | `tsjam.svg`, 1046158, `f277a064e6ecd6219c930736a0bdf56196279b42`, `29187365`, ideal |
+| `lcdgames.tinday` | Independence Day: program | optional | no | `10_16`, 4096, `06326b26d0f6757180724ba0bdeb4110cc7e29d6`, `77c2c2f7`, ideal |
+| `lcdgames.tinday.lcd` | Independence Day: drawing of the display | optional | no | `tinday.svg`, 1162716, `0348f0aca5d9b8e24f83c7e73b5e31f419fe60df`, `97056e62`, ideal |
+| `lcdgames.tbatmana` | Batman: The Animated Series: program | optional | no | `n81.program`, 4096, `d55c2fb92fb9bd41d6001f42143691b84f3f389a`, `efb3f122`, ideal |
+| `lcdgames.tbatmana.melody` | Batman: The Animated Series: melody | optional | no | `n81.melody`, 256, `5c286ae1bfc943bbe8c8f4cdc9c8b73d9b3c186e`, `56ba8fe5`, ideal |
+| `lcdgames.tbatmana.lcd` | Batman: The Animated Series: drawing of the display | optional | no | `tbatmana.svg`, 618872, `d8c52441466943254bffcd6449af47a9fad6296b`, `8c721273`, ideal |
+| `lcdgames.tmigmax` | Mighty Max: program | optional | no | `nd1.program`, 4096, `829c722bf2c9554cb22baa6e987034c417196cc4`, `0950a05e`, ideal |
+| `lcdgames.tmigmax.melody` | Mighty Max: melody | optional | no | `nd1.melody`, 256, `6bf2e3e8cecf9ec659ca587d53a2428521b702d8`, `9f8e719a`, ideal |
+| `lcdgames.tmigmax.lcd` | Mighty Max: drawing of the display | optional | no | `tmigmax.svg`, 735451, `ade145888aee60aac1a184d5b35754711dab22a0`, `4d83d754`, ideal |
+| `lcdgames.tgargnf` | Gargoyles: Night Flight: program | optional | no | `ne1.program`, 4096, `dc01a89ac856133f948453aca5367b49d1b4b42b`, `187b1f47`, ideal |
+| `lcdgames.tgargnf.melody` | Gargoyles: Night Flight: melody | optional | no | `ne1.melody`, 256, `81590f6a6c2b1aa53a9e9260a0e79eb4ce2f2d62`, `840cfed6`, ideal |
+| `lcdgames.tgargnf.lcd` | Gargoyles: Night Flight: drawing of the display | optional | no | `tgargnf.svg`, 1110760, `2c382b483683f1b9ea9ba2dd7d27479c0524a511`, `7883d3a7`, ideal |
+| `lcdgames.tsuperman` | Superman: program | optional | no | `ne1.program`, 4096, `dc01a89ac856133f948453aca5367b49d1b4b42b`, `187b1f47`, ideal |
+| `lcdgames.tsuperman.melody` | Superman: melody | optional | no | `ne1.melody`, 256, `81590f6a6c2b1aa53a9e9260a0e79eb4ce2f2d62`, `840cfed6`, ideal |
+| `lcdgames.tsuperman.lcd` | Superman: drawing of the display | optional | no | `tsuperman.svg`, 853009, `d25a0198a705ed84ef00a9020819d047f10192a6`, `d9a4a681`, ideal |
+| `lcdgames.taynyoke` | Tayny okeana: program | optional | no | `im-03.bin`, 1856, `07b4feb9265c83b159f96c7e8ee1c61a2cc17dc5`, `bd27781d`, ideal |
+| `lcdgames.taynyoke.lcd` | Tayny okeana: drawing of the display | optional | no | `taynyoke.svg`, 93910, `1fe427a60bbf78fdf29ea401ec86b225098b68bb`, `da7a835e`, ideal |
+| `lcdgames.vespovar` | Vesyolyy povar: program | optional | no | `im-04.bin`, 1856, `18261a80eec5bf768bb88b803c598f80e078c71f`, `2806ab39`, ideal |
+| `lcdgames.vespovar.lcd` | Vesyolyy povar: drawing of the display | optional | no | `vespovar.svg`, 144128, `e15bf643f17b7ead37407c985e053e6434683d7c`, `dcd1c073`, ideal |
+| `lcdgames.nupogodi` | Nu, pogodi!: program | optional | no | `im-02.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.nupogodi.lcd` | Nu, pogodi!: drawing of the display | optional | no | `nupogodi.svg`, 154233, `249ca7ec78066b57f9a18e48ada64712c944e461`, `42cfb84a`, ideal |
+| `lcdgames.ehockey` | Hockey: program | optional | no | `im-10.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.ehockey.lcd` | Hockey: drawing of the display | optional | no | `ehockey.svg`, 94977, `4353505709612344cd3b597c3b4e9f6b441ddb66`, `98cf43b0`, ideal |
+| `lcdgames.rkosmosa` | Razvedchiki kosmosa: program | optional | no | `im-13.bin`, 1856, `2b74f8437b881fbb62b61f25435a5bfc66872a9a`, `553e2b09`, ideal |
+| `lcdgames.rkosmosa.lcd` | Razvedchiki kosmosa: drawing of the display | optional | no | `rkosmosa.svg`, 81420, `0906d933f4cda39ee1e57b502651a821e61e95ef`, `dc6632be`, ideal |
+| `lcdgames.okhota` | Okhota: program | optional | no | `im-16.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.okhota.lcd` | Okhota: drawing of the display | optional | no | `okhota.svg`, 117838, `c876ea16bd8af033086e2e20860d2e1d09296d59`, `7de707c6`, ideal |
+| `lcdgames.biathlon` | Biathlon: program | optional | no | `im-19.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.biathlon.lcd` | Biathlon: drawing of the display | optional | no | `biathlon.svg`, 116377, `671f9496e2bfe7b4800ee7bad039485e19958428`, `fadf729e`, ideal |
+| `lcdgames.vfutbol` | Vesyolye futbolisty: program | optional | no | `im-22.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.vfutbol.lcd` | Vesyolye futbolisty: drawing of the display | optional | no | `vfutbol.svg`, 131901, `288aa41bade08c61e0d346b9c1109179564e34ed`, `85811308`, ideal |
+| `lcdgames.krybolov` | Kot-rybolov: program | optional | no | `im-32.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.krybolov.lcd` | Kot-rybolov: drawing of the display | optional | no | `krybolov.svg`, 132804, `18f1300afa601deb6ac01dcf7dca88187b7940a3`, `4e3e70d3`, ideal |
+| `lcdgames.kvakazad` | Kvaka-zadavaka: program | optional | no | `im-33.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.kvakazad.lcd` | Kvaka-zadavaka: drawing of the display | optional | no | `kvakazad.svg`, 131961, `25d9e273f056c10e3a5bc4476ce980bfdb8095e1`, `37b27420`, ideal |
+| `lcdgames.atakaast` | Ataka asteroidov: program | optional | no | `im-53.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, `cb820c32`, ideal |
+| `lcdgames.atakaast.lcd` | Ataka asteroidov: drawing of the display | optional | no | `atakaast.svg`, 105570, `bc25969f4d6fa75b320130c920ac0bdc8fb44cbd`, `3d79aacc`, ideal |
+| `lcdgames.kosmicmt` | Kosmicheskiy most: program | optional | no | `im-09.bin`, 1856, `6b57120a0f9d2fd4dcd65ad57a5f32def71d905f`, `f4c53ef0`, ideal |
+| `lcdgames.kosmicmt.lcd` | Kosmicheskiy most: drawing of the display | optional | no | `kosmicmt.svg`, 124578, `6e72f7f517da754075af11283d71fc8d24ac0529`, `913324ef`, ideal |
+| `lcdgames.vinnpukh` | Vinni-Pukh: program | optional | no | `vinnpukh.program`, 4096, `33f6fd1530e5522491851f16d7c9f928b2dbdc3b`, `a2cd5a91`, ideal |
+| `lcdgames.vinnpukh.melody` | Vinni-Pukh: melody | optional | no | `vinnpukh.melody`, 256, `affdb8514d32dc9dbf2ccc1c4a0394e68ebc61cb`, `38946be7`, ideal |
+| `lcdgames.vinnpukh.lcd` | Vinni-Pukh: drawing of the display | optional | no | `vinnpukh.svg`, 193376, `313f164706c3d24e2fc1363ff9730a21e5b1ca6c`, `69c4e5c5`, ideal |
+| `lcdgames.auslalom` | Autoslalom: program | optional | no | `im-23.bin`, 1856, `eabd04722811d1cc6519db9386b14a535f5aa865`, `3b6e726f`, ideal |
+| `lcdgames.auslalom.lcd` | Autoslalom: drawing of the display | optional | no | `auslalom.svg`, 117520, `f0de58b1fe2f7c18fc219f9f9a94c227ca1245e4`, `2f90fd4c`, ideal |
+| `lcdgames.supkubik` | Superkubiki: program | optional | no | `im-20`, 4096, `3815b52ff69891d9a4915e4ad396114404cb608c`, ideal |
+| `lcdgames.supkubik.lcd` | Superkubiki: drawing of the display | optional | no | `supkubik.svg`, 115698, `2ac980f6b0c01bbada162c4f826684a932532c61`, ideal |
+| `lcdgames.vesarif` | Vesolaya arifmetika: program | optional | no | `vesarif.program`, 4096, `40dcda3616c9f430e04e20aef22e7db6b2b94f37`, `ae9053ef`, ideal |
+| `lcdgames.vesarif.melody` | Vesolaya arifmetika: melody | optional | no | `vesarif.melody`, 256, `18db11d27d8af2fddf8bba8080e05e2fa50b8215`, `28fb8872`, ideal |
+| `lcdgames.vesarif.lcd` | Vesolaya arifmetika: drawing of the display | optional | no | `vesarif.svg`, 81240, `63d53e5718b1a014a5cfd7dffa5cb17469fa3182`, `27121109`, ideal |
+| `lcdgames.uchitari` | Uchitel' arifmetiki: program | optional | no | `uchitari.program`, 4096, `10d90f63813cddc5c986ed3942c64ee6d67f545e`, `1d2d7abb`, ideal |
+| `lcdgames.uchitari.melody` | Uchitel' arifmetiki: melody | optional | no | `uchitari.melody`, 256, `a36e246b215499b7392c28fddf1aad499016a480`, `28041942`, ideal |
+| `lcdgames.uchitari.lcd` | Uchitel' arifmetiki: drawing of the display | optional | no | `uchitari.svg`, 98294, `a05713d571824d11f037b7592c0d280e418dc8b3`, `f84b9d59`, ideal |
+| `lcdgames.naltair` | Altair: program | optional | no | `dbgb-06i.bin`, 1856, `588db84d8c9a1abaae77534321dec8466967eb5f`, `7e5bf42b`, ideal |
+| `lcdgames.naltair.lcd` | Altair: drawing of the display | optional | no | `naltair.svg`, 131901, `288aa41bade08c61e0d346b9c1109179564e34ed`, `85811308`, ideal |
+| `lcdgames.trshutvoy` | Shuttle Voyage: program | optional | no | `0019_238e`, 4096, `7bb5eb30d569901dce52d777bc01c0979e4afa06`, `8bd0eadd`, ideal |
+| `lcdgames.trshutvoy.lcd` | Shuttle Voyage: drawing of the display | optional | no | `trshutvoy.svg`, 221748, `7e2a3a82519f29f7b1b92930604e010b5b9fdb06`, `9e630b4e`, ideal |
+| `lcdgames.tigarden` | Thief in Garden: program | optional | no | `0019_238e`, 4096, `7bb5eb30d569901dce52d777bc01c0979e4afa06`, `8bd0eadd`, ideal |
+| `lcdgames.tigarden.lcd` | Thief in Garden: drawing of the display | optional | no | `tigarden.svg`, 409134, `5fa4843be61b52660a932e0d1efad403cf12de88`, `628f4aee`, ideal |
+| `lcdgames.trsrescue` | Space Rescue: program | optional | no | `0015_224b`, 4096, `2d843b3520de66463e628cea9344a04015d1f5f1`, `f58a3832`, ideal |
+| `lcdgames.trsrescue.lcd` | Space Rescue: drawing of the display | optional | no | `trsrescue.svg`, 178760, `9762ebbe4753a3194d7f0844c91addb8e1f8930b`, `40756fd3`, ideal |
+| `lcdgames.trthuball` | Thunder Ball: program | optional | no | `0015_236d`, 4096, `2d843b3520de66463e628cea9344a04015d1f5f1`, `f58a3832`, ideal |
+| `lcdgames.trthuball.lcd` | Thunder Ball: drawing of the display | optional | no | `trthuball.svg`, 175018, `4cebe3c742c6947c6fddb8a84ae2f7d0cea1b527`, `3404cc1d`, ideal |
+| `lcdgames.trsgkeep` | Super Goal Keeper: program | optional | no | `0132_238a`, 1856, `030e18ec05bbc98a474105d8d6f503082ab638cc`, `db80f1ed`, ideal |
+| `lcdgames.trsgkeep.lcd` | Super Goal Keeper: drawing of the display | optional | no | `trsgkeep.svg`, 119358, `359fb4eee1cfd85965efd1308f0002ebf38d231a`, `4108349e`, ideal |
+| `lcdgames.trspacmis` | Space Mission: program | optional | no | `0126_228b`, 1856, `007d376cfd29574554caa59ed9163178179ae9c5`, `3d319537`, ideal |
+| `lcdgames.trspacmis.lcd` | Space Mission: drawing of the display | optional | no | `trspacmis.svg`, 106675, `db08fef21462507a115547ecf8eac38260a0c868`, `45d7b798`, ideal |
+| `lcdgames.trspider` | Spider: program | optional | no | `0126_22yc`, 1856, `007d376cfd29574554caa59ed9163178179ae9c5`, `3d319537`, ideal |
+| `lcdgames.trspider.lcd` | Spider: drawing of the display | optional | no | `trspider.svg`, 130534, `348c47dbe87ce8537c9b1c91d0d8bbf0809546e8`, `d3f00245`, ideal |
+| `lcdgames.trspacadv` | Space Adventure: program | optional | no | `1112_237c.program`, 4096, `1c65f9f8166162c2cd203967ae3d0d49cc14baf7`, `7c863fbc`, ideal |
+| `lcdgames.trspacadv.melody` | Space Adventure: melody | optional | no | `1112_237c.melody`, 256, `31b948dbd0fbae3517db505bc58904092c2b077f`, `685a3305`, ideal |
+| `lcdgames.trspacadv.lcd` | Space Adventure: drawing of the display | optional | no | `trspacadv.svg`, 117824, `3851eb2221660a33c521bbd3b01d7a76a558d07c`, `5b7c7f28`, ideal |
+| `lcdgames.trtreisl` | Treasure Island: program | optional | no | `1113_239b.program`, 4096, `f2725a077cff9dbed9cd324ff802d10dcbdb4451`, `fec16266`, ideal |
+| `lcdgames.trtreisl.melody` | Treasure Island: melody | optional | no | `1113_239b.melody`, 256, `17e7a3947a457580efefa544c3132e93e20cbc71`, `2de3f974`, ideal |
+| `lcdgames.trtreisl.lcd` | Treasure Island: drawing of the left display | optional | no | `trtreisl_left.svg`, 59803, `fdf8edf7742d2e0d2893e2226872c897e966f64e`, `92f5f11e`, ideal |
+| `lcdgames.trtreisl.lcd2` | Treasure Island: drawing of the middle display | optional | no | `trtreisl_middle.svg`, 94316, `0c7932e4ba7a3daba24f0ff385c21035b86f4e23`, `adcf5308`, ideal |
+| `lcdgames.trtreisl.lcd3` | Treasure Island: drawing of the right display | optional | no | `trtreisl_right.svg`, 46905, `7469f2d5291f20621dc3f2b7f260cf4b4681f95b`, `26e6b4bd`, ideal |
+| `lcdgames.trdivadv` | Diver's Adventure: program | optional | no | `0029_235d`, 4096, `9ac413efedcff8b53b859420c0575c66e7be6e73`, `8977a1cf`, ideal |
+| `lcdgames.trdivadv.lcd` | Diver's Adventure: drawing of the display | optional | no | `trdivadv.svg`, 165418, `2318d6973a165eedcd369bd11342eca7efd24c39`, `727040f1`, ideal |
+| `lcdgames.trclchick` | Clever Chicken: program | optional | no | `0029_238c`, 4096, `9ac413efedcff8b53b859420c0575c66e7be6e73`, `8977a1cf`, ideal |
+| `lcdgames.trclchick.lcd` | Clever Chicken: drawing of the display | optional | no | `trclchick.svg`, 122284, `d3d113c7bcb597fafddb0fab5410808360ad9a4b`, `c8e67d54`, ideal |
+| `lcdgames.nummunch` | Electronic Number Muncher: program | optional | no | `772.program`, 4096, `132e7c5c4d69170953b2e51731992d6d6ba829f9`, `2f7ff516`, ideal |
+| `lcdgames.nummunch.melody` | Electronic Number Muncher: melody | optional | no | `772.melody`, 256, `dcef5eee15a3f6d21e0db1b8ae3fbddc81633fc8`, `96fe463a`, ideal |
+| `lcdgames.nummunch.lcd` | Electronic Number Muncher: drawing of the display | optional | no | `nummunch.svg`, 140704, `3671d0e1b0cc788d74df0c6adb57a01729f66d7c`, `050301d7`, ideal |
+
+## Tiger R-Zone (`rzone`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `rzone.rzbatfor` | R-Zone: Batman Forever: program | **required** | no | `12_02.program`, 4096, `b356ff80b628244da588b4748404b78d7a57eccd`, `27abdb52`, ideal |
+| `rzone.rzbatfor.melody` | R-Zone: Batman Forever: melody | **required** | no | `12_02.melody`, 256, `f0706c5100c090c65fcb2d768b5a5b4a55b29e04`, `d794746c`, ideal |
+| `rzone.rzbatfor.lcd` | R-Zone: Batman Forever: drawing of the display | **required** | no | `rzbatfor.svg`, 652556, `31a2a1e9209c0f77dbc268cddbfa4a67478734a7`, `4d850489`, ideal |
+| `rzone.rztoshden` | R-Zone: Battle Arena Toshinden: program | optional | no | `ml4`, 4096, `f94e4a17ffe90adcc6046070034be9b777f72288`, `282c641f`, ideal |
+| `rzone.rztoshden.lcd` | R-Zone: Battle Arena Toshinden: drawing of the display | optional | no | `rztoshden.svg`, 857474, `4f040d3c7dc06d66b4f06942e610a64c11e5cd4d`, `e4340f84`, ideal |
+| `rzone.rzindy500` | R-Zone: Indy 500: program | optional | no | `10_22`, 4096, `64264499d45a566fa9a0801c20e7fa27eac18da6`, `99a746d0`, ideal |
+| `rzone.rzindy500.lcd` | R-Zone: Indy 500: drawing of the display | optional | no | `rzindy500.svg`, 533411, `014b9123d81fba1488b4a22a6b6fd0c09e22c1ea`, `cfc85677`, ideal |
+
+## Bandai, Coleco, Entex and other fluorescent games (`vfdgames`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `vfdgames.bambball` | Dribble Away Basketball: program | optional | no | `hd38750a08`, 2176, `73fe7ca7c6332268a3a9abc5ac88ada2991012fb`, `907fef18`, ideal |
+| `vfdgames.bambball.display` | Dribble Away Basketball: drawing of the display | optional | no | `bambball.svg`, 281982, `cc7bd74f805cced9c14faae3cf0e3f2c85a8a001`, `df113d8a`, ideal |
+| `vfdgames.bmboxing` | Knock-Em Out Boxing: program | optional | no | `hd38750a07`, 2176, `c5fcdd6bf060c96666354f09f0570c754f6ed4e0`, `7f33e259`, ideal |
+| `vfdgames.bmboxing.display` | Knock-Em Out Boxing: drawing of the display | optional | no | `bmboxing.svg`, 257149, `bfbd791c237a89d4021dd81b7f89326cac19ab03`, `f8d38287`, ideal |
+| `vfdgames.ufombs` | UFO Master-Blaster Station: program | optional | no | `d552c_017`, 1024, `57db6566916c94325e2b67ccb94b4ea3b233487d`, `0e208cb3`, ideal |
+| `vfdgames.ufombs.display` | UFO Master-Blaster Station: drawing of the display | optional | no | `ufombs.svg`, 222402, `221ea9f95af8ff30b0b83440a9f1b5302e25bce6`, `322c12d5`, ideal |
+| `vfdgames.ssfball` | Super Star Football: program | optional | no | `d553c_031`, 2048, `9b2c0ae45f1e3535108ee5fef8a9010e00c8d5c3`, `ff5d91d0`, ideal |
+| `vfdgames.ssfball.display` | Super Star Football: drawing of the display | optional | no | `ssfball.svg`, 331365, `61ff517c2d766dae49170c807e75f99333cf5c88`, `25685f1f`, ideal |
+| `vfdgames.bmsoccer` | Kick The Goal Soccer: program | optional | no | `d552c_043`, 1024, `6ebca7d406e22ff7a8cd529579b55a700da487b4`, `10c2a4ea`, ideal |
+| `vfdgames.bmsoccer.display` | Kick The Goal Soccer: drawing of the display | optional | no | `bmsoccer.svg`, 273809, `58a505ed72952ba8e37fa15b493742f6af458eee`, `e9e29724`, ideal |
+| `vfdgames.splasfgt` | Space Laser Fight: program | optional | no | `d553c_055`, 2048, `f06cfe567bf6f9ed4dcdc88acdcfad50cd370a02`, `eb471fbd`, ideal |
+| `vfdgames.splasfgt.display` | Space Laser Fight: drawing of the display | optional | no | `splasfgt.svg`, 246609, `3bf059397728f6aca211ae55074fc7bc76fb9058`, `df3270cc`, ideal |
+| `vfdgames.bmsafari` | Safari: program | optional | no | `d552c_049`, 1024, `019e7ec784e977eba09997fc46af253054fb222c`, `82fa3cbe`, ideal |
+| `vfdgames.bmsafari.display` | Safari: drawing of the display | optional | no | `bmsafari.svg`, 275393, `11e5db6d57e2206a18eca11894d91d7ae2d41544`, `a6a91b41`, ideal |
+| `vfdgames.bmcfball` | Football Classic: program | optional | no | `d553c_031`, 2048, `9b2c0ae45f1e3535108ee5fef8a9010e00c8d5c3`, `ff5d91d0`, ideal |
+| `vfdgames.bmcfball.display` | Football Classic: drawing of the display | optional | no | `bmcfball.svg`, 331365, `588078824e9ce27c397a536a2c6cd2b80142b50c`, `15cbfc6e`, ideal |
+| `vfdgames.bgunf` | Gunfighter: program | optional | no | `d553c_084`, 2048, `31a0beaf31b530ec1a7e25b316acdf22f78e4423`, `a924ba9b`, ideal |
+| `vfdgames.bgunf.display` | Gunfighter: drawing of the display | optional | no | `bgunf.svg`, 140908, `b30d701bbc89a0c32f640ea734b89070bbfe4820`, `6bbeb80b`, ideal |
+| `vfdgames.packmon` | Packri Monster: program | optional | no | `hd38800a27`, 4352, `ac7d3c43667d5720ca513f8ff51d146d9f2af124`, `86e09e84`, ideal |
+| `vfdgames.packmon.display` | Packri Monster: drawing of the display | optional | no | `packmon.svg`, 224385, `d31a9ed5bde174df5256a77c9c1cdd6dd3d89c37`, `4fe7f59e`, ideal |
+| `vfdgames.bgalaxn` | Galaxian: program | optional | no | `d553c_103`, 2048, `23498346aee1de93f11045a30aa331271052c1f4`, `a6330519`, ideal |
+| `vfdgames.bgalaxn.display` | Galaxian: drawing of the display | optional | no | `bgalaxn.svg`, 153620, `1aea3e4c8e17ceee377340e2798799158d90280d`, `6ef7249d`, ideal |
+| `vfdgames.bfriskyt` | Frisky Tom: program | optional | no | `hd38800a77`, 4352, `0aaccfec90b66d27dae194d4462d88e654c41578`, `a2445c4f`, ideal |
+| `vfdgames.bfriskyt.display` | Frisky Tom: drawing of the display | optional | no | `bfriskyt.svg`, 413553, `8aeb5266401850e5defd69ce08071f0536c043b7`, `8c7e96f9`, ideal |
+| `vfdgames.bzaxxon` | Zaxxon: program | optional | no | `hd38800b19`, 4352, `7adf079480ffd3825ad5ae1eaa4d892eecbcc42d`, `4fecb80d`, ideal |
+| `vfdgames.bzaxxon.display` | Zaxxon: drawing of the display | optional | no | `bzaxxon.svg`, 521091, `804cabe09d11bf79592e25615fd6914ef0d337d8`, `3df4c10b`, ideal |
+| `vfdgames.bcclimbr` | Crazy Climber: program | optional | no | `d553c_170`, 2048, `0f5cc854be7fdf105d9bd2114659d40c65f9d782`, `fc2eabdb`, ideal |
+| `vfdgames.bcclimbr.display` | Crazy Climber: drawing of the display | optional | no | `bcclimbr.svg`, 219983, `61495edf276b517118280f6c8bdbf0c812338ba5`, `776a80ad`, ideal |
+| `vfdgames.zackman` | Zackman: program | optional | no | `hd38820a49`, 4352, `7fe20e8107361caf9ea657e504be1f8b10b8b03f`, `b97f5ef6`, ideal |
+| `vfdgames.zackman.display` | Zackman: drawing of the display | optional | no | `zackman.svg`, 910695, `eec68a9f677e3ae849414278f6461929d77f3169`, `8385497b`, ideal |
+| `vfdgames.bpengo` | Pengo: program | optional | no | `hd38820a63`, 4352, `0a322c47b9553a2739a85908ce64b9650cf93d49`, `ebd6bc64`, ideal |
+| `vfdgames.bpengo.display` | Pengo: drawing of the display | optional | no | `bpengo.svg`, 565069, `9ed56ff7bfbf70ead9bd7921f46d86f4b96ee9df`, `29ad1525`, ideal |
+| `vfdgames.bbtime` | Burger Time: program | optional | no | `hd38820a65`, 4352, `29b6a30ed543688d31ec2aa18f7938fa4eef30b0`, `33611faf`, ideal |
+| `vfdgames.bbtime.display` | Burger Time: drawing of the display | optional | no | `bbtime.svg`, 461598, `a5f38cd9c5d5ba9392c5d57ac85ecc2782b6ae7a`, `297f30de`, ideal |
+| `vfdgames.bdoramon` | Dokodemo Dorayaki Doraemon: program | optional | no | `hd38800b43`, 4352, `8937e208934b34bd9f49700aa50287dfc8bda76c`, `9387ca42`, ideal |
+| `vfdgames.bdoramon.display` | Dokodemo Dorayaki Doraemon: drawing of the display | optional | no | `bdoramon.svg`, 624751, `a9bd544a8753435bdfb8f06285aa799c47c9ff24`, `fc6ae4e4`, ideal |
+| `vfdgames.bultrman` | Ultraman Monster Battle: program | optional | no | `hd38800b52`, 4352, `f2ac3b89be8afe6fb65914ccebe1a56316b9472a`, `88d372dc`, ideal |
+| `vfdgames.bultrman.display` | Ultraman Monster Battle: drawing of the display | optional | no | `bultrman.svg`, 405725, `193ad1138bc0b8596c42517ade3dd128bacd587e`, `dfbe1dd2`, ideal |
+| `vfdgames.machiman` | Machine Man: program | optional | no | `hd38820a85`, 4352, `cab49638a326b031aa548301beb16f818759ef62`, `894b4954`, ideal |
+| `vfdgames.machiman.display` | Machine Man: drawing of the display | optional | no | `machiman.svg`, 374093, `beca9bc7fb7ef31cfecdb87b258ff91cee6a05c4`, `41436ebc`, ideal |
+| `vfdgames.pairmtch` | Pair Match: program | optional | no | `hd38820a88`, 4352, `5a80b9025aaad2ac0ab0b1436a1355ae8cd3f868`, `ffa35730`, ideal |
+| `vfdgames.pairmtch.sound` | Pair Match: the sound processor's program | optional | no | `hd38820a89`, 4352, `556d69e78a0ee1bf766fce16ed58992d7272d57f`, `3533ec56`, ideal |
+| `vfdgames.alnattck` | Alien Attack: program | optional | no | `hd38800a25`, 4352, `11e9d5f7b4ae818b077b0ee14a3b43190e20bff3`, `18b50869`, ideal |
+| `vfdgames.alnattck.display` | Alien Attack: drawing of the display | optional | no | `alnattck.svg`, 564266, `d8931a9e4faa31de292a57dfae0834da8dd8fc15`, `386bf327`, ideal |
+| `vfdgames.cpacman` | Pac-Man: program | **required** | no | `hd38820a29`, 4352, `0ef73132bd41f6ca1e4c001ae19f7f7c97eaa8d1`, `1082d577`, ideal<br>`hd38820a28`, 4352, `f56f1341485ac28ea9e6cc4d162fab18d8a4c977`, `d2ed57e5`, acceptable |
+| `vfdgames.cpacman.display` | Pac-Man: drawing of the display | **required** | no | `cpacman.svg`, 359763, `3ddb04f8d0671e1696f0a048c4064d4d9858db59`, `2e078065`, ideal |
+| `vfdgames.cdkong` | Donkey Kong: program | optional | no | `hd38820a45`, 4352, `da85d1eb4b048b77f3168630662ab94ec9baa262`, `196b8070`, ideal |
+| `vfdgames.cdkong.display` | Donkey Kong: drawing of the display | optional | no | `cdkong.svg`, 359187, `32d77aa05620127e346f07a64f1fe102ecdd960e`, `cc9f4e32`, ideal |
+| `vfdgames.cgalaxn` | Galaxian: program | optional | no | `hd38800a70`, 4352, `0f647cb78437d7e62411febf7c9ce3c5b6753a80`, `a4c5ed1d`, ideal |
+| `vfdgames.cgalaxn.display` | Galaxian: drawing of the display | optional | no | `cgalaxn.svg`, 712225, `de55011338deca7fb7f1a06040492b897ce2cadb`, `c351da8e`, ideal |
+| `vfdgames.cfrogger` | Frogger: program | optional | no | `m58846-701p`, 4096, `7fa53b617f4bb54be32eb209e9b88131e11cb518`, `ba52a242`, ideal |
+| `vfdgames.cfrogger.display` | Frogger: drawing of the display | optional | no | `cfrogger.svg`, 786254, `d1b3f504a649c29b2f47ee1715d47dfd0f3eca05`, `1d63f0ad`, ideal |
+| `vfdgames.cmspacmn` | Ms. Pac-Man: program | optional | no | `hd38820a61`, 4352, `9d6ff3f49b4cdaee5c9e238c1ed638bfb9b99aa7`, `76276318`, ideal |
+| `vfdgames.cmspacmn.display` | Ms. Pac-Man: drawing of the display | optional | no | `cmspacmn.svg`, 849283, `8bb27f23e3dbecbb4c6d31553732cfdc850da067`, `73e192cb`, ideal |
+| `vfdgames.egalaxn2` | Galaxian 2: program | optional | no | `hd38820a13`, 4352, `4a185bc57ea03fe64f61f7db4da37b16eeb0cb54`, `112b721b`, ideal |
+| `vfdgames.egalaxn2.display` | Galaxian 2: drawing of the display | optional | no | `egalaxn2.svg`, 507935, `0009ea1a4c82041eec8168dff6181670edcac581`, `e6df6664`, ideal |
+| `vfdgames.epacman2` | Pac Man 2: program | optional | no | `hd38820a23`, 4352, `509bdd02be915089e13769f22a08e03509f03af4`, `6eab640f`, ideal |
+| `vfdgames.epacman2.display` | Pac Man 2: drawing of the display | optional | no | `epacman2.svg`, 262468, `636eed1ff8fd0371a720c31bbf24b27117f620ac`, `95aeee41`, ideal |
+| `vfdgames.epacman2r` | Pac Man 2, red Pac Man: program | optional | no | `hd38820a23`, 4352, `509bdd02be915089e13769f22a08e03509f03af4`, `6eab640f`, ideal |
+| `vfdgames.epacman2r.display` | Pac Man 2, red Pac Man: drawing of the display | optional | no | `epacman2r.svg`, 262471, `7de4f2836ad03c99fc36b59ada08aff44322beb3`, `3bf12392`, ideal |
+| `vfdgames.einvader2` | Super Space Invader 2: program | optional | no | `inv2_hd38800a31`, 4352, `41d86696e518ea071e75ed37d5dc63c0408c262e`, `10e39521`, ideal |
+| `vfdgames.einvader2.display` | Super Space Invader 2: drawing of the display | optional | no | `einvader2.svg`, 217430, `4af77438e1e00e344966a289dab633903e9c6843`, `31badc0c`, ideal |
+| `vfdgames.eturtles` | Turtles: program | optional | no | `hd38820a43`, 4352, `d1c0fb14ea7081def53b1174964b39eed1e5d5e6`, `446aa4e2`, ideal |
+| `vfdgames.eturtles.sound` | Turtles: the sound processor's program | optional | no | `cop411l-ked_n`, 512, `a53d24d62195bfbceff2e4a43199846e0950aef6`, `503d26e9`, ideal |
+| `vfdgames.eturtles.display` | Turtles: drawing of the display | optional | no | `eturtles.svg`, 1027549, `039be17b2df4beecab637cebbe48c3e3b3c2797e`, `34c16de6`, ideal |
+| `vfdgames.estargte` | Stargate: program | optional | no | `hd38820a42`, 4352, `0da32149790fa5f16097338fc80536b462169e0c`, `5f6d55a6`, ideal |
+| `vfdgames.estargte.sound` | Stargate: the sound processor's program | optional | no | `cop411l-kec_n`, 512, `65b8b24d38678c3fa970bfd639e9449a75a28927`, `fbd3c2d3`, ideal |
+| `vfdgames.estargte.display` | Stargate: drawing of the display | optional | no | `estargte.svg`, 462205, `905ae1285eb7d789f9887054192be6e954de3eab`, `e67defb1`, ideal |
+| `vfdgames.einspace` | Invader From Space: program | optional | no | `d552c_054`, 1024, `f20edb5458e54d2f6d4e45e5d59efd87e05a6f3f`, `913d9c13`, ideal |
+| `vfdgames.einspace.display` | Invader From Space: drawing of the display | optional | no | `einspace.svg`, 110894, `847621c7d6c10b254b715642d63efc9c30a701c1`, `1ec324b8`, ideal |
+| `vfdgames.galaxy2` | Galaxy II: program | optional | no | `d553c_153.s01`, 2048, `72d50647701cb4bf85ea947a149a317aaec0f52c`, `70d552b3`, ideal |
+| `vfdgames.galaxy2.display` | Galaxy II: drawing of the display | optional | no | `galaxy2d.svg`, 325057, `526d90762fc27e441d872e03d07d80dd727777a6`, `c5e5a09d`, ideal |
+| `vfdgames.galaxy2b` | Galaxy II, earlier display: program | optional | no | `d553c_153.s01`, 2048, `72d50647701cb4bf85ea947a149a317aaec0f52c`, `70d552b3`, ideal |
+| `vfdgames.galaxy2b.display` | Galaxy II, earlier display: drawing of the display | optional | no | `galaxy2b.svg`, 266375, `f6f08f2988c3069c447727841e75cc0b11e9e4f8`, `6c758744`, ideal |
+| `vfdgames.astrocmd` | Astro Command: program | optional | no | `d553c_202.s01`, 2048, `6246d561c2df1f2124575d2ca671ef85b1819edd`, `b4b34883`, ideal |
+| `vfdgames.astrocmd.display` | Astro Command: drawing of the display | optional | no | `astrocmd.svg`, 335380, `8a8c27a4442c94f3fff82206aa48fe76e2952064`, `950af2c4`, ideal |
+| `vfdgames.edracula` | Dracula: program | optional | no | `d553c_206.s01`, 2048, `c1c89ed5dd4bb1e6e98462dc8fa5af2aa48d8ede`, `b524857b`, ideal |
+| `vfdgames.edracula.display` | Dracula: drawing of the display | optional | no | `edracula.svg`, 793604, `8c2194824cd537073c9757207f671c35bc8614f3`, `062bd9b0`, ideal |
+| `vfdgames.ghalien` | Heiankyo Alien: program | optional | no | `hd38800a04`, 4352, `9f1029c5c479f78350952c4f18747341ba5ea7a0`, `019c3328`, ideal |
+| `vfdgames.ghalien.display` | Heiankyo Alien: drawing of the display | optional | no | `ghalien.svg`, 462751, `f3c2fa9ab9df9af038400a4fcfb2e9901eea6437`, `d5f2c87d`, ideal |
+| `vfdgames.gckong` | Crazy Kong: program | optional | no | `hd38800b01`, 4352, `37bb5784383daab672ed1e0e2362c7a40d8d9b3f`, `d5a2cca3`, ideal |
+| `vfdgames.gckong.display` | Crazy Kong: drawing of the display | optional | no | `gckong.svg`, 346544, `654b170f276e58f9a13d3a873efc12b574e377cf`, `a0885a76`, ideal |
+| `vfdgames.gscobra` | Super Cobra: program | optional | no | `hd38820a32`, 4352, `91dd280e4108fad7ba99191355364bd3217b9d17`, `7bbd130f`, ideal |
+| `vfdgames.gscobra.display` | Super Cobra: drawing of the display | optional | no | `gscobra.svg`, 232919, `042d5490f6fa26e3c7071f05ac88c53163b9ffca`, `c0fb4e67`, ideal |
+| `vfdgames.gjungler` | Jungler: program | optional | no | `m58846-702p`, 4096, `3389bc115d1df8d01a30611fa9e95a900d32b29b`, `94ab7060`, ideal |
+| `vfdgames.gjungler.display` | Jungler: drawing of the display | optional | no | `gjungler.svg`, 419707, `e25002377a6eab25607949b6cc49894fbdaa44a9`, `c43d55d7`, ideal |
+| `vfdgames.gdigdug` | Dig Dug: program | optional | no | `hd38820a69`, 4352, `8a15d00c4aa66e870cadde33148426463560d2e6`, `501165a9`, ideal |
+| `vfdgames.gdigdug.display` | Dig Dug: drawing of the display | optional | no | `gdigdug.svg`, 809074, `4af095cd61351348ab4b2358f134fe9161e9d626`, `0a311f63`, ideal |
+| `vfdgames.mwcbaseb` | World Championship Baseball: program | optional | no | `hd38820a09`, 4352, `69e0a867fdcf07b454b1faf835e576ae782432c0`, `25ba7dc0`, ideal |
+| `vfdgames.mwcbaseb.display` | World Championship Baseball: drawing of the display | optional | no | `mwcbaseb.svg`, 178441, `2de0f75d06714fe5e223f3221cfeaac213c41ca7`, `5522a567`, ideal |
+| `vfdgames.msthawk` | Star Hawk: program | optional | no | `hd38800a73`, 4352, `465f06b02e2e7d2277218fd447830725790a816c`, `a4f9a523`, ideal |
+| `vfdgames.msthawk.display` | Star Hawk: drawing of the display | optional | no | `msthawk.svg`, 191888, `23afe1a7413ce552fb74cee61dce90f7bc92a8f3`, `67ab8dec`, ideal |
+| `vfdgames.pbqbert` | Q*Bert: program | optional | no | `hd38820a70`, 4352, `0617a80ef7fe188ea221de32e760d45fd4318c67`, `be7c80b4`, ideal |
+| `vfdgames.pbqbert.display` | Q*Bert: drawing of the display | optional | no | `pbqbert.svg`, 456572, `26030c05b9b8c1f62050a77a26be84681ff5bdf7`, `87845a8b`, ideal |
+| `vfdgames.tccombat` | Cosmic Combat: program | optional | no | `d552c_042`, 1024, `a267be8e43b7740758eb0881b655b1cc8aec43da`, `d7b5cfeb`, ideal |
+| `vfdgames.tccombat.display` | Cosmic Combat: drawing of the display | optional | no | `tccombat.svg`, 210933, `f479b9667d0169e383a8513cff6be948fe87cc13`, `73b4e4da`, ideal |
+| `vfdgames.tmtennis` | Tennis: program | optional | no | `d552c_048`, 1024, `4d427d4dbeed901770c682338867f58c7b54eee3`, `78702003`, ideal |
+| `vfdgames.tmtennis.display` | Tennis: drawing of the display | optional | no | `tmtennis.svg`, 204490, `d59962245107da28047d6e1dfab00fe9b398c3d0`, `b000e7cb`, ideal |
+| `vfdgames.tmtron` | Tron: program | optional | no | `hd38800a88`, 4352, `d6f747a59356526698784047bcfdbb59e79b9a23`, `33db9670`, ideal |
+| `vfdgames.tmtron.display` | Tron: drawing of the display | optional | no | `tmtron.svg`, 384163, `87769420e8597fe5109f4011353334c57967084a`, `16325e35`, ideal |
+| `vfdgames.kingman` | Kingman: program | optional | no | `hd38800b23`, 4352, `660610d92ae7e5f92bddf5a3bcc2296b2ec3946b`, `f8dfe14f`, ideal |
+| `vfdgames.kingman.display` | Kingman: drawing of the display | optional | no | `kingman.svg`, 396312, `af679a5d487248a17f2d2d2a8953d2165eca346e`, `025f8b94`, ideal |
+| `vfdgames.tmpacman` | Pac Man: program | optional | no | `d553c_160`, 2048, `e3122be1873ce76a4067386bf250802776f0c2f9`, `b21a8af7`, ideal |
+| `vfdgames.tmpacman.display` | Pac Man: drawing of the display | optional | no | `tmpacman.svg`, 230222, `c3c88cb4a01a70b450fbef7e51eaeb2ffed7dc66`, `824160e5`, ideal |
+| `vfdgames.tmscramb` | Scramble: program | optional | no | `d553c_192`, 2048, `a7771e934bf8268c83f38c7ec0acc668836e0939`, `00fcc501`, ideal |
+| `vfdgames.tmscramb.display` | Scramble: drawing of the display | optional | no | `tmscramb.svg`, 243853, `045a661dd5f8af1833fd17210fba398ec2805b41`, `0c506407`, ideal |
+| `vfdgames.tcaveman` | Caveman: program | optional | no | `d553c_209`, 2048, `2fb12b60410f5567c5e3afab7b8f5aa855d283be`, `d230d4b7`, ideal |
+| `vfdgames.tcaveman.display` | Caveman: drawing of the display | optional | no | `tcaveman.svg`, 306924, `a42506d8f82ccad7598f91603e3b264ce700ca1e`, `4e214216`, ideal |
+| `vfdgames.alnchase` | Alien Chase: program | optional | no | `d553c_258`, 2048, `6a20aaacc9748f0e0335958f3cea482e36153704`, `c5284ff5`, ideal |
+| `vfdgames.alnchase.display` | Alien Chase: drawing of the display | optional | no | `alnchase.svg`, 576555, `087e2fd66e978f9b3b10401dd0935b4b28a7823f`, `b2c1734b`, ideal |
+| `vfdgames.vinvader` | Invaders: program | optional | no | `hd38750a45`, 2176, `70238c6c40c3d513f8eced1cb81bdd4dbe12f16c`, `32de6056`, ideal |
+| `vfdgames.vinvader.display` | Invaders: drawing of the display | optional | no | `vinvader.svg`, 166391, `323efa378cd47297b55be5d93b130bb8f955fbe9`, `baa5595a`, ideal |
+
+## Tiger K-2-8 Talking Learning Computer (1981) (`k28o`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `k28o.program` | Program of the 8021 | **required** | no | `p8021_7-230-itl`, 1024, `fac98ce652340ffb2d00952697c3a9ce75393fa4`, `15536d20`, ideal |
+| `k28o.speech.1` | First speech ROM | **required** | no | `cm62050u`, 16384, `e22435568ed11c6516a3b4008131f99cd4e47aa9`, `6afb8645`, ideal |
+| `k28o.speech.2` | Second speech ROM | **required** | no | `cm62051u`, 16384, `831be669423ba60c7f85a896b4b09a1295478bd9`, `0fa61baa`, ideal |
+| `k28o.phonemes` | Phonemes of the Votrax SC-01-A | **required** | no | `sc01a.bin`, 512, `1d6da90b1807a01b5e186ef08476119a862b5e6d`, `fc416227`, ideal |
+
+## Tiger K-2-8 Talking Learning Computer (`k28`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `k28.program` | Program of the TMS1400 | **required** | no | `mp7324`, 4096, `d649b6477ea8634b3a3ba34dde7e5e913855801f`, `8d304cf2`, ideal |
+| `k28.outputs` | Output array of the TMS1400 | **required** | no | `tms1400_k28_output.pla`, 557, `3fe5819c138a90e7fc12817415f2622ca81b40b2`, `3a5c7005`, ideal |
+| `k28.display` | Program of the SMC1112, for the display | **required** | no | `smc1112_d2n0`, 2048, `a0b0280920bf0ac02a1aaf02d534dddbae829433`, `e985fd67`, ideal |
+| `k28.speech` | Speech ROM | **required** | no | `cm62084`, 16384, `96fa484c392c451599bc083b8376cad9c998df7d`, `cd1376f7`, ideal |
+
+## Entex Adventure Vision (`advision`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `advision.bios` | The 8048's ROM | **required** | no | `ins8048-11kdp_n.u5`, 1024, `bf7b0663e9125c9bfb950232eab627d9dbda8460`, `279e33d1`, ideal |
+| `advision.sound` | The sound processor's ROM | **required** | no | `cop411l-kcn_n.u8`, 512, `8b6f8c30dd3e9d8e43f1ea20fba2361b383790eb`, `81e95975`, ideal |
+
+## Coleco ColecoVision (`coleco`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `coleco.bios` | ColecoVision ROM | **required** | no | `ColecoVision ROM`, 8192, `45bedc4cbdeac66c7df59e9e599195c778d86a92`, `3aa93ef3`, ideal |
+| `coleco.bios_pal` | European ColecoVision ROM | optional | no | `European ColecoVision ROM`, 8192, `160077afb139943725c634d6539898db59f33657`, `d393c0cc`, ideal |
+| `coleco.bios_splice` | Splice Vision ROM | optional | no | `Splice Vision ROM`, 8192, `faffd3f2a42d38e13638c2d69d8e06f83de267c7`, ideal |
+| `coleco.bios_onyx` | Onyx ROM | optional | no | `Onyx ROM`, 8192, `f44263221e330b2590dffc1a6f43ed2591fe19be`, `011c32e7`, ideal |
+| `coleco.bios_dina` | Dina ROM | optional | no | `Dina ROM`, 16384, `96aecec3712c94517103d894405bc98a7dafa440`, `4999abc6`, ideal |
+
+## Atari 5200 SuperSystem (`atari5200`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `atari5200.os` | 5200 ROM | optional | no | `5200 ROM (CO19156)`, 2048, `6ad7a1e8c9fad486fbec9498cb48bf5bc3adc530`, `4248d3e3`, ideal |
+| `atari5200.os_a` | 5200 ROM, the model with two sockets | optional | no | `5200 ROM (CO19156A)`, 2048, `1d2a3f00109d75d2d79fecb565775eb95b7d04d5`, `c2ba2613`, ideal |
+| `atari5200.altirra_os` | AltirraOS (5200) | **required** | yes | `AltirraOS for the 5200`, 2048, `4d39662841c2045bd050c52bb44429b221ba9d6b`, `fdb1fe1f`, acceptable |
+
+## Vectrex (`vectrex`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `vectrex.rom` | Vectrex ROM | **required** | no | `Vectrex ROM`, 8192, `65d07426b520ddd3115d40f255511e0fd2e20ae7`, `ba13fb57`, ideal |
+| `vectrex.rom_intl` | Vectrex ROM, Europe | optional | no | `Vectrex ROM (284001-1)`, 8192, `77a220d5d98846b606dff608f7b5d00183ec3bab`, `6d2bd167`, ideal |
+
+## Epoch Super Cassette Vision (`scv`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `scv.rom` | Processor ROM (uPD7801G) | **required** | no | `uPD7801G`, 4096, `6e89d1227581c76441a53d605f9e324185f1da33`, `7ac06182`, ideal |
+| `scv.characters` | Characters of the Epoch TV-1 | **required** | no | `Epoch TV-1, copied from the screen`, 1024, `40b4e44838c35191f115437a14f200f052e71509`, `db521533`, acceptable |
+| `scv.sound` | Sound ROM (uPD1771C-017) | **required** | no | `uPD1771C-017`, 1024, `e777217c622331677ac1d6520a741d48ad9133c0`, `975bd68d`, ideal |
+
+## Epoch Game Pocket Computer (`gamepock`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `gamepock.rom` | Processor ROM (uPD78C06) | **required** | no | `uPD78C06AG`, 4096, `9c7731b5ead721d2cc7f7e2655c5fed9e56db8b0`, `ee1ea65d`, ideal |
+
+## BBC Bridge Companion (`bbcbc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `bbcbc.rom` | System ROM | **required** | no | `br_4_1.ic3 + br_4_2.ic4`, 16384, `3ff9578dfa8600ff74da7a585dc018cd73143eeb`, `f573df4c`, ideal |
+
+## Sega Master System, Mark III and Game Gear (`sms`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `sms.bios_13` | Console ROM: Master System, 1.3 | optional | no | `mpr-10052`, 8192, `c315672807d8ddb8d91443729405c766dd95cae7`, `0072ed54`, ideal |
+| `sms.bios_20` | Console ROM: Master System, European, 2.0 | optional | no | `mpr-10883`, 8192, `fc7eb9141f38c92bf98d9134816f64b45e811112`, `b3d854f8`, ideal |
+| `sms.bios_j21` | Console ROM: Master System, Japanese, 2.1 | optional | no | `mpr-11124`, 8192, `a8c1b39a2e41137835eda6a5de6d46dd9fadbaf2`, `48d44a13`, ideal |
+| `sms.bios_hangon_safari` | Console ROM: 2.4, with Hang On and Safari Hunt | optional | no | `mpr-11459a`, 131072, `9e179392cd416af14024d8f31c981d9ee9a64517`, `91e93385`, ideal |
+| `sms.bios_hangon` | Console ROM: 3.4, with Hang On | optional | no | `mpr-11458`, 131072, `51fd6d7990f62cd9d18c9ecfc62ed7936169107e`, `8edf7ac6`, ideal |
+| `sms.bios_missile` | Console ROM: 4.4, with Missile Defense 3-D | optional | no | `missiled.rom`, 131072, `aa92ae576ca670b00855e278378d89e9f85e0351`, `e79bb689`, ideal |
+| `sms.bios_alexkidd` | Console ROM: with Alex Kidd in Miracle World | optional | no | `mpr-12808`, 131072, `3af7b66248d34eb26da40c92bf2fa4c73a46a051`, `cf4a09ea`, ideal |
+| `sms.bios_alexkidd_kr` | Console ROM: Korean, with Alex Kidd in Miracle World | optional | no | `akbioskr.rom`, 131072, `2feafd8f1c40fdf1bd5668f8c5c02e5560945b17`, `9c5bad91`, ideal |
+| `sms.bios_sonic` | Console ROM: with Sonic the Hedgehog | optional | no | `sonbios.rom`, 262144, `6aca0e3dffe461ba1cb11a86cd4caf5b97e1b8df`, `81c3476b`, ideal |
+| `sms.bios_gear` | Console ROM: Game Gear, with the line on Sega's licence | optional | no | `majbios.rom`, 1024, `914aa165e3d879f060be77870d345b60cfeb4ede`, `0ebea9d4`, ideal |
+
+## Atari 7800 ProSystem (`atari7800`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `atari7800.bios` | Console ROM | optional | no | `7800.u7`, 4096, `d9d134bb6b36907c615a594cc7688f7bfcef5b43`, `5d13730c`, ideal<br>`c300558-001a.u7`, 16384, `14584b1eafe9721804782d4b1ac3a4a7313e455f`, `a0e10edf`, acceptable |
+| `atari7800.bios_pal` | Console ROM (Europe, with Asteroids) | optional | no | `c300558-001b.u7`, 16384, `5a140136a16d1d83e4ff32a19409ca376a8df874`, `d5b61170`, ideal |
+| `atari7800.hsc` | High Score Cartridge | optional | no | `hiscore.bin`, 4096, `a3af676991391a6dd716c79022d4947206b78164`, `9be408d3`, ideal |
+
+## LJN Video Art (`videoart`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `videoart.rom` | Processor's ROM | **required** | no | `ljd091.u6`, 4096, `dec751069a6713ec2e033aed5657378ccfcddebb`, `111ad7d4`, ideal |
+
+## Video Technology Socrates (`socrates`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `socrates.rom` | Socrates (America) | **required** | no | `27-00817-000-000.u1`, 262144, `4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f`, `80f5aa20`, ideal |
+| `socrates.rom_saitout` | Socrates Saitout (Canada) | optional | no | `27-00884-001-000.u1`, 262144, `9ffc67b2721683b2536727d0592798fbc4d061cb`, `042d9d21`, ideal |
+| `socrates.rom_weiss` | Yeno Professor Weiss-Alles (Germany) | optional | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, `fcaf8850`, ideal<br>`lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, acceptable |
+| `socrates.speech_english_internal` | Speech module, English: in the chip | optional | no | `speech_eng_internal.bin`, 8192, `78b4631fc3b1c038e14911047f9edd6c4e8bae58`, `edc1fb3f`, ideal |
+| `socrates.speech_english_1` | Speech module, English: serial ROM 1 | optional | no | `speech_eng_vsm1.bin`, 16384, `33af6a21ba6d826071c9d48557b1c9012752570b`, `888e3ddd`, ideal |
+| `socrates.speech_english_2` | Speech module, English: serial ROM 2 | optional | no | `speech_eng_vsm2.bin`, 16384, `3dfa853b02df756a9b72def94a39310992ee11c7`, `de4ac89d`, ideal |
+| `socrates.speech_english_3` | Speech module, English: serial ROM 3 | optional | no | `speech_eng_vsm3.bin`, 16384, `ffcb1d633ca6bffc7f481ec505da447e5b847f16`, `972384aa`, ideal |
+| `socrates.speech_french_internal` | Speech module, French: in the chip | optional | no | `speech_fra_internal.bin`, 8192, `43a3ac3f8206a3bd11d9ac8bac1e93031f935523`, ideal |
+| `socrates.speech_french_1` | Speech module, French: serial ROM 1 | optional | no | `speech_fra_vsm1.bin`, 16384, `a2738a017b8257fe0f82731883e90d87a7232560`, ideal |
+| `socrates.speech_german_internal` | Speech module, German: in the chip | optional | no | `speech_ger_internal.bin`, 8192, `8ef128561a846762a20e3fe9513a4a22aaadc7f6`, `5ff0fdc6`, ideal |
+| `socrates.speech_german_1` | Speech module, German: serial ROM 1 | optional | no | `speech_ger_vsm1.bin`, 16384, `0290844619dbdf336757003aaab3ffd0a75b7ee9`, `a979a00b`, ideal |
+
+## Nintendo Family Computer and Entertainment System (`nes`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `nes.disksystem` | Disk System ROM (for the model with it) | optional | no | `rp2c33a-01a.bin`, 8192, `57fe1bdee955bb48d357e463ccbf129496930b62`, `5e607dcf`, ideal<br>`rp2c33-01.bin, the first ones`, 8192, `af5af53f66982e749643fdf8b2acbb7d4d3ed229`, `1c7ae5d5`, acceptable |
+| `nes.twinfamicom` | Twin Famicom's disk ROM (for that model) | optional | no | `rp2c33a-02.bin`, 8192, `e4e41472c454f928e53eb10e0509bf7d1146ecc1`, `4df24a6c`, ideal |
+
+## Sega Mega Drive and Genesis (`megadrive`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `megadrive.tmss` | Mega Drive: the licence check's ROM | optional | no | `tmss_usa.bin`, 16384, `453fca4e1db6fae4a10657c4451bccbb71955628`, `5f5e64eb`, ideal |
+| `megadrive.megacd` | Mega-CD, Europe: the boot ROM | optional | no | `megacd_model1_bios_1_00_e.bin`, 131072, `f891e0ea651e2232af0c5c4cb46a0cae2ee8f356`, `529ac15a`, ideal |
+| `megadrive.segacd` | Sega CD: the boot ROM | optional | no | `mpr-15045b.bin`, 131072, `f4f315adcef9b8feb0364c21ab7f0eaf5457f3ed`, `c6d10268`, ideal |
+| `megadrive.megacd_jp` | Mega-CD, Japan: the boot ROM | optional | no | `mpr-14837.bin`, 131072, `204758d5a64c24e96e1a9fe6bd82e1878fef7ade`, `4be18ff6`, ideal<br>`mpr-14088h.bin`, 131072, `bbf729a1aaa1667b783749299e1ad932aaf5f253`, `3773d5aa`, ideal<br>`epr-14088e.bin`, 131072, `4846f448160059a7da0215a5df12ca160f26dd69`, `9d2da8f2`, ideal<br>`mpr-14088c.bin`, 131072, `d60cb5a53f26d6b13e354bc149217587f2301718`, `03134289`, ideal<br>`epr-14088b.bin`, 131072, `27d11c3836506f01ee81cd142c0cd8b51abebbd2`, `69ed6ccd`, ideal<br>`epr-14088d.bin`, 131072, `e13666c76fa0a2e94e2f651b26b0fd625bf55f07`, `dfa95ee9`, ideal<br>`100c.bin`, 131072, `f30d109d1c2f7c9feaf38600c65834261db73d1f`, `41af44c4`, ideal<br>`epr-14536h.bin`, 131072, `e4193c6ae44c3cea002707d2a88f1fbcced664de`, `550f30bb`, ideal |
+| `megadrive.segacd2` | Sega CD, second model: the boot ROM | optional | no | `mpr-15764-t.bin`, 131072, `328a3228c29fba244b9db2055adc1ec4f7a87e6b`, `2e49d72c`, ideal<br>`us_scd2_930314.bin`, 131072, `5a8c4b91d3034c1448aac4b5dc9a6484fce51636`, `8af65f58`, ideal<br>`segacd_model2_bios_2_00w_u.bin`, 131072, `5adb6c3af218c60868e6b723ec47e36bbdf5e6f0`, `9f6f6276`, ideal<br>`segacd_model2_bios_2_00_u.bin`, 131072, `bd3ee0c8ab732468748bf98953603ce772612704`, ideal |
+| `megadrive.megacd2` | Mega-CD II, Europe: the boot ROM | optional | no | `mpr-15811-t.bin`, 131072, `aa4bb1803b06714fbc04d8a209161876796dd511`, `391a80d2`, ideal<br>`mpr-15512a.bin`, 131072, `67bf3970ca5a05fd5ce3d6c446789c5d971b98a4`, `53f1757c`, ideal<br>`mpr-15512.bin`, 131072, `939f173cadc41e996a3c34498da1bf55e7e18ff8`, `cb76f114`, ideal |
+| `megadrive.megacd2_jp` | Mega-CD 2, Japan: the boot ROM | optional | no | `mpr-15398.bin`, 131072, `4d1251a6973d932e734ae5e8c6b9b55eb40e4143`, `1e4344e6`, ideal |
+| `megadrive.wondermega` | Wondermega: the boot ROM | optional | no | `g301.bin`, 131072, `3fc9358072f74bd24e3e297ea11b2bf15a7af891`, ideal |
+| `megadrive.wondermega2` | Wondermega M2: the boot ROM | optional | no | `wondermega_m2_bios_2_00_j.bin`, 131072, `b3f32e409bd5508c89ed8be33d41a58d791d0e5d`, ideal |
+| `megadrive.xeye` | X'Eye: the boot ROM | optional | no | `g304.bin`, 131072, `651f14d5a5e0ecb974a60c0f43b1d2006323fb09`, ideal |
+| `megadrive.cdx` | CDX: the boot ROM | optional | no | `segacdx_bios_2_21_u.bin`, 131072, `2b125c0545afa089b617f2558e686ea723bdc06e`, ideal |
+| `megadrive.multimega` | Multi-Mega: the boot ROM | optional | no | `opr-16140.bin`, 131072, `75548ac9aaa6e81224499f9a1403b2b42433f5b7`, ideal<br>`multimega_bios_2_21_e.bin`, 131072, `73fc9c014ad803e9e7d8076b3642a8a5224b3e51`, ideal |
+| `megadrive.csdg1m` | CSD-G1M: the boot ROM | optional | no | `mpr-15768-t.bin`, 131072, `219d284dcf63ce366a4dc6d1ff767a0d2eea283d`, ideal |
+| `megadrive.laseractive` | LaserActive, Sega's module, America: the boot ROM | optional | no | `laseractive_bios_1_04_u.bin`, 131072, `aa811861f8874775075bd3f53008c8aaf59b07db`, `50cd3d23`, ideal<br>`laseractive_bios_1_02_u.bin`, 131072, `8af162223bb12fc19b414f126022910372790103`, `3b10cf41`, ideal |
+| `megadrive.laseractive_jp` | LaserActive, Sega's module, Japan: the boot ROM | optional | no | `laseractive_bios_1_05_j.bin`, 131072, `f7101b40cae0484a0f43f3bbee2d55033ff1e3ec`, `1493522c`, ideal<br>`laseractive_bios_1_02_j.bin`, 131072, `26237b333db4a4c6770297fa5e655ea95840d5d9`, `00eedb3a`, ideal<br>`laseractive_bios_1_01_j.bin`, 131072, `bc746df0c5d2b779ca41a94954b60d6ac6a7c2a3`, `24ad336e`, ideal |
+| `megadrive.32x_vectors` | 32X: the 68000's vectors | optional | no | `32x_g_bios.bin`, 256, `dbebd76a448447cb6e524ac3cb0fd19fc065d944`, `5c12eae8`, ideal |
+| `megadrive.32x_master` | 32X: the first SH-2's boot ROM | optional | no | `32x_m_bios.bin`, 2048, `1e5b0b2441a4979b6966d942b20cc76c413b8c5e`, `dd9c46b8`, ideal<br>`32x_m_bios_sdk.bin`, 2048, `ed73a47f186b373b8eff765f84ef26c3d9ef6cb0`, `c7102c53`, ideal |
+| `megadrive.32x_slave` | 32X: the second SH-2's boot ROM | optional | no | `32x_s_bios.bin`, 1024, `4103668c1bbd66c5e24558e73d4f3f92061a109a`, `bfda1fe5`, ideal |
+
+## Atari Jaguar (`jaguar`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `jaguar.boot` | Jaguar: the boot ROM | **required** | no | `jagboot.rom`, 131072, `f8991b0c385f4e5002fa2a7e2f5e61e8c5213356`, `fb731aaa`, ideal |
+| `jaguar.wave` | Jaguar: the waves in Jerry's ROM | optional | no | `jagwave.rom`, 4096, `58117e11fd6478c521fbd3fdbe157f39567552f0`, `7a25ee5b`, ideal |
+| `jaguar.cd` | Jaguar CD: the unit's own ROM, for the models with it | optional | no | `jag_cd.bin`, 262144, `73883e7a6e9b132452436f7ab1aeaeb0776428e5`, `687068d5`, ideal<br>`jagdevcd.bin`, 262144, `d61b7b5912118f114ef00cf44966a5ef62e455a5`, `55a0669c`, ideal |
+
+## Tandy Video Information System (`vis`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `vis.rom0` | VIS ROM, first half: Modular Windows | **required** | no | `p513bk0b.bin`, 524288, `04260ef1e65e482c9c49d25ace40e22487d6aab9`, `364e3f74`, ideal |
+| `vis.rom1` | VIS ROM, second half: Modular Windows and the BIOS | **required** | no | `p513bk1b.bin`, 524288, `a0262109e10a07a11eca43371be9978fff060bc5`, `e18239c4`, ideal |
+
+## 3DO Interactive Multiplayer (`threedo`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `threedo.fz1` | Panasonic FZ-1 R.E.A.L. (America): the system ROM | **required** | no | `panafz1.bin`, 1048576, `34bf189111295f74d7b7dfc1f304d98b8d36325a`, `c8c8ff89`, ideal |
+| `threedo.fz10` | Panasonic FZ-10 R.E.A.L. (America): the system ROM | optional | no | `panafz10.bin`, 1048576, `3c912300775d1ad730dc35757e279c274c0acaad`, `58242cee`, ideal |
+| `threedo.goldstar` | GoldStar GDO-101M (America): the system ROM | optional | no | `goldstar.bin`, 1048576, `c4a2e5336f77fb5f743de1eea2cda43675ee2de7`, `b6f5028b`, ideal |
+| `threedo.try` | Sanyo IMP-21J TRY (Japan): the system ROM | optional | no | `sanyotry.bin`, 1048576, `b01c53da256dde43ffec4ad3fc3adfa8d635e943`, `d5cbc509`, ideal |
+| `threedo.kanji` | Japanese models: the characters | optional | no | `panafz1j-kanji.bin`, 1048576, `884515605ee243577ab20767ef8c1a7368e4e407`, ideal |
+
+## Nintendo Game Boy and Game Boy Color (`gameboy`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `gameboy.dmg_boot` | Boot ROM: Game Boy | optional | no | `dmg_boot.bin`, 256, `4ed31ec6b0b175bb109c0eb5fd3d193da823339f`, `59c8598e`, ideal |
+| `gameboy.mgb_boot` | Boot ROM: Game Boy Pocket and Light | optional | no | `mgb_boot.bin`, 256, `4e68f9da03c310e84c523654b9026e51f26ce7f0`, `e6920754`, ideal |
+| `gameboy.cgb_boot` | Boot ROM: Game Boy Color | optional | no | `cgb_boot.bin`, 2304, `1293d68bf9643bc4f36954c1e80e38f39864528d`, `41884e46`, ideal |
+
+## Atari Lynx and Lynx II (`atarilynx`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `atarilynx.boot` | Boot ROM | optional | no | `lynxa.bin`, 512, `e4ed47fae31693e016b081c6bda48da5b70d7ccb`, `0d973c9d`, ideal<br>`lynx.bin`, 512, `de60f2263851bbe10e5801ef8f6c357a4bc077e6`, `e1ffecb6`, acceptable |
+
+## Nintendo Game Boy Advance, SP and Micro (`gba`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `gba.bios` | Game Boy Advance BIOS | optional | yes | `gba_bios.bin`, 16384, `300c20df6731a33952ded8c436f7f186d25d3492`, `81977335`, ideal<br>`cult_of_gba_bios.bin`, 16384, `756f7e25a6204d224b3cd5212f4db60c85d05889`, `c76344e4`, acceptable |
+
+## Hartung Game Master (`gamemaster`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `gamemaster.rom` | Processor ROM (uPD78C11) | **required** | no | `uPD78C11AG E19`, 4096, `05d73638dea9657ccc2791c0202d9074a4782c1e`, `05cc45e5`, ideal |
+
+## SNK Neo Geo AES (`neogeo`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `neogeo.export` | Neo Geo (America and Europe): the console's ROM | **required** | no | `neo-epo.bin`, 131072, `1b3b22092f30c4d1b2c15f04d1670eb1e9fbea07`, `d27a71f1`, ideal |
+| `neogeo.japan` | Neo Geo (Japan): the console's ROM | optional | no | `neo-po.bin`, 131072, `4e4a440cae46f3889d20234aebd7f8d5f522e22c`, `16d0c132`, ideal |
+| `neogeo.universe` | Neo Geo: the Universe BIOS | optional | no | `uni-bios_4_0.rom`, 131072, `938a0bda7d9a357240718c2cec319878d36b8f72`, `a7aab458`, ideal<br>`uni-bios_3_3.rom`, 131072, `0ad92efb0c2338426635e0159d1f60b4473d0785`, `24858466`, ideal<br>`uni-bios_3_2.rom`, 131072, `c92f18c3f1edda543d264ecd0ea915240e7c8258`, `a4e8b9b3`, ideal<br>`uni-bios_3_1.rom`, 131072, `29329a3448c2505e1ff45ffa75e61e9693165153`, `0c58093f`, ideal<br>`uni-bios_3_0.rom`, 131072, `97a5eff3b119062f10e31ad6f04fe4b90d366e7f`, `a97c89a9`, ideal<br>`uni-bios_2_3.rom`, 131072, `5b02900a3ccf3df168bdcfc98458136fd2b92ac0`, `27664eb5`, ideal |
+
+## Capcom CPS Changer (`cpschanger`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `cpschanger.qsound` | CPS Changer: the QSound chip's ROM, for the sound of Warriors of Fate and the Muscle Bombers | optional | no | `dl-1425.bin`, 24576, `555f50fe5cdf127619da7d854c03f4a244a0c501`, `d6cf5ef5`, ideal |
+
+## Bandai WonderSwan, WonderSwan Color and SwanCrystal (`wonderswan`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `wonderswan.boot` | WonderSwan boot ROM | optional | no | `boot.rom`, 4096, `4015bcacea76bb0b5bbdb13c5358f7e1abb986a1`, `7f35f890`, ideal |
+| `wonderswan.color_boot` | WonderSwan Color boot ROM | optional | no | `boot.rom`, 8192, `c5ad0b8af45d762662a69f50b64161b9c8919efb`, `cb06d9c3`, ideal |
+| `wonderswan.crystal_boot` | SwanCrystal boot ROM | optional | no | `boot.rom`, 8192, `8270c4a72624692842a3cb9f195058f2ffba48c5`, `0b382c81`, ideal |
+
+## SNK Neo Geo Pocket and Neo Geo Pocket Color (`ngp`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `ngp.bios` | Neo Geo Pocket ROM | **required** | no | `ngp_bios.ngp`, 65536, `2f6429b68446536d8b03f35d02f1e98beb6460a0`, `6232df8d`, ideal |
+| `ngp.color_bios` | Neo Geo Pocket Color ROM | **required** | no | `ngpcbios.rom`, 65536, `edc13192054a59be49c6d55f83b70e2510968e86`, `6eeb6f40`, ideal |
+
+## Tiger Game.com (`gamecom`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `gamecom.internal` | Game.com processor ROM | **required** | no | `internal.bin`, 4096, `03368237e8fed4a8724f3b4a1596cf4b17c96d33`, `a0cec361`, ideal |
+| `gamecom.external` | Game.com console ROM | **required** | no | `external.bin`, 262144, `97f782e72d738f4d7b861363266bf46b438d9b50`, `e235a589`, ideal |
+
+## Bandai Design Master Denshi Mangajuku (`mangajuku`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `mangajuku.internal` | Design Master Denshi Mangajuku processor ROM | **required** | no | `h8_328_hd6433288f8_l04.ic1`, 24576, `b958b0bc27f18b7dda4fe852b3fd070a66586edb`, `2c6b8fb0`, ideal |
+
+## Sega Visual Memory (VMU) (`vmu`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `vmu.bios` | Visual Memory ROM, America and Europe | **required** | no | `en1005-19991026-315-6208-05.bin`, 65536, `6242320d705c156f8369969d6caa8c737f01e4f3`, `c825003a`, ideal<br>`en1005-19990428-315-6124-07.bin`, 65536, `4a7bfd1b8eb599d87883312df0bb48e0edd13034`, `dfd77f4e`, acceptable |
+| `vmu.bios_japan` | Visual Memory ROM, Japan | optional | no | `jp1005-19991026-315-6208-04.bin`, 65536, `6cc2fbf4a67770988922117c300d006aa20899ac`, `6cab02c2`, ideal<br>`jp1005-19981209-315-6124-05.bin`, 65536, `fca1aceff8a2f8c6826f3a865f4d5ef88dfd9ed1`, `47623324`, acceptable<br>`jp1004-19980930-315-6208-01.bin`, 65536, `dc2fa2963138a1049a43f7f36439ad0a416ee8b4`, `8e0f867a`, acceptable<br>`jp1002-19980604-315-6124-03.bin`, 65536, `9ee7c87d7b033235e0b315a0b421e70deb547c7a`, `6c020d48`, acceptable<br>`jp1001-19980528-315-6124-02.bin`, 65536, `688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c`, `e6339f4a`, acceptable |
+
+## Sony PocketStation (SCPH-4000) (`pockstat`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `pockstat.bios` | PocketStation ROM, version 061 | **required** | no | `kernel.bin`, 16384, `6ae880493ddde880827d1e9f08e9cb2c38f9f2ec`, `5fb47dd8`, ideal |
+| `pockstat.bios_110` | PocketStation ROM, version 110 | optional | no | `J110-Vita.bin`, 16384, `b29a77bd9f91ce72582015ee6f6b6a740f1cc505`, `5b91d3e4`, acceptable |
+
+## SNK Neo Geo CD (`neogeocd`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `neogeocd.top` | Neo Geo CD (top loader): the console's ROM | **required** | no | `top-sp1.bin`, 524288, `235f4d1d74364415910f73c10ae5482d90b4274f`, `c36a47c0`, ideal |
+| `neogeocd.front` | Neo Geo CD (front loader): the console's ROM | optional | no | `front-sp1.bin`, 524288, `53bc1f283cdf00fa2efbb79f2e36d4c8038d743a`, `cac62307`, ideal |
+| `neogeocd.cdz` | Neo Geo CDZ: the console's ROM | optional | no | `neocd.bin`, 524288, `7bb26d1e5d1e930515219cb18bcde5b7b23e2eda`, `df9de490`, ideal |
+
+## Nintendo Super Famicom and Super Nintendo (`snes`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `snes.ipl` | Super Nintendo: the sound unit's boot ROM (without it, a program of ours does the same) | optional | no | `spc700.rom`, 64, `97e352553e94242ae823547cd853eecda55c20f0`, `44bb3a40`, ideal |
+| `snes.sufami` | Super Nintendo: Bandai's Sufami Turbo, for its small cartridges | optional | no | `sufami.sfc`, 262144, `ef86ea192eed03d5c413fdbbfd46043be1d7a127`, `9b4ca911`, ideal |
+| `snes.bsx` | Super Nintendo: the Satellaview's cartridge, for its memory packs | optional | no | `bsx.sfc`, 1048576, `604556b2e62860af18db5a77f2956ebc75450020`, `f51f07a0`, ideal |
+| `snes.sgb` | Super Nintendo: the Super Game Boy, for the Game Boy's cartridges | optional | no | `sgb.sfc`, 262144, `973e10840db683cf3faf61bd443090786b3a9f04`, `8a4a174f`, ideal |
+| `snes.sgb2` | Super Nintendo: the Super Game Boy 2, for the Game Boy's cartridges | optional | no | `sgb2.sfc`, 524288, `e5b2922ca137051059e4269b236d07a22c07bc84`, `cb176e45`, ideal |
+| `snes.dsp1` | Super Nintendo: the DSP-1's program (Super Mario Kart, Pilotwings) | optional | no | `dsp1b.bin`, 10240, `3a218b0e4572a8eba6d0121b17fdac9529609220`, `453557e0`, ideal<br>`dsp1.bin`, 10240, `0a03ccb1fd2bea91151c745a4d1f217ae784f889`, `2838f9f5`, ideal |
+| `snes.dsp2` | Super Nintendo: the DSP-2's program (Dungeon Master) | optional | no | `dsp2.bin`, 10240, `06dd9fcb118d18f6bbe234e013cb8780e06d6e63`, `8e9fbd9b`, ideal |
+| `snes.dsp3` | Super Nintendo: the DSP-3's program (SD Gundam GX) | optional | no | `dsp3.bin`, 10240, `1b133741fad810eb7320c21ecfdd427d25a46da1`, `6b86728a`, ideal |
+| `snes.dsp4` | Super Nintendo: the DSP-4's program (Top Gear 3000) | optional | no | `dsp4.bin`, 10240, `76fd25f7dc26c3b3f7868a3aa78c7684068713e5`, `ce0c7783`, ideal |
+| `snes.st010` | Super Nintendo: the ST010's program (F1 ROC II) | optional | no | `st010.bin`, 69632, `cc1984e989cb94e3dcbb5f99e085b5414e18a017`, `aa11ee2d`, ideal |
+| `snes.st011` | Super Nintendo: the ST011's program (Hayazashi Nidan Morita Shougi) | optional | no | `st011.bin`, 69632, `1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8`, `34d2952c`, ideal |
+| `snes.st018` | Super Nintendo: the ST018's program (Hayazashi Nidan Morita Shougi 2) | optional | no | `st018.bin`, 163840, `91383b92745cc7cc4f15409ac5bc2c2f699a43f1`, `5c403cc5`, ideal |
+| `snes.cx4` | Super Nintendo: the Cx4's table (Mega Man X2 and X3) | optional | no | `cx4.bin`, 3072, `a002f4efba42775a31185d443f3ed1790b0e949a`, `b6e76a6a`, ideal |
+| `snes.sgb_boot` | Super Game Boy: the Game Boy's boot ROM (without it, the cartridge starts at once) | optional | no | `sgb_boot.bin`, 256, `aa2f50a77dfb4823da96ba99309085a3c6278515`, `ec8a83b9`, ideal |
+| `snes.sgb2_boot` | Super Game Boy 2: the Game Boy's boot ROM (without it, the cartridge starts at once) | optional | no | `sgb2_boot.bin`, 256, `93407ea10d2f30ab96a314d8eca44fe160aea734`, `53d0dd63`, ideal |
+
+## Philips CD-i (`cdi`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `cdi.220` | Philips CD-i 220 (Europe, 50 Hz): the player's ROM | **required** | no | `cdi220b.rom`, 524288, `53360a1f21ddac952e95306ced64186a3fc0b93e`, `279683ca`, ideal |
+| `cdi.200` | Philips/Magnavox CD-i 200 (America, 60 Hz): the player's ROM | optional | no | `cdi200.rom`, 524288, `d961de803c89b3d1902d656ceb9ce7c02dccb40a`, `40c4e6b9`, ideal |
+
 ## ABC 1600 (`abc1600`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
@@ -4591,6 +4855,54 @@ file can also be chosen by hand for any id.
 | `abc1600.drmsk_high` | ABC 1600 mover: the word mixer's masks, high bytes (DRMSKH 6490358-01) | **required** | no | `drmskh 6490358-01.1l`, 32, `d8575c0335d6021cbb5f7bcd298b41c35294a80a`, `a4a9a9dc`, ideal |
 | `abc1600.keyboard` | ABC 99 keyboard: the keys' 8035 (106819-09) | **required** | no | `106819-09.z3`, 4096, `fa2ce8e0216a433f9bbad0bdd6e3dc0b540f03b7`, `ffe32a71`, ideal |
 | `abc1600.keyboard_mouse` | ABC 99 keyboard: the mouse's 8035 (107268-64) | **required** | no | `107268-64.z6`, 2048, `0c1d9e320f82df05f4804992ef6f6f6cd20623f3`, `e33683ae`, ideal |
+
+## Wren Executive (`wren`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `wren.u105` | Wren ROM, U105 | **required** | no | `Wren ROM, U105`, 8192, `3412cd8b3a03f68d564a2da04ec3fc7d68cb6b99`, `8b4e4fe4`, ideal |
+| `wren.u120` | Wren ROM, U120 | **required** | no | `Wren ROM, U120`, 8192, `d979c33c1607fbf7048f46ef22e2030935f9eb59`, `dd7ed73e`, ideal |
+
+## Advantage (`advantage`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `advantage.rom_b` | Advantage boot PROM, revision B | **required** | no | `Advantage boot PROM, revision B`, 4096, `1acabc66709b236fb94951a40d20f55bed9adfdd`, `7d392ac8`, ideal |
+| `advantage.rom_a` | Advantage boot PROM, revision A | optional | no | `Advantage boot PROM, revision A`, 4096, `4b7134b589d13c4de7081fc7da648a66613e1288`, `61c53b6e`, ideal |
+
+## HP 150 (`hp150`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `hp150.d1` | HP 150 ROM 1818-3324 (E0000) | **required** | no | `HP 150 ROM 1818-3324 (E0000)`, 32768, `b956abc45b9aa82486fe0128dec7d29b8de81e47`, `500347b6`, ideal |
+| `hp150.d2` | HP 150 ROM 1818-3437 (E8000) | **required** | no | `HP 150 ROM 1818-3437 (E8000)`, 32768, `aebab0fa62b1c5179c43f1260e720a43fe5b3f3e`, `a8064faa`, ideal |
+| `hp150.d3` | HP 150 ROM 1818-3436 (F0000) | **required** | no | `HP 150 ROM 1818-3436 (F0000)`, 32768, `57ad5c2f27541d35c1843eca0fd6ef01f26debd9`, `48d2107e`, ideal |
+| `hp150.d4` | HP 150 ROM 1818-3435 (F8000) | **required** | no | `HP 150 ROM 1818-3435 (F8000)`, 32768, `32e7c5aa3819fe95502fd9015a9e38f747a95f57`, `12bd88a9`, ideal |
+| `hp150.d5` | HP 150 ROM 1818-3325 (B0000) | **required** | no | `HP 150 ROM 1818-3325 (B0000)`, 32768, `961203d8cad20abf451dc98f439162b430ff249f`, `ea4eb924`, ideal |
+| `hp150.ii1` | HP 150 II ROM 1818-3952 (E0000) | optional | no | `HP 150 II ROM 1818-3952 (E0000)`, 32768, `0766f8171e8eb08793e2975b15db81573c3e227d`, `e4ba0da5`, ideal |
+| `hp150.ii2` | HP 150 II ROM 1818-3953 (E8000) | optional | no | `HP 150 II ROM 1818-3953 (E8000)`, 32768, `9dc827fdb7b8e4f0bee2a15244113b598bf0fcd5`, `d8249adc`, ideal |
+| `hp150.ii3` | HP 150 II ROM 1818-3954 (F0000) | optional | no | `HP 150 II ROM 1818-3954 (F0000)`, 32768, `694e044ecadd26149e0dee736d20a4ad8a084143`, `996d9bc9`, ideal |
+| `hp150.ii4` | HP 150 II ROM 1818-3955 (F8000) | optional | no | `HP 150 II ROM 1818-3955 (F8000)`, 32768, `cc864bbbdddc8167425f54de6ba43377779331d2`, `db9c17a8`, ideal |
+| `hp150.ii5` | HP 150 II ROM 1818-3951 (B0000) | optional | no | `HP 150 II ROM 1818-3951 (B0000)`, 32768, `de01d634cbce21e2d0611033606f8a8cddd31ece`, `9d09e4fd`, ideal |
+| `hp150.characters` | HP 150 character ROM 1818-3328 | **required** | no | `HP 150 characters`, 16384, `75d0f282d5776486d9e33af9485611f76aab9f62`, `7f1c1d3e`, ideal |
+| `hp150.settings` | HP 150 settings memory, as HP's defaults | optional | no | `HP 150 default settings`, 256, `08d59127d42324be257dd1c150e15425a3c8dba7`, `99be09da`, ideal |
+
+## Piccoline (`rc759`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `rc759.rom_2_51` | Piccoline: ROM 5.1, 512K board | **required** | no | `Piccoline: ROM 5.1, 512K board`, 32768, `23c4473c641606a56473791773270411d1019248`, `00a31948`, ideal |
+| `rc759.rom_2_40` | Piccoline: ROM 4.0, 512K board | optional | no | `Piccoline: ROM 4.0, 512K board`, 32768, `f50afe5dfa1b33a36a665d32d57c8c41d6685005`, `d3cb752a`, ideal |
+| `rc759.rom_1_51` | Piccoline: ROM 5.1, 256K board | optional | no | `Piccoline: ROM 5.1, 256K board`, 32768, `902dc5ce28efd26b4f9c631933e197c2c187a7f1`, `e1d53845`, ideal |
+| `rc759.rom_1_21` | Piccoline: ROM 2.1, 256K board | optional | no | `Piccoline: ROM 2.1, 256K board`, 32768, `a8592d61d5e1f92651a6f5e41c4ba14c9b6cc39b`, `3a777d56`, ideal |
+
+## Philips P2000C (`p2000c`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `p2000c.rom` | P2000C start-up ROM (IPL 1.1) | **required** | no | `P2000CMainROM.BIN`, 4096, `49c0535ff1521a6f4008be8663833dd762047bda`, `a36302bd`, ideal |
+| `p2000c.terminal` | P2000C terminal ROM | **required** | no | `P2000CTermROM.BIN`, 8192, `18599642410408291d74d5de83d2a2e762a85039`, `38c84f15`, ideal |
+| `p2000c.font` | P2000C character ROM | **required** | no | `P2000CTermCharROM.BIN`, 4096, `77890f5a80c3fcc8b4268bdc56dc0e47efaf1f97`, `828196d3`, ideal |
 
 ## Gamate (`gamate`)
 
@@ -4614,365 +4926,12 @@ file can also be chosen by hand for any id.
 | `pcengine.laseractive_jp` | LaserActive, NEC's module, Japan: the boot ROM | optional | no | `LaserActive PAC-N1 (Japan) (v1.02).bin`, 524288, `6973e2593e66fd21627fedccec98d4a364afaaff`, `a8cb694c`, ideal<br>`LaserActive PCE-LP1 (Japan) (v1.02).bin`, 524288, `c1b9202cbe072db12114b223a9ba5374b30718fb`, `76116a02`, ideal |
 | `pcengine.laseractive` | LaserActive, NEC's module, America: the boot ROM | optional | no | `LaserActive PAC-N10 (US) (v1.02).bin`, 524288, `f7412aa822d70a55b2ff3d7095137263dc54f6b6`, `01223dd5`, ideal |
 
-## Jukebox (`jukebox`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `c64.kernal` | C64 KERNAL | optional | no | `KERNAL 901227-03`, 8192, `1d503e56df85a62fee696e7618dc5b4e781df1bb`, `dbe3e7c7`, ideal |
-| `c64.basic` | C64 BASIC V2 | optional | no | `BASIC 901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, `f833d117`, ideal |
-| `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, `ec4272ee`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, `dcf078e5`, acceptable |
-| `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, `bfbf388e`, acceptable |
-| `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, `e2c7a8b3`, acceptable |
-
-## Vectrex (`vectrex`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `vectrex.rom` | Vectrex ROM | **required** | no | `Vectrex ROM`, 8192, `65d07426b520ddd3115d40f255511e0fd2e20ae7`, `ba13fb57`, ideal |
-| `vectrex.rom_intl` | Vectrex ROM, Europe | optional | no | `Vectrex ROM (284001-1)`, 8192, `77a220d5d98846b606dff608f7b5d00183ec3bab`, `6d2bd167`, ideal |
-
-## My Vision (`myvision`)
-
-This core uses no firmware.
-
-## PV-1000 (`pv1000`)
-
-This core uses no firmware.
-
-## Super Cassette Vision (`scv`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `scv.rom` | Processor ROM (uPD7801G) | **required** | no | `uPD7801G`, 4096, `6e89d1227581c76441a53d605f9e324185f1da33`, `7ac06182`, ideal |
-| `scv.characters` | Characters of the Epoch TV-1 | **required** | no | `Epoch TV-1, copied from the screen`, 1024, `40b4e44838c35191f115437a14f200f052e71509`, `db521533`, acceptable |
-| `scv.sound` | Sound ROM (uPD1771C-017) | **required** | no | `uPD1771C-017`, 1024, `e777217c622331677ac1d6520a741d48ad9133c0`, `975bd68d`, ideal |
-
-## TV Boy (`ctvboy`)
-
-This core uses no firmware.
-
-## Game Pocket Computer (`gamepock`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `gamepock.rom` | Processor ROM (uPD78C06) | **required** | no | `uPD78C06AG`, 4096, `9c7731b5ead721d2cc7f7e2655c5fed9e56db8b0`, `ee1ea65d`, ideal |
-
-## BBC Bridge Companion (`bbcbc`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `bbcbc.rom` | System ROM | **required** | no | `br_4_1.ic3 + br_4_2.ic4`, 16384, `3ff9578dfa8600ff74da7a585dc018cd73143eeb`, `f573df4c`, ideal |
-
-## Mark III and Master System (`sms`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `sms.bios_13` | Console ROM: Master System, 1.3 | optional | no | `mpr-10052`, 8192, `c315672807d8ddb8d91443729405c766dd95cae7`, `0072ed54`, ideal |
-| `sms.bios_20` | Console ROM: Master System, European, 2.0 | optional | no | `mpr-10883`, 8192, `fc7eb9141f38c92bf98d9134816f64b45e811112`, `b3d854f8`, ideal |
-| `sms.bios_j21` | Console ROM: Master System, Japanese, 2.1 | optional | no | `mpr-11124`, 8192, `a8c1b39a2e41137835eda6a5de6d46dd9fadbaf2`, `48d44a13`, ideal |
-| `sms.bios_hangon_safari` | Console ROM: 2.4, with Hang On and Safari Hunt | optional | no | `mpr-11459a`, 131072, `9e179392cd416af14024d8f31c981d9ee9a64517`, `91e93385`, ideal |
-| `sms.bios_hangon` | Console ROM: 3.4, with Hang On | optional | no | `mpr-11458`, 131072, `51fd6d7990f62cd9d18c9ecfc62ed7936169107e`, `8edf7ac6`, ideal |
-| `sms.bios_missile` | Console ROM: 4.4, with Missile Defense 3-D | optional | no | `missiled.rom`, 131072, `aa92ae576ca670b00855e278378d89e9f85e0351`, `e79bb689`, ideal |
-| `sms.bios_alexkidd` | Console ROM: with Alex Kidd in Miracle World | optional | no | `mpr-12808`, 131072, `3af7b66248d34eb26da40c92bf2fa4c73a46a051`, `cf4a09ea`, ideal |
-| `sms.bios_alexkidd_kr` | Console ROM: Korean, with Alex Kidd in Miracle World | optional | no | `akbioskr.rom`, 131072, `2feafd8f1c40fdf1bd5668f8c5c02e5560945b17`, `9c5bad91`, ideal |
-| `sms.bios_sonic` | Console ROM: with Sonic the Hedgehog | optional | no | `sonbios.rom`, 262144, `6aca0e3dffe461ba1cb11a86cd4caf5b97e1b8df`, `81c3476b`, ideal |
-| `sms.bios_gear` | Console ROM: Game Gear, with the line on Sega's licence | optional | no | `majbios.rom`, 1024, `914aa165e3d879f060be77870d345b60cfeb4ede`, `0ebea9d4`, ideal |
-
-## Atari 7800 (`atari7800`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `atari7800.bios` | Console ROM | optional | no | `7800.u7`, 4096, `d9d134bb6b36907c615a594cc7688f7bfcef5b43`, `5d13730c`, ideal<br>`c300558-001a.u7`, 16384, `14584b1eafe9721804782d4b1ac3a4a7313e455f`, `a0e10edf`, acceptable |
-| `atari7800.bios_pal` | Console ROM (Europe, with Asteroids) | optional | no | `c300558-001b.u7`, 16384, `5a140136a16d1d83e4ff32a19409ca376a8df874`, `d5b61170`, ideal |
-| `atari7800.hsc` | High Score Cartridge | optional | no | `hiscore.bin`, 4096, `a3af676991391a6dd716c79022d4947206b78164`, `9be408d3`, ideal |
-
-## Video Art (`videoart`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `videoart.rom` | Processor's ROM | **required** | no | `ljd091.u6`, 4096, `dec751069a6713ec2e033aed5657378ccfcddebb`, `111ad7d4`, ideal |
-
-## Socrates (`socrates`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `socrates.rom` | Socrates (America) | **required** | no | `27-00817-000-000.u1`, 262144, `4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f`, `80f5aa20`, ideal |
-| `socrates.rom_saitout` | Socrates Saitout (Canada) | optional | no | `27-00884-001-000.u1`, 262144, `9ffc67b2721683b2536727d0592798fbc4d061cb`, `042d9d21`, ideal |
-| `socrates.rom_weiss` | Yeno Professor Weiss-Alles (Germany) | optional | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, `fcaf8850`, ideal<br>`lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, acceptable |
-| `socrates.speech_english_internal` | Speech module, English: in the chip | optional | no | `speech_eng_internal.bin`, 8192, `78b4631fc3b1c038e14911047f9edd6c4e8bae58`, `edc1fb3f`, ideal |
-| `socrates.speech_english_1` | Speech module, English: serial ROM 1 | optional | no | `speech_eng_vsm1.bin`, 16384, `33af6a21ba6d826071c9d48557b1c9012752570b`, `888e3ddd`, ideal |
-| `socrates.speech_english_2` | Speech module, English: serial ROM 2 | optional | no | `speech_eng_vsm2.bin`, 16384, `3dfa853b02df756a9b72def94a39310992ee11c7`, `de4ac89d`, ideal |
-| `socrates.speech_english_3` | Speech module, English: serial ROM 3 | optional | no | `speech_eng_vsm3.bin`, 16384, `ffcb1d633ca6bffc7f481ec505da447e5b847f16`, `972384aa`, ideal |
-| `socrates.speech_french_internal` | Speech module, French: in the chip | optional | no | `speech_fra_internal.bin`, 8192, `43a3ac3f8206a3bd11d9ac8bac1e93031f935523`, ideal |
-| `socrates.speech_french_1` | Speech module, French: serial ROM 1 | optional | no | `speech_fra_vsm1.bin`, 16384, `a2738a017b8257fe0f82731883e90d87a7232560`, ideal |
-| `socrates.speech_german_internal` | Speech module, German: in the chip | optional | no | `speech_ger_internal.bin`, 8192, `8ef128561a846762a20e3fe9513a4a22aaadc7f6`, `5ff0fdc6`, ideal |
-| `socrates.speech_german_1` | Speech module, German: serial ROM 1 | optional | no | `speech_ger_vsm1.bin`, 16384, `0290844619dbdf336757003aaab3ffd0a75b7ee9`, `a979a00b`, ideal |
-
-## Famicom / NES (`nes`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `nes.disksystem` | Disk System ROM (for the model with it) | optional | no | `rp2c33a-01a.bin`, 8192, `57fe1bdee955bb48d357e463ccbf129496930b62`, `5e607dcf`, ideal<br>`rp2c33-01.bin, the first ones`, 8192, `af5af53f66982e749643fdf8b2acbb7d4d3ed229`, `1c7ae5d5`, acceptable |
-| `nes.twinfamicom` | Twin Famicom's disk ROM (for that model) | optional | no | `rp2c33a-02.bin`, 8192, `e4e41472c454f928e53eb10e0509bf7d1146ecc1`, `4df24a6c`, ideal |
-
-## Mega Drive (`megadrive`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `megadrive.tmss` | Mega Drive: the licence check's ROM | optional | no | `tmss_usa.bin`, 16384, `453fca4e1db6fae4a10657c4451bccbb71955628`, `5f5e64eb`, ideal |
-| `megadrive.megacd` | Mega-CD, Europe: the boot ROM | optional | no | `megacd_model1_bios_1_00_e.bin`, 131072, `f891e0ea651e2232af0c5c4cb46a0cae2ee8f356`, `529ac15a`, ideal |
-| `megadrive.segacd` | Sega CD: the boot ROM | optional | no | `mpr-15045b.bin`, 131072, `f4f315adcef9b8feb0364c21ab7f0eaf5457f3ed`, `c6d10268`, ideal |
-| `megadrive.megacd_jp` | Mega-CD, Japan: the boot ROM | optional | no | `mpr-14837.bin`, 131072, `204758d5a64c24e96e1a9fe6bd82e1878fef7ade`, `4be18ff6`, ideal<br>`mpr-14088h.bin`, 131072, `bbf729a1aaa1667b783749299e1ad932aaf5f253`, `3773d5aa`, ideal<br>`epr-14088e.bin`, 131072, `4846f448160059a7da0215a5df12ca160f26dd69`, `9d2da8f2`, ideal<br>`mpr-14088c.bin`, 131072, `d60cb5a53f26d6b13e354bc149217587f2301718`, `03134289`, ideal<br>`epr-14088b.bin`, 131072, `27d11c3836506f01ee81cd142c0cd8b51abebbd2`, `69ed6ccd`, ideal<br>`epr-14088d.bin`, 131072, `e13666c76fa0a2e94e2f651b26b0fd625bf55f07`, `dfa95ee9`, ideal<br>`100c.bin`, 131072, `f30d109d1c2f7c9feaf38600c65834261db73d1f`, `41af44c4`, ideal<br>`epr-14536h.bin`, 131072, `e4193c6ae44c3cea002707d2a88f1fbcced664de`, `550f30bb`, ideal |
-| `megadrive.segacd2` | Sega CD, second model: the boot ROM | optional | no | `mpr-15764-t.bin`, 131072, `328a3228c29fba244b9db2055adc1ec4f7a87e6b`, `2e49d72c`, ideal<br>`us_scd2_930314.bin`, 131072, `5a8c4b91d3034c1448aac4b5dc9a6484fce51636`, `8af65f58`, ideal<br>`segacd_model2_bios_2_00w_u.bin`, 131072, `5adb6c3af218c60868e6b723ec47e36bbdf5e6f0`, `9f6f6276`, ideal<br>`segacd_model2_bios_2_00_u.bin`, 131072, `bd3ee0c8ab732468748bf98953603ce772612704`, ideal |
-| `megadrive.megacd2` | Mega-CD II, Europe: the boot ROM | optional | no | `mpr-15811-t.bin`, 131072, `aa4bb1803b06714fbc04d8a209161876796dd511`, `391a80d2`, ideal<br>`mpr-15512a.bin`, 131072, `67bf3970ca5a05fd5ce3d6c446789c5d971b98a4`, `53f1757c`, ideal<br>`mpr-15512.bin`, 131072, `939f173cadc41e996a3c34498da1bf55e7e18ff8`, `cb76f114`, ideal |
-| `megadrive.megacd2_jp` | Mega-CD 2, Japan: the boot ROM | optional | no | `mpr-15398.bin`, 131072, `4d1251a6973d932e734ae5e8c6b9b55eb40e4143`, `1e4344e6`, ideal |
-| `megadrive.wondermega` | Wondermega: the boot ROM | optional | no | `g301.bin`, 131072, `3fc9358072f74bd24e3e297ea11b2bf15a7af891`, ideal |
-| `megadrive.wondermega2` | Wondermega M2: the boot ROM | optional | no | `wondermega_m2_bios_2_00_j.bin`, 131072, `b3f32e409bd5508c89ed8be33d41a58d791d0e5d`, ideal |
-| `megadrive.xeye` | X'Eye: the boot ROM | optional | no | `g304.bin`, 131072, `651f14d5a5e0ecb974a60c0f43b1d2006323fb09`, ideal |
-| `megadrive.cdx` | CDX: the boot ROM | optional | no | `segacdx_bios_2_21_u.bin`, 131072, `2b125c0545afa089b617f2558e686ea723bdc06e`, ideal |
-| `megadrive.multimega` | Multi-Mega: the boot ROM | optional | no | `opr-16140.bin`, 131072, `75548ac9aaa6e81224499f9a1403b2b42433f5b7`, ideal<br>`multimega_bios_2_21_e.bin`, 131072, `73fc9c014ad803e9e7d8076b3642a8a5224b3e51`, ideal |
-| `megadrive.csdg1m` | CSD-G1M: the boot ROM | optional | no | `mpr-15768-t.bin`, 131072, `219d284dcf63ce366a4dc6d1ff767a0d2eea283d`, ideal |
-| `megadrive.laseractive` | LaserActive, Sega's module, America: the boot ROM | optional | no | `laseractive_bios_1_04_u.bin`, 131072, `aa811861f8874775075bd3f53008c8aaf59b07db`, `50cd3d23`, ideal<br>`laseractive_bios_1_02_u.bin`, 131072, `8af162223bb12fc19b414f126022910372790103`, `3b10cf41`, ideal |
-| `megadrive.laseractive_jp` | LaserActive, Sega's module, Japan: the boot ROM | optional | no | `laseractive_bios_1_05_j.bin`, 131072, `f7101b40cae0484a0f43f3bbee2d55033ff1e3ec`, `1493522c`, ideal<br>`laseractive_bios_1_02_j.bin`, 131072, `26237b333db4a4c6770297fa5e655ea95840d5d9`, `00eedb3a`, ideal<br>`laseractive_bios_1_01_j.bin`, 131072, `bc746df0c5d2b779ca41a94954b60d6ac6a7c2a3`, `24ad336e`, ideal |
-| `megadrive.32x_vectors` | 32X: the 68000's vectors | optional | no | `32x_g_bios.bin`, 256, `dbebd76a448447cb6e524ac3cb0fd19fc065d944`, `5c12eae8`, ideal |
-| `megadrive.32x_master` | 32X: the first SH-2's boot ROM | optional | no | `32x_m_bios.bin`, 2048, `1e5b0b2441a4979b6966d942b20cc76c413b8c5e`, `dd9c46b8`, ideal<br>`32x_m_bios_sdk.bin`, 2048, `ed73a47f186b373b8eff765f84ef26c3d9ef6cb0`, `c7102c53`, ideal |
-| `megadrive.32x_slave` | 32X: the second SH-2's boot ROM | optional | no | `32x_s_bios.bin`, 1024, `4103668c1bbd66c5e24558e73d4f3f92061a109a`, `bfda1fe5`, ideal |
-
-The Mega-CD's names are MAME's; an image with the two bytes of each word exchanged is as good. They are not to be had freely: files of one's own
-go into `userdata/firmware/megadrive/`.
-
-## Game Boy (`gameboy`)
-
-What each console runs first: the logo, two tones and the check of the cartridge; the Color's also chooses the colours for older games. Without
-the file a cartridge starts at once, as that program would leave it.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `gameboy.dmg_boot` | Boot ROM: Game Boy | optional | no | `dmg_boot.bin`, 256, `4ed31ec6b0b175bb109c0eb5fd3d193da823339f`, `59c8598e`, ideal |
-| `gameboy.mgb_boot` | Boot ROM: Game Boy Pocket and Light | optional | no | `mgb_boot.bin`, 256, `4e68f9da03c310e84c523654b9026e51f26ce7f0`, `e6920754`, ideal |
-| `gameboy.cgb_boot` | Boot ROM: Game Boy Color | optional | no | `cgb_boot.bin`, 2304, `1293d68bf9643bc4f36954c1e80e38f39864528d`, `41884e46`, ideal |
-
-## Atari Lynx (`atarilynx`)
-
-The 512 bytes in Mikey that decipher a card's loader and start it, and ask for a card if there is none. Without the file the core deciphers the loader
-itself. The folder is `atarilynx`, as `lynx` is Camputers' computer.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `atarilynx.boot` | Boot ROM | optional | no | `lynxa.bin`, 512, `e4ed47fae31693e016b081c6bda48da5b70d7ccb`, `0d973c9d`, ideal<br>`lynx.bin`, 512, `de60f2263851bbe10e5801ef8f6c357a4bc077e6`, `e1ffecb6`, acceptable |
-
-## Hartung Game Master (`gamemaster`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `gamemaster.rom` | Processor ROM (uPD78C11) | **required** | no | `uPD78C11AG E19`, 4096, `05d73638dea9657ccc2791c0202d9074a4782c1e`, `05cc45e5`, ideal |
-
-Not to be had freely: a file of one's own goes into `userdata/firmware/gamemaster/`.
-
-## Welback Mega Duck (`megaduck`)
-
-This core uses no firmware.
-
-## Neo Geo (`neogeo`)
-
-The console's own ROM, 128K, one for each model: it starts the cartridges and has the routines that they call. The files are as MAME's `aes` set has
-them, with the low byte of a word first.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `neogeo.export` | Neo Geo (America and Europe): the console's ROM | **required** | no | `neo-epo.bin`, 131072, `1b3b22092f30c4d1b2c15f04d1670eb1e9fbea07`, `d27a71f1`, ideal |
-| `neogeo.japan` | Neo Geo (Japan): the console's ROM | optional | no | `neo-po.bin`, 131072, `4e4a440cae46f3889d20234aebd7f8d5f522e22c`, `16d0c132`, ideal |
-| `neogeo.universe` | Neo Geo: the Universe BIOS | optional | no | `uni-bios_4_0.rom`, 131072, `938a0bda7d9a357240718c2cec319878d36b8f72`, `a7aab458`, ideal<br>`uni-bios_3_3.rom`, 131072, `0ad92efb0c2338426635e0159d1f60b4473d0785`, `24858466`, ideal<br>`uni-bios_3_2.rom`, 131072, `c92f18c3f1edda543d264ecd0ea915240e7c8258`, `a4e8b9b3`, ideal<br>`uni-bios_3_1.rom`, 131072, `29329a3448c2505e1ff45ffa75e61e9693165153`, `0c58093f`, ideal<br>`uni-bios_3_0.rom`, 131072, `97a5eff3b119062f10e31ad6f04fe4b90d366e7f`, `a97c89a9`, ideal<br>`uni-bios_2_3.rom`, 131072, `5b02900a3ccf3df168bdcfc98458136fd2b92ac0`, `27664eb5`, ideal |
-
-Not to be had freely: files of one's own go into `userdata/firmware/neogeo/`. The table of the sprites' heights (`000-lo.lo`) isn't needed, as the
-core works it out. The Universe BIOS isn't ours to ship either; it is used when "Console's ROM" is set to it.
-
-## Super Nintendo (`snes`)
-
-A program of our own stands in for the sound unit's boot ROM.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `snes.ipl` | Super Nintendo: the sound unit's boot ROM (without it, a program of ours does the same) | optional | no | `spc700.rom`, 64, `97e352553e94242ae823547cd853eecda55c20f0`, `44bb3a40`, ideal |
-| `snes.sufami` | Super Nintendo: Bandai's Sufami Turbo, for its small cartridges | optional | no | `sufami.sfc`, 262144, `ef86ea192eed03d5c413fdbbfd46043be1d7a127`, `9b4ca911`, ideal |
-| `snes.bsx` | Super Nintendo: the Satellaview's cartridge, for its memory packs | optional | no | `bsx.sfc`, 1048576, `604556b2e62860af18db5a77f2956ebc75450020`, `f51f07a0`, ideal |
-| `snes.sgb` | Super Nintendo: the Super Game Boy, for the Game Boy's cartridges | optional | no | `sgb.sfc`, 262144, `973e10840db683cf3faf61bd443090786b3a9f04`, `8a4a174f`, ideal |
-| `snes.sgb2` | Super Nintendo: the Super Game Boy 2, for the Game Boy's cartridges | optional | no | `sgb2.sfc`, 524288, `e5b2922ca137051059e4269b236d07a22c07bc84`, `cb176e45`, ideal |
-| `snes.dsp1` | Super Nintendo: the DSP-1's program (Super Mario Kart, Pilotwings) | optional | no | `dsp1b.bin`, 10240, `3a218b0e4572a8eba6d0121b17fdac9529609220`, `453557e0`, ideal<br>`dsp1.bin`, 10240, `0a03ccb1fd2bea91151c745a4d1f217ae784f889`, `2838f9f5`, ideal |
-| `snes.dsp2` | Super Nintendo: the DSP-2's program (Dungeon Master) | optional | no | `dsp2.bin`, 10240, `06dd9fcb118d18f6bbe234e013cb8780e06d6e63`, `8e9fbd9b`, ideal |
-| `snes.dsp3` | Super Nintendo: the DSP-3's program (SD Gundam GX) | optional | no | `dsp3.bin`, 10240, `1b133741fad810eb7320c21ecfdd427d25a46da1`, `6b86728a`, ideal |
-| `snes.dsp4` | Super Nintendo: the DSP-4's program (Top Gear 3000) | optional | no | `dsp4.bin`, 10240, `76fd25f7dc26c3b3f7868a3aa78c7684068713e5`, `ce0c7783`, ideal |
-| `snes.st010` | Super Nintendo: the ST010's program (F1 ROC II) | optional | no | `st010.bin`, 69632, `cc1984e989cb94e3dcbb5f99e085b5414e18a017`, `aa11ee2d`, ideal |
-| `snes.st011` | Super Nintendo: the ST011's program (Hayazashi Nidan Morita Shougi) | optional | no | `st011.bin`, 69632, `1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8`, `34d2952c`, ideal |
-| `snes.st018` | Super Nintendo: the ST018's program (Hayazashi Nidan Morita Shougi 2) | optional | no | `st018.bin`, 163840, `91383b92745cc7cc4f15409ac5bc2c2f699a43f1`, `5c403cc5`, ideal |
-| `snes.cx4` | Super Nintendo: the Cx4's table (Mega Man X2 and X3) | optional | no | `cx4.bin`, 3072, `a002f4efba42775a31185d443f3ed1790b0e949a`, `b6e76a6a`, ideal |
-| `snes.sgb_boot` | Super Game Boy: the Game Boy's boot ROM (without it, the cartridge starts at once) | optional | no | `sgb_boot.bin`, 256, `aa2f50a77dfb4823da96ba99309085a3c6278515`, `ec8a83b9`, ideal |
-| `snes.sgb2_boot` | Super Game Boy 2: the Game Boy's boot ROM (without it, the cartridge starts at once) | optional | no | `sgb2_boot.bin`, 256, `93407ea10d2f30ab96a314d8eca44fe160aea734`, `53d0dd63`, ideal |
-
-Not to be had freely: files of one's own go into `userdata/firmware/snes/`.
-
-## Philips CD-i (`cdi`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `cdi.220` | Philips CD-i 220 (Europe, 50 Hz): the player's ROM | **required** | no | `cdi220b.rom`, 524288, `53360a1f21ddac952e95306ced64186a3fc0b93e`, `279683ca`, ideal |
-| `cdi.200` | Philips/Magnavox CD-i 200 (America, 60 Hz): the player's ROM | optional | no | `cdi200.rom`, 524288, `d961de803c89b3d1902d656ceb9ce7c02dccb40a`, `40c4e6b9`, ideal |
-
-The names are those in MAME's `cdimono1` set. Not to be had freely: files of one's own go into `userdata/firmware/cdi/`.
-
-## Sega Pico (`pico`)
-
-This core uses no firmware.
-
-## Tandy VIS (`vis`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `vis.rom0` | VIS ROM, first half: Modular Windows | **required** | no | `p513bk0b.bin`, 524288, `04260ef1e65e482c9c49d25ace40e22487d6aab9`, `364e3f74`, ideal |
-| `vis.rom1` | VIS ROM, second half: Modular Windows and the BIOS | **required** | no | `p513bk1b.bin`, 524288, `a0262109e10a07a11eca43371be9978fff060bc5`, `e18239c4`, ideal |
-
-## 3DO (`threedo`)
-
-Each model needs its own system ROM of 1M: `panafz1.bin` (Panasonic FZ-1), `panafz10.bin` (Panasonic FZ-10), `goldstar.bin` (GoldStar GDO-101M) or `sanyotry.bin` (Sanyo TRY). The TRY also takes the characters' ROM, `panafz1j-kanji.bin`; it runs without it. MAME's set `3do` has the first four.
-
-## Atari Jaguar (`jaguar`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `jaguar.boot` | Jaguar: the boot ROM | **required** | no | `jagboot.rom`, 131072, `f8991b0c385f4e5002fa2a7e2f5e61e8c5213356`, `fb731aaa`, ideal |
-| `jaguar.wave` | Jaguar: the waves in Jerry's ROM | optional | no | `jagwave.rom`, 4096, `58117e11fd6478c521fbd3fdbe157f39567552f0`, `7a25ee5b`, ideal |
-| `jaguar.cd` | Jaguar CD: the unit's own ROM, for the models with it | optional | no | `jag_cd.bin`, 262144, `73883e7a6e9b132452436f7ab1aeaeb0776428e5`, `687068d5`, ideal<br>`jagdevcd.bin`, 262144, `d61b7b5912118f114ef00cf44966a5ef62e455a5`, `55a0669c`, ideal |
-
-The names are those in MAME's `jaguar` and `jaguarcd` sets. Not to be had freely: files of one's own go into `userdata/firmware/jaguar/`.
-
-## Lexicon LK-3000 (`lk3000`)
-
-This core uses no firmware.
-
-## Cassette Vision (`cassvisn`)
-
-This core uses no firmware.
-
-## Sony PlayStation and PS one (`psx`)
-
-Put your own 512 KiB BIOS in `userdata/firmware/psx/`. Vitrine also reads
-the BIOS from `psj.zip`, `psu.zip`, `pse.zip` or `psa.zip`. See the
-[PlayStation firmware table](psx.md#firmware-and-programs) for filenames,
-SHA-1 values and models. The default SCPH-5501 uses `ps-30a.bin`.
-Automatic disc selection also uses `ps-30j.bin` for Japanese games and
-`ps-30e.bin` for European games. Standalone programs need the BIOS too.
-
-## Neo Geo CD (`neogeocd`)
-
-Each model needs its own ROM of 512K, with the low byte of a word first: `top-sp1.bin` (top loader), `front-sp1.bin` (front loader) or `neocd.bin` (CDZ). MAME's sets `neocd` and `neocdz` have them. Not to be had freely: files of one's own go into `userdata/firmware/neogeocd/`.
-
-## CPS Changer (`cpschanger`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `cpschanger.qsound` | CPS Changer: the QSound chip's ROM, for the sound of Warriors of Fate and the Muscle Bombers | optional | no | `dl-1425.bin`, 24576, `555f50fe5cdf127619da7d854c03f4a244a0c501`, `d6cf5ef5`, ideal |
-
-MAME's set `qsound` has it. Not to be had freely: a file of one's own goes into `userdata/firmware/cpschanger/`.
-
-## WonderSwan (`wonderswan`)
-
-What each console runs first: its maker's name, and the owner's name and birthday if Start is held. Without the file a cartridge starts at once, as
-that program would leave it.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `wonderswan.boot` | WonderSwan boot ROM | optional | no | `boot.rom`, 4096, `4015bcacea76bb0b5bbdb13c5358f7e1abb986a1`, `7f35f890`, ideal |
-| `wonderswan.color_boot` | WonderSwan Color boot ROM | optional | no | `boot.rom`, 8192, `c5ad0b8af45d762662a69f50b64161b9c8919efb`, `cb06d9c3`, ideal |
-| `wonderswan.crystal_boot` | SwanCrystal boot ROM | optional | no | `boot.rom`, 8192, `8270c4a72624692842a3cb9f195058f2ffba48c5`, `0b382c81`, ideal |
-
-Not to be had freely: files of one's own go into `userdata/firmware/wonderswan/`, under any names.
-
-## Neo Geo Pocket (`ngp`)
-
-Each console's own program. Games call it, so there is no doing without.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `ngp.bios` | Neo Geo Pocket ROM | **required** | no | `ngp_bios.ngp`, 65536, `2f6429b68446536d8b03f35d02f1e98beb6460a0`, `6232df8d`, ideal |
-| `ngp.color_bios` | Neo Geo Pocket Color ROM | **required** | no | `ngpcbios.rom`, 65536, `edc13192054a59be49c6d55f83b70e2510968e86`, `6eeb6f40`, ideal |
-
-Not to be had freely: files of one's own go into `userdata/firmware/ngp/`, under any names.
-
-## Game.com (`gamecom`)
-
-The processor's own ROM and the console's program. Both models need both.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `gamecom.internal` | Game.com processor ROM | **required** | no | `internal.bin`, 4096, `03368237e8fed4a8724f3b4a1596cf4b17c96d33`, `a0cec361`, ideal |
-| `gamecom.external` | Game.com console ROM | **required** | no | `external.bin`, 262144, `97f782e72d738f4d7b861363266bf46b438d9b50`, `e235a589`, ideal |
-
-Not to be had freely: files of one's own go into `userdata/firmware/gamecom/`.
-
-## R-Zone (`rzone`)
-
-Each cartridge's program, melody and the drawing of its display, from MAME's sets of the same names.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `rzone.rzbatfor` | R-Zone: Batman Forever: program | **required** | no | `12_02.program`, 4096, `b356ff80b628244da588b4748404b78d7a57eccd`, `27abdb52`, ideal |
-| `rzone.rzbatfor.melody` | R-Zone: Batman Forever: melody | **required** | no | `12_02.melody`, 256, `f0706c5100c090c65fcb2d768b5a5b4a55b29e04`, `d794746c`, ideal |
-| `rzone.rzbatfor.lcd` | R-Zone: Batman Forever: drawing of the display | **required** | no | `rzbatfor.svg`, 652556, `31a2a1e9209c0f77dbc268cddbfa4a67478734a7`, `4d850489`, ideal |
-| `rzone.rztoshden` | R-Zone: Battle Arena Toshinden: program | optional | no | `ml4`, 4096, `f94e4a17ffe90adcc6046070034be9b777f72288`, `282c641f`, ideal |
-| `rzone.rztoshden.lcd` | R-Zone: Battle Arena Toshinden: drawing of the display | optional | no | `rztoshden.svg`, 857474, `4f040d3c7dc06d66b4f06942e610a64c11e5cd4d`, `e4340f84`, ideal |
-| `rzone.rzindy500` | R-Zone: Indy 500: program | optional | no | `10_22`, 4096, `64264499d45a566fa9a0801c20e7fa27eac18da6`, `99a746d0`, ideal |
-| `rzone.rzindy500.lcd` | R-Zone: Indy 500: drawing of the display | optional | no | `rzindy500.svg`, 533411, `014b9123d81fba1488b4a22a6b6fd0c09e22c1ea`, `cfc85677`, ideal |
-
-Not to be had freely: files of one's own go into `userdata/firmware/rzone/`.
-
-## Design Master Denshi Mangajuku (`mangajuku`)
-
-The ROM inside the processor, with the drawing program.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `mangajuku.internal` | Design Master Denshi Mangajuku processor ROM | **required** | no | `h8_328_hd6433288f8_l04.ic1`, 24576, `b958b0bc27f18b7dda4fe852b3fd070a66586edb`, `2c6b8fb0`, ideal |
-
-Not to be had freely: files of one's own go into `userdata/firmware/mangajuku/`.
-
-## Visual Memory (`vmu`)
-
-The chip's ROM of 64K, from MAME's set `svmu`. One English one is needed; a Japanese one only for the setting Language.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `vmu.bios` | Visual Memory ROM, America and Europe | **required** | no | `en1005-19991026-315-6208-05.bin`, 65536, `6242320d705c156f8369969d6caa8c737f01e4f3`, `c825003a`, ideal<br>`en1005-19990428-315-6124-07.bin`, 65536, `4a7bfd1b8eb599d87883312df0bb48e0edd13034`, `dfd77f4e`, acceptable |
-| `vmu.bios_japan` | Visual Memory ROM, Japan | optional | no | `jp1005-19991026-315-6208-04.bin`, 65536, `6cc2fbf4a67770988922117c300d006aa20899ac`, `6cab02c2`, ideal<br>`jp1005-19981209-315-6124-05.bin`, 65536, `fca1aceff8a2f8c6826f3a865f4d5ef88dfd9ed1`, `47623324`, acceptable<br>`jp1004-19980930-315-6208-01.bin`, 65536, `dc2fa2963138a1049a43f7f36439ad0a416ee8b4`, `8e0f867a`, acceptable<br>`jp1002-19980604-315-6124-03.bin`, 65536, `9ee7c87d7b033235e0b315a0b421e70deb547c7a`, `6c020d48`, acceptable<br>`jp1001-19980528-315-6124-02.bin`, 65536, `688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c`, `e6339f4a`, acceptable |
-
-Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.
-
 ## Casio Loopy (`loopy`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `loopy.bios` | Loopy processor ROM | optional | yes | `hd6437021.lsi302`, 32768, `17542ef275ea8ebeaaddd00d304232c3c355ea25`, `8c57ff9f`, ideal<br>`gloopy_bios.bin`, 32768, `6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a`, `8a76d001`, acceptable |
 | `loopy.sound` | Loopy sound ROM | optional | yes | `hn62434fa.lsi352`, 524288, `99f50be06b083fdb07e08f30b0b26d9037afc869`, `8f51fa17`, ideal<br>`gloopy_soundbank.bin`, 524288, `eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37`, `a2393073`, acceptable |
-
-Casio's two are taken before Gloopy's replacements when both are there. They go into `userdata/firmware/loopy/`.
-
-## NEC PC-FX (`pcfx`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `pcfx.bios` | PC-FX BIOS | **required** | no | `pcfxbios.bin`, 1048576, `1a77fd83e337f906aecab27a1604db064cf10074`, `76ffb97a`, ideal<br>`pcfxv101.bin`, 1048576, `8b662f7548078be52a871565e19511ccca28c5c8`, `236102c9`, ideal |
-
-One of the two is needed. They go into `userdata/firmware/pcfx/`. MAME's set also has `fx-scsi.rom`, a SCSI card's, which isn't used.
-
-## Sega Saturn (`saturn`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `saturn.bios` | Saturn BIOS, America and Europe | **required** | no | `mpr-17933.bin`, 524288, `faa8ea183a6d7bbe5d4e03bb1332519800d3fbc3`, `4afcf0fa`, ideal<br>`sega_100a.bin`, 524288, `3bb41feb82838ab9a35601ac666de5aacfd17a58`, `f90f0089`, ideal |
-| `saturn.bios_jp` | Saturn BIOS, Japan | optional | no | `sega_101.bin`, 524288, `df94c5b4d47eb3cc404d88b33a8fda237eaf4720`, `224b752c`, ideal<br>`sega1003.bin`, 524288, `7b23b53d62de0f29a23e423d0fe751dfb469c2fa`, `b3c63c25`, ideal<br>`sega_100.bin`, 524288, `2b8cb4f87580683eb4d760e4ed210813d667f0a2`, `2aba43c2`, ideal |
-| `saturn.bios_hisaturn` | HiSaturn BIOS | optional | no | `mpr-18100.bin`, 524288, `8a22710e09ce75f39625894366cafe503ed1942d`, `3408dbf4`, ideal<br>`hisaturn.bin`, 524288, `49d8493008fa715ca0c94d99817a5439d6f2c796`, `721e1b60`, ideal |
-| `saturn.bios_vsaturn` | V-Saturn BIOS | optional | no | `vsaturn.bin`, 524288, `4154e11959f3d5639b11d7902b3a393a99fb5776`, `e4d61811`, ideal |
-
-The American and European models use `saturn.bios`; each of the others needs its own. They go into `userdata/firmware/saturn/`.
 
 ## Funtech Super A'Can (`supracan`)
 
@@ -4983,60 +4942,13 @@ The American and European models use `saturn.bios`; each of the others needs its
 | `supracan.sound2` | Super A'Can: the second sound ROM | **required** | no | `internal_6502_2.bin`, 8192, `ab8f15506308b89d2f8ef01b88aa2595d4e1e779`, `bf950ab7`, ideal |
 | `supracan.key` | Super A'Can: the ROM of the cartridges' UM6650. Without it a made-up one stands in. | optional | no | `umc6650.bin`, 16, `f94805457976d60b91e8df18f9f49cccec77be78`, `0ba78597`, ideal |
 
-They go into `userdata/firmware/supracan/`.
-
-## HP 150 (`hp150`)
+## NEC PC-FX (`pcfx`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `hp150.d1` | HP 150 ROM 1818-3324 (E0000) | **required** | no | `HP 150 ROM 1818-3324 (E0000)`, 32768, `b956abc45b9aa82486fe0128dec7d29b8de81e47`, `500347b6`, ideal |
-| `hp150.d2` | HP 150 ROM 1818-3437 (E8000) | **required** | no | `HP 150 ROM 1818-3437 (E8000)`, 32768, `aebab0fa62b1c5179c43f1260e720a43fe5b3f3e`, `a8064faa`, ideal |
-| `hp150.d3` | HP 150 ROM 1818-3436 (F0000) | **required** | no | `HP 150 ROM 1818-3436 (F0000)`, 32768, `57ad5c2f27541d35c1843eca0fd6ef01f26debd9`, `48d2107e`, ideal |
-| `hp150.d4` | HP 150 ROM 1818-3435 (F8000) | **required** | no | `HP 150 ROM 1818-3435 (F8000)`, 32768, `32e7c5aa3819fe95502fd9015a9e38f747a95f57`, `12bd88a9`, ideal |
-| `hp150.d5` | HP 150 ROM 1818-3325 (B0000) | **required** | no | `HP 150 ROM 1818-3325 (B0000)`, 32768, `961203d8cad20abf451dc98f439162b430ff249f`, `ea4eb924`, ideal |
-| `hp150.ii1` | HP 150 II ROM 1818-3952 (E0000) | optional | no | `HP 150 II ROM 1818-3952 (E0000)`, 32768, `0766f8171e8eb08793e2975b15db81573c3e227d`, `e4ba0da5`, ideal |
-| `hp150.ii2` | HP 150 II ROM 1818-3953 (E8000) | optional | no | `HP 150 II ROM 1818-3953 (E8000)`, 32768, `9dc827fdb7b8e4f0bee2a15244113b598bf0fcd5`, `d8249adc`, ideal |
-| `hp150.ii3` | HP 150 II ROM 1818-3954 (F0000) | optional | no | `HP 150 II ROM 1818-3954 (F0000)`, 32768, `694e044ecadd26149e0dee736d20a4ad8a084143`, `996d9bc9`, ideal |
-| `hp150.ii4` | HP 150 II ROM 1818-3955 (F8000) | optional | no | `HP 150 II ROM 1818-3955 (F8000)`, 32768, `cc864bbbdddc8167425f54de6ba43377779331d2`, `db9c17a8`, ideal |
-| `hp150.ii5` | HP 150 II ROM 1818-3951 (B0000) | optional | no | `HP 150 II ROM 1818-3951 (B0000)`, 32768, `de01d634cbce21e2d0611033606f8a8cddd31ece`, `9d09e4fd`, ideal |
-| `hp150.characters` | HP 150 character ROM 1818-3328 | **required** | no | `HP 150 characters`, 16384, `75d0f282d5776486d9e33af9485611f76aab9f62`, `7f1c1d3e`, ideal |
-| `hp150.settings` | HP 150 settings memory, as HP's defaults | optional | no | `HP 150 default settings`, 256, `08d59127d42324be257dd1c150e15425a3c8dba7`, `99be09da`, ideal |
-
-## Philips P2000C (`p2000c`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `p2000c.rom` | P2000C start-up ROM (IPL 1.1) | **required** | no | `P2000CMainROM.BIN`, 4096, `49c0535ff1521a6f4008be8663833dd762047bda`, `a36302bd`, ideal |
-| `p2000c.terminal` | P2000C terminal ROM | **required** | no | `P2000CTermROM.BIN`, 8192, `18599642410408291d74d5de83d2a2e762a85039`, `38c84f15`, ideal |
-| `p2000c.font` | P2000C character ROM | **required** | no | `P2000CTermCharROM.BIN`, 4096, `77890f5a80c3fcc8b4268bdc56dc0e47efaf1f97`, `828196d3`, ideal |
-
-## Piccoline (`rc759`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `rc759.rom_2_51` | Piccoline: ROM 5.1, 512K board | **required** | no | `Piccoline: ROM 5.1, 512K board`, 32768, `23c4473c641606a56473791773270411d1019248`, `00a31948`, ideal |
-| `rc759.rom_2_40` | Piccoline: ROM 4.0, 512K board | optional | no | `Piccoline: ROM 4.0, 512K board`, 32768, `f50afe5dfa1b33a36a665d32d57c8c41d6685005`, `d3cb752a`, ideal |
-| `rc759.rom_1_51` | Piccoline: ROM 5.1, 256K board | optional | no | `Piccoline: ROM 5.1, 256K board`, 32768, `902dc5ce28efd26b4f9c631933e197c2c187a7f1`, `e1d53845`, ideal |
-| `rc759.rom_1_21` | Piccoline: ROM 2.1, 256K board | optional | no | `Piccoline: ROM 2.1, 256K board`, 32768, `a8592d61d5e1f92651a6f5e41c4ba14c9b6cc39b`, `3a777d56`, ideal |
-
-## Nintendo Game Boy Advance, SP and Micro (`gba`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `gba.bios` | Game Boy Advance BIOS | optional | yes | `gba_bios.bin`, 16384, `300c20df6731a33952ded8c436f7f186d25d3492`, `81977335`, ideal<br>`cult_of_gba_bios.bin`, 16384, `756f7e25a6204d224b3cd5212f4db60c85d05889`, `c76344e4`, acceptable |
-
-## Sony PocketStation (SCPH-4000) (`pockstat`)
-
-The unit's ROM of 16K. Version 061 is needed, version 110 only for the setting ROM.
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
-|---|---|---|---|---|
-| `pockstat.bios` | PocketStation ROM, version 061 | **required** | no | `kernel.bin`, 16384, `6ae880493ddde880827d1e9f08e9cb2c38f9f2ec`, `5fb47dd8`, ideal |
-| `pockstat.bios_110` | PocketStation ROM, version 110 | optional | no | `J110-Vita.bin`, 16384, `b29a77bd9f91ce72582015ee6f6b6a740f1cc505`, `5b91d3e4`, acceptable |
+| `pcfx.bios` | PC-FX BIOS | **required** | no | `pcfxbios.bin`, 1048576, `1a77fd83e337f906aecab27a1604db064cf10074`, `76ffb97a`, ideal<br>`pcfxv101.bin`, 1048576, `8b662f7548078be52a871565e19511ccca28c5c8`, `236102c9`, ideal |
 
 ## Bandai Pippin (`pippin`)
-
-One ROM and the Cuda's program are needed; the other ROM versions are for the setting ROM. All are in MAME's set `pippin`, the Cuda's in `cuda`.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
@@ -5049,9 +4961,43 @@ One ROM and the Cuda's program are needed; the other ROM versions are for the se
 | `pippin.rom10.u1` | Pippin ROM 1.0, chip 341s0251.u1 | optional | no | `341s0251.u1`, 1048576, `2f63e215260a42fb7c5f2364682d5e8c0604646f`, `aaea2449`, ideal |
 | `pippin.cuda` | Cuda's program, version 2.40 | **required** | no | `341s0060.bin`, 4352, `972b3778146d9787b18c3a9874d505cf606b3e15`, `0f5e7b4a`, ideal |
 
-## RC2014 (`rc2014`)
+## Sega Saturn (`saturn`)
 
-The Pro, the default model, needs `24886009.bin`. The others belong to the other models or to the ROM setting.
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `saturn.bios` | Saturn BIOS, America and Europe | **required** | no | `mpr-17933.bin`, 524288, `faa8ea183a6d7bbe5d4e03bb1332519800d3fbc3`, `4afcf0fa`, ideal<br>`sega_100a.bin`, 524288, `3bb41feb82838ab9a35601ac666de5aacfd17a58`, `f90f0089`, ideal |
+| `saturn.bios_jp` | Saturn BIOS, Japan | optional | no | `sega_101.bin`, 524288, `df94c5b4d47eb3cc404d88b33a8fda237eaf4720`, `224b752c`, ideal<br>`sega1003.bin`, 524288, `7b23b53d62de0f29a23e423d0fe751dfb469c2fa`, `b3c63c25`, ideal<br>`sega_100.bin`, 524288, `2b8cb4f87580683eb4d760e4ed210813d667f0a2`, `2aba43c2`, ideal |
+| `saturn.bios_hisaturn` | HiSaturn BIOS | optional | no | `mpr-18100.bin`, 524288, `8a22710e09ce75f39625894366cafe503ed1942d`, `3408dbf4`, ideal<br>`hisaturn.bin`, 524288, `49d8493008fa715ca0c94d99817a5439d6f2c796`, `721e1b60`, ideal |
+| `saturn.bios_vsaturn` | V-Saturn BIOS | optional | no | `vsaturn.bin`, 524288, `4154e11959f3d5639b11d7902b3a393a99fb5776`, `e4d61811`, ideal |
+
+## PlayStation (`psx`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `psx.30a` | PlayStation BIOS 3.0A | **required** | no | `ps-30a.bin`, 524288, `0555c6fae8906f3f09baf5988f00e55f88e9f30b`, ideal<br>`psu.zip`, 1563534, `8aed56950e57bbe4c2dbbe22934a3b2cc72d078b`, `8112949c`, ideal<br>`psa.zip`, 527832, `b1670810e052f55221e24142eec86059c890407f`, `15ee5b17`, ideal |
+| `psx.10j` | PlayStation BIOS 1.0J | optional | no | `ps-10j.bin`, 524288, `343883a7b555646da8cee54aadd2795b6e7dd070`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.11j` | PlayStation BIOS 1.1J | optional | no | `ps-11j.bin`, 524288, `b06f4a861f74270be819aa2a07db8d0563a7cc4e`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.20a` | PlayStation BIOS 2.0A | optional | no | `ps-20a.bin`, 524288, `649895efd79d14790eabb362e94eb0622093dfb9`, ideal<br>`psu.zip`, 1563534, `8aed56950e57bbe4c2dbbe22934a3b2cc72d078b`, `8112949c`, ideal |
+| `psx.20e` | PlayStation BIOS 2.0E | optional | no | `ps-20e.bin`, 524288, `20b98f3d80f11cbf5a7bfd0779b0e63760ecc62c`, ideal<br>`pse.zip`, 1845124, `b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a`, `89b154fb`, ideal |
+| `psx.21a` | PlayStation BIOS 2.1A | optional | no | `ps-21a.bin`, 524288, `ca7af30b50d9756cbd764640126c454cff658479`, ideal<br>`psu.zip`, 1563534, `8aed56950e57bbe4c2dbbe22934a3b2cc72d078b`, `8112949c`, ideal |
+| `psx.21e` | PlayStation BIOS 2.1E | optional | no | `ps-21e.bin`, 524288, `76cf6b1b2a7c571a6ad07f2bac0db6cd8f71e2cc`, ideal<br>`pse.zip`, 1845124, `b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a`, `89b154fb`, ideal |
+| `psx.21j` | PlayStation BIOS 2.1J | optional | no | `ps-21j.bin`, 524288, `e38466a4ba8005fba7e9e3c7b9efeba7205bee3f`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.22a` | PlayStation BIOS 2.2A | optional | no | `ps-22a.bin`, 524288, `10155d8d6e6e832d6ea66db9bc098321fb5e8ebf`, ideal<br>`psu.zip`, 1563534, `8aed56950e57bbe4c2dbbe22934a3b2cc72d078b`, `8112949c`, ideal |
+| `psx.22d` | PlayStation BIOS 2.2D | optional | no | `ps-22d.bin`, 524288, `73107d468fc7cb1d2c5b18b269715dd889ecef06`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.22e` | PlayStation BIOS 2.2E | optional | no | `ps-22e.bin`, 524288, `b6a11579caef3875504fcf3831b8e3922746df2c`, ideal<br>`pse.zip`, 1845124, `b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a`, `89b154fb`, ideal |
+| `psx.22j` | PlayStation BIOS 2.2J | optional | no | `ps-22j.bin`, 524288, `ffa7f9a7fb19d773a0c3985a541c8e5623d2c30d`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.30e` | PlayStation BIOS 3.0E | optional | no | `ps-30e.bin`, 524288, `f6bc2d1f5eb6593de7d089c425ac681d6fffd3f0`, ideal<br>`pse.zip`, 1845124, `b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a`, `89b154fb`, ideal |
+| `psx.30j` | PlayStation BIOS 3.0J | optional | no | `ps-30j.bin`, 524288, `b05def971d8ec59f346f2d9ac21fb742e3eb6917`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.40j` | PlayStation BIOS 4.0J | optional | no | `ps-40j.bin`, 524288, `77b10118d21ac7ffa9b35f9c4fd814da240eb3e9`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.41a` | PlayStation BIOS 4.1A | optional | no | `ps-41a.bin`, 524288, `14df4f6c1e367ce097c11deae21566b4fe5647a9`, ideal<br>`psu.zip`, 1563534, `8aed56950e57bbe4c2dbbe22934a3b2cc72d078b`, `8112949c`, ideal<br>`psa.zip`, 527832, `b1670810e052f55221e24142eec86059c890407f`, `15ee5b17`, ideal |
+| `psx.41e` | PlayStation BIOS 4.1E | optional | no | `ps-41e.bin`, 524288, `8d5de56a79954f29e9006929ba3fed9b6a418c1d`, ideal<br>`pse.zip`, 1845124, `b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a`, `89b154fb`, ideal |
+| `psx.41w` | PlayStation BIOS 4.1W | optional | no | `ps-41a,w.bin`, 524288, `1b0dbdb23da9dc0776aac58d0755dc80fea20975`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.43j` | PlayStation BIOS 4.3J | optional | no | `psone-43j.bin`, 524288, `339a48f4fcf63e10b5b867b8c93cfd40945faf6c`, ideal<br>`psj.zip`, 2348152, `d89d41f429d53e0d9ae36302c256abd9a609002f`, `8eb668fa`, ideal |
+| `psx.44e` | PlayStation BIOS 4.4E | optional | no | `psone-44e.bin`, 524288, `beb0ac693c0dc26daf5665b3314db81480fa5c7c`, ideal<br>`pse.zip`, 1845124, `b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a`, `89b154fb`, ideal |
+| `psx.45a` | PlayStation BIOS 4.5A | optional | no | `psone-45a.bin`, 524288, `dcffe16bd90a723499ad46c641424981338d8378`, ideal<br>`psu.zip`, 1563534, `8aed56950e57bbe4c2dbbe22934a3b2cc72d078b`, `8112949c`, ideal |
+| `psx.45e` | PlayStation BIOS 4.5E | optional | no | `psone-45e.bin`, 524288, `dbc7339e5d85827c095764fc077b41f78fd2ecae`, ideal<br>`pse.zip`, 1845124, `b7b74eb6e2e25c65ffcf4bb09283bc7aecb6d05a`, `89b154fb`, ideal |
+
+## RC2014 (`rc2014`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
@@ -5091,10 +5037,6 @@ The Pro, the default model, needs `24886009.bin`. The others belong to the other
 
 ## Nuova Elettronica Z80NE (`z80ne`)
 
-The non-inverted dumps are wanted; files whose names end in `_cpl` are complemented and are not in the lists below.
-The Z80NE needs the EP1390 (the default model Z80NETF's boot EPROM); the others belong to the other models or to the
-Boot EPROM setting.
-
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `z80ne.ep1390` | EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K) | **required** | no | `EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K)`, 1024, `e23418b8f8261a17892f3a73ec09c72bb02e1d0b`, `dc2cbc1d`, ideal |
@@ -5113,8 +5055,12 @@ Boot EPROM setting.
 | `z80ne.ep529` | EP529 character generator, characters 00-7F (LX529, 2K) | optional | no | `EP529 character generator, characters 00-7F (LX529, 2K)`, 2048, `06412336458fd5687675a2d5a470ce4b14acbf0c`, `85a63f89`, ideal<br>`EP529 version 2 (patched, LX529, 2K)`, 2048, `3ab3b899b4d434db3afff851da1da91d5b7f724b`, `5cf894b4`, acceptable |
 | `z80ne.ep530` | EP530 character generator, characters 80-FF (LX529, 2K) | optional | no | `EP530 character generator, characters 80-FF (LX529, 2K)`, 2048, `b52d5574852042b88af775fddc070977ec6fb6e2`, `2de246c5`, ideal<br>`EP530 version 2 (patched, LX529, 2K)`, 2048, `88ea422c356964c315d429e3901df813c1593d2a`, `5ecdb818`, acceptable |
 
-## Interton VC 4000 and its relatives (`vc4000`)
+## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `vc4000.hobby` | Hobby Module's monitor | optional | no | `HobbyModule.bin`, 2048, `43956f8e2a8e59238ed7a50e98aef0c7646730d9`, `8a33c6cc`, ideal |
+| `c64.kernal` | C64 KERNAL | optional | no | `KERNAL 901227-03`, 8192, `1d503e56df85a62fee696e7618dc5b4e781df1bb`, `dbe3e7c7`, ideal |
+| `c64.basic` | C64 BASIC V2 | optional | no | `BASIC 901226-01`, 8192, `79015323128650c742a3694c9429aa91f355905e`, `f833d117`, ideal |
+| `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, `ec4272ee`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, `dcf078e5`, acceptable |
+| `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, `bfbf388e`, acceptable |
+| `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, `e2c7a8b3`, acceptable |

@@ -194,9 +194,9 @@ TEST_CASE("Aquarius: clean and composite pictures keep the frame count", "[aquar
   std::vector<std::uint32_t> composite_pixels(composite.pixels, composite.pixels + composite.width * composite.height);
   const bool same = composite_pixels == clean_pixels;
   CHECK_FALSE(same);
-  // the corner of the start screen, a plain yellow
-  const std::uint32_t corner = composite_pixels[0];
-  const int red = corner >> 16 & 0xFF, green = corner >> 8 & 0xFF, blue = corner & 0xFF;
+  // a plain part of the start screen, away from the edge: yellow
+  const std::uint32_t plain = composite_pixels[static_cast<std::size_t>(20 * composite.width + 40)];
+  const int red = plain >> 16 & 0xFF, green = plain >> 8 & 0xFF, blue = plain & 0xFF;
   CAPTURE(red, green, blue);
   CHECK(std::abs(red - green) < 40);
   CHECK(blue < green - 60);
