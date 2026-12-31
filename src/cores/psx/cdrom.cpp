@@ -13,6 +13,9 @@ using namespace devices::optical;
 constexpr unsigned kMotor = 2, kShell = 16, kReading = 32, kSeeking = 64, kPlaying = 128;
 constexpr unsigned kData = 1, kComplete = 2, kAck = 3, kEnd = 4, kError = 5;
 
+constexpr unsigned kReportDelay = 24'000'000;
+constexpr unsigned kRound = 9; // sectors that the head goes over again and again while it holds its place
+
 unsigned bcd(int number) {
   return static_cast<unsigned>(number / 10 * 16 + number % 10);
 }
@@ -55,6 +58,10 @@ void Cdrom::insert(const Disc* disc, bool restored, bool cold) {
   pending_ = false;
   valid_ = false;
   target_ = position_ = last_ = 0;
+  by_header_ = false;
+  if (disc != nullptr) {
+    hold();
+  }
   lead_in_ = disc != nullptr;
   marks_ = 0;
   mark_delay_ = lead_in_ ? 75 * kSector : 0;
@@ -182,6 +189,7 @@ void Cdrom::stop() {
   audio_ = 0;
   xa_.reset();
   step_ = 1;
+  hover_ = 0;
 }
 
 unsigned Cdrom::period() const {
@@ -191,7 +199,25 @@ unsigned Cdrom::period() const {
 unsigned Cdrom::seek_time() const {
   // Approximate travel by the radial distance rather than sector count.
   const int distance = std::abs(head_radius(target_) - head_radius(position_));
-  return 2 * period() + static_cast<unsigned>(distance) * 16000;
+  // What it takes besides is Mednafen's (beetle-psx-libretro @ 942961947767 mednafen/psx/cdc.c), and fits a console's
+  // log.
+  const int sectors = std::abs(target_ - position_);
+  unsigned time = kLeastSeek + static_cast<unsigned>(distance) * 16000;
+  if (sectors >= 2250) {
+    constexpr unsigned kFar = 10'160'640; // 300 ms
+    time += kFar;
+  } else if (hover_ != 0) {
+    time += (mode_ & 128) != 0 ? kRestart : 2 * kRestart;
+  } else if (sectors >= 3 && sectors < 12) { // it goes past, and waits for the place to come round again
+    time += 4 * period();
+  }
+  return time;
+}
+
+// It stays where it is, and goes on reading there.
+void Cdrom::hold() {
+  hover_ = by_header_ ? 3 : 1;
+  hover_clocks_ = (by_header_ ? 7 : 8) * period();
 }
 
 void Cdrom::seek() {
@@ -317,15 +343,23 @@ void Cdrom::execute() {
       target_ = disc_->tracks()[static_cast<unsigned>(decimal(a) - 1)].start;
       pending_ = true;
     }
+    const unsigned held = hover_;
     stop();
+    hover_ = held;
     valid_ = false;
     status_ |= kMotor | (play ? kPlaying : kReading);
     sector_delay_ = period();
-    if (pending_) {
+    if (!pending_) {
+      target_ = position_;
+    }
+    if (pending_ || held != 0) {
       seeking_ = play ? kPlaying : kReading;
       status_ = (status_ & ~(kPlaying | kReading)) | kSeeking;
       sector_delay_ += seek_time();
     }
+    hover_ = 0;
+    by_header_ = !play;
+    sectors_ = 0;
     seek();
     break;
   }
@@ -340,10 +374,19 @@ void Cdrom::execute() {
   case 0x1e: {
     const bool active = (status_ & (kPlaying | kReading)) != 0;
     const bool fast = (mode_ & 128) != 0;
+    const unsigned held = hover_;
     stop();
     second_ = command_;
     if (command_ == 9) {
-      second_delay_ = active ? (fast ? 0x10bd93 : 0x21181c) : 0x1df2;
+      hover_ = held;
+      if (held == 0 && disc_ != nullptr && (status_ & kMotor) != 0) {
+        // It holds a few sectors back, and reads them again if it goes on. Bedlam and Rise 2 need them.
+        constexpr unsigned kBack = 4;
+        position_ -= static_cast<int>(active ? std::min(sectors_, kBack) : 0);
+        hold();
+      }
+      constexpr unsigned kPause = 1'030'000; // from a console's log
+      second_delay_ = active ? (fast ? kPause : 2 * kPause) : 0x1df2;
     } else if (command_ == 8) {
       second_delay_ = (status_ & kMotor) != 0 ? (fast ? 0x18a6076 : 0xd38aca) : 0x1d7b;
     } else {
@@ -354,6 +397,14 @@ void Cdrom::execute() {
         remaining_ = 0;
       }
       second_delay_ = kSector * 4;
+      if (command_ == 10 && disc_ != nullptr) {
+        // The head goes back to the disc's start before it says that it has done.
+        constexpr unsigned kReset = 4'100'000;
+        target_ = 0;
+        second_delay_ = std::max(kReset, seek_time());
+        position_ = last_ = 0;
+        hold();
+      }
     }
     break;
   }
@@ -371,14 +422,18 @@ void Cdrom::execute() {
   case 0x0f:
     respond(kAck, {status_, mode_, 0, file_, channel_});
     break;
-  case 0x10:
-    if (!valid_) {
+  case 0x10: {
+    Sector held{};
+    const bool holds = hover_ != 0 && by_header_;
+    const CdTrack* track = holds ? disc_->track_at(std::max(last_, 0)) : nullptr;
+    if (holds ? track == nullptr || track->kind == TrackKind::Audio || !disc_->read_raw(last_, held) : !valid_) {
       error(0x80);
     } else {
-      respond(kAck, {buffer_[12], buffer_[13], buffer_[14], buffer_[15],
-                     buffer_[16], buffer_[17], buffer_[18], buffer_[19]});
+      const Sector& from = holds ? held : buffer_;
+      respond(kAck, {from[12], from[13], from[14], from[15], from[16], from[17], from[18], from[19]});
     }
     break;
+  }
   case 0x11: {
     const auto q = disc_->reported_q(last_);
     libcrypt_.asked(*disc_, last_);
@@ -453,7 +508,7 @@ void Cdrom::complete() {
   }
   if (second_ == 8) {
     status_ &= ~kMotor;
-    valid_ = false;
+    valid_ = by_header_ = false;
     position_ = 0;
   } else if (disc_) {
     status_ |= kMotor;
@@ -465,6 +520,8 @@ void Cdrom::complete() {
         error(4);
         return;
       }
+      by_header_ = second_ == 0x15;
+      hold();
     } else if (second_ == 0x1d) {
       const auto q = disc_->position_q(last_);
       respond(kComplete, {q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], 0});
@@ -481,6 +538,7 @@ void Cdrom::sector() {
   if (seeking_) {
     status_ = (status_ & ~kSeeking) | seeking_;
     seeking_ = 0;
+    report_delay_ = kReportDelay;
   }
   // Match read_raw and subcode_q for the implicit two seconds before
   // track 1. Vib-Ribbon starts playback five sectors before INDEX 01.
@@ -501,10 +559,11 @@ void Cdrom::sector() {
   sector_delay_ = period();
   last_ = position_;
   position_ += step_;
+  ++sectors_;
   if ((status_ & kPlaying) != 0) {
     audio_ = track->kind == TrackKind::Audio ? 588 : 0;
     const auto q = disc_->subcode_q(last_);
-    if ((mode_ & 4) != 0 && q.absolute.frame % 10 == 0) {
+    if ((mode_ & 4) != 0 && report_delay_ == 0 && q.absolute.frame % 10 == 0) {
       const bool relative = (q.absolute.frame / 10 & 1) != 0;
       const auto time = relative ? q.relative : q.absolute;
       const unsigned side = static_cast<unsigned>(last_) & 1;
@@ -567,6 +626,15 @@ unsigned Cdrom::quiet() const {
   return clocks;
 }
 
+// The head doesn't rest on the place it was sent to: it reads on, and goes back a few sectors each time it has passed
+// it. Tomb Raider's music needs to see a position before the one it asked for. Mednafen has it so (beetle-psx-libretro
+// @ 942961947767 mednafen/psx/cdc.c), and a console's log shows the same.
+void Cdrom::hover_over(unsigned clocks) {
+  hover_clocks_ = (hover_clocks_ + clocks) % (kRound * period());
+  const int at = static_cast<int>(hover_clocks_ / period()) - static_cast<int>(kRound);
+  last_ = std::max(position_ + static_cast<int>(hover_) - 1 + at, -kLeadInFrames);
+}
+
 void Cdrom::advance(unsigned clocks) {
   if (mark_delay_ != 0) {
     mark_delay_ -= std::min(clocks, mark_delay_);
@@ -581,6 +649,12 @@ void Cdrom::advance(unsigned clocks) {
     }
     chip_delay_ -= clocks;
   }
+  const auto pass = [this](unsigned time) {
+    report_delay_ -= std::min(time, report_delay_);
+    if (hover_ != 0) {
+      hover_over(time);
+    }
+  };
   // Hold a completed event while an older response awaits acknowledgement.
   while (clocks != 0 && (ack_delay_ || second_delay_ || sector_delay_)) {
     unsigned span = clocks;
@@ -590,6 +664,7 @@ void Cdrom::advance(unsigned clocks) {
       }
     }
     clocks -= span;
+    pass(span);
     const auto elapse = [span](unsigned& delay) {
       if (delay != 0) {
         delay -= std::min(span, delay - 1);
@@ -615,10 +690,11 @@ void Cdrom::advance(unsigned clocks) {
       sector();
     }
   }
+  pass(clocks);
 }
 
 void Cdrom::sync_state(emu::StateArchive& archive) {
-  archive.section("CDROM", 4, [&] {
+  archive.section("CDROM", 5, [&] {
     if (archive.section_version() >= 4) {
       archive.sync("chip_delay", chip_delay_);
     }
@@ -660,6 +736,16 @@ void Cdrom::sync_state(emu::StateArchive& archive) {
     archive.sync("audio", audio_);
     archive.sync("muted", muted_);
     archive.sync("step", step_);
+    if (archive.section_version() >= 5) {
+      archive.sync("report_delay", report_delay_);
+      archive.sync("hover", hover_);
+      archive.sync("hover_clocks", hover_clocks_);
+      archive.sync("by_header", by_header_);
+      archive.sync("sectors", sectors_);
+    } else {
+      report_delay_ = hover_ = hover_clocks_ = sectors_ = 0;
+      by_header_ = false;
+    }
   });
 }
 

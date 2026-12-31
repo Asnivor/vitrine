@@ -13,7 +13,8 @@ See [the machine notes](../../../docs/psx.md) for firmware and measured results.
   blanking edges.
 * serial.cpp times bytes and acknowledgements. ports.cpp handles pad,
   multitap and memory card transactions. controls.cpp samples host inputs.
-* cdrom.cpp schedules commands and sectors from Vitrine's disc reader.
+* cdrom.cpp schedules commands and sectors from Vitrine's disc reader. How the head holds its place, and how long restarts
+  and short seeks take, follows Mednafen (beetle-psx-libretro @ 942961947767 `mednafen/psx/cdc.c`, GPL-2.0-or-later).
   xa.cpp decodes and resamples XA audio. The SPU mixes it with the voices.
 * mdec.cpp decodes compressed image blocks and supplies the output DMA.
 * models.h maps firmware, drive identification, region and GPU revision.

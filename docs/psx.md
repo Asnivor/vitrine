@@ -330,8 +330,8 @@ compare all 1024 by 512 pixels at 15-bit colour precision.
 | spu/toolbox | Register grid visible at 700 pixels including borders |
 | input/pad | BIOS reports Right and Cross on pad 1 |
 | cdrom/disc-swap | INT5 reports 11h on opening against 01h in the log. Motor status on closure and program messages also differ |
-| cdrom/getloc | Positions differ using Ridge Racer (USA). Original test disc unidentified |
-| cdrom/timing | Command and sector intervals differ. Mean Nop 50467 ticks in the emulator |
+| cdrom/getloc | Same behaviour: after a seek the head goes round just before its place, and after a reset at the start of the disc. Positions differ using Ridge Racer (USA). Original test disc unidentified |
+| cdrom/timing | Pause and the first sector take as long as in the log. The console's other times vary from run to run, ours don't. Mean Nop 50467 ticks in the emulator. The program counts only one overflow of its 524288 ticks |
 | cdrom/terminal | Reaches UART instructions. Interactive command entry untested |
 | mdec/4bit | Exact pixels and decoded bytes. Current executable times out with 32-word blocks instead of the capture's eight |
 | mdec/8bit | Exact pixels and decoded bytes. Same DMA helper discrepancy |
