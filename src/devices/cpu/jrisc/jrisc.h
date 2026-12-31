@@ -49,11 +49,13 @@ public:
 
   // The registers and the memory keep what they have at a reset; at power-on they are cleared.
   void power_on() {
+    wake();
     registers_.fill(0);
     ram_.fill(0);
     reset();
   }
   void reset() {
+    wake();
     flags_ = 0;
     enabled_ = latched_ = 0;
     masked_ = page_ = false;
@@ -75,12 +77,23 @@ public:
   }
 
   // ---- the host's side ----
-  [[nodiscard]] std::span<std::uint32_t> ram() { return ram_; }
+  [[nodiscard]] std::span<std::uint32_t> ram() {
+    wake();
+    return ram_;
+  }
   [[nodiscard]] std::uint32_t read_ram(std::uint32_t address) const { return ram_[address >> 2 & (kRamWords - 1)]; }
-  void write_ram(std::uint32_t address, std::uint32_t value) { ram_[address >> 2 & (kRamWords - 1)] = value; }
+  void write_ram(std::uint32_t address, std::uint32_t value) {
+    if (std::uint32_t& word = ram_[address >> 2 & (kRamWords - 1)]; word != value) {
+      wake();
+      word = value;
+    }
+  }
 
   // `offset` is from kRegisters, of a long word.
-  [[nodiscard]] std::uint32_t read_register(std::uint32_t offset) const {
+  [[nodiscard]] std::uint32_t read_register(std::uint32_t offset) {
+    if (offset >> 2 == 0 || offset >> 2 == 4) { // the others don't change in a loop that waits
+      wake();
+    }
     switch (offset >> 2) {
     case 0:
       return flags_ | (masked_ ? kMask : 0U) | (enabled_ & 0x1FU) << 4 | (page_ ? kPage : 0U) |
@@ -101,6 +114,7 @@ public:
     }
   }
   void write_register(std::uint32_t offset, std::uint32_t value, bool own = false) {
+    wake();
     switch (offset >> 2) {
     case 0:
       write_flags(value, own);
@@ -129,44 +143,74 @@ public:
   }
 
   // One of the chip's interrupts. What isn't enabled isn't kept either.
-  void interrupt(unsigned which) { latched_ = static_cast<std::uint8_t>(latched_ | (enabled_ & 1U << which)); }
+  void interrupt(unsigned which) {
+    if (const auto latched = static_cast<std::uint8_t>(latched_ | (enabled_ & 1U << which)); latched != latched_) {
+      wake();
+      latched_ = latched;
+    }
+  }
 
   [[nodiscard]] bool running() const { return go_ && (!single_step_ || single_go_); }
 
   // ---- running ----
   // It runs until its own time reaches `end`; it may be a few ticks past that. A stopped one's time goes on.
   void run(std::int64_t end) {
+    if (waits_) {
+      wait_until(end);
+      return;
+    }
     while (time_ < end) {
       if (!running()) {
         time_ = end;
         return;
       }
-      settle_bank();
-      if ((latched_ & enabled_) != 0 && !masked_ && bank_delay_ == 0 && !summing_) {
-        enter_interrupt();
+      const std::uint32_t here = step();
+      if (pc_ <= here && here - pc_ < kLongestLoop) {
+        look_at_loop(here);
+        if (waits_) {
+          wait_until(end);
+          return;
+        }
       }
-      if (step_hook_) [[unlikely]] {
-        step_hook_(pc_);
-      }
-      const std::uint16_t op = fetch(pc_);
-      const std::uint32_t here = pc_;
-      pc_ += 2;
-      execute(op, here);
-      single_go_ = false;
     }
   }
   [[nodiscard]] std::int64_t time() const { return time_; }
-  void set_time(std::int64_t time) { time_ = time; }
+  void set_time(std::int64_t time) {
+    if (time != time_) {
+      wake();
+      time_ = time;
+    }
+  }
 
   // ---- for the tools ----
-  [[nodiscard]] std::uint32_t pc() const { return pc_; }
-  void set_pc(std::uint32_t pc) { pc_ = pc & 0xFFFFFE; }
-  [[nodiscard]] std::uint32_t reg(unsigned index) const { return registers_[bank_ + index]; }
-  [[nodiscard]] std::uint32_t reg_of_bank(unsigned bank, unsigned index) const { return registers_[bank * 32 + index]; }
-  void set_reg(unsigned index, std::uint32_t value) { registers_[bank_ + index] = value; }
-  void set_step_hook(std::function<void(std::uint32_t)> hook) { step_hook_ = std::move(hook); }
+  [[nodiscard]] std::uint32_t pc() {
+    wake();
+    return pc_;
+  }
+  void set_pc(std::uint32_t pc) {
+    wake();
+    pc_ = pc & 0xFFFFFE;
+  }
+  [[nodiscard]] std::uint32_t reg(unsigned index) {
+    wake();
+    return registers_[bank_ + index];
+  }
+  [[nodiscard]] std::uint32_t reg_of_bank(unsigned bank, unsigned index) {
+    wake();
+    return registers_[bank * 32 + index];
+  }
+  void set_reg(unsigned index, std::uint32_t value) {
+    wake();
+    registers_[bank_ + index] = value;
+  }
+  void set_step_hook(std::function<void(std::uint32_t)> hook) {
+    wake();
+    step_hook_ = std::move(hook);
+  }
 
   void sync_state(emu::StateArchive& archive) {
+    wake();
+    anchor_ = kNowhere;
     archive.section(kDsp ? "jrisc_dsp" : "jrisc_gpu", 1, [&] {
       archive.sync_array("registers", std::span(registers_));
       archive.sync_array("ram", std::span(ram_));
@@ -214,6 +258,215 @@ private:
   static constexpr std::uint32_t kNone = 0xFF;
   static constexpr int kInterruptTicks = 12;
 
+  // An instruction, a jump with the one after it. It answers with its address.
+  std::uint32_t step() {
+    settle_bank();
+    if ((latched_ & enabled_) != 0 && !masked_ && bank_delay_ == 0 && !summing_) {
+      enter_interrupt();
+    }
+    if (step_hook_) [[unlikely]] {
+      step_hook_(pc_);
+    }
+    const std::uint16_t op = fetch(pc_);
+    const std::uint32_t here = pc_;
+    pc_ += 2;
+    execute(op, here);
+    single_go_ = false;
+    return here;
+  }
+
+  // ---- loops that wait ----
+  // Programs wait for an interrupt or a word in their memory in a short loop, the DSP for most of its time. Once a
+  // round leaves everything as it was, or only adds the same to some registers, rounds are passed over until something
+  // comes from outside. The last two are executed then, so that all is as if every one had been.
+  static constexpr std::uint32_t kNowhere = 0xFFFFFFFF;
+  static constexpr std::uint32_t kLongestLoop = 64; // bytes
+  static constexpr std::int64_t kLongestRound = 255;
+  static constexpr int kPause = 16; // rounds before a loop that didn't wait is looked at again
+
+  struct WriteBack {
+    std::int64_t time = -1;
+    std::uint32_t index = kNone;
+  };
+  // What may differ from one round to the next while nothing is written or asked for outside the registers.
+  struct Moment {
+    std::array<std::uint32_t, 64> registers;
+    std::array<std::int64_t, 64> ready;
+    std::array<WriteBack, 2> write_backs;
+    std::int64_t time, flags_ready, memory_ready, gate_ready, divider_ready;
+    std::uint32_t pc, flags;
+  };
+  [[nodiscard]] Moment moment() const {
+    return {registers_,    ready_,      write_backs_,   time_, flags_ready_,
+            memory_ready_, gate_ready_, divider_ready_, pc_,   flags_};
+  }
+  void restore(const Moment& from) {
+    registers_ = from.registers;
+    ready_ = from.ready;
+    write_backs_ = from.write_backs;
+    time_ = from.time;
+    flags_ready_ = from.flags_ready;
+    memory_ready_ = from.memory_ready;
+    gate_ready_ = from.gate_ready;
+    divider_ready_ = from.divider_ready;
+    pc_ = from.pc;
+    flags_ = from.flags;
+  }
+
+  // Whether the results that are still to come are as far away in both.
+  [[nodiscard]] static bool as_far(const Moment& one, const Moment& other) {
+    const auto same = [&](std::int64_t a, std::int64_t b) {
+      return std::max(a - one.time, std::int64_t{0}) == std::max(b - other.time, std::int64_t{0});
+    };
+    for (std::size_t index = 0; index < one.ready.size(); ++index) {
+      if (!same(one.ready[index], other.ready[index])) {
+        return false;
+      }
+    }
+    for (std::size_t index = 0; index < one.write_backs.size(); ++index) {
+      const WriteBack &a = one.write_backs[index], &b = other.write_backs[index];
+      if ((a.time >= one.time || b.time >= other.time) &&
+          (a.time - one.time != b.time - other.time || a.index != b.index)) {
+        return false;
+      }
+    }
+    return same(one.flags_ready, other.flags_ready) && same(one.memory_ready, other.memory_ready) &&
+           same(one.gate_ready, other.gate_ready) && same(one.divider_ready, other.divider_ready);
+  }
+
+  // Whether the registers that aren't as they were a round before only count: numbers that are the same in each round
+  // are added to them, and nothing else in the loop reads them or the flags that it leaves.
+  [[nodiscard]] bool only_counts(std::uint32_t jump, const Moment& before) const {
+    const auto counter = [&](unsigned index) { return registers_[bank_ + index] != before.registers[bank_ + index]; };
+    const auto word = [&](std::uint32_t address) {
+      const std::uint32_t both = ram_[address >> 2 & (kRamWords - 1)];
+      return (address & 2) != 0 ? both & 0xFFFF : both >> 16;
+    };
+    bool flags_count = false; // they are a counter's
+    bool flags_matter = false;
+    const auto fits = [&](std::uint32_t op) {
+      const unsigned code = op >> 10, source = op >> 5 & 31, target = op & 31;
+      if (code == 0 || code == 2 || code == 3 || code == 6 || code == 7) { // ADD, ADDQ, ADDQT, SUBQ, SUBQT
+        flags_count = flags_count || (counter(target) && code != 3 && code != 7);
+        return code != 0 || !counter(source);
+      }
+      if (code == 57) { // NOP
+        return true;
+      }
+      flags_matter = flags_matter || code == 1 || code == 5; // with the carry
+      const bool reads_source = kReads[code] == kSource || kReads[code] == kBoth || code >= 58;
+      const bool has_base = (code >= 43 && code <= 50) || code >= 58;
+      return code != 36 && code != 52 && code != 53 && !counter(target) && !(reads_source && counter(source)) &&
+             !(has_base && (counter(14) || counter(15)));
+    };
+    for (std::uint32_t index = bank_ ^ 32U, end = index + 32; index < end; ++index) {
+      if (registers_[index] != before.registers[index]) {
+        return false;
+      }
+    }
+    if (!is_ram(pc_) || !is_ram(jump + 2)) {
+      return false;
+    }
+    std::uint32_t at = pc_;
+    while (at < jump) {
+      const std::uint32_t op = word(at);
+      if (!fits(op)) {
+        return false;
+      }
+      at += op >> 10 == 38 ? 6 : 2;
+    }
+    const std::uint32_t last = word(jump), after = word(jump + 2);
+    flags_matter = flags_matter || (last & 31) != 0;
+    const bool jumps = last >> 10 == 53 || (last >> 10 == 52 && !counter(last >> 5 & 31));
+    return at == jump && jumps && after >> 10 != 38 && fits(after) &&
+           (flags_count ? !flags_matter : flags_ == before.flags);
+  }
+
+  // At the start of a round, after the jump back to it.
+  void look_at_loop(std::uint32_t jump) {
+    if (pc_ != anchor_ || deeds_ != anchor_deeds_) {
+      anchor_ = pc_;
+      anchor_deeds_ = deeds_;
+      anchor_time_ = time_;
+      rounds_ = 0;
+      return;
+    }
+    const std::int64_t period = time_ - anchor_time_;
+    anchor_time_ = time_;
+    if (++rounds_ <= 0) {
+      return;
+    }
+    if (rounds_ == 1 || period != period_) {
+      period_ = period;
+      rounds_ = 1;
+      before_ = moment();
+      return;
+    }
+    const bool interrupted = (latched_ & enabled_) != 0 && !masked_;
+    const bool same = registers_ == before_.registers && flags_ == before_.flags;
+    if (period > kLongestRound || interrupted || bank_delay_ != 0 || step_hook_ || !as_far(before_, moment()) ||
+        !(same || only_counts(jump, before_))) {
+      rounds_ = -kPause;
+      return;
+    }
+    for (std::size_t index = 0; index < registers_.size(); ++index) {
+      each_round_[index] = registers_[index] - before_.registers[index];
+    }
+    // One round more, to see where its instructions end.
+    before_ = moment();
+    std::size_t clock = 0;
+    while (time_ < before_.time + period) {
+      step();
+      const std::int64_t end = time_ - before_.time;
+      for (; clock <= static_cast<std::size_t>(std::min(end, period)); ++clock) {
+        ends_[clock] = static_cast<std::uint8_t>(std::min(end, period));
+      }
+    }
+    ends_[0] = 0;
+    waits_ = time_ == before_.time + period && pc_ == anchor_ && deeds_ == anchor_deeds_;
+    if (waits_) {
+      restore(before_);
+    } else { // it is executed all the same
+      anchor_ = kNowhere;
+    }
+  }
+
+  void wait_until(std::int64_t end) {
+    if (end > time_) {
+      const std::int64_t clocks = end - before_.time;
+      time_ = end - clocks % period_ + ends_[static_cast<std::size_t>(clocks % period_)];
+    }
+  }
+
+  void wake() {
+    if (!waits_) {
+      return;
+    }
+    waits_ = false;
+    anchor_ = kNowhere;
+    const std::int64_t end = time_;
+    time_ = before_.time;
+    if (const std::int64_t passed = (end - time_) / period_ - 2; passed > 0) {
+      const std::int64_t clocks = passed * period_;
+      const auto put_off = [&](std::int64_t& ready) { ready += ready > before_.time ? clocks : 0; };
+      for (std::size_t index = 0; index < registers_.size(); ++index) {
+        registers_[index] += static_cast<std::uint32_t>(passed) * each_round_[index];
+        put_off(ready_[index]);
+      }
+      for (WriteBack& write : write_backs_) {
+        write.time += write.time >= before_.time ? clocks : 0;
+      }
+      put_off(flags_ready_);
+      put_off(memory_ready_);
+      put_off(gate_ready_);
+      put_off(divider_ready_);
+      time_ += clocks;
+    }
+    while (time_ < end) {
+      step();
+    }
+  }
+
   // ---- the flags and the control register ----
   // What the processor stores there itself reaches the bank and the mask one instruction late.
   void write_flags(std::uint32_t value, bool own) {
@@ -259,6 +512,7 @@ private:
   }
 
   void enter_interrupt() {
+    ++deeds_;
     const unsigned waiting = latched_ & enabled_;
     const auto which = static_cast<std::uint32_t>(std::bit_width(waiting) - 1);
     masked_ = true;
@@ -280,6 +534,7 @@ private:
       const std::uint32_t both = ram_[address >> 2 & (kRamWords - 1)];
       return static_cast<std::uint16_t>((address & 2) != 0 ? both & 0xFFFF : both >> 16);
     }
+    ++deeds_;
     if ((address & 2) == 0) { // it takes two instructions at a time
       time_ += link_.template risc_wait<kDsp>(address, 4, false, time_);
     }
@@ -290,6 +545,7 @@ private:
     if (is_ram(address)) {
       return ram_[address >> 2 & (kRamWords - 1)];
     }
+    ++deeds_;
     if (const std::uint32_t offset = address - kRegisters; offset < kRegistersSize) {
       return read_register(offset);
     }
@@ -297,8 +553,13 @@ private:
   }
   void store_local(std::uint32_t address, std::uint32_t value) {
     if (is_ram(address)) {
-      ram_[address >> 2 & (kRamWords - 1)] = value;
-    } else if (const std::uint32_t offset = address - kRegisters; offset < kRegistersSize) {
+      std::uint32_t& word = ram_[address >> 2 & (kRamWords - 1)];
+      deeds_ += word != value ? 1U : 0U;
+      word = value;
+      return;
+    }
+    ++deeds_;
+    if (const std::uint32_t offset = address - kRegisters; offset < kRegistersSize) {
       write_register(offset, value, true);
     } else {
       link_.template risc_local_write<kDsp>(address & ~3U, value);
@@ -309,6 +570,7 @@ private:
     if (is_local(address)) {
       store_local(address, value);
     } else {
+      ++deeds_;
       time_ += link_.template risc_wait<kDsp>(address, 4, true, time_);
       link_.template risc_write<kDsp>(address, value, 4);
     }
@@ -330,6 +592,7 @@ private:
       ready = time_ + (indexed ? kIndexedTicks : kLoadTicks);
       memory_ready_ = ready;
     } else {
+      ++deeds_;
       const std::int64_t start = std::max(time_, gate_ready_);
       ready = start + link_.template risc_wait<kDsp>(address, bytes, false, start) + (indexed ? 2 : 0);
       gate_ready_ = std::max(start, ready - kGateOverlap);
@@ -354,6 +617,7 @@ private:
       time_ += indexed ? kIndexedStoreTicks : 1;
       return;
     }
+    ++deeds_;
     time_ = std::max(time_, gate_ready_);
     gate_ready_ = time_ + link_.template risc_wait<kDsp>(address, bytes, true, time_);
     memory_ready_ = time_ + 1;
@@ -369,11 +633,6 @@ private:
   // ---- the scoreboard ----
   // A result goes into the registers two ticks after its instruction, and needs one of their two ports for it unless
   // that instruction's own operand is the very register. So an instruction that reads two others waits.
-  struct WriteBack {
-    std::int64_t time = -1;
-    std::uint32_t index = kNone;
-  };
-
   void wait_for(unsigned index) { time_ = std::max(time_, ready_[bank_ + index]); }
   void wait_for_two(unsigned source, unsigned target) {
     const std::uint32_t first = bank_ + source;
@@ -458,6 +717,7 @@ private:
     return static_cast<std::int16_t>(a & 0xFFFF) * static_cast<std::int16_t>(b & 0xFFFF);
   }
   void accumulate(std::int64_t value) {
+    ++deeds_;
     if constexpr (kDsp) { // 40 bits
       accumulator_ = static_cast<std::int64_t>(static_cast<std::uint64_t>(value) << 24) >> 24;
     } else {
@@ -469,6 +729,7 @@ private:
   // short of a divisor.
   void divide(unsigned source, unsigned target) {
     static constexpr int kTicks = 16;
+    ++deeds_;
     time_ = std::max(time_, divider_ready_);
     const std::uint32_t divisor = registers_[bank_ + source];
     const std::uint32_t dividend = registers_[bank_ + target];
@@ -910,6 +1171,17 @@ private:
   bool divide_fraction_ = false;
   bool summing_ = false;
   std::function<void(std::uint32_t)> step_hook_;
+
+  // For the loops that wait; not in the state, as a loop is found again.
+  Moment before_{};                                    // a round before, or where the rounds begin that are passed over
+  std::array<std::uint32_t, 64> each_round_{};         // what is added to the registers
+  std::array<std::uint8_t, kLongestRound + 1> ends_{}; // the end of the instruction at each clock of a round
+  std::int64_t period_ = 1;
+  std::int64_t anchor_time_ = 0;
+  std::uint32_t anchor_ = kNowhere;
+  std::uint32_t deeds_ = 0, anchor_deeds_ = 0; // writes, and all that may not be repeated or left out
+  int rounds_ = 0;
+  bool waits_ = false;
 };
 
 } // namespace vitrine::devices

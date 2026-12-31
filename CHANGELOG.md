@@ -11,7 +11,7 @@ Changes that users will notice. For the technical details see the commit history
 - The VIC-20, the C16 and the Plus/4 run more than twice as fast, and the C64 and the C128 are faster too. So are the other home computers whose picture goes through a television, such as the Apple II, the Dragon and the MSX.
 - The Atari ST, STE and Mega STE run about half as fast again, and so does the MEGA65.
 - Many other machines need less of your computer too. The X68000, the CD-i, the FM-7, the Sharp X1 and MZ-80B, the Nascom and the Ace gain half or more, and the Sorcerer more than doubles. The Amstrad CPC and the Thomson MO6, TO8 and TO9 gain about 40%. The PC-88, the Commodore 65, the BBC Micro and the PC-6001 gain less.
-- 3DO games that smooth their picture run up to 60% faster, and some PC Engine games run twice as fast. Game Boy Advance games gain 15 to 60%, the FM Towns about 30%, the PC-88VA up to 20% and the Mega Drive a little.
+- Atari Jaguar games run faster, *Doom* twice as fast. 3DO games that smooth their picture run up to 60% faster, and some PC Engine games run twice as fast. Game Boy Advance games gain 15 to 60%, the FM Towns about 30%, the PC-88VA up to 20% and the Mega Drive a little.
 - Machines with a floppy controller chip, such as the X68000, the PC-98 and the Amstrad CPC, no longer slow down while their drive reads.
 - The buttons of a gamepad that a machine uses no longer rewind, fast forward or open the menu as well. The Xbox button always opens the menu.
 - On the PlayStation, the left stick moves you while the pad's Analog mode is off. Push both sticks in to switch Analog on or off.
