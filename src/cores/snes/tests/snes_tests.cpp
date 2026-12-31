@@ -140,6 +140,34 @@ TEST_CASE("Super Nintendo: a cartridge's header is found, and says what it is", 
   CHECK(without_copier(image).size() == image.size());
 }
 
+TEST_CASE("Super Nintendo: a file changed for a copier has the DSP-1 where the copier had it", "[snes]") {
+  constexpr std::uint8_t kOpen = 0xEE;
+  const std::vector<std::uint8_t> program(0x2000);
+  auto image = numbered(0x80000, 0x7FB0, 0x20, 0x03, 0);
+  const auto has_chip = [&](std::uint32_t address) {
+    Cartridge cartridge(kCrystal);
+    cartridge.insert(image, program);
+    return cartridge.read(address, kOpen) != kOpen;
+  };
+  CHECK(has_chip(0x006000));
+  CHECK(has_chip(0x007000));
+  CHECK(has_chip(0x3FC000));
+  // As it left the factory: with its checksum.
+  image[0x7FB0 + 0x2C] = image[0x7FB0 + 0x2D] = 0xFF;
+  image[0x7FB0 + 0x2E] = image[0x7FB0 + 0x2F] = 0;
+  unsigned sum = 0;
+  for (const std::uint8_t byte : image) {
+    sum += byte;
+  }
+  image[0x7FB0 + 0x2E] = static_cast<std::uint8_t>(sum);
+  image[0x7FB0 + 0x2F] = static_cast<std::uint8_t>(sum >> 8);
+  image[0x7FB0 + 0x2C] = static_cast<std::uint8_t>(~sum);
+  image[0x7FB0 + 0x2D] = static_cast<std::uint8_t>(~sum >> 8);
+  CHECK_FALSE(has_chip(0x006000));
+  CHECK_FALSE(has_chip(0x007000));
+  CHECK(has_chip(0x3FC000));
+}
+
 TEST_CASE("Super Nintendo: each map has the ROM and the RAM in their places", "[snes]") {
   Cartridge cartridge(kCrystal);
   SECTION("low") {

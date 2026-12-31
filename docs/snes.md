@@ -27,6 +27,9 @@ No firmware is needed. The sound unit's boot program is replaced by one of our o
 `.sfc`, `.smc`, `.swc`, `.fig` and `.bin`, with or without a copier's 512 bytes. The header is looked for in the places of the four maps (LoROM, HiROM and
 their large forms) and the likeliest one is taken. RAM with a battery is saved for each cartridge.
 
+Some old files of Pilotwings and other games with a DSP-1 were changed to look for the chip at 6000h, where the floppy
+disk copiers had it. A cartridge with that chip whose ROM doesn't add up to its checksum has the chip there as well.
+
 The chips that some cartridges have:
 
 | Chip | Where | Its program |

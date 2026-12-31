@@ -266,6 +266,18 @@ void Cartridge::add_game_boy(std::span<const std::uint8_t> chip_rom, std::span<c
 }
 
 // The boards differ in where the processor lies, and in the address line that chooses between data and status.
+bool Cartridge::is_changed() const {
+  const std::size_t place = header_.at + 0x2E;
+  if (!header_.found || place + 1 >= rom_.size()) {
+    return false;
+  }
+  std::uint16_t sum = 0;
+  for (const std::uint8_t byte : rom_) {
+    sum = static_cast<std::uint16_t>(sum + byte);
+  }
+  return sum != (rom_[place] | rom_[place + 1] << 8);
+}
+
 void Cartridge::add_nec(std::span<const std::uint8_t> chip_rom) {
   constexpr std::uint32_t kLowLine = 0x4000;
   constexpr std::uint32_t kHighLine = 0x1000;
@@ -289,6 +301,12 @@ void Cartridge::add_nec(std::span<const std::uint8_t> chip_rom) {
     map_chip({0x20, 0x3F, 0x8000, 0x10000});
   } else {
     map_chip({0x60, 0x6F, 0x0000, 0x8000});
+  }
+  // Some old files of these games were changed for the copiers' own DSP-1, which all games had at 6000h, as the large
+  // cartridges have it. A true cartridge has nothing there.
+  if (header_.chip == Chip::Dsp1 && !high && rom_.size() <= kSmallRom && is_changed()) {
+    nec.set_copier();
+    map_chip({0x00, 0x1F, 0x6000, 0x8000});
   }
 }
 

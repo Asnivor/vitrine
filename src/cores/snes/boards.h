@@ -39,6 +39,8 @@ public:
   NecBoard(Chip chip, std::uint32_t line, int crystal);
 
   bool load(std::span<const std::uint8_t> rom) { return dsp_.load(rom); }
+  // Also at 6000h and 7000h, where a copier for floppy disks had the chip (Cartridge::add_nec).
+  void set_copier() { copier_ = true; }
   void power_on();
   void run(int clocks) { dsp_.run(divider_.take(clocks)); }
   std::uint8_t read(std::uint32_t address, std::uint8_t open);
@@ -51,8 +53,14 @@ private:
     return dsp_.kind() == devices::Upd7725::Kind::Upd96050 && (address & 0x080000) != 0;
   }
 
+  [[nodiscard]] bool wants_status(std::uint32_t address) const {
+    constexpr std::uint32_t kCopierLine = 0x1000;
+    return (address & (copier_ && (address & 0x8000) == 0 ? kCopierLine : line_)) != 0;
+  }
+
   devices::Upd7725 dsp_;
   std::uint32_t line_;
+  bool copier_ = false;
   Divider divider_;
 };
 
