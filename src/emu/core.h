@@ -104,7 +104,7 @@ public:
   // Saves or loads the complete machine state, including the frame counters.
   virtual void sync_state(StateArchive& archive) = 0;
 
-  // Cosmetic settings may change at any time.
+  // Cosmetic settings may change at any time. The session also puts them once when it has made the core.
   virtual void put_settings(const SettingsValues& settings) = 0;
 
   template <class S>

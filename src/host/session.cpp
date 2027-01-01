@@ -83,6 +83,7 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
   options_ = std::move(options);
   image_changes_.set_policy(options_.image_changes);
   core_ = factory.create(params);
+  core_->put_settings(settings_); // a core may not have looked at those it was made with
   choose_midi_module();
 }
 
