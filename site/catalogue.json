@@ -7948,7 +7948,7 @@
     {
      "key": "printer",
      "name": "Printer",
-     "about": "A printer on the Dragon's Centronics port or the CoCo's bit-banged serial port, printing to a file (the GUI keeps each print job in userdata/printer; the CLI's --printer names the file). LLIST and PRINT #-2 go to it, on a CoCo at 600 baud.",
+     "about": "A printer on the Dragon's Centronics port, the Dragon 64's ACIA, or the CoCo's bit-banged serial port, printing to a file (the GUI keeps each print job in userdata/printer; the CLI's --printer names the file). LLIST and PRINT #-2 go to it, on a CoCo at 600 baud.",
      "default": false
     }
    ],
@@ -12039,8 +12039,14 @@
     {
      "key": "flash_load",
      "name": "Flash loading",
-     "about": "The ROM's tape load (LOAD) takes the whole file at once when it starts, without playing it. Off, the tape plays in real time, as on the machine.",
+     "about": "The ROM's tape load (LOAD) takes the whole file at once when it starts, without playing it. Off, the tape plays, as on the machine.",
      "default": false
+    },
+    {
+     "key": "accelerate",
+     "name": "Accelerate tape loading",
+     "about": "The waits between a tape's pulses are cut short; every bit is still read from the signal and the memory loaded is identical. Off, tapes load in real time.",
+     "default": true
     }
    ],
    "settings": [
@@ -12367,7 +12373,7 @@
     {
      "key": "accelerate",
      "name": "Accelerate tape loader",
-     "about": "Shorten the ROM's wait for the next tape burst.",
+     "about": "The waits between a tape's pulses are cut short; every bit is still read from the signal and the memory loaded is identical. Off, tapes load in real time.",
      "default": true
     }
    ],
@@ -27803,7 +27809,14 @@
      "media": "5.25-inch disk, cartridge"
     }
    ],
-   "machine_settings": [],
+   "machine_settings": [
+    {
+     "key": "printer",
+     "name": "Printer",
+     "about": "A serial printer on the 6551 ACIA. Bytes sent by the machine are kept in a print job.",
+     "default": true
+    }
+   ],
    "settings": [
     {
      "key": "phosphor",
@@ -59776,6 +59789,12 @@
      "name": "Accelerate cassette loading",
      "about": "Runs eight times as fast while a tape is read.",
      "default": true
+    },
+    {
+     "key": "printer",
+     "name": "Printer",
+     "about": "A printer on the parallel port and the serial line.",
+     "default": true
     }
    ],
    "settings": [
@@ -62070,6 +62089,30 @@
      ]
     },
     {
+     "key": "controllers",
+     "name": "Controllers",
+     "about": "Turbo, Dukes of Hazzard and Destructor want the steering wheel, Slither the Roller Controller, Rocky and the sports games the Super Action Controllers.",
+     "default": "hand",
+     "options": [
+      {
+       "id": "hand",
+       "name": "Hand controllers"
+      },
+      {
+       "id": "super_action",
+       "name": "Super Action Controllers"
+      },
+      {
+       "id": "driving",
+       "name": "Steering wheel and hand controller"
+      },
+      {
+       "id": "roller",
+       "name": "Roller Controller"
+      }
+     ]
+    },
+    {
      "key": "accelerate",
      "name": "Accelerate cassette loading",
      "about": "BASIC's waiting loops are cut short while a tape plays; the memory loaded is identical. Off, a tape loads in real time.",
@@ -62251,29 +62294,46 @@
     "Key \\": "\\",
     "Key ]": "]",
     "Key ^": "=",
-    "P1 B1": "Pad1 A",
-    "P1 B2": "Pad1 B",
-    "P1 Down": "Pad1 Down, Pad1 LStickDown",
-    "P1 Keypad #": "Keypad Enter",
-    "P1 Keypad *": "Keypad *",
-    "P1 Keypad 0": "Keypad 0",
-    "P1 Keypad 1": "Keypad 1",
-    "P1 Keypad 2": "Keypad 2",
-    "P1 Keypad 3": "Keypad 3",
-    "P1 Keypad 4": "Keypad 4",
-    "P1 Keypad 5": "Keypad 5",
-    "P1 Keypad 6": "Keypad 6",
-    "P1 Keypad 7": "Keypad 7",
-    "P1 Keypad 8": "Keypad 8",
-    "P1 Keypad 9": "Keypad 9",
-    "P1 Left": "Pad1 Left, Pad1 LStickLeft",
-    "P1 Right": "Pad1 Right, Pad1 LStickRight",
-    "P1 Up": "Pad1 Up, Pad1 LStickUp",
+    "P1 B1": "Space, Pad1 A",
+    "P1 B2": "Left Ctrl, Pad1 B",
+    "P1 B3": "Z, Pad1 X",
+    "P1 B4": "X, Pad1 Y",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Keypad #": "=, Keypad Enter, Pad1 LB",
+    "P1 Keypad *": "-, Keypad *, Pad1 Back",
+    "P1 Keypad 0": "0, Keypad 0",
+    "P1 Keypad 1": "1, Keypad 1, Pad1 Start",
+    "P1 Keypad 2": "2, Keypad 2, Pad1 RB",
+    "P1 Keypad 3": "3, Keypad 3, Pad1 RT",
+    "P1 Keypad 4": "4, Keypad 4",
+    "P1 Keypad 5": "5, Keypad 5",
+    "P1 Keypad 6": "6, Keypad 6",
+    "P1 Keypad 7": "7, Keypad 7",
+    "P1 Keypad 8": "8, Keypad 8",
+    "P1 Keypad 9": "9, Keypad 9",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Turn Down": "Pad1 RStickDown",
+    "P1 Turn Left": "Pad1 RStickLeft",
+    "P1 Turn Right": "Pad1 RStickRight",
+    "P1 Turn Up": "Pad1 RStickUp",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
     "P2 B1": "Pad2 A",
     "P2 B2": "Pad2 B",
+    "P2 B3": "Pad2 X",
+    "P2 B4": "Pad2 Y",
     "P2 Down": "Pad2 Down, Pad2 LStickDown",
+    "P2 Keypad #": "Pad2 LB",
+    "P2 Keypad *": "Pad2 Back",
+    "P2 Keypad 1": "Pad2 Start",
+    "P2 Keypad 2": "Pad2 RB",
+    "P2 Keypad 3": "Pad2 RT",
     "P2 Left": "Pad2 Left, Pad2 LStickLeft",
     "P2 Right": "Pad2 Right, Pad2 LStickRight",
+    "P2 Turn Down": "Pad2 RStickDown",
+    "P2 Turn Left": "Pad2 RStickLeft",
+    "P2 Turn Right": "Pad2 RStickRight",
+    "P2 Turn Up": "Pad2 RStickUp",
     "P2 Up": "Pad2 Up, Pad2 LStickUp"
    },
    "slots": [
@@ -66423,7 +66483,7 @@
      "video": "NEC uPD7220, 640x400 in one colour",
      "sound": "a loudspeaker in the keyboard",
      "memory": "128K or 256K, 32K video",
-     "media": "5.25\" floppy disk (uPD765)"
+     "media": "5.25\" floppy disk (uPD765), cassette"
     },
     {
      "id": "compis2",
@@ -66432,7 +66492,7 @@
      "video": "NEC uPD7220, 640x400 or 1280x800 in one colour",
      "sound": "a loudspeaker in the keyboard",
      "memory": "256K to 768K, 32K or 128K video",
-     "media": "5.25\" floppy disk (uPD765)"
+     "media": "5.25\" floppy disk (uPD765), cassette"
     }
    ],
    "machine_settings": [
@@ -66781,6 +66841,14 @@
       "hxcstream",
       "ipf",
       "ctr"
+     ]
+    },
+    {
+     "id": "tape",
+     "name": "Cassette",
+     "extensions": [
+      "wav",
+      "csw"
      ]
     }
    ]
@@ -72150,6 +72218,12 @@
      "default": true
     },
     {
+     "key": "printer",
+     "name": "Printer",
+     "about": "A serial printer on the 6551 ACIA. What it prints is kept in a file.",
+     "default": true
+    },
+    {
      "key": "rtc_start",
      "name": "Clock start",
      "about": "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
@@ -72838,7 +72912,7 @@
     {
      "key": "printer",
      "name": "Printer",
-     "about": "A printer on the parallel port. What it prints is kept in a file.",
+     "about": "A printer on the parallel port and one on the serial port. What they print is kept in a file.",
      "default": true
     }
    ],
@@ -75658,7 +75732,7 @@
     {
      "key": "printer",
      "name": "Printer",
-     "about": "A printer on the parallel port. What it prints is kept in a file.",
+     "about": "A printer on the parallel port and one on the serial port. What they print is kept in a file.",
      "default": true
     },
     {
@@ -120515,7 +120589,7 @@
      "video": "Intel 82730, 560x250 or 720x350, 16 colours",
      "sound": "TI SN76489A, a loudspeaker on a timer",
      "memory": "512K to 832K, 32K video",
-     "media": "5.25\" floppy disk (WD2797)"
+     "media": "5.25\" floppy disk (WD2797), cassette"
     },
     {
      "id": "type1",
@@ -120524,7 +120598,7 @@
      "video": "Intel 82730, 560x250 or 720x350, 16 colours",
      "sound": "TI SN76489A, a loudspeaker on a timer",
      "memory": "256K to 768K, 32K video",
-     "media": "5.25\" floppy disk (WD2797)"
+     "media": "5.25\" floppy disk (WD2797), cassette"
     }
    ],
    "machine_settings": [
@@ -120876,6 +120950,14 @@
       "hxcstream",
       "ipf",
       "ctr"
+     ]
+    },
+    {
+     "id": "tape",
+     "name": "Cassette",
+     "extensions": [
+      "wav",
+      "csw"
      ]
     }
    ]
@@ -125299,6 +125381,12 @@
      "name": "Cassette parity check (P4)",
      "about": "The LX385's P4 jumper: with it the UART sends and checks an even parity bit, which the tapes have; without it the frame has no parity bit.",
      "default": true
+    },
+    {
+     "key": "accelerate_loaders",
+     "name": "Accelerate loaders",
+     "about": "The waits for a tape's next byte are cut short; every bit is still read from the signal and the memory loaded is identical. Off, tapes load in real time.",
+     "default": true
     }
    ],
    "settings": [],
@@ -125594,8 +125682,8 @@
       "csw"
      ],
      "typed": {
-      "csw": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}",
-      "wav": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}"
+      "csw": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}",
+      "wav": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}"
      }
     },
     {
@@ -125606,8 +125694,8 @@
       "csw"
      ],
      "typed": {
-      "csw": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}",
-      "wav": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}"
+      "csw": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}",
+      "wav": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}"
      }
     },
     {
