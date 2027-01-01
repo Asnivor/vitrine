@@ -182,6 +182,10 @@ constexpr const char* kUsage = R"(usage:
                                                for each part of a PC's or an Amiga's); without the rest,
                                                `media create` lists the kinds
   vitrine-cli media format <image> --part N    a hard disk's partition formatted anew (--label NAME; --to: a new image)
+  vitrine-cli media add-partition <image> --partition MB|rest[:NAME[:fat16|fat32]]
+                                               adds a FAT partition to a PC hard disk (--to: a new image)
+  vitrine-cli media delete-partition <image> --part N
+                                               takes a partition off a PC hard disk (--to: a new image)
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
                                                rewritten loader), and write it if the tape loads through the
                                                ROM

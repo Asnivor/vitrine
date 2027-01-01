@@ -199,3 +199,35 @@ TEST_CASE("Media hard disk: one partition is formatted and the others are left a
     CHECK(edit.image() == before);
   }
 }
+
+TEST_CASE("Media hard disk: partitions can be taken off and added in the free space", "[media][hard-disk]") {
+  const auto image = media::pc_hard_disk({100, media::parse_partitions("20:ONE 20:TWO rest:THREE"), 7}).whole();
+  auto before = media::open_medium(image, "disk.img");
+  REQUIRE(before.format() != nullptr);
+  REQUIRE(before.volumes.size() == 3);
+  const std::vector<std::uint8_t> boot(image.begin(), image.begin() + 446);
+  const auto one_offset = before.volumes[0].offset;
+  const auto three_offset = before.volumes[2].offset;
+
+  media::ImageEdit edit(before);
+  edit.remove_partition(1);
+  const auto removed = media::open_medium(edit.image(), "disk.img");
+  REQUIRE(removed.volumes.size() == 2);
+  CHECK(removed.volumes[0].offset == one_offset);
+  CHECK(removed.volumes[1].offset == three_offset);
+
+  edit.add_partition({20, "FOUR", DiskSystem::Fat16});
+  const auto added = media::open_medium(edit.image(), "disk.img");
+  REQUIRE(added.volumes.size() == 3);
+  CHECK(added.volumes[0].offset == one_offset);
+  CHECK(added.volumes[2].offset == three_offset);
+  REQUIRE(added.volumes[1].files != nullptr);
+  CHECK(added.volumes[1].files->label() == "FOUR");
+  CHECK(added.volumes[1].type == "FAT16");
+  CHECK(media::check_medium(added).sound());
+
+  const auto result = edit.image();
+  CHECK(std::vector<std::uint8_t>(result.begin(), result.begin() + 446) == boot);
+  CHECK(result[510] == 0x55);
+  CHECK(result[511] == 0xAA);
+}

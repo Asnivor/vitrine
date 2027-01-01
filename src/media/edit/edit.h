@@ -43,6 +43,10 @@ public:
   void replace(std::size_t volume, std::string_view path, std::vector<std::uint8_t> bytes);
   // A volume formatted anew, as the filing system it has or, for a partition that has none yet, the one its table says.
   void format_volume(std::size_t volume, const std::string& name, std::uint32_t serial);
+  // A partition added to or taken off a PC's MBR hard disk. Existing partition ranges and the boot code stay as they
+  // are.
+  void add_partition(const NewPartition& partition);
+  void remove_partition(std::size_t volume);
   // Which that would be; empty if Vitrine can't.
   [[nodiscard]] std::optional<DiskSystem> formats_as(std::size_t volume) const;
   // Bytes of the disk itself, whatever they belong to. Throws, and changes nothing, if they end past the disk.

@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -64,6 +65,42 @@ void hex_keys(TestMachine& machine, std::string_view keys, int hold = 3, int gap
 }
 
 } // namespace
+
+TEST_CASE("Z80NE: the LX387 on-screen keyboard has its own rows and controls", "[z80ne]") {
+  TestMachine machine("z80ne", "z80net");
+  machine.run(1);
+  auto* osk = machine.session().core().service<emu::OnScreenKeyboard>();
+  REQUIRE(osk != nullptr);
+  CHECK(osk->keyboard_style().shape == "z80ne");
+  const auto rows = osk->keyboard_layout();
+  REQUIRE(rows.size() == 5);
+  CHECK(rows[0].keys.size() == 14);
+  CHECK(rows[1].keys.size() == 14);
+  CHECK(rows[2].keys.size() == 12);
+  CHECK(rows[3].keys.size() == 13);
+  CHECK(rows[4].keys.size() == 5);
+  CHECK(rows[0].keys.front().control == "Key Backslash");
+  CHECK(rows[1].keys.front().control == "Key Line Feed");
+  CHECK(rows[2].keys.front().control == "Key Shift Lock");
+  CHECK(rows[3].keys.front().control == "Shift");
+  CHECK(rows[4].keys[2].control == "Key Space");
+  CHECK(rows[4].keys[2].width == 5.0f);
+  std::set<std::string> controls;
+  for (const auto& row : rows) {
+    for (const auto& key : row.keys) {
+      if (!key.control.empty()) {
+        controls.insert(key.control);
+      }
+    }
+  }
+  CHECK(controls.contains("Key Return"));
+  CHECK(controls.contains("Key Shift Lock"));
+  CHECK(controls.contains("Key Space"));
+  CHECK(controls.contains("Break"));
+  for (const std::string& control : controls) {
+    CHECK(machine.session().controller().find_button(control).has_value());
+  }
+}
 
 TEST_CASE("Z80NE: the first model boots its monitor and draws its panel (local)", "[z80ne][local]") {
   TestMachine machine("z80ne", "z80ne");

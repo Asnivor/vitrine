@@ -31,9 +31,12 @@ Changes that users will notice. For the technical details see the commit history
 - The PV-2000, the VZ200 and the Aquarius can show their picture as a television does, with its colour fringes (the setting Signal or Picture).
 - Programs, disks and tapes of more kinds go in: Applesauce's flux images (`.a2r`) for the Apple II, IIGS and III, 80-track disks for the RC759, Microbee `.bin` programs, Nascom `.chr` character sets, Visual Memory `.vmi` files, and a CP/M `.com` by itself for the alphaTronic PC.
 - The Microbee records tapes. The MPF-II and TK2000 have a second recorder, which runs while MOTOR B is on.
+- The TRS-80 Model II can have four disk drives.
 - The Dragon and the Color Computer can have four disk drives, and the Spectravideo SVI-318 and 328 have a printer.
 - Amiga: a setting chooses which game of a WHDLoad pack with several starts.
 - The media tool adds, renames and deletes files on VTech Laser and VZ disks, `.vz` programs among them.
+- The media tool changes files in folders on QL disks, and adds and removes partitions on a PC hard disk that has some already
+  (`vitrine-cli media add-partition` and `delete-partition`).
 - The media tool lists BASIC programs of the KC 85 and KC 87 (`.sss`).
 - The media tool writes hard disks as `.chd`, compressed or in the plain kind that MAME can write to; it converts hard
   disks of more than 2 GB; and a file can be changed inside an `.hfe` disk image.

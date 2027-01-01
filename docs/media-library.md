@@ -235,7 +235,7 @@ to 64 MB. They have been tried so:
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
 | Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | yes for S, M, L and D old-map disks; E, F and hard disks are read-only |
-| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its Microdrive cartridges (MDV, MDI, Mdump) | QLAY's MDV cartridges and floppies, but not in folders |
+| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its Microdrive cartridges (MDV, MDI, Mdump) | QLAY's MDV cartridges and floppies |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | yes |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
 | UCSD p-System | the Apple II's in either sector order, and others with their words either way round | yes, while a file finds room in one piece |

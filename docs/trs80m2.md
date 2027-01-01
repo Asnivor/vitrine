@@ -24,7 +24,7 @@ idle it is a Model II, so its TRSDOS-II disks start here.
 - **Picture.** A 6845 with 80 or 40 characters by 24 rows, each 8 by 10 dots; bit 7 of a character reverses it.
 - **Keyboard.** A box of its own that sends a character for each key: SHIFT, CTRL, CAPS, LOCK and REPEAT stay inside it.
   The characters are from the TRSDOS manual's table. Nothing repeats unless REPEAT is held too.
-- **Disks.** Two 8-inch drives that always turn, single or double sided, FM and MFM (track 0 is FM). The Z80 DMA moves
+- **Disks.** Two or four 8-inch drives that always turn, single or double sided, FM and MFM (track 0 is FM). The Z80 DMA moves
   each byte. The controller interrupts through the PIO.
 - **Clock.** The video card interrupts 30 times a second, on the NMI, when bit 5 of port FF allows it.
 - **Serial.** The SIO sends at the rates the CTC gives it, to nothing: both ports are unconnected.
@@ -32,7 +32,7 @@ idle it is a Model II, so its TRSDOS-II disks start here.
 
 ## Media
 
-`disk1` and `disk2` take ImageDisk (`.imd`), DMK, Teledisk and HxC images. A disk that was written is saved as ImageDisk.
+`disk1` to `disk4` take ImageDisk (`.imd`), DMK, Teledisk and HxC images. A disk that was written is saved as ImageDisk.
 
 | Disk | What to type |
 |---|---|
@@ -43,8 +43,9 @@ idle it is a Model II, so its TRSDOS-II disks start here.
 
 ## Settings
 
-`memory`, `rom` (the Model II's five known boot ROMs) and `printer` are sync settings; `volume` is cosmetic. The host's
-keys: Page Up and Page Down are F1 and F2, Insert is HOLD, End is BREAK, Home is LOCK, and the right Alt is REPEAT.
+`memory`, `rom` (the Model II's five known boot ROMs), `disk_drives` and `printer` are sync settings; `volume` is
+cosmetic. The host's keys: Page Up and Page Down are F1 and F2, Insert is HOLD, End is BREAK, Home is LOCK, and the
+right Alt is REPEAT.
 
 ## Firmware
 

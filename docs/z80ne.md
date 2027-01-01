@@ -61,8 +61,9 @@ A KR2376 encoder (shared `devices/io/kr2376`) with a code table of its own, take
 and the keys in the Italian keyboard's rows (the article's photograph): `\` 1-0 ' ^ BS, LINE FEED, QWERTYUIOP
 `[` `]` RETURN, SHIFT LOCK, ASDFGHJKL `@` `+`, Shift `<` ZXCVBNM `,` `.` `-` Shift, Ctrl BREAK SPACE BREAK Ctrl. Port EA
 reads the code (bits 0-6) and the strobe (bit 7, high while a key is held). SHIFT and SHIFT LOCK (a latching key) and
-CTRL are the encoder's shift and control inputs; the BREAK keys pulse the NMI. Which contact each key is on isn't known
-and can't be seen by a program: the core gives each its own.
+CTRL are the encoder's shift and control inputs; the BREAK keys pulse the NMI. The on-screen keyboard follows those
+Italian rows, with its own cream, dark-key and red-BREAK look. Which contact each key is on isn't known and can't be seen
+by a program: the core gives each its own.
 
 ### The LX385 cassette interface
 

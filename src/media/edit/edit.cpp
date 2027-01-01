@@ -27,6 +27,13 @@ using Bytes = std::vector<std::uint8_t>;
 constexpr int kDeepest = 32;
 constexpr std::size_t kLargestRecord = 512; // of the systems that know a file's length in records
 
+void put_le32(std::span<std::uint8_t> bytes, std::size_t at, std::uint32_t value) {
+  bytes[at] = static_cast<std::uint8_t>(value);
+  bytes[at + 1] = static_cast<std::uint8_t>(value >> 8);
+  bytes[at + 2] = static_cast<std::uint8_t>(value >> 16);
+  bytes[at + 3] = static_cast<std::uint8_t>(value >> 24);
+}
+
 bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
   return std::ranges::find(ids, id) != ids.end();
 }
@@ -585,6 +592,187 @@ void ImageEdit::format_volume(std::size_t volume, const std::string& name, std::
       disk_->write(*v.source, at, bytes);
     }
     expected_[volume] = {};
+  });
+}
+
+void ImageEdit::add_partition(const NewPartition& partition) {
+  const auto* f = original_.format();
+  if (f == nullptr || f->id != "mbr") {
+    throw std::runtime_error("only a PC hard disk with an MBR partition table can have a partition added");
+  }
+  if (partition.system == DiskSystem::AmigaOfs || partition.system == DiskSystem::AmigaFfs) {
+    throw std::runtime_error("a PC's partitions are FAT");
+  }
+  change("Add partition", [&] {
+    auto table = disk_->bytes(0, 512);
+    if (table.size() < 512) {
+      throw std::runtime_error("the MBR partition table can't be read");
+    }
+
+    const std::uint64_t disk_sectors = disk_->size() / 512;
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> used;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      const auto first = le32(table, entry + 8);
+      const auto count = le32(table, entry + 12);
+      if (type != 0 && first != 0 && count != 0) {
+        used.emplace_back(std::min<std::uint64_t>(first, disk_sectors),
+                          std::min<std::uint64_t>(first + count, disk_sectors));
+      }
+    }
+    std::uint64_t chain = 0;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      if (type == 5 || type == 0x0F || type == 0x85) {
+        chain = le32(table, entry + 8);
+        break;
+      }
+    }
+    std::uint64_t ebr = chain;
+    for (int i = 0; ebr != 0 && i < 64; ++i) {
+      auto here = disk_->bytes(ebr * 512, 512);
+      if (here.size() < 512 || here[510] != 0x55 || here[511] != 0xAA) {
+        break;
+      }
+      used.emplace_back(ebr, std::min(ebr + 1, disk_sectors)); // the EBR sector is in use
+      const auto type = here[0x1C2];
+      const auto relative = le32(here, 0x1C8);
+      const auto count = le32(here, 0x1CC);
+      if (type != 0 && relative != 0 && count != 0) {
+        const std::uint64_t first = ebr + relative;
+        used.emplace_back(std::min(first, disk_sectors), std::min(first + count, disk_sectors));
+      }
+      const auto next_type = here[0x1D2];
+      ebr = next_type == 5 || next_type == 0x0F || next_type == 0x85 ? chain + le32(here, 0x1D8) : 0;
+    }
+    std::ranges::sort(used);
+
+    std::size_t free_entry = 0;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      if (table[entry + 4] == 0) {
+        free_entry = entry;
+        break;
+      }
+    }
+    if (free_entry == 0) {
+      throw std::runtime_error("the MBR has no free partition entry");
+    }
+
+    constexpr std::uint64_t kPerTrack = 63;
+    std::uint64_t best_start = 0, best_count = 0;
+    std::uint64_t candidate = kPerTrack;
+    const std::uint64_t wanted = partition.megabytes == 0 ? 0 : std::uint64_t{partition.megabytes} * 2048;
+    for (std::size_t i = 0; i <= used.size(); ++i) {
+      const std::uint64_t end = i < used.size() ? used[i].first : disk_sectors;
+      const std::uint64_t gap = end > candidate ? end - candidate : 0;
+      if (wanted == 0) {
+        if (gap > best_count) {
+          best_start = candidate;
+          best_count = gap;
+        }
+      } else if (gap >= wanted) {
+        best_start = candidate;
+        best_count = wanted;
+        break;
+      }
+      if (i < used.size()) {
+        candidate = std::max(candidate, used[i].second);
+        candidate = (candidate + kPerTrack - 1) / kPerTrack * kPerTrack;
+      }
+    }
+    if (best_count == 0) {
+      throw std::runtime_error(partition.megabytes == 0 ? "there is no free space on the disk"
+                                                        : "there is no gap large enough for that partition");
+    }
+
+    const std::uint64_t heads = disk_sectors <= 1024 * 16 * kPerTrack ? 16 : 255;
+    const std::uint64_t per_cylinder = heads * kPerTrack;
+    const auto place = [&](std::size_t at, std::uint64_t sector) {
+      std::uint64_t cylinder = sector / per_cylinder;
+      std::uint64_t head = sector / kPerTrack % heads;
+      std::uint64_t number = sector % kPerTrack + 1;
+      if (cylinder > 1023) {
+        cylinder = 1023;
+        head = 254;
+        number = 63;
+      }
+      table[at] = static_cast<std::uint8_t>(head);
+      table[at + 1] = static_cast<std::uint8_t>(number | (cylinder >> 8) << 6);
+      table[at + 2] = static_cast<std::uint8_t>(cylinder);
+    };
+    table[free_entry] = 0;
+    place(free_entry + 1, best_start);
+    const bool far = best_start + best_count > 1024 * per_cylinder;
+    const bool fat12 =
+        partition.system == DiskSystem::Fat12 || (partition.system == DiskSystem::Fat && best_count <= 4068 * 8);
+    const bool fat32 =
+        partition.system == DiskSystem::Fat32 || (partition.system == DiskSystem::Fat && best_count > 2047 * 2048);
+    table[free_entry + 4] = fat12   ? 0x01
+                            : fat32 ? (far ? 0x0C : 0x0B)
+                                    : (best_count < 65536 ? 0x04 : (far ? 0x0E : 0x06));
+    place(free_entry + 5, best_start + best_count - 1);
+    put_le32(table, free_entry + 8, static_cast<std::uint32_t>(best_start));
+    put_le32(table, free_entry + 12, static_cast<std::uint32_t>(best_count));
+    disk_->write(*disk_, 0, table);
+
+    FormatOptions options{partition.name, 1, static_cast<std::uint32_t>(best_start), 63,
+                          static_cast<std::uint32_t>(heads)};
+    auto fresh = media::format_volume(partition.system, best_count * 512, options);
+    for (const auto& [at, bytes] : fresh.pieces) {
+      disk_->write(*disk_, best_start * 512 + at, bytes);
+    }
+    expected_.clear();
+  });
+}
+
+void ImageEdit::remove_partition(std::size_t volume) {
+  const auto* f = original_.format();
+  if (f == nullptr || f->id != "mbr") {
+    throw std::runtime_error("only a PC hard disk with an MBR partition table can have a partition taken off");
+  }
+  if (volume >= medium_.volumes.size()) {
+    throw std::runtime_error("it has no such partition");
+  }
+  change("Remove partition", [&] {
+    auto table = disk_->bytes(0, 512);
+    if (table.size() < 512) {
+      throw std::runtime_error("the MBR partition table can't be read");
+    }
+    const std::uint64_t offset = medium_.volumes[volume].offset / 512;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      if (type != 0 && type != 5 && type != 0x0F && type != 0x85 && le32(table, entry + 8) == offset) {
+        std::fill_n(table.begin() + static_cast<std::ptrdiff_t>(entry), 16, std::uint8_t{0});
+        disk_->write(*disk_, 0, table);
+        expected_.clear();
+        return;
+      }
+    }
+    std::uint64_t chain = 0;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      if (type == 5 || type == 0x0F || type == 0x85) {
+        chain = le32(table, entry + 8);
+        break;
+      }
+    }
+    std::uint64_t ebr = chain;
+    for (int i = 0; ebr != 0 && i < 64; ++i) {
+      auto here = disk_->bytes(ebr * 512, 512);
+      if (here.size() < 512 || here[510] != 0x55 || here[511] != 0xAA) {
+        break;
+      }
+      const auto type = here[0x1C2];
+      if (type != 0 && ebr + le32(here, 0x1C8) == offset) {
+        std::fill_n(here.begin() + 0x1BE, 16, std::uint8_t{0});
+        disk_->write(*disk_, ebr * 512, here);
+        expected_.clear();
+        return;
+      }
+      const auto next_type = here[0x1D2];
+      ebr = next_type == 5 || next_type == 0x0F || next_type == 0x85 ? chain + le32(here, 0x1D8) : 0;
+    }
+    throw std::runtime_error("it has no such partition");
   });
 }
 

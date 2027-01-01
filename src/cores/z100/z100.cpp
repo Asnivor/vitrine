@@ -18,6 +18,7 @@
 
 #include "cores/z100/z100.h"
 
+#include "cores/shared/i8080_debug.h"
 #include "cores/shared/i8086_unit.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pc_drives.h"
@@ -36,6 +37,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -95,7 +97,13 @@ std::size_t ram_bytes(const CoreCreateParams& params) {
 
 bool european(const CoreCreateParams& params) { return params.sync_settings.get_string("refresh") == "50"; }
 
-class Z100 final : public MachineBase, private OnScreenKeyboard, private Printer {
+class Z100 final : public MachineBase,
+                   public emu::Debuggable,
+                   public emu::Disassembler,
+                   public emu::Tracer,
+                   public emu::ExecHooks,
+                   private OnScreenKeyboard,
+                   private Printer {
 public:
   explicit Z100(const CoreCreateParams& params)
       : MachineBase("Zenith Z-100 Controller", kClockHz, european(params) ? kFrameClocks50 : kFrameClocks60),
@@ -105,7 +113,9 @@ public:
         switches_(switches(params)), video_(params.sync_settings.get_string("video_memory") != "32", video_mapping_),
         keyboard_(controller_, keyboard_program_),
         slots_{drive_slot("drive_a", "Drive A"), drive_slot("drive_b", "Drive B")}, second_link_{this},
-        second_(second_link_), unit_(*this) {
+        second_(second_link_),
+        second_debug_(second_, [this](std::uint16_t address) { return look_at_bus(second_address(address)); }),
+        unit_(*this) {
     add_power_buttons();
     for (std::size_t index = 0; index < slots_.size(); ++index) {
       floppy_.drives[index] = &slots_[index].drive();
@@ -134,7 +144,7 @@ public:
     add_domain(unit_.bus_domain());
     add_domain(video_domain_);
     add_domain(rom_domain_);
-    offer_debugger(unit_);
+    offer_debugger(*this);
     offer<MediaBay>(media_);
     offer<DriveActivity>(reports_);
     offer<DiskInfo>(reports_);
@@ -169,6 +179,57 @@ public:
   void put_settings(const SettingsValues& settings) override {
     volume_ = static_cast<int>(settings.get_int("volume"));
     set_monitor(settings.get_string("monitor"));
+  }
+
+  // ---- the debugger follows whichever processor has the bus ----
+  [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    return i8088_runs_ ? unit_.registers() : second_debug_.registers();
+  }
+
+  bool set_register(std::string_view name, std::uint64_t value) override {
+    return i8088_runs_ ? unit_.set_register(name, value) : second_debug_.set_register(name, value);
+  }
+
+  [[nodiscard]] std::uint64_t total_cycles() const override {
+    return i8088_runs_ ? unit_.total_cycles() : second_debug_.total_cycles();
+  }
+
+  [[nodiscard]] std::string cpu_name() const override { return i8088_runs_ ? "8088" : "8085"; }
+  [[nodiscard]] std::string pc_register() const override { return "PC"; }
+  [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
+    return i8088_runs_ ? unit_.disassemble(address) : second_debug_.disassemble(address);
+  }
+
+  [[nodiscard]] std::string trace_header() const override {
+    return i8088_runs_ ? unit_.trace_header() : second_debug_.trace_header();
+  }
+
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    unit_.set_trace_sink(sink);
+    second_debug_.set_trace_sink(std::move(sink));
+  }
+
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    unit_.set_exec_hook(hook);
+    second_debug_.set_exec_hook(std::move(hook));
+  }
+
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    const bool unit = unit_.set_step_hook(hook);
+    const bool second = second_debug_.set_step_hook(std::move(hook));
+    return unit && second;
+  }
+
+  bool set_port_write_hook(std::function<void(std::uint64_t, std::uint8_t)> hook) override {
+    const bool unit = unit_.set_port_write_hook(hook);
+    const bool second = second_debug_.set_port_write_hook(std::move(hook));
+    return unit && second;
+  }
+
+  bool set_ram_access_hook(std::function<void(std::uint64_t, bool)> hook) override {
+    const bool unit = unit_.set_ram_access_hook(hook);
+    const bool second = second_debug_.set_ram_access_hook(std::move(hook));
+    return unit && second;
   }
 
   void sync_state(StateArchive& archive) override {
@@ -298,9 +359,13 @@ private:
   struct SecondLink {
     Z100* machine;
     std::uint8_t fetch(std::uint16_t address) { return read(address); }
-    std::uint8_t read(std::uint16_t address) { return machine->read_bus(machine->second_address(address)); }
+    std::uint8_t read(std::uint16_t address) {
+      machine->second_ram_access(address, false);
+      return machine->read_bus(machine->second_address(address));
+    }
     void write(std::uint16_t address, std::uint8_t value) {
       machine->write_bus(machine->second_address(address), value);
+      machine->second_ram_access(address, true);
     }
     std::uint8_t input(std::uint8_t port) {
       machine->wait_for_port(port);
@@ -309,8 +374,9 @@ private:
     void output(std::uint8_t port, std::uint8_t value) {
       machine->wait_for_port(port);
       machine->write_io(port, value, false);
+      machine->second_port_write(port, value);
     }
-    static void instruction_start(std::uint16_t, bool) {}
+    void instruction_start(std::uint16_t pc, bool interrupt) { machine->second_instruction(pc, interrupt); }
     [[nodiscard]] static bool serial_in() { return false; }
     static void serial_out(bool) {}
   };
@@ -400,6 +466,14 @@ private:
     }
   }
 
+  void second_instruction(std::uint16_t pc, bool interrupt) { second_debug_.instruction(pc, interrupt); }
+  void second_port_write(std::uint8_t port, std::uint8_t value) { second_debug_.port_write(port, value); }
+  void second_ram_access(std::uint16_t address, bool write) {
+    if (second_is_ram(address)) {
+      second_debug_.ram_access(address, write);
+    }
+  }
+
   void wait_for_port(std::uint8_t port) {
     static_cast<void>(io_wait(port));
     while (!bus_ready()) {
@@ -415,6 +489,15 @@ private:
   }
   [[nodiscard]] std::uint32_t second_address(std::uint16_t address) const {
     return static_cast<std::uint32_t>(high_address_) << 16 | address;
+  }
+
+  [[nodiscard]] bool second_is_ram(std::uint16_t address) const {
+    const std::uint32_t at = second_address(address);
+    if (shows_rom(at) || (at >= kVideoStart && at < kVideoEnd)) {
+      return false;
+    }
+    const std::size_t decoded_at = at < kDecodedBytes ? decoded(at) : at;
+    return decoded_at < ram_.size();
   }
 
   [[nodiscard]] bool shows_rom(std::uint32_t address) const {
@@ -812,6 +895,7 @@ private:
   ByteSpanDomain rom_domain_{"ROM", std::span<std::uint8_t>{}, false};
   SecondLink second_link_;
   devices::I8085<SecondLink> second_;
+  I8080Debug<devices::I8085<SecondLink>> second_debug_;
   I8086Unit<Z100, false> unit_;
 };
 

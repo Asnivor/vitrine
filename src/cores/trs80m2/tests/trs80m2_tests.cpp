@@ -48,6 +48,26 @@ TEST_CASE("TRS-80 Model II: every key has a control (local)", "[trs80m2][local]"
   cores::testing::check_controls(machine);
 }
 
+TEST_CASE("TRS-80 Model II: four disk drives add drive 3 and 4 media slots and services (local)", "[trs80m2][local]") {
+  TestMachine four("trs80m2", "model2", {{"disk_drives", std::string("4")}});
+  auto* bay = four.session().core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(bay->slots().size() == 4);
+  auto* info = four.session().core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 4);
+  CHECK(info->drive_slot_id(2) == "disk3");
+  CHECK(info->drive_slot_id(3) == "disk4");
+
+  TestMachine two("trs80m2", "model2", {{"disk_drives", std::string("2")}});
+  bay = two.session().core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(bay->slots().size() == 2);
+  info = two.session().core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 2);
+}
+
 TEST_CASE("TRS-80 Model 12: port A0 sounds its beeper, which the Model II lacks (local)", "[trs80m2][local]") {
   const std::string model = GENERATE("model2", "model12");
   TestMachine machine("trs80m2", model);

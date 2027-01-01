@@ -8,6 +8,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -88,4 +90,27 @@ TEST_CASE("Z-100: CP/M-85 lists on the serial printer", "[z100][local][printer]"
   }
   CHECK(printed.starts_with("dir"));
   CHECK(printed.find("ASSIGN") != std::string::npos);
+}
+
+TEST_CASE("Z-100: the debugger follows the 8085 and the 8088", "[z100][local][debugger]") {
+  TestMachine machine("z100", "z100");
+  machine.insert_file("drive_a", kCpm85);
+  auto* debug = machine.session().core().service<emu::Debuggable>();
+  auto* disassembler = machine.session().core().service<emu::Disassembler>();
+  REQUIRE(debug != nullptr);
+  REQUIRE(disassembler != nullptr);
+  const auto has = [&](std::string_view name) {
+    return std::ranges::any_of(debug->registers(), [&](const auto& shown) { return shown.name == name; });
+  };
+  bool first = false;  // the 8088's turn
+  bool second = false; // the 8085's, which CP/M-85 runs on
+  for (int frame = 0; frame < 1800 && !(first && second); ++frame) {
+    machine.run(1);
+    const bool is_8088 = disassembler->cpu_name() == "8088";
+    (is_8088 ? first : second) = true;
+    CHECK(has("CS") == is_8088);
+    CHECK(has("HL") != is_8088);
+  }
+  CHECK(first);
+  CHECK(second);
 }

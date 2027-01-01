@@ -153,6 +153,24 @@ TEST_CASE("CP/M disks: QX boot sectors keep their separate byte counts", "[cpm-d
   CHECK(cpm_data_start(qx16) == 19'456);
 }
 
+TEST_CASE("CP/M disks: z88dk's QX-10 directory has 64 entries", "[cpm-disk]") {
+  const auto& epson = cpm_disk_format("qx10");
+  const auto& z88dk = cpm_disk_format("qx10-z88dk");
+  CHECK(epson.entries == 128);
+  CHECK(z88dk.entries == 64);
+  CHECK(z88dk.directory_blocks == 1);
+
+  const auto program = numbered(40'000);
+  const auto disk = cpm_disk_with_file(z88dk, "GAME.COM", program);
+  const auto found = read_cpm_disk(disk);
+  REQUIRE(found.has_value());
+  CHECK(found->format->id == "qx10-z88dk");
+
+  const auto image = cpm_sectors_from_flux(disk, z88dk);
+  REQUIRE(image.has_value());
+  CHECK(identify_cpm_sectors(*image, "qx10") == &z88dk);
+}
+
 TEST_CASE("CP/M disks: load COM puts the program in Kaypro data blocks", "[cpm-disk]") {
   const auto program = numbered(1'500);
   const auto disk = load_cpm_disk(program, "TEST.COM", "kaypro", "kaypro-2");
