@@ -5,8 +5,10 @@
 #include "host/screen_artwork/artwork_files.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <miniz.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -104,6 +106,25 @@ TEST_CASE("The user's choice comes first, and one that is gone is reported", "[a
   CHECK(files.find(kGames)[3].how == How::ChosenMissing);
   files.choose("gnw_dkong3", {});
   CHECK(files.find(kGames)[3].how == How::None);
+}
+
+TEST_CASE("An archive with a name of its own is known by its layout", "[artwork-files]") {
+  const Folder folder;
+  const auto file = folder.put("nice pictures.zip");
+  mz_zip_archive archive{};
+  REQUIRE(mz_zip_writer_init_heap(&archive, 0, 0));
+  const std::string layout = "<!-- gnw_ball.lay --><mamelayout version=\"2\"/>";
+  REQUIRE(mz_zip_writer_add_mem(&archive, "photo.png", "0123456789", 10, 6));
+  REQUIRE(mz_zip_writer_add_mem(&archive, "default.lay", layout.data(), layout.size(), 6));
+  void* data = nullptr;
+  std::size_t size = 0;
+  REQUIRE(mz_zip_writer_finalize_heap_archive(&archive, &data, &size));
+  std::ofstream(file, std::ios::binary).write(static_cast<const char*>(data), static_cast<std::streamsize>(size));
+  mz_zip_writer_end(&archive);
+  mz_free(data);
+  const auto found = ArtworkFiles(folder.path()).find(kGames);
+  CHECK(found[0].how == How::Layout);
+  CHECK(found[1].how == How::None);
 }
 
 TEST_CASE("A cartridge that no list knows has artwork called as its file is", "[artwork-files]") {

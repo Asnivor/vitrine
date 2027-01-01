@@ -43,6 +43,7 @@ struct BezelShape {
 };
 
 // A word printed on the case, placed by the UI over the drawn case.
+// Where the real one has its maker's name or emblem, ours says VITRINE; the name of the model stays.
 struct BezelLabel {
   enum Style : std::uint8_t {
     Small = 0,     // small print (control names)
@@ -895,7 +896,7 @@ inline constexpr BezelShape kPx8Shapes[] = {
     {0.2250f, 0.8580f, 0.2800f, 0.9270f, BezelShape::Plate, 0xCFC8BA},
 };
 inline constexpr BezelLabel kPx8Labels[] = {
-    {"EPSON", 0.0697f, 0.1020f, 0.0680f, 0x1C1B1A, BezelLabel::Logo, false},
+    {"VITRINE", 0.0697f, 0.1020f, 0.0560f, 0x1C1B1A, BezelLabel::Logo, false},
     {"VIEW ANGLE", 0.3030f, 0.8980f, 0.0300f, 0xC8C4BC, BezelLabel::Small, false},
     {"PX-8", 0.8060f, 0.8750f, 0.0620f, 0xE0DCD4, BezelLabel::Small, false},
     {"1", 0.0937f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
@@ -936,7 +937,7 @@ inline constexpr BezelShape kX07Shapes[] = {
     {0.8801f, 0.8667f, 0.9065f, 0.9911f, BezelShape::Plate, 0xF07F1E},
 };
 inline constexpr BezelLabel kX07Labels[] = {
-    {"Canon", 0.6360f, 0.2711f, 0.0620f, 0xD5D8DA, BezelLabel::Badge, true},
+    {"Vitrine", 0.6360f, 0.2711f, 0.0500f, 0xD5D8DA, BezelLabel::Badge, true},
     {"X-07", 0.6374f, 0.4089f, 0.0900f, 0xD5D8DA, BezelLabel::Logo, true},
     {"HAND HELD COMPUTER", 0.6360f, 0.4867f, 0.0260f, 0xD5D8DA, BezelLabel::Small, true},
     {"F1", 0.1385f, 0.8578f, 0.0300f, 0xE6E6E4, BezelLabel::Plate, true},
@@ -962,7 +963,7 @@ inline constexpr BezelShape kPx4Shapes[] = {
     {0.0720f, 0.1510f, 0.9280f, 0.3000f, BezelShape::Plate, 0x18191A},
 };
 inline constexpr BezelLabel kPx4Labels[] = {
-    {"EPSON", 0.1190f, 0.0980f, 0.0640f, 0x1C1B1A, BezelLabel::Logo, false},
+    {"VITRINE", 0.1190f, 0.0980f, 0.0530f, 0x1C1B1A, BezelLabel::Logo, false},
     {"1", 0.1518f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
     {"10", 0.3130f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
     {"20", 0.4946f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
@@ -1004,7 +1005,7 @@ inline constexpr BezelShape kNc100Shapes[] = {
     {0.9058f, 0.0863f, 0.9091f, 0.1220f, BezelShape::Plate, 0xD8DADC},
 };
 inline constexpr BezelLabel kNc100Labels[] = {
-    {"Amstrad", 0.1324f, 0.2120f, 0.0720f, 0x5AA0DC, BezelLabel::Logo, false},
+    {"Vitrine", 0.1324f, 0.2120f, 0.0720f, 0x5AA0DC, BezelLabel::Logo, false},
     {"Notepad", 0.2576f, 0.2326f, 0.0420f, 0xD8DADC, BezelLabel::Small, false},
     {"COMPUTER NC100", 0.3353f, 0.2326f, 0.0240f, 0xD8DADC, BezelLabel::Small, false},
     {"User friendly", 0.7945f, 0.3021f, 0.0320f, 0x5AA0DC, BezelLabel::Small, false},
@@ -1059,7 +1060,7 @@ inline constexpr BezelShape kNc200Shapes[] = {
     {0.0750f, 0.8420f, 0.9130f, 0.9800f, BezelShape::Plate, 0x17181A},
 };
 inline constexpr BezelLabel kNc200Labels[] = {
-    {"Amstrad", 0.5000f, 0.1150f, 0.0400f, 0x3A3530, BezelLabel::Logo, true},
+    {"Vitrine", 0.5000f, 0.1150f, 0.0400f, 0x3A3530, BezelLabel::Logo, true},
     {"Function", 0.0860f, 0.9120f, 0.0240f, 0xE8D24A, BezelLabel::Small, false},
     {"Control", 0.0860f, 0.9550f, 0.0240f, 0xD6D6D6, BezelLabel::Small, false},
     {"1", 0.1340f, 0.8680f, 0.0280f, 0xD6D6D6, BezelLabel::Small, false},
@@ -1274,7 +1275,7 @@ inline constexpr BezelLabel kTatungLabels[] = {
 // Tandy's CM-8, the CoCo 3's own colour monitor (a light grey case, a dark surround, the badge on the chin): drawn
 // from photographs of the CM-8 beside a CoCo 3, on the Cub's monitor case shape.
 inline constexpr BezelLabel kCm8Labels[] = {
-    {"TANDY", 0.10f, 0.940f, 0.014f, 0x54565A, BezelLabel::Plate, true},
+    {"VITRINE", 0.10f, 0.940f, 0.013f, 0x54565A, BezelLabel::Plate, true},
     {"CM-8", 0.80f, 0.940f, 0.014f, 0x54565A, BezelLabel::Plate, true},
 };
 

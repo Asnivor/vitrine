@@ -3,14 +3,16 @@
 
 #include "host/screen_artwork/artwork_files.h"
 
-#include "common/zip_reader.h"
 #include "devices/video/screen_artwork/mame_layout.h"
 #include "devices/video/screen_artwork/screen_artwork.h"
+
+#include <miniz.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <system_error>
 #include <tuple>
 #include <utility>
@@ -110,25 +112,39 @@ enum class Likeness : std::uint8_t { None, Title, Exact };
   return !outside.empty() && outside == without_series(plain(title.outside)) ? Likeness::Title : Likeness::None;
 }
 
-// The layout files of a zip archive, one after the other.
+// The layout files of a zip archive, one after the other. An archive may have a hundred megabytes of photographs in it:
+// only its directory and the layouts are read.
 [[nodiscard]] std::string layouts_in(const std::filesystem::path& path) {
+  constexpr mz_uint64 kLongest = 1 << 20;
   std::string result;
-  const auto bytes = read_file(path);
-  if (!bytes) {
+  std::ifstream in(path, std::ios::binary | std::ios::ate);
+  if (!in) {
     return result;
   }
-  try {
-    const ZipReader zip(std::as_bytes(std::span(*bytes)));
-    for (const std::string& name : zip.names()) {
-      if (plain(name).ends_with("lay")) {
-        if (const auto text = zip.read(name)) {
-          result += "<!-- " + utf8(std::filesystem::path(name).stem()) + " -->";
-          result.append(reinterpret_cast<const char*>(text->data()), text->size());
-        }
-      }
+  const auto size = static_cast<mz_uint64>(in.tellg());
+  mz_zip_archive archive{};
+  archive.m_pIO_opaque = &in;
+  archive.m_pRead = [](void* file, mz_uint64 offset, void* to, std::size_t count) -> std::size_t {
+    auto& stream = *static_cast<std::ifstream*>(file);
+    stream.clear();
+    stream.seekg(static_cast<std::streamoff>(offset));
+    stream.read(static_cast<char*>(to), static_cast<std::streamsize>(count));
+    return static_cast<std::size_t>(stream.gcount());
+  };
+  if (!mz_zip_reader_init(&archive, size, 0)) {
+    return result; // it isn't a zip archive, or a broken one
+  }
+  const std::unique_ptr<mz_zip_archive, decltype(&mz_zip_reader_end)> close(&archive, &mz_zip_reader_end);
+  for (mz_uint index = 0; index < mz_zip_reader_get_num_files(&archive); ++index) {
+    mz_zip_archive_file_stat stat{};
+    if (!mz_zip_reader_file_stat(&archive, index, &stat) || stat.m_uncomp_size > kLongest ||
+        !plain(stat.m_filename).ends_with("lay")) {
+      continue;
     }
-  } catch (const std::exception&) {
-    return {}; // it isn't a zip archive, or a broken one
+    std::string text(static_cast<std::size_t>(stat.m_uncomp_size), '\0');
+    if (mz_zip_reader_extract_to_mem(&archive, index, text.data(), text.size(), 0)) {
+      result += "<!-- " + std::string(stat.m_filename) + " -->" + text;
+    }
   }
   return result;
 }

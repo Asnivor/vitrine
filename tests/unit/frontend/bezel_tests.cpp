@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iterator>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -97,6 +98,27 @@ TEST_CASE("Every LCD game's case is a game's, and a folding one's hinge is betwe
   for (const auto& game : cores::lcdgames::nintendo_games()) {
     INFO(game.id);
     CHECK((handheld_bezel(game.id) != nullptr || game.id == "bassmate")); // its case isn't drawn yet
+  }
+}
+
+TEST_CASE("No bezel has a maker's name on it", "[frontend][bezel]") {
+  std::vector<BezelModel> models(std::begin(kBezelModels), std::end(kBezelModels));
+  const auto handhelds = handheld_bezels();
+  models.insert(models.end(), handhelds.begin(), handhelds.end());
+  for (const auto& m : models) {
+    INFO(m.id);
+    for (const auto& label : m.labels) {
+      std::string text(label.text);
+      INFO(text);
+      std::ranges::transform(text, text.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? char(c + 32) : c; });
+      for (const char* maker :
+           {"acorn",    "amstrad",  "apple",       "atari",   "cambridge",   "canon",      "commodore", "digital",
+            "epson",    "gce",      "ibm",         "kaypro",  "konami",      "microvitec", "milton",    "nec",
+            "nintendo", "olivetti", "osborne",     "philips", "sharp",       "sinclair",   "sony",      "tandy",
+            "tatung",   "tiger",    "radio shack", "vectrex", "game & watch"}) {
+        CHECK(text.find(maker) == std::string::npos);
+      }
+    }
   }
 }
 
