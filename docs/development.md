@@ -93,7 +93,8 @@ Movies depend on this.
 - `src/devices/` is organised by **function, then component, one folder per component**, e.g.
   `devices/sound/ay3891x/` and `devices/storage/floppy/controllers/upd765/`.
 - **Never** put every component of a type in one flat folder, MAME-style.
-- Each component folder holds its sources, tests and a README recording where it was ported from.
+- Each component folder holds its sources, tests and a README recording where it was ported from. Every other folder of
+  sources has one too: what it is for, and what each file holds. A `[catalogue]` test names those without.
 - Each core's folder has a README too: what each file holds, the devices it is built from, where its parts come from, and a
   link to its document in `docs/`. The site links every machine to it, and a `[catalogue]` test fails for
   any folder of sources without one.
