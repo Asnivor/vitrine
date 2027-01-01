@@ -781,6 +781,11 @@ App::App(Options options)
     }
   });
   wire_shelf();
+  ui_->list_machines_by(frontend::machine_order(config_.get_string("launcher/order", "name")),
+                        [this](frontend::MachineOrder order) {
+                          config_.set_string("launcher/order", std::string(frontend::to_string(order)));
+                          save_config();
+                        });
   if (state_ == State::Launcher) {
     select_machine(options_.choose_core.empty() ? config_.get_string("launcher/last_core", "zxspectrum")
                                                 : options_.choose_core);
@@ -2039,17 +2044,7 @@ void App::update_info() {
   } else {
     ui_->set_input_display("");
   }
-  const Uint64 now = SDL_GetTicksNS();
-  const auto frame = session_->core().counters().frame;
-  if (fps_window_start_ == 0 || frame < fps_window_frame_) {  // first time, or rewound / loaded
-    fps_window_start_ = now;
-    fps_window_frame_ = frame;
-  } else if (now - fps_window_start_ >= 500'000'000) {
-    const double seconds = static_cast<double>(now - fps_window_start_) / 1e9;
-    fps_ = static_cast<double>(frame - fps_window_frame_) / seconds;
-    fps_window_start_ = now;
-    fps_window_frame_ = frame;
-  }
+  fps_ = speed_meter_.rate(SDL_GetTicksNS());
   update_rewind_racing();
   if (!fps && !counter && !lag) {
     ui_->set_info("");
@@ -4760,6 +4755,9 @@ void App::look_ahead(const emu::InputFrame& input) {
 void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
   const int skip = std::stoi(speed_settings_.get_string("frame_skip"));
   const bool auto_minimize = speed_settings_.get_bool("auto_minimize_skipping");
+  if (count > 0) {
+    speed_meter_.begins(session_->core().counters().frame, SDL_GetTicksNS());
+  }
   for (int i = 0; i < count; ++i) {
     if (lua_) {
       lua_->before_frame();  // onframestart may call joypad.set for this very frame

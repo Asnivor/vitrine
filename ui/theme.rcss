@@ -99,6 +99,8 @@ body {
 .machine-name { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .machine-year { flex: 0 0 auto; margin-left: 8dp; font-size: 13dp; color: #8b95a7; }
 .machine.selected { background-color: #3fa9f5; color: #04111d; font-weight: 600; }
+.machine-maker { color: #8b95a7; }
+.machine.selected .machine-maker { color: #04111d; font-weight: 400; }
 .machine.selected .machine-year { color: #04111d; font-weight: 400; }
 .no-match { flex: 100 1 0; font-size: 15dp; color: #a3adbf; }
 .start-foot { display: flex; flex-direction: row; margin-top: 10dp; font-size: 12dp; color: #717d93; }
@@ -5718,7 +5720,7 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .about-words { margin-top: 2dp; font-size: 13dp; line-height: 19dp; color: #a9b2c3; white-space: pre-wrap; word-break: break-word; }
 #about-text.licence .about-words { font-family: "JetBrains Mono"; font-size: 11dp; line-height: 16dp; }
 
-/* The order of the Games list. */
+/* The order of the lists of machines and games. */
 .shelf-order { justify-content: flex-start; max-width: none; margin: -6dp 0 10dp 0; }
 .shelf-order .pill { margin: 2dp 6dp 2dp 0; }
 

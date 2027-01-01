@@ -5,8 +5,9 @@ three drafts (decision 56); it replaces the makers' panels of decision 25.
 
 ## What it shows
 
-- **The list.** Every machine by name with the year its family first went on sale (`CoreInfo::year`), read down the
-  columns, the jukebox last. Three columns, two in a window under 1,100 dp wide, one under 820 dp. At 1280x720 it fits
+- **The list.** Every machine with the year its family first went on sale (`CoreInfo::year`), read down the
+  columns, the jukebox last. By name, by maker (whose name then stands before the machine's) or by year
+  (`frontend/machine_order.h`); the choice is remembered (`launcher/order`), and a search keeps it. Three columns, two in a window under 1,100 dp wide, one under 820 dp. At 1280x720 it fits
   without scrolling.
 - **The search box.** It has the keyboard from the start: typing narrows the list by maker, system, year, description
   and models. A search that leaves out the selected machine selects the first it finds. Up and Down

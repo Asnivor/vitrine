@@ -10,6 +10,8 @@ Changes that users will notice. For the technical details see the commit history
 - The Kaypro, Zorba, Visual 1050, Tiki 100, alphaTronic PC and Zenith Z-100 can receive a text file through their serial
   port, as if another computer were sending it.
 - Saturn games run much faster: *Virtua Fighter* and *Sega Rally* gained 60 to 80% in heavy scenes on our test computer. Much of that comes from giving the sound, and the sprites and polygons, a processor each. That needs a computer with six processors or more (counted as Windows does, with two for most cores), and can be switched off in the machine's settings. The timing has changed slightly, so Saturn movies recorded with an earlier version may no longer play back exactly.
+- The start screen lists the machines by name, by maker or by year, as you choose, and remembers it.
+- The speed shown by **Show FPS** is steady when the machine is. It used to jump between 58 and 62 in games that ran at exactly their own speed.
 - The Saturn's recompiler and second processor are on from the start, as their settings say. In 0.2.0 they stayed off until you changed one of the Saturn's settings while it ran, so games ran at about half the speed they should have. The Poisk forgot the volume you had set in the same way.
 - The Victor 9000 takes disks as Applesauce's flux images (`.a2r`).
 - The Videoton TVC takes cartridges in `.rom` files.

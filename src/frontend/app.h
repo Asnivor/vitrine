@@ -17,6 +17,7 @@
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
 #include "frontend/presenter.h"
+#include "frontend/speed_meter.h"
 #include "frontend/startup_screens.h"
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
@@ -623,8 +624,7 @@ private:
   bool mouse_on_ui_ = false; // the button held went down on the menu bar or a panel, not on the picture
   [[nodiscard]] bool machine_has_mouse() const;
   void set_mouse_captured(bool on);
-  Uint64 fps_window_start_ = 0;
-  std::uint64_t fps_window_frame_ = 0;
+  frontend::SpeedMeter speed_meter_;
   double fps_ = 0;
   // On-screen keyboard: its layout, and the keys its clicks hold down.
   std::vector<emu::KeyboardRow> keyboard_layout_;

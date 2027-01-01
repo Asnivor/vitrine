@@ -23,6 +23,8 @@ add_executable(vitrine_tests
   unit/frontend/cassette_tests.cpp
   unit/frontend/drive_sounds_tests.cpp
   unit/frontend/emulation_thread_tests.cpp
+  unit/frontend/machine_order_tests.cpp
+  unit/frontend/speed_meter_tests.cpp
   unit/frontend/viewer_frame_tests.cpp
   unit/frontend/window_layout_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/window_layout.cpp

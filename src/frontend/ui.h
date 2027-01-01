@@ -6,6 +6,7 @@
 #include "emu/services.h"
 #include "frontend/monitors.h"
 #include "frontend/cassette.h"
+#include "frontend/machine_order.h"
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
 #include "frontend/cartridge_panel.h"
@@ -151,6 +152,8 @@ public:
   void on_shelf(ShelfCallbacks callbacks);
   void show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders);
   void show_shelf_order(bool recent);
+  // The order of the machines' list, and what to call when the user chooses another.
+  void list_machines_by(MachineOrder order, std::function<void(MachineOrder)> changed);
   void show_shelf_note(const std::string& note);
   void show_game(const Game& game);
   void open_shelf(bool games);
