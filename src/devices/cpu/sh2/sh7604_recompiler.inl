@@ -36,11 +36,22 @@ void Sh7604Recompiler<Link>::make_frame() {
   Emitter& e = emitter_;
   e.begin(true);
   e.go(Emitter::saved(1));
+  const auto look = [&](const void* (*function)(Sh7604Recompiler*), Reason otherwise) {
+    call(reinterpret_cast<const void*>(function), 1);
+    const Jump none = e.jump_if(When::kEqual, Width::k64, t(0), number(0));
+    e.go(t(0));
+    e.here(none);
+    e.move(Size::k64, t(0), number(otherwise));
+  };
   const Label missing_careful = e.label();
-  e.move(Size::k64, t(0), number(kNear));
+  look(&arrive<true>, kNear);
+  const Jump near = e.jump();
+  const Label back = e.label();
+  look(&come_back, kNext);
   const Jump out = e.jump();
   const Label missing = e.label();
-  e.move(Size::k64, t(0), number(kNext));
+  look(&arrive<false>, kNext);
+  e.here(near);
   e.here(out);
   const Label leave = e.label();
   e.leave();
@@ -50,6 +61,7 @@ void Sh7604Recompiler<Link>::make_frame() {
   }
   leave_ = e.address_of(leave);
   missing_ = e.address_of(missing);
+  back_ = e.address_of(back);
   missing_careful_ = e.address_of(missing_careful);
   memory_.keep();
   enter_ = enter;
@@ -188,12 +200,7 @@ void Sh7604Recompiler<Link>::run() {
       cpu.stop_ = std::min(cpu.attention_, limit);
     }
     const std::size_t place = pc >> 1 & 7;
-    const auto entry = [&] {
-      const Unit& at = units_[unit];
-      return fetched && (pc & 2) != 0 ? (close ? at.resumed_careful : at.resumed)[place >> 1]
-                                      : (close ? at.careful : at.entries)[place];
-    };
-    if (entry() == (close ? missing_careful_ : missing_)) {
+    if (entry(units_[unit], pc, fetched, close) == (close ? missing_careful_ : missing_)) {
       if (++(close ? units_[unit].careful_visits : units_[unit].visits)[place] < (close ? kVisitsCareful : kVisits) &&
           !eager_) {
         step_to_jump();
@@ -210,7 +217,7 @@ void Sh7604Recompiler<Link>::run() {
       }
     }
     ++library_->running;
-    const std::intptr_t reason = enter_(&cpu, entry());
+    const std::intptr_t reason = enter_(&cpu, entry(units_[unit], pc, fetched, close));
     --library_->running;
     close = reason == kNear;
     if (cpu.fault_) {
@@ -219,10 +226,39 @@ void Sh7604Recompiler<Link>::run() {
       cpu.back_ = false;
     } else if (reason == kStep) {
       cpu.step();
-    } else if (reason == kBack && cpu.looks_) {
-      cpu.look_at_loop();
     }
   }
+}
+
+// As run() goes on after a block. Two lines in use may share a place in the cache's table, so this comes up often.
+template <class Link>
+template <bool kClose>
+const void* Sh7604Recompiler<Link>::arrive(Sh7604Recompiler* self) {
+  Cpu& cpu = self->cpu_;
+  self->look_at_limit();
+  const std::uint32_t pc = cpu.pc_;
+  if (cpu.waits_ || cpu.time_ >= cpu.stop_ || cpu.level_ > cpu.mask_ || cpu.dma_on_ || cpu.fault_ || cpu.asleep_ ||
+      (pc & 1) != 0) {
+    return nullptr;
+  }
+  const std::uint32_t unit = self->know_line(pc);
+  const bool fetched = cpu.fetched_from_ == (pc & ~3U);
+  if (unit == 0 || (fetched && self->units_[unit].words[pc >> 2 & 3] != cpu.fetched_)) {
+    return nullptr;
+  }
+  const void* const code = self->entry(self->units_[unit], pc, fetched, kClose);
+  return code == (kClose ? self->missing_careful_ : self->missing_) ? nullptr : code;
+}
+
+template <class Link>
+const void* Sh7604Recompiler<Link>::come_back(Sh7604Recompiler* self) {
+  if (self->cpu_.fault_) {
+    return nullptr;
+  }
+  if (self->cpu_.looks_) {
+    self->cpu_.look_at_loop();
+  }
+  return arrive<false>(self);
 }
 
 template <class Link>
@@ -733,8 +769,7 @@ void Sh7604Recompiler<Link>::go_to(std::uint32_t target, bool jumps) {
     const Jump counts = e.jump_if(When::kEqual, Width::k32, state(cpu_.inner_), bits(target));
     e.here(did);
     e.move(Size::k32, state(cpu_.branch_), bits(from));
-    e.move(Size::k64, t(0), number(kBack));
-    Emitter::to(e.jump(), leave_);
+    Emitter::to(e.jump(), back_);
     e.here(counts);
   }
   go_on_at(target);

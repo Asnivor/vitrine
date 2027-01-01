@@ -77,7 +77,6 @@ private:
     kNext, // go on at pc
     kStep, // the interpreter is to do the instruction at pc
     kNear, // the same, but the limit is close
-    kBack, // go on at pc, which is before: the program may be waiting
   };
 
   struct Unit {
@@ -148,6 +147,16 @@ private:
   static std::intptr_t read(Sh7604Recompiler* self, std::intptr_t address, std::intptr_t site);
   // The processor's state is complete: the write may stop it, or begin its program again.
   static std::intptr_t write(Sh7604Recompiler* self, std::intptr_t address, std::intptr_t value, std::intptr_t site);
+  // The code at pc, which isn't where the block looked for it. Nothing if run() has to see to something first.
+  template <bool kClose>
+  static const void* arrive(Sh7604Recompiler* self);
+  // The same after a jump back, where the program may be waiting
+  static const void* come_back(Sh7604Recompiler* self);
+  [[nodiscard]] const void* entry(const Unit& unit, std::uint32_t pc, bool fetched, bool close) const {
+    const std::size_t place = pc >> 1 & 7;
+    return fetched && (pc & 2) != 0 ? (close ? unit.resumed_careful : unit.resumed)[place >> 1]
+                                    : (close ? unit.careful : unit.entries)[place];
+  }
 
   // The same for a write that touches nothing else. No: it has to be done by write().
   bool write_soon(std::uint32_t to, std::uint32_t value, int bytes);
@@ -262,6 +271,7 @@ private:
     recompiler::Frame enter = nullptr;
     const void* leave = nullptr;   // with the reason in the first scratch register
     const void* missing = nullptr; // there is no block at pc
+    const void* back = nullptr;    // the same after a jump back
     const void* missing_careful = nullptr;
     std::vector<Unit> units = std::vector<Unit>(kUnits);
     std::vector<std::uint32_t> buckets = std::vector<std::uint32_t>(kBuckets);
@@ -281,6 +291,7 @@ private:
   recompiler::Frame& enter_ = library_->enter;
   const void*& leave_ = library_->leave;
   const void*& missing_ = library_->missing;
+  const void*& back_ = library_->back;
   const void*& missing_careful_ = library_->missing_careful;
 
   std::vector<Unit>& units_ = library_->units;
