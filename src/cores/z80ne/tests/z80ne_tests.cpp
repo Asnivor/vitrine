@@ -13,6 +13,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -243,6 +244,49 @@ TEST_CASE("Z80NE: a tape loads through the LX385 and the BASIC starts (local)", 
   chord(machine, "Hex 4");
   machine.run(200);
   CHECK(video_text(machine).find("BASIC") != std::string::npos);
+}
+
+TEST_CASE("Z80NE: accelerated tapes load the same memory, and sooner (local)", "[z80ne][typing][local]") {
+  const std::filesystem::path tape = kTapes / "tapebas" / "basic 1' parte 1200bps.wav";
+  if (!std::filesystem::exists(tape)) {
+    SKIP("Local Z80NE tapes are missing");
+  }
+  struct Loaded {
+    int frames = 0;
+    std::vector<std::uint8_t> memory;
+  };
+  const auto load = [&](bool accelerate) {
+    TestMachine machine("z80ne", "z80net", {{"accelerate_loaders", accelerate}});
+    machine.insert_file("tape", tape);
+    const auto* factory = cores::find_core("z80ne");
+    emu::SettingsValues sync(factory->sync_schema());
+    sync.set("model", std::string("z80net"));
+    std::ifstream in(tape, std::ios::binary);
+    const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    host::Typist typist(machine.session().core(), "z80ne");
+    typist.type(host::loading_script(*factory, sync, "basic.wav", bytes));
+    Loaded out;
+    // The loader says that it reads the rest of the tape, and then does.
+    for (int frame = 0; frame < 3000; ++frame) {
+      auto input = machine.session().make_input();
+      typist.fill(input);
+      machine.session().run_frame(input);
+      if (out.frames == 0 && video_text(machine).find("LETTURA") != std::string::npos) {
+        out.frames = frame;
+      }
+    }
+    for (std::uint32_t address = 0x1000; address < 0x3000; ++address) {
+      out.memory.push_back(machine.peek(address, "System Bus"));
+    }
+    return out;
+  };
+  const Loaded slow = load(false);
+  const Loaded fast = load(true);
+  CHECK(slow.frames > 0);
+  CHECK(fast.frames + 800 < slow.frames);
+  CHECK(std::ranges::count(slow.memory, 0) < 7000);
+  const auto differing = std::ranges::mismatch(slow.memory, fast.memory).in1 - slow.memory.begin();
+  CHECK(differing == static_cast<std::ptrdiff_t>(slow.memory.size()));
 }
 
 TEST_CASE("Z80NE: a tape recorded on the LX385 comes back and loads again (local)", "[z80ne][local]") {

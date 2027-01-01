@@ -75,7 +75,8 @@ a 0, and a gap leaves a 1. On the tape a 1 bit is eight cycles of 2400 x baud/30
 (1200 baud: 9600 and 4800 Hz): the local WAVs are at those tones. Writing to the tape: the UART's serial output
 picks the half period of a square wave at the same rate. Two recorders' slots exist (`tape`, `tape2`); the tape deck
 is the shared `cores/shared/cassette` with its transport buttons and CSW write-back. The monitor's motor writes run
-the deck only while Play is down. There is no loader acceleration: the real UART and tape run in real time.
+the deck only while Play is down. `accelerate_loaders` (on)
+runs the tape and the UART on to the next byte while a program waits for it: the program and the memory are the same.
 
 ### The LX390 floppy controller
 

@@ -190,6 +190,10 @@ const SettingsSchema& sync_schema_instance() {
                "The LX385's P4 jumper: with it the UART sends and checks an even parity bit, which the tapes have; "
                "without it the frame has no parity bit.",
                true);
+    s.add_bool("accelerate_loaders", "Accelerate loaders",
+               "The waits for a tape's next byte are cut short; every bit is still read from the signal and the memory "
+               "loaded is identical. Off, tapes load in real time.",
+               true);
     return s;
   }();
   return schema;
@@ -244,7 +248,8 @@ public:
     if (has_lx387_) {
       keyboard_ = std::make_unique<Keyboard>(controller_);
     }
-    cassette_ = std::make_unique<Lx385>(controller_, clock_, baud_, !parity_check_);
+    cassette_ = std::make_unique<Lx385>(controller_, clock_, baud_, !parity_check_,
+                                        params.sync_settings.get_bool("accelerate_loaders"));
     cassette_->attach(bay_);
     if (has_floppy_) {
       floppy_ = std::make_unique<Lx390>(bay_, kCpuHz);
