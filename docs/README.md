@@ -16,6 +16,7 @@ The project's working documents. **When you add a document, add it to this index
 | [media-queue.md](media-queue.md) | Media queues per slot (multi-tape and multi-disk games), and media inside zip archives |
 | [video-dump-parity.md](video-dump-parity.md) | Video dumps: the checklist for parity with BizHawk's dump settings, writers and ffmpeg presets |
 | [emulation-thread.md](emulation-thread.md) | Design: emulation on its own thread (backlog 29): why (a slow present or frame starves the sound), the Session owned by the emulation thread, calls and posts, the published status, the order of work |
+| [gpu-rendering.md](gpu-rendering.md) | Proposal: a layer by which cores draw on the graphics card (N64 first, then the Dreamcast and the PSP): SDL_GPU compute shaders, exact to the software renderer; stages, risks, open questions |
 | [issues.md](issues.md) | The issue tracker: what gets an issue, the labels, and what to do with issues that others open |
 | [wanted-media.md](wanted-media.md) | The firmware, media, documents and photographs we could not find, for the user to locate: a running list, one line a file. |
 | [firmware.md](firmware.md) | Every ROM and firmware file each system can use, generated from the cores' declarations (`vitrine-cli firmware --markdown`): required or optional, shipped or not, and the known dumps with sizes and SHA-1s |
