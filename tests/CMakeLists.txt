@@ -55,6 +55,7 @@ add_executable(vitrine_tests
   unit/media/adam_eos_edit_tests.cpp
   unit/media/adfs_edit_tests.cpp
   unit/media/opus_dos_edit_tests.cpp
+  unit/media/exeldos_edit_tests.cpp
   unit/media/mega_cd_backup_media_tests.cpp
   unit/media/psx_card_media_tests.cpp
   unit/media/saturn_backup_media_tests.cpp
@@ -118,6 +119,7 @@ add_executable(vitrine_tests
   unit/media/sedoric_edit_tests.cpp
   unit/media/recorded_edit_tests.cpp
   unit/media/single_piece_edit_tests.cpp
+  unit/media/polymorphic_edit_tests.cpp
   unit/media/sega_dos_damage_tests.cpp
   unit/media/sparta_dos_damage_tests.cpp
   unit/media/ti99_dos_damage_tests.cpp

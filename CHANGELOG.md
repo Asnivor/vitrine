@@ -37,6 +37,7 @@ Changes that users will notice. For the technical details see the commit history
 - The Dragon and the Color Computer can have four disk drives, and the Spectravideo SVI-318 and 328 have a printer.
 - Amiga: a setting chooses which game of a WHDLoad pack with several starts.
 - The media tool adds, renames and deletes files on VTech Laser and VZ disks, `.vz` programs among them.
+- The media tool adds, renames and deletes files on disks of the SF-7000, the EXL 100 and the Poly-8813.
 - The media tool changes files in folders on QL disks, and adds and removes partitions on a PC hard disk that has some already
   (`vitrine-cli media add-partition` and `delete-partition`).
 - The media tool lists BASIC programs of the KC 85 and KC 87 (`.sss`).

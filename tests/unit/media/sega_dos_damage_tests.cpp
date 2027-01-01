@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/check/check.h"
+#include "media/edit/edit.h"
 #include "media/medium/medium.h"
 #include "media/volume/source.h"
 
@@ -10,6 +12,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -185,4 +188,58 @@ TEST_CASE("Sega largest block and C0 chains do not make a file", "[media][damage
     CHECK((medium.volumes.empty() || medium.volumes[0].files == nullptr ||
            medium.volumes[0].files->list().empty()));
   }
+}
+
+TEST_CASE("Sega Disk BASIC edit adds, renames and deletes a file", "[media][edit][sega-dos]") {
+  Bytes image = blank_sega();
+  media::ImageEdit edit(media::open_medium(image, "disk.bin"));
+  REQUIRE(edit.can_change(0));
+  const auto original_free = edit.medium().volumes[0].files->free_bytes();
+  REQUIRE(original_free);
+
+  CHECK_THROWS_AS(edit.add(0, "", {"TOO-LONG-NAME.BIN", {1}, {}, {}}), std::runtime_error);
+  CHECK_THROWS_AS(edit.add(0, "", {"DATA.BINARY", {1}, {}, {}}), std::runtime_error);
+  CHECK_THROWS_AS(edit.add(0, "", {"DATA", Bytes(kSize + 1, 0x7E), {}, {}}), std::runtime_error);
+
+  Bytes bytes(256);
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    bytes[i] = static_cast<std::uint8_t>(i * 5 + 3);
+  }
+  const auto added = edit.add(0, "", {"DATA.BIN", bytes, {}, {}});
+  CHECK(added == "DATA.BIN");
+
+  image = edit.image();
+  auto medium = media::open_medium(image, "disk.bin");
+  REQUIRE_FALSE(medium.volumes.empty());
+  REQUIRE(medium.volumes[0].files);
+  const auto after_add = medium.volumes[0].files->free_bytes();
+  REQUIRE(after_add);
+  CHECK(*after_add == *original_free - kBlock);
+  const auto entries = medium.volumes[0].files->list();
+  REQUIRE(entries.size() == 1);
+  CHECK(entries[0].name == "DATA.BIN");
+  const auto read = medium.volumes[0].files->read(entries[0]);
+  CHECK(read.whole());
+  CHECK(read.bytes == bytes);
+
+  media::Faults faults;
+  medium.volumes[0].files->check(faults);
+  CHECK(faults.found().empty());
+
+  const auto renamed = edit.rename(0, "DATA.BIN", "NEW.BIN");
+  CHECK(renamed == "NEW.BIN");
+  edit.remove(0, "NEW.BIN");
+
+  image = edit.image();
+  medium = media::open_medium(image, "disk.bin");
+  REQUIRE_FALSE(medium.volumes.empty());
+  REQUIRE(medium.volumes[0].files);
+  CHECK(medium.volumes[0].files->list().empty());
+  const auto at_end = medium.volumes[0].files->free_bytes();
+  REQUIRE(at_end);
+  CHECK(*at_end == *original_free);
+
+  media::Faults final_faults;
+  medium.volumes[0].files->check(final_faults);
+  CHECK(final_faults.found().empty());
 }
