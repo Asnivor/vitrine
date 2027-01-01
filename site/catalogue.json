@@ -124466,6 +124466,12 @@
      "name": "Second processor for the picture",
      "about": "Draws the picture on another of this computer's processors while the console runs on, which is faster. The picture and what the console does stay exactly the same. It needs a computer with four processors or more.",
      "default": true
+    },
+    {
+     "key": "sound_aside",
+     "name": "Another processor for the sound",
+     "about": "Runs the console's sound on one more of this computer's processors, which is faster. The sound and what the console does stay exactly the same. It needs a computer with six processors or more; with fewer, the setting changes nothing.",
+     "default": true
     }
    ],
    "firmware": [
