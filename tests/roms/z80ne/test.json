@@ -125,7 +125,8 @@
     {
       "name": "Z80NET: MC6847 video, LX387 keyboard, retrace, NMI and the tape",
       "sync": {
-        "model": "z80net"
+        "model": "z80net",
+        "accelerate_loaders": "false"
       },
       "frames": 200,
       "media": {
@@ -173,7 +174,8 @@
     {
       "name": "Z80NETB: the 16K BASIC slot, video, keyboard and the tape",
       "sync": {
-        "model": "z80netb"
+        "model": "z80netb",
+        "accelerate_loaders": "false"
       },
       "frames": 260,
       "media": {
@@ -213,7 +215,8 @@
     {
       "name": "Z80NETF: 56K RAM, the LX390 reading the test disk, the tape and the keyboard",
       "sync": {
-        "model": "z80netf"
+        "model": "z80netf",
+        "accelerate_loaders": "false"
       },
       "frames": 260,
       "media": {

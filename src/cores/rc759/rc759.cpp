@@ -379,7 +379,7 @@ public:
     }
     // While the cassette's output is on, it is looped back.
     const bool tape =
-        (port_c_ & 1) != 0 ? !unit_.peripherals().timer_output(0) : cassette_.playing() && cassette_.ear();
+        (port_c_ & 1) != 0 ? !unit_.peripherals().timer_output(0) : !cassette_.playing() || cassette_.ear();
     return (tape ? 1 : 0) | kNoBoard | size | kNotUsed;
   }
   int ppi_port_b_input() {

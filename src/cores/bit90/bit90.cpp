@@ -616,7 +616,9 @@ public:
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = MatrixKeyboard::bindings(bit90::keyboard_rows());
     for (auto& [control, hosts] : coleco::Controls::bindings()) {
-      bindings[control] = hosts;
+      // The ColecoVision's keypads start with the PC's figures, which are the computer's own keys here.
+      const bool figures = control.starts_with("P1 Keypad ") && hosts.find(", ") != std::string::npos;
+      bindings[control] = figures ? hosts.substr(hosts.find(", ") + 2) : hosts;
     }
     return bindings;
   }
