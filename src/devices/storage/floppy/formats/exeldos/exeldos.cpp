@@ -111,11 +111,9 @@ std::vector<std::uint8_t> exeldos_read(Bytes disk, const ExelDosFile& file) {
     const Bytes bytes = disk.subspan(piece.unit * ExelDos::kUnit, piece.units * ExelDos::kUnit);
     out.insert(out.end(), bytes.begin(), bytes.end());
   }
-  if (file.records != 0 && file.record_length != 0) {
-    const std::uint64_t length = static_cast<std::uint64_t>(file.records) * file.record_length;
-    if (length < out.size()) {
-      out.resize(static_cast<std::size_t>(length));
-    }
+  // A file kept as one record (a BASIC program) is as long as that; what more records say of a length isn't known.
+  if (file.records == 1 && file.record_length != 0 && file.record_length < out.size()) {
+    out.resize(file.record_length);
   }
   return out;
 }

@@ -551,7 +551,8 @@ std::vector<std::uint8_t> disk_probe() {
 } // namespace
 
 TEST_CASE("SVI: BASIC prints through the SV-802 (local)", "[svi][printer][local]") {
-  CHECK(boot("328", {{"printer", "None"}})->core().service<emu::Printer>() == nullptr);
+  const auto without = boot("328", {{"printer", "None"}});
+  CHECK(without->core().service<emu::Printer>() == nullptr);
   auto session = boot("328", {{"printer", "SV-802"}});
   auto* printer = session->core().service<emu::Printer>();
   REQUIRE(printer != nullptr);

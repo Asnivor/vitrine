@@ -65,8 +65,8 @@ public:
       f.kind = std::format("{} of {} bytes{}", file.records, file.record_length, file.relative ? ", in any order" : "");
       f.attributes = file.write_protected ? "read-only" : file.delete_protected ? "can't be deleted" : "";
       f.size = file.units() * ExelDos::kUnit;
-      if (const std::uint64_t length = std::uint64_t{file.records} * file.record_length; length != 0) {
-        f.size = std::min<std::uint64_t>(f.size, length); // as it is read
+      if (file.records == 1 && file.record_length != 0) {
+        f.size = std::min<std::uint64_t>(f.size, file.record_length); // as it is read
       }
       f.where = i;
       out.push_back(std::move(f));
