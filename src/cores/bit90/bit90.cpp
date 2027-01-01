@@ -26,11 +26,11 @@
 
 #include "common/sha1.h"
 #include "cores/bit90/keyboard.h"
+#include "cores/coleco/controls.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/cassette.h"
 #include "cores/shared/coleco_cartridge.h"
-#include "cores/shared/coleco_pad.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/parallel_printer.h"
@@ -135,6 +135,7 @@ public:
   explicit Bit90(const CoreCreateParams& params)
       : MachineBase("Bit 90", kClockHz, kFrameCycles), cpu_(Link{this}), vdp_(Tms9918::Model::Tms9929A),
         keyboard_(controller_, bit90::keyboard_rows()), reset_key_(keyboard_.key_index("Key Rst")),
+        controls_(controller_, coleco::plugged_by_name(params.sync_settings.get_string("controllers"))),
         cartridge_slot_(
             {"cartridge", "Cartridge", {"col", "rom", "bin"}, true},
             [](std::span<const std::uint8_t> image, const std::string&) { ColecoCartridge::check(image); },
@@ -190,9 +191,7 @@ public:
     printer_.begin_frame();
     cassette_.sample(input);
     keyboard_.sample(input);
-    for (ColecoPad& pad : pads_) {
-      pad.sample(input);
-    }
+    controls_.begin_frame(input, clock_, kFrameCycles);
     const bool reset = keyboard_.pressed(reset_key_);
     if (reset && !reset_key_down_) {
       reset_line();
@@ -205,6 +204,10 @@ public:
         cpu_.ExecuteOne();
       }
       advance_clock(1);
+      if (controls_.turning()) {
+        controls_.run(clock_);
+        cpu_.FlagI = controls_.interrupt(clock_);
+      }
       if (dot() >= next_picture_event_) {
         run_picture();
       }
@@ -230,7 +233,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("bit90", 2, [&] {
+    archive.section("bit90", 3, [&] {
       cartridge_slot_.sync_state(archive);
       if (archive.section_version() >= 2) {
         batteries_.sync_state(archive);
@@ -252,6 +255,9 @@ public:
       archive.sync("reset_key_down", reset_key_down_);
       archive.sync("stall", stall_);
       archive.sync("sound_done", sound_done_);
+      if (archive.section_version() >= 3) {
+        controls_.sync_state(archive);
+      }
     });
     if (archive.is_reading()) {
       next_picture_event_ = vdp_.next_event();
@@ -444,7 +450,7 @@ private:
   // ---- the controllers and the tape ----
   std::uint8_t read_controller(std::size_t player) {
     polled_ = true;
-    const std::uint8_t lines = pads_[player].lines(sticks_);
+    const std::uint8_t lines = controls_.read(player, sticks_, clock_);
     const bool tape = player == 1 && cassette_.playing() && cassette_.ear();
     if (player == 1) {
       tape_skip_.seen(tape);
@@ -453,14 +459,19 @@ private:
   }
 
   // ---- emu::OnScreenKeyboard ----
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    std::vector<KeyboardRow> layout = keyboard_.layout();
+    std::vector<KeyboardRow> controller = controls_.layout();
+    layout.insert(layout.end(), controller.begin(), controller.end());
+    return layout;
+  }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"bit90"}; }
 
   Cpu cpu_;
   Tms9918 vdp_;
   MatrixKeyboard keyboard_;
   std::size_t reset_key_;
-  std::array<ColecoPad, 2> pads_{ColecoPad(controller_, 1), ColecoPad(controller_, 2)};
+  coleco::Controls controls_;
   ColecoCartridge cartridge_;
   CartridgeBatteries batteries_{"Bit90-cartridges"}; // the EEPROMs of the cartridges that have one
   ImageSlot cartridge_slot_;
@@ -560,6 +571,14 @@ public:
       schema.add_enum("ram_card", "Memory card",
                       "The card in the expansion socket, which BASIC uses. Without one a program has less than 1K.",
                       "32k", {{"none", "None"}, {"16k", "16K"}, {"32k", "32K"}});
+      schema.add_enum("controllers", "Controllers",
+                      "Turbo, Dukes of Hazzard and Destructor want the steering wheel, Slither the Roller Controller, "
+                      "Rocky and the sports games the Super Action Controllers.",
+                      "hand",
+                      {{"hand", "Hand controllers"},
+                       {"super_action", "Super Action Controllers"},
+                       {"driving", "Steering wheel and hand controller"},
+                       {"roller", "Roller Controller"}});
       schema.add_bool("accelerate", "Accelerate cassette loading",
                       "BASIC's waiting loops are cut short while a tape plays; the memory loaded is identical. Off, a "
                       "tape loads in real time.",
@@ -596,7 +615,9 @@ public:
 
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = MatrixKeyboard::bindings(bit90::keyboard_rows());
-    ColecoPad::bind(bindings);
+    for (auto& [control, hosts] : coleco::Controls::bindings()) {
+      bindings[control] = hosts;
+    }
     return bindings;
   }
 

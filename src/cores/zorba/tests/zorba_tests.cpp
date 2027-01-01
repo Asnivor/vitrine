@@ -111,12 +111,14 @@ TEST_CASE("Zorba: what CP/M prints goes to the serial printer, and to the parall
   if (!ready()) {
     SKIP("the Zorba's ROM or its disks are not in tests/data/local");
   }
-  const char* port = GENERATE("serial", "parallel");
+  const char* port = GENERATE("serial", "modem", "parallel");
   CAPTURE(port);
-  const auto session = start({{"printer", port}});
+  const auto session = start({{"printer", std::string_view(port) == "modem" ? "serial" : port}});
   REQUIRE(prompts(*session));
   host::Typist typist(session->core(), kCore);
-  if (std::string_view(port) == "parallel") {
+  if (std::string_view(port) == "modem") { // what goes out on the modem's port is printed too
+    typist.type("STAT LST:=UL1:\n~200");
+  } else if (std::string_view(port) == "parallel") {
     typist.type("SETUP\n~700B~150P~150C~200X~500"); // port B's protocol is "Centronics parallel"
   }
   typist.type("{Ctrl+P}DIR A*.*\n~200");

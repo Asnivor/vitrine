@@ -17,6 +17,7 @@ Changes that users will notice. For the technical details see the commit history
 - Printing on more machines: the Osborne 1 (serial and parallel), the serial printer port of the later Kaypros,
   MS-DOS's `PRN` on the RM Nimbus, `AUX` on the LSI Octopus, and the serial ports of the Tiki 100, Zenith Z-100,
   Visual 1050, Philips :YES and Olivetti M20.
+- The Bit 90 takes the ColecoVision's other controllers: the Super Action Controllers, the steering wheel and the Roller Controller.
 - The Sega SC-3000 prints: BASIC's `LPRINT` and `LLIST`, and the printer of the SF-7000 disk unit.
 - Coleco Adam: the 1.44 MB disk controller reads its disks; before, nothing started from one. Disk files of odd sizes
   work as well (Buck Rogers, Donkey Kong Jr, Jeopardy, Super Zaxxon, 2010, Modem Chess).

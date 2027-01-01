@@ -361,7 +361,7 @@ private:
     for (std::size_t n = 0; n < serial_.size(); ++n) {
       serial_[n].run_to(serial_clocks_[n]);
       const int sent = serial_[n].take_sent();
-      if (n == kPrinter && sent >= 0 && serial_printer_) {
+      if ((n == kModem || n == kPrinter) && sent >= 0 && serial_printer_) {
         print(static_cast<std::uint8_t>(sent));
       }
     }

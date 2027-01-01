@@ -51,6 +51,7 @@ The keys by their legends, `Key KP0` and so on for the number pad, `Key New Line
 
 To print on the parallel port, set `printer` to parallel and run `SETUP` once: B for port B, P for its protocol, C for
 "Centronics parallel", then X, which writes the choice on the disk. CP/M's Ctrl+P then prints there.
+With the printer set to serial, what the modem's port sends is printed too: `STAT LST:=UL1:` sends CP/M's printing there.
 
 ## 6. Media
 
@@ -77,6 +78,7 @@ haven't been dumped.
 ## 9. Open items
 
 In the issue tracker, under [`core: zorba`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+zorba%22).
+Nothing comes in by the serial ports, and nothing is on the IEEE-488 port.
 
 ## 10. Decisions
 

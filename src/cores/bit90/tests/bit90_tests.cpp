@@ -6,6 +6,7 @@
 // states replay.
 
 #include "cores/shared/tests/test_machine.h"
+#include "cores/shared/coleco_pad.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -20,6 +21,8 @@
 namespace {
 
 using namespace vitrine;
+using cores::ColecoPad;
+using cores::ColecoSpinner;
 using cores::testing::TestMachine;
 
 const std::filesystem::path kDemo = cores::testing::kLocalData / "bit90/Demo.wav";
@@ -88,6 +91,53 @@ TEST_CASE("Bit 90 starts both BASICs and has every control (local)", "[bit90][lo
   CHECK(shows(old, "BIT90 BASIC 3.0"));
   type(old, "PRINT FRE(0)\n");
   CHECK_FALSE(shows(old, "32"));
+}
+
+TEST_CASE("Bit 90: the steering wheel and roller make and show steps", "[bit90]") {
+  constexpr int kFrame = 60000;
+  ColecoSpinner wheel;
+  wheel.turn(-3 * ColecoSpinner::kCounts);
+  wheel.begin_frame(0, kFrame, 500);
+  int wheel_steps = 0;
+  bool wheel_before = false;
+  std::uint8_t wheel_output = 0;
+  for (int clock = 0; clock < kFrame; ++clock) {
+    wheel.run(clock);
+    const bool now = wheel.interrupt(clock);
+    wheel_steps += now && !wheel_before ? 1 : 0;
+    wheel_before = now;
+    if (now) {
+      wheel_output = wheel.on(ColecoPad::kIdle, clock);
+    }
+  }
+  CHECK(wheel_steps == 3);
+  CHECK(wheel_output == 0xCF);
+
+  ColecoSpinner roller;
+  roller.turn(-2 * ColecoSpinner::kCounts);
+  roller.begin_frame(0, kFrame, 500);
+  int roller_steps = 0;
+  bool roller_before = false;
+  for (int clock = 0; clock < kFrame; ++clock) {
+    roller.run(clock);
+    const bool now = roller.interrupt(clock);
+    roller_steps += now && !roller_before ? 1 : 0;
+    roller_before = now;
+  }
+  CHECK(roller_steps == 2);
+  CHECK(roller.on(ColecoPad::kIdle, kFrame) == ColecoPad::kIdle);
+}
+
+TEST_CASE("Bit 90 offers the ColecoVision controller settings (local)", "[bit90][local]") {
+  for (const char* controllers : {"hand", "super_action", "driving", "roller"}) {
+    DYNAMIC_SECTION(controllers) {
+      TestMachine machine("bit90", "bit-90", {{"controllers", std::string(controllers)}});
+      CHECK(machine.session().controller().find_button("P1 Left").has_value());
+      CHECK(machine.session().controller().find_button("P1 Turn Left").has_value());
+      CHECK(machine.session().controller().find_axis("P1 Mouse X").has_value());
+      CHECK(machine.session().controller().find_button("P1 Keypad 1").has_value());
+    }
+  }
 }
 
 TEST_CASE("Bit 90 keys give their characters and words (local)", "[bit90][local]") {

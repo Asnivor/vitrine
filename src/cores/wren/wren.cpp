@@ -352,8 +352,10 @@ private:
     constexpr int kMicroseconds = kDeviceCycles / (kClockHz / 1'000'000);
     keys_.run_to(clock_ / kKeyboardDivider);
     serial_.run_to(clock_);
-    static_cast<void>(serial_.take_sent(devices::Mc68681::kChannelA)); // nothing is on either line
-    static_cast<void>(serial_.take_sent(devices::Mc68681::kChannelB));
+    if (const int character = serial_.take_sent(devices::Mc68681::kChannelA); character >= 0) {
+      printer_.print(static_cast<std::uint8_t>(character)); // a printer on the serial socket
+    }
+    static_cast<void>(serial_.take_sent(devices::Mc68681::kChannelB)); // the modem's
     time_.advance(kMicroseconds);
     if (disks_.controller().busy()) {
       run_disks();

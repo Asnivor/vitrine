@@ -5,6 +5,7 @@
 // With the real ROMs and disks, which stay local.
 
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -97,4 +98,24 @@ TEST_CASE("Wren: states replay (local)", "[wren][local]") {
   TestMachine machine("wren", "wren");
   machine.insert_file("disk1", kDisks / "WRENOS/WRENOS.img");
   cores::testing::check_replay(machine, 700, [](int) { return std::vector<std::string>{}; });
+}
+
+TEST_CASE("Wren: CP/M prints on the parallel port (local)", "[wren][printer][local]") {
+  TestMachine machine("wren", "wren");
+  start_cpm(machine, "WRENOS");
+  host::Typist typist(machine.session().core(), "wren");
+  typist.type("{Ctrl+P}DIR\n");
+  std::string paper;
+  const auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  for (int frame = 0; frame < 900; ++frame) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+    for (const std::uint8_t character : printer->printed()) {
+      paper.push_back(static_cast<char>(character & 0x7F));
+    }
+  }
+  INFO(paper);
+  CHECK(paper.find("COM") != std::string::npos);
 }
