@@ -39,14 +39,26 @@ struct ListedMachine {
   return key(a) < key(b);
 }
 
-// The maker as it stands before the name in a list by makers: "Atari" 2600. The first of several, and nothing where the
-// name begins with it already (Apple II).
-[[nodiscard]] inline std::string maker_before(const ListedMachine& machine) {
+struct MakerAndName {
+  std::string maker, name;
+
+  friend bool operator==(const MakerAndName&, const MakerAndName&) = default;
+};
+
+// A machine in a list by makers: "Atari" and "2600". The first of several makers; one that the name begins with is
+// taken out of it (Apple II), and none is given where it is part of the name's first word (ColecoVision).
+[[nodiscard]] inline MakerAndName maker_and_name(const ListedMachine& machine) {
   if (machine.year == 0) {
-    return {};
+    return {{}, machine.name};
   }
   const std::string maker = machine.maker.substr(0, std::min(machine.maker.find(" / "), machine.maker.find(", ")));
-  return machine.name.starts_with(maker) ? std::string() : maker;
+  if (!machine.name.starts_with(maker)) {
+    return {maker, machine.name};
+  }
+  if (machine.name.size() > maker.size() + 1 && machine.name[maker.size()] == ' ') {
+    return {maker, machine.name.substr(maker.size() + 1)};
+  }
+  return {{}, machine.name};
 }
 
 } // namespace vitrine::frontend

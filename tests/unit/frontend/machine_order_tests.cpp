@@ -41,9 +41,10 @@ TEST_CASE("The order of the list is kept as a word", "[frontend][machine-order]"
 }
 
 TEST_CASE("A maker stands before its machine's name once", "[frontend][machine-order]") {
-  CHECK(maker_before({"2600", "Atari", 1977}) == "Atari");
-  CHECK(maker_before({"Apple II", "Apple", 1977}).empty());
-  CHECK(maker_before({"ZX81", "Sinclair / Timex / Lambda", 1981}) == "Sinclair");
-  CHECK(maker_before({"Cassette Vision", "Commodore, Radofin and others", 1981}) == "Commodore");
-  CHECK(maker_before({"Jukebox", "Vitrine", 0}).empty());
+  CHECK(maker_and_name({"2600", "Atari", 1977}) == MakerAndName{"Atari", "2600"});
+  CHECK(maker_and_name({"Apple II", "Apple", 1977}) == MakerAndName{"Apple", "II"});
+  CHECK(maker_and_name({"ColecoVision", "Coleco", 1982}) == MakerAndName{"", "ColecoVision"});
+  CHECK(maker_and_name({"ZX81", "Sinclair / Timex / Lambda", 1981}) == MakerAndName{"Sinclair", "ZX81"});
+  CHECK(maker_and_name({"Vision", "Commodore, Radofin and others", 1981}) == MakerAndName{"Commodore", "Vision"});
+  CHECK(maker_and_name({"Jukebox", "Vitrine", 0}) == MakerAndName{"", "Jukebox"});
 }

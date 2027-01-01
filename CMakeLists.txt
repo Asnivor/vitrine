@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(Vitrine
-  VERSION 0.2.0
+  VERSION 0.3.0
   DESCRIPTION "Cross-platform multi-system emulator"
   LANGUAGES C CXX)
 

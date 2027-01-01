@@ -581,7 +581,9 @@ struct Ui::Impl {
     order_name = std::string(to_string(by));
     std::ranges::sort(machines, [by](const auto& a, const auto& b) { return comes_before(a.listed, b.listed, by); });
     for (auto& m : machines) {
-      m.maker = by == MachineOrder::Maker ? maker_before(m.listed) : std::string();
+      const auto [maker, name] = by == MachineOrder::Maker ? maker_and_name(m.listed) : MakerAndName{{}, m.listed.name};
+      m.maker = maker;
+      m.name = name;
     }
     launcher_model.DirtyVariable("machine_order");
   }
