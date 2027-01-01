@@ -99,6 +99,20 @@ TEST_CASE("Two screens have each their own background, multiplied or with an old
   CHECK(artwork.behind(1, 1, 1, kPaper).value().pixels.front() == kBlue);
 }
 
+TEST_CASE("A background a little smaller than the glass goes on to its edge", "[screen-artwork]") {
+  const auto artwork_of = [](std::string_view width) {
+    return ScreenArtwork(
+        zip({{"default.lay", text("<mamelayout version=\"2\"><element name=\"b\"><image file=\"b.png\"/>"
+                                  "</element><view name=\"v\"><element ref=\"b\"><bounds x=\"1\" y=\"0\" width=\"" +
+                                  std::string(width) +
+                                  "\" height=\"1\"/></element><screen index=\"0\">"
+                                  "<bounds x=\"0\" y=\"0\" width=\"20\" height=\"1\"/></screen></view></mamelayout>")},
+             {"b.png", png(1, 1, {kRed})}}));
+  };
+  CHECK(artwork_of("18").behind(0, 20, 1, kPaper).value().pixels == std::vector<std::uint32_t>(20, kRed));
+  CHECK(artwork_of("10").behind(0, 20, 1, kPaper).value().pixels.back() == kPaper); // no edge, but half of it bare
+}
+
 TEST_CASE("A picture alone is stretched to the screen, and pixels are averaged", "[screen-artwork]") {
   const ScreenArtwork artwork(png(2, 1, {0xFFFF0000, 0xFF000000}));
   CHECK(artwork.behind(0, 1, 1, kPaper).value().pixels.front() == 0xFF800000);

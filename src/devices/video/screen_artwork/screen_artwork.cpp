@@ -206,6 +206,47 @@ void ScreenArtwork::lay(Picture& onto, const LayoutRect& screen, const LayoutIte
   }
 }
 
+namespace {
+
+[[nodiscard]] LayoutRect both(const LayoutRect& a, const LayoutRect& b) {
+  const auto x = std::min(a.x, b.x);
+  const auto y = std::min(a.y, b.y);
+  return {x, y, std::max(a.x + a.width, b.x + b.width) - x, std::max(a.y + a.height, b.y + b.height) - y};
+}
+
+// A print that is a little smaller than the glass: the case hid the rest, so its edge goes on to the picture's.
+void fill_rim(Picture& picture, const LayoutRect& glass, const LayoutRect& scene) {
+  constexpr int kWidest = 12; // a rim of more than a twelfth of the glass is meant to be there
+  const auto inside = [](std::int64_t from, std::int64_t length, std::int64_t glass_from, std::int64_t glass_length,
+                         int size) {
+    int first =
+        static_cast<int>((std::max<std::int64_t>(from - glass_from, 0) * size + glass_length - 1) / glass_length);
+    int last =
+        static_cast<int>(std::min<std::int64_t>(from + length - glass_from, glass_length) * size / glass_length) - 1;
+    first = first > size / kWidest ? 0 : first;
+    last = last < size - 1 - size / kWidest ? size - 1 : last;
+    return std::pair{first, last};
+  };
+  if (glass.width <= 0 || glass.height <= 0) {
+    return;
+  }
+  const auto [left, right] = inside(scene.x, scene.width, glass.x, glass.width, picture.width);
+  const auto [top, bottom] = inside(scene.y, scene.height, glass.y, glass.height, picture.height);
+  for (int y = 0; y < picture.height; ++y) {
+    for (int x = 0; x < picture.width; ++x) {
+      if (x < left || x > right || y < top || y > bottom) {
+        const auto at = [&](int column, int row) {
+          return static_cast<std::size_t>(row) * static_cast<std::size_t>(picture.width) +
+                 static_cast<std::size_t>(column);
+        };
+        picture.pixels[at(x, y)] = picture.pixels[at(std::clamp(x, left, right), std::clamp(y, top, bottom))];
+      }
+    }
+  }
+}
+
+} // namespace
+
 std::optional<Picture> ScreenArtwork::behind(int screen, int width, int height, std::uint32_t paper) const {
   Picture result{width, height, {}};
   result.pixels.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), paper | 0xFF000000u);
@@ -221,12 +262,18 @@ std::optional<Picture> ScreenArtwork::behind(int screen, int width, int height, 
     return std::nullopt;
   }
   const auto& items = chosen->view->items;
+  const LayoutRect& glass = items[chosen->screen].place;
+  std::optional<LayoutRect> scene; // what the layers cover together
   for (std::size_t item = 0; item < items.size(); ++item) {
     if (is_behind(*chosen->view, chosen->screen, item)) {
       LayoutItem layer = items[item];
       layer.blend = item > chosen->screen ? LayoutItem::Blend::Over : layer.blend; // it is the screen that multiplies
-      lay(result, items[chosen->screen].place, layer);
+      lay(result, glass, layer);
+      scene = scene ? both(*scene, layer.place) : layer.place;
     }
+  }
+  if (scene) {
+    fill_rim(result, glass, *scene);
   }
   return result;
 }
