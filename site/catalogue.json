@@ -62299,18 +62299,18 @@
     "P1 B3": "Z, Pad1 X",
     "P1 B4": "X, Pad1 Y",
     "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
-    "P1 Keypad #": "=, Keypad Enter, Pad1 LB",
-    "P1 Keypad *": "-, Keypad *, Pad1 Back",
-    "P1 Keypad 0": "0, Keypad 0",
-    "P1 Keypad 1": "1, Keypad 1, Pad1 Start",
-    "P1 Keypad 2": "2, Keypad 2, Pad1 RB",
-    "P1 Keypad 3": "3, Keypad 3, Pad1 RT",
-    "P1 Keypad 4": "4, Keypad 4",
-    "P1 Keypad 5": "5, Keypad 5",
-    "P1 Keypad 6": "6, Keypad 6",
-    "P1 Keypad 7": "7, Keypad 7",
-    "P1 Keypad 8": "8, Keypad 8",
-    "P1 Keypad 9": "9, Keypad 9",
+    "P1 Keypad #": "Keypad Enter, Pad1 LB",
+    "P1 Keypad *": "Keypad *, Pad1 Back",
+    "P1 Keypad 0": "Keypad 0",
+    "P1 Keypad 1": "Keypad 1, Pad1 Start",
+    "P1 Keypad 2": "Keypad 2, Pad1 RB",
+    "P1 Keypad 3": "Keypad 3, Pad1 RT",
+    "P1 Keypad 4": "Keypad 4",
+    "P1 Keypad 5": "Keypad 5",
+    "P1 Keypad 6": "Keypad 6",
+    "P1 Keypad 7": "Keypad 7",
+    "P1 Keypad 8": "Keypad 8",
+    "P1 Keypad 9": "Keypad 9",
     "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
     "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
     "P1 Turn Down": "Pad1 RStickDown",
@@ -73629,6 +73629,22 @@
      "name": "Printer",
      "about": "A printer on the parallel port.",
      "default": true
+    },
+    {
+     "key": "disk_drives",
+     "name": "Disk drives",
+     "about": "The 8-inch floppy drives fitted to the machine.",
+     "default": "2",
+     "options": [
+      {
+       "id": "2",
+       "name": "Two"
+      },
+      {
+       "id": "4",
+       "name": "Four"
+      }
+     ]
     }
    ],
    "settings": [
