@@ -4756,7 +4756,8 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
   const int skip = std::stoi(speed_settings_.get_string("frame_skip"));
   const bool auto_minimize = speed_settings_.get_bool("auto_minimize_skipping");
   if (count > 0) {
-    speed_meter_.begins(session_->core().counters().frame, SDL_GetTicksNS());
+    speed_meter_.begins(SDL_GetTicksNS());
+    speed_meter_.ran(count);
   }
   for (int i = 0; i < count; ++i) {
     if (lua_) {
@@ -4893,12 +4894,14 @@ void App::run_unthrottled(Uint64 budget_ns) {
     }
   };
   const Uint64 start = SDL_GetTicksNS();
+  speed_meter_.begins(start);
   int frames = 0;
   while (SDL_GetTicksNS() - start < budget_ns && frames < 1000) {
     frame(false);
     ++frames;
   }
   frame(true);
+  speed_meter_.ran(frames + 1);
   frame_ready_ = true;
 }
 
@@ -4977,6 +4980,9 @@ void App::step_emulation() {
     time_debt_ += elapsed;
     const int due = static_cast<int>(std::min(time_debt_ / period, static_cast<double>(kMaxCatchUpFrames)));
     time_debt_ -= due * period;
+    if (due > 0) {
+      speed_meter_.begins(SDL_GetTicksNS());
+    }
     for (int i = 0; i < due; ++i) {
       if (!session_->rewind_step()) {
         if (!rewind_exhausted_noted_) {
@@ -4987,6 +4993,7 @@ void App::step_emulation() {
         break;
       }
       session_->run_frame(latch_input(), frame_flags(i == due - 1, false));
+      speed_meter_.ran(1);
       dump_frame();
       drive_sound_frame({});
       frame_ready_ = true;
