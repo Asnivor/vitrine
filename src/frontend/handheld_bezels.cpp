@@ -399,7 +399,10 @@ public:
     }
   }
   void title(float x, float y, float size, BezelLabel::Style style = BezelLabel::MonitorLogo) {
-    labels.push_back({look_.title, x, y, size, look_.ink, style, true});
+    // (The narrow capitals have no Russian ones.)
+    const bool latin = std::ranges::none_of(std::string_view(look_.title), [](char c) { return (c & 0x80) != 0; });
+    labels.push_back(
+        {look_.title, x, y, latin ? size : size * 0.72f, look_.ink, latin ? style : BezelLabel::Plate, true});
   }
 
   // Our name, where the maker's or the series' is on the real one.
@@ -511,6 +514,8 @@ struct Made {
     f.plate(0.030f, 0.520f, 0.215f, 0.960f, k.ring);
     f.plate(0.790f, 0.520f, 0.970f, 0.960f, k.ring);
     frame(0.008f, 0.010f, kDark);
+    f.plate(b.x0 - 0.008f, b.y0 + h * (k.hinge - kBezelHinge / 2), b.x1 + 0.008f,
+            b.y0 + h * (k.hinge + kBezelHinge / 2), k.rim);
     for (const float x : {0.235f, 0.765f}) { // the screws
       f.at(BezelShape::Socket, x, 0.090f, 0.026f, 0.026f, 0);
     }
@@ -528,6 +533,8 @@ struct Made {
     f.plate(0.024f, 0.680f, 0.484f, 0.960f, k.ring);
     f.plate(0.516f, 0.680f, 0.976f, 0.960f, k.ring);
     frame(0.006f, 0.010f, kDark);
+    f.plate(b.x0 + w * (k.hinge - kBezelHingeBeside / 2), b.y0 - 0.010f, b.x0 + w * (k.hinge + kBezelHingeBeside / 2),
+            b.y1 + 0.010f, k.rim);
     f.controls(k.left, 0.110f, 0.820f, 0.120f);
     f.controls(k.right, 0.895f, 0.820f, 0.120f);
     f.pills(0.590f, 0.755f, 0.055f, 0, 0.055f, kDark);

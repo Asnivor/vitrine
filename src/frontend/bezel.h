@@ -233,8 +233,8 @@ inline constexpr BezelShape kVectrexShapes[] = {
     {0.125f, 0.880f, 0.360f, 0.888f, BezelShape::Groove, 0},
     {0.125f, 0.900f, 0.300f, 0.908f, BezelShape::Groove, 0},
     {0.125f, 0.920f, 0.300f, 0.928f, BezelShape::Groove, 0},
-    {0.525f, 0.838f, 0.615f, 0.876f, BezelShape::Plate, 0x1A1A1C}, // the controllers' sockets
-    {0.765f, 0.838f, 0.855f, 0.876f, BezelShape::Plate, 0x1A1A1C},
+    {0.525f, 0.838f, 0.615f, 0.876f, BezelShape::Plate, 0x1C1C1E}, // the controllers' sockets
+    {0.765f, 0.838f, 0.855f, 0.876f, BezelShape::Plate, 0x1C1C1E},
     {0.530f, 0.906f, 0.604f, 0.960f, BezelShape::Knob, 0},
     {0.640f, 0.906f, 0.714f, 0.960f, BezelShape::Knob, 0},
 };
@@ -2552,7 +2552,7 @@ inline constexpr BezelModel kBezelModels[] = {
      {},
      0.05f},
     // (No mask: its phosphor is one even coat.)
-    {"vectrex", "Vectrex", 0.271f, 0.270f, 0.189f, 0.514f, 0.060f, 0.075f, 0.745f, 0.025f, 0.035f, 0x1D1D1F, 0x343436,
+    {"vectrex", "Vectrex", 0.271f, 0.270f, 0.189f, 0.514f, 0.060f, 0.075f, 0.745f, 0.025f, 0.035f, 0x303033, 0x56565A,
      bezel_detail::kVectrexShapes, bezel_detail::kVectrexLabels, 0.05f},
 };
 

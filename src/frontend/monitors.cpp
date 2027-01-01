@@ -7,6 +7,7 @@
 
 #include "host/core_settings.h"
 
+#include <algorithm>
 #include <cstring>
 #include <format>
 #include <map>
@@ -747,6 +748,8 @@ std::vector<BezelText> bezel_lettering(const BezelModel& model, const BezelLayou
     t.text = l.text;
     t.font_px = l.size * dh / 0.72f; // a letter's height is about 0.72 of its font size
     t.top = static_cast<float>(d.y) + l.y * dh - t.font_px / 2;
+    const std::string_view word = l.text;
+    const auto letters = std::ranges::count_if(word, [](char c) { return (c & 0xC0) != 0x80; }); // not UTF-8's bytes
     // centred: about 0.6 of the font size per letter (Inter), so a boxed name's box hugs it
     // each typeface's letters are about this wide for their size
     const float per_letter = l.style == BezelLabel::Small                                                      ? 0.62f
@@ -754,7 +757,7 @@ std::vector<BezelText> bezel_lettering(const BezelModel& model, const BezelLayou
                              : l.style == BezelLabel::MonitorLogo || l.style == BezelLabel::MonitorLogoOutline ? 0.43f
                              : l.style == BezelLabel::Plate                                                    ? 0.70f
                                                                                                                : 0.68f;
-    const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * per_letter;
+    const float estimate = static_cast<float>(letters) * t.font_px * per_letter;
     t.left = static_cast<float>(d.x) + l.x * dw - (l.centred ? estimate / 2 : 0.0f);
     t.color = l.color;
     switch (l.style) {
