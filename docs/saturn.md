@@ -61,6 +61,10 @@ runs, on a Ryzen 7 5800X; held to six of its cores it was as fast):
 | *Virtua Fighter* | 115 | 164 | 187 |
 | *Sega Rally* | 123 | 185 | 222 |
 
+Those are the core alone, in a test. `vitrine-cli run --speed-from 2400` on 300 frames of each has *Virtua Fighter* at 139 and *Sega Rally* at 158,
+with rewind or without. Until the same day the program never gave the core its settings at the start, so it ran without the recompiler and the
+threads, and *Sega Rally* had 102 (`Session::Session`).
+
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
 comes from Mednafen, so its settings for single games are missing here. Saturn_MiSTer has no licence and wasn't read.
