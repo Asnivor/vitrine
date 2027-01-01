@@ -166,6 +166,24 @@ TEST_CASE("Media: a Commander X16 CRT lists all its banks", "[media][cartridge]"
   CHECK(part(m, "bank-002.bin").size() == devices::X16Cartridge::kBankSize);
 }
 
+TEST_CASE("Media: a Commander X16 CRT names the cartridge and its battery RAM", "[media][cartridge]") {
+  devices::X16Cartridge cartridge;
+  cartridge.title = "BATTERY GAME";
+  cartridge.author = "A MAKER";
+  cartridge.banks[3] = {devices::X16Cartridge::BankType::kBatteryRam,
+                        std::vector<std::uint8_t>(devices::X16Cartridge::kBankSize, 0x22)};
+  const auto m = open(cartridge.write(), "battery.crt", "x16crt");
+  CHECK(fact(m, "title") == "BATTERY GAME");
+  CHECK(fact(m, "author") == "A MAKER");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files != nullptr);
+  const auto banks = m.volumes[0].files->list();
+  REQUIRE(banks.size() == devices::X16Cartridge::kBanks);
+  CHECK(banks[3].kind == "battery RAM");
+  CHECK(banks[3].size == devices::X16Cartridge::kBankSize);
+  CHECK(part(m, "bank-003.bin").size() == devices::X16Cartridge::kBankSize);
+}
+
 TEST_CASE("Media: ROMs are known by what their machine looks for", "[media][cartridge]") {
   SECTION("MSX") {
     Bytes image(0x4000);

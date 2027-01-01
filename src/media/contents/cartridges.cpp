@@ -154,8 +154,12 @@ Contents x16crt(View data) {
     const char* kind = "none";
     if (bank.type == devices::X16Cartridge::BankType::kRom) {
       kind = "ROM";
-    } else if (bank.type != devices::X16Cartridge::BankType::kNone) {
+    } else if (bank.type == devices::X16Cartridge::BankType::kRam ||
+               bank.type == devices::X16Cartridge::BankType::kFilledRam) {
       kind = "RAM";
+    } else if (bank.type == devices::X16Cartridge::BankType::kBatteryRam ||
+               bank.type == devices::X16Cartridge::BankType::kFilledBatteryRam) {
+      kind = "battery RAM";
     }
     if (bank.type != devices::X16Cartridge::BankType::kNone) {
       ++held;
