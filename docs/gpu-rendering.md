@@ -2,8 +2,9 @@
 
 **Status:** agreed 2027-01-01 (section 9). Nothing of it is built yet.
 
-Some machines draw more than a processor can keep up with. The Nintendo 64 is the first, and the Dreamcast and the PSP come after
-it. This is a plan for one layer by which any core can draw on the graphics card, on Windows, Linux and macOS, built for the N64
+It has two purposes. Some machines draw more than a processor can keep up with: the Nintendo 64 is the first, and the Dreamcast and
+the PSP come after it. And many people like to play 3D games in a larger, sharper picture than the machine had, also on machines that are fast enough
+without a card, such as the PlayStation. A longplay keeps the original picture, which stays the standard. This is a plan for one layer by which any core can draw on the graphics card, on Windows, Linux and macOS, built for the N64
 first. Every such core can draw without it as well.
 
 ## 1. In short
@@ -145,9 +146,18 @@ public:
 |---|---|---|
 | **Dreamcast** (and Naomi) | PowerVR2: floating-point vertices, tiles of 32x32, and it sorts see-through surfaces at each pixel by itself | The tile sorting of the kit, and a list for each pixel. This is awkward with a card's own triangles and natural in compute. Its pictures seldom go back to the processor |
 | **PSP** | GE: transforms vertices itself, 16-bit depth, 2 MB of its own memory | As above, with a step for the vertices. Games do read its memory back, which the pages of section 5 are for |
-| **PlayStation** | Whole numbers, 1 MB of memory | Fast enough in software. Larger pictures for the eye, if wanted |
-| **Saturn** | Two video chips, whole numbers | The same |
-| **3DO, Jaguar, Model 2** and the like | Whole numbers, or fixed point | Only if one turns out slow |
+| **PlayStation** | Whole numbers, 1 MB of memory | Fast enough in software. Larger pictures, for the eye. The first after the N64: simple polygons, and a software renderer to compare with, so it shows early whether the layer serves more than one console |
+| **Saturn** | Two video chips, whole numbers | Larger pictures of the VDP1's polygons. Harder: the VDP2 mixes them with its own planes, line by line |
+| **3DO, Jaguar** | Stretched pictures; a processor that games program themselves | Larger pictures of the 3DO's, perhaps. Little to win on the Jaguar |
+
+### Larger pictures
+
+- A **Setting** of each such core, *3D picture size: original, 2x, 4x*, the original at the start. It changes nothing in movies, states or timing.
+- The machine's own picture is always drawn too, and it alone is what the machine can read.
+- Flat parts (text, backgrounds, sprites) stay as they were drawn, made larger in whole steps.
+- A video dump takes the original unless the user asks for the larger one.
+- The PlayStation's corners stand on whole dots, so its polygons tremble, and a larger picture shows it more. Corners kept more finely than the
+  machine did, for the larger picture only, would be a setting of their own.
 
 **Floating point** is the open question for the first two. The plan is to turn vertices into fixed point on the processor, by rules of our own
 that are the same on every computer, and draw with whole numbers from there, dividing by tables. If that can't come close enough
@@ -169,7 +179,8 @@ Each ends with something that can be measured, and the work can stop after any.
 2. **All of the RDP**, until every test agrees.
 3. **The setting, the failing card, `vitrine-cli`**, notes for users, and the host needs on the N64's page.
 4. **Larger pictures**, with the VI on the card. The N64's first release has all up to here.
-5. **Before the Dreamcast:** the trial with fixed-point vertices and sorted layers.
+5. **The PlayStation's larger pictures**, then the Saturn's if they turn out well.
+6. **Before the Dreamcast:** the trial with fixed-point vertices and sorted layers.
 
 ### Tests
 
