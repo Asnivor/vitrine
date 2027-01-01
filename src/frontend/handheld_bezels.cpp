@@ -4,6 +4,7 @@
 #include "frontend/handheld_bezels.h"
 
 #include <algorithm>
+#include <string_view>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -256,7 +257,7 @@ constexpr Look kLooks[] = {
      Side::Bars},
     {"tddragon3", "DOUBLE DRAGON 3", Case::Tiger, 0xE9EBEC, 0x5A4A7A, 0x5A4A7A, 0xF2F2F2, 0xE8D21E, 0x4A2A7A,
      Side::Cross, Side::Bars},
-    {"tflash", "THE FLASH", Case::Tiger, 0xE9EBEC, 0xD8D8D4, 0xD8D8D4, 0xF2F2F2, 0xE8D21E, 0xE0305A, Side::Cross,
+    {"tflash", "THE FLASH", Case::Tiger, 0xE9EBEC, 0xD8D8D4, 0xD8D8D4, 0x1B1B1D, 0xE8D21E, 0xE0305A, Side::Cross,
      Side::One},
     {"trobhood", "ROBIN HOOD", Case::Tiger, 0xE9EBEC, 0x1F7A6A, 0x1F7A6A, 0xF2F2F2, 0xE04A4A, 0x6AB84A, Side::Cross,
      Side::Bars},
@@ -281,7 +282,7 @@ constexpr Look kLooks[] = {
      Side::Cross, Side::Bars},
     {"thalone2", "HOME ALONE 2", Case::Tiger, 0xE9EBEC, 0x2A3A52, 0x2A3A52, 0xF2F2F2, 0x7AD0F0, 0x2F7FD0, Side::Cross,
      Side::Bars},
-    {"tsonic", "SONIC THE HEDGEHOG", Case::Tiger, 0xE9EBEC, 0xD8B88A, 0xD8B88A, 0xF2F2F2, 0xE8D21E, 0x1F3A8A,
+    {"tsonic", "SONIC THE HEDGEHOG", Case::Tiger, 0xE9EBEC, 0xD8B88A, 0xD8B88A, 0x1B1B1D, 0xE8D21E, 0x1F3A8A,
      Side::Cross, Side::One},
     {"trobocop3", "ROBOCOP 3", Case::Tiger, 0xE9EBEC, 0x8A3A2A, 0x8A3A2A, 0xF2F2F2, 0xE8D21E, 0x1F4AA0, Side::Cross,
      Side::Bars},
@@ -460,7 +461,9 @@ struct Made {
     f.controls(k.right, 0.870f, k.right == Side::Two ? 0.755f : 0.715f, 0.120f);
     f.pills(0.515f, 0.865f, 0.107f, 0, 0.115f, k.rim);
     f.pills(0.515f, 0.865f, 0.107f, 0, 0.085f);
-    f.title(0.865f, 0.150f, 0.036f, BezelLabel::Plate);
+    // Long ones are smaller, to stay between the panel and the plate's edge.
+    f.title(0.880f, 0.150f, std::min(0.034f, 0.170f / static_cast<float>(std::string_view(k.title).size())),
+            BezelLabel::Plate);
     f.maker(0.118f, 0.150f, 0.026f, k.ink);
     break;
   case Case::Wide:

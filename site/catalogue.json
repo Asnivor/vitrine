@@ -103860,6 +103860,12 @@
      "name": "Unlit segments",
      "about": "How much the figures that are off can be seen, in percent. A real display shows them faintly.",
      "default": 3
+    },
+    {
+     "key": "scenery",
+     "name": "Printed background",
+     "about": "The scenery behind the figures, if the game's artwork is in the screen artwork folder.",
+     "default": true
     }
    ],
    "firmware": [
@@ -105886,7 +105892,513 @@
     "Water Depth": "C",
     "Water Temperature": "X",
     "Wind": "W"
-   }
+   },
+   "artwork": [
+    {
+     "title": "Ball",
+     "file": "gnw_ball.zip",
+     "adds": "The printed background",
+     "names": [
+      "ac-01"
+     ],
+     "model": "ball"
+    },
+    {
+     "title": "Flagman",
+     "file": "gnw_flagman.zip",
+     "adds": "The printed background",
+     "names": [
+      "fl-02"
+     ],
+     "model": "flagman"
+    },
+    {
+     "title": "Vermin",
+     "file": "gnw_vermin.zip",
+     "adds": "The printed background",
+     "names": [
+      "mt-03"
+     ],
+     "model": "vermin"
+    },
+    {
+     "title": "Fire (Silver)",
+     "file": "gnw_fires.zip",
+     "adds": "The printed background",
+     "names": [
+      "rc-04"
+     ],
+     "model": "fires"
+    },
+    {
+     "title": "Judge",
+     "file": "gnw_judge.zip",
+     "adds": "The printed background",
+     "names": [
+      "ip-15"
+     ],
+     "model": "judge"
+    },
+    {
+     "title": "Manhole (Gold)",
+     "file": "gnw_manholeg.zip",
+     "adds": "The printed background",
+     "names": [
+      "mh-06"
+     ],
+     "model": "manholeg"
+    },
+    {
+     "title": "Helmet",
+     "file": "gnw_helmet.zip",
+     "adds": "The printed background",
+     "names": [
+      "cn-17"
+     ],
+     "model": "helmet"
+    },
+    {
+     "title": "Lion",
+     "file": "gnw_lion.zip",
+     "adds": "The printed background",
+     "names": [
+      "ln-08"
+     ],
+     "model": "lion"
+    },
+    {
+     "title": "Parachute",
+     "file": "gnw_pchute.zip",
+     "adds": "The printed background",
+     "names": [
+      "pr-21"
+     ],
+     "model": "pchute"
+    },
+    {
+     "title": "Octopus",
+     "file": "gnw_octopus.zip",
+     "adds": "The printed background",
+     "names": [
+      "oc-22"
+     ],
+     "model": "octopus"
+    },
+    {
+     "title": "Popeye (Wide Screen)",
+     "file": "gnw_popeye.zip",
+     "adds": "The printed background",
+     "names": [
+      "pp-23"
+     ],
+     "model": "popeye"
+    },
+    {
+     "title": "Chef",
+     "file": "gnw_chef.zip",
+     "adds": "The printed background",
+     "names": [
+      "fp-24"
+     ],
+     "model": "chef"
+    },
+    {
+     "title": "Mickey Mouse (Wide Screen)",
+     "file": "gnw_mmouse.zip",
+     "adds": "The printed background",
+     "names": [
+      "mc-25"
+     ],
+     "model": "mmouse"
+    },
+    {
+     "title": "Egg",
+     "file": "gnw_egg.zip",
+     "adds": "The printed background",
+     "names": [
+      "mc-25"
+     ],
+     "model": "egg"
+    },
+    {
+     "title": "Fire (Wide Screen)",
+     "file": "gnw_fire.zip",
+     "adds": "The printed background",
+     "names": [
+      "fr-27"
+     ],
+     "model": "fire"
+    },
+    {
+     "title": "Turtle Bridge",
+     "file": "gnw_tbridge.zip",
+     "adds": "The printed background",
+     "names": [
+      "tl-28"
+     ],
+     "model": "tbridge"
+    },
+    {
+     "title": "Fire Attack",
+     "file": "gnw_fireatk.zip",
+     "adds": "The printed background",
+     "names": [
+      "id-29"
+     ],
+     "model": "fireatk"
+    },
+    {
+     "title": "Snoopy Tennis",
+     "file": "gnw_stennis.zip",
+     "adds": "The printed background",
+     "names": [
+      "sp-30"
+     ],
+     "model": "stennis"
+    },
+    {
+     "title": "Oil Panic",
+     "file": "gnw_opanic.zip",
+     "adds": "The printed background",
+     "names": [
+      "op-51"
+     ],
+     "model": "opanic"
+    },
+    {
+     "title": "Donkey Kong",
+     "file": "gnw_dkong.zip",
+     "adds": "The printed background",
+     "names": [
+      "dk-52"
+     ],
+     "model": "dkong"
+    },
+    {
+     "title": "Mickey & Donald",
+     "file": "gnw_mickdon.zip",
+     "adds": "The printed background",
+     "names": [
+      "dm-53_565"
+     ],
+     "model": "mickdon"
+    },
+    {
+     "title": "Green House",
+     "file": "gnw_ghouse.zip",
+     "adds": "The printed background",
+     "names": [
+      "gh-54"
+     ],
+     "model": "ghouse"
+    },
+    {
+     "title": "Donkey Kong II",
+     "file": "gnw_dkong2.zip",
+     "adds": "The printed background",
+     "names": [
+      "jr-55_560"
+     ],
+     "model": "dkong2"
+    },
+    {
+     "title": "Mario Bros.",
+     "file": "gnw_mario.zip",
+     "adds": "The printed background",
+     "names": [
+      "mw-56"
+     ],
+     "model": "mario"
+    },
+    {
+     "title": "Rain Shower",
+     "file": "gnw_rshower.zip",
+     "adds": "The printed background",
+     "names": [
+      "lp-57"
+     ],
+     "model": "rshower"
+    },
+    {
+     "title": "Life Boat",
+     "file": "gnw_lboat.zip",
+     "adds": "The printed background",
+     "names": [
+      "tc-58"
+     ],
+     "model": "lboat"
+    },
+    {
+     "title": "Pinball",
+     "file": "gnw_pinball.zip",
+     "adds": "The printed background",
+     "names": [
+      "pb-59.program"
+     ],
+     "model": "pinball"
+    },
+    {
+     "title": "Black Jack",
+     "file": "gnw_bjack.zip",
+     "adds": "The printed background",
+     "names": [
+      "bj-60.program"
+     ],
+     "model": "bjack"
+    },
+    {
+     "title": "Squish",
+     "file": "gnw_squish.zip",
+     "adds": "The printed background",
+     "names": [
+      "mg-61"
+     ],
+     "model": "squish"
+    },
+    {
+     "title": "Bomb Sweeper",
+     "file": "gnw_bsweep.zip",
+     "adds": "The printed background",
+     "names": [
+      "bd-62.program"
+     ],
+     "model": "bsweep"
+    },
+    {
+     "title": "Safe Buster",
+     "file": "gnw_sbuster.zip",
+     "adds": "The printed background",
+     "names": [
+      "jb-63.program"
+     ],
+     "model": "sbuster"
+    },
+    {
+     "title": "Gold Cliff",
+     "file": "gnw_gcliff.zip",
+     "adds": "The printed background",
+     "names": [
+      "mv-64.program"
+     ],
+     "model": "gcliff"
+    },
+    {
+     "title": "Zelda",
+     "file": "gnw_zelda.zip",
+     "adds": "The printed background",
+     "names": [
+      "zl-65.program"
+     ],
+     "model": "zelda"
+    },
+    {
+     "title": "Donkey Kong Jr. (New Wide Screen)",
+     "file": "gnw_dkjr.zip",
+     "adds": "The printed background",
+     "names": [
+      "dj-101"
+     ],
+     "model": "dkjr"
+    },
+    {
+     "title": "Mario's Cement Factory (New Wide Screen)",
+     "file": "gnw_mariocm.zip",
+     "adds": "The printed background",
+     "names": [
+      "ml-102_577"
+     ],
+     "model": "mariocm"
+    },
+    {
+     "title": "Manhole (New Wide Screen)",
+     "file": "gnw_manhole.zip",
+     "adds": "The printed background",
+     "names": [
+      "nh-103"
+     ],
+     "model": "manhole"
+    },
+    {
+     "title": "Tropical Fish",
+     "file": "gnw_tfish.zip",
+     "adds": "The printed background",
+     "names": [
+      "tf-104"
+     ],
+     "model": "tfish"
+    },
+    {
+     "title": "Super Mario Bros. (Crystal Screen)",
+     "file": "gnw_smb.zip",
+     "adds": "The printed background",
+     "names": [
+      "ym-801.program"
+     ],
+     "model": "smb"
+    },
+    {
+     "title": "Super Mario Bros. (New Wide Screen)",
+     "file": "gnw_smbn.zip",
+     "adds": "The printed background",
+     "names": [
+      "ym-105.program"
+     ],
+     "model": "smbn"
+    },
+    {
+     "title": "Climber (Crystal Screen)",
+     "file": "gnw_climber.zip",
+     "adds": "The printed background",
+     "names": [
+      "dr-802.program"
+     ],
+     "model": "climber"
+    },
+    {
+     "title": "Climber (New Wide Screen)",
+     "file": "gnw_climbern.zip",
+     "adds": "The printed background",
+     "names": [
+      "dr-106.program"
+     ],
+     "model": "climbern"
+    },
+    {
+     "title": "Balloon Fight (Crystal Screen)",
+     "file": "gnw_bfight.zip",
+     "adds": "The printed background",
+     "names": [
+      "bf-803.program"
+     ],
+     "model": "bfight"
+    },
+    {
+     "title": "Balloon Fight (New Wide Screen)",
+     "file": "gnw_bfightn.zip",
+     "adds": "The printed background",
+     "names": [
+      "bf-107.program"
+     ],
+     "model": "bfightn"
+    },
+    {
+     "title": "Mario the Juggler",
+     "file": "gnw_mariotj.zip",
+     "adds": "The printed background",
+     "names": [
+      "mb-108.program"
+     ],
+     "model": "mariotj"
+    },
+    {
+     "title": "Snoopy (Panorama Screen)",
+     "file": "gnw_snoopyp.zip",
+     "adds": "The printed background",
+     "names": [
+      "sm-91.program"
+     ],
+     "model": "snoopyp"
+    },
+    {
+     "title": "Popeye (Panorama Screen)",
+     "file": "gnw_popeyep.zip",
+     "adds": "The printed background",
+     "names": [
+      "pg-92.program"
+     ],
+     "model": "popeyep"
+    },
+    {
+     "title": "Donkey Kong Jr. (Panorama Screen)",
+     "file": "gnw_dkjrp.zip",
+     "adds": "The printed background",
+     "names": [
+      "cj-93.program"
+     ],
+     "model": "dkjrp"
+    },
+    {
+     "title": "Mario's Bombs Away",
+     "file": "gnw_mbaway.zip",
+     "adds": "The printed background",
+     "names": [
+      "tb-94.program"
+     ],
+     "model": "mbaway"
+    },
+    {
+     "title": "Mickey Mouse (Panorama Screen)",
+     "file": "gnw_mmousep.zip",
+     "adds": "The printed background",
+     "names": [
+      "dc-95.program"
+     ],
+     "model": "mmousep"
+    },
+    {
+     "title": "Donkey Kong Circus",
+     "file": "gnw_dkcirc.zip",
+     "adds": "The printed background",
+     "names": [
+      "mk-96.program"
+     ],
+     "model": "dkcirc"
+    },
+    {
+     "title": "Spitball Sparky",
+     "file": "gnw_ssparky.zip",
+     "adds": "The printed background",
+     "names": [
+      "bu-201"
+     ],
+     "model": "ssparky"
+    },
+    {
+     "title": "Crab Grab",
+     "file": "gnw_cgrab.zip",
+     "adds": "The printed background",
+     "names": [
+      "ud-202"
+     ],
+     "model": "cgrab"
+    },
+    {
+     "title": "Micro Vs. System: Boxing",
+     "file": "gnw_boxing.zip",
+     "adds": "The printed background",
+     "names": [
+      "bx-301_744.program"
+     ],
+     "model": "boxing"
+    },
+    {
+     "title": "Micro Vs. System: Donkey Kong 3",
+     "file": "gnw_dkong3.zip",
+     "adds": "The printed background",
+     "names": [
+      "ak-302.program"
+     ],
+     "model": "dkong3"
+    },
+    {
+     "title": "Micro Vs. System: Donkey Kong Hockey",
+     "file": "gnw_dkhockey.zip",
+     "adds": "The printed background",
+     "names": [
+      "hk-303.program"
+     ],
+     "model": "dkhockey"
+    },
+    {
+     "title": "Bassmate Computer",
+     "file": "bassmate.zip",
+     "adds": "The printed background",
+     "names": [
+      "bm-501.program"
+     ],
+     "model": "bassmate"
+    }
+   ]
   },
   {
    "id": "lcdgames",
@@ -106845,6 +107357,12 @@
      "name": "Unlit segments",
      "about": "How much the figures that are off can be seen, in percent. A real display shows them faintly.",
      "default": 3
+    },
+    {
+     "key": "scenery",
+     "name": "Printed background",
+     "about": "The scenery behind the figures, if the game's artwork is in the screen artwork folder.",
+     "default": true
     }
    ],
    "firmware": [
@@ -110002,7 +110520,767 @@
     "Start Exam": "Return, Pad1 Start",
     "Start Race": "Return, Pad1 B",
     "Time": "3, Pad1 RB"
-   }
+   },
+   "artwork": [
+    {
+     "title": "Double Dribble",
+     "file": "kdribble.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kdribble"
+    },
+    {
+     "title": "Contra",
+     "file": "kcontra.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kcontra"
+    },
+    {
+     "title": "Top Gun",
+     "file": "ktopgun.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktopgun"
+    },
+    {
+     "title": "Gradius",
+     "file": "kgradius.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kgradius"
+    },
+    {
+     "title": "Teenage Mutant Ninja Turtles",
+     "file": "ktmnt.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktmnt"
+    },
+    {
+     "title": "Skate or Die",
+     "file": "kskatedie.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kskatedie"
+    },
+    {
+     "title": "The Adventures of Bayou Billy",
+     "file": "kbilly.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kbilly"
+    },
+    {
+     "title": "Bottom of the Ninth",
+     "file": "kbottom9.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kbottom9"
+    },
+    {
+     "title": "The Lone Ranger",
+     "file": "kloneran.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kloneran"
+    },
+    {
+     "title": "Bill Elliott's NASCAR Racing",
+     "file": "knascar.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "knascar"
+    },
+    {
+     "title": "Chequered Flag",
+     "file": "kchqflag.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kchqflag"
+    },
+    {
+     "title": "Blades of Steel",
+     "file": "kblades.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kblades"
+    },
+    {
+     "title": "NFL Football",
+     "file": "knfl.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "knfl"
+    },
+    {
+     "title": "Teenage Mutant Ninja Turtles 3: Shredder's Last Stand",
+     "file": "ktmnt3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktmnt3"
+    },
+    {
+     "title": "Teenage Mutant Ninja Turtles: Basketball",
+     "file": "ktmntbb.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktmntbb"
+    },
+    {
+     "title": "Bucky O'Hare",
+     "file": "kbucky.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kbucky"
+    },
+    {
+     "title": "Garfield",
+     "file": "kgarfld.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kgarfld"
+    },
+    {
+     "title": "Gauntlet",
+     "file": "tgaunt.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgaunt"
+    },
+    {
+     "title": "Double Dragon",
+     "file": "tddragon.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tddragon"
+    },
+    {
+     "title": "Castlevania II: Simon's Quest",
+     "file": "tsimquest.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsimquest"
+    },
+    {
+     "title": "Karnov",
+     "file": "tkarnov.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tkarnov"
+    },
+    {
+     "title": "Vindicators",
+     "file": "tvindictr.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tvindictr"
+    },
+    {
+     "title": "Ninja Gaiden",
+     "file": "tgaiden.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgaiden"
+    },
+    {
+     "title": "Double Dragon II: The Revenge",
+     "file": "tddragon2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tddragon2"
+    },
+    {
+     "title": "Batman",
+     "file": "tbatman.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbatman"
+    },
+    {
+     "title": "Space Harrier II",
+     "file": "tsharr2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsharr2"
+    },
+    {
+     "title": "Strider",
+     "file": "tstrider.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tstrider"
+    },
+    {
+     "title": "Golden Axe",
+     "file": "tgoldnaxe.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgoldnaxe"
+    },
+    {
+     "title": "Robocop 2",
+     "file": "trobocop2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trobocop2"
+    },
+    {
+     "title": "Altered Beast",
+     "file": "taltbeast.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "taltbeast"
+    },
+    {
+     "title": "Mega Man 3",
+     "file": "tmegaman3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmegaman3"
+    },
+    {
+     "title": "Street Fighter 2010: The Final Fight",
+     "file": "tsf2010.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsf2010"
+    },
+    {
+     "title": "Swamp Thing",
+     "file": "tswampt.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tswampt"
+    },
+    {
+     "title": "Spider-Man",
+     "file": "tspidman.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tspidman"
+    },
+    {
+     "title": "X-Men",
+     "file": "txmen.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "txmen"
+    },
+    {
+     "title": "Double Dragon 3: The Rosetta Stone",
+     "file": "tddragon3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tddragon3"
+    },
+    {
+     "title": "The Flash",
+     "file": "tflash.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tflash"
+    },
+    {
+     "title": "Robin Hood",
+     "file": "trobhood.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trobhood"
+    },
+    {
+     "title": "Pit-Fighter",
+     "file": "tpitfight.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tpitfight"
+    },
+    {
+     "title": "The Rocketeer",
+     "file": "trockteer.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trockteer"
+    },
+    {
+     "title": "MC Hammer: U Can't Touch This",
+     "file": "tmchammer.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmchammer"
+    },
+    {
+     "title": "Battletoads",
+     "file": "tbtoads.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbtoads"
+    },
+    {
+     "title": "Hook",
+     "file": "thook.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "thook"
+    },
+    {
+     "title": "Back to the Future",
+     "file": "tbttf.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbttf"
+    },
+    {
+     "title": "The Addams Family",
+     "file": "taddams.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "taddams"
+    },
+    {
+     "title": "Home Alone",
+     "file": "thalone.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "thalone"
+    },
+    {
+     "title": "Ninja Gaiden III",
+     "file": "tgaiden3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgaiden3"
+    },
+    {
+     "title": "X-Men: Project X",
+     "file": "txmenpx.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "txmenpx"
+    },
+    {
+     "title": "Home Alone 2: Lost in New York",
+     "file": "thalone2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "thalone2"
+    },
+    {
+     "title": "Sonic The Hedgehog",
+     "file": "tsonic.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsonic"
+    },
+    {
+     "title": "Robocop 3",
+     "file": "trobocop3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trobocop3"
+    },
+    {
+     "title": "The Incredible Crash Dummies",
+     "file": "tdummies.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tdummies"
+    },
+    {
+     "title": "Street Fighter II",
+     "file": "tsfight2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsfight2"
+    },
+    {
+     "title": "Wayne's World",
+     "file": "twworld.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "twworld"
+    },
+    {
+     "title": "Jurassic Park",
+     "file": "tjpark.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tjpark"
+    },
+    {
+     "title": "Sonic The Hedgehog 2",
+     "file": "tsonic2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsonic2"
+    },
+    {
+     "title": "Super Double Dragon",
+     "file": "tsddragon.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsddragon"
+    },
+    {
+     "title": "Dennis the Menace",
+     "file": "tdennis.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tdennis"
+    },
+    {
+     "title": "Transformers: Generation 2",
+     "file": "ttransf2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ttransf2"
+    },
+    {
+     "title": "Operation: Aliens",
+     "file": "topaliens.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "topaliens"
+    },
+    {
+     "title": "Mortal Kombat",
+     "file": "tmkombat.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmkombat"
+    },
+    {
+     "title": "The Shadow",
+     "file": "tshadow.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tshadow"
+    },
+    {
+     "title": "Skeleton Warriors: The Dark Crusade",
+     "file": "tskelwarr.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tskelwarr"
+    },
+    {
+     "title": "Batman Forever: Double Dose of Doom",
+     "file": "tbatfor.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbatfor"
+    },
+    {
+     "title": "Judge Dredd",
+     "file": "tjdredd.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tjdredd"
+    },
+    {
+     "title": "Apollo 13",
+     "file": "tapollo13.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tapollo13"
+    },
+    {
+     "title": "007: GoldenEye",
+     "file": "tgoldeye.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgoldeye"
+    },
+    {
+     "title": "Kazaam",
+     "file": "tkazaam.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tkazaam"
+    },
+    {
+     "title": "Space Jam",
+     "file": "tsjam.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsjam"
+    },
+    {
+     "title": "Independence Day",
+     "file": "tinday.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tinday"
+    },
+    {
+     "title": "Batman: The Animated Series",
+     "file": "tbatmana.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbatmana"
+    },
+    {
+     "title": "Mighty Max",
+     "file": "tmigmax.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmigmax"
+    },
+    {
+     "title": "Gargoyles: Night Flight",
+     "file": "tgargnf.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgargnf"
+    },
+    {
+     "title": "Superman",
+     "file": "tsuperman.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsuperman"
+    },
+    {
+     "title": "Tayny okeana",
+     "file": "taynyoke.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-03.bin"
+     ],
+     "model": "taynyoke"
+    },
+    {
+     "title": "Vesyolyy povar",
+     "file": "vespovar.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-04.bin"
+     ],
+     "model": "vespovar"
+    },
+    {
+     "title": "Nu, pogodi!",
+     "file": "nupogodi.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-02.bin"
+     ],
+     "model": "nupogodi"
+    },
+    {
+     "title": "Hockey",
+     "file": "ehockey.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-10.bin"
+     ],
+     "model": "ehockey"
+    },
+    {
+     "title": "Razvedchiki kosmosa",
+     "file": "rkosmosa.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-13.bin"
+     ],
+     "model": "rkosmosa"
+    },
+    {
+     "title": "Okhota",
+     "file": "okhota.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-16.bin"
+     ],
+     "model": "okhota"
+    },
+    {
+     "title": "Biathlon",
+     "file": "biathlon.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-19.bin"
+     ],
+     "model": "biathlon"
+    },
+    {
+     "title": "Vesyolye futbolisty",
+     "file": "vfutbol.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-22.bin"
+     ],
+     "model": "vfutbol"
+    },
+    {
+     "title": "Kot-rybolov",
+     "file": "krybolov.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-32.bin"
+     ],
+     "model": "krybolov"
+    },
+    {
+     "title": "Kvaka-zadavaka",
+     "file": "kvakazad.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-33.bin"
+     ],
+     "model": "kvakazad"
+    },
+    {
+     "title": "Ataka asteroidov",
+     "file": "atakaast.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-53.bin"
+     ],
+     "model": "atakaast"
+    },
+    {
+     "title": "Kosmicheskiy most",
+     "file": "kosmicmt.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-09.bin"
+     ],
+     "model": "kosmicmt"
+    },
+    {
+     "title": "Vinni-Pukh",
+     "file": "vinnpukh.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "vinnpukh"
+    },
+    {
+     "title": "Autoslalom",
+     "file": "auslalom.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-23.bin"
+     ],
+     "model": "auslalom"
+    },
+    {
+     "title": "Superkubiki",
+     "file": "supkubik.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-20"
+     ],
+     "model": "supkubik"
+    },
+    {
+     "title": "Vesolaya arifmetika",
+     "file": "vesarif.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "vesarif"
+    },
+    {
+     "title": "Uchitel' arifmetiki",
+     "file": "uchitari.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "uchitari"
+    },
+    {
+     "title": "Altair",
+     "file": "naltair.zip",
+     "adds": "The printed background",
+     "names": [
+      "dbgb-06i.bin"
+     ],
+     "model": "naltair"
+    },
+    {
+     "title": "Shuttle Voyage",
+     "file": "trshutvoy.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trshutvoy"
+    },
+    {
+     "title": "Thief in Garden",
+     "file": "tigarden.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tigarden"
+    },
+    {
+     "title": "Space Rescue",
+     "file": "trsrescue.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trsrescue"
+    },
+    {
+     "title": "Thunder Ball",
+     "file": "trthuball.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trthuball"
+    },
+    {
+     "title": "Super Goal Keeper",
+     "file": "trsgkeep.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trsgkeep"
+    },
+    {
+     "title": "Space Mission",
+     "file": "trspacmis.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trspacmis"
+    },
+    {
+     "title": "Spider",
+     "file": "trspider.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trspider"
+    },
+    {
+     "title": "Space Adventure",
+     "file": "trspacadv.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trspacadv"
+    },
+    {
+     "title": "Treasure Island",
+     "file": "trtreisl.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trtreisl"
+    },
+    {
+     "title": "Diver's Adventure",
+     "file": "trdivadv.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trdivadv"
+    },
+    {
+     "title": "Clever Chicken",
+     "file": "trclchick.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trclchick"
+    },
+    {
+     "title": "Electronic Number Muncher",
+     "file": "nummunch.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "nummunch"
+    }
+   ]
   },
   {
    "id": "rzone",
@@ -113458,6 +114736,18 @@
      "default": 20
     },
     {
+     "key": "overlay",
+     "name": "Colour overlay",
+     "about": "The coloured sheet that came with the game, if its picture is in the screen artwork folder.",
+     "default": true
+    },
+    {
+     "key": "overlay_seen",
+     "name": "Overlay seen in the dark",
+     "about": "How much of the sheet's own colour is seen where the screen is dark, in per cent.",
+     "default": 15
+    },
+    {
      "key": "imager_view",
      "name": "3D Imager shows",
      "about": "What the goggles show: both eyes' pictures side by side, one of them, both in one picture for red and cyan glasses, or the screen as it is without the goggles.",
@@ -113539,6 +114829,158 @@
     "P2 Right": "L, Pad2 Right, Pad2 LStickRight",
     "P2 Up": "I, Pad2 Up, Pad2 LStickUp"
    },
+   "artwork": [
+    {
+     "title": "Mine Storm",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Armor Attack",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Bedlam",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Berzerk",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Blitz!",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Cosmic Chasm",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Clean Sweep",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Dark Tower",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Fortress of Narzod",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Heads Up",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "HyperChase",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Polar Rescue",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Pole Position",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Rip-Off",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Scramble",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Solar Quest",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Space Wars",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Spike",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Spinball",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Castle",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Hawk",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Ship",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Trek",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Web Warp",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Web Wars",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    }
+   ],
    "slots": [
     {
      "id": "cartridge",
