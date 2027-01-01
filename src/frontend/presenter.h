@@ -168,9 +168,12 @@ private:
   int tex_w_ = 0, tex_h_ = 0;
   std::array<float, 3> ground_{}; // a light panel's colour where no dot is dark (0 to 1): the brightest seen lately
   int line_rows_ = 1;  // the picture's rows a scanline takes (VideoView::rows_per_line)
+  [[nodiscard]] bool whole_multiples() const { return integer_scaling_ && !smooth_; }
+
   int virtual_w_ = 0, virtual_h_ = 0;
   bool has_frame_ = false;
   bool integer_scaling_ = true;
+  bool smooth_ = false; // the picture has no dots of its own
 
   struct PendingImage {
     std::vector<std::uint32_t> pixels;

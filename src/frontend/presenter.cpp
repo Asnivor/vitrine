@@ -371,6 +371,7 @@ void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
 
   virtual_w_ = video.virtual_width;
   virtual_h_ = video.virtual_height;
+  smooth_ = video.smooth;
   has_frame_ = true;
   make_glow(cmd);
 }
@@ -386,8 +387,9 @@ bool Presenter::upload_pending(SDL_GPUCommandBuffer* cmd) {
   }
   const PendingImage image = std::move(*pending_);
   pending_.reset();
-  const emu::VideoView view{image.pixels.data(), image.width,         image.height,
-                            image.width,         image.virtual_width, image.virtual_height};
+  emu::VideoView view{image.pixels.data(), image.width,         image.height,
+                      image.width,         image.virtual_width, image.virtual_height};
+  view.smooth = smooth_; // a picture of the same machine
   upload(cmd, view);
   return true;
 }
@@ -464,12 +466,12 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   bezel_layout_.reset();
   if (mode == Mode::Picture) {
     const int room = std::max(static_cast<int>(target_w) - reserved_left_ - reserved_right_, 1);
-    Rect r = fit_picture(virtual_w_, virtual_h_, room, static_cast<int>(target_h), integer_scaling_);
+    Rect r = fit_picture(virtual_w_, virtual_h_, room, static_cast<int>(target_h), whole_multiples());
     r.x += reserved_left_;
     if (bezel_ != nullptr) {
       const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_,
                                     bezel_room(reserved_left_, room, static_cast<int>(target_h), bezel_fit_),
-                                    integer_scaling_, bezel_fit_);
+                                    whole_multiples(), bezel_fit_);
       if (layout.screen.w > 0) {
         r = layout.screen;
         bezel_layout_ = layout;
@@ -607,8 +609,9 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
 Rect Presenter::content_rect(int target_w, int target_h) const {
   const int room = std::max(target_w - reserved_left_ - reserved_right_, 1);
   if (bezel_ != nullptr) {
-    const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h, bezel_fit_),
-                                  integer_scaling_, bezel_fit_);
+    const auto layout =
+        fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h, bezel_fit_),
+                  whole_multiples(), bezel_fit_);
     if (layout.screen.w > 0) {
       // the part of the case inside the window
       const int x0 = std::max(layout.device.x, 0);
@@ -618,7 +621,7 @@ Rect Presenter::content_rect(int target_w, int target_h) const {
       return {x0, y0, x1 - x0, y1 - y0};
     }
   }
-  Rect r = fit_picture(virtual_w_, virtual_h_, room, target_h, integer_scaling_);
+  Rect r = fit_picture(virtual_w_, virtual_h_, room, target_h, whole_multiples());
   r.x += reserved_left_;
   return r;
 }

@@ -53,6 +53,8 @@ struct VideoView {
   // Where `used` leaves out what only a television's frame hid: the part to show without such a frame, which loses
   // nothing but black. Empty: `used`.
   Area unframed{};
+  // The picture is drawn of lines and not of dots, so that it may have any size: whole multiples of it are no better.
+  bool smooth = false;
 
   [[nodiscard]] std::span<const std::uint32_t> row(int y) const {
     return {pixels + static_cast<std::ptrdiff_t>(y) * pitch, static_cast<std::size_t>(width)};
