@@ -185,7 +185,7 @@ TEST_CASE("Every colour monitor's bezel has its tube's mask; the monochrome ones
         id == "cbm" || id == "cbm8032" || id == "pcw8256" || id == "pcw8512" || id == "pcw9512" || id == "sm124" ||
         id == "macintosh" || id == "macplus" || id == "macse" || id == "macclassic" || id == "ibm5151" ||
         id == "vr201" || id == "lisa" || id.starts_with("osborne") || id.starts_with("kaypro") || id == "qx10" ||
-        id == "m20") {
+        id == "m20" || id == "vectrex") {
       CHECK(m.tube.mask == BezelTube::None);  // a monochrome tube
       continue;
     }
