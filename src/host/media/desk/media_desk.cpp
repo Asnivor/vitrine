@@ -1077,7 +1077,8 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
   if (v.page == Page::Bytes &&
       (action == "tab" || action == "close_tab" || action == "files" || action == "create" || action == "settings" ||
        action == "save_changes" || action == "save_copy" || action == "undo" || action == "redo" || action == "map" ||
-       action == "split" || action == "check" || action == "whole_folder" || action == "format_volume") &&
+       action == "split" || action == "check" || action == "checksums" || action == "whole_folder" ||
+       action == "format_volume") &&
       !leave_bytes()) {
     return;
   }

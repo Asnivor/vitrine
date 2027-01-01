@@ -501,6 +501,12 @@ TEST_CASE("Media desk: a disk is checked, and a repaired copy saved and opened",
   CHECK(t.view().panes[0].title == "c.d64");
   t.desk.act("check");
   CHECK_FALSE(t.view().report.can_repair);
+  t.desk.act("files");
+  t.desk.act("checksums");
+  REQUIRE(t.view().page == MediaDesk::Page::Report);
+  CHECK(t.view().report.copies);
+  REQUIRE(t.view().report.lines.size() == 5);
+  CHECK(t.view().report.lines[4].about.size() == 64);
 }
 
 TEST_CASE("Media desk: a whole folder is done with a report", "[media][desk][folder-job]") {

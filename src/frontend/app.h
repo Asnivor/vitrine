@@ -30,6 +30,7 @@
 #include "host/input/default_bindings.h"
 #include "host/input/input_chain.h"
 #include "host/media/drives.h"
+#include "host/media/file_sums.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
@@ -396,6 +397,9 @@ private:
   void run_slot(std::size_t slot);
   // The files behind a slot's queue, the one that is in first; empty when that came from no file.
   [[nodiscard]] std::vector<std::filesystem::path> slot_files(std::size_t slot) const;
+  [[nodiscard]] std::string slot_source(std::size_t slot) const; // "C:/games/x.zip|disk1.dsk", or empty
+  void work_out_sums(std::size_t slot);
+  void update_sums();
   // A game's file, or the disks of one, on the machine they are for, as the shelf would start them.
   void play_files(const std::vector<std::filesystem::path>& files);
   [[nodiscard]] emu::SettingsValues machine_sync(const emu::CoreFactory& factory) const;
@@ -608,6 +612,16 @@ private:
     host::FirmwareManager::Progress progress;
     std::future<std::vector<host::FirmwareResolution>> results; // (last: it is waited for before the rest goes)
   };
+  struct SumsJob {
+    ~SumsJob() { stop = true; }
+    std::size_t slot = 0;
+    std::string path;
+    std::atomic<std::uint64_t> done{0}, all{0};
+    std::atomic<bool> stop{false};
+    std::uint64_t said = ~std::uint64_t{0};
+    std::future<std::vector<host::FileSums>> sums; // (last: it is waited for before the rest goes)
+  };
+  std::unique_ptr<SumsJob> sums_job_;             // while the checksums of what is in a slot are worked out
   std::unique_ptr<FirmwareCheck> firmware_check_; // while the page's files are read (after the manager it uses)
   std::filesystem::path dump_path_;
   Uint64 movie_saved_at_ = 0;

@@ -669,6 +669,7 @@ struct Ui::Impl {
   Rml::String firmware_check_width = "0%";
   Rml::String firmware_message;
   Uint64 firmware_message_until = 0;
+  Rml::String firmware_dump; // the SHA-1 of the one whose checksums are all shown
   Rml::String firmware_title;
   Rml::String firmware_maker;
   int firmware_index = -1;
@@ -697,8 +698,12 @@ struct Ui::Impl {
         if (missing_only && row.state != "missing") {
           continue;
         }
-        if (entire_system || lower(row.description + " " + row.id + " " + row.detail).find(query_text) !=
-                                 std::string::npos) {
+        const bool by_sum = query_text.size() >= 6 && std::ranges::any_of(row.dumps, [&](const FirmwareDump& dump) {
+                              return dump.sha1.starts_with(query_text) || dump.crc32.starts_with(query_text) ||
+                                     dump.md5.starts_with(query_text) || dump.sha256.starts_with(query_text);
+                            });
+        if (entire_system || by_sum ||
+            lower(row.description + " " + row.id + " " + row.detail).find(query_text) != std::string::npos) {
           matches.push_back(row);
         }
       }
@@ -1041,6 +1046,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     if (auto dump = ctor.RegisterStruct<FirmwareDump>()) {
       dump.RegisterMember("sha1", &FirmwareDump::sha1);
       dump.RegisterMember("crc32", &FirmwareDump::crc32);
+      dump.RegisterMember("md5", &FirmwareDump::md5);
+      dump.RegisterMember("sha256", &FirmwareDump::sha256);
       dump.RegisterMember("size", &FirmwareDump::size);
       dump.RegisterMember("label", &FirmwareDump::label);
       dump.RegisterMember("status", &FirmwareDump::status);
@@ -1088,6 +1095,18 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     });
     ctor.BindEventCallback("fw_select", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       s.filter_firmware(args[0].Get<int>());
+    });
+    ctor.Bind("firmware_dump", &s.firmware_dump);
+    ctor.BindEventCallback("fw_dump", [&s](Rml::DataModelHandle handle, Rml::Event&, const Rml::VariantList& args) {
+      const auto sha1 = args.empty() ? Rml::String() : args[0].Get<Rml::String>();
+      s.firmware_dump = s.firmware_dump == sha1 ? Rml::String() : sha1;
+      handle.DirtyVariable("firmware_dump");
+    });
+    ctor.BindEventCallback("copy_sum", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        Rml::GetSystemInterface()->SetClipboardText(args[0].Get<Rml::String>());
+        notify("Copied " + args[0].Get<Rml::String>());
+      }
     });
     ctor.BindEventCallback("fw_choose", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       s.callbacks.choose_firmware(args[0].Get<Rml::String>(), args[1].Get<bool>());

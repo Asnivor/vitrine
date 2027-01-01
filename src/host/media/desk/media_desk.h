@@ -7,6 +7,7 @@
 #include "host/media/desk/byte_page.h"
 #include "host/media/desk/file_view.h"
 #include "host/media/desk/open_medium.h"
+#include "host/media/file_sums.h"
 #include "host/media/folder_job.h"
 #include "host/program/file_associations.h"
 #include "media/check/check.h"
@@ -171,6 +172,7 @@ public:
     std::vector<ReportLine> lines;
     int more = 0;
     bool can_repair = false;
+    bool copies = false; // a click on a line copies it
   };
   struct View {
     Page page = Page::Files;
@@ -334,6 +336,7 @@ private:
   void check_shown();
   void save_repaired();
   void save_report();
+  void work_out_sums();
   void choose_folders();
   void run_folder(FolderJob job);
   void save_blank();
@@ -421,6 +424,7 @@ private:
   // the report shown: of the medium `closer_`, or of a folder
   std::optional<media::CheckReport> checked_;
   std::optional<FolderReport> folder_report_;
+  std::vector<FileSums> sums_; // or of a file, its checksums
   std::size_t folder_work_ = 0;
   bool folder_loss_ = false;
   // work on a thread of its own: a hard disk holds a lot

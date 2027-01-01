@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/registry.h"
+#include "host/media/file_sums.h"
 #include "host/media/media_files.h"
 #include "host/movie/movie.h"
 #include "host/session.h"
@@ -104,6 +105,37 @@ private:
   std::vector<emu::MediaSlot> slots_{{"card", "Memory card", {"bin"}, false},
                                      {"cartridge", "Cartridge", {"neo", "bin"}, false}};
 };
+
+TEST_CASE("The checksums of a file, of those in an archive and of a CD's tracks", "[host][media]") {
+  const auto dir = temp_dir();
+  const std::string abc = "a9993e364706816aba3e25717850c26c9cd0d89d";
+  const auto at = [&](const std::string& name) { return (dir / name).string(); };
+  write(dir / "plain.tap", bytes({'a', 'b', 'c'}));
+  const auto plain = host::file_sums(at("plain.tap"));
+  REQUIRE(plain.size() == 1);
+  CHECK(plain[0].name == "plain.tap");
+  CHECK(plain[0].size == 3);
+  CHECK(plain[0].sums.sha1 == abc);
+
+  host::ZipWriter zip;
+  zip.add("one.tap", bytes({'x'}), true);
+  zip.add("two.tap", bytes({'a', 'b', 'c'}), true);
+  write(dir / "game.zip", zip.finish());
+  CHECK(host::file_sums(at("game.zip")).size() == 2);
+  const auto entry = host::file_sums(at("game.zip") + "|two.tap");
+  REQUIRE(entry.size() == 1);
+  CHECK(entry[0].sums.sha1 == abc);
+
+  write(dir / "disc (track 1).bin", bytes({'a', 'b', 'c'}));
+  const std::string cue = "FILE \"disc (track 1).bin\" BINARY\n  TRACK 01 MODE1/2352\nFILE \"gone.bin\" BINARY\n";
+  std::ofstream(dir / "disc.cue") << cue;
+  const auto tracks = host::file_sums(at("disc.cue"));
+  REQUIRE(tracks.size() == 2);
+  CHECK(tracks[1].name == "disc (track 1).bin");
+  CHECK(tracks[1].sums.sha1 == abc);
+  CHECK(host::file_sums(at("disc.cue"), [](std::uint64_t, std::uint64_t) { return false; }).empty());
+  CHECK_THROWS(host::file_sums(at("none.tap")));
+}
 
 TEST_CASE("A game with .bin files isn't taken for a memory card", "[host][media]") {
   const auto dir = temp_dir();

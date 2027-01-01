@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "common/crc32.h"
+#include "common/checksums.h"
 #include "common/sha1.h"
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
-#include "host/firmware/known_crc32.h"
+#include "host/firmware/known_sums.h"
 #include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -152,10 +152,10 @@ TEST_CASE("Firmware resolves by SHA-1, best status first, user before bundled", 
 }
 
 // Those of the files that are here: the ones shipped, and on a developer's machine nearly all. A new one is missing
-// until tools/firmware/crc32.py has run.
-TEST_CASE("The CRC32 beside each firmware file's SHA-1 is its own", "[firmware]") {
-  CHECK(host::known_crc32("").empty());
-  CHECK(host::known_crc32("0000000000000000000000000000000000000000").empty());
+// until tools/firmware/checksums.py has run.
+TEST_CASE("The checksums beside each firmware file's SHA-1 are its own", "[firmware]") {
+  CHECK(host::known_sums("").crc32.empty());
+  CHECK(host::known_sums("0000000000000000000000000000000000000000").sha256.empty());
   const std::filesystem::path source = VITRINE_SOURCE_DIR;
   host::FirmwareManager manager(source / "tests/data/local/firmware", source / "firmware");
   std::vector<emu::FirmwareRequirement> all;
@@ -173,10 +173,11 @@ TEST_CASE("The CRC32 beside each firmware file's SHA-1 is its own", "[firmware]"
   for (const auto& [sha1, path] : files) {
     std::ifstream in(path, std::ios::binary);
     const std::vector<char> bytes{std::istreambuf_iterator<char>(in), {}};
-    char sum[9];
-    std::snprintf(sum, sizeof sum, "%08x",
-                  static_cast<unsigned>(crc32({reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()})));
+    const auto sums = checksums(std::as_bytes(std::span(bytes)));
+    const auto known = host::known_sums(sha1);
     INFO(path.string());
-    CHECK(host::known_crc32(sha1) == sum);
+    CHECK(known.crc32 == sums.crc32);
+    CHECK(known.md5 == sums.md5);
+    CHECK(known.sha256 == sums.sha256);
   }
 }

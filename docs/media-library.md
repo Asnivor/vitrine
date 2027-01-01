@@ -11,6 +11,7 @@ tool's window use it, both through `host/media/image_tool` for this computer's f
 
 ```
 vitrine-cli media identify <file>
+vitrine-cli media checksums <file>
 vitrine-cli media list <file> [folder] [--all] [--part N]
 vitrine-cli media extract <file> [path] --to <folder> [--part N]
 vitrine-cli media convert <file> <new file> [--format F] [--plan] [--allow-loss]

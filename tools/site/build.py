@@ -451,7 +451,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         if s["firmware"]:
             rows = []
             for f in s["firmware"]:
-                files = "<br>".join(f'{esc(x["name"])} <small>{x["size"]:,} bytes</small> <code class="sum">{x["sha1"]}{" / " + x["crc32"] if "crc32" in x else ""}</code>' for x in f["files"])
+                files = "<br>".join(f'{esc(x["name"])} <small>{x["size"]:,} bytes</small> {self.sums(x)}' for x in f["files"])
                 accepted = f"<details><summary>{len(f['files'])} accepted</summary>{files}</details>" if files else ""
                 need = "Required" if f["required"] else "Optional"
                 if folder := self.ships(f):
@@ -464,7 +464,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
                         need = "Included"
                 rows.append((esc(f["about"]), need, accepted))
             parts.append('<h2 id="firmware">Firmware</h2><p>The files marked "Included" come with Vitrine. You need your own copies of any others. '
-                         f'<a href="{root}guide/firmware.html">How to add them</a>. The checksums are SHA-1 and CRC32.</p>'
+                         f'<a href="{root}guide/firmware.html">How to add them</a>. Vitrine knows a file by its SHA-1. The other checksums are for looking it up elsewhere.</p>'
                          + table(("What", "", "Files"), rows, markup=str, kind="firmware"))
         else:
             links.remove("firmware")
@@ -537,6 +537,11 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 <select id="state"><option value="open">Open</option><option value="closed">Closed</option></select></p>
 <p class="say" role="status"></p><ul tabindex="0" aria-label="Issues" hidden></ul></div>
 <p><a href="{REPOSITORY}/issues?q={search}">See them on GitHub</a>, or <a href="{REPOSITORY}/issues/new?{esc(report)}">report a problem with this machine</a>.</p>"""
+
+    @staticmethod
+    def sums(file):
+        names = (("SHA-1", "sha1"), ("CRC32", "crc32"), ("MD5", "md5"), ("SHA-256", "sha256"))
+        return "".join(f'<code class="sum"><b>{name}</b> {file[key]}</code>' for name, key in names if key in file)
 
     def ships(self, firmware):
         """The folder of firmware/ that one of the accepted files is in, or None."""

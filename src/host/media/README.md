@@ -5,6 +5,7 @@ The media files of this computer, and what is in a machine's drives.
 
 | File | What it is |
 |---|---|
+| `file_sums.*` | the four checksums of a file, of those in an archive, or of a CD's tracks |
 | `media_files.*` | a file read for a slot, from an archive too |
 | `media_set.*` | several tapes or disks that belong together, in their own order |
 | `recent_media.*` | what was put in each slot lately |

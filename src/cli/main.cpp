@@ -27,6 +27,7 @@
 #include "cores/zxspectrum/media/mdr_catalogue.h"
 #include "cores/zx81/zx81_disk.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "host/media/file_sums.h"
 #include "host/media/media_files.h"
 #include "host/shelf/start_game.h"
 #include "host/midi/midi_file.h"
@@ -45,7 +46,7 @@
 #include "host/catalogue/catalogue.h"
 #include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
-#include "host/firmware/known_crc32.h"
+#include "host/firmware/known_sums.h"
 #include "host/screen_artwork/artwork_pack.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
@@ -125,6 +126,8 @@ constexpr const char* kUsage = R"(usage:
                                                zip of them) are each scanned, and repeated tunes dropped
   vitrine-cli firmware [--core <id>] [--markdown]  list each core's firmware and where it resolves
                                                (--markdown: every declaration as docs/firmware.md's tables)
+  vitrine-cli firmware --checksums [--core <id>]   every known dump with its CRC32, MD5, SHA-1 and SHA-256
+  vitrine-cli firmware --find <checksum or file>   what firmware that is, by any of the four, and who uses it
   vitrine-cli screen-artwork [--core <id>] [--pack DIR]  the games with artwork of their own (the background of an LCD
                                                game, a Vectrex overlay), and the file that each has
                                                (--pack: copy what is used of them into DIR)
@@ -144,6 +147,7 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli disk-info <file>                 a disk image's tracks and sectors, its catalogue and any
                                                copy protection recognised
   vitrine-cli media identify <file>            what a disk, hard disk, CD or tape image is, and how surely
+  vitrine-cli media checksums <file>           its CRC32, MD5, SHA-1 and SHA-256; of each file in a zip, or a CD's tracks
   vitrine-cli media list <file> [folder]       the files on it (--all: in every folder; --part N: one partition)
   vitrine-cli media extract <file> [path] --to <folder>
                                                copies its files out: all of them, a folder or one file; files that
@@ -285,6 +289,8 @@ struct UsageError {
 struct Args {
   std::string command;
   std::string core;
+  bool checksums = false; // firmware: every known dump with all of its checksums
+  std::string find;       // firmware: a checksum, or a file, to look for
   bool markdown = false;  // firmware: print every core's declarations as a Markdown page (docs/firmware.md)
   std::vector<std::string> sync;
   std::vector<std::string> settings;
@@ -372,6 +378,14 @@ Args parse_args(int argc, char** argv) {
       }
       return argv[++i];
     };
+    if (opt == "--checksums") {
+      args.checksums = true;
+      continue;
+    }
+    if (opt == "--find") {
+      args.find = value();
+      continue;
+    }
     if (opt == "--markdown") {
       args.markdown = true;
     } else if (opt == "--core") {
@@ -983,7 +997,7 @@ int cmd_firmware_markdown(const Args& args) {
         if (!dumps.empty()) {
           dumps += "<br>";
         }
-        const auto crc = host::known_crc32(d.sha1);
+        const auto crc = host::known_sums(d.sha1).crc32;
         dumps += "`" + d.label + "`, " + std::to_string(d.size) + ", `" + d.sha1 + "`, " +
                  (crc.empty() ? "" : "`" + crc + "`, ") + status_name(d.status);
       }
@@ -994,9 +1008,53 @@ int cmd_firmware_markdown(const Args& args) {
   return kExitOk;
 }
 
+// Every known dump with its checksums, or the ones that `--find` names.
+int cmd_firmware_checksums(const Args& args) {
+  std::string wanted = args.find;
+  std::error_code error;
+  if (const std::filesystem::path file(std::u8string(wanted.begin(), wanted.end()));
+      !wanted.empty() && std::filesystem::is_regular_file(file, error)) {
+    const auto files = host::file_sums(wanted);
+    if (files.size() > 1) {
+      throw std::invalid_argument("that archive has several files: name one, as \"" + wanted + "|" + files[0].name +
+                                  "\"");
+    }
+    wanted = files.front().sums.sha1;
+  } else if (wanted.find('|') != std::string::npos) {
+    wanted = host::file_sums(wanted).front().sums.sha1;
+  }
+  bool any = false;
+  for (const auto* f : cores::all_cores()) {
+    if (!args.core.empty() && f->info().id != args.core) {
+      continue;
+    }
+    for (const auto& req : f->firmware()) {
+      for (const auto& dump : req.known_dumps) {
+        const auto sums = host::known_sums(dump.sha1);
+        if (!wanted.empty() && !sums.has(wanted)) {
+          continue;
+        }
+        any = true;
+        std::printf("%s: %s, %s, %llu bytes\n", f->info().id.c_str(), req.description.c_str(), dump.label.c_str(),
+                    static_cast<unsigned long long>(dump.size));
+        for (const auto& [name, sum] : host::named_sums(sums)) {
+          std::printf("  %-8s %s\n", name.c_str(), sum.empty() ? "not known" : sum.c_str());
+        }
+      }
+    }
+  }
+  if (!any) {
+    std::printf("No firmware that Vitrine knows has the checksum %s.\n", wanted.c_str());
+  }
+  return any ? kExitOk : kExitCheckFailed;
+}
+
 int cmd_firmware(const Args& args) {
   if (args.markdown) {
     return cmd_firmware_markdown(args);
+  }
+  if (args.checksums || !args.find.empty()) {
+    return cmd_firmware_checksums(args);
   }
   auto fw = make_firmware(args);
   bool missing = false;

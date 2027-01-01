@@ -16,7 +16,7 @@
 #include "frontend/monitors.h"
 #include "host/avdump/avi_codec.h"
 #include "host/core_settings.h"
-#include "host/firmware/known_crc32.h"
+#include "host/firmware/known_sums.h"
 #include "host/input/analogue.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
@@ -624,6 +624,7 @@ App::App(Options options)
               [this](int slot) { new_card(static_cast<std::size_t>(slot)); },
               [this](int slot) { copy_card(static_cast<std::size_t>(slot)); },
               [this] { ui_->show(Ui::Screen::Paused); },
+              [this](int slot) { work_out_sums(static_cast<std::size_t>(slot)); },
           },
           TapePanel::Callbacks{
               [this](int block) {
@@ -1038,6 +1039,7 @@ int App::run() {
     update_startup_screen();
     update_shelf();
     update_firmware();
+    update_sums();
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
@@ -1589,7 +1591,10 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
       for (const auto& known : req.known_dumps) {
         Ui::FirmwareDump dump;
         dump.sha1 = known.sha1;
-        dump.crc32 = host::known_crc32(known.sha1);
+        const auto sums = host::known_sums(known.sha1);
+        dump.crc32 = sums.crc32;
+        dump.md5 = sums.md5;
+        dump.sha256 = sums.sha256;
         dump.size = known.size % 1024 == 0 ? std::to_string(known.size / 1024) + "K" : std::to_string(known.size) + " bytes";
         dump.label = known.label;
         dump.status = known.status == emu::KnownDump::Status::Ideal        ? "Ideal"
@@ -1621,6 +1626,17 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
         } else {
           row.detail += "  /  Unknown dump";
           row.state = "warn";
+          try { // its checksums, to look it up with
+            const auto path = result.path.u8string();
+            for (const auto& file : host::file_sums({reinterpret_cast<const char*>(path.data()), path.size()})) {
+              if (file.sums.sha1 == result.sha1) {
+                row.dumps.insert(row.dumps.begin(),
+                                 {file.sums.sha1, file.sums.crc32, file.sums.md5, file.sums.sha256,
+                                  std::to_string(file.size) + " bytes", "your file", "Unknown", true});
+              }
+            }
+          } catch (const std::exception&) { // it is gone by now
+          }
         }
       }
       if (row.overridden && result.source != host::FirmwareResolution::Source::Override) {

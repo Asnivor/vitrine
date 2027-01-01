@@ -152,11 +152,18 @@
               <div class="fw-name">{{ rom.description }}</div>
               <div class="fw-muted">{{ rom.detail }}</div>
               <div class="fw-dumps" data-if="rom.dumps.size > 0">
-                <div class="fw-dump-title">Accepted dumps (SHA-1, CRC32)</div>
+                <div class="fw-dump-title">Accepted dumps (SHA-1, CRC32). Click one for its other checksums.</div>
                 <div class="fw-dump" data-for="dump : rom.dumps" data-class-matched="dump.matched"
                      data-class-bad="dump.status == 'Bad'">
-                  <div><span class="fw-sha">{{ dump.sha1 }}</span><span class="fw-sha fw-crc" data-if="dump.crc32 != ''">{{ dump.crc32 }}</span><span class="fw-dump-match" data-if="dump.matched">installed</span></div>
+                  <div class="fw-dump-line" data-event-click="fw_dump(dump.sha1)"><span class="fw-sha">{{ dump.sha1 }}</span><span class="fw-sha fw-crc" data-if="dump.crc32 != ''">{{ dump.crc32 }}</span><span class="fw-dump-match" data-if="dump.matched">installed</span></div>
                   <div class="fw-dump-info">{{ dump.size }} · {{ dump.label }} · {{ dump.status }}</div>
+                  <div class="fw-sums" data-if="firmware_dump == dump.sha1">
+                    <div class="sum-line" data-if="dump.crc32 != ''" data-event-click="copy_sum(dump.crc32)"><div class="sum-name">CRC32</div><div class="sum-value">{{ dump.crc32 }}</div></div>
+                    <div class="sum-line" data-if="dump.md5 != ''" data-event-click="copy_sum(dump.md5)"><div class="sum-name">MD5</div><div class="sum-value">{{ dump.md5 }}</div></div>
+                    <div class="sum-line" data-event-click="copy_sum(dump.sha1)"><div class="sum-name">SHA-1</div><div class="sum-value">{{ dump.sha1 }}</div></div>
+                    <div class="sum-line" data-if="dump.sha256 != ''" data-event-click="copy_sum(dump.sha256)"><div class="sum-name">SHA-256</div><div class="sum-value">{{ dump.sha256 }}</div></div>
+                    <div class="fw-dump-info">Click a checksum to copy it.</div>
+                  </div>
                 </div>
               </div>
             </div>

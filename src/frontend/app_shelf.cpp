@@ -290,6 +290,69 @@ std::vector<std::filesystem::path> App::slot_files(std::size_t slot) const {
   return files;
 }
 
+std::string App::slot_source(std::size_t slot) const {
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  const auto in = bay != nullptr && slot < bay->slots().size() ? bay->current(slot) : std::nullopt;
+  const auto sources = in ? session_->queue_sources(slot) : decltype(session_->queue_sources(slot)){};
+  const auto& media = session_->media();
+  return in && *in < sources.size() && sources[*in] < media.size() ? media[sources[*in]].path : std::string{};
+}
+
+// The media menu's checksums of what is in a slot: of its file as it is on disk. A CD takes some seconds, so that is
+// done on a thread of its own.
+void App::work_out_sums(std::size_t slot) {
+  auto path = slot_source(slot);
+  if (path.empty()) {
+    return;
+  }
+  sums_job_.reset(); // (gives up one under way)
+  sums_job_ = std::make_unique<SumsJob>();
+  auto& job = *sums_job_;
+  job.slot = slot;
+  job.path = std::move(path);
+  job.sums = std::async(std::launch::async, [&job] {
+    return host::file_sums(job.path, [&job](std::uint64_t done, std::uint64_t all) {
+      job.done = done;
+      job.all = all;
+      return !job.stop;
+    });
+  });
+}
+
+// Once a loop.
+void App::update_sums() {
+  if (!sums_job_) {
+    return;
+  }
+  auto& job = *sums_job_;
+  if (!ui_->media().is_open() || !session_ || slot_source(job.slot) != job.path) {
+    sums_job_.reset();
+    return;
+  }
+  const int slot = static_cast<int>(job.slot);
+  if (job.sums.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+    const std::uint64_t all = job.all;
+    const std::uint64_t part = all == 0 ? 0 : job.done * 100 / all;
+    if (part != job.said) {
+      job.said = part;
+      ui_->media().show_sums(slot, {}, "Working out the checksums… " + std::to_string(part) + "%");
+    }
+    return;
+  }
+  std::vector<std::pair<std::string, std::string>> lines;
+  std::string note = "Click a checksum to copy it.";
+  try {
+    for (const auto& file : job.sums.get()) {
+      lines.emplace_back(file.name + "  ·  " + std::to_string(file.size) + " bytes", "");
+      std::ranges::move(host::named_sums(file.sums), std::back_inserter(lines));
+    }
+  } catch (const std::exception& e) {
+    note = e.what();
+  }
+  sums_job_.reset();
+  ui_->media().show_sums(slot, std::move(lines), std::move(note));
+}
+
 void App::run_slot(std::size_t slot) { run_files(slot_files(slot)); }
 
 void App::play_files(const std::vector<std::filesystem::path>& files) {

@@ -34,6 +34,8 @@
              data-event-click="copy_card(slot.index)">Save a copy</div>
         <div class="button secondary" data-if="slot.protectable" data-class-open="slot.write_protected"
              title="The disk's write-protect tab" data-event-click="protect(slot.index)">{{ slot.write_protected ? 'Protected' : 'Writable' }}</div>
+        <div class="button secondary" data-if="slot.runnable" data-class-open="slot.sums.size > 0" title="CRC32, MD5, SHA-1 and SHA-256, to look the file up with"
+             data-event-click="checksums(slot.index)">Checksums</div>
         <div class="button secondary" data-if="slot.filled" data-event-click="eject(slot.index)">Eject</div>
         <!-- the Recent button's dropdown, over what follows -->
         <div class="media-recent" data-if="slot.show_recent">
@@ -44,6 +46,12 @@
             <div class="recent-forget" title="Take off the list" data-event-click="forget(r.slot, r.index)">×</div>
           </div>
         </div>
+      </div>
+      <div class="media-sums" data-if="slot.sums_note != '' || slot.sums.size > 0">
+        <div class="sum-line" data-for="sum : slot.sums" data-class-file="sum.file" data-event-click="copy_sum(slot.index, sum.file ? '' : sum.value)">
+          <div class="sum-name" data-if="!sum.file">{{ sum.name }}</div><div class="sum-value">{{ sum.value }}</div>
+        </div>
+        <div class="media-sums-note" data-if="slot.sums_note != ''">{{ slot.sums_note }}</div>
       </div>
       <div class="media-queue" data-if="slot.has_queue">
         <div class="queue-entry" data-for="e : slot.queue" data-class-current="e.current">

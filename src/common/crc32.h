@@ -11,7 +11,17 @@
 namespace vitrine {
 
 // The checksum of zip archives and of the lists of ROMs: the polynomial 04C11DB7h, the lowest bit first.
-[[nodiscard]] inline std::uint32_t crc32(std::span<const std::uint8_t> bytes) {
+// The sum that zip archives and lists of ROMs have, for data that comes in parts.
+class Crc32 {
+public:
+  void update(std::span<const std::uint8_t> bytes) {
+    for (const std::uint8_t byte : bytes) {
+      sum_ = kTable[(sum_ ^ byte) & 0xFF] ^ sum_ >> 8;
+    }
+  }
+  [[nodiscard]] std::uint32_t value() const { return ~sum_; }
+
+private:
   static constexpr auto kTable = [] {
     std::array<std::uint32_t, 256> table{};
     for (std::uint32_t value = 0; value < 256; ++value) {
@@ -23,11 +33,13 @@ namespace vitrine {
     }
     return table;
   }();
-  std::uint32_t sum = 0xFFFFFFFF;
-  for (const std::uint8_t byte : bytes) {
-    sum = kTable[(sum ^ byte) & 0xFF] ^ sum >> 8;
-  }
-  return ~sum;
+  std::uint32_t sum_ = 0xFFFFFFFF;
+};
+
+[[nodiscard]] inline std::uint32_t crc32(std::span<const std::uint8_t> bytes) {
+  Crc32 sum;
+  sum.update(bytes);
+  return sum.value();
 }
 
 } // namespace vitrine

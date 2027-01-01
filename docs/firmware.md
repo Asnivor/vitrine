@@ -19,8 +19,9 @@ vitrine-cli firmware --markdown > tables.md     # then paste them below this int
 - **Known dumps**: the files Vitrine recognises, by size and SHA-1 (the file name is only a guide: Vitrine
   matches by content). **ideal** dumps are preferred to **acceptable** ones; **bad** dumps are known faulty and
   used only if nothing better is found. The CRC32 after the SHA-1 is there to search with, as lists of ROMs name files by it;
-  Vitrine doesn't go by it. `python tools/firmware/crc32.py tests/data/local/firmware` works them out from the files, after new
-  dumps have gone into `site/catalogue.json`.
+  Vitrine doesn't go by it. The MD5 and SHA-256 are on Vitrine's firmware page, on the website's machine pages and in
+  `vitrine-cli firmware --checksums`. `python tools/firmware/checksums.py tests/data/local/firmware` works them all out from the
+  files, after new dumps have gone into `site/catalogue.json`.
 
 ## Adding firmware
 

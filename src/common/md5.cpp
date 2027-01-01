@@ -6,7 +6,6 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
-#include <vector>
 
 namespace vitrine {
 
@@ -30,61 +29,63 @@ std::uint32_t rotl(std::uint32_t x, int c) { return (x << c) | (x >> (32 - c)); 
 
 } // namespace
 
+void Md5::block(const std::uint8_t* bytes) {
+  std::array<std::uint32_t, 16> w{};
+  for (int i = 0; i < 16; ++i) {
+    const auto* p = bytes + static_cast<std::size_t>(i) * 4;
+    w[static_cast<std::size_t>(i)] =
+        static_cast<std::uint32_t>(p[0] | (p[1] << 8) | (p[2] << 16)) | (static_cast<std::uint32_t>(p[3]) << 24);
+  }
+  auto [a, b, c, d] = state_;
+  for (int i = 0; i < 64; ++i) {
+    std::uint32_t f = 0;
+    int g = 0;
+    if (i < 16) {
+      f = (b & c) | (~b & d);
+      g = i;
+    } else if (i < 32) {
+      f = (d & b) | (~d & c);
+      g = (5 * i + 1) % 16;
+    } else if (i < 48) {
+      f = b ^ c ^ d;
+      g = (3 * i + 5) % 16;
+    } else {
+      f = c ^ (b | ~d);
+      g = (7 * i) % 16;
+    }
+    f += a + kSine[static_cast<std::size_t>(i)] + w[static_cast<std::size_t>(g)];
+    a = d;
+    d = c;
+    c = b;
+    b += rotl(f, kShift[static_cast<std::size_t>(i)]);
+  }
+  state_[0] += a;
+  state_[1] += b;
+  state_[2] += c;
+  state_[3] += d;
+}
+
+void Md5::update(std::span<const std::byte> data) {
+  blocks_.add(data, [this](const std::uint8_t* bytes) { block(bytes); });
+}
+
+std::array<std::uint8_t, 16> Md5::digest() {
+  blocks_.end(false, [this](const std::uint8_t* bytes) { block(bytes); });
+  std::array<std::uint8_t, 16> out{};
+  for (std::size_t at = 0; at < out.size(); ++at) {
+    out[at] = static_cast<std::uint8_t>(state_[at / 4] >> 8 * (at % 4));
+  }
+  return out;
+}
+
 std::string md5_hex(std::span<const std::byte> data) {
-  std::uint32_t a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
-  std::vector<std::uint8_t> m(data.size());
-  for (std::size_t i = 0; i < data.size(); ++i) {
-    m[i] = static_cast<std::uint8_t>(data[i]);
-  }
-  const std::uint64_t bits = static_cast<std::uint64_t>(data.size()) * 8;
-  m.push_back(0x80);
-  while (m.size() % 64 != 56) {
-    m.push_back(0);
-  }
-  for (int i = 0; i < 8; ++i) {
-    m.push_back(static_cast<std::uint8_t>(bits >> (8 * i)));
-  }
-  for (std::size_t chunk = 0; chunk < m.size(); chunk += 64) {
-    std::array<std::uint32_t, 16> w{};
-    for (int i = 0; i < 16; ++i) {
-      const auto* p = &m[chunk + static_cast<std::size_t>(i) * 4];
-      w[static_cast<std::size_t>(i)] = static_cast<std::uint32_t>(p[0] | (p[1] << 8) | (p[2] << 16)) | (static_cast<std::uint32_t>(p[3]) << 24);
-    }
-    std::uint32_t a = a0, b = b0, c = c0, d = d0;
-    for (int i = 0; i < 64; ++i) {
-      std::uint32_t f = 0;
-      int g = 0;
-      if (i < 16) {
-        f = (b & c) | (~b & d);
-        g = i;
-      } else if (i < 32) {
-        f = (d & b) | (~d & c);
-        g = (5 * i + 1) % 16;
-      } else if (i < 48) {
-        f = b ^ c ^ d;
-        g = (3 * i + 5) % 16;
-      } else {
-        f = c ^ (b | ~d);
-        g = (7 * i) % 16;
-      }
-      f += a + kSine[static_cast<std::size_t>(i)] + w[static_cast<std::size_t>(g)];
-      a = d;
-      d = c;
-      c = b;
-      b += rotl(f, kShift[static_cast<std::size_t>(i)]);
-    }
-    a0 += a;
-    b0 += b;
-    c0 += c;
-    d0 += d;
-  }
+  Md5 sum;
+  sum.update(data);
   std::string out;
-  for (const std::uint32_t v : {a0, b0, c0, d0}) {
-    for (int i = 0; i < 4; ++i) {
-      char hex[3];
-      std::snprintf(hex, sizeof hex, "%02x", static_cast<unsigned>((v >> (8 * i)) & 0xFF));
-      out += hex;
-    }
+  for (const std::uint8_t byte : sum.digest()) {
+    char hex[3];
+    std::snprintf(hex, sizeof hex, "%02x", static_cast<unsigned>(byte));
+    out += hex;
   }
   return out;
 }

@@ -43,8 +43,8 @@ add_library(vitrine_host STATIC
   screen_artwork/artwork_pack.cpp
   screen_artwork/artwork_pack.h
   firmware/firmware_manager.h
-  firmware/known_crc32.cpp
-  firmware/known_crc32.h
+  firmware/known_sums.cpp
+  firmware/known_sums.h
   frame_digest.cpp
   frame_digest.h
   input/binding.cpp
@@ -78,6 +78,8 @@ add_library(vitrine_host STATIC
   media/desk/open_medium.h
   media/drives.cpp
   media/drives.h
+  media/file_sums.cpp
+  media/file_sums.h
   media/folder_job.cpp
   media/folder_job.h
   media/image_changes.cpp

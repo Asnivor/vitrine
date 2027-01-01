@@ -261,8 +261,8 @@ struct MediaTool::Impl {
   Rml::Vector<ChoiceView> found;
   Rml::Vector<CompareRowView> compared;
   // checking, whole folders, new hard disks
-  bool can_check = false, can_format = false, can_repair = false, work_converts = false, work_loss = false,
-       divisible = false;
+  bool can_check = false, can_format = false, can_repair = false, report_copies = false, work_converts = false,
+       work_loss = false, divisible = false;
   Rml::String report_title, report_about, partitions = "rest";
   Rml::Vector<CompareRowView> report;
   Rml::Vector<ChoiceView> works, sizes;
@@ -466,6 +466,15 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("can_check", &can_check);
   ctor.Bind("can_format", &can_format);
   ctor.Bind("can_repair", &can_repair);
+  ctor.Bind("report_copies", &report_copies);
+  ctor.BindEventCallback("copy_line", [this](Rml::DataModelHandle handle, Rml::Event&, const Rml::VariantList& args) {
+    if (report_copies && !args.empty()) {
+      const auto text = args[0].Get<Rml::String>();
+      Rml::GetSystemInterface()->SetClipboardText(text);
+      note = "Copied " + text;
+      handle.DirtyVariable("note");
+    }
+  });
   ctor.Bind("work_converts", &work_converts);
   ctor.Bind("work_loss", &work_loss);
   ctor.Bind("divisible", &divisible);
@@ -755,6 +764,7 @@ void MediaTool::Impl::show_jobs(const View& v) {
   can_check = v.can_check;
   can_format = v.can_format;
   can_repair = v.report.can_repair;
+  report_copies = v.report.copies;
   work_converts = v.work_converts;
   work_loss = v.work_loss;
   divisible = v.divisible;

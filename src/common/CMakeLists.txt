@@ -16,6 +16,8 @@ add_library(vitrine_common STATIC
   archive_reader.h
   compress.cpp
   compress.h
+  checksums.cpp
+  checksums.h
   crc32.h
   flac.cpp
   flac.h
@@ -25,6 +27,7 @@ add_library(vitrine_common STATIC
   legal.h
   long_path.cpp
   long_path.h
+  hash_blocks.h
   md5.cpp
   md5.h
   sha1.cpp

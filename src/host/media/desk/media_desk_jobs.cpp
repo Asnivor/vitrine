@@ -75,9 +75,38 @@ void MediaDesk::check_shown() {
     return Finish([this, open, report = std::move(report)]() mutable {
       checked_ = std::move(report);
       folder_report_.reset();
+      sums_.clear();
       closer_ = open;
       view_.page = Page::Report;
       return std::string{};
+    });
+  });
+}
+
+// Of the file as it is, without changes that haven't been saved.
+void MediaDesk::work_out_sums() {
+  auto* h = held(place().id);
+  if (h == nullptr) {
+    return;
+  }
+  const auto open = h->open;
+  run_job(open->medium().size <= kSmall, "Working out the checksums, in MB", [this, open] {
+    constexpr std::uint64_t kMegabyte = 1 << 20;
+    auto sums = file_sums(to_utf8(open->path()), [this](std::uint64_t done, std::uint64_t all) {
+      saved_ = static_cast<int>(done / kMegabyte);
+      of_ = static_cast<int>((all + kMegabyte - 1) / kMegabyte);
+      return !stop_;
+    });
+    return Finish([this, open, sums = std::move(sums)]() mutable {
+      if (sums.empty()) {
+        return std::string("Stopped.");
+      }
+      sums_ = std::move(sums);
+      checked_.reset();
+      folder_report_.reset();
+      closer_ = open;
+      view_.page = Page::Report;
+      return std::string(open->changed() ? "They are the saved file's, without your changes." : "");
     });
   });
 }
@@ -102,11 +131,18 @@ void MediaDesk::save_repaired() {
 }
 
 void MediaDesk::save_report() {
-  if (!dialogs_.save || (!checked_ && !folder_report_)) {
+  if (!dialogs_.save || (!checked_ && !folder_report_ && sums_.empty())) {
     return;
   }
   std::string text;
-  if (folder_report_) {
+  if (!sums_.empty()) {
+    for (const auto& file : sums_) {
+      text += std::format("{}, {} bytes\n", file.name, file.size);
+      for (const auto& [name, sum] : named_sums(file.sums)) {
+        text += std::format("  {:8} {}\n", name, sum);
+      }
+    }
+  } else if (folder_report_) {
     text = folder_report_->text();
   } else {
     for (const auto& line : media::report_lines(*checked_)) {
@@ -166,6 +202,7 @@ void MediaDesk::run_folder(FolderJob job) {
             });
             return Finish([this, report = std::move(report)]() mutable {
               folder_report_ = std::move(report);
+              sums_.clear();
               checked_.reset();
               view_.page = Page::Report;
               return folder_report_->written.empty()
@@ -241,6 +278,8 @@ void MediaDesk::format_shown(const std::string& name) {
 bool MediaDesk::act_jobs(std::string_view action, std::size_t i) {
   if (action == "check") {
     check_shown();
+  } else if (action == "checksums") {
+    work_out_sums();
   } else if (action == "save_repaired") {
     save_repaired();
   } else if (action == "save_report") {
@@ -339,6 +378,18 @@ void MediaDesk::show_report(ReportView& r) const {
       ++r.more;
     }
   };
+  if (!sums_.empty()) {
+    r.title = "Checksums";
+    r.about = "To look a file up in a list of ROMs, disks, tapes or CDs. Click one to copy it.";
+    r.copies = true;
+    for (const auto& file : sums_) {
+      add({file.name, std::format("{} bytes", file.size), "good"});
+      for (auto& [name, sum] : named_sums(file.sums)) {
+        add({std::move(name), std::move(sum), "none"});
+      }
+    }
+    return;
+  }
   if (folder_report_) {
     r.title = "A whole folder";
     r.about = folder_report_->summary();

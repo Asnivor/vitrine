@@ -115,7 +115,8 @@ th { font-weight: 600; color: var(--soft); }
 table.keys { width: auto; }
 table.media td:first-child, table.settings td:first-child { width: 26%; }
 table.settings td:last-child { width: 20%; }
-.sum { display: block; color: var(--soft); font-size: 12.5px; }
+.sum { display: block; color: var(--soft); font-size: 12.5px; overflow-wrap: anywhere; }
+.sum b { font-weight: 600; }
 details { margin-top: 12px; }
 summary { padding: 8px 0; cursor: pointer; font-weight: 600; }
 td details { margin: 0; }

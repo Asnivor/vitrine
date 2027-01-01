@@ -7,6 +7,7 @@
 #include "cli/media_job_command.h"
 #include "cli/media_look_command.h"
 
+#include "host/media/file_sums.h"
 #include "host/media/image_tool.h"
 #include "host/media/sparse_file.h"
 #include "media/convert/convert.h"
@@ -193,6 +194,26 @@ json identify_json(const media::Medium& m) {
     j["problem"] = m.problem;
   }
   return j;
+}
+
+int checksums(const Options& o) {
+  const auto files = host::file_sums(o.file);
+  json all = json::array();
+  for (const auto& file : files) {
+    json one = {{"name", file.name},    {"size", file.size},      {"crc32", file.sums.crc32},
+                {"md5", file.sums.md5}, {"sha1", file.sums.sha1}, {"sha256", file.sums.sha256}};
+    all.push_back(std::move(one));
+    if (!o.json) {
+      std::printf("%s, %llu bytes\n", file.name.c_str(), static_cast<unsigned long long>(file.size));
+      for (const auto& [name, sum] : host::named_sums(file.sums)) {
+        std::printf("  %-8s %s\n", name.c_str(), sum.c_str());
+      }
+    }
+  }
+  if (o.json) {
+    std::printf("%s\n", all.dump(1, ' ', false, json::error_handler_t::replace).c_str());
+  }
+  return 0;
 }
 
 int identify(const media::Medium& m, const Options& o) {
@@ -672,14 +693,18 @@ int media_command(std::span<const std::string> args) {
   }
   const bool changes = o.action == "add" || o.action == "delete" || o.action == "rename" || o.action == "make-folder";
   const bool partition_change = o.action == "add-partition" || o.action == "delete-partition";
-  if (!changes && !partition_change && o.action != "identify" && o.action != "list" && o.action != "extract" &&
-      o.action != "convert") {
-    throw std::invalid_argument("media can identify, list, extract, convert, create, add, delete, rename, make-folder, "
-                                "copy, blocks, delete-blocks, "
-                                "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find, "
-                                "compare, sound, view, check, repair, "
-                                "format, add-partition and delete-partition, not '" +
-                                o.action + "'");
+  if (!changes && !partition_change && o.action != "identify" && o.action != "checksums" && o.action != "list" &&
+      o.action != "extract" && o.action != "convert") {
+    throw std::invalid_argument(
+        "media can identify, checksums, list, extract, convert, create, add, delete, rename, make-folder, "
+        "copy, blocks, delete-blocks, "
+        "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find, "
+        "compare, sound, view, check, repair, "
+        "format, add-partition and delete-partition, not '" +
+        o.action + "'");
+  }
+  if (o.action == "checksums") {
+    return checksums(o);
   }
   const auto m = host::open_image(to_path(o.file));
   if (partition_change) {

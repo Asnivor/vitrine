@@ -6,7 +6,6 @@
 #include <array>
 #include <bit>
 #include <cstdint>
-#include <cstring>
 
 namespace vitrine {
 
@@ -57,35 +56,27 @@ void add_block(std::array<std::uint32_t, 8>& hash, const std::uint8_t* block) {
 
 } // namespace
 
+void Sha256::update(std::span<const std::byte> data) {
+  blocks_.add(data, [this](const std::uint8_t* block) { add_block(hash_, block); });
+}
+
+std::array<std::uint8_t, 32> Sha256::digest() {
+  blocks_.end(true, [this](const std::uint8_t* block) { add_block(hash_, block); });
+  std::array<std::uint8_t, 32> out{};
+  for (std::size_t at = 0; at < out.size(); ++at) {
+    out[at] = static_cast<std::uint8_t>(hash_[at / 4] >> (24 - 8 * (at % 4)));
+  }
+  return out;
+}
+
 std::string sha256_hex(std::span<const std::byte> data) {
-  std::array<std::uint32_t, 8> hash = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-                                       0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-  const auto* bytes = reinterpret_cast<const std::uint8_t*>(data.data());
-  const auto whole = data.size() / 64 * 64;
-  for (std::size_t at = 0; at < whole; at += 64) {
-    add_block(hash, bytes + at);
-  }
-  // The end: what is left, a 1 bit, zeros, and the length in bits.
-  std::array<std::uint8_t, 128> tail{};
-  const auto left = data.size() - whole;
-  if (left > 0) {
-    std::memcpy(tail.data(), bytes + whole, left);
-  }
-  tail[left] = 0x80;
-  const std::size_t tail_size = left < 56 ? 64 : 128;
-  const auto bits = static_cast<std::uint64_t>(data.size()) * 8;
-  for (std::size_t i = 0; i < 8; ++i) {
-    tail[tail_size - 1 - i] = static_cast<std::uint8_t>(bits >> (8 * i));
-  }
-  for (std::size_t at = 0; at < tail_size; at += 64) {
-    add_block(hash, tail.data() + at);
-  }
+  Sha256 sum;
+  sum.update(data);
   constexpr char kDigits[] = "0123456789abcdef";
   std::string text;
-  for (const auto word : hash) {
-    for (int shift = 28; shift >= 0; shift -= 4) {
-      text += kDigits[word >> shift & 15];
-    }
+  for (const std::uint8_t byte : sum.digest()) {
+    text += kDigits[byte >> 4];
+    text += kDigits[byte & 15];
   }
   return text;
 }

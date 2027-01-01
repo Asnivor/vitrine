@@ -112,6 +112,7 @@
       <div class="button small secondary" data-if="blocks &amp;&amp; can_change &amp;&amp; picked > 0" data-event-click="act('fix_check')">Put checks right</div>
       <div class="button small secondary" data-if="blocks &amp;&amp; can_change &amp;&amp; picked == 1" data-event-click="act('pause')">Silence…</div>
       <div class="button small secondary" data-if="can_check &amp;&amp; !tape" data-event-click="act('check')">Check</div>
+      <div class="button small secondary" data-event-click="act('checksums')">Checksums</div>
       <div class="button small secondary" data-if="can_format" data-event-click="act('format_volume')">Format…</div>
       <div class="button small secondary" data-if="can_compare" data-event-click="act('compare')">Compare</div>
       <div class="button small secondary" data-if="undo != ''" data-event-click="act('undo')">Undo</div>
@@ -354,7 +355,8 @@
       <div class="mt-pane active">
         <div class="mt-what">{{ report_about }}</div>
         <div class="mt-files">
-          <div class="mt-report" data-for="l : report" data-class-good="l.result == 'good'" data-class-poor="l.result == 'poor'" data-class-bad="l.result == 'bad'">
+          <div class="mt-report" data-for="l : report" data-class-good="l.result == 'good'" data-class-poor="l.result == 'poor'" data-class-bad="l.result == 'bad'" data-class-copies="report_copies &amp;&amp; l.result == 'none'"
+               data-event-click="copy_line(l.about)">
             <div class="mt-report-name">{{ l.name }}</div>
             <div class="mt-report-about">{{ l.about }}</div>
           </div>

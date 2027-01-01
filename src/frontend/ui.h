@@ -163,10 +163,12 @@ public:
   // One dump a ROM accepts (emu::KnownDump), as shown under it.
   struct FirmwareDump {
     std::string sha1;
-    std::string crc32;   // empty if not known
+    std::string crc32; // empty if not known, as the next two
+    std::string md5;
+    std::string sha256;
     std::string size;    // "16K", or bytes when not a whole number of K
     std::string label;
-    std::string status;  // Ideal / Acceptable / Bad
+    std::string status;    // Ideal / Acceptable / Bad / Unknown
     bool matched = false;  // the dump the installed file is
   };
   struct FirmwareRow {

@@ -7,6 +7,7 @@
 
 #include <map>
 #include <stdexcept>
+#include <utility>
 
 namespace vitrine::frontend {
 
@@ -31,6 +32,12 @@ struct RecentView {
   Rml::String folder;  // the folder it is in
 };
 
+struct SumView {
+  Rml::String name;
+  Rml::String value;
+  bool file = false;
+};
+
 struct SlotView {
   int index = 0;
   Rml::String label;
@@ -47,6 +54,8 @@ struct SlotView {
   bool protectable = false;  // the inserted medium has a write-protect tab
   bool write_protected = false;
   bool runnable = false;
+  Rml::Vector<SumView> sums;
+  Rml::String sums_note;
 };
 
 Rml::String utf8(const std::filesystem::path& p) {
@@ -117,8 +126,16 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
     recent.RegisterMember("folder", &RecentView::folder);
   }
   ctor.RegisterArray<Rml::Vector<RecentView>>();
+  if (auto sum = ctor.RegisterStruct<SumView>()) {
+    sum.RegisterMember("name", &SumView::name);
+    sum.RegisterMember("value", &SumView::value);
+    sum.RegisterMember("file", &SumView::file);
+  }
+  ctor.RegisterArray<Rml::Vector<SumView>>();
   if (auto slot = ctor.RegisterStruct<SlotView>()) {
     slot.RegisterMember("recent", &SlotView::recent);
+    slot.RegisterMember("sums", &SlotView::sums);
+    slot.RegisterMember("sums_note", &SlotView::sums_note);
     slot.RegisterMember("has_recent", &SlotView::has_recent);
     slot.RegisterMember("show_recent", &SlotView::show_recent);
     slot.RegisterMember("card", &SlotView::card);
@@ -200,6 +217,30 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
       s.callbacks.run(args[0].Get<int>());
     }
   });
+  ctor.BindEventCallback("checksums", [&s](Rml::DataModelHandle model, Rml::Event&, Args args) {
+    const int slot = args.empty() ? -1 : args[0].Get<int>();
+    if (slot < 0 || static_cast<std::size_t>(slot) >= s.slots.size()) {
+      return;
+    }
+    auto& view = s.slots[static_cast<std::size_t>(slot)];
+    if (!view.sums.empty()) { // shown: the button hides them
+      view.sums.clear();
+      view.sums_note.clear();
+      model.DirtyVariable("slots");
+    } else {
+      s.callbacks.checksums(slot);
+    }
+  });
+  ctor.BindEventCallback("copy_sum", [&s](Rml::DataModelHandle model, Rml::Event&, Args args) {
+    if (args.size() < 2 || args[1].Get<Rml::String>().empty()) {
+      return;
+    }
+    Rml::GetSystemInterface()->SetClipboardText(args[1].Get<Rml::String>());
+    if (const auto slot = args[0].Get<std::size_t>(); slot < s.slots.size()) {
+      s.slots[slot].sums_note = "Copied.";
+      model.DirtyVariable("slots");
+    }
+  });
   ctor.BindEventCallback("new_card", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty() && s.callbacks.new_card) {
       s.callbacks.new_card(args[0].Get<int>());
@@ -252,7 +293,7 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
   if (!s.document->IsVisible()) {
     s.recent_open = -1;  // the screen opens with every dropdown closed
   }
-  s.slots.clear();
+  const auto before = std::exchange(s.slots, {});
   int i = 0;
   for (auto& slot : slots) {
     const bool filled = !slot.inserted.empty();
@@ -276,6 +317,11 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
     view.protectable = slot.write_protected.has_value();
     view.write_protected = slot.write_protected.value_or(false);
     view.runnable = filled && slot.runnable;
+    if (const auto n = static_cast<std::size_t>(i);
+        n < before.size() && filled && before[n].inserted == view.inserted) {
+      view.sums = before[n].sums;
+      view.sums_note = before[n].sums_note;
+    }
     s.slots.push_back(std::move(view));
     ++i;
   }
@@ -286,6 +332,21 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
 }
 
 void MediaScreen::close() { impl_->document->Hide(); }
+
+void MediaScreen::show_sums(int slot, std::vector<std::pair<std::string, std::string>> lines, std::string note) {
+  auto& s = *impl_;
+  if (slot < 0 || static_cast<std::size_t>(slot) >= s.slots.size()) {
+    return;
+  }
+  auto& view = s.slots[static_cast<std::size_t>(slot)];
+  view.sums.clear();
+  for (auto& [name, value] : lines) {
+    const bool file = value.empty();
+    view.sums.push_back(file ? SumView{"", std::move(name), true} : SumView{std::move(name), std::move(value), false});
+  }
+  view.sums_note = std::move(note);
+  s.model.DirtyVariable("slots");
+}
 
 void MediaScreen::open_recent(int slot) {
   auto& s = *impl_;

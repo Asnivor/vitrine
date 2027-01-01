@@ -8,6 +8,7 @@
 #include <optional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Rml {
@@ -62,6 +63,7 @@ public:
     std::function<void(int slot)> new_card;
     std::function<void(int slot)> copy_card;
     std::function<void()> close;
+    std::function<void(int slot)> checksums; // work out those of what is in
   };
 
   MediaScreen(Rml::Context* context, const std::filesystem::path& ui_dir, Callbacks callbacks);
@@ -71,6 +73,9 @@ public:
 
   void open(std::vector<Slot> slots, Tape tape);
   void close();
+  // A slot's checksums under it: lines of a name and a sum (a file's name has no sum), or what to say instead. The
+  // next open() with something else in the slot takes them away.
+  void show_sums(int slot, std::vector<std::pair<std::string, std::string>> lines, std::string note);
   // opens a slot's Recent dropdown, as its button does (for --pause-screen media:recent:<slot>)
   void open_recent(int slot);
   [[nodiscard]] bool is_open() const;

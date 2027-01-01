@@ -349,6 +349,18 @@ body {
 .fw-dump.bad .fw-dump-info { color: #c99a9a; }
 .fw-sha { color: #c8d1e0; }
 .fw-crc { margin-left: 8dp; }
+.fw-dump-line { cursor: pointer; }
+.fw-dump-line:hover .fw-sha { color: #ffffff; }
+.fw-dump-more { margin-left: 8dp; font-size: 11dp; color: #83aaff; }
+.fw-sums { margin: 4dp 0 6dp 0; }
+.sum-line { display: flex; font-size: 12dp; padding: 2dp 0; cursor: pointer; }
+.sum-name { flex: 0 0 70dp; width: 70dp; color: #7d889c; }
+.sum-value { flex: 1 1 0; min-width: 0; color: #c8d1e0; word-break: break-all; }
+.sum-line:hover .sum-value { color: #ffffff; }
+.media-sums { margin: -4dp 0 12dp 0; padding: 6dp 10dp; background-color: #10151f; border-radius: 7dp; }
+.media-sums-note { font-size: 12dp; color: #8b95a7; }
+.sum-line.file { cursor: auto; }
+.sum-line.file .sum-value { color: #ffffff; }
 .fw-dump.matched .fw-sha { color: #80dbaf; font-weight: 600; }
 .fw-dump-match { margin-left: 8dp; font-size: 11dp; padding: 1dp 6dp; border-radius: 5dp; color: #80dbaf; background-color: #19362f; }
 .fw-check { width: 420dp; }
@@ -5672,6 +5684,8 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-report { display: flex; padding: 4dp 10dp; font-size: 12dp; color: #8b95a7; }
 .mt-report-name { flex: 0 0 300dp; width: 300dp; box-sizing: border-box; padding-right: 10dp; word-break: break-word; }
 .mt-report-about { flex: 1 1 0; min-width: 0; word-break: break-word; color: #a3adbf; }
+.mt-report.copies { cursor: pointer; }
+.mt-report.copies:hover .mt-report-about { color: #ffffff; }
 .mt-report.good .mt-report-name { color: #7fd6a0; }
 .mt-report.poor .mt-report-name { color: #ffc56b; }
 .mt-report.bad .mt-report-name { color: #ff8a7a; }

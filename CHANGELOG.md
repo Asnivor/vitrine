@@ -13,6 +13,8 @@ Changes that users will notice. For the technical details see the commit history
 - Neo Geo: games that leave a black strip at both sides, such as *Metal Slug*, are shown without it. The new setting **Borders** brings the strips back.
 - Neo Geo: the revised set of *The King of Fighters '96* (`kof96a`) is taken.
 - Game & Watch and the other LCD games: a printed background fills the window in the case. Stripes round it, and the dark corners of the glass, are gone.
+- Checksums: CRC32, MD5, SHA-1 and SHA-256 of firmware, and of the disk, tape, cartridge or CD that is in. They are on the firmware page, in the media menu and in the media tool, and a click copies one. You can also search the firmware page by checksum.
+- `vitrine-cli firmware --find` says what firmware a checksum or a file is, and `vitrine-cli media checksums` gives a file's own.
 
 ## 0.3.0 (2027-01-01)
 
