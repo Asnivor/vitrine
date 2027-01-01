@@ -141,6 +141,7 @@ public:
     offer<DriveLight>(reports_);
     offer<OnScreenKeyboard>(*this);
     offer<Printer>(*this);
+    printed_.reserve(kPrintedRoom);
     put_settings(params.settings);
     power_on();
   }
@@ -291,6 +292,7 @@ private:
   static constexpr int kFloppyData = 0xB3;
   static constexpr int kFloppyWaits = 0x40; // of its control port
   static constexpr int kVerticalSyncLine = 0x10; // of the main 6821's port A
+  static constexpr std::size_t kPrintedRoom = 32768;
 
   // The 8085's pins.
   struct SecondLink {
@@ -609,7 +611,9 @@ private:
     const int port_a = main_port_.value_a();
     const bool strobe = (port_a & kStrobe) != 0;
     if (strobe_ && !strobe) {
-      printed_.push_back(static_cast<std::uint8_t>((main_port_.value_b() & 0xFC) | (port_a & 3)));
+      if (printed_.size() < kPrintedRoom) {
+        printed_.push_back(static_cast<std::uint8_t>((main_port_.value_b() & 0xFC) | (port_a & 3)));
+      }
       printer_done_at_ = clock_ + kPrinterClocks;
       set_printer_busy(true);
     }
@@ -700,13 +704,17 @@ private:
     }
   }
 
-  // Nothing is at the other ends.
+  // The first, at E8, is J1, for a printer, where CP/M-85 lists; the second is J2, for a modem, with nothing on it.
   void run_serial(std::int64_t now) {
     const std::int64_t before = serial_clocks_;
     serial_clocks_ = now * 3072 / 3125; // 4.9152 MHz
-    for (devices::Scn2661& serial : serial_) {
+    for (std::size_t index = 0; index < serial_.size(); ++index) {
+      devices::Scn2661& serial = serial_[index];
       serial.clock(static_cast<int>(serial_clocks_ - before));
-      static_cast<void>(serial.take_sent());
+      const std::optional<std::uint8_t> byte = serial.take_sent();
+      if (byte.has_value() && index == 0 && printed_.size() < kPrintedRoom) {
+        printed_.push_back(*byte);
+      }
     }
   }
 

@@ -63,3 +63,29 @@ TEST_CASE("Z-100: states replay", "[z100][local]") {
     return frame % 20 < 6 ? std::vector<std::string>{"Key D"} : std::vector<std::string>{};
   });
 }
+
+TEST_CASE("Z-100: CP/M-85 lists on the serial printer", "[z100][local][printer]") {
+  TestMachine machine("z100", "z100");
+  machine.insert_file("drive_a", kCpm85);
+  machine.run(1800);
+  const auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  machine.press({"Key Control", "Key P"});
+  std::string printed;
+  for (const char* key : {"Key D", "Key I", "Key R", "Key Enter"}) {
+    for (int frame = 0; frame < 30; ++frame) {
+      if (frame < 4) {
+        machine.press({key}, 1, 0);
+      } else {
+        machine.run(1);
+      }
+      printed.append(printer->printed().begin(), printer->printed().end());
+    }
+  }
+  for (int frame = 0; frame < 400; ++frame) {
+    machine.run(1);
+    printed.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(printed.starts_with("dir"));
+  CHECK(printed.find("ASSIGN") != std::string::npos);
+}

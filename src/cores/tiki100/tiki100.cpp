@@ -225,6 +225,11 @@ public:
 private:
   // ---- power and reset ----
   void wire_chips() {
+    dart_.set_transmit_listener(
+        [](void* context, int /*channel*/, std::uint8_t character) {
+          static_cast<Tiki100*>(context)->printer_.print(character);
+        },
+        this);
     ctc_.set_trigger_clock(0, kClockHz / kPeripheralHz, 0);
     ctc_.set_trigger_clock(1, kClockHz / kPeripheralHz, 0);
     ctc_.set_zero_count_listener(
@@ -250,6 +255,10 @@ private:
     cpu_.ResetLine();
     ctc_.reset();
     dart_.reset();
+    for (int channel = 0; channel < 2; ++channel) {
+      dart_.set_cts(channel, true); // what is connected is always ready
+      dart_.set_dcd(channel, true);
+    }
     pio_.reset();
     printer_.strobe(false); // the port drives nothing
     sound_.update(synth_, static_cast<int>(sound_time()));
