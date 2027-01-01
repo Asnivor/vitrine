@@ -1767,12 +1767,14 @@
       {
        "name": "QuickDOS v2.31 (MegaSoft)",
        "size": 8192,
-       "sha1": "2975f7eb61d44e898cdd6e3196893e95637f17ff"
+       "sha1": "2975f7eb61d44e898cdd6e3196893e95637f17ff",
+       "crc32": "d042b32a"
       },
       {
        "name": "EXCOM v2.28 (Paul Cheffings)",
        "size": 8192,
-       "sha1": "098a812c4707251f647553a2abc1436afa38f43c"
+       "sha1": "098a812c4707251f647553a2abc1436afa38f43c",
+       "crc32": "29257418"
       }
      ]
     },
@@ -1809,7 +1811,8 @@
       {
        "name": "Didaktik 80 MDOS 2.0 (MAME)",
        "size": 16384,
-       "sha1": "e8d3355051fb287dd0dda34ba8824442130c8254"
+       "sha1": "e8d3355051fb287dd0dda34ba8824442130c8254",
+       "crc32": "9e79d022"
       }
      ]
     },
@@ -2665,7 +2668,8 @@
       {
        "name": "ROM v3.0",
        "size": 32768,
-       "sha1": "d390f0be420dfb12b1e54a4f528b5055d7d97e2a"
+       "sha1": "d390f0be420dfb12b1e54a4f528b5055d7d97e2a",
+       "crc32": "e535c25d"
       }
      ]
     },
@@ -2709,22 +2713,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -2734,17 +2742,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -2775,7 +2786,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -6707,12 +6719,14 @@
       {
        "name": "SDX BASIC type 07 (sdxbas07, MAME's)",
        "size": 8192,
-       "sha1": "05c89db8e39ec3165b4620432f48e1d59abe10dd"
+       "sha1": "05c89db8e39ec3165b4620432f48e1d59abe10dd",
+       "crc32": "db88b245"
       },
       {
        "name": "SDX BASIC type 03 (sdxbas03, MAME's)",
        "size": 8192,
-       "sha1": "f08e6a8cffbb3ca39633be6e9958bec85d1e5981"
+       "sha1": "f08e6a8cffbb3ca39633be6e9958bec85d1e5981",
+       "crc32": "2fc46a46"
       },
       {
        "name": "SDX BASIC type 07, Memotech's own (checksum 1F97, primrosebank; MEMU's has Andy Key's fixes)",
@@ -6787,17 +6801,20 @@
       {
        "name": "CFX Duo 15 build 153 (MAME's)",
        "size": 15100,
-       "sha1": "3973016bbbd36ac958915e187f26816ec431ef87"
+       "sha1": "3973016bbbd36ac958915e187f26816ec431ef87",
+       "crc32": "77b31543"
       },
       {
        "name": "CFX Duo 15 build 151 (MAME's)",
        "size": 15100,
-       "sha1": "33a7f503a84602aaf93ba61f55a3e4d5dbb223ce"
+       "sha1": "33a7f503a84602aaf93ba61f55a3e4d5dbb223ce",
+       "crc32": "4c7366c7"
       },
       {
        "name": "CFX Duo 12 build 103 (MAME's)",
        "size": 16384,
-       "sha1": "3e8dcc3d88158e0dc30d7d9ecec7e427883f7171"
+       "sha1": "3e8dcc3d88158e0dc30d7d9ecec7e427883f7171",
+       "crc32": "4fbe5ab7"
       }
      ]
     },
@@ -6815,7 +6832,8 @@
       {
        "name": "80z_7a.bin (alpha, MAME's)",
        "size": 4096,
-       "sha1": "f84883f79bed34501e5828336894fad929bddbb5"
+       "sha1": "f84883f79bed34501e5828336894fad929bddbb5",
+       "crc32": "ea6fe865"
       }
      ]
     }
@@ -7496,7 +7514,8 @@
       {
        "name": "BASIC 1.1 UK",
        "size": 16384,
-       "sha1": "589ff66fac8e06d65af3369491faa67a71f1322a"
+       "sha1": "589ff66fac8e06d65af3369491faa67a71f1322a",
+       "crc32": "303370d1"
       }
      ]
     },
@@ -7514,7 +7533,8 @@
       {
        "name": "BASIC 1.0 UK",
        "size": 16384,
-       "sha1": "84759cc8faae53070f1c8ce8408982a0edcb0796"
+       "sha1": "84759cc8faae53070f1c8ce8408982a0edcb0796",
+       "crc32": "d6006a01"
       }
      ]
     },
@@ -9864,17 +9884,20 @@
       {
        "name": "OS 1.00 (I/O pages zero)",
        "size": 16384,
-       "sha1": "a48b8fa0cfb09140e808ac8a187316c605a0b32e"
+       "sha1": "a48b8fa0cfb09140e808ac8a187316c605a0b32e",
+       "crc32": "bf63fb1f"
       },
       {
        "name": "OS 1.00 (I/O pages as read)",
        "size": 16384,
-       "sha1": "9f110b21d64dd6fa8f76c47109540de57d9ea310"
+       "sha1": "9f110b21d64dd6fa8f76c47109540de57d9ea310",
+       "crc32": "d61135d7"
       },
       {
        "name": "OS 1.00 and BASIC II, the 32K chip (MAME's os_basic.ic2)",
        "size": 32768,
-       "sha1": "4a66c83aba07d0a8e76ed8a5545af04e11c19fdc"
+       "sha1": "4a66c83aba07d0a8e76ed8a5545af04e11c19fdc",
+       "crc32": "b997f9cb"
       }
      ]
     },
@@ -9892,7 +9915,8 @@
       {
        "name": "OS 3.00 (MAME's)",
        "size": 16384,
-       "sha1": "165e42ff4164a842e56f08ebd420d5027af99fdd"
+       "sha1": "165e42ff4164a842e56f08ebd420d5027af99fdd",
+       "crc32": "f80a0cea"
       }
      ]
     },
@@ -9982,7 +10006,8 @@
       {
        "name": "ACP 1770 DFS 2.20 (MAME's)",
        "size": 16384,
-       "sha1": "666f5dc77724ae5c625d2134b34dcee78073f0e3"
+       "sha1": "666f5dc77724ae5c625d2134b34dcee78073f0e3",
+       "crc32": "c42ef768"
       },
       {
        "name": "Advanced Plus 4 (TOSEC's)",
@@ -10006,12 +10031,14 @@
       {
        "name": "ABR utilities 1.10",
        "size": 16360,
-       "sha1": "b0066d9ee83a9144eb5942f106776174ae5df0d9"
+       "sha1": "b0066d9ee83a9144eb5942f106776174ae5df0d9",
+       "crc32": "e5aec5c1"
       },
       {
        "name": "ABR utilities 1.04",
        "size": 16384,
-       "sha1": "be245a32bba1f18614963587a61bcb622f404c95"
+       "sha1": "be245a32bba1f18614963587a61bcb622f404c95",
+       "crc32": "2c009b06"
       }
      ]
     },
@@ -10925,12 +10952,14 @@
       {
        "name": "Philips NMS 8250 (double-sided drives)",
        "size": 16384,
-       "sha1": "c3efedda7ab947a06d9345f7b8261076fa7ceeef"
+       "sha1": "c3efedda7ab947a06d9345f7b8261076fa7ceeef",
+       "crc32": "ca3307d3"
       },
       {
        "name": "Sony HB-F500P (double-sided drives)",
        "size": 16384,
-       "sha1": "1566532146fcfc28c707753777c66585dc12418a"
+       "sha1": "1566532146fcfc28c707753777c66585dc12418a",
+       "crc32": "b3a9fa40"
       },
       {
        "name": "Sony HB-701FD (its drive single-sided: 720K disks don't read)",
@@ -11337,22 +11366,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -11362,17 +11395,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -11403,7 +11439,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -33454,7 +33491,8 @@
       {
        "name": "390629-02, 390630-02",
        "size": 524288,
-       "sha1": "f76316bf36dff14b20fa349ed02e4b11dd932b07"
+       "sha1": "f76316bf36dff14b20fa349ed02e4b11dd932b07",
+       "crc32": "bc0ec13f"
       }
      ]
     },
@@ -38165,22 +38203,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -38190,17 +38232,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -38231,7 +38276,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -38718,22 +38764,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -38743,17 +38793,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -38784,7 +38837,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -44688,22 +44742,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -44713,17 +44771,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -44754,7 +44815,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -48985,22 +49047,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -49010,17 +49076,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -49051,7 +49120,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -51161,7 +51231,8 @@
       {
        "name": "UKNC ROM, without the last 512 bytes",
        "size": 32256,
-       "sha1": "3009c138715059216db4cc284134713de89c0158"
+       "sha1": "3009c138715059216db4cc284134713de89c0158",
+       "crc32": "48d3da77"
       }
      ]
     }
@@ -51976,7 +52047,8 @@
       {
        "name": "PMD 85-2A monitor, another dump",
        "size": 4096,
-       "sha1": "d0fd481ae4a9475c50408bb8a190c423984f56b0"
+       "sha1": "d0fd481ae4a9475c50408bb8a190c423984f56b0",
+       "crc32": "87a37680"
       }
      ]
     },
@@ -52523,7 +52595,8 @@
       {
        "name": "Kanji ROM PAC (PA7246)",
        "size": 131072,
-       "sha1": "5c21cf1f241ef1fa0b41009ea41e81771729785f"
+       "sha1": "5c21cf1f241ef1fa0b41009ea41e81771729785f",
+       "crc32": "6109e308"
       },
       {
        "name": "Kanji ROM PAC, TOSEC's dump",
@@ -59357,7 +59430,8 @@
       {
        "name": "the same, as read from the chip",
        "size": 4096,
-       "sha1": "f73aff8b3d85448f603a2fe807e3a7e02550db27"
+       "sha1": "f73aff8b3d85448f603a2fe807e3a7e02550db27",
+       "crc32": "ad02dc36"
       }
      ]
     }
@@ -60597,7 +60671,8 @@
       {
        "name": "SN74S262, drawn by hand",
        "size": 1280,
-       "sha1": "1234558418a5c7a9823d54a93d0c7f63bd8a490a"
+       "sha1": "1234558418a5c7a9823d54a93d0c7f63bd8a490a",
+       "crc32": "6896d319"
       }
      ]
     }
@@ -64342,7 +64417,8 @@
       {
        "name": "SBUG 1.9",
        "size": 2048,
-       "sha1": "da52ce76ac8b848d6c9580bd5ada4864eeb21e58"
+       "sha1": "da52ce76ac8b848d6c9580bd5ada4864eeb21e58",
+       "crc32": "4a23c2d0"
       }
      ]
     }
@@ -68266,7 +68342,8 @@
       {
        "name": "RCA CHIP-8X interpreter (MAME's dump)",
        "size": 768,
-       "sha1": "ed438747b577399f6ccbf20fe14156f768842898"
+       "sha1": "ed438747b577399f6ccbf20fe14156f768842898",
+       "crc32": "79c5f6f8"
       }
      ]
     },
@@ -72301,7 +72378,8 @@
       {
        "name": "apple3.rom",
        "size": 4096,
-       "sha1": "8043f914ebdcdab9838dbb78f8a2ee3867d210d2"
+       "sha1": "8043f914ebdcdab9838dbb78f8a2ee3867d210d2",
+       "crc32": "1af7ec42"
       }
      ]
     },
@@ -81747,7 +81825,8 @@
       {
        "name": "mega65.rom of 23.08.2021",
        "size": 131072,
-       "sha1": "caee5a94479704b3aee6369f7f4469198a136df2"
+       "sha1": "caee5a94479704b3aee6369f7f4469198a136df2",
+       "crc32": "80d77586"
       }
      ]
     },
@@ -82369,22 +82448,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -82394,17 +82477,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -82435,7 +82521,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -83101,22 +83188,26 @@
       {
        "name": "1.06",
        "size": 65536,
-       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de",
+       "crc32": "d63319e8"
       },
       {
        "name": "1.05",
        "size": 65536,
-       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c",
+       "crc32": "e6bb2b77"
       },
       {
        "name": "1.04",
        "size": 65536,
-       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7",
+       "crc32": "4c91fa96"
       },
       {
        "name": "Blue Ridge",
        "size": 65536,
-       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92",
+       "crc32": "627b9a51"
       },
       {
        "name": "2.03",
@@ -83126,17 +83217,20 @@
       {
        "name": "2.04",
        "size": 131072,
-       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb",
+       "crc32": "59a49d5c"
       },
       {
        "name": "2.06",
        "size": 131072,
-       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed",
+       "crc32": "94815415"
       },
       {
        "name": "2.07",
        "size": 131072,
-       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c",
+       "crc32": "a016b607"
       }
      ]
     },
@@ -83167,7 +83261,8 @@
       {
        "name": "1.00",
        "size": 65536,
-       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d",
+       "crc32": "ee62022f"
       }
      ]
     },
@@ -86316,7 +86411,8 @@
       {
        "name": "HN61256PC93",
        "size": 32768,
-       "sha1": "ba333959bd047ac18f461066816c4d56fe73de85"
+       "sha1": "ba333959bd047ac18f461066816c4d56fe73de85",
+       "crc32": "499b69d1"
       },
       {
        "name": "HN61256PD12",
@@ -88736,7 +88832,8 @@
       {
        "name": "0277,521-01.bin",
        "size": 1048576,
-       "sha1": "1b31d7a6e924bef0e0056c3a00a3fed95e55b175"
+       "sha1": "1b31d7a6e924bef0e0056c3a00a3fed95e55b175",
+       "crc32": "8ba4444e"
       }
      ]
     },
@@ -88754,7 +88851,8 @@
       {
        "name": "0277,522-01.bin",
        "size": 1048576,
-       "sha1": "f8c6e2a1deb4fda48aac2e9fa21b9e01955331cf"
+       "sha1": "f8c6e2a1deb4fda48aac2e9fa21b9e01955331cf",
+       "crc32": "2bc95c9f"
       }
      ]
     },
@@ -100567,7 +100665,8 @@
       {
        "name": "pic_1655-024",
        "size": 1024,
-       "sha1": "ef72759f20b5a99e0366863caad1e26be114263f"
+       "sha1": "ef72759f20b5a99e0366863caad1e26be114263f",
+       "crc32": "9091102f"
       }
      ]
     },
@@ -116420,7 +116519,8 @@
       {
        "name": "lh53216d.u1",
        "size": 262144,
-       "sha1": "b80574a3abacf18133dacb9d3a8d9e2916730423"
+       "sha1": "b80574a3abacf18133dacb9d3a8d9e2916730423",
+       "crc32": "6e801762"
       }
      ]
     },
@@ -117328,7 +117428,8 @@
       {
        "name": "segacd_model2_bios_2_00_u.bin",
        "size": 131072,
-       "sha1": "bd3ee0c8ab732468748bf98953603ce772612704"
+       "sha1": "bd3ee0c8ab732468748bf98953603ce772612704",
+       "crc32": "340b4be4"
       }
      ]
     },
@@ -117378,7 +117479,8 @@
       {
        "name": "g301.bin",
        "size": 131072,
-       "sha1": "3fc9358072f74bd24e3e297ea11b2bf15a7af891"
+       "sha1": "3fc9358072f74bd24e3e297ea11b2bf15a7af891",
+       "crc32": "d21fe71d"
       }
      ]
     },
@@ -117390,7 +117492,8 @@
       {
        "name": "wondermega_m2_bios_2_00_j.bin",
        "size": 131072,
-       "sha1": "b3f32e409bd5508c89ed8be33d41a58d791d0e5d"
+       "sha1": "b3f32e409bd5508c89ed8be33d41a58d791d0e5d",
+       "crc32": "2b19972f"
       }
      ]
     },
@@ -117402,7 +117505,8 @@
       {
        "name": "g304.bin",
        "size": 131072,
-       "sha1": "651f14d5a5e0ecb974a60c0f43b1d2006323fb09"
+       "sha1": "651f14d5a5e0ecb974a60c0f43b1d2006323fb09",
+       "crc32": "290f8e33"
       }
      ]
     },
@@ -117414,7 +117518,8 @@
       {
        "name": "segacdx_bios_2_21_u.bin",
        "size": 131072,
-       "sha1": "2b125c0545afa089b617f2558e686ea723bdc06e"
+       "sha1": "2b125c0545afa089b617f2558e686ea723bdc06e",
+       "crc32": "d48c44b5"
       }
      ]
     },
@@ -117426,12 +117531,14 @@
       {
        "name": "opr-16140.bin",
        "size": 131072,
-       "sha1": "75548ac9aaa6e81224499f9a1403b2b42433f5b7"
+       "sha1": "75548ac9aaa6e81224499f9a1403b2b42433f5b7",
+       "crc32": "aacb851e"
       },
       {
        "name": "multimega_bios_2_21_e.bin",
        "size": 131072,
-       "sha1": "73fc9c014ad803e9e7d8076b3642a8a5224b3e51"
+       "sha1": "73fc9c014ad803e9e7d8076b3642a8a5224b3e51",
+       "crc32": "34d3cce1"
       }
      ]
     },
@@ -117443,7 +117550,8 @@
       {
        "name": "mpr-15768-t.bin",
        "size": 131072,
-       "sha1": "219d284dcf63ce366a4dc6d1ff767a0d2eea283d"
+       "sha1": "219d284dcf63ce366a4dc6d1ff767a0d2eea283d",
+       "crc32": "8052c7a0"
       }
      ]
     },
@@ -117598,28 +117706,6 @@
       "smd",
       "bin",
       "32x"
-     ],
-     "models": [
-      "genesis",
-      "megadrive",
-      "megadrive_jp",
-      "genesis2",
-      "megadrive2",
-      "megadrive2_jp",
-      "megajet",
-      "nomad",
-      "genesis3",
-      "segacd",
-      "megacd",
-      "megacd_jp",
-      "segacd2",
-      "megacd2",
-      "megacd2_jp",
-      "laseractive",
-      "laseractive_jp",
-      "genesis_32x",
-      "megadrive_32x",
-      "megadrive_32x_jp"
      ]
     },
     {
@@ -117630,28 +117716,6 @@
       "gen",
       "smd",
       "bin"
-     ],
-     "models": [
-      "genesis",
-      "megadrive",
-      "megadrive_jp",
-      "genesis2",
-      "megadrive2",
-      "megadrive2_jp",
-      "megajet",
-      "nomad",
-      "genesis3",
-      "segacd",
-      "megacd",
-      "megacd_jp",
-      "segacd2",
-      "megacd2",
-      "megacd2_jp",
-      "laseractive",
-      "laseractive_jp",
-      "genesis_32x",
-      "megadrive_32x",
-      "megadrive_32x_jp"
      ]
     },
     {
@@ -117676,6 +117740,12 @@
       "segacd2",
       "megacd2",
       "megacd2_jp",
+      "wondermega",
+      "wondermega2",
+      "xeye",
+      "cdx",
+      "multimega",
+      "csdg1m",
       "laseractive",
       "laseractive_jp"
      ]
@@ -117698,6 +117768,12 @@
       "segacd2",
       "megacd2",
       "megacd2_jp",
+      "wondermega",
+      "wondermega2",
+      "xeye",
+      "cdx",
+      "multimega",
+      "csdg1m",
       "laseractive",
       "laseractive_jp"
      ]
@@ -118373,7 +118449,8 @@
       {
        "name": "panafz1j-kanji.bin",
        "size": 1048576,
-       "sha1": "884515605ee243577ab20767ef8c1a7368e4e407"
+       "sha1": "884515605ee243577ab20767ef8c1a7368e4e407",
+       "crc32": "45f478b1"
       }
      ]
     }
@@ -125353,7 +125430,8 @@
       {
        "name": "ps-30a.bin",
        "size": 524288,
-       "sha1": "0555c6fae8906f3f09baf5988f00e55f88e9f30b"
+       "sha1": "0555c6fae8906f3f09baf5988f00e55f88e9f30b",
+       "crc32": "8d8cb7e4"
       },
       {
        "name": "psu.zip",
@@ -125377,7 +125455,8 @@
       {
        "name": "ps-10j.bin",
        "size": 524288,
-       "sha1": "343883a7b555646da8cee54aadd2795b6e7dd070"
+       "sha1": "343883a7b555646da8cee54aadd2795b6e7dd070",
+       "crc32": "3b601fc8"
       },
       {
        "name": "psj.zip",
@@ -125395,7 +125474,8 @@
       {
        "name": "ps-11j.bin",
        "size": 524288,
-       "sha1": "b06f4a861f74270be819aa2a07db8d0563a7cc4e"
+       "sha1": "b06f4a861f74270be819aa2a07db8d0563a7cc4e",
+       "crc32": "3539def6"
       },
       {
        "name": "psj.zip",
@@ -125413,7 +125493,8 @@
       {
        "name": "ps-20a.bin",
        "size": 524288,
-       "sha1": "649895efd79d14790eabb362e94eb0622093dfb9"
+       "sha1": "649895efd79d14790eabb362e94eb0622093dfb9",
+       "crc32": "55847d8c"
       },
       {
        "name": "psu.zip",
@@ -125431,7 +125512,8 @@
       {
        "name": "ps-20e.bin",
        "size": 524288,
-       "sha1": "20b98f3d80f11cbf5a7bfd0779b0e63760ecc62c"
+       "sha1": "20b98f3d80f11cbf5a7bfd0779b0e63760ecc62c",
+       "crc32": "9bb87c4b"
       },
       {
        "name": "pse.zip",
@@ -125449,7 +125531,8 @@
       {
        "name": "ps-21a.bin",
        "size": 524288,
-       "sha1": "ca7af30b50d9756cbd764640126c454cff658479"
+       "sha1": "ca7af30b50d9756cbd764640126c454cff658479",
+       "crc32": "aff00f2f"
       },
       {
        "name": "psu.zip",
@@ -125467,7 +125550,8 @@
       {
        "name": "ps-21e.bin",
        "size": 524288,
-       "sha1": "76cf6b1b2a7c571a6ad07f2bac0db6cd8f71e2cc"
+       "sha1": "76cf6b1b2a7c571a6ad07f2bac0db6cd8f71e2cc",
+       "crc32": "86c30531"
       },
       {
        "name": "pse.zip",
@@ -125485,7 +125569,8 @@
       {
        "name": "ps-21j.bin",
        "size": 524288,
-       "sha1": "e38466a4ba8005fba7e9e3c7b9efeba7205bee3f"
+       "sha1": "e38466a4ba8005fba7e9e3c7b9efeba7205bee3f",
+       "crc32": "bc190209"
       },
       {
        "name": "psj.zip",
@@ -125503,7 +125588,8 @@
       {
        "name": "ps-22a.bin",
        "size": 524288,
-       "sha1": "10155d8d6e6e832d6ea66db9bc098321fb5e8ebf"
+       "sha1": "10155d8d6e6e832d6ea66db9bc098321fb5e8ebf",
+       "crc32": "37157331"
       },
       {
        "name": "psu.zip",
@@ -125521,7 +125607,8 @@
       {
        "name": "ps-22d.bin",
        "size": 524288,
-       "sha1": "73107d468fc7cb1d2c5b18b269715dd889ecef06"
+       "sha1": "73107d468fc7cb1d2c5b18b269715dd889ecef06",
+       "crc32": "decb22f5"
       },
       {
        "name": "psj.zip",
@@ -125539,7 +125626,8 @@
       {
        "name": "ps-22e.bin",
        "size": 524288,
-       "sha1": "b6a11579caef3875504fcf3831b8e3922746df2c"
+       "sha1": "b6a11579caef3875504fcf3831b8e3922746df2c",
+       "crc32": "1e26792f"
       },
       {
        "name": "pse.zip",
@@ -125557,7 +125645,8 @@
       {
        "name": "ps-22j.bin",
        "size": 524288,
-       "sha1": "ffa7f9a7fb19d773a0c3985a541c8e5623d2c30d"
+       "sha1": "ffa7f9a7fb19d773a0c3985a541c8e5623d2c30d",
+       "crc32": "24fc7e17"
       },
       {
        "name": "psj.zip",
@@ -125575,7 +125664,8 @@
       {
        "name": "ps-30e.bin",
        "size": 524288,
-       "sha1": "f6bc2d1f5eb6593de7d089c425ac681d6fffd3f0"
+       "sha1": "f6bc2d1f5eb6593de7d089c425ac681d6fffd3f0",
+       "crc32": "d786f0b9"
       },
       {
        "name": "pse.zip",
@@ -125593,7 +125683,8 @@
       {
        "name": "ps-30j.bin",
        "size": 524288,
-       "sha1": "b05def971d8ec59f346f2d9ac21fb742e3eb6917"
+       "sha1": "b05def971d8ec59f346f2d9ac21fb742e3eb6917",
+       "crc32": "ff3eeb8c"
       },
       {
        "name": "psj.zip",
@@ -125611,7 +125702,8 @@
       {
        "name": "ps-40j.bin",
        "size": 524288,
-       "sha1": "77b10118d21ac7ffa9b35f9c4fd814da240eb3e9"
+       "sha1": "77b10118d21ac7ffa9b35f9c4fd814da240eb3e9",
+       "crc32": "ec541cd0"
       },
       {
        "name": "psj.zip",
@@ -125629,7 +125721,8 @@
       {
        "name": "ps-41a.bin",
        "size": 524288,
-       "sha1": "14df4f6c1e367ce097c11deae21566b4fe5647a9"
+       "sha1": "14df4f6c1e367ce097c11deae21566b4fe5647a9",
+       "crc32": "502224b6"
       },
       {
        "name": "psu.zip",
@@ -125653,7 +125746,8 @@
       {
        "name": "ps-41e.bin",
        "size": 524288,
-       "sha1": "8d5de56a79954f29e9006929ba3fed9b6a418c1d"
+       "sha1": "8d5de56a79954f29e9006929ba3fed9b6a418c1d",
+       "crc32": "318178bf"
       },
       {
        "name": "pse.zip",
@@ -125671,7 +125765,8 @@
       {
        "name": "ps-41a,w.bin",
        "size": 524288,
-       "sha1": "1b0dbdb23da9dc0776aac58d0755dc80fea20975"
+       "sha1": "1b0dbdb23da9dc0776aac58d0755dc80fea20975",
+       "crc32": "b7c43dad"
       },
       {
        "name": "psj.zip",
@@ -125689,7 +125784,8 @@
       {
        "name": "psone-43j.bin",
        "size": 524288,
-       "sha1": "339a48f4fcf63e10b5b867b8c93cfd40945faf6c"
+       "sha1": "339a48f4fcf63e10b5b867b8c93cfd40945faf6c",
+       "crc32": "f2af798b"
       },
       {
        "name": "psj.zip",
@@ -125707,7 +125803,8 @@
       {
        "name": "psone-44e.bin",
        "size": 524288,
-       "sha1": "beb0ac693c0dc26daf5665b3314db81480fa5c7c"
+       "sha1": "beb0ac693c0dc26daf5665b3314db81480fa5c7c",
+       "crc32": "0bad7ea9"
       },
       {
        "name": "pse.zip",
@@ -125725,7 +125822,8 @@
       {
        "name": "psone-45a.bin",
        "size": 524288,
-       "sha1": "dcffe16bd90a723499ad46c641424981338d8378"
+       "sha1": "dcffe16bd90a723499ad46c641424981338d8378",
+       "crc32": "171bdcec"
       },
       {
        "name": "psu.zip",
@@ -125743,7 +125841,8 @@
       {
        "name": "psone-45e.bin",
        "size": 524288,
-       "sha1": "dbc7339e5d85827c095764fc077b41f78fd2ecae"
+       "sha1": "dbc7339e5d85827c095764fc077b41f78fd2ecae",
+       "crc32": "76b880e5"
       },
       {
        "name": "pse.zip",

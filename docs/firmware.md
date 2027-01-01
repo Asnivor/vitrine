@@ -75,9 +75,9 @@ file can also be chosen by hand for any id.
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, `569f7e55`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, `82047489`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, `60920496`, ideal |
-| `zx.opus` | Opus Discovery ROM (for the Opus Discovery disk interface) | optional | no | `Opus Discovery ROM v2.2`, 8192, `0eee1c503f71709fce8b7560dadc2d07d15edb80`, `50f0eae0`, ideal<br>`Opus Discovery ROM v2.22`, 8192, `71f1c8a8b923f7751d1ff48d30b8e18a15b92591`, `08ce9949`, acceptable<br>`Opus Discovery ROM v2.1`, 8192, `31999a68901392bba907cf5a15e264b6759f1a29`, `619973f9`, acceptable<br>`QuickDOS v2.31 (MegaSoft)`, 8192, `2975f7eb61d44e898cdd6e3196893e95637f17ff`, acceptable<br>`EXCOM v2.28 (Paul Cheffings)`, 8192, `098a812c4707251f647553a2abc1436afa38f43c`, acceptable |
+| `zx.opus` | Opus Discovery ROM (for the Opus Discovery disk interface) | optional | no | `Opus Discovery ROM v2.2`, 8192, `0eee1c503f71709fce8b7560dadc2d07d15edb80`, `50f0eae0`, ideal<br>`Opus Discovery ROM v2.22`, 8192, `71f1c8a8b923f7751d1ff48d30b8e18a15b92591`, `08ce9949`, acceptable<br>`Opus Discovery ROM v2.1`, 8192, `31999a68901392bba907cf5a15e264b6759f1a29`, `619973f9`, acceptable<br>`QuickDOS v2.31 (MegaSoft)`, 8192, `2975f7eb61d44e898cdd6e3196893e95637f17ff`, `d042b32a`, acceptable<br>`EXCOM v2.28 (Paul Cheffings)`, 8192, `098a812c4707251f647553a2abc1436afa38f43c`, `29257418`, acceptable |
 | `zx.d80` | Didaktik 80 ROM (MDOS 1; for the Didaktik 80 disk interface) | optional | no | `Didaktik 80 MDOS v1.0 (1992)`, 14336, `b2f780f8097743a5b418a531a4d2622406b03a5e`, `26e613d2`, ideal<br>`Didaktik 80 MDOS v1.0 (1991)`, 16384, `408db451040646b4f1db5108b47099a725b3d987`, `27547714`, acceptable |
-| `zx.d80mdos2` | Didaktik 80 ROM (MDOS 2; for the Didaktik 80 with MDOS 2) | optional | no | `Didaktik 80 MDOS v2.0 (1993)`, 16384, `82670fda56708185cfa6c40ca44bbcf9f8e254a0`, `b5a18f73`, ideal<br>`Didaktik 80 MDOS 2.0 (MAME)`, 16384, `e8d3355051fb287dd0dda34ba8824442130c8254`, acceptable |
+| `zx.d80mdos2` | Didaktik 80 ROM (MDOS 2; for the Didaktik 80 with MDOS 2) | optional | no | `Didaktik 80 MDOS v2.0 (1993)`, 16384, `82670fda56708185cfa6c40ca44bbcf9f8e254a0`, `b5a18f73`, ideal<br>`Didaktik 80 MDOS 2.0 (MAME)`, 16384, `e8d3355051fb287dd0dda34ba8824442130c8254`, `9e79d022`, acceptable |
 | `zx.disciple.unidos` | UNI-DOS ROM for the DISCiPLE (for the DISCiPLE with UNI-DOS) | optional | no | `DISCiPLE UNI-DOS ROM`, 8192, `6277abe6358c99ab894795536a1eb9393f25b9b1`, `1fe7f4fa`, ideal |
 | `zx.if1` | ZX Interface 1 ROM, edition 2 (for the Interface 1) | optional | no | `Interface 1 ROM edition 2`, 8192, `5cfb6bca4177c45fefd571734576b55e3a127c08`, `bb66dd1e`, ideal |
 | `zx.if1.ed1` | ZX Interface 1 ROM, edition 1 (for the Interface 1 with its first ROM) | optional | no | `Interface 1 ROM edition 1`, 8192, `4ffd9ed9c00cdc6f92ce69fdd8b618ef1203f48e`, `e72a12ae`, ideal |
@@ -91,12 +91,12 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `sam.rom` | SAM Coupé ROM (32K) | **required** | yes | `ROM v3.1`, 32768, `c86601633fb61a8c517f7657aad9af4e6870f2ee`, `0b7e3585`, ideal<br>`ROM v3.0`, 32768, `d390f0be420dfb12b1e54a4f528b5055d7d97e2a`, ideal |
+| `sam.rom` | SAM Coupé ROM (32K) | **required** | yes | `ROM v3.1`, 32768, `c86601633fb61a8c517f7657aad9af4e6870f2ee`, `0b7e3585`, ideal<br>`ROM v3.0`, 32768, `d390f0be420dfb12b1e54a4f528b5055d7d97e2a`, `e535c25d`, ideal |
 | `sam.sp0256al2` | SP0256-AL2 speech ROM (for the VoiceBox) | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, `b504ac15`, ideal |
 | `sam.atomlite` | Atom Lite boot ROM (32K, for the Atom Lite hard disk) | optional | no | `Atom Lite boot ROM v2.2`, 32768, `b2303b7200f5a17b54b841af9f0604db7bbdd1ab`, `9cf316a8`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## Amstrad CPC (`amstradcpc`)
@@ -201,12 +201,12 @@ file can also be chosen by hand for any id.
 | `mtx.os` | MTX OS ROM (8K) | **required** | no | `OS ROM (mtx1a.9h, UK)`, 8192, `3804503a58f0bcdea96bb6488833782ebd03976d`, `9ca858cc`, ideal<br>`OS ROM MTX2A (German MTX500, primrosebank)`, 8192, `8c950051b830e5e0c41072d6bd893151acd3839d`, `1c7bbe98`, acceptable |
 | `mtx.basic` | MTX BASIC ROM (8K, ROM 0) | **required** | no | `BASIC ROM (mtx1b.8h, UK)`, 8192, `c49782a82a7f068c1195cd967882ba9edd546eaf`, `87b4e59c`, ideal<br>`BASIC ROM MTX2B (German MTX500, primrosebank)`, 8192, `3ec1f7f476a21ca3206012ded22198c020b47f7d`, `599d5b6b`, acceptable |
 | `mtx.assem` | MTX assembler ROM (8K, ROM 1) | **required** | no | `ASSEM ROM (mtx1c.10h)`, 8192, `d1882c4ea61a68b1715bd634ded5603e18a99c5f`, `9d7538c3`, ideal |
-| `mtx.sdx` | SDX ROM (8K, ROM 5: the SDX's BASIC extension, for the disk systems) | optional | no | `SDX type 07 (MEMU's)`, 8192, `96482bf5ef318d45aa7d329c6cfb27306c817f94`, `af8fad6a`, ideal<br>`SDX BASIC type 07 (sdxbas07, MAME's)`, 8192, `05c89db8e39ec3165b4620432f48e1d59abe10dd`, acceptable<br>`SDX BASIC type 03 (sdxbas03, MAME's)`, 8192, `f08e6a8cffbb3ca39633be6e9958bec85d1e5981`, acceptable<br>`SDX BASIC type 07, Memotech's own (checksum 1F97, primrosebank; MEMU's has Andy Key's fixes)`, 8192, `ac51a59bd7cd33b87bfd75c47f0aba3044d024ab`, `a5b4f052`, acceptable |
+| `mtx.sdx` | SDX ROM (8K, ROM 5: the SDX's BASIC extension, for the disk systems) | optional | no | `SDX type 07 (MEMU's)`, 8192, `96482bf5ef318d45aa7d329c6cfb27306c817f94`, `af8fad6a`, ideal<br>`SDX BASIC type 07 (sdxbas07, MAME's)`, 8192, `05c89db8e39ec3165b4620432f48e1d59abe10dd`, `db88b245`, acceptable<br>`SDX BASIC type 03 (sdxbas03, MAME's)`, 8192, `f08e6a8cffbb3ca39633be6e9958bec85d1e5981`, `2fc46a46`, acceptable<br>`SDX BASIC type 07, Memotech's own (checksum 1F97, primrosebank; MEMU's has Andy Key's fixes)`, 8192, `ac51a59bd7cd33b87bfd75c47f0aba3044d024ab`, `a5b4f052`, acceptable |
 | `mtx.cpm` | CP/M boot ROM (8K, ROM 4: boots CP/M from the SDX) | optional | no | `CP/M boot type 07 (MEMU's)`, 8192, `1f2b9aa2178c937a357fc28b31a617ad47c8fee0`, `e2b25158`, ideal<br>`SDX CP/M type 07 (sdxcpm07, MAME's)`, 8192, `c633ce1054b45afda53116e0c6e272a1ae6a2155`, `622a04ea`, acceptable |
 | `mtx.fdx` | FDX boot PROM (8K, ROM 4: the FDX's bootstrap, its FDCX1 disc handler and CP/M boot) | optional | no | `FDX01-V03, 6/4/84 (checksum C91E, primrosebank)`, 8192, `0e83561dec5cdd6ca51d6b0854e29b4adeb545d8`, `602c5873`, ideal<br>`FDX02-V03 (checksum E435, primrosebank)`, 8192, `4671ee49bb96262b0468f7122a49bf2588170903`, `ed98d6dd`, acceptable |
 | `mtx.fdxbas` | FDX BASIC ROM (16K, two 8K builds; the first in ROM 5: the single-drive FDX's USER commands, type 03) | optional | no | `Single-disk FDX (checksum 7E63, primrosebank)`, 16384, `e631ae09828ee61a46698548dee109bf8be06029`, `a140502c`, ideal |
-| `mtx.cfx` | CFX ROM (up to 16K, ROM slots 4 and 5: for the CFX) | optional | no | `CFX (MEMU's)`, 15381, `704c67929ba44e878662db51cd34d49dd5c1d3be`, `8e98573a`, ideal<br>`CFX Duo 15 build 153 (MAME's)`, 15100, `3973016bbbd36ac958915e187f26816ec431ef87`, ideal<br>`CFX Duo 15 build 151 (MAME's)`, 15100, `33a7f503a84602aaf93ba61f55a3e4d5dbb223ce`, acceptable<br>`CFX Duo 12 build 103 (MAME's)`, 16384, `3e8dcc3d88158e0dc30d7d9ecec7e427883f7171`, acceptable |
-| `mtx.80col` | 80-column board character PROMs (8K, graphics then alpha; or the 4K alpha alone; without them, MEMU's drawing of the characters) | optional | no | `the graphics and alpha PROMs together (80char_0743, checksum 0743, primrosebank)`, 8192, `ff94cd006de82ec501647eb0bcc2fe36ec1b03bb`, `80c0495e`, ideal<br>`80z_7a.bin (alpha, MAME's)`, 4096, `f84883f79bed34501e5828336894fad929bddbb5`, ideal |
+| `mtx.cfx` | CFX ROM (up to 16K, ROM slots 4 and 5: for the CFX) | optional | no | `CFX (MEMU's)`, 15381, `704c67929ba44e878662db51cd34d49dd5c1d3be`, `8e98573a`, ideal<br>`CFX Duo 15 build 153 (MAME's)`, 15100, `3973016bbbd36ac958915e187f26816ec431ef87`, `77b31543`, ideal<br>`CFX Duo 15 build 151 (MAME's)`, 15100, `33a7f503a84602aaf93ba61f55a3e4d5dbb223ce`, `4c7366c7`, acceptable<br>`CFX Duo 12 build 103 (MAME's)`, 16384, `3e8dcc3d88158e0dc30d7d9ecec7e427883f7171`, `4fbe5ab7`, acceptable |
+| `mtx.80col` | 80-column board character PROMs (8K, graphics then alpha; or the 4K alpha alone; without them, MEMU's drawing of the characters) | optional | no | `the graphics and alpha PROMs together (80char_0743, checksum 0743, primrosebank)`, 8192, `ff94cd006de82ec501647eb0bcc2fe36ec1b03bb`, `80c0495e`, ideal<br>`80z_7a.bin (alpha, MAME's)`, 4096, `f84883f79bed34501e5828336894fad929bddbb5`, `ea6fe865`, ideal |
 
 ## Tatung Einstein (`einstein`)
 
@@ -220,8 +220,8 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `oric.basic11` | Atmos BASIC 1.1 | **required** | no | `BASIC 1.1b`, 16384, `9451a1a09d8f75944dbd6f91193fc360f1de80ac`, `c3a92bef`, ideal<br>`BASIC 1.1 UK`, 16384, `589ff66fac8e06d65af3369491faa67a71f1322a`, acceptable |
-| `oric.basic10` | Oric-1 BASIC 1.0 | optional | no | `BASIC 1.0`, 16384, `333116e6884d85aaa4dfc7578a91cceeea66d016`, `f18710b4`, ideal<br>`BASIC 1.0 UK`, 16384, `84759cc8faae53070f1c8ce8408982a0edcb0796`, acceptable |
+| `oric.basic11` | Atmos BASIC 1.1 | **required** | no | `BASIC 1.1b`, 16384, `9451a1a09d8f75944dbd6f91193fc360f1de80ac`, `c3a92bef`, ideal<br>`BASIC 1.1 UK`, 16384, `589ff66fac8e06d65af3369491faa67a71f1322a`, `303370d1`, acceptable |
+| `oric.basic10` | Oric-1 BASIC 1.0 | optional | no | `BASIC 1.0`, 16384, `333116e6884d85aaa4dfc7578a91cceeea66d016`, `f18710b4`, ideal<br>`BASIC 1.0 UK`, 16384, `84759cc8faae53070f1c8ce8408982a0edcb0796`, `d6006a01`, acceptable |
 | `oric.microdisc` | Microdisc EPROM | optional | no | `Microdisc`, 8192, `0d2ef6e67322f48f4b7e08d8bbe68827e2074561`, `a9664a9c`, ideal |
 | `oric.jasmin` | Jasmin ROM | optional | no | `Jasmin`, 2048, `70e59b8abd67092f050462abc6cb5271e4c15f01`, `37220e89`, ideal |
 | `oric.pravetz8d` | Pravetz 8D ROM | optional | no | `Pravetz 8D`, 16384, `7afc276cb118adff72e4f16698f94bf3b2c64146`, `58079502`, ideal |
@@ -299,16 +299,16 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `electron.os` | Electron OS 1.00 | **required** | no | `OS 1.00 (I/O pages as read)`, 16384, `2863b45dc880a7ed91ad9828795a3eb5ed0bcdd4`, `0886741b`, ideal<br>`OS 1.00 (I/O pages zero)`, 16384, `a48b8fa0cfb09140e808ac8a187316c605a0b32e`, ideal<br>`OS 1.00 (I/O pages as read)`, 16384, `9f110b21d64dd6fa8f76c47109540de57d9ea310`, ideal<br>`OS 1.00 and BASIC II, the 32K chip (MAME's os_basic.ic2)`, 32768, `4a66c83aba07d0a8e76ed8a5545af04e11c19fdc`, ideal |
-| `electron.os300` | Slogger OS 3.00 (the Master RAM Board's) | optional | no | `OS 3.00`, 16384, `e759e77efd8073c74a04b3907adcca4c6edd1cc8`, `d3e02573`, ideal<br>`OS 3.00 (MAME's)`, 16384, `165e42ff4164a842e56f08ebd420d5027af99fdd`, ideal |
+| `electron.os` | Electron OS 1.00 | **required** | no | `OS 1.00 (I/O pages as read)`, 16384, `2863b45dc880a7ed91ad9828795a3eb5ed0bcdd4`, `0886741b`, ideal<br>`OS 1.00 (I/O pages zero)`, 16384, `a48b8fa0cfb09140e808ac8a187316c605a0b32e`, `bf63fb1f`, ideal<br>`OS 1.00 (I/O pages as read)`, 16384, `9f110b21d64dd6fa8f76c47109540de57d9ea310`, `d61135d7`, ideal<br>`OS 1.00 and BASIC II, the 32K chip (MAME's os_basic.ic2)`, 32768, `4a66c83aba07d0a8e76ed8a5545af04e11c19fdc`, `b997f9cb`, ideal |
+| `electron.os300` | Slogger OS 3.00 (the Master RAM Board's) | optional | no | `OS 3.00`, 16384, `e759e77efd8073c74a04b3907adcca4c6edd1cc8`, `d3e02573`, ideal<br>`OS 3.00 (MAME's)`, 16384, `165e42ff4164a842e56f08ebd420d5027af99fdd`, `f80a0cea`, ideal |
 | `electron.basic` | BASIC II | **required** | no | `BASIC II`, 16384, `4a7393f3a45ea309f744441c16723e2ef447a281`, `79434781`, ideal |
 | `electron.plus1` | Plus 1 expansion ROM (Expansion 1.00) | **required** | no | `Expansion 1.00`, 4096, `2de04ab7c81414d6c9c967f965c53fc276392463`, `ac30b0ed`, ideal |
 | `electron.adfs` | Plus 3 ADFS 1.00 | optional | no | `ADFS 1.00`, 16384, `e7c7a1094d50a3579751df2007269067c8ff6812`, `3289bdc6`, ideal |
 | `electron.dfs` | ACP 1770 DFS (for the Plus 3) | optional | no | `ACP DFS 2.20`, 16384, `eaf340b64a0a747ec479e575cc7b07cf928fd845`, `c869b2de`, ideal |
 | `electron.pegasus400` | Slogger Pegasus 400 DFS | optional | no | `Pegasus 400 DFS 1.02`, 16384, `fb6c3adc719b1a2034ec15fc41ecc10345885449`, `52d4c45d`, ideal |
 | `electron.ap_adfs` | P.R.E.S. ADFS 1.15 (the Advanced Plus 3's) | optional | no | `ADFS 1.15`, 16384, `32007425058a7b0f8bd5c17b3c22552aa3a03eca`, `8f81edc3`, ideal |
-| `electron.ap_dfs` | ACP 1770 DFS (the Advanced Plus 4's) | optional | no | `ACP 1770 DFS 2.20 (MAME's)`, 16384, `666f5dc77724ae5c625d2134b34dcee78073f0e3`, ideal<br>`Advanced Plus 4 (TOSEC's)`, 16384, `99449db032a16795efa28c211d8a257ec36c1eae`, `f3dc9bc5`, acceptable<br>`ACP DFS 2.20`, 16384, `eaf340b64a0a747ec479e575cc7b07cf928fd845`, `c869b2de`, acceptable |
-| `electron.abr_utils` | ABR utilities (its battery RAM's contents as sold) | optional | no | `ABR utilities 1.10`, 16360, `b0066d9ee83a9144eb5942f106776174ae5df0d9`, ideal<br>`ABR utilities 1.04`, 16384, `be245a32bba1f18614963587a61bcb622f404c95`, acceptable |
+| `electron.ap_dfs` | ACP 1770 DFS (the Advanced Plus 4's) | optional | no | `ACP 1770 DFS 2.20 (MAME's)`, 16384, `666f5dc77724ae5c625d2134b34dcee78073f0e3`, `c42ef768`, ideal<br>`Advanced Plus 4 (TOSEC's)`, 16384, `99449db032a16795efa28c211d8a257ec36c1eae`, `f3dc9bc5`, acceptable<br>`ACP DFS 2.20`, 16384, `eaf340b64a0a747ec479e575cc7b07cf928fd845`, `c869b2de`, acceptable |
+| `electron.abr_utils` | ABR utilities (its battery RAM's contents as sold) | optional | no | `ABR utilities 1.10`, 16360, `b0066d9ee83a9144eb5942f106776174ae5df0d9`, `e5aec5c1`, ideal<br>`ABR utilities 1.04`, 16384, `be245a32bba1f18614963587a61bcb622f404c95`, `2c009b06`, acceptable |
 | `electron.sp0256al2` | SP0256-AL2 speech ROM (the Voxbox's) | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, `b504ac15`, ideal |
 | `electron.cumana` | Cumana Floppy Disc System DFS 1.00 | optional | no | `Cumana DFS 1.00`, 16384, `d6f7af671bf78b3ea7b9a235d47ef8b22b9bee31`, `3d351cee`, ideal |
 | `electron.sndexp` | Sound Expansion v1.00 ROM | optional | no | `Sound Expansion 1.00`, 8192, `9f570abbff97e6615a29c9d2de5ec9f37d22c564`, `01a43480`, ideal |
@@ -321,7 +321,7 @@ file can also be chosen by hand for any id.
 | `msx.bios_eu` | MSX1 BIOS and BASIC, European (32K) | optional | no | `Sony HB-75P (UK; also the CX5M, HB-55P, MPC-100, HC-7GB, ML-F80, V-20)`, 32768, `8963fc041975f31dc2ab1019cfdd4967999de53e`, `e9ccd789`, ideal<br>`Philips VG-8020 (international; also the HX-51I, FC-200)`, 32768, `829c00c3114f25b3dae5157c0a238b52a3ac37db`, `8205795e`, acceptable<br>`Philips VG-8000 / VG-8010`, 32768, `42252cf87deeb58181a7bfec7c874190a1351779`, `efd970b0`, acceptable<br>`Sony HB-10P / HB-101P / HB-201P / HB-501P`, 32768, `5e7c8eab238712d1e18b0219c0f4d4dae180420d`, `0f488dd8`, acceptable<br>`Toshiba HX-10`, 32768, `4dad9de7c28b452351cc12910849b51bd9a37ab3`, `5486b711`, acceptable<br>`Philips VG-8020/20`, 32768, `e998f0c441f4f1800ef44e42cd1659150206cf79`, `a317e6b4`, acceptable<br>`Spectravideo SVI-738`, 32768, `c53b3f2c00f31683914f7452f3f4d94ae2929c0d`, `ad007d62`, acceptable<br>`Sony HB-75D (German keyboard)`, 32768, `38a645febd0e0fe86d594f27c2d14be995acc730`, `7e2b32dd`, acceptable<br>`Sony HB-75F (French keyboard)`, 32768, `7a4ecfad3edf3acdb21cd4365870f1917c00bb19`, `999f07c0`, acceptable<br>`Philips VG-8020F (French keyboard)`, 32768, `ae4a6632d4456ef44603e72f5acd5bbcd6c0d124`, `70ce2d45`, acceptable |
 | `msx.bios_us` | MSX1 BIOS and BASIC, American (32K) | optional | no | `Yamaha CX5MU`, 32768, `706dd67036baeec7127e4ccd8c8db8f6ce7d0e4c`, `e2242b53`, ideal<br>`Spectravideo SVI-728`, 32768, `ea6a82cf8c6e65eb30b98755c8577cde8d9186c0`, `1ce9246c`, acceptable |
 | `msx.bios_jp` | MSX1 BIOS and BASIC, Japanese (32K) | optional | no | `National CF-2700 (also the CF-1200, CF-3000, CF-3300, FS-1300)`, 32768, `c7a2c5baee6a9f0e1c6ee7d76944c0ab1886796c`, `5ad03407`, ideal<br>`Sony HB-10 / HB-701, National CF-2000, Pioneer PX-V60`, 32768, `302afb5d8be26c758309ca3df611ae69cced2821`, `ee229390`, acceptable |
-| `msx.disk` | MSX disk ROM (16K: Disk BASIC and the MSX-DOS kernel, for the WD2793 at &7FF8, Sony's and Philips's) | optional | no | `Philips NMS 8245 (double-sided drives)`, 16384, `c3f3ca454d66a0bc791f1d4b60e6857b44eb8755`, `0cb81074`, ideal<br>`Philips NMS 8250 (double-sided drives)`, 16384, `c3efedda7ab947a06d9345f7b8261076fa7ceeef`, acceptable<br>`Sony HB-F500P (double-sided drives)`, 16384, `1566532146fcfc28c707753777c66585dc12418a`, acceptable<br>`Sony HB-701FD (its drive single-sided: 720K disks don't read)`, 16384, `be86a0c2004142f2e8b7d65bf03733cc3d041ec1`, `6a6b7617`, acceptable<br>`Philips VG-8235 (its drive single-sided: 720K disks don't read)`, 16384, `8954e59aa79310c7b719ecf0cde1e82fb731dcd1`, `51daeb25`, acceptable |
+| `msx.disk` | MSX disk ROM (16K: Disk BASIC and the MSX-DOS kernel, for the WD2793 at &7FF8, Sony's and Philips's) | optional | no | `Philips NMS 8245 (double-sided drives)`, 16384, `c3f3ca454d66a0bc791f1d4b60e6857b44eb8755`, `0cb81074`, ideal<br>`Philips NMS 8250 (double-sided drives)`, 16384, `c3efedda7ab947a06d9345f7b8261076fa7ceeef`, `ca3307d3`, acceptable<br>`Sony HB-F500P (double-sided drives)`, 16384, `1566532146fcfc28c707753777c66585dc12418a`, `b3a9fa40`, acceptable<br>`Sony HB-701FD (its drive single-sided: 720K disks don't read)`, 16384, `be86a0c2004142f2e8b7d65bf03733cc3d041ec1`, `6a6b7617`, acceptable<br>`Philips VG-8235 (its drive single-sided: 720K disks don't read)`, 16384, `8954e59aa79310c7b719ecf0cde1e82fb731dcd1`, `51daeb25`, acceptable |
 | `msx.8245` | Philips NMS 8245 system ROM: BIOS, BASIC, sub-ROM and disk ROM (MSX2, 64K) | optional | no | `NMS8245SystemROM1.08.bin`, 65536, `cc57c1dcd7249ea9f8e2547244592e7d97308ed0`, `69d5cbe6`, ideal |
 | `msx.a1` | Panasonic FS-A1 system ROM: BIOS, BASIC, sub-ROM and firmware (MSX2, 128K) | optional | no | `Panasonic_FS-A1_firmware.rom`, 131072, `7bbe3f355d3129592268ae87f40ea7e3ced88f98`, `4d6dae42`, ideal |
 | `msx.xd` | Sony HB-F1XD BIOS and MSX BASIC (MSX2) | optional | no | `hb-f1xd_basic-bios2.rom`, 32768, `4ce41fcc1a603411ec4e99556409c442078f0ecf`, `ba81b3dd`, ideal |
@@ -351,9 +351,9 @@ file can also be chosen by hand for any id.
 | `msx.cbios_main` | C-BIOS 0.29a, MSX1 international, 60 Hz (free) | optional | yes | `cbios_main_msx1.rom`, 32768, `2f997e8a57528518c82ab3693fdae243dbbcc508`, `4532c882`, ideal |
 | `msx.cbios_main_jp` | C-BIOS 0.29a, MSX1 Japanese (free) | optional | yes | `cbios_main_msx1_jp.rom`, 32768, `933719a975a62395068b0a251dd4395b67217630`, `296d77a3`, ideal |
 | `msx.cbios_logo` | C-BIOS 0.29a's logo ROM, MSX1 (free) | optional | yes | `cbios_logo_msx1.rom`, 16384, `9fbbe400dbaf186aeba42e170d9424b032412c42`, `88e2b691`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## Sord M5 (`m5`)
@@ -617,22 +617,22 @@ file can also be chosen by hand for any id.
 | `sorcerer.exchr1` | Sorcerer character ROM (128 characters, &F800-&FBFF) | **required** | no | `EXCHR-1.20d`, 1024, `2bf07a59c506b6e0c01ec721fb7b747b20f5dced`, `4a7e1cdd`, ideal |
 | `sorcerer.exm011_1` | Sorcerer II monitor ROM, first half (&E000-&E7FF) | optional | no | `EXM011 1.1e (exm011-1.1e)`, 2048, `d7e0ada64d72d33e0790690be86a36020b41fd0d`, `af9394dc`, ideal |
 | `sorcerer.exm011_2` | Sorcerer II monitor ROM, second half (&E800-&EFFF) | optional | no | `EXM011 2.2e (exm011-2.2e)`, 2048, `b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0`, `49978d6c`, ideal |
-| `sorcerer.exmon12_1` | EXMON 1.2 monitor ROM, first half (&E000-&E7FF) | optional | no | `EXMON 1.2 ex1-2.1e (CRC 7f915d7b)`, 2048, `9b8cd779019bd736595af888dc86b1ec0e7066c2`, ideal |
-| `sorcerer.exmon12_2` | EXMON 1.2 monitor ROM, second half (&E800-&EFFF) | optional | no | `EXMON 1.2 ex1-2.2e (CRC dc859453)`, 2048, `c3130a34365a1a7c5ef63188ade90a17780d7b0a`, ideal |
-| `sorcerer.dwmon22a_1` | DWMON 2.2A monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2A dwmon22a.1e (CRC 82f78769)`, 2048, `6b999738c160557452fc25cbbe9339cfe651768b`, ideal |
-| `sorcerer.dwmon22a_2` | DWMON 2.2A monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2A dwmon22a.2e (CRC 6239871b)`, 2048, `e687bc9669c310a3d2debb87f79d168017f35f34`, ideal |
-| `sorcerer.dwmon22c_1` | DWMON 2.2C monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2C dwmon22c.1e (CRC a22db498)`, 2048, `ebedbce7454007f5a02fafe449fd09169173d7b3`, ideal |
-| `sorcerer.dwmon22c_2` | DWMON 2.2C monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2C dwmon22c.2e (CRC 7b22b65a)`, 2048, `7f23dd308f34b6d795d6df06f2387dfd17f69edd`, ideal |
-| `sorcerer.ddmon13_1` | DDMON 1.3 monitor ROM, first half (&E000-&E7FF) | optional | no | `DDMON 1.3 ddmon.1e (CRC 6ce481da)`, 2048, `c927762b29a281b7c13d59bb17ea56494c64569b`, ideal |
-| `sorcerer.ddmon13_2` | DDMON 1.3 monitor ROM, second half (&E800-&EFFF) | optional | no | `DDMON 1.3 ddmon.2e (CRC 50069b13)`, 2048, `0808018830fac15cceaed8ff2b19900f77447470`, ideal |
-| `sorcerer.adsmon_1` | ADSMON monitor ROM, first half (&E000-&E7FF) | optional | no | `ADSMON adsmon.1e (CRC 460f981a)`, 2048, `bdae1d87b9e8ae2cae11663acd349b9ed2387094`, ideal |
-| `sorcerer.adsmon_2` | ADSMON monitor ROM, second half (&E800-&EFFF) | optional | no | `ADSMON adsmon.2e (CRC cb3f1dda)`, 2048, `3fc14306e83d73b9b9afd9b543566e52ba3e008f`, ideal |
-| `sorcerer.tvimonc15_1` | TVI-MON C V1.5 monitor ROM, first half (&E000-&E7FF) | optional | no | `TVI-MON C V1.5 tvc-1.1e (CRC efc15a18)`, 2048, `3dee821270a0d83453b18baed88a024dfd0d7a6c`, ideal |
-| `sorcerer.tvimonc15_2` | TVI-MON C V1.5 monitor ROM, second half (&E800-&EFFF) | optional | no | `TVI-MON C V1.5 tvc-2.2e (CRC bc194487)`, 2048, `dcfd916558e3e3be22091c5558ea633c332cf6c7`, ideal |
-| `sorcerer.esag13b_right` | ESAG 1.3/B monitor ROM, first half (&E000-&E7FF) | optional | no | `ESAG 1.3/B right.1e (CRC 95586fea)`, 4096, `9263b0c5f059b70799e0704aa18437b04487e1b0`, ideal |
-| `sorcerer.esag13b_left` | ESAG 1.3/B monitor ROM, second half (&E800-&EFFF) | optional | no | `ESAG 1.3/B left.2e (CRC 153d1628)`, 4096, `e9421e8eeaa5945d0e1e5135058bfe9796db8458`, ideal |
-| `sorcerer.smn65813c_1` | Standard Monitor 658 ver 1.3/C, first half (&E000-&E7FF) | optional | no | `SM658 13c.1e (CRC c3c56505)`, 2048, `6b88f9911b897825b10f8184ddf27af5d8cbdc4d`, ideal |
-| `sorcerer.smn65813c_2` | Standard Monitor 658 ver 1.3/C, second half (&E800-&EFFF) | optional | no | `SM658 13c.2e (CRC e1ac92a8)`, 2048, `302096c500cc87f0441f000a01b5ddfa3c102662`, ideal |
+| `sorcerer.exmon12_1` | EXMON 1.2 monitor ROM, first half (&E000-&E7FF) | optional | no | `EXMON 1.2 ex1-2.1e (CRC 7f915d7b)`, 2048, `9b8cd779019bd736595af888dc86b1ec0e7066c2`, `7f915d7b`, ideal |
+| `sorcerer.exmon12_2` | EXMON 1.2 monitor ROM, second half (&E800-&EFFF) | optional | no | `EXMON 1.2 ex1-2.2e (CRC dc859453)`, 2048, `c3130a34365a1a7c5ef63188ade90a17780d7b0a`, `dc859453`, ideal |
+| `sorcerer.dwmon22a_1` | DWMON 2.2A monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2A dwmon22a.1e (CRC 82f78769)`, 2048, `6b999738c160557452fc25cbbe9339cfe651768b`, `82f78769`, ideal |
+| `sorcerer.dwmon22a_2` | DWMON 2.2A monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2A dwmon22a.2e (CRC 6239871b)`, 2048, `e687bc9669c310a3d2debb87f79d168017f35f34`, `6239871b`, ideal |
+| `sorcerer.dwmon22c_1` | DWMON 2.2C monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2C dwmon22c.1e (CRC a22db498)`, 2048, `ebedbce7454007f5a02fafe449fd09169173d7b3`, `a22db498`, ideal |
+| `sorcerer.dwmon22c_2` | DWMON 2.2C monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2C dwmon22c.2e (CRC 7b22b65a)`, 2048, `7f23dd308f34b6d795d6df06f2387dfd17f69edd`, `7b22b65a`, ideal |
+| `sorcerer.ddmon13_1` | DDMON 1.3 monitor ROM, first half (&E000-&E7FF) | optional | no | `DDMON 1.3 ddmon.1e (CRC 6ce481da)`, 2048, `c927762b29a281b7c13d59bb17ea56494c64569b`, `6ce481da`, ideal |
+| `sorcerer.ddmon13_2` | DDMON 1.3 monitor ROM, second half (&E800-&EFFF) | optional | no | `DDMON 1.3 ddmon.2e (CRC 50069b13)`, 2048, `0808018830fac15cceaed8ff2b19900f77447470`, `50069b13`, ideal |
+| `sorcerer.adsmon_1` | ADSMON monitor ROM, first half (&E000-&E7FF) | optional | no | `ADSMON adsmon.1e (CRC 460f981a)`, 2048, `bdae1d87b9e8ae2cae11663acd349b9ed2387094`, `460f981a`, ideal |
+| `sorcerer.adsmon_2` | ADSMON monitor ROM, second half (&E800-&EFFF) | optional | no | `ADSMON adsmon.2e (CRC cb3f1dda)`, 2048, `3fc14306e83d73b9b9afd9b543566e52ba3e008f`, `cb3f1dda`, ideal |
+| `sorcerer.tvimonc15_1` | TVI-MON C V1.5 monitor ROM, first half (&E000-&E7FF) | optional | no | `TVI-MON C V1.5 tvc-1.1e (CRC efc15a18)`, 2048, `3dee821270a0d83453b18baed88a024dfd0d7a6c`, `efc15a18`, ideal |
+| `sorcerer.tvimonc15_2` | TVI-MON C V1.5 monitor ROM, second half (&E800-&EFFF) | optional | no | `TVI-MON C V1.5 tvc-2.2e (CRC bc194487)`, 2048, `dcfd916558e3e3be22091c5558ea633c332cf6c7`, `bc194487`, ideal |
+| `sorcerer.esag13b_right` | ESAG 1.3/B monitor ROM, first half (&E000-&E7FF) | optional | no | `ESAG 1.3/B right.1e (CRC 95586fea)`, 4096, `9263b0c5f059b70799e0704aa18437b04487e1b0`, `95586fea`, ideal |
+| `sorcerer.esag13b_left` | ESAG 1.3/B monitor ROM, second half (&E800-&EFFF) | optional | no | `ESAG 1.3/B left.2e (CRC 153d1628)`, 4096, `e9421e8eeaa5945d0e1e5135058bfe9796db8458`, `153d1628`, ideal |
+| `sorcerer.smn65813c_1` | Standard Monitor 658 ver 1.3/C, first half (&E000-&E7FF) | optional | no | `SM658 13c.1e (CRC c3c56505)`, 2048, `6b88f9911b897825b10f8184ddf27af5d8cbdc4d`, `c3c56505`, ideal |
+| `sorcerer.smn65813c_2` | Standard Monitor 658 ver 1.3/C, second half (&E800-&EFFF) | optional | no | `SM658 13c.2e (CRC e1ac92a8)`, 2048, `302096c500cc87f0441f000a01b5ddfa3c102662`, `e1ac92a8`, ideal |
 | `sorcerer.diskboot` | Sorcerer Micropolis disk boot ROM (&BC00-&BCFF) | optional | no | `DiskBoot (1979)(Exidy Inc.)`, 256, `cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b`, `d82a40d6`, ideal |
 | `sorcerer.videodisk` | Sorcerer video/disk unit boot ROM (&BF00-&BFFF) | optional | no | `boot.bin (video/disk unit)`, 256, `99678e3cc4f315a0cf7d52aae511e405dc314190`, `352e36bc`, ideal |
 | `sorcerer.basic` | Standard BASIC ROM-PAC (8K), put in for a BASIC tape that is started | optional | no | `exidy standard basic v1.rom`, 8192, `d9e6d50b97b6777720ca32c31760ed3d62dbe3fd`, `3468d561`, ideal |
@@ -1265,7 +1265,7 @@ file can also be chosen by hand for any id.
 | `amiga.kick31_a4000` | Kickstart 3.1 (40.68), A4000 | optional | no | `kick40068.A4000`, 524288, `5fe04842d04a489720f0f4bb0e46948199406f49`, `d6bae334`, ideal |
 | `amiga.kick31_a4000_hi` | Kickstart 3.1 (40.68), A4000, high chip | optional | no | `kick40068 (U175, U176)`, 262144, `24e52b5efc02049517387ab7b1a1475fc540350e`, `b2af34f8`, ideal |
 | `amiga.kick31_a4000_lo` | Kickstart 3.1 (40.68), A4000, low chip | optional | no | `kick40068 (U175, U176)`, 262144, `313c7cbda5779e56f19a41d34e760f517626d882`, `e65636a3`, ideal |
-| `amiga.kick14_a3000` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk | optional | no | `390629-02, 390630-02`, 524288, `f76316bf36dff14b20fa349ed02e4b11dd932b07`, ideal |
+| `amiga.kick14_a3000` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk | optional | no | `390629-02, 390630-02`, 524288, `f76316bf36dff14b20fa349ed02e4b11dd932b07`, `bc0ec13f`, ideal |
 | `amiga.kick14_a3000_hi` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, high chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `d1713d7f31474a5948e6d488e33686061cf3d1e2`, `58327536`, ideal |
 | `amiga.kick14_a3000_lo` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, low chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `c05c9c52d014c66f9019152b3f2a2adc2c678794`, `fe2f7fb9`, ideal |
 | `amiga.kick204_a3000` | Kickstart 2.04 (37.175), A3000 | optional | no | `390629-03, 390630-03`, 524288, `d82ebb59afc53540ddf2d7187ecf239b7ea91590`, `234a7233`, ideal |
@@ -1497,9 +1497,9 @@ file can also be chosen by hand for any id.
 | `atarist.etos256nl.img` | EmuTOS 1.4 (free), 256K, Dutch | optional | yes | `etos256nl.img`, 262144, `404fb67e66b74028e13891b58d1bfe287e500b41`, `8bad7f2e`, ideal |
 | `atarist.etos192it.img` | EmuTOS 1.4 (free), 192K, Italian | optional | yes | `etos192it.img`, 196608, `12baec95912dc949d8d5f2093c69d8592f40f008`, `6d4c602e`, ideal |
 | `atarist.etos256it.img` | EmuTOS 1.4 (free), 256K, Italian | optional | yes | `etos256it.img`, 262144, `7f73d4f984735175ecdbe0c67cb20c3c88bb615c`, `7344b938`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## Sharp X68000 (`x68000`)
@@ -1513,9 +1513,9 @@ file can also be chosen by hand for any id.
 | `x68000.scsi-xvi` | XVI's SCSI ROM (scsiinco.bin) | optional | no | `scsiinco.bin`, 8192, `101a9bba8ea4bb90965c144bcfd7182f889ab958`, `2485e14d`, ideal |
 | `x68000.ipl-x68030` | X68030's IPL ROM 1.3 (iplrom30.dat) | optional | no | `iplrom30.dat`, 131072, `239e9124568c862c31d9ec0605e32373ea74b86a`, `e8f8fdad`, ideal |
 | `x68000.rom-x68030` | X68030's SCSI and Human68k ROM (rom30.dat) | optional | no | `rom30.dat`, 131072, `80419ca72ff027fab29f0760f38b05905dd2fcae`, `5d33b5da`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## Sinclair QL (`ql`)
@@ -1738,9 +1738,9 @@ file can also be chosen by hand for any id.
 | `pc98.speakboard-even` | Speak Board's sound BIOS, even half (spb lh5764 ic22_green.bin) | optional | no | `spb lh5764 ic22_green.bin`, 8192, `3def9ee386ab6c31436888261bded042cd64a0eb`, `a7925ced`, acceptable |
 | `pc98.speakboard-odd` | Speak Board's sound BIOS, odd half (spb lh5764 ic21_pink.bin) | optional | no | `spb lh5764 ic21_pink.bin`, 8192, `ae88e45d411bf5de1cb42689b12b6fca0146c586`, `5bcefa1f`, acceptable |
 | `pc98.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, `23c9e0d8`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## NEC PC-88VA (`pc88va`)
@@ -1888,9 +1888,9 @@ file can also be chosen by hand for any id.
 | `ibmpc.ega-bios` | Enhanced Graphics Adapter BIOS (6277356) | optional | no | `6277356.u44`, 16384, `dc0794499b3e499c5777b3aa39554bbf0f2cc19b`, `dc146448`, ideal |
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, `74e3fadb`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, `f1e817a8`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## Elektronika BK (`bk`)
@@ -1968,7 +1968,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, `a1536994`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, ideal |
+| `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, `a1536994`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, `48d3da77`, ideal |
 
 ## Vector-06C (`vector06`)
 
@@ -1985,7 +1985,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `pmd85.pmd85-2a` | PMD 85-2A monitor | **required** | no | `PMD 85-2A monitor`, 4096, `7363341596367d08b9a98767c6585ce18dfd03af`, `5a9a961b`, ideal<br>`PMD 85-2A monitor, another dump`, 4096, `d0fd481ae4a9475c50408bb8a190c423984f56b0`, acceptable |
+| `pmd85.pmd85-2a` | PMD 85-2A monitor | **required** | no | `PMD 85-2A monitor`, 4096, `7363341596367d08b9a98767c6585ce18dfd03af`, `5a9a961b`, ideal<br>`PMD 85-2A monitor, another dump`, 4096, `d0fd481ae4a9475c50408bb8a190c423984f56b0`, `87a37680`, acceptable |
 | `pmd85.basic2a` | PMD 85-2A BASIC-G module | **required** | no | `PMD 85-2A BASIC-G module`, 9216, `edcaf2420cac9771596ead5c86c41116b228eca3`, `6ff379ad`, ideal |
 | `pmd85.pmd85-1` | PMD 85-1 monitor | optional | no | `PMD 85-1 monitor`, 4096, `afa3ec0d03228adc5287a4cba905ce7ad0497dff`, `ef50b416`, ideal |
 | `pmd85.basic1` | PMD 85-1 BASIC-G module | optional | no | `PMD 85-1 BASIC-G module`, 9216, `3bd0f92f37a3f2ee539916dc75508bda37433a72`, `4fc37d45`, ideal |
@@ -2013,7 +2013,7 @@ file can also be chosen by hand for any id.
 | `pasopia.font7` | Pasopia 7 character ROM | **required** | no | `Pasopia 7 character ROM`, 4096, `1ff5c2c35f07d7481c4c22a453192d9458590eb0`, `aabf66e8`, ideal |
 | `pasopia.tbasic` | Pasopia T-BASIC | optional | no | `Pasopia T-BASIC`, 32768, `bbec45a3bad8d184505cc6fe1f6e2e60a7fb53f2`, `f53774ff`, ideal |
 | `pasopia.font` | Pasopia character ROM | optional | no | `Pasopia character ROM`, 2048, `d25327dfaa40b0f4144698e3bad43125fd8e46d0`, `b5693720`, ideal |
-| `pasopia.kanji` | Kanji ROM PAC (PA7246) | optional | no | `Kanji ROM PAC (PA7246)`, 131072, `5c21cf1f241ef1fa0b41009ea41e81771729785f`, ideal<br>`Kanji ROM PAC, TOSEC's dump`, 131072, `f5d849a55abf64a360a6277f47ebfe3f16d257ad`, `219eaee5`, acceptable |
+| `pasopia.kanji` | Kanji ROM PAC (PA7246) | optional | no | `Kanji ROM PAC (PA7246)`, 131072, `5c21cf1f241ef1fa0b41009ea41e81771729785f`, `6109e308`, ideal<br>`Kanji ROM PAC, TOSEC's dump`, 131072, `f5d849a55abf64a360a6277f47ebfe3f16d257ad`, `219eaee5`, acceptable |
 
 ## Robotron Z 9001, KC 85/1 and KC 87 (`kc87`)
 
@@ -2283,7 +2283,7 @@ file can also be chosen by hand for any id.
 | `poly1.basic30_2` | Poly BASIC 3.0, 2 of 4 (bas2-12-12-84.u91) | optional | no | `Poly BASIC 3.0, 2 of 4 (bas2-12-12-84.u91)`, 4096, `71c47a0d3dba096a6a79300edf56ffedce276ac6`, `3bb5849e`, ideal |
 | `poly1.basic30_4` | Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89) | optional | no | `Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89)`, 4096, `3ec5cc49a426fc921bbadb2bcc1b86b4768627fa`, `8f736cee`, ideal |
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, `046a9aef`, ideal |
-| `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, `c4c205fe`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
+| `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, `c4c205fe`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, `ad02dc36`, ideal |
 
 ## Tiki Data Tiki 100 and Kontiki 100 (`tiki100`)
 
@@ -2325,7 +2325,7 @@ file can also be chosen by hand for any id.
 | `rm380z.cos40_1c00` | 380Z COS 4.0B/M, &1C00 | **required** | no | `COS 4.0B/M, &1C00`, 512, `9689c1c1faa62c56def999cbedbbb0c8d928dcff`, `0f759f44`, ideal |
 | `rm380z.characters` | 380Z VDU-80 character ROM | **required** | no | `C-GEN-22`, 2048, `289a919871d30c5e832d22244bcac1dcfd544baa`, `1b67127f`, ideal |
 | `rm380z.cos34` | 380Z COS 3.4E/M | optional | no | `COS 3.4E/M`, 4096, `3177b28793d5a348c94fd0ae6393d74e2e9a8662`, `20e2ddf4`, ideal |
-| `rm380z.cos34_characters` | 380Z VDU-40 character generator (SN74S262) | optional | no | `SN74S262, drawn by hand`, 1280, `1234558418a5c7a9823d54a93d0c7f63bd8a490a`, ideal |
+| `rm380z.cos34_characters` | 380Z VDU-40 character generator (SN74S262) | optional | no | `SN74S262, drawn by hand`, 1280, `1234558418a5c7a9823d54a93d0c7f63bd8a490a`, `6896d319`, ideal |
 
 ## Research Machines LINK 480Z (`rm480z`)
 
@@ -2450,7 +2450,7 @@ file can also be chosen by hand for any id.
 | `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, `5c3e6972`, ideal |
 | `swtpc.swtbug` | SWTPC 6800: SWTBUG monitor | **required** | no | `SWTBUG 1.00`, 1024, `089b2d2a56ce9526c3e78ce5d49ce368b9eabc0c`, `f9130ef4`, ideal |
 | `swtpc.mikbug` | SWTPC 6800: MIKBUG monitor | optional | no | `MIKBUG 1.0`, 1024, `5ad585218f9c9c70f38b3c74e3ed5dfe0357621c`, `e7f4d9d0`, ideal |
-| `swtpc.sbug` | SWTPC 6809: SBUG monitor | optional | no | `SBUG 1.8`, 2048, `de547b77653951c7424a069520d52c5b0432e98d`, `10a045a7`, ideal<br>`SBUG 1.9`, 2048, `da52ce76ac8b848d6c9580bd5ada4864eeb21e58`, ideal |
+| `swtpc.sbug` | SWTPC 6809: SBUG monitor | optional | no | `SBUG 1.8`, 2048, `de547b77653951c7424a069520d52c5b0432e98d`, `10a045a7`, ideal<br>`SBUG 1.9`, 2048, `da52ce76ac8b848d6c9580bd5ada4864eeb21e58`, `4a23c2d0`, ideal |
 
 ## Altair 680b (`altair680`)
 
@@ -2615,7 +2615,7 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `vip.rom` | COSMAC VIP operating system | **required** | no | `COSMAC VIP operating system`, 512, `20c9bf689766c09611547db4b3c7a6911c3eb381`, `334f5527`, ideal |
 | `chip8` | CHIP-8 interpreter, for .ch8 programs | optional | no | `RCA CHIP-8 interpreter`, 512, `8aa634c239004ff041c9adbf9144bd315ab5fc77`, `438ec5d5`, ideal |
-| `chip8x` | CHIP-8X interpreter, for .c8x programs | optional | no | `RCA CHIP-8X interpreter`, 768, `91f126c0bedea2aa5760b15f4dc67f3eeb384f89`, `913b7961`, ideal<br>`RCA CHIP-8X interpreter (MAME's dump)`, 768, `ed438747b577399f6ccbf20fe14156f768842898`, ideal |
+| `chip8x` | CHIP-8X interpreter, for .c8x programs | optional | no | `RCA CHIP-8X interpreter`, 768, `91f126c0bedea2aa5760b15f4dc67f3eeb384f89`, `913b7961`, ideal<br>`RCA CHIP-8X interpreter (MAME's dump)`, 768, `ed438747b577399f6ccbf20fe14156f768842898`, `79c5f6f8`, ideal |
 | `vp700.rom` | VP-700 Tiny BASIC | optional | no | `VP-700 Tiny BASIC`, 4096, `8fa88740cae82d8d62ea34891a657d3ca1fb732a`, `3f2b8524`, ideal |
 
 ## ELF II (`elf2`)
@@ -2777,7 +2777,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `apple3.rom` | Apple III ROM | **required** | no | `apple3.rom`, 4096, `579ee4cd2b208d62915a0aa482ddc2744ff5e967`, `55e8eec9`, ideal<br>`apple3.rom`, 4096, `8043f914ebdcdab9838dbb78f8a2ee3867d210d2`, ideal |
+| `apple3.rom` | Apple III ROM | **required** | no | `apple3.rom`, 4096, `579ee4cd2b208d62915a0aa482ddc2744ff5e967`, `55e8eec9`, ideal<br>`apple3.rom`, 4096, `8043f914ebdcdab9838dbb78f8a2ee3867d210d2`, `1af7ec42`, ideal |
 | `apple3.sequencer` | Disk II sequencer PROM (341-0028) | optional | no | `341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, `661a54d0`, ideal |
 
 ## Lisa (`lisa`)
@@ -3113,7 +3113,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `mega65.rom.open` | MEGA65 Open ROMs | **required** | yes | `mega65_orfont.rom`, 131072, `0be99b0a499b52856c67caa8b6ad0f189edcfee3`, `349ee15e`, ideal<br>`mega65.rom (PXLfont)`, 131072, `bbdfca752a6e7b81fbbf70c5555444d82fad8af7`, `3a34e806`, ideal<br>`mega65.rom of 23.08.2021`, 131072, `caee5a94479704b3aee6369f7f4469198a136df2`, ideal |
+| `mega65.rom.open` | MEGA65 Open ROMs | **required** | yes | `mega65_orfont.rom`, 131072, `0be99b0a499b52856c67caa8b6ad0f189edcfee3`, `349ee15e`, ideal<br>`mega65.rom (PXLfont)`, 131072, `bbdfca752a6e7b81fbbf70c5555444d82fad8af7`, `3a34e806`, ideal<br>`mega65.rom of 23.08.2021`, 131072, `caee5a94479704b3aee6369f7f4469198a136df2`, `80d77586`, ideal |
 | `mega65.rom.920413` | MEGA65 ROM 920413 | optional | no | `920413.bin`, 131072, `4214ba4615a6ad852ddfc48b51a1d0ceca34a622`, `967a5200`, ideal |
 | `mega65.1541ii` | 1541-II DOS ROM | optional | no | `251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, `899fa3c5`, ideal |
 | `mega65.1581` | 1581 DOS ROM | optional | no | `318045-02`, 32768, `01228eae6f066bd9b7b2b6a7fa3f667e41dad393`, `a9011b84`, ideal |
@@ -3137,9 +3137,9 @@ file can also be chosen by hand for any id.
 | `atari030.tos306de.bin` | Atari TOS 3.06, German | optional | no | `tos306de.bin`, 524288, `80af04499d1c3b8551fc4d72142ff02c2182e64a`, `4fcbb59d`, ideal |
 | `atari030.tos306fr.bin` | Atari TOS 3.06, French | optional | no | `tos306fr.bin`, 524288, `6bb19874e1e97dba17215d4f84b992c224a81b95`, `1945511c`, ideal |
 | `atari030.tos306pl.bin` | Atari TOS 3.06, Polish | optional | no | `tos306pl.bin`, 524288, `d122b8ceb202b52754ff0d442b1c81f8b4de3436`, `4f2404bc`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## Atari Falcon030 (`falcon030`)
@@ -3160,9 +3160,9 @@ file can also be chosen by hand for any id.
 | `falcon030.tos401.bin` | Atari TOS 4.01 | optional | no | `tos401.bin`, 524288, `7157f6a8aff275cfbb5ea6aa8e788dda8a977e56`, `4a1f42af`, ideal |
 | `falcon030.tos402.bin` | Atari TOS 4.02 | optional | no | `tos402.bin`, 524288, `75de588f6bbc630fa9c814f738195da23b972cc6`, `63f82f23`, ideal |
 | `falcon030.tos404.bin` | Atari TOS 4.04 | optional | no | `tos404.bin`, 524288, `27dcdb31b0951af99023b2fb8c370d8447ba6ebc`, `028b561d`, ideal |
-| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, `d63319e8`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, `e6bb2b77`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, `4c91fa96`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, `627b9a51`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, `59a49d5c`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, `94815415`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, `a016b607`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
-| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, `ee62022f`, acceptable |
 | `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, `4b961eba`, ideal |
 
 ## KIM-1 (`kim1`)
@@ -4046,7 +4046,7 @@ file can also be chosen by hand for any id.
 | `pic165x.hccbaskb` | Half Court Computer Basketball: program | optional | no | `69-11557`, 1024, `1933f87f82c4c53f953534dba7757c9afc52d5bc`, `56e81079`, ideal |
 | `pic165x.drdunk` | Dr. Dunk: program | optional | no | `pic_1655a-051`, 1024, `7055e32846c913e68f7d35f279cd537f6325f4f2`, `92534b40`, ideal |
 | `pic165x.ttfball` | Football (1655A-033): program | optional | no | `pic_1655a-033`, 1024, `f7fe464663c56e2181a31a1dc5f1f5239df57bed`, `2b500501`, ideal |
-| `pic165x.ttfballa` | Football (1655-024): program | optional | no | `pic_1655-024`, 1024, `ef72759f20b5a99e0366863caad1e26be114263f`, ideal |
+| `pic165x.ttfballa` | Football (1655-024): program | optional | no | `pic_1655-024`, 1024, `ef72759f20b5a99e0366863caad1e26be114263f`, `9091102f`, ideal |
 | `pic165x.us2pfball` | Electronic 2-Player Football: program | optional | no | `pic_1650a-144`, 1024, `33f89c79e7e090710681dffe09eddaf66b5cb794`, `ef3677c9`, ideal |
 
 ## Electronic games on National's MM5799 (`mm5799`)
@@ -4191,7 +4191,7 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `ti74.cpu` | TI-74: the processor's own ROM | **required** | no | `C70009`, 4096, `530e3de42f2e304c8f4805ad389f38a459ec4e33`, `55a2f7c0`, ideal |
-| `ti74.system` | TI-74: system ROM | **required** | no | `HN61256PC93`, 32768, `ba333959bd047ac18f461066816c4d56fe73de85`, ideal<br>`HN61256PD12`, 32768, `04a1e694a49d50602e45a7834846de4d9f7d587d`, `019aaa2f`, ideal |
+| `ti74.system` | TI-74: system ROM | **required** | no | `HN61256PC93`, 32768, `ba333959bd047ac18f461066816c4d56fe73de85`, `499b69d1`, ideal<br>`HN61256PD12`, 32768, `04a1e694a49d50602e45a7834846de4d9f7d587d`, `019aaa2f`, ideal |
 | `ti74.cpu95` | TI-95: the processor's own ROM | optional | no | `C70011`, 4096, `3ff41946d014f72220a88803023b6a06d5086ce4`, `b4d0a5c1`, ideal |
 | `ti74.system95` | TI-95: system ROM | optional | no | `HN61256PC95`, 32768, `c653f08590dbc28241a9f5a6c2541641bdb0208b`, `c46d29ae`, ideal |
 | `ti74.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, `e459877c`, ideal |
@@ -4290,8 +4290,8 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `riscpc.350.0` | 0277,521-01.bin | **required** | no | `0277,521-01.bin`, 1048576, `d419cae91ad4e040861cf749f60d6f747eabe9ff`, `3bdf870e`, ideal<br>`0277,521-01.bin`, 1048576, `1b31d7a6e924bef0e0056c3a00a3fed95e55b175`, ideal |
-| `riscpc.350.1` | 0277,522-01.bin | **required** | no | `0277,522-01.bin`, 1048576, `0d204cbe433ab2a7a0962288f34c4f6829ad1dd5`, `1773be31`, ideal<br>`0277,522-01.bin`, 1048576, `f8c6e2a1deb4fda48aac2e9fa21b9e01955331cf`, ideal |
+| `riscpc.350.0` | 0277,521-01.bin | **required** | no | `0277,521-01.bin`, 1048576, `d419cae91ad4e040861cf749f60d6f747eabe9ff`, `3bdf870e`, ideal<br>`0277,521-01.bin`, 1048576, `1b31d7a6e924bef0e0056c3a00a3fed95e55b175`, `8ba4444e`, ideal |
+| `riscpc.350.1` | 0277,522-01.bin | **required** | no | `0277,522-01.bin`, 1048576, `0d204cbe433ab2a7a0962288f34c4f6829ad1dd5`, `1773be31`, ideal<br>`0277,522-01.bin`, 1048576, `f8c6e2a1deb4fda48aac2e9fa21b9e01955331cf`, `2bc95c9f`, ideal |
 | `riscpc.360.0` | 1203,101-01.bin | optional | no | `1203,101-01.bin`, 2097152, `7217f942cdac55033b9a8eec4a89faa2dd63cd68`, `2eeded56`, ideal |
 | `riscpc.360.1` | 1203,102-01.bin | optional | no | `1203,102-01.bin`, 2097152, `428403ed31682041f1e3d114ea02a688d24b7d94`, `6db87d21`, ideal |
 | `riscpc.370.0` | 1203,191-01.bin | optional | no | `1203,191-01.bin`, 2097152, `9abc9ddb183a7747d5c6da528538626885987998`, ideal |
@@ -4714,7 +4714,7 @@ This core uses no firmware.
 |---|---|---|---|---|
 | `socrates.rom` | Socrates (America) | **required** | no | `27-00817-000-000.u1`, 262144, `4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f`, `80f5aa20`, ideal |
 | `socrates.rom_saitout` | Socrates Saitout (Canada) | optional | no | `27-00884-001-000.u1`, 262144, `9ffc67b2721683b2536727d0592798fbc4d061cb`, `042d9d21`, ideal |
-| `socrates.rom_weiss` | Yeno Professor Weiss-Alles (Germany) | optional | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, `fcaf8850`, ideal<br>`lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, acceptable |
+| `socrates.rom_weiss` | Yeno Professor Weiss-Alles (Germany) | optional | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, `fcaf8850`, ideal<br>`lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, `6e801762`, acceptable |
 | `socrates.speech_english_internal` | Speech module, English: in the chip | optional | no | `speech_eng_internal.bin`, 8192, `78b4631fc3b1c038e14911047f9edd6c4e8bae58`, `edc1fb3f`, ideal |
 | `socrates.speech_english_1` | Speech module, English: serial ROM 1 | optional | no | `speech_eng_vsm1.bin`, 16384, `33af6a21ba6d826071c9d48557b1c9012752570b`, `888e3ddd`, ideal |
 | `socrates.speech_english_2` | Speech module, English: serial ROM 2 | optional | no | `speech_eng_vsm2.bin`, 16384, `3dfa853b02df756a9b72def94a39310992ee11c7`, `de4ac89d`, ideal |
@@ -4739,15 +4739,15 @@ This core uses no firmware.
 | `megadrive.megacd` | Mega-CD, Europe: the boot ROM | optional | no | `megacd_model1_bios_1_00_e.bin`, 131072, `f891e0ea651e2232af0c5c4cb46a0cae2ee8f356`, `529ac15a`, ideal |
 | `megadrive.segacd` | Sega CD: the boot ROM | optional | no | `mpr-15045b.bin`, 131072, `f4f315adcef9b8feb0364c21ab7f0eaf5457f3ed`, `c6d10268`, ideal |
 | `megadrive.megacd_jp` | Mega-CD, Japan: the boot ROM | optional | no | `mpr-14837.bin`, 131072, `204758d5a64c24e96e1a9fe6bd82e1878fef7ade`, `4be18ff6`, ideal<br>`mpr-14088h.bin`, 131072, `bbf729a1aaa1667b783749299e1ad932aaf5f253`, `3773d5aa`, ideal<br>`epr-14088e.bin`, 131072, `4846f448160059a7da0215a5df12ca160f26dd69`, `9d2da8f2`, ideal<br>`mpr-14088c.bin`, 131072, `d60cb5a53f26d6b13e354bc149217587f2301718`, `03134289`, ideal<br>`epr-14088b.bin`, 131072, `27d11c3836506f01ee81cd142c0cd8b51abebbd2`, `69ed6ccd`, ideal<br>`epr-14088d.bin`, 131072, `e13666c76fa0a2e94e2f651b26b0fd625bf55f07`, `dfa95ee9`, ideal<br>`100c.bin`, 131072, `f30d109d1c2f7c9feaf38600c65834261db73d1f`, `41af44c4`, ideal<br>`epr-14536h.bin`, 131072, `e4193c6ae44c3cea002707d2a88f1fbcced664de`, `550f30bb`, ideal |
-| `megadrive.segacd2` | Sega CD, second model: the boot ROM | optional | no | `mpr-15764-t.bin`, 131072, `328a3228c29fba244b9db2055adc1ec4f7a87e6b`, `2e49d72c`, ideal<br>`us_scd2_930314.bin`, 131072, `5a8c4b91d3034c1448aac4b5dc9a6484fce51636`, `8af65f58`, ideal<br>`segacd_model2_bios_2_00w_u.bin`, 131072, `5adb6c3af218c60868e6b723ec47e36bbdf5e6f0`, `9f6f6276`, ideal<br>`segacd_model2_bios_2_00_u.bin`, 131072, `bd3ee0c8ab732468748bf98953603ce772612704`, ideal |
+| `megadrive.segacd2` | Sega CD, second model: the boot ROM | optional | no | `mpr-15764-t.bin`, 131072, `328a3228c29fba244b9db2055adc1ec4f7a87e6b`, `2e49d72c`, ideal<br>`us_scd2_930314.bin`, 131072, `5a8c4b91d3034c1448aac4b5dc9a6484fce51636`, `8af65f58`, ideal<br>`segacd_model2_bios_2_00w_u.bin`, 131072, `5adb6c3af218c60868e6b723ec47e36bbdf5e6f0`, `9f6f6276`, ideal<br>`segacd_model2_bios_2_00_u.bin`, 131072, `bd3ee0c8ab732468748bf98953603ce772612704`, `340b4be4`, ideal |
 | `megadrive.megacd2` | Mega-CD II, Europe: the boot ROM | optional | no | `mpr-15811-t.bin`, 131072, `aa4bb1803b06714fbc04d8a209161876796dd511`, `391a80d2`, ideal<br>`mpr-15512a.bin`, 131072, `67bf3970ca5a05fd5ce3d6c446789c5d971b98a4`, `53f1757c`, ideal<br>`mpr-15512.bin`, 131072, `939f173cadc41e996a3c34498da1bf55e7e18ff8`, `cb76f114`, ideal |
 | `megadrive.megacd2_jp` | Mega-CD 2, Japan: the boot ROM | optional | no | `mpr-15398.bin`, 131072, `4d1251a6973d932e734ae5e8c6b9b55eb40e4143`, `1e4344e6`, ideal |
-| `megadrive.wondermega` | Wondermega: the boot ROM | optional | no | `g301.bin`, 131072, `3fc9358072f74bd24e3e297ea11b2bf15a7af891`, ideal |
-| `megadrive.wondermega2` | Wondermega M2: the boot ROM | optional | no | `wondermega_m2_bios_2_00_j.bin`, 131072, `b3f32e409bd5508c89ed8be33d41a58d791d0e5d`, ideal |
-| `megadrive.xeye` | X'Eye: the boot ROM | optional | no | `g304.bin`, 131072, `651f14d5a5e0ecb974a60c0f43b1d2006323fb09`, ideal |
-| `megadrive.cdx` | CDX: the boot ROM | optional | no | `segacdx_bios_2_21_u.bin`, 131072, `2b125c0545afa089b617f2558e686ea723bdc06e`, ideal |
-| `megadrive.multimega` | Multi-Mega: the boot ROM | optional | no | `opr-16140.bin`, 131072, `75548ac9aaa6e81224499f9a1403b2b42433f5b7`, ideal<br>`multimega_bios_2_21_e.bin`, 131072, `73fc9c014ad803e9e7d8076b3642a8a5224b3e51`, ideal |
-| `megadrive.csdg1m` | CSD-G1M: the boot ROM | optional | no | `mpr-15768-t.bin`, 131072, `219d284dcf63ce366a4dc6d1ff767a0d2eea283d`, ideal |
+| `megadrive.wondermega` | Wondermega: the boot ROM | optional | no | `g301.bin`, 131072, `3fc9358072f74bd24e3e297ea11b2bf15a7af891`, `d21fe71d`, ideal |
+| `megadrive.wondermega2` | Wondermega M2: the boot ROM | optional | no | `wondermega_m2_bios_2_00_j.bin`, 131072, `b3f32e409bd5508c89ed8be33d41a58d791d0e5d`, `2b19972f`, ideal |
+| `megadrive.xeye` | X'Eye: the boot ROM | optional | no | `g304.bin`, 131072, `651f14d5a5e0ecb974a60c0f43b1d2006323fb09`, `290f8e33`, ideal |
+| `megadrive.cdx` | CDX: the boot ROM | optional | no | `segacdx_bios_2_21_u.bin`, 131072, `2b125c0545afa089b617f2558e686ea723bdc06e`, `d48c44b5`, ideal |
+| `megadrive.multimega` | Multi-Mega: the boot ROM | optional | no | `opr-16140.bin`, 131072, `75548ac9aaa6e81224499f9a1403b2b42433f5b7`, `aacb851e`, ideal<br>`multimega_bios_2_21_e.bin`, 131072, `73fc9c014ad803e9e7d8076b3642a8a5224b3e51`, `34d3cce1`, ideal |
+| `megadrive.csdg1m` | CSD-G1M: the boot ROM | optional | no | `mpr-15768-t.bin`, 131072, `219d284dcf63ce366a4dc6d1ff767a0d2eea283d`, `8052c7a0`, ideal |
 | `megadrive.laseractive` | LaserActive, Sega's module, America: the boot ROM | optional | no | `laseractive_bios_1_04_u.bin`, 131072, `aa811861f8874775075bd3f53008c8aaf59b07db`, `50cd3d23`, ideal<br>`laseractive_bios_1_02_u.bin`, 131072, `8af162223bb12fc19b414f126022910372790103`, `3b10cf41`, ideal |
 | `megadrive.laseractive_jp` | LaserActive, Sega's module, Japan: the boot ROM | optional | no | `laseractive_bios_1_05_j.bin`, 131072, `f7101b40cae0484a0f43f3bbee2d55033ff1e3ec`, `1493522c`, ideal<br>`laseractive_bios_1_02_j.bin`, 131072, `26237b333db4a4c6770297fa5e655ea95840d5d9`, `00eedb3a`, ideal<br>`laseractive_bios_1_01_j.bin`, 131072, `bc746df0c5d2b779ca41a94954b60d6ac6a7c2a3`, `24ad336e`, ideal |
 | `megadrive.32x_vectors` | 32X: the 68000's vectors | optional | no | `32x_g_bios.bin`, 256, `dbebd76a448447cb6e524ac3cb0fd19fc065d944`, `5c12eae8`, ideal |
