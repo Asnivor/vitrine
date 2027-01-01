@@ -37,8 +37,7 @@ processors or more). `SaturnVdp2` keeps the time, the registers and the memory. 
 in turn, by `OrderedWorker`, and the picture is drawn from a copy of the memory that only these orders change. It also reads the
 VDP1's frame buffer that is shown, which only changes in the blank lines: the machine waits for the thread before the first of them, and at each
 picture's end. So neither the picture nor a state depends on how the threads run. On 31 December 2026 this made *Sega Rally* and *Virtua Fighter*
-18% faster. On 1 January 2027 the early bus, writes that need no catching up and code that both processors share made *Virtua Fighter* another 18%
-faster and *Sega Rally* 14%. Of sixteen discs, pictures and sound stayed the same without the early bus; with it six differ for a picture or so, by a
+18% faster. On 1 January 2027 the early bus, writes that need no catching up and code that both processors share came on top. Of sixteen discs, pictures and sound stayed the same without the early bus; with it six differ for a picture or so, by a
 slightly different moment.
 
 The sound board, which is the SCSP with its memory and the 68EC000, has a thread of its own too (the setting "Another processor for the sound",
@@ -53,6 +52,14 @@ processors or more). The thread has a second `SaturnVdp1` with a copy of the 512
 The console's own one only works out how long each line takes (`time_line`), which needs the line's length, where it leaves the part that is drawn in
 and, for a texture with codes that end a line, the texture. The console waits for the dots where the frame buffers change places, where a program
 reads the buffer, and at each picture's end. A `[saturn_vdp1]` test compares time, dots and state of both ways over 1500 made-up lists.
+
+All of the work of 1 January 2027 together, in pictures a second by the clock on the wall, in a heavy scene of each (200 frames, the middle of three
+runs, on a Ryzen 7 5800X; held to six of its cores it was as fast):
+
+| | before | with the sound's thread | and the VDP1's, and the rest |
+|---|---|---|---|
+| *Virtua Fighter* | 115 | 164 | 187 |
+| *Sega Rally* | 123 | 185 | 222 |
 
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
