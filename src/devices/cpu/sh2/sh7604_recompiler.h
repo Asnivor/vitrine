@@ -176,7 +176,9 @@ private:
   void finish_step();
 
   [[nodiscard]] static Class classify(std::uint32_t op);
-  [[nodiscard]] static std::uint32_t need(std::uint32_t op) { return Cpu::need_of(Cpu::need_index(op)); }
+  [[nodiscard]] static std::uint32_t need(std::uint32_t op) {
+    return Cpu::need_of(static_cast<std::uint32_t>(Cpu::need_index(op)));
+  }
   // The most that an instruction takes when nothing special happens, a jump's own clocks among them.
   [[nodiscard]] static std::uint32_t most_clocks(std::uint32_t op);
   // Whether it may stand after a jump. `known` says that the jump's target is.

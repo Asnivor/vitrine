@@ -36,6 +36,8 @@ public:
     count_ = 0;
     free_ = 0;
   }
+  // All but the end of the last one
+  void forget_turns() { count_ = 0; }
   void sync_state(emu::StateArchive& archive) {
     std::array<std::int64_t, kMost * 2> times{};
     for (std::size_t index = 0; index < count_; ++index) {

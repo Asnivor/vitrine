@@ -323,6 +323,8 @@ public:
       archive.sync("bus_free", bus_times_.free());
       if (archive.section_version() >= 5) {
         bus_times_.sync_state(archive);
+      } else {
+        bus_times_.forget_turns();
       }
       archive.sync("chips_free", chips_free_);
       archive.sync("slave_on", slave_on_);
