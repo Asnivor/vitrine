@@ -1,6 +1,6 @@
 # Drawing on the graphics card
 
-**Status:** a proposal, 2027-01-01. Nothing of it is built. The questions in section 9 are the maintainer's.
+**Status:** agreed 2027-01-01 (section 9). Nothing of it is built yet.
 
 Some machines draw more than a processor can keep up with. The Nintendo 64 is the first, and the Dreamcast and the PSP come after
 it. This is a plan for one layer by which any core can draw on the graphics card, on Windows, Linux and macOS, built for the N64
@@ -16,7 +16,7 @@ first. Every such core can draw without it as well.
   no card, or when the card fails in the middle of a game.
 - **The N64's renderer is ours**, in HLSL, after the method of paraLLEl-RDP (MIT). To take paraLLEl-RDP itself is the way out if a
   trial shows that SDL's API is not enough (stage 1).
-- **Larger pictures** (2x, 4x) come from the same shaders later, for the eye only. They never reach the machine's memory.
+- **Larger pictures** (2x, 4x) come from the same shaders, for the eye only. They never reach the machine's memory.
 
 ## 2. What it has to do
 
@@ -168,7 +168,7 @@ Each ends with something that can be measured, and the work can stop after any.
    paraLLEl-RDP with Vulkan, behind the same commands and the same settling.
 2. **All of the RDP**, until every test agrees.
 3. **The setting, the failing card, `vitrine-cli`**, notes for users, and the host needs on the N64's page.
-4. **Larger pictures**, with the VI on the card.
+4. **Larger pictures**, with the VI on the card. The N64's first release has all up to here.
 5. **Before the Dreamcast:** the trial with fixed-point vertices and sorted layers.
 
 ### Tests
@@ -190,13 +190,24 @@ Each ends with something that can be measured, and the work can stop after any.
 | Rewind waits for the card each time it keeps a state | The ranges drawn are fetched anyway. If it still costs too much, keep states at the moments when nothing is outstanding |
 | The Mac can't build HLSL for Metal | As now: the Metal shaders are made on Windows and checked in |
 
-## 9. For the maintainer to decide
+## 9. What the maintainer decided (2027-01-01)
 
-1. **SDL's API, with our own renderer**, as proposed? Or paraLLEl-RDP with Vulkan at once: sooner at full speed with larger pictures,
-   but for the N64 alone, and through a translation layer on Macs.
-2. **Larger pictures**: wanted for the N64's first release, or later? The plan has them last, as the original picture is the point of Vitrine.
-3. **Automatic as the standard setting**, so that the card draws wherever there is one? Or software until the card's renderer has proved itself?
-4. **The thread for the N64's software renderer** (stage 0): it needs the maintainer's yes, as every thread in a core does.
+1. **One layer for all consoles**, on SDL's API. No core brings a graphics API of its own. What is good in paraLLEl-RDP goes into it, as below.
+2. **Larger pictures come with the N64's first release.**
+3. **Automatic is the standard setting**: the card draws where there is one. It is switched on when the comparison with the software agrees on all
+   three systems, not before.
+4. **The N64's software renderer may have a thread of its own.**
+
+### paraLLEl-RDP inside the layer
+
+Its licence (MIT) lets us take as much as we like, with its notice kept. In this order:
+
+- **Its shaders' arithmetic and its sorting into tiles**, rewritten in HLSL for the layer's limits (section 3). That is most of what makes it
+  exact and fast, and the tile sorting goes into the kit, for the later consoles.
+- **Its way to larger pictures**: a copy of RDRAM for each part of a pixel, drawn by the same arithmetic.
+- **Its tests' random commands**, compared with our own software renderer. The renderer that it compares with itself (Angrylion's) isn't used.
+- **The whole of it, with Vulkan, as a second renderer** behind the same commands and the same settling: only if the trial of stage 1 fails. It would
+  be for the N64 alone, and the layer would still be built for the others.
 
 ## Sources
 
