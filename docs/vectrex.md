@@ -25,7 +25,10 @@ cartridge's bank, and bit 7 lets the beam run. CA2 brings the beam back to the m
 that. The screen is 35746 units wide and 47662 high, a unit being one of the converter's for a cycle.
 
 What was drawn becomes strokes, each with its light, and `src/devices/video/vector_screen/` makes a picture of them: slow lines are
-brighter than fast ones, dots are brightest, and light adds up.
+brighter than fast ones, dots are brightest, and light adds up. Round what is bright there is a glow, a close one and a wide faint one,
+set by eye after photographs of machines in play and milder than they are, as cameras add their own (the setting *Glow*).
+
+The picture is drawn for the size that the settings say and isn't made of dots, so *Integer scaling* leaves it alone (`VideoView::smooth`).
 
 A frame is a refresh. It ends when the program starts the 6522's second timer again, which is how the ROM and almost all games time it:
 30000 cycles or a little more, 50 a second. A program that is slower gets longer frames, and one that doesn't use the timer frames of
@@ -70,5 +73,10 @@ to go with a GPL program.
 ## Overlays and the case
 
 The sheet of a game is the user's own file ([screen-artwork.md](screen-artwork.md)). The 25 that MAME's `vectrex.zip` has are told by the
-title in the cartridge's ROM; *Mine Storm*'s is there when no cartridge is in. The 3D games have none. The bezel is the
+title in the cartridge's ROM; *Mine Storm*'s is there when no cartridge is in. The 3D games have none.
+
+The light goes through the sheet before it is brought down to what a picture can show, so bright lines come through nearly white and faint
+ones in the sheet's colour. Two settings say how much of the sheet itself is seen in the light of the room: its solid printing (85%) and its
+clear parts (25%). They are after a photograph of *Star Ship*'s sheet, whose blue border is 57, 139, 203 there and whose clear blue, over the
+dark edge of the tube, 16, 28, 66. The bezel is the
 machine's own case ([research/bezels-and-overlays.md](research/bezels-and-overlays.md)).

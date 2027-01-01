@@ -134,10 +134,13 @@ TEST_CASE("A sheet lies where its view has it", "[screen-artwork]") {
 
 TEST_CASE("A coloured sheet stains the light, is seen a little in the dark, and its ink hides the tube",
           "[screen-artwork]") {
-  const ColourSheet sheet({4, 1, {0x3300FF00, 0x3300FF00, 0xFF204060, 0x00FFFFFF}}, 50);
-  std::vector<std::uint32_t> pixels{0xFFC8C8C8, 0xFF000000, 0xFFFFFFFF, 0xFF123456};
-  sheet.cover(pixels);
-  CHECK(pixels == std::vector<std::uint32_t>{0xFF00E100, 0xFF001900, 0xFF102030, 0xFF123456});
+  const ColourSheet sheet({3, 1, {0x3300FF00, 0xFF204060, 0x00FFFFFF}}, 50, 20);
+  CHECK(sheet.fits(3, 1));
+  CHECK_FALSE(sheet.fits(1, 3));
+  REQUIRE(sheet.filters().size() == 3);
+  CHECK(sheet.filters()[0] == LightFilter{{20, 256, 20}, {0, 51, 0}});
+  CHECK(sheet.filters()[1] == LightFilter{{0, 0, 0}, {16, 32, 48}});
+  CHECK(sheet.filters()[2] == LightFilter{});
 }
 
 TEST_CASE("What is no artwork is refused, and a layout says whose it is", "[screen-artwork]") {

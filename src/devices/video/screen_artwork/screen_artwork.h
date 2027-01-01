@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/video/vector_screen/light_filter.h"
 #include "common/png_reader.h"
 #include "common/zip_reader.h"
 #include "devices/video/screen_artwork/mame_layout.h"
@@ -61,15 +62,17 @@ private:
 // stands before it.
 class ColourSheet {
 public:
-  // `seen` per cent of the sheet's own colour is seen in the light of the room.
-  ColourSheet(Picture sheet, int seen);
+  // In the light of the room, `ink` per cent of the colour of what is printed on the sheet is seen, and `tint` per cent
+  // of that of what the tube is seen through.
+  ColourSheet(const Picture& sheet, int ink, int tint);
 
-  [[nodiscard]] bool fits(int width, int height) const { return sheet_.width == width && sheet_.height == height; }
-  void cover(std::span<std::uint32_t> pixels) const;
+  [[nodiscard]] bool fits(int width, int height) const { return width_ == width && height_ == height; }
+  [[nodiscard]] std::span<const LightFilter> filters() const { return filters_; }
 
 private:
-  Picture sheet_;
-  int seen_;
+  int width_;
+  int height_;
+  std::vector<LightFilter> filters_;
 };
 
 } // namespace vitrine::devices

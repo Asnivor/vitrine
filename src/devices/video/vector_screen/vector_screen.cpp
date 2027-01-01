@@ -29,6 +29,27 @@ constexpr std::array<std::int32_t, 2 * kReach + 1> kBefore = {
     3663, 3708, 3750, 3788, 3822, 3854, 3883, 3909, 3932, 3953, 3971, 3988, 4003, 4016, 4027, 4037, 4046, 4054, 4060,
     4066, 4071, 4075, 4078, 4081, 4084, 4086, 4088, 4089, 4090, 4092, 4092, 4093, 4094, 4094, 4094, 4095, 4095};
 
+// The glow, in cells of two dots at the base width: how far each average of it reaches, and its share of the light in
+// 256ths. Set by eye after photographs, milder than they are, as a camera adds a glow of its own.
+constexpr std::size_t kCloseGlow = 2; // a deviation of 5 dots
+constexpr std::size_t kWideGlow = 8;  // and of 17
+constexpr std::uint32_t kCloseShare = 38;
+constexpr std::uint32_t kWideShare = 38;
+
+// A picture's brightness for an amount of light. The brighter it is, the less does more light add: a fast line at full
+// strength comes to 235 of 255.
+constexpr std::uint32_t kBrightest = (1u << 22) - 1; // more light than this makes no difference
+constexpr int kLevelShift = 4;
+constexpr auto kLevel = [] {
+  constexpr std::uint32_t kHalf = 35 * 256;
+  std::array<std::uint8_t, 2200> levels{};
+  for (std::uint32_t at = 0; at < levels.size(); ++at) {
+    const std::uint32_t light = at << kLevelShift;
+    levels[at] = static_cast<std::uint8_t>(std::min<std::uint32_t>(255, light * 320 / (light + kHalf)));
+  }
+  return levels;
+}();
+
 constexpr std::int64_t kSub = 256;      // parts of a pixel
 constexpr std::int64_t kSpotTenths = 9; // a deviation, in tenths of a dot at the base width
 
@@ -76,6 +97,54 @@ private:
   return steps >= kReach ? kOne : kBefore[static_cast<std::size_t>(steps + kReach)];
 }
 
+// The average of 2 * kReach + 1 cells, along the rows and then down the columns. Three times over is nearly a Gaussian.
+// The numbers are below 2^26, so that 32 bits hold 17 of them.
+template <std::size_t kCells>
+void blur(std::vector<std::uint32_t>& cells, std::vector<std::uint32_t>& scratch, std::vector<std::uint32_t>& sums,
+          std::size_t across, std::size_t down) {
+  constexpr std::uint32_t kWide = 2 * kCells + 1;
+  for (int pass = 0; pass < 3; ++pass) {
+    for (std::size_t y = 0; y < down; ++y) {
+      const std::uint32_t* from = &cells[y * across];
+      std::uint32_t* to = &scratch[y * across];
+      std::uint32_t sum = 0;
+      for (std::size_t x = 0; x < std::min(kCells, across); ++x) {
+        sum += from[x];
+      }
+      for (std::size_t x = 0; x < across; ++x) {
+        sum += x + kCells < across ? from[x + kCells] : 0;
+        to[x] = sum / kWide;
+        sum -= x >= kCells ? from[x - kCells] : 0;
+      }
+    }
+    sums.assign(across, 0);
+    const auto add = [&](std::size_t y) {
+      const std::uint32_t* row = &scratch[y * across];
+      for (std::size_t x = 0; x < across; ++x) {
+        sums[x] += row[x];
+      }
+    };
+    for (std::size_t y = 0; y < std::min(kCells, down); ++y) {
+      add(y);
+    }
+    for (std::size_t y = 0; y < down; ++y) {
+      if (y + kCells < down) {
+        add(y + kCells);
+      }
+      std::uint32_t* to = &cells[y * across];
+      for (std::size_t x = 0; x < across; ++x) {
+        to[x] = sums[x] / kWide;
+      }
+      if (y >= kCells) {
+        const std::uint32_t* row = &scratch[(y - kCells) * across];
+        for (std::size_t x = 0; x < across; ++x) {
+          sums[x] -= row[x];
+        }
+      }
+    }
+  }
+}
+
 } // namespace
 
 void VectorScreen::set_size(int width, int height) {
@@ -89,6 +158,17 @@ void VectorScreen::set_size(int width, int height) {
     steps_.push_back(static_cast<std::uint8_t>(distance * kSteps / deviation()));
   }
   light_.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3, 0);
+  cell_ = std::max(2 * width / kBaseWidth, 1);
+  cells_across_ = std::max(width / cell_, 1);
+  cells_down_ = std::max(height / cell_, 1);
+  cell_at_.clear();
+  cell_part_.clear();
+  for (int x = 0; x < width; ++x) {
+    const int place = std::max(2 * x + 1 - cell_, 0);
+    const int at = std::min(place / (2 * cell_), cells_across_ - 1);
+    cell_at_.push_back(static_cast<std::uint16_t>(at));
+    cell_part_.push_back(static_cast<std::uint16_t>(place % (2 * cell_) * 256 / (2 * cell_)));
+  }
 }
 
 // The standard deviation of the spot, in parts of a pixel.
@@ -96,9 +176,13 @@ std::int64_t VectorScreen::deviation() const {
   return std::max<std::int64_t>(kSpotTenths * kSub * width_ / (10 * kBaseWidth), 1);
 }
 
-void VectorScreen::clear() { std::ranges::fill(light_, 0u); }
+void VectorScreen::clear() {
+  std::ranges::fill(light_, 0u);
+  coloured_ = false;
+}
 
 void VectorScreen::draw(std::span<const BeamStroke> strokes, const std::array<int, 3>& colour, int percent) {
+  coloured_ = coloured_ || colour[0] != colour[1] || colour[1] != colour[2];
   for (const BeamStroke& stroke : strokes) {
     draw(stroke, colour, percent);
   }
@@ -193,25 +277,126 @@ void VectorScreen::draw(const BeamStroke& stroke, const std::array<int, 3>& colo
   }
 }
 
-void VectorScreen::develop(std::uint32_t* pixels, std::ptrdiff_t pitch) const {
-  // The brighter it is, the less does more light add: a fast line at full strength comes to 235 of 255.
-  constexpr std::uint32_t kHalf = 35 * 256;
-  const auto level = [](std::uint32_t light) {
-    return std::min<std::uint32_t>(255, static_cast<std::uint32_t>(std::uint64_t{light} * 320 / (light + kHalf)));
-  };
-  const std::uint32_t* light = light_.data();
-  for (int y = 0; y < height_; ++y) {
-    std::uint32_t* row = pixels + y * pitch;
-    for (int x = 0; x < width_; ++x, light += 3) {
-      if ((light[0] | light[1] | light[2]) == 0) {
-        row[x] = 0xFF000000u;
-        continue;
+// A glow in two parts, both of the light itself: one close to it and one far around, from light that wanders in the
+// glass and the phosphor. It is so soft that a coarse grid does for it.
+void VectorScreen::spread_glow() {
+  const std::size_t parts = coloured_ ? 3 : 1;
+  const auto across = static_cast<std::size_t>(cells_across_);
+  const auto down = static_cast<std::size_t>(cells_down_);
+  const std::size_t count = across * down;
+  glow_light_.assign(count * 3, 0);
+  close_.assign(count, 0);
+  wide_.assign(count, 0);
+  scratch_.assign(count, 0);
+  if (glow_ == 0) {
+    return;
+  }
+  constexpr std::uint32_t kMost = kBrightest;
+  constexpr std::uint32_t kFiner = 16; // so that faint light isn't lost in the averages
+  const auto cell = static_cast<std::size_t>(cell_);
+  const auto width = static_cast<std::size_t>(width_);
+
+  for (std::size_t part = 0; part < parts; ++part) {
+    std::vector<std::uint32_t>& sums = sums_;
+    for (std::size_t y = 0; y < down; ++y) {
+      sums.assign(across, 0);
+      for (std::size_t line = y * cell; line < (y + 1) * cell; ++line) {
+        const std::uint32_t* light = &light_[line * width * 3 + part];
+        for (std::size_t x = 0; x < across; ++x) {
+          for (std::size_t dot = 0; dot < cell; ++dot, light += 3) {
+            sums[x] += std::min(*light, kMost); // at most 36 of them
+          }
+        }
       }
-      // The phosphor's white is a little blue
-      const std::uint32_t red = level(light[0]) * 232 / 255;
-      const std::uint32_t green = level(light[1]) * 246 / 255;
-      row[x] = 0xFF000000u | red << 16 | green << 8 | level(light[2]);
+      for (std::size_t x = 0; x < across; ++x) {
+        close_[y * across + x] = sums[x] / static_cast<std::uint32_t>(cell * cell) * kFiner;
+      }
     }
+    std::ranges::copy(close_, wide_.begin());
+    blur<kCloseGlow>(close_, scratch_, sums_, across, down);
+    blur<kWideGlow>(wide_, scratch_, sums_, across, down);
+    for (std::size_t at = 0; at < count; ++at) {
+      const std::uint64_t light = std::uint64_t{close_[at]} * kCloseShare + std::uint64_t{wide_[at]} * kWideShare;
+      glow_light_[at * parts + part] = static_cast<std::uint32_t>(
+          std::min<std::uint64_t>(light * static_cast<std::uint64_t>(glow_) / (100 * 256 * kFiner), kMost));
+    }
+  }
+}
+
+template <bool kSheet>
+void VectorScreen::develop_rows(std::uint32_t* pixels, std::ptrdiff_t pitch, std::span<const LightFilter> sheet) const {
+  const std::size_t parts = coloured_ ? 3 : 1;
+  const auto across = static_cast<std::size_t>(cells_across_);
+  std::vector<std::uint32_t>& line = line_;
+  line.assign((across + 1) * parts, 0);
+  const std::uint32_t* light = light_.data();
+  const LightFilter* filter = sheet.data();
+  const bool pairs = cell_ >= 4; // where two dots are one at the base width
+  for (int y = 0; y < height_; ++y) {
+    // The glow along this row, between the two rows of cells that it lies between
+    const int place = std::max(2 * y + 1 - cell_, 0);
+    const auto above = static_cast<std::size_t>(std::min(place / (2 * cell_), cells_down_ - 1));
+    const std::size_t below = std::min(above + 1, static_cast<std::size_t>(cells_down_ - 1));
+    const auto past = static_cast<std::uint32_t>(place % (2 * cell_) * 256 / (2 * cell_));
+    for (std::size_t at = 0; at < across * parts; ++at) {
+      line[at] =
+          (glow_light_[above * across * parts + at] * (256 - past) + glow_light_[below * across * parts + at] * past) >>
+          8;
+    }
+    for (std::size_t part = 0; part < parts; ++part) {
+      line[across * parts + part] = line[(across - 1) * parts + part];
+    }
+    std::uint32_t* row = pixels + y * pitch;
+    for (std::size_t x = 0; x < static_cast<std::size_t>(width_); ++x, light += 3) {
+      // Most of the picture is dark, and the glow changes so slowly that the second of two dark dots is as the first.
+      if (pairs && (x & 1) != 0 && (light[0] | light[1] | light[2] | light[-3] | light[-2] | light[-1]) == 0) {
+        if constexpr (kSheet) {
+          if (filter[0] == filter[-1]) {
+            row[x] = row[x - 1];
+            ++filter;
+            continue;
+          }
+        } else {
+          row[x] = row[x - 1];
+          continue;
+        }
+      }
+      const std::uint32_t* glow = &line[cell_at_[x] * parts];
+      const std::uint32_t past_cell = cell_part_[x];
+      const auto seen = [&](std::size_t colour) {
+        return (glow[colour] * (256 - past_cell) + glow[parts + colour] * past_cell) >> 8;
+      };
+      const std::uint32_t first = seen(0);
+      const auto level = [&](std::size_t colour) {
+        // The phosphor's white is a little blue
+        constexpr std::array<std::uint32_t, 3> kWhite = {233, 247, 256};
+        std::uint32_t lit = (parts == 1 ? first : seen(colour)) + std::min(light[colour], kBrightest);
+        if constexpr (kSheet) {
+          lit = lit * filter->through[colour] >> 8;
+        }
+        const std::uint32_t part =
+            kLevel[std::min<std::uint32_t>(lit >> kLevelShift, kLevel.size() - 1)] * kWhite[colour] >> 8;
+        if constexpr (kSheet) {
+          return std::min<std::uint32_t>(part + filter->own[colour], 255);
+        } else {
+          return part;
+        }
+      };
+      const std::uint32_t result = 0xFF000000u | level(0) << 16 | level(1) << 8 | level(2);
+      row[x] = result;
+      if constexpr (kSheet) {
+        ++filter;
+      }
+    }
+  }
+}
+
+void VectorScreen::develop(std::uint32_t* pixels, std::ptrdiff_t pitch, std::span<const LightFilter> sheet) {
+  spread_glow();
+  if (sheet.size() == static_cast<std::size_t>(width_) * static_cast<std::size_t>(height_)) {
+    develop_rows<true>(pixels, pitch, sheet);
+  } else {
+    develop_rows<false>(pixels, pitch, sheet);
   }
 }
 

@@ -28,4 +28,4 @@ Select the machine on the start screen and press **Firmware**. The artwork is li
 
 ## Turning it off
 
-Use the setting **Printed background** for LCD games, or **Overlay** for the Vectrex. Neither affects the game, and recordings play back the same with or without the artwork.
+Use the setting **Printed background** for LCD games, or **Colour overlay** for the Vectrex. Neither affects the game, and recordings play back the same with or without the artwork.

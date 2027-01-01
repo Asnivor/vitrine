@@ -223,7 +223,10 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    return {picture_.data(), picture_width(), screen_.height(), picture_width(), picture_width(), screen_.height()};
+    VideoView view{picture_.data(), picture_width(), screen_.height(),
+                   picture_width(), picture_width(), screen_.height()};
+    view.smooth = true;
+    return view;
   }
 
   void put_settings(const SettingsValues& settings) override {
@@ -231,9 +234,11 @@ public:
     const int times = size == "480" ? 1 : size == "1440" ? 3 : 2;
     screen_.set_size(devices::VectorScreen::kBaseWidth * times, kBaseHeight * times);
     screen_.set_brightness(static_cast<int>(settings.get_int("brightness")));
+    screen_.set_glow(static_cast<int>(settings.get_int("glow")));
     afterglow_ = static_cast<int>(settings.get_int("afterglow"));
     overlay_shown_ = settings.get_bool("overlay");
     overlay_seen_ = static_cast<int>(settings.get_int("overlay_seen"));
+    overlay_tint_ = static_cast<int>(settings.get_int("overlay_tint"));
     sheet_.reset();
     const std::string view = settings.get_string("imager_view");
     view_ = view == "left"       ? ImagerView::Left
@@ -315,9 +320,10 @@ private:
       }
     }
   }
-  void hang_sheet() {
+  // What the tube is seen through: nothing, where there is no overlay.
+  [[nodiscard]] std::span<const devices::LightFilter> sheet() {
     if (!overlay_ || !overlay_shown_) {
-      return;
+      return {};
     }
     if (!sheet_ || !sheet_->fits(screen_.width(), screen_.height())) {
       std::optional<Picture> picture;
@@ -330,11 +336,11 @@ private:
       }
       if (!picture) { // a file that has nothing for this game
         overlay_.reset();
-        return;
+        return {};
       }
-      sheet_.emplace(std::move(*picture), overlay_seen_);
+      sheet_.emplace(*picture, overlay_seen_, overlay_tint_);
     }
-    sheet_->cover(picture_);
+    return sheet_->filters();
   }
 
   // The title that the ROM shows, as a cartridge begins with it.
@@ -544,8 +550,7 @@ private:
     if (afterglow_ > 0) {
       screen_.draw(beam_.before().strokes, kWhite, afterglow_);
     }
-    screen_.develop(picture_.data(), picture_width());
-    hang_sheet();
+    screen_.develop(picture_.data(), picture_width(), sheet());
   }
 
   // Each eye sees one refresh in two or so: what the last two had for it.
@@ -614,6 +619,7 @@ private:
   std::optional<devices::ColourSheet> sheet_; // as large as the picture
   bool overlay_shown_ = true;
   int overlay_seen_ = 0;
+  int overlay_tint_ = 0;
 
   // Settings
   devices::VectorScreen screen_{Beam::kHalfWidth, Beam::kHalfHeight};
@@ -677,13 +683,23 @@ public:
       schema.add_enum("picture", "Picture's height", "How finely the lines are drawn.", "960",
                       {{"480", "480"}, {"960", "960"}, {"1440", "1440"}});
       schema.add_int("brightness", "Brightness", "The knob at the back.", 100, 20, 300);
+      schema.add_int("glow", "Glow",
+                     "The halo round bright lines and dots, in per cent of what we take for a real machine's.", 100, 0,
+                     400);
       schema.add_int("afterglow", "Afterglow",
                      "How much of the refresh before is still seen, in per cent. It steadies pictures that flicker.",
                      20, 0, 90);
       schema.add_bool("overlay", "Colour overlay",
                       "The coloured sheet that came with the game, if its picture is in the screen artwork folder.", true);
-      schema.add_int("overlay_seen", "Overlay seen in the dark",
-                     "How much of the sheet's own colour is seen where the screen is dark, in per cent.", 15, 0, 100);
+      schema.add_int(
+          "overlay_seen", "Overlay's printing",
+          "How bright the overlay's border, title and other solid printing are, in per cent: 100 is a well lit "
+          "room, 0 a dark one.",
+          85, 0, 100);
+      schema.add_int(
+          "overlay_tint", "Overlay's tint",
+          "How much of the colour of the overlay's clear parts is seen where the screen is dark, in per cent.", 25, 0,
+          100);
       schema.add_enum("imager_view", "3D Imager shows",
                       "What the goggles show: both eyes' pictures side by side, one of them, both in one picture for "
                       "red and cyan glasses, or the screen as it is without the goggles.",

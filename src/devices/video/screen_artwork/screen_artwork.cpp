@@ -325,29 +325,31 @@ std::vector<std::string> ScreenArtwork::files_used() const {
   return layouts_.empty() ? names_ : result;
 }
 
-ColourSheet::ColourSheet(Picture sheet, int seen) : sheet_(std::move(sheet)), seen_(seen) {}
-
-void ColourSheet::cover(std::span<std::uint32_t> pixels) const {
-  const std::size_t count = std::min(pixels.size(), sheet_.pixels.size());
-  for (std::size_t at = 0; at < count; ++at) {
-    const std::uint32_t sheet = sheet_.pixels[at];
-    const int alpha = static_cast<int>(sheet >> 24);
+ColourSheet::ColourSheet(const Picture& sheet, int ink, int tint) : width_(sheet.width), height_(sheet.height) {
+  filters_.reserve(sheet.pixels.size());
+  for (const std::uint32_t dot : sheet.pixels) {
+    LightFilter& filter = filters_.emplace_back();
+    const int alpha = static_cast<int>(dot >> 24);
     if (alpha == 0) {
       continue;
     }
     // A sheet that is half seen through or more is stained through and through; what is less so is ink, which keeps
     // the light back. The edge of a stain is soft.
     const int stain = std::min(255, alpha * 8);
-    const int through = alpha < 128 ? 255 : (255 - alpha) * 2;
-    std::uint32_t result = 0xFF;
+    const int inked = alpha < 128 ? 0 : std::min(255, (alpha - 128) * 2 + 1);
+    const int seen = (tint * (255 - inked) + ink * inked) / 255;
     for (int part = 0; part < 3; ++part) {
-      const int colour = static_cast<int>(part_of(sheet, part));
-      const int kept = 255 - stain * (255 - colour) / 255;
-      const int light = static_cast<int>(part_of(pixels[at], part)) * kept / 255 * through / 255;
-      const int own = colour * alpha / 255 * seen_ / 100;
-      result = result << 8 | static_cast<std::uint32_t>(std::min(255, light + own));
+      const int colour = static_cast<int>(part_of(dot, part));
+      // The room's light goes through the stain twice and the tube's once: the share of light that passes is the root
+      // of what the colour says. As a picture's numbers are about the roots of light, that is the number itself. A
+      // little of every colour passes through the palest and the darkest stain.
+      constexpr int kAlways = 20;
+      const int passes = kAlways + colour * (256 - kAlways) / 255;
+      const int kept = 256 - stain * (256 - passes) / 255;
+      filter.through[static_cast<std::size_t>(part)] = static_cast<std::uint16_t>(kept * (255 - inked) / 255);
+      filter.own[static_cast<std::size_t>(part)] =
+          static_cast<std::uint8_t>(std::min(255, colour * stain / 255 * seen / 100));
     }
-    pixels[at] = result;
   }
 }
 

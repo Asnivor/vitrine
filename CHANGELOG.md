@@ -13,6 +13,9 @@ Changes that users will notice. For the technical details see the commit history
 - The Victor 9000 takes disks as Applesauce's flux images (`.a2r`).
 - The Videoton TVC takes cartridges in `.rom` files.
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".
+- The Vectrex looks more like the real one. Bright lines and dots have a glow, and come through the coloured overlay nearly white. The overlay's border and title are bright enough to read. New settings: **Glow**, **Overlay's printing** and **Overlay's tint**.
+- The Vectrex fills the window in the bezel's **Picture first** view. It used to stop at a whole multiple of its size.
+- Music and speech that PlayStation games play from the disc no longer crackle in games that keep asking the drive for its place. *Street Fighter Alpha 3* and *Mega Man X4* did.
 - *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
 - The PC-98, IBM PC, Amiga, Macintosh, Archimedes and Sprinter take CD images of 256 MB and more in one file, which they refused.
 - The ZX80 with the 8K ROM draws whole characters. Their upper lines were shown twice and their lower ones left out.
