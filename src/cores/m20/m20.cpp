@@ -79,7 +79,8 @@ const SettingsSchema& sync_schema_instance() {
                {{"1.0", "Version 1.0"}, {"2.0d", "Version 2.0d"}, {"2.0f", "Version 2.0f"}});
     s.add_bool("card8086", "8086 card",
                "The Alternate Processor Board, for MS-DOS and CP/M-86. It needs a ROM of version 2.0.", false);
-    s.add_bool("printer", "Printer", "A printer on the parallel port. What it prints is kept in a file.", true);
+    s.add_bool("printer", "Printer",
+               "A printer on the parallel port and one on the serial port. What they print is kept in a file.", true);
     return s;
   }();
   return schema;
@@ -437,6 +438,7 @@ private:
   devices::I8251 keyboard_serial_;
   devices::I8251 serial_;
   m20::PrinterPort printer_;
+  bool serial_printer_ = false;
   std::unique_ptr<Card> card_;
   devices::StereoSynth synth_;
   devices::OneBitBeeper buzzer_{"buzzer"};
@@ -487,7 +489,7 @@ M20::M20(const CoreCreateParams& params)
     : rom_(required_rom(params, rom_id(params.sync_settings.get_string("rom")), kRomSize)),
       old_rom_(params.sync_settings.get_string("rom") == "1.0"),
       drives_{devices::FloppyDrive(kDrive), devices::FloppyDrive(kDrive)},
-      printer_(params.sync_settings.get_bool("printer")) {
+      printer_(params.sync_settings.get_bool("printer")), serial_printer_(params.sync_settings.get_bool("printer")) {
   ram_.resize(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("memory"))) * kKilobyte);
   const MemoryMap map(ram_.size());
   const auto place = [this](std::int32_t at) {
@@ -606,6 +608,7 @@ void M20::reset_machine(bool power_applied) {
   interrupts_.reset();
   keyboard_serial_.reset();
   serial_.reset();
+  serial_.set_data_set_ready(serial_printer_);
   printer_.reset();
   keyboard_.reset();
   floppies_.reset(now());
@@ -655,10 +658,13 @@ void M20::run_timer(std::int64_t end) {
   }
 }
 
-// Nothing is connected to the RS-232 port: what it sends is lost.
+// A printer on the RS-232 port takes what is sent, and nothing comes back.
 void M20::run_serial() {
   serial_.run_to(serial_clocks_);
-  static_cast<void>(serial_.take_sent());
+  if (const int character = serial_.take_sent();
+      character >= 0 && serial_printer_ && printed_.size() < kPrintedInFrame) {
+    printed_.push_back(static_cast<std::uint8_t>(character));
+  }
 }
 
 void M20::run_keyboard() {

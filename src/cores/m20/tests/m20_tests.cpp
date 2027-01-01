@@ -5,10 +5,12 @@
 // answers, and a run is deterministic.
 
 #include "cores/cpm/tests/cpm_test_support.h"
+#include "host/typing/typist.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
+#include <string>
 
 using namespace vitrine;
 using namespace vitrine::cores::cpm_test;
@@ -63,6 +65,27 @@ TEST_CASE("M20: PCOS starts and answers a command (local)", "[m20][local]") {
   CHECK(before > 200);
   type(*session, kCore, "vl\n", 20 * kFramesPerSecond);
   CHECK(lit(*session) > before + 500);
+}
+
+TEST_CASE("M20: what MS-DOS sends to the serial port is printed (local)", "[m20][printer][local]") {
+  const auto disk = kDisks / "msdos2_0.img";
+  if (!ready(disk)) {
+    SKIP("the M20's ROMs or its MS-DOS are not in tests/data/local");
+  }
+  const auto session = boot(kCore, {{"card8086", "true"}, {"rom", "2.0f"}});
+  insert(*session, 0, disk);
+  std::string printed;
+  host::Typist typist(session->core(), kCore);
+  typist.type("~1500Y~3500\n~200\n~200COPY CON AUX\n~200HELLO\n{Key Ctrl+Key Z}\n~600");
+  while (typist.busy()) {
+    auto input = session->make_input();
+    typist.fill(input);
+    session->run_frame(input);
+    const auto bytes = session->core().service<emu::Printer>()->printed();
+    printed.append(bytes.begin(), bytes.end());
+  }
+  INFO(printed);
+  CHECK(printed.starts_with("hello"));
 }
 
 // The disk controller finds its place on the disk again, so the disk has to be there before it is loaded.

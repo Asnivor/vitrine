@@ -34,6 +34,7 @@ from drive B. The ROM's diagnostics open when `!` is typed at the start.
 - **The bell** is in the keyboard: a 555 at 1125 Hz, which the 6502 rings with a byte that the Z80 passes on. How long it
   rings is a guess (0.2 s).
 - **The printer port's data** is inverted by its drivers.
+- **The serial port** has a printer on it: what the 8251A sends is printed. Nothing comes in.
 
 ## 4. Controls
 
@@ -45,7 +46,7 @@ a photograph.
 
 | Setting | Kind | What it does |
 |---|---|---|
-| `printer` | sync | a printer on the parallel port |
+| `printer` | sync | a printer on the parallel port and one on the serial port |
 | `clock_start` | sync | the clock's first moment |
 | `phosphor` | cosmetic | green, white or amber |
 | `bell_volume` | cosmetic | the keyboard's bell |

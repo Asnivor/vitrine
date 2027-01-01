@@ -47,7 +47,8 @@ const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model", "The machine.", "v1050", {{"v1050", "Visual 1050"}});
-    s.add_bool("printer", "Printer", "A printer on the parallel port. What it prints is kept in a file.", true);
+    s.add_bool("printer", "Printer",
+               "A printer on the parallel port and one on the serial port. What they print is kept in a file.", true);
     s.add_string("clock_start", "Clock start",
                  "The date and time the clock starts at, as YYYY-MM-DD HH:MM:SS. It counts emulated time from there, "
                  "never the computer's, so a run repeats.",
@@ -368,7 +369,9 @@ private:
       bell_end_ = time + kBellCycles;
     }
     serial_.run_to(time / kSerialClocks[static_cast<std::size_t>(board_.port_c_latch() >> 2 & 3)]);
-    static_cast<void>(serial_.take_sent());
+    if (const int sent = serial_.take_sent(); sent >= 0 && has_printer_) {
+      print(static_cast<std::uint8_t>(sent));
+    }
     request(kSerial, serial_.receive_ready() || serial_.transmit_ready());
     clock_.run_to(time * kClockHz / kCpuHz);
     floppy_.catch_up(time);
@@ -461,6 +464,7 @@ private:
     keyboard_.reset();
     keyboard_port_.reset();
     serial_.reset();
+    serial_.set_data_set_ready(has_printer_);
     board_.reset();
     clock_port_.reset();
     floppy_.reset(time);

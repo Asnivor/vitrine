@@ -119,6 +119,16 @@ TEST_CASE("Visual 1050: CP/M Plus starts, takes every key, prints and tells the 
   }
 }
 
+TEST_CASE("Visual 1050: what CP/M sends to the serial port is printed (local)", "[v1050][disk][printer][local]") {
+  if (!ready()) {
+    SKIP("the Visual 1050's ROMs or its disk are not in tests/data/local");
+  }
+  const auto session = start();
+  const auto text = printed(*session, "PIP AUX:=MAKEDATE.DOC\n~1200");
+  INFO(text);
+  CHECK(text.find("demonstrates the use of") != std::string::npos);
+}
+
 TEST_CASE("Visual 1050: a file on a disk of ours can be renamed and is still there (local)", "[v1050][disk][local]") {
   if (!ready()) {
     SKIP("the Visual 1050's ROMs or its disk are not in tests/data/local");
