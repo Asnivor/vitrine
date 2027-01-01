@@ -258,6 +258,42 @@ TEST_CASE("ZX81 LOAD reads and runs a TOSEC program (local)", "[zx81][local]") {
   }
 }
 
+TEST_CASE("ZX81: an accelerated tape loads the same memory, and sooner (local)", "[zx81][local]") {
+  const auto path = kLocal / "zx81/games/10 Division Sums (19xx)(-).p";
+  std::ifstream file(path, std::ios::binary);
+  if (!file) {
+    SKIP("Local TOSEC ZX81 game is missing");
+  }
+  const std::vector<std::uint8_t> program{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+  std::array<int, 2> frames{};
+  for (const bool accelerate : {false, true}) {
+    CAPTURE(accelerate);
+    auto session = boot("zx81", false, accelerate);
+    ready(*session);
+    session->core().service<emu::MediaBay>()->insert(0, program, path.filename().string());
+    key(*session, "Key J");
+    key(*session, "Key P", true);
+    key(*session, "Key P", true);
+    key(*session, "Key NewLine");
+    const auto* deck = session->core().service<emu::TapeDeckStatus>();
+    int& count = frames[accelerate ? 1 : 0];
+    for (; count < 6000 && (count < 20 || deck->playing()); ++count) {
+      run(*session, 1);
+    }
+    // The program and its variables lie where the file has them, from VERSN (4009) on. The system variables before
+    // D_FILE's picture change as BASIC goes on.
+    constexpr std::size_t kProgram = 0x407D - 0x4009;
+    const std::size_t end = static_cast<std::size_t>(program[3] | (program[4] << 8)) - 0x4009; // D_FILE
+    std::size_t same = kProgram;
+    while (same < end && bus(*session).peek(0x4009 + same) == program[same]) {
+      ++same;
+    }
+    CHECK(same == end);
+  }
+  INFO("frames " << frames[0] << " and " << frames[1]);
+  CHECK(frames[1] * 3 < frames[0]);
+}
+
 TEST_CASE("ZX81 SAVE records a BASIC program and LOAD reads it on a fresh machine (local)", "[zx81][local]") {
   auto source = boot();
   ready(*source);

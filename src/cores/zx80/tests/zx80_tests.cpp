@@ -257,9 +257,14 @@ TEST_CASE("ZX80: LOAD reads a .O game through the ROM (local)", "[zx80][tape][lo
     }
   }
   const auto image = read_file(game);
-  for (const char* flash : {"false", "true"}) {
-    INFO(game.filename().string() << ", flash " << flash);
-    auto s = boot("ZX80", {{"ram", "16"}, {"flash_load", flash}});
+  struct Way {
+    const char* flash;
+    const char* accelerate;
+  };
+  std::vector<std::uint64_t> frames;
+  for (const Way way : {Way{"false", "false"}, Way{"false", "true"}, Way{"true", "true"}}) {
+    INFO(game.filename().string() << ", flash " << way.flash << ", accelerate " << way.accelerate);
+    auto s = boot("ZX80", {{"ram", "16"}, {"flash_load", way.flash}, {"accelerate", way.accelerate}});
     run(*s, 300);
     s->insert_media(0, image, game.filename().string());
     type(*s, "W\n");
@@ -267,6 +272,7 @@ TEST_CASE("ZX80: LOAD reads a .O game through the ROM (local)", "[zx80][tape][lo
     for (int f = 0; f < 12000 && (f < 50 || deck->playing()); f += 50) {
       run(*s, 50);  // (until the tape stops: about 150 s of tape at the ROM's speed)
     }
+    frames.push_back(s->core().counters().frame);
     run(*s, 50);
     auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
     int same = 0, total = 0;
@@ -278,6 +284,8 @@ TEST_CASE("ZX80: LOAD reads a .O game through the ROM (local)", "[zx80][tape][lo
     CHECK(total > 0);
     CHECK(same == total);
   }
+  INFO("frames " << frames[0] << " and " << frames[1]);
+  CHECK(frames[1] * 2 < frames[0]);
 }
 
 TEST_CASE("ZX80: the 8K model boots (local)", "[zx80][local]") {

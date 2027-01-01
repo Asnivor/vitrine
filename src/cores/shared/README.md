@@ -52,6 +52,7 @@ made with them; older cores have their own copies of the same code.
 | `x86_debug.h` | The same over a machine's 8086, 8088, V20 or V30 |
 | `hd6301_debug.h` | The same over a machine's HD6301 |
 | `pdp11_debug.h` | The same over a machine's 1801VM1 or 1801VM2 |
+| `zx_tape_loops.h` | The waiting loops of Sinclair's tape routine in the ZX80 and ZX81, for `z80_tape_skip.h` |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `cosmac_machine.h` | A CDP1802 machine: the CPU, its bus, a cassette recorder on a flag line and the debugger |
 | `cdp1802_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's CDP1802 |

@@ -8,6 +8,7 @@
 #include "cores/zx80/zx80.h"
 
 #include "common/hash.h"
+#include "cores/shared/zx_tape_loops.h"
 #include "cores/zx80/keyboard.h"
 #include "cores/zx80/zx_tape.h"
 #include "devices/cpu/z80/z80.h"
@@ -69,8 +70,13 @@ const SettingsSchema& sync_schema_instance() {
                true);
     s.add_bool("flash_load", "Flash loading",
                "The ROM's tape load (LOAD) takes the whole file at once when it starts, without playing it. Off, "
-               "the tape plays in real time, as on the machine.",
+               "the tape plays, as on the machine.",
                false);
+    s.add_bool(
+        "accelerate", "Accelerate tape loading",
+        "The waits between a tape's pulses are cut short; every bit is still read from the signal and the memory "
+        "loaded is identical. Off, tapes load in real time.",
+        true);
     return s;
   }();
   return schema;
@@ -129,6 +135,7 @@ public:
     ram_.assign(ram_size_, 0x00);
     lines_ = sync.get_string("hz") == "60" ? kLinesNtsc : kLinesPal;
     flash_load_ = sync.get_bool("flash_load");
+    accelerate_ = sync.get_bool("accelerate");
     auto_tape_ = sync.get_bool("auto_tape");
 
     const auto need = [&](const char* id, std::size_t size, const char* what) {
@@ -272,7 +279,10 @@ public:
         ar.sync_array("tape_held", std::span(tape_held_));
         ar.sync_array("ram", std::span(ram_));
       });
-      ar.section("tape", 1, [&] {
+      ar.section("tape", 2, [&] {
+        if (ar.section_version() >= 2) {
+          tape_skip_.sync_state(ar);
+        }
         tapes_.sync_state(ar, "zx80/tape");
         if (ar.is_reading() && tapes_.current() != in_deck_) {
           load_tape();
@@ -324,6 +334,7 @@ public:
     // while the tape runs, so the keyboard reads as they are when it does not.
     if (tape_playing()) {
       tape_level_ = deck_.ear_bit(now());
+      tape_skip_.seen(tape_level_);
       v = static_cast<std::uint8_t>((v & 0x7Fu) | (tape_level_ ? 0x80u : 0x00u));
     }
     // The keyboard scan's first half-row read (A8 low) is also the frame's sync: the vertical counter restarts
@@ -876,6 +887,8 @@ private:
   bool polled_ = false;
   bool power_held_ = false, reset_held_ = false;
   bool flash_load_ = false;
+  bool accelerate_ = true;
+  Z80TapeSkip tape_skip_{zx_tape_loops::kLoops, kCpuHz / 50};
   bool auto_tape_ = true;
   FrameCounters counters_;
 
@@ -948,6 +961,10 @@ void Link::OnExecFetch(std::uint16_t a) {
   }
   if (m->flash_load_) [[unlikely]] {
     m->on_exec_fetch(a);
+  }
+  if (m->tape_playing() && m->accelerate_ && !m->deck_.recording()) [[unlikely]] {
+    m->tape_skip_.at_instruction(m->cpu_, m->deck_, {.now = m->now()}, a,
+                                 [this](std::uint16_t address) { return m->read(address); });
   }
 }
 
