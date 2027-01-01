@@ -1070,7 +1070,8 @@ const auto kFormats = std::to_array<Format>({
              return devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None ? kContents : kNo; }, kRomMark},
     Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {
              return devices::is_upd777_image(d, size) ? kContents : kNo; }, kRomMark},
-    Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64 jag", "jaguar", nullptr, ""},
+    Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64", "jaguar", nullptr, ""},
+    Format{"jagprogram", "Jaguar program", Kind::Cartridge, "jag cof abs", "jaguar", nullptr, ""},
     Format{"sfc", "Super Nintendo cartridge ROM", Kind::Cartridge, "sfc smc swc fig", "snes", nullptr, ""},
     Format{"sufami", "Sufami Turbo cartridge", Kind::Cartridge, "st", "snes", [](Data d, std::uint64_t) {
              return starts(d, "BANDAI SFC-ADX") ? kSignature : kNo; }, kHeader},

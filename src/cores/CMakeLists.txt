@@ -1735,6 +1735,8 @@ add_library(vitrine_jaguar STATIC
   jaguar/memory.h
   jaguar/object_processor.cpp
   jaguar/object_processor.h
+  jaguar/program_file.cpp
+  jaguar/program_file.h
   jaguar/tom.cpp
   jaguar/tom.h
 )

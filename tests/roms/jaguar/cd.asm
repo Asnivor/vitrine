@@ -11,6 +11,7 @@
 ;   PAIRS       of samples that the DSP gets at single speed, in 8 fields; it plays them, the left one an octave lower
 CD      equ $DFFF00
 BUFFER  equ $30000
+READER  equ $2F000
 LONGS   equ 1600
 MARKER  equ $56545243
 
@@ -70,6 +71,11 @@ cd_test:
         lea t_data,a0
         moveq #12,d0
         bsr line
+        lea cd_read,a1                  ; from the DRAM: this ROM is too slow to keep up with double speed
+        lea READER,a2
+        move.w #(cd_read_end-cd_read)/2-1,d0
+.move:  move.w (a1)+,(a2)+
+        dbra d0,.move
         subq.w #2,d7
         bsr cd_go
         move.w #$2700,sr
@@ -79,16 +85,7 @@ cd_test:
         lea BUFFER,a0
         move.w #LONGS/8-1,d2
         moveq #0,d3
-.call:  move.w JERRY+$20,d0
-        btst #0,d0
-        beq .call
-        move.w #$0101,JERRY+$20
-        moveq #3,d1
-.pair:  move.l CD+$28,(a0)+
-        move.l CD+$24,(a0)+
-        dbra d1,.pair
-        addq.w #1,d3
-        dbra d2,.call
+        jsr READER
         move.l #0,CD
         move.l #0,CD+$10
         move.w #$2000,sr
@@ -161,6 +158,21 @@ cd_test:
         bsr hex4
 cd_stay:
         bra cd_stay
+
+; takes D2 + 1 times eight long words from the queue to A0 on, and counts the times in D3
+cd_read:
+.call:  move.w JERRY+$20,d0
+        btst #0,d0
+        beq .call
+        move.w #$0101,JERRY+$20
+        moveq #3,d1
+.pair:  move.l CD+$28,(a0)+
+        move.l CD+$24,(a0)+
+        dbra d1,.pair
+        addq.w #1,d3
+        dbra d2,.call
+        rts
+cd_read_end:
 
 ; Tells the drive D0 and waits for its answer, which comes back in D0; D1 changes.
 cd_command:

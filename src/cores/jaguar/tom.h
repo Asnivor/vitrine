@@ -26,10 +26,11 @@ public:
     int half_lines; // in a field
     int first_tick; // of a line that is shown
     int first_row;
-    int rows;
+    int rows;  // that are kept, in states too
+    int shown; // of them: what the boot ROM leaves between the blanks, and nearly every program after it
   };
-  static constexpr Region kNtsc{845, 524, 125, 12, 240};
-  static constexpr Region kPal{851, 624, 139, 17, 288};
+  static constexpr Region kNtsc{845, 524, 125, 12, 240, 238};
+  static constexpr Region kPal{851, 624, 139, 17, 288, 283};
   static constexpr int kShownTicks = 1408;
 
   Tom(Board& board, ObjectProcessor& objects, const Region& region);
@@ -65,7 +66,7 @@ public:
 
   [[nodiscard]] const std::vector<std::uint32_t>& pixels() const { return pixels_; }
   [[nodiscard]] int width() const { return width_; }
-  [[nodiscard]] int rows() const { return region_.rows; }
+  [[nodiscard]] int rows() const { return region_.shown; }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -95,6 +96,10 @@ private:
   enum Event : std::uint8_t { kFirstDisplay = 1, kSecondDisplay = 2, kLineInterrupt = 4 };
 
   [[nodiscard]] std::uint16_t reg(std::uint32_t offset) const { return registers_[offset / 2]; }
+  // Between the fields nothing is shown, neither the border nor a picture that goes on.
+  [[nodiscard]] bool row_blank() const {
+    return line_ < (reg(kLineBlankEnds) & 0x7FF) || line_ >= (reg(kLineBlankBegins) & 0x7FF);
+  }
   [[nodiscard]] bool video_on() const { return (reg(kMode) & 1) != 0; }
   [[nodiscard]] int half_line() const { return (reg(kPeriod) & 0x3FF) + 1; }
   [[nodiscard]] int tick_of(std::uint32_t offset) const;

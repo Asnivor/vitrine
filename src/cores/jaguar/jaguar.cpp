@@ -18,6 +18,7 @@
 #include "Moira.h"
 #include "common/sha1.h"
 #include "cores/jaguar/board.h"
+#include "cores/jaguar/program_file.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/m68000_debug.h"
@@ -44,6 +45,8 @@ using namespace vitrine::emu;
 using jaguar::Board;
 using jaguar::Jerry;
 using jaguar::Memory;
+using jaguar::ProgramFile;
+using jaguar::read_program_file;
 using jaguar::Tom;
 
 struct Model {
@@ -136,11 +139,22 @@ constexpr std::array<ButtonName, 21> kButtons = {{{"Up", Jerry::kUp, "Up", "Up"}
                                                   {"0", Jerry::k0, "0", "Y"},
                                                   {"Hash", Jerry::kHash, "W", "RB"}}};
 
-void check_cartridge(std::span<const std::uint8_t> image, const std::string& /*name*/) {
-  constexpr std::size_t kSmallest = 0x2000;
-  if (image.size() < kSmallest || image.size() > Memory::kCartridgeSize)
-    throw std::runtime_error("A Jaguar cartridge has between 8K and 6M.");
+void check_cartridge(std::span<const std::uint8_t> image, const std::string& name) {
+  static_cast<void>(read_program_file(image, name));
 }
+
+// What the boot ROM has written by the time it starts a cartridge, for a program that it can't check. Tom's registers:
+struct TomValue {
+  std::uint32_t offset;
+  std::uint16_t ntsc;
+  std::uint16_t pal;
+};
+constexpr std::array<TomValue, 20> kTomBooted = {
+    {{0x00, 0x1865, 0x1865}, {0x02, 0x35CC, 0x35CC}, {0x20, 0x1000, 0x1000}, {0x22, 0x0000, 0x0000},
+     {0x2E, 0x034C, 0x0352}, {0x30, 0x06B1, 0x06AF}, {0x32, 0x007D, 0x009E}, {0x34, 0x06CD, 0x06D5},
+     {0x36, 0x028B, 0x0259}, {0x38, 0x00CB, 0x00CB}, {0x3A, 0x00CB, 0x00CB}, {0x3C, 0x0681, 0x0681},
+     {0x3E, 0x020B, 0x026F}, {0x40, 0x01F4, 0x0258}, {0x42, 0x0018, 0x0022}, {0x44, 0x0205, 0x026A},
+     {0x46, 0x0026, 0x0026}, {0x48, 0x0206, 0x0206}, {0x54, 0x030E, 0x030E}, {0x28, 0x06C1, 0x06C1}}};
 
 // The class is in this file because Moira is built in a private namespace for this core.
 class Machine final : public MachineBase {
@@ -148,9 +162,9 @@ public:
   Machine(const Model& model, const CoreCreateParams& params)
       : MachineBase(model.name, model.clock_hz, field_ticks(model)), pal_(!model.ntsc),
         board_(std::make_unique<Board>(model.ntsc, model.cd ? model.clock_hz : 0)),
-        cartridge_slot_({"cartridge", "Cartridge", {"j64", "jag"}, false}, check_cartridge,
-                        [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-                          insert(image, restored);
+        cartridge_slot_({"cartridge", "Cartridge", {"j64", "jag", "rom", "cof", "abs"}, false}, check_cartridge,
+                        [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
+                          insert(image, name, restored);
                         }),
         disc_slot_("cdrom", "CD", [this](const devices::optical::CdImage* disc, bool /*restored*/) {
           board_->cd_unit()->insert(disc);
@@ -262,6 +276,7 @@ private:
   static constexpr int kPart = 100; // the 68000's time is in hundredths of a tick
   static constexpr int kTicksPerCycle = 2;
   static constexpr int kInterruptLevel = 2;
+  static constexpr std::uint16_t kBootedStatus = 0x2000;
 
   [[nodiscard]] std::int64_t now() const { return host_time_ / kPart; }
 
@@ -328,9 +343,10 @@ private:
     board_->memory().set_unit_rom(*rom);
   }
 
-  void insert(std::span<const std::uint8_t> image, bool restored) {
+  void insert(std::span<const std::uint8_t> image, const std::string& name, bool restored) {
     batteries_.remove();
-    board_->memory().insert_cartridge(image);
+    program_ = image.empty() ? ProgramFile{} : read_program_file(image, name);
+    board_->memory().insert_cartridge(program_.cartridge);
     eeprom_.fill(0);
     if (!image.empty())
       batteries_.add(sha1_hex(std::as_bytes(image)), cartridge_eeprom());
@@ -384,7 +400,41 @@ private:
     host_time_ = clock_ * kPart;
     level_ = 0;
     cpu_.setIPL(0);
+    if (program_.start)
+      be_booted();
     cpu_.reset();
+    if (program_.start)
+      cpu_.setSR(kBootedStatus);
+  }
+
+  // The boot ROM's part, without it: the chips are set up, the program is in its place, and the 68000 finds the stack
+  // and the start where its reset looks for them.
+  void be_booted() {
+    constexpr std::uint32_t kBootedStack = 0x4000;
+    constexpr std::uint32_t kObjects = 0x1000;
+    constexpr std::uint16_t kStopObject = 4;
+    const auto write = [this](std::uint32_t address, std::uint16_t value) {
+      board_->host_write(address, value, now());
+    };
+    const auto write_long = [&write](std::uint32_t address, std::uint32_t value) {
+      write(address, static_cast<std::uint16_t>(value >> 16));
+      write(address + 2, static_cast<std::uint16_t>(value & 0xFFFF));
+    };
+    write_long(kObjects, 0);
+    write_long(kObjects + 4, kStopObject);
+    for (const TomValue& value : kTomBooted)
+      write(Memory::kChipsStart + value.offset, pal_ ? value.pal : value.ntsc);
+    for (const std::uint32_t order : {0xF0210CU, 0xF1A10CU}) // both processors are big-endian
+      write_long(order, 0x00070007);
+    write(0xF10012, pal_ ? 0xE2 : 0xB5); // the sound's and the colour's clocks
+    write(0xF10014, 4);
+    write(0xF14000, 0x100); // the sound is on
+    if (board_->cd_unit() != nullptr)
+      write_long(0xDFFF00, 0); // its ROM goes away, and the cartridge is there
+    for (const ProgramFile::Piece& piece : program_.memory)
+      std::ranges::copy(piece.bytes, board_->memory().ram().begin() + static_cast<std::ptrdiff_t>(piece.address));
+    write_long(0, kBootedStack);
+    write_long(4, *program_.start);
   }
 
   void read_pads(const InputFrame& input) {
@@ -425,6 +475,7 @@ private:
   int volume_ = 0;
   CartridgeBatteries batteries_{"Jaguar-cartridges"};
   ImageSlot cartridge_slot_;
+  ProgramFile program_;
   DiscSlot disc_slot_;
   SlotBay bay_;
   M68000Debug<Processor> debug_{cpu_, clock_};

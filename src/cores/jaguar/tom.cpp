@@ -291,9 +291,8 @@ void Tom::begin_row() {
     dot_ = (reg(kMode) >> 9 & 7) + 1;
     width_ = kShownTicks / dot_;
   }
-  const bool blank = line_ < (reg(kLineBlankEnds) & 0x7FF) || line_ >= (reg(kLineBlankBegins) & 0x7FF);
   const std::uint32_t border =
-      blank ? 0xFF000000 : rgb(reg(kBorder1) & 0xFFU, reg(kBorder1) >> 8U, reg(kBorder2) & 0xFFU);
+      row_blank() ? 0xFF000000 : rgb(reg(kBorder1) & 0xFFU, reg(kBorder1) >> 8U, reg(kBorder2) & 0xFFU);
   const auto shown = std::span(pixels_).subspan(static_cast<std::size_t>(row) * kShownTicks, kShownTicks);
   std::ranges::fill(shown, border);
 }
@@ -327,7 +326,7 @@ std::uint32_t Tom::colour(std::uint16_t pixel) const {
 
 void Tom::show(int tick, int end) {
   const int row = line_ / 2 - region_.first_row;
-  if (row < 0 || row >= region_.rows)
+  if (row < 0 || row >= region_.rows || row_blank())
     return;
   end = least(end, tick_of(kDisplayEnds), tick_of(kBlankBegins));
   const int begin = std::max(tick, tick_of(kBlankEnds));

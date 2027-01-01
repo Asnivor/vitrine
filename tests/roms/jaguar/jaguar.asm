@@ -389,6 +389,28 @@ test_blitter:
         moveq #1,d7
 .dot1:  dbra d1,.dot
         dbra d2,.line
+; a row shaded from the four intensities, of which the first is the rightmost dot's
+        move.l #SPARE+$1200,(a5)
+        move.l #$3020,4(a5)
+        move.l #0,$0C(a5)
+        move.l #$88008800,$68(a5)
+        move.l #$88008800,$6C(a5)
+        move.l #$00130000,$7C(a5)
+        move.l #$00120000,$80(a5)
+        move.l #$00110000,$84(a5)
+        move.l #$00100000,$88(a5)
+        move.l #$00040000,$70(a5)
+        move.l #$00010008,$3C(a5)
+        move.l #$00011000,$38(a5)
+        bsr .idle
+        lea SPARE+$1200,a0
+        move.w #$8810,d0
+        moveq #7,d1
+.bright: cmp.w (a0)+,d0
+        beq .bright1
+        moveq #1,d7
+.bright1: addq.w #1,d0
+        dbra d1,.bright
 ; 64 rows of colours, each brighter to the right: by phrases, so that a step is of four dots
         moveq #0,d4
         move.l #SHADED,(a5)

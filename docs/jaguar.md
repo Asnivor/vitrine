@@ -23,6 +23,9 @@ A cartridge runs in both, and can ask which it is in.
   "Cartridge EEPROM" gives a larger one, up to the 93C86.
 - **The Jaguar CD** takes discs as `.cue` files that name their sessions (`REM SESSION 02`), as Redump's do. A cartridge goes on top of the unit and then
   starts instead of the disc. The disc has to be in when the console is turned on. The unit's own settings are kept as a cartridge's saves are.
+- **Programs without a cartridge's first 8K** (`.rom`, `.cof`, `.abs`, `.jag`) go in the same slot. The boot ROM can't check them, so they start at once,
+  without its title, and the chips are as it leaves them (`program_file.h`, `be_booted` in `jaguar.cpp`). A whole cartridge that has one of these names
+  is known by the address in its header.
 - `jaguar.cd`, the unit's ROM, is needed for the models with it.
 - `jaguar.boot` is needed. `jaguar.wave`, the table of waves in Jerry, isn't: a few sounds are missing without it.
 
@@ -37,7 +40,9 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
   ones, transparency, mirroring, adding to what is there, branches, and stops with an interrupt. It writes the list back as the chip does.
 - **Tom's picture** (`tom.h`): the four ways to make a colour (CRY, RGB16, 24 bits, direct), the borders, the background, fields that are interlaced or not,
   the interrupts and the timer. The view is 1408 ticks wide, so a picture keeps its place whatever its pixels' width.
+  It has the 238 rows (NTSC) or 283 (PAL) that the boot ROM leaves between the vertical blanks, which nearly every game keeps; in those nothing is shown.
 - **The blitter** (`blitter.h`) goes a pixel or a phrase of 64 bits at a time: the sixteen logic functions, shading, a Z buffer, comparisons, the window. The
+  first of the four registers for intensities and for depths is the rightmost pixel's in a phrase, and the only one when it goes by pixels. The
   steps and the adders come from Virtual Jaguar's account of the chip's netlist.
 - **The RISC processors** ([jrisc](../src/devices/cpu/jrisc/README.md)): the scoreboard's waits as measured.
 - **Jerry** (`jerry.h`): two timers, the serial output to the converter, six interrupts, the controllers and the EEPROM on their port.

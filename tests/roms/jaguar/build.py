@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vitrine contributors
-"""Makes the Jaguar's test ROMs, and disc.bundle, a Jaguar CD's disc: a cue sheet and its files in one, with a session of
+"""Makes the Jaguar's test ROMs, program.jag, a program as the Jaguar Server had them, and disc.bundle, a Jaguar CD's disc: a cue sheet and its files in one, with a session of
 sound and one of data. Run it here:
 
     python build.py
@@ -48,4 +48,8 @@ def disc():
 for source, target, size in (("jaguar.asm", "jaguar.bin", 0x2000), ("cartridge.asm", "cartridge.j64", 0x2000),
                              ("unit.asm", "unit.bin", 0x1000)):
     subprocess.run([sys.executable, TOOL, HERE / source, HERE / target, "--size", str(size)], check=True)
+PROGRAM = HERE / "program.jag"
+subprocess.run([sys.executable, TOOL, HERE / "program.asm", PROGRAM, "--size", "256"], check=True)
+code = PROGRAM.read_bytes()
+PROGRAM.write_bytes(struct.pack(">HI22x4sHIII", 0x601A, len(code) + 18, b"JAGR", 3, 0x5000, len(code), 0x5000) + code)
 (HERE / "disc.bundle").write_bytes(disc())

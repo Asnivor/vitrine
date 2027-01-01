@@ -118086,7 +118086,10 @@
      "name": "Cartridge",
      "extensions": [
       "j64",
-      "jag"
+      "jag",
+      "rom",
+      "cof",
+      "abs"
      ]
     },
     {
@@ -130759,8 +130762,19 @@
    "id": "j64",
    "name": "Jaguar cartridge ROM",
    "extensions": [
-    "j64",
-    "jag"
+    "j64"
+   ],
+   "machines": [
+    "jaguar"
+   ]
+  },
+  {
+   "id": "jagprogram",
+   "name": "Jaguar program",
+   "extensions": [
+    "jag",
+    "cof",
+    "abs"
    ],
    "machines": [
     "jaguar"

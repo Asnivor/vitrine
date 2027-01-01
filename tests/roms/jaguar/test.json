@@ -50,9 +50,9 @@
         ]
       },
       "digests": {
-        "video": "dab02ca26c41b30f",
+        "video": "f1816fa545952898",
         "audio": "a909c9a750cda55a",
-        "memory": "f34e3f09061ae7d6",
+        "memory": "b0e6fce0aad5b9f7",
         "lag_frames": 250
       }
     },
@@ -83,9 +83,9 @@
         ]
       },
       "digests": {
-        "video": "690129d716609cfe",
-        "audio": "9c56fc364bd51ff9",
-        "memory": "369b6dc9db0ba146",
+        "video": "b7930060773125a5",
+        "audio": "556e4af3ee04a286",
+        "memory": "ac7ebbee6e9dac1c",
         "lag_frames": 221
       }
     },
@@ -113,10 +113,32 @@
         ]
       },
       "digests": {
-        "video": "a46e0d2048b13060",
-        "audio": "87811332c0b57e57",
-        "memory": "9bfeaafaac80b693",
+        "video": "736ec3e69bd65514",
+        "audio": "ba27ad21fa1a5da7",
+        "memory": "6ef71d447c3fe5c8",
         "lag_frames": 318
+      }
+    },
+    {
+      "name": "A program without a cartridge's first 8K",
+      "sync": {
+        "model": "pal"
+      },
+      "media": {
+        "cartridge": "program.jag"
+      },
+      "frames": 20,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PROGRAM   STARTED 00004000 18650000"
+        ]
+      },
+      "digests": {
+        "video": "a67554c08c7cacb5",
+        "audio": "080e3966734cdf0a",
+        "memory": "301482312349b0b1",
+        "lag_frames": 0
       }
     }
   ]

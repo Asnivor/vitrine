@@ -5,6 +5,8 @@ The cross, A, B and C are on a gamepad or the keyboard. Return is Option and the
 
 The console's boot ROM is needed. Scores and settings are kept in the cartridge, and Vitrine saves them.
 
+Games made by enthusiasts often come as `.rom`, `.cof`, `.abs` or `.jag` files. Put them in like a cartridge. They start at once, without the console's own title.
+
 ## Jaguar CD
 
 Choose one of the two models with the Jaguar CD and put in the disc's `.cue` file, with its tracks beside it, then reset the console. The unit needs its own ROM. A cartridge put in at the same time starts instead of the disc.

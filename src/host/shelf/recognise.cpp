@@ -2134,6 +2134,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"smd", {"megadrive"}},
       {"j64", {"jaguar"}},
       {"jag", {"jaguar"}},
+      {"cof", {"jaguar"}},
+      {"abs", {"jaguar"}},
       {"sfc", {"snes"}},
       {"bs", {"snes"}},
       {"smc", {"snes"}},

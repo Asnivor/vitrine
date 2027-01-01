@@ -6,6 +6,9 @@ Changes that users will notice. For the technical details see the commit history
 ## 0.4.0 (in work)
 
 - **Show FPS** shows the speed again when a machine runs unthrottled, in turbo or while a tape loads fast. In 0.3.0 it said 0. It is right while you rewind, too.
+- The Jaguar shades its 3D objects as it should. The silver "ATARI" that tumbles in when a game starts was mostly missing, and games with smoothly shaded 3D objects had wrong shades as well.
+- The Jaguar takes `.rom`, `.cof` and `.abs` files, and its `.jag` programs start. Most of the newer games made by enthusiasts come as one of these. They start at once, without the console's own title.
+- The Jaguar's picture ends in a straight line at the bottom, and the PAL model has no black strip there.
 
 ## 0.3.0 (2027-01-01)
 

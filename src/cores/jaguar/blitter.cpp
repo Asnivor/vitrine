@@ -263,11 +263,11 @@ void Blitter::write(std::uint32_t offset, std::uint32_t value, std::int64_t time
         finish();
     }
     break;
-  case 0x7C: // the same data as the four pixels' intensities, the third first
+  case 0x7C: // the same data as the four pixels' intensities, the rightmost first
   case 0x80:
   case 0x84:
   case 0x88: {
-    const int index = static_cast<int>(3 - ((offset & 0xFC) - 0x7C) / 4);
+    const int index = static_cast<int>(((offset & 0xFC) - 0x7C) / 4);
     lane(pattern_, index, 0xFF, value >> 16 & 0xFF);
     lane(source_data_, index, 0xFFFF, value & 0xFFFF);
     break;
@@ -276,7 +276,7 @@ void Blitter::write(std::uint32_t offset, std::uint32_t value, std::int64_t time
   case 0x90:
   case 0x94:
   case 0x98: {
-    const int index = static_cast<int>(3 - ((offset & 0xFC) - 0x8C) / 4);
+    const int index = static_cast<int>(((offset & 0xFC) - 0x8C) / 4);
     lane(source_z1_, index, 0xFFFF, value >> 16);
     lane(source_z2_, index, 0xFFFF, value & 0xFFFF);
     break;

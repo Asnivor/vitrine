@@ -5,6 +5,7 @@
 // tests/roms/jaguar.
 
 #include "cores/jaguar/board.h"
+#include "cores/jaguar/program_file.h"
 #include "cores/shared/tests/test_machine.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -104,12 +105,38 @@ TEST_CASE("Jaguar: the blitter shades a row", "[jaguar]") {
   bench.blit(0x68, 0x88008800);
   bench.blit(0x6C, 0x88008800);
   for (std::uint32_t i = 0; i < 4; ++i)
-    bench.blit(0x7C + 4 * i, (0x10 + i) << 16);
+    bench.blit(0x7C + 4 * i, (0x13 - i) << 16); // the rightmost pixel's is the first
   bench.blit(0x70, 4U << 16);
   bench.blit(0x38, 1U << 16 | 1U << 12);
   bench.run();
   for (unsigned x = 0; x < 8; ++x)
     CHECK(bench.pixel(x, 0) == static_cast<int>(0x8810 + x));
+}
+
+TEST_CASE("Jaguar: a row shaded pixel by pixel takes the first intensity register", "[jaguar]") {
+  // as the boot ROM draws the letters of its title
+  Bench bench;
+  bench.target(kPixels, 6, 1);
+  bench.blit(0x68, 0x88008800);
+  bench.blit(0x6C, 0x88008800);
+  bench.blit(0x7C, 0x20 << 16);
+  bench.blit(0x70, 1U << 16);
+  bench.blit(0x38, 1U << 16 | 1U << 12);
+  bench.run();
+  for (unsigned x = 0; x < 6; ++x)
+    CHECK(bench.pixel(3 + x, 2) == static_cast<int>(0x8820 + x));
+}
+
+TEST_CASE("Jaguar: the first depth register is the rightmost pixel's", "[jaguar]") {
+  Bench bench;
+  bench.target(kPhrases | 2U | 1U << 6, 4, 1); // a phrase of pixels, one of depths, two that are left alone
+  bench.blit(0x0C, 0);
+  for (std::uint32_t i = 0; i < 4; ++i)
+    bench.blit(0x8C + 4 * i, (0x103 - i) << 16);
+  bench.blit(0x38, 1U << 16 | 1U << 5);
+  bench.run();
+  for (unsigned x = 0; x < 4; ++x)
+    CHECK(bench.pixel(4 + x, 0) == static_cast<int>(0x100 + x));
 }
 
 TEST_CASE("Jaguar: a phrase at a time costs the bus less than pixels", "[jaguar]") {
@@ -348,6 +375,129 @@ TEST_CASE("Jaguar CD: a disc starts, and a state goes on as the console did (loc
   cores::testing::check_replay(machine, 200, [](int frame) -> std::vector<std::string> {
     return frame % 50 < 5 ? std::vector<std::string>{"P1 B"} : std::vector<std::string>{};
   });
+}
+
+void add(std::vector<std::uint8_t>& to, std::uint32_t value, int bytes) {
+  while (bytes-- > 0)
+    to.push_back(static_cast<std::uint8_t>(value >> 8 * bytes & 0xFF));
+}
+
+TEST_CASE("Jaguar: a file says where its program goes", "[jaguar]") {
+  using cores::jaguar::read_program_file;
+  const std::vector<std::uint8_t> code{0x4E, 0x71, 0x60, 0xFC};
+  const auto with_code = [&code](std::vector<std::uint8_t> file) {
+    file.insert(file.end(), code.begin(), code.end());
+    return file;
+  };
+  const auto is_at = [&code](const cores::jaguar::ProgramFile& program, std::uint32_t address) {
+    return program.start == address && program.memory.size() == 1 && program.memory[0].address == address &&
+           program.memory[0].bytes == code && program.cartridge.empty();
+  };
+
+  SECTION("COFF, with a part for the cartridge and one that is empty") {
+    std::vector<std::uint8_t> file;
+    add(file, 0x01500003, 4);
+    for (int index = 0; index < 3; ++index)
+      add(file, 0, 4);
+    add(file, 0x001C0003, 4);
+    add(file, 0x00000107, 4);
+    for (int index = 0; index < 3; ++index)
+      add(file, 4, 4);
+    add(file, 0x4000, 4); // where it starts
+    add(file, 0, 8);
+    constexpr std::uint32_t kFirst = 20 + 28 + 3 * 40;
+    struct Section {
+      std::uint32_t address, from, flags;
+    };
+    for (const Section& section :
+         {Section{0x4000, kFirst, 0x20}, Section{0x803000, kFirst, 0x40}, Section{0x9000, kFirst, 0x80}}) {
+      add(file, 0, 8);
+      add(file, section.address, 4);
+      add(file, section.address, 4);
+      add(file, 4, 4);
+      add(file, section.from, 4);
+      add(file, 0, 12);
+      add(file, section.flags, 4);
+    }
+    const auto program = read_program_file(with_code(file), "a.cof");
+    CHECK(program.start == 0x4000U);
+    REQUIRE(program.memory.size() == 1);
+    CHECK(program.memory[0].address == 0x4000);
+    CHECK(program.memory[0].bytes == code);
+    REQUIRE(program.cartridge.size() == 0x3004);
+    CHECK(program.cartridge[0x3000] == 0x4E);
+    CHECK_THROWS(read_program_file(file, "a.cof")); // its parts are missing
+  }
+  SECTION("an absolute file") {
+    std::vector<std::uint8_t> file;
+    add(file, 0x601B, 2);
+    add(file, 4, 4);
+    for (int index = 0; index < 4; ++index)
+      add(file, 0, 4);
+    add(file, 0x6000, 4);
+    add(file, 0xFFFF, 2);
+    add(file, 0x6004, 4);
+    add(file, 0x7000, 4);
+    CHECK(is_at(read_program_file(with_code(file), "a.abs"), 0x6000));
+  }
+  SECTION("the Jaguar Server's") {
+    std::vector<std::uint8_t> file;
+    add(file, 0x601A, 2);
+    file.resize(28);
+    add(file, 0x4A414752, 4);
+    add(file, 3, 2);
+    add(file, 0x5000, 4);
+    add(file, 0, 4);
+    add(file, 0x5000, 4);
+    CHECK(is_at(read_program_file(with_code(file), "a.jag"), 0x5000));
+  }
+  SECTION("only the name") {
+    CHECK(is_at(read_program_file(code, "A.ABS"), 0x4000));
+    const auto program = read_program_file(code, "a.rom");
+    CHECK(program.start == 0x802000U);
+    REQUIRE(program.cartridge.size() == 0x2004);
+    CHECK(program.cartridge[0x2000] == 0x4E);
+    CHECK_THROWS(read_program_file(code, "a.j64")); // too small for a cartridge
+  }
+  SECTION("a whole cartridge, whatever it is called") {
+    std::vector<std::uint8_t> file(0x2000);
+    file[0x405] = 0x80;
+    file[0x406] = 0x20;
+    for (const char* name : {"a.j64", "a.rom", "a.cof"}) {
+      const auto program = read_program_file(file, name);
+      CHECK_FALSE(program.start.has_value());
+      CHECK(program.cartridge.size() == file.size());
+    }
+  }
+}
+
+TEST_CASE("Jaguar: programs of all kinds start from their zip files (local)", "[jaguar]") {
+  const std::filesystem::path folder = cores::testing::kLocalData / "consoles/jaguar/nointro-kinds";
+  for (const char* name :
+       {"(ABS)/Arkanna (World) (Demo) (Aftermarket) (Unl).zip", // nothing but the program
+        "(ABS)/Asteroids 2000 (World) (v0.10) (Demo) (Aftermarket) (Unl).zip",
+        "(COF)/Jetpac (World) (Aftermarket) (Unl).zip", "(JAG)/Jaguar Tetris (World) (Aftermarket) (Unl).zip",
+        "(ROM)/2048 (World) (Aftermarket) (Unl).zip"}) {
+    const auto path = folder / ("Atari - Jaguar " + std::string(name));
+    if (!std::filesystem::exists(path))
+      SKIP("tests/data/local/consoles/jaguar/nointro-kinds isn't there");
+    INFO(name);
+    TestMachine machine("jaguar", "ntsc");
+    auto& bay = *machine.session().core().service<emu::MediaBay>();
+    const std::size_t slot = 0; // the cartridge's
+    auto files = host::read_media_files(path, bay, slot);
+    REQUIRE(files.size() == 1);
+    machine.session().insert_media(slot, std::move(files[0]));
+    machine.run(700);
+    CHECK(machine.lit_pixels() > 2000);
+  }
+}
+
+TEST_CASE("Jaguar: a state goes on with a program in the memory (local)", "[jaguar]") {
+  TestMachine machine("jaguar", "pal");
+  const auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/jaguar/program.jag";
+  machine.insert_file("cartridge", path);
+  cores::testing::check_replay(machine, 60, [](int) { return std::vector<std::string>{}; });
 }
 
 TEST_CASE("Jaguar: a state goes on as the console did", "[jaguar]") {

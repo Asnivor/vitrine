@@ -12,6 +12,7 @@ Atari's Jaguar of 1993, with the Jaguar CD of 1995.
 | `object_processor.*` | the object processor, which draws each line from a list |
 | `blitter.*` | the Blitter |
 | `cd_unit.*` | the CD drive and Butch, its interface chip |
+| `program_file.*` | the kinds of files that programs come in, and where each part goes |
 | `memory.h` | what is on Tom's 64-bit bus |
 
 It is built from these parts of `src/devices/`: [`cpu/jrisc`](../../devices/cpu/jrisc),
