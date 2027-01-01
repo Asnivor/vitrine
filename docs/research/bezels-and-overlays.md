@@ -133,7 +133,8 @@ separate asset so it can be swapped.
 Each LCD game's bezel is its own case (`frontend/handheld_bezels.cpp`): thirteen shapes that the makers used again and again, in each game's
 colours. Nintendo's and Elektronika's were measured from the photographs of our model cards (`ui/models/README.md`), the others, and
 the exact places of screens and buttons, from pictures of the real games. Only proportions and colours were taken. The scenes and
-characters printed on the cases are left out; the title stands in our own lettering.
+characters printed on the cases are left out; the title stands in our own lettering. VITRINE stands where the
+maker's or the series' name was, as on the other bezels.
 
 - Folding games: the core draws the two screens closer together than they were, so the case has a narrower hinge.
 - The Vectrex is from Evan-Amos's photograph (public domain).

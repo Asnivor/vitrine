@@ -211,8 +211,8 @@ inline constexpr BezelLabel kTvLabels[] = {
 };
 
 // The Vectrex (GCE, and MB in Europe), from Evan-Amos's straight-on photograph (Wikimedia Commons,
-// "GCE-Vectrex-Bare-FL.jpg"): black, a cap along the top with the name, a deep surround that an overlay lies in, and
-// below it the bay of the controller with the loudspeaker's grille, the reset button and the volume.
+// "GCE-Vectrex-Bare-FL.jpg"): black, a cap along the top with the name (VITRINE here), a deep surround that an overlay
+// lies in, and below it the bay of the controller with the loudspeaker's grille, the reset button and the volume.
 inline constexpr BezelShape kVectrexShapes[] = {
     {0.000f, 0.000f, 0.035f, 0.050f, BezelShape::Cut, 0}, // beside the cap, and beside the narrower foot
     {0.962f, 0.000f, 1.000f, 0.050f, BezelShape::Cut, 0},
@@ -238,7 +238,7 @@ inline constexpr BezelShape kVectrexShapes[] = {
     {0.640f, 0.906f, 0.714f, 0.960f, BezelShape::Knob, 0},
 };
 inline constexpr BezelLabel kVectrexLabels[] = {
-    {"VECTREX", 0.500f, 0.033f, 0.0150f, 0x3F86C4, BezelLabel::TvLogo, true},
+    {"VITRINE", 0.500f, 0.033f, 0.0150f, 0x3F86C4, BezelLabel::TvLogo, true},
     {"RESET", 0.567f, 0.896f, 0.0070f, 0x9A9A9C, BezelLabel::Small, true},
     {"OFF/ON", 0.677f, 0.896f, 0.0070f, 0x9A9A9C, BezelLabel::Small, true},
     {"VOLUME", 0.770f, 0.933f, 0.0070f, 0x9A9A9C, BezelLabel::Small, true},

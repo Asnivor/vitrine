@@ -402,6 +402,11 @@ public:
     labels.push_back({look_.title, x, y, size, look_.ink, style, true});
   }
 
+  // Our name, where the maker's or the series' is on the real one.
+  void maker(float x, float y, float size, std::uint32_t colour) {
+    labels.push_back({"VITRINE", x, y, size, colour, BezelLabel::TvLogo, true});
+  }
+
   std::vector<BezelShape> shapes;
   std::vector<BezelLabel> labels;
 
@@ -453,6 +458,7 @@ struct Made {
     f.pills(0.515f, 0.865f, 0.107f, 0, 0.115f, k.rim);
     f.pills(0.515f, 0.865f, 0.107f, 0, 0.085f);
     f.title(0.865f, 0.150f, 0.036f, BezelLabel::Plate);
+    f.maker(0.118f, 0.150f, 0.026f, k.ink);
     break;
   case Case::Wide:
     f.plate(0.022f, 0.055f, 0.978f, 0.945f, k.face);
@@ -463,6 +469,7 @@ struct Made {
     f.pills(0.865f, 0.150f, 0, 0.112f, 0.092f, k.rim);
     f.pills(0.865f, 0.150f, 0, 0.112f, 0.072f);
     f.title(0.500f, 0.165f, 0.036f);
+    f.maker(0.111f, 0.160f, 0.028f, k.ink);
     break;
   case Case::NewWide:
     f.plate(0.013f, 0.045f, 0.987f, 0.955f, k.face);
@@ -473,6 +480,7 @@ struct Made {
     f.pills(0.865f, 0.135f, 0, 0.115f, 0.092f, 0xF2F2F0);
     f.pills(0.865f, 0.135f, 0, 0.115f, 0.072f);
     f.title(0.500f, 0.175f, 0.036f);
+    f.maker(0.500f, 0.822f, 0.030f, 0x6A6C6E);
     break;
   case Case::Crystal:
     f.plate(0.008f, 0.035f, 0.992f, 0.965f, k.face);
@@ -485,6 +493,7 @@ struct Made {
       f.at(BezelShape::RoundButton, x, 0.350f, 0.085f, 0.085f, 0x8A8E90);
     }
     f.title(0.500f, 0.118f, 0.036f);
+    f.maker(0.500f, 0.868f, 0.032f, kDark);
     break;
   case Case::MicroVs:
     f.plate(0.022f, 0.190f, 0.978f, 0.745f, k.face);
@@ -494,7 +503,7 @@ struct Made {
     f.shape(BezelShape::Raised, 0.375f, 0.625f, 0.625f, 0.850f, k.rim);
     f.pills(0.885f, 0.300f, 0, 0.090f, 0.085f);
     f.title(0.255f, 0.690f, 0.034f);
-    f.labels.push_back({"VITRINE", 0.5f, 0.745f, 0.030f, kDark, BezelLabel::TvLogo, true});
+    f.maker(0.500f, 0.745f, 0.030f, kDark);
     break;
   case Case::Folding: {
     f.plate(0.020f, 0.022f, 0.980f, 0.478f, k.face);
@@ -510,6 +519,7 @@ struct Made {
     f.pills(0.880f, 0.560f, 0, 0.055f, 0.055f, kDark);
     f.at(BezelShape::Pill, 0.5f, 0.092f, 0.300f, 0.062f, 0xD2CEC2);
     f.title(0.500f, 0.092f, 0.024f);
+    f.maker(0.500f, 0.905f, 0.022f, k.ink);
     break;
   }
   case Case::Book:
@@ -522,6 +532,7 @@ struct Made {
     f.controls(k.right, 0.895f, 0.820f, 0.120f);
     f.pills(0.590f, 0.755f, 0.055f, 0, 0.055f, kDark);
     f.labels.push_back({k.title, 0.330f, 0.890f, 0.044f, 0xF2F2F0, BezelLabel::MonitorLogo, true});
+    f.maker(0.740f, 0.890f, 0.036f, 0xF2F2F0);
     break;
   case Case::Panorama:
     f.plate(0.030f, 0.100f, 0.970f, 0.540f, kDark);
@@ -535,7 +546,7 @@ struct Made {
     f.plate(0.480f, 0.820f, 0.850f, 0.910f, k.rim);
     f.pills(0.570f, 0.865f, 0.095f, 0, 0.040f);
     f.title(0.495f, 0.768f, 0.013f);
-    f.labels.push_back({"PANORAMA SCREEN", 0.5f, 0.611f, 0.011f, kDark, BezelLabel::Small, true});
+    f.maker(0.500f, 0.611f, 0.011f, kDark);
     break;
   case Case::SuperColor:
     f.plate(0.020f, 0.008f, 0.980f, 0.112f, k.rim);
@@ -551,6 +562,7 @@ struct Made {
     f.controls(k.right, 0.795f, 0.810f, 0.070f);
     f.pills(0.460f, 0.937f, 0.130f, 0, 0.048f);
     f.title(0.500f, 0.160f, 0.017f);
+    f.maker(0.500f, 0.060f, 0.016f, k.ink);
     break;
   case Case::Tronica:
     f.plate(0.030f, 0.050f, 0.970f, 0.950f, k.face);
@@ -561,6 +573,7 @@ struct Made {
     f.pills(0.500f, 0.877f, 0.100f, 0, 0.115f, k.rim);
     f.pills(0.500f, 0.877f, 0.100f, 0, 0.088f, 0x26282A);
     f.title(0.500f, 0.112f, 0.030f);
+    f.maker(0.110f, 0.150f, 0.022f, k.ink);
     break;
   case Case::Konami:
     f.shape(BezelShape::Taper, 0.120f, 0.0f, 0.880f, 1.0f);
@@ -575,6 +588,7 @@ struct Made {
       f.at(BezelShape::RoundButton, x, 0.495f, 0.132f, 0.132f, k.button);
     }
     f.title(0.500f, 0.800f, 0.030f);
+    f.maker(0.500f, 0.640f, 0.022f, k.ink);
     break;
   case Case::Tiger:
     f.shape(BezelShape::Cut, 0.0f, 0.0f, 0.027f, 0.480f);
@@ -592,6 +606,7 @@ struct Made {
       f.at(BezelShape::Pill, x, 0.690f, 0.060f, 0.032f, kGrey);
     }
     f.title(0.500f, 0.140f, 0.058f);
+    f.maker(0.395f, 0.620f, 0.022f, k.ink);
     break;
   case Case::TigerSquare:
     for (const float x : {0.0f, 0.860f}) {
@@ -609,6 +624,7 @@ struct Made {
       f.at(BezelShape::RoundButton, x, 0.735f, 0.055f, 0.055f, k.button);
     }
     f.title(0.500f, 0.170f, 0.080f);
+    f.maker(0.395f, 0.676f, 0.022f, k.ink);
     break;
   }
   // (Its surround is a hair of the front: an LCD lies flat behind it, and throws no light on a wall.)
