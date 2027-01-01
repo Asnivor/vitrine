@@ -13,6 +13,7 @@ it holds no artwork.
   The vector screen (`../vector_screen`) passes its light through them.
 
 The view taken is the one named as a background only, or else the one with the fewest things in it.
+`behind` also says which part of the screen the print covers.
 
 Tests: `tests/screen_artwork_tests.cpp` (`[screen-artwork]`). Used by `src/cores/lcdgames`, `src/cores/vectrex` and
 `src/host/screen_artwork`.

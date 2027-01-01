@@ -80,7 +80,7 @@ TEST_CASE("The background behind a screen is cut out where the screen is", "[scr
   const ScreenArtwork artwork(file);
   const auto picture = artwork.behind(0, 2, 2, kPaper);
   REQUIRE(picture);
-  CHECK(picture->pixels == std::vector<std::uint32_t>{kGreen, kGreen, kPaper, kPaper});
+  CHECK(picture->picture.pixels == std::vector<std::uint32_t>{kGreen, kGreen, kPaper, kPaper});
   CHECK_FALSE(artwork.behind(1, 2, 2, kPaper));
   CHECK(artwork.files_used() == std::vector<std::string>{"DEFAULT.LAY", "back.png"});
 }
@@ -95,11 +95,11 @@ TEST_CASE("Two screens have each their own background, multiplied or with an old
  <overlay element="r"><bounds x="40" y="0" width="~scr1width~" height="~scr1height~"/></overlay></view></mamelayout>)");
   const ScreenArtwork artwork(
       zip({{"default.lay", layout}, {"l.png", png(1, 1, {kRed})}, {"r.png", png(1, 1, {kBlue})}}));
-  CHECK(artwork.behind(0, 1, 1, kPaper).value().pixels.front() == kRed);
-  CHECK(artwork.behind(1, 1, 1, kPaper).value().pixels.front() == kBlue);
+  CHECK(artwork.behind(0, 1, 1, kPaper).value().picture.pixels.front() == kRed);
+  CHECK(artwork.behind(1, 1, 1, kPaper).value().picture.pixels.front() == kBlue);
 }
 
-TEST_CASE("A background a little smaller than the glass goes on to its edge", "[screen-artwork]") {
+TEST_CASE("A case covers the glass round a background a little smaller", "[screen-artwork]") {
   const auto artwork_of = [](std::string_view width) {
     return ScreenArtwork(
         zip({{"default.lay", text("<mamelayout version=\"2\"><element name=\"b\"><image file=\"b.png\"/>"
@@ -109,14 +109,21 @@ TEST_CASE("A background a little smaller than the glass goes on to its edge", "[
                                   "<bounds x=\"0\" y=\"0\" width=\"20\" height=\"1\"/></screen></view></mamelayout>")},
              {"b.png", png(1, 1, {kRed})}}));
   };
-  CHECK(artwork_of("18").behind(0, 20, 1, kPaper).value().pixels == std::vector<std::uint32_t>(20, kRed));
-  CHECK(artwork_of("10").behind(0, 20, 1, kPaper).value().pixels.back() == kPaper); // no edge, but half of it bare
+  const auto seen = artwork_of("18").behind(0, 20, 1, kPaper).value();
+  CHECK(seen.covered.x == 1);
+  CHECK(seen.covered.width == 18);
+  CHECK(seen.picture.pixels[1] == kRed);
+  CHECK(seen.picture.pixels[18] == kRed);
+  CHECK(seen.picture.pixels[19] == kRed); // for a segment that lies a little outside
+  const auto half = artwork_of("10").behind(0, 20, 1, kPaper).value();
+  CHECK(half.covered.x == 1);
+  CHECK(half.covered.width == 19); // bare to that side on purpose
 }
 
 TEST_CASE("A picture alone is stretched to the screen, and pixels are averaged", "[screen-artwork]") {
   const ScreenArtwork artwork(png(2, 1, {0xFFFF0000, 0xFF000000}));
-  CHECK(artwork.behind(0, 1, 1, kPaper).value().pixels.front() == 0xFF800000);
-  CHECK(artwork.behind(0, 2, 2, kPaper).value().pixels ==
+  CHECK(artwork.behind(0, 1, 1, kPaper).value().picture.pixels.front() == 0xFF800000);
+  CHECK(artwork.behind(0, 2, 2, kPaper).value().picture.pixels ==
         std::vector<std::uint32_t>{0xFFFF0000, 0xFF000000, 0xFFFF0000, 0xFF000000});
   CHECK(artwork.sheet("anything", 2, 1).value().pixels == std::vector<std::uint32_t>{0xFFFF0000, 0xFF000000});
 }

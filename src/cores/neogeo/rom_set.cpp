@@ -100,7 +100,8 @@ struct Rom {
   std::span<const std::uint8_t> data;
 };
 
-// "201-p1.p1", "045-pg2.sp2", "p1", "068-p1.bin": a letter for the kind and a number.
+// "201-p1.p1", "045-pg2.sp2", "p1", "068-p1.bin": a letter for the kind and a number. The .ep1 and its like come after
+// the .p1, or before a program ROM with a higher number than theirs ("red.ep2", "214-p5.p5").
 std::optional<Rom> rom_from_name(const emu::NamedFile& file) {
   std::string name = file.name.substr(file.name.find_last_of('/') + 1);
   std::ranges::transform(name, name.begin(),
@@ -154,6 +155,17 @@ Set find_roms(std::span<const emu::NamedFile> files) {
       }
       if (const auto rom = rom_from_name(file)) {
         set.of(rom->kind).push_back(*rom);
+      }
+    }
+    auto& program = set.of('p');
+    const auto later = [](const Rom& rom) { return rom.later; };
+    const bool by_number = std::ranges::all_of(program, [&](const Rom& rom) {
+      return rom.later ||
+             std::ranges::all_of(program, [&](const Rom& other) { return !other.later || other.number < rom.number; });
+    });
+    if (by_number && std::ranges::any_of(program, later)) {
+      for (Rom& rom : program) {
+        rom.later = false;
       }
     }
     for (auto& kind : set.roms) {

@@ -80,6 +80,21 @@ TEST_CASE("Without a television's frame a crop only takes what was black", "[hos
   CHECK(crop.frame(view).height == 574);
 }
 
+TEST_CASE("A part of another shape is shown as it is, and recorded in the picture's own", "[host][crop]") {
+  Picture p;
+  auto view = p.with({64, 0, 640, 574});
+  view.unframed = view.used;
+  host::PictureCrop crop;
+  for (const bool framed : {false, true}) {
+    CHECK(crop.frame(view, framed).width == 640);
+    CHECK(crop.frame(view, framed).height == 574);
+  }
+  host::RecordingCrop recording;
+  CHECK(recording.frame(view).width == 768);
+  view.fixed = true;
+  CHECK(recording.frame(view).width == 640);
+}
+
 TEST_CASE("A recording's crop never cuts what the machine displays", "[host][crop]") {
   Picture p;
   host::RecordingCrop crop(Area{41, 36, 686, 512}); // as the window had it

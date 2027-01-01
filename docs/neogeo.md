@@ -42,6 +42,8 @@ banks.
 
 - **Joysticks** with A to D, Start and Select. On the keyboard A and B are Z and X, C and D are A and S.
 - **The Mahjong controller** with 21 buttons, by itself for the games that were made for it, or by the setting.
+- **Borders**: games draw in all 320 dots of a line or leave 8 black at each side. `look_at_sides` in `neogeo.cpp` tells them apart, without the
+  lowest 8 lines, which *Metal Slug* and *Turf Masters* leave uncovered, and the picture is shown without the strips (`VideoView::used`).
 - **The memory card** of 2K is in its slot unless it is taken out in the settings. It is saved for each cartridge, together with a board's battery.
   A file in its slot is a card for any number of games.
 

@@ -29,7 +29,11 @@ namespace {
 
 // A set of ROMs as MAME has it, which the slot makes one file of. Skips the test when it isn't here.
 void insert_set(TestMachine& machine, const std::string& name) {
-  const auto path = cores::testing::kLocalData / "consoles/neogeo" / (name + ".zip");
+  const auto folder = cores::testing::kLocalData / "consoles/neogeo";
+  auto path = folder / (name + ".zip");
+  if (!std::filesystem::exists(path)) {
+    path = folder / "mame-sl" / (name + ".zip");
+  }
   if (!std::filesystem::exists(path)) {
     SKIP("Local software is missing: " << path.string());
   }
@@ -124,6 +128,16 @@ TEST_CASE("Neo Geo: a set of ROMs becomes one file", "[neogeo]") {
   SECTION("another version in a folder isn't looked at") {
     const Bytes other = program_rom(0x100000, 9);
     files.push_back({"other/201-p1a.p1", other});
+    const auto image = cores::neogeo::neo_from_set(files);
+    REQUIRE(image);
+    CHECK(std::ranges::equal(NeoFile::parse(*image).program, first));
+  }
+  SECTION("program ROMs named by colours, before the one with the highest number") {
+    std::erase_if(files, [](const emu::NamedFile& file) { return file.name.ends_with(".p1"); });
+    const std::span<const std::uint8_t> all(first);
+    files.push_back({"214-p5.p5", all.subspan(0x100000)});
+    files.push_back({"red.ep2", all.subspan(0x80000, 0x80000)});
+    files.push_back({"blue.ep1", all.first(0x80000)});
     const auto image = cores::neogeo::neo_from_set(files);
     REQUIRE(image);
     CHECK(std::ranges::equal(NeoFile::parse(*image).program, first));
@@ -250,7 +264,7 @@ TEST_CASE("Neo Geo: the chips on the boards", "[neogeo]") {
 
 TEST_CASE("Neo Geo: sets of ROMs start and take their controls", "[neogeo]") {
   for (const char* model : {"export", "japan"}) {
-    for (const char* name : {"nam1975", "fatfury1", "viewpoin", "samsho", "mslug", "kof98", "blazstar"}) {
+    for (const char* name : {"nam1975", "fatfury1", "viewpoin", "samsho", "mslug", "kof96a", "kof98", "blazstar"}) {
       DYNAMIC_SECTION(model << ", " << name) {
         TestMachine machine("neogeo", model);
         insert_set(machine, name);

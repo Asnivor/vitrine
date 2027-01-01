@@ -148,7 +148,7 @@ TEST_CASE("A printed scene is behind the segments, which darken it", "[lcdglass]
   std::array<std::uint8_t, 1> darkness{0};
   glass.draw(darkness);
   const std::array<std::uint32_t, 4> scene{0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFF808080};
-  glass.set_scenery(0, 0, 4, 1, scene);
+  glass.set_scenery({0, 0, 4, 1}, scene, {0, 0, 4, 1});
   glass.draw(darkness);
   for (int x = 0; x < 4; ++x) {
     CHECK(at(glass, x, 0) == scene[static_cast<std::size_t>(x)]);
@@ -162,6 +162,21 @@ TEST_CASE("A printed scene is behind the segments, which darken it", "[lcdglass]
   glass.draw(darkness);
   CHECK(at(glass, 0, 0) == 0xFFC8C8C8);
   CHECK(at(glass, 2, 0) == 0xFF000000);
+}
+
+TEST_CASE("The case covers the glass round a printed scene, but no segment", "[lcdglass]") {
+  LcdGlass glass(6, 1, {1, 2, 3});
+  glass.add_pane("<svg viewBox=\"0 0 6 1\"><g><title>0</title><rect x=\"4\" width=\"1\" height=\"1\"/></g></svg>", 0, 0,
+                 6, 1, kPaper, [](std::string_view /*title*/) { return 0; });
+  constexpr std::uint32_t kCase = 0xFF010203;
+  constexpr std::uint32_t kPrint = 0xFFFF0000;
+  const std::array<std::uint32_t, 6> scene{kPrint, kPrint, kPrint, kPrint, kPrint, kPrint};
+  const auto seen = glass.set_scenery({0, 0, 6, 1}, scene, {1, 0, 2, 1});
+  CHECK(seen.x == 1);
+  CHECK(seen.width == 4);
+  CHECK(seen.height == 1);
+  glass.draw(std::array<std::uint8_t, 1>{0});
+  CHECK(glass.picture() == std::vector<std::uint32_t>{kCase, kPrint, kPrint, kPrint, kPrint, kCase});
 }
 
 TEST_CASE("An edge between two pixels covers half of each", "[lcdglass]") {

@@ -214,32 +214,46 @@ namespace {
   return {x, y, std::max(a.x + a.width, b.x + b.width) - x, std::max(a.y + a.height, b.y + b.height) - y};
 }
 
-// A print that is a little smaller than the glass: the case hid the rest, so its edge goes on to the picture's.
-void fill_rim(Picture& picture, const LayoutRect& glass, const LayoutRect& scene) {
-  constexpr int kWidest = 12; // a rim of more than a twelfth of the glass is meant to be there
+// The part of a picture of the glass that `scene` covers. A print much smaller than the glass is meant to be so: all of
+// it.
+[[nodiscard]] ScreenArtwork::Part part_covered(const Picture& picture, const LayoutRect& glass,
+                                               const LayoutRect& scene) {
+  constexpr int kWidestRim = 5; // a part of the glass
   const auto inside = [](std::int64_t from, std::int64_t length, std::int64_t glass_from, std::int64_t glass_length,
                          int size) {
     int first =
         static_cast<int>((std::max<std::int64_t>(from - glass_from, 0) * size + glass_length - 1) / glass_length);
-    int last =
-        static_cast<int>(std::min<std::int64_t>(from + length - glass_from, glass_length) * size / glass_length) - 1;
-    first = first > size / kWidest ? 0 : first;
-    last = last < size - 1 - size / kWidest ? size - 1 : last;
-    return std::pair{first, last};
+    int end = static_cast<int>(std::min<std::int64_t>(from + length - glass_from, glass_length) * size / glass_length);
+    first = first > size / kWidestRim ? 0 : first;
+    end = end < size - size / kWidestRim ? size : end;
+    return std::pair{first, end - first};
   };
   if (glass.width <= 0 || glass.height <= 0) {
+    return {0, 0, picture.width, picture.height};
+  }
+  const auto [x, width] = inside(scene.x, scene.width, glass.x, glass.width, picture.width);
+  const auto [y, height] = inside(scene.y, scene.height, glass.y, glass.height, picture.height);
+  return {x, y, width, height};
+}
+
+// Round the part with the print, the print again as in a mirror: a segment may lie a little outside it.
+void mirror_round(Picture& picture, const ScreenArtwork::Part& part) {
+  const auto turned = [](int at, int from, int length) {
+    const int inside = at < from ? 2 * from - at : at >= from + length ? 2 * (from + length - 1) - at : at;
+    return std::clamp(inside, from, from + length - 1);
+  };
+  const auto index = [&](int x, int y) {
+    return static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width) + static_cast<std::size_t>(x);
+  };
+  if (part.width <= 0 || part.height <= 0) {
     return;
   }
-  const auto [left, right] = inside(scene.x, scene.width, glass.x, glass.width, picture.width);
-  const auto [top, bottom] = inside(scene.y, scene.height, glass.y, glass.height, picture.height);
   for (int y = 0; y < picture.height; ++y) {
     for (int x = 0; x < picture.width; ++x) {
-      if (x < left || x > right || y < top || y > bottom) {
-        const auto at = [&](int column, int row) {
-          return static_cast<std::size_t>(row) * static_cast<std::size_t>(picture.width) +
-                 static_cast<std::size_t>(column);
-        };
-        picture.pixels[at(x, y)] = picture.pixels[at(std::clamp(x, left, right), std::clamp(y, top, bottom))];
+      const int from_x = turned(x, part.x, part.width);
+      const int from_y = turned(y, part.y, part.height);
+      if (from_x != x || from_y != y) {
+        picture.pixels[index(x, y)] = picture.pixels[index(from_x, from_y)];
       }
     }
   }
@@ -247,15 +261,17 @@ void fill_rim(Picture& picture, const LayoutRect& glass, const LayoutRect& scene
 
 } // namespace
 
-std::optional<Picture> ScreenArtwork::behind(int screen, int width, int height, std::uint32_t paper) const {
+std::optional<ScreenArtwork::Scene> ScreenArtwork::behind(int screen, int width, int height,
+                                                          std::uint32_t paper) const {
   Picture result{width, height, {}};
   result.pixels.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), paper | 0xFF000000u);
+  const Part all{0, 0, width, height};
   if (alone_) {
     if (screen != 0) {
       return std::nullopt;
     }
     lay(result, kWhole, {.element = {}, .file = {}, .place = kWhole});
-    return result;
+    return Scene{std::move(result), all};
   }
   const auto chosen = choose(screen);
   if (!chosen) {
@@ -272,10 +288,9 @@ std::optional<Picture> ScreenArtwork::behind(int screen, int width, int height, 
       scene = scene ? both(*scene, layer.place) : layer.place;
     }
   }
-  if (scene) {
-    fill_rim(result, glass, *scene);
-  }
-  return result;
+  const Part covered = scene ? part_covered(result, glass, *scene) : all;
+  mirror_round(result, covered);
+  return Scene{std::move(result), covered};
 }
 
 std::optional<Picture> ScreenArtwork::sheet(std::string_view element, int width, int height) const {

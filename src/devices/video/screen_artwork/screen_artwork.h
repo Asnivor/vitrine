@@ -27,9 +27,16 @@ public:
   // Throws std::runtime_error for a file that is neither.
   explicit ScreenArtwork(std::span<const std::uint8_t> file);
 
+  struct Part {
+    int x = 0, y = 0, width = 0, height = 0;
+  };
+  struct Scene {
+    Picture picture;
+    Part covered; // the part with the print; round it is its reflection, which a case hides
+  };
   // What lies behind a screen of the game, as large as the screen is here and with nothing of it to see through:
   // where the artwork has holes, `paper` shows. Nullopt if it has nothing for that screen.
-  [[nodiscard]] std::optional<Picture> behind(int screen, int width, int height, std::uint32_t paper) const;
+  [[nodiscard]] std::optional<Scene> behind(int screen, int width, int height, std::uint32_t paper) const;
 
   // The picture that the layout calls `element`, as it lies on the first screen. Without a layout it is the picture.
   // Outside it, and where the sheet is cut out, the alpha is 0.

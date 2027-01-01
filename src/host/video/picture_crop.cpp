@@ -53,7 +53,8 @@ emu::VideoView PictureCrop::frame(const emu::VideoView& view, bool framed) {
     height_ = view.height;
     framed_ = framed;
   }
-  if (!framed && view.unframed.w > 0 && view.unframed.h > 0) {
+  const bool exact = view.used == view.unframed;
+  if ((!framed || exact) && view.unframed.w > 0 && view.unframed.h > 0) {
     current_ = view.unframed;
     return crop_view(view, *current_);
   }
@@ -71,7 +72,7 @@ emu::VideoView PictureCrop::frame(const emu::VideoView& view, bool framed) {
 }
 
 emu::VideoView RecordingCrop::frame(const emu::VideoView& view) {
-  if (view.unframed.w > 0 && view.unframed.h > 0) {
+  if (view.unframed.w > 0 && view.unframed.h > 0 && (view.fixed || view.used != view.unframed)) {
     return crop_view(view, view.unframed);
   }
   const auto& used = view.used;

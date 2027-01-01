@@ -397,6 +397,17 @@ std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, con
       if (slots[i].id == "tape" && program != slots.end() && takes(*program, utf8(path.filename()))) {
         return static_cast<std::size_t>(program - slots.begin());
       }
+      // a game's or a saved one's by its extension, and not of the card's size
+      if (const auto card = bay.card(i)) {
+        std::error_code unknown;
+        if (std::filesystem::file_size(path, unknown) != card->image.size() && !unknown) {
+          const auto game = std::find_if(slots.begin() + static_cast<std::ptrdiff_t>(i) + 1, slots.end(),
+                                         [&](const auto& slot) { return takes(slot, utf8(path.filename())); });
+          if (game != slots.end()) {
+            return static_cast<std::size_t>(game - slots.begin());
+          }
+        }
+      }
       // a cartridge's or a disk's by its extension, and too big for a cartridge
       constexpr std::uintmax_t kLargestCartridge = 128 * 1024;
       const auto disk = std::ranges::find(slots, "disk1", &emu::MediaSlot::id);
@@ -415,14 +426,19 @@ std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, con
       auto names = archive.names();
       std::ranges::sort(names);
       std::optional<std::size_t> for_texts;
+      std::optional<std::size_t> for_cards;
       for (std::size_t i = 0; i < slots.size(); ++i) {
         const auto files = taken(slots[i], names);
         if (!files.empty() && extension_of(names[files.front()]) != "txt") {
-          return i;
+          if (!bay.card(i)) {
+            return i;
+          }
+          for_cards = for_cards.value_or(i);
+          continue;
         }
         for_texts = for_texts || files.empty() ? for_texts : std::optional(i);
       }
-      if (for_texts) {
+      if (for_texts && !for_cards) {
         return for_texts;
       }
       // nothing by extension: a set of files a slot merges (a flux dump's track files)
@@ -431,6 +447,9 @@ std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, con
         if (bay.merge_files(i, unpacked.files)) {
           return i;
         }
+      }
+      if (for_cards) { // a game's ROMs may be .bin files as well, so a card's slot comes last
+        return for_cards;
       }
     } while (archive.open_inner());
   } catch (const std::exception&) {

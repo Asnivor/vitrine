@@ -51,8 +51,11 @@ struct VideoView {
   };
   Area used{};
   // Where `used` leaves out what only a television's frame hid: the part to show without such a frame, which loses
-  // nothing but black. Empty: `used`.
+  // nothing but black. Empty: `used`. The same as `used`: the part has another shape than the picture, and is shown as
+  // it is in a frame too. A recording then keeps the picture's shape, unless the part is `fixed`: the same all the
+  // time.
   Area unframed{};
+  bool fixed = false;
   // The picture is drawn of lines and not of dots, so that it may have any size: whole multiples of it are no better.
   bool smooth = false;
 

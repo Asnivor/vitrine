@@ -123,8 +123,8 @@ private:
 } // namespace
 
 LcdGlass::LcdGlass(int width, int height, const Colour& surround)
-    : width_(width), height_(height),
-      base_(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), packed(surround)), picture_(base_) {}
+    : width_(width), height_(height), surround_(packed(surround)),
+      base_(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), surround_), picture_(base_) {}
 
 void LcdGlass::add(std::string_view svg, const Place& place, const Colour& paper, bool lit,
                    const std::function<int(std::string_view)>& segment) {
@@ -162,7 +162,8 @@ void LcdGlass::add(std::string_view svg, const Place& place, const Colour& paper
   stale_ = true;
 }
 
-void LcdGlass::set_scenery(int x, int y, int width, int height, std::span<const std::uint32_t> picture) {
+LcdGlass::Place LcdGlass::set_scenery(const Place& pane, std::span<const std::uint32_t> picture, const Place& open) {
+  const auto& [x, y, width, height] = pane;
   if (scenery_.empty()) {
     scenery_ = base_;
   }
@@ -171,12 +172,36 @@ void LcdGlass::set_scenery(int x, int y, int width, int height, std::span<const 
                                       static_cast<std::size_t>(width));
     std::ranges::copy(line, scenery_.begin() + static_cast<std::ptrdiff_t>(y + row) * width_ + x);
   }
+  const auto is_here = [&](const Shape& shape) {
+    return shape.x >= x && shape.x < x + width && shape.y >= y && shape.y < y + height;
+  };
   for (const Shape& shape : printed_) {
-    if (shape.x >= x && shape.x < x + width && shape.y >= y && shape.y < y + height) {
+    if (is_here(shape)) {
       stain(scenery_, shape, 255);
     }
   }
+  int left = open.x;
+  int top = open.y;
+  int right = open.x + open.width;
+  int bottom = open.y + open.height;
+  for (const Shape& shape : shapes_) {
+    if (is_here(shape)) {
+      left = std::min(left, shape.x);
+      top = std::min(top, shape.y);
+      right = std::max(right, shape.x + shape.width);
+      bottom = std::max(bottom, shape.y + static_cast<int>(shape.cover.size()) / shape.width);
+    }
+  }
+  for (int row = y; row < y + height; ++row) {
+    for (int column = x; column < x + width; ++column) {
+      if (row < top || row >= bottom || column < left || column >= right) {
+        scenery_[static_cast<std::size_t>(row) * static_cast<std::size_t>(width_) + static_cast<std::size_t>(column)] =
+            surround_;
+      }
+    }
+  }
   stale_ = true;
+  return {left, top, right - left, bottom - top};
 }
 
 void LcdGlass::show_scenery(bool shown) {

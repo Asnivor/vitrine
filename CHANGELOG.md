@@ -9,6 +9,10 @@ Changes that users will notice. For the technical details see the commit history
 - The Jaguar shades its 3D objects as it should. The silver "ATARI" that tumbles in when a game starts was mostly missing, and games with smoothly shaded 3D objects had wrong shades as well.
 - The Jaguar takes `.rom`, `.cof` and `.abs` files, and its `.jag` programs start. Most of the newer games made by enthusiasts come as one of these. They start at once, without the console's own title.
 - The Jaguar's picture ends in a straight line at the bottom, and the PAL model has no black strip there.
+- Neo Geo: a game's zip dropped onto the window goes into the cartridge slot. Some went to the memory card and were refused.
+- Neo Geo: games that leave a black strip at both sides, such as *Metal Slug*, are shown without it. The new setting **Borders** brings the strips back.
+- Neo Geo: the revised set of *The King of Fighters '96* (`kof96a`) is taken.
+- Game & Watch and the other LCD games: a printed background fills the window in the case. Stripes round it, and the dark corners of the glass, are gone.
 
 ## 0.3.0 (2027-01-01)
 

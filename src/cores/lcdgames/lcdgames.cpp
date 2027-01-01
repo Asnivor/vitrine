@@ -336,18 +336,24 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    return {lit_shown_ ? lit_.data() : glass_.picture().data(),
-            glass_.width(),
-            glass_.height(),
-            glass_.width(),
-            glass_.width(),
-            glass_.height()};
+    VideoView view{lit_shown_ ? lit_.data() : glass_.picture().data(),
+                   glass_.width(),
+                   glass_.height(),
+                   glass_.width(),
+                   glass_.width(),
+                   glass_.height()};
+    if (game_.socket == Socket::None) { // the case covers the rest
+      view.used = view.unframed = scenery_shown_ && seen_.w > 0 ? seen_ : panes_;
+      view.fixed = true;
+    }
+    return view;
   }
   void put_settings(const SettingsValues& settings) override {
     volume_ = static_cast<int>(settings.get_int("volume"));
     glass_.set_ghost(static_cast<std::uint8_t>(settings.get_int("ghost") * 255 / 100));
     if (game_.socket == Socket::None) {
-      glass_.show_scenery(settings.get_bool("scenery"));
+      scenery_shown_ = settings.get_bool("scenery");
+      glass_.show_scenery(scenery_shown_);
     }
     inverted_ = game_.socket != Socket::None && settings.get_string("console") == kInverted;
     play();
@@ -423,6 +429,12 @@ public:
   }
 
 private:
+  // The smallest area with both in it.
+  [[nodiscard]] static VideoView::Area both(const VideoView::Area& one, const VideoView::Area& other) {
+    const int x = std::min(one.x, other.x);
+    const int y = std::min(one.y, other.y);
+    return {x, y, std::max(one.x + one.w, other.x + other.w) - x, std::max(one.y + one.h, other.y + other.h) - y};
+  }
   // What was printed behind the glass, where the user has a picture of it.
   void hang_scenery(const CoreCreateParams& params, const Game& game, const Layout& layout) {
     const auto file = params.firmware ? params.firmware(std::string(kArtworkFile) + lcdgames::artwork_name(game))
@@ -432,14 +444,26 @@ private:
     }
     try {
       const devices::ScreenArtwork artwork(*file);
+      bool any = false;
       const std::uint32_t paper = std::uint32_t{kPaper[0]} << 16 | std::uint32_t{kPaper[1]} << 8 | kPaper[2];
       for (std::size_t index = 0; index < layout.places.size(); ++index) {
         const Layout::Place& place = layout.places[index];
-        if (const auto picture = artwork.behind(static_cast<int>(index), place.width, place.height, paper)) {
-          glass_.set_scenery(place.x, place.y, place.width, place.height, picture->pixels);
+        VideoView::Area part{place.x, place.y, place.width, place.height};
+        if (const auto scene = artwork.behind(static_cast<int>(index), place.width, place.height, paper)) {
+          const auto& covered = scene->covered;
+          const auto seen =
+              glass_.set_scenery({place.x, place.y, place.width, place.height}, scene->picture.pixels,
+                                 {place.x + covered.x, place.y + covered.y, covered.width, covered.height});
+          part = {seen.x, seen.y, seen.width, seen.height};
+          any = true;
         }
+        seen_ = index == 0 ? part : both(seen_, part);
+      }
+      if (!any) {
+        seen_ = {};
       }
     } catch (const std::exception& e) {
+      seen_ = {};
       if (params.message) {
         params.message("The artwork of " + std::string(game.name) + " can't be used: " + e.what());
       }
@@ -478,6 +502,8 @@ private:
     for (std::size_t index = 0; index < game.panes.size(); ++index) {
       const auto drawing = load(params, core, game, kDrawings.at(index), game.panes[index].drawing);
       const Layout::Place& place = layout.places[index];
+      const VideoView::Area pane{place.x, place.y, place.width, place.height};
+      panes_ = index == 0 ? pane : both(panes_, pane);
       const std::string_view svg(reinterpret_cast<const char*>(drawing.data()), drawing.size());
       if (game.socket == Socket::None) {
         glass_.add_pane(svg, place.x, place.y, place.width, place.height, kPaper, segment_of);
@@ -646,6 +672,9 @@ private:
 
   const Game& game_;
   devices::LcdGlass glass_;
+  VideoView::Area panes_{};   // the glass without its rim
+  VideoView::Area seen_{};    // with a printed background: what the case leaves open
+  bool scenery_shown_ = true; // a cosmetic setting
   devices::LcdResponse response_;
   std::array<std::uint8_t, kSegments> driven_{}; // which segments have a voltage across them
   std::vector<std::size_t> buttons_;

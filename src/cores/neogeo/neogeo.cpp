@@ -192,16 +192,22 @@ public:
     }
     frame_end_ += SnkLspc::kFrameCycles;
     play_to(clock_);
+    look_at_sides();
     return end_frame(flags, frame_cycle_);
   }
 
   [[nodiscard]] VideoView video() const override {
     // A dot is 1/6 of a microsecond, a square one with the lines doubled 1/12.27
     constexpr int kShown = 654;
-    return {picture_.pixels().data(), SnkLspc::kWidth, SnkLspc::kHeight, SnkLspc::kWidth, kShown, SnkLspc::kHeight * 2};
+    VideoView view{picture_.pixels().data(), SnkLspc::kWidth, SnkLspc::kHeight,
+                   SnkLspc::kWidth,          kShown,          SnkLspc::kHeight * 2};
+    if (crops_sides_ && wide_ == 0)
+      view.used = view.unframed = {kSide, 0, SnkLspc::kWidth - 2 * kSide, SnkLspc::kHeight};
+    return view;
   }
 
   void put_settings(const SettingsValues& settings) override {
+    crops_sides_ = settings.get_string("borders") == "crop";
     constexpr int kFull = 75;
     constexpr int kMusic = 250; // the two parts as they are mixed on the board, in 256ths
     constexpr int kTones = 215;
@@ -366,6 +372,27 @@ public:
   }
 
 private:
+  static constexpr int kSide = 8;
+  static constexpr int kWideFrames = 600;
+
+  // Whether the game draws in the outermost dots. Its lowest lines don't count: some that cover the sides forget these.
+  void look_at_sides() {
+    constexpr int kLowest = 8;
+    constexpr std::uint32_t kBright = 0xF0F0F0;
+    wide_ = std::max(wide_ - 1, 0);
+    if (wide_ > kWideFrames / 2)
+      return; // not every frame: it makes no difference
+    const auto lit = [](std::uint32_t pixel) { return (pixel & kBright) != 0; };
+    for (int y = 0; y < SnkLspc::kHeight - kLowest; ++y) {
+      const auto row =
+          std::span(picture_.pixels()).subspan(static_cast<std::size_t>(y) * SnkLspc::kWidth, SnkLspc::kWidth);
+      if (std::ranges::any_of(row.first(kSide), lit) || std::ranges::any_of(row.last(kSide), lit)) {
+        wide_ = kWideFrames;
+        return;
+      }
+    }
+  }
+
   static constexpr std::uint32_t kVectors = 0x80;
   static constexpr int kProgramWait = 1;
   static constexpr int kCardWait = 2;
@@ -675,6 +702,8 @@ private:
   Processor cpu_{*this};
   SoundCpu z80_;
   SnkLspc picture_;
+  bool crops_sides_ = true; // a cosmetic setting
+  int wide_ = kWideFrames;  // for how many frames more the sides count as used; no state has it
   Ym2610 music_;
   Cartridge cartridge_{ram_};
   CartridgeBatteries batteries_{"NeoGeo-card", "card", kCardSize};
@@ -819,6 +848,13 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_int("volume", "Volume", "", 75, 0, 100);
+      schema.add_enum(
+          "borders", "Borders",
+          "Many games leave a strip of 8 dots black at the left and right of the picture, which the cabinet's "
+          "or the television's frame hid, and some of them not quite down to the bottom. Crop: without these "
+          "strips, in the games that have them. Show: everything that the console sends. Recorded video keeps "
+          "the whole picture.",
+          "crop", {{"crop", "Crop"}, {"show", "Show"}});
       return schema;
     }();
     return kSettings;

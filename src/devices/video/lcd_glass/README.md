@@ -20,3 +20,4 @@ glass (`add_lit_pane`).
 Tests: `tests/lcd_glass_tests.cpp` (`[lcdglass]`). Used by `src/cores/lcdgames` and `src/cores/vfdgames`.
 
 What was printed behind the glass takes the place of the plain paper (`set_scenery`); a dark segment multiplies it.
+The surround covers what is outside the print, unless a segment is there.

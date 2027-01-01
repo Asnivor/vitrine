@@ -37,9 +37,16 @@ public:
     add(svg, {x, y, width, height}, glass, true, segment);
   }
 
-  // Puts a picture of a pane's size behind the pane at `x` and `y` in the paper's place: pixels of 0xFFRRGGBB. Its
-  // segments then darken the picture.
-  void set_scenery(int x, int y, int width, int height, std::span<const std::uint32_t> picture);
+  struct Place {
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+  };
+  // Puts a picture of a pane's size behind the pane at `pane` in the paper's place: pixels of 0xFFRRGGBB. Its
+  // segments then darken the picture. The case covers what is outside `open`, a part of the whole picture, but no
+  // segment: the result is the part that is seen.
+  Place set_scenery(const Place& pane, std::span<const std::uint32_t> picture, const Place& open);
   // Whether the scenery is seen; the paper is without it.
   void show_scenery(bool shown);
 
@@ -55,12 +62,6 @@ public:
   [[nodiscard]] int height() const { return height_; }
 
 private:
-  struct Place {
-    int x = 0;
-    int y = 0;
-    int width = 0;
-    int height = 0;
-  };
   struct Shape {
     static constexpr std::size_t kPrinted = ~std::size_t{0};
     std::size_t segment = 0; // or kPrinted
@@ -81,6 +82,7 @@ private:
 
   int width_;
   int height_;
+  std::uint32_t surround_;
   std::vector<std::uint32_t> base_;
   std::vector<std::uint32_t> picture_;
   std::vector<std::uint32_t> scenery_; // the whole picture with every pane's, or empty

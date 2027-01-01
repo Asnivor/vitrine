@@ -83,6 +83,42 @@ TEST_CASE("A zip's media for a slot come out in name order with archive paths", 
   CHECK_THROWS_WITH(host::read_media_files(none, *bay, 0), ContainsSubstring("nothing the Tape slot takes"));
 }
 
+// A console with a slot for a memory card before the one for its games, which takes a set of ROMs as one.
+class CardBay final : public emu::MediaBay {
+public:
+  [[nodiscard]] std::span<const emu::MediaSlot> slots() const override { return slots_; }
+  std::size_t add(std::size_t, std::vector<std::uint8_t>, std::string) override { return 0; }
+  void select(std::size_t, std::optional<std::size_t>) override {}
+  void remove(std::size_t, std::size_t) override {}
+  [[nodiscard]] std::vector<std::string> queue(std::size_t) const override { return {}; }
+  [[nodiscard]] std::optional<std::size_t> current(std::size_t) const override { return std::nullopt; }
+  [[nodiscard]] std::optional<Written> card(std::size_t slot) const override {
+    return slot == 0 ? std::optional(Written{std::vector<std::uint8_t>(16), "bin"}) : std::nullopt;
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override {
+    return slot == 1 && files.size() > 1 ? std::optional(std::vector<std::uint8_t>{1}) : std::nullopt;
+  }
+
+private:
+  std::vector<emu::MediaSlot> slots_{{"card", "Memory card", {"bin"}, false},
+                                     {"cartridge", "Cartridge", {"neo", "bin"}, false}};
+};
+
+TEST_CASE("A game with .bin files isn't taken for a memory card", "[host][media]") {
+  const auto dir = temp_dir();
+  const CardBay bay;
+  host::ZipWriter set;
+  set.add("p1.p1", bytes({1}), true);
+  set.add("other/p1.bin", bytes({2}), true);
+  write(dir / "set.zip", set.finish());
+  CHECK(host::media_slot_for(dir / "set.zip", bay) == 1u);
+  write(dir / "card.bin", std::vector<std::byte>(16));
+  CHECK(host::media_slot_for(dir / "card.bin", bay) == 0u);
+  write(dir / "game.bin", std::vector<std::byte>(32));
+  CHECK(host::media_slot_for(dir / "game.bin", bay) == 1u);
+}
+
 TEST_CASE("Media in other archives than zips", "[host][media]") {
   const auto archives = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/archives";
   auto s = make_session();
