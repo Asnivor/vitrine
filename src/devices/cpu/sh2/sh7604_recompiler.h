@@ -14,15 +14,19 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace vitrine::devices {
 
 // The processor's cache is emulated with what is in it, so code is made from lines of that cache: a Unit is a line with
-// these words at this address in this way, and the code of the blocks that begin in it. Sh2Cache::units has the number
-// of each line's unit while that is known. Programs elsewhere are the interpreter's.
+// these words at this address, in whichever way, and the code of the blocks that begin in it. Sh2Cache::units has the
+// number of each line's unit while that is known. Programs elsewhere are the interpreter's.
 //
 // Besides what the interpreter wants, the Link has:
+//   bool sh2_write_soon(cpu, address, value, bytes, time), if it likes: a write that it can do at once, without
+//   anything
+//                                                that would be news to this processor; no if it isn't one
 //   std::int64_t sh2_limit(Sh7604<Link>& cpu);   the clock from which on an instruction may not begin; it may become
 //                                                less while the processor reads or writes outside
 template <class Link>
@@ -39,8 +43,9 @@ class Sh7604Recompiler {
   using Cache = recompiler::RegisterCache;
 
 public:
-  // `eager`: code is made at once, for a test.
-  Sh7604Recompiler(Cpu& cpu, Link& link, bool eager = false);
+  // `eager`: code is made at once, for a test. `other`: one of a second processor that runs the same programs. They
+  // share what they make, and take turns in one thread.
+  Sh7604Recompiler(Cpu& cpu, Link& link, bool eager = false, const Sh7604Recompiler* other = nullptr);
 
   [[nodiscard]] bool available() const { return enter_ != nullptr; }
   // How many lines of programs it has met since it last began anew
@@ -77,9 +82,8 @@ private:
 
   struct Unit {
     std::uint32_t address = 1; // of the line; 1 is nobody's
-    std::uint32_t way = 0;
-    std::uint32_t next = 0; // in its bucket
-    std::uint32_t unused = 0;
+    std::uint32_t next = 0;    // in its bucket
+    std::array<std::uint32_t, 2> unused{};
     std::array<std::uint32_t, 4> words{};
     std::array<const void*, 8> entries{};
     std::array<const void*, 8> careful{};
@@ -113,7 +117,7 @@ private:
       kLoad,
     };
     Kind kind = Kind::kLeave;
-    std::array<Jump, 2> from{};
+    Jump from;
     Label back;
     Cache::Changed changed{};
     Place place;
@@ -123,6 +127,7 @@ private:
     std::uint64_t site = 0;
     Size size = Size::k32;
     int to = 0; // the host's register for what is loaded
+    std::uint32_t known = kNowhere; // the address, if it isn't in a register
     Reason reason = kNext;
     const void* const* careful = nullptr; // what goes on if only the limit is close
   };
@@ -144,8 +149,12 @@ private:
   // The processor's state is complete: the write may stop it, or begin its program again.
   static std::intptr_t write(Sh7604Recompiler* self, std::intptr_t address, std::intptr_t value, std::intptr_t site);
 
+  // The same for a write that touches nothing else. No: it has to be done by write().
+  bool write_soon(std::uint32_t to, std::uint32_t value, int bytes);
+
   void make_frame();
-  void drop_all();
+  // No if the other processor is in the middle of a block
+  bool drop_all();
   void look_at_limit() { cpu_.stop_ = std::min(cpu_.attention_, link_.sh2_limit(cpu_)); }
   // The most clocks that come after an instruction, how many bytes it moves, whether the program goes on in the same
   // line, whether it comes after a jump, the line's unit, and pc while it is executed
@@ -154,7 +163,11 @@ private:
   enum Verdict : std::uint8_t { kStop, kGo, kClose };
   static constexpr int kVerdict = 32; // where read() has kStop as 1 and kClose as 2
   [[nodiscard]] Verdict goes_on(std::uint64_t site);
-  std::uint32_t find_unit(std::uint32_t address, std::uint32_t way, const std::uint32_t* words);
+  std::uint32_t find_unit(std::uint32_t address, const std::uint32_t* words);
+  // Where the cache has the number of the unit that is at a line's address now
+  [[nodiscard]] const std::uint32_t& unit_at(std::uint32_t address) const {
+    return in_data(address) ? cpu_.cache_.units_[data_place(address)] : cpu_.cache_.codes_[address >> 4 & 63].unit;
+  }
   // The unit of the line at that address, 0 if it isn't in the cache.
   std::uint32_t know_line(std::uint32_t address);
   bool compile(std::uint32_t unit, bool careful);
@@ -192,6 +205,8 @@ private:
   void branch(std::size_t index);
   void slot(std::size_t index, std::uint32_t target, bool to_register);
   void load(std::uint32_t bytes, int guest, int moves);
+  void load_from(std::uint32_t address, std::uint32_t bytes, int guest);
+  void expect_load(std::uint32_t bytes, int guest, Jump elsewhere, std::uint32_t known = kNowhere);
   void store(std::uint32_t bytes, int guest);
   void put_out(std::uint32_t bytes);
   void store_before(std::uint32_t bytes, unsigned n, int guest);
@@ -239,22 +254,37 @@ private:
   // The registers beside the sixteen, as the register cache numbers them
   static constexpr int kProcedure = 16, kGlobal = 17, kVector = 18, kSumHigh = 19, kSumLow = 20;
 
+  // Nothing in the code is of one processor alone.
+  struct Library {
+    recompiler::CodeMemory memory{kCodeBytes};
+    recompiler::Frame enter = nullptr;
+    const void* leave = nullptr;   // with the reason in the first scratch register
+    const void* missing = nullptr; // there is no block at pc
+    const void* missing_careful = nullptr;
+    std::vector<Unit> units = std::vector<Unit>(kUnits);
+    std::vector<std::uint32_t> buckets = std::vector<std::uint32_t>(kBuckets);
+    std::uint32_t used = 1;
+    int running = 0;       // blocks that a processor is in
+    std::uint32_t age = 0; // how often all was dropped
+  };
+
   Cpu& cpu_;
   Link& link_;
   const bool eager_;
-  recompiler::CodeMemory memory_{kCodeBytes};
+  const std::shared_ptr<Library> library_;
+  recompiler::CodeMemory& memory_ = library_->memory;
   Emitter emitter_;
   std::array<std::intptr_t, 21> places_{};
   Cache registers_;
-  recompiler::Frame enter_ = nullptr;
-  const void* leave_ = nullptr;   // with the reason in the first scratch register
-  const void* missing_ = nullptr; // there is no block at pc
-  const void* missing_careful_ = nullptr;
+  recompiler::Frame& enter_ = library_->enter;
+  const void*& leave_ = library_->leave;
+  const void*& missing_ = library_->missing;
+  const void*& missing_careful_ = library_->missing_careful;
 
-  std::vector<Unit> units_;
-  std::vector<std::uint32_t> buckets_;
-  std::uint32_t used_ = 1;
-  std::array<std::uint8_t, 256> ages_{}; // after a way was used, by the way and the ages before
+  std::vector<Unit>& units_ = library_->units;
+  std::vector<std::uint32_t>& buckets_ = library_->buckets;
+  std::uint32_t& used_ = library_->used;
+  std::uint32_t age_ = 0; // of the library, when this processor's cache was told of its units
 
   // The block that is being made.
   std::uint32_t start_ = 0;

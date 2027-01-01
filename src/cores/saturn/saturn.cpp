@@ -21,6 +21,7 @@
 #include "cores/saturn/saturn.h"
 
 #include "common/least.h"
+#include "cores/saturn/bus_times.h"
 #include "cores/saturn/cartridge.h"
 #include "cores/saturn/controllers.h"
 #include "cores/saturn/follower.h"
@@ -301,15 +302,15 @@ public:
   }
 
   void put_settings(const SettingsValues& settings) override {
-    use_recompiler(master_code_, master_, settings.get_bool("recompiler"));
-    use_recompiler(slave_code_, slave_, settings.get_bool("recompiler"));
+    use_recompiler(master_code_, master_, slave_code_.get(), settings.get_bool("recompiler"));
+    use_recompiler(slave_code_, slave_, master_code_.get(), settings.get_bool("recompiler"));
     sound_.chip().use_recompiler(settings.get_bool("recompiler"));
     vdp2_.draw_aside(settings.get_bool("picture_aside"));
   }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("saturn", 4, [&] {
+    archive.section("saturn", 5, [&] {
       disc_slot_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
       if (archive.section_version() >= 4) {
@@ -319,7 +320,10 @@ public:
       batteries_.sync_state(archive);
       archive.sync("fast", fast_);
       archive.sync("now", now_);
-      archive.sync("bus_free", bus_free_);
+      archive.sync("bus_free", bus_times_.free());
+      if (archive.section_version() >= 5) {
+        bus_times_.sync_state(archive);
+      }
       archive.sync("chips_free", chips_free_);
       archive.sync("slave_on", slave_on_);
       archive.sync("vector", vector_);
@@ -372,7 +376,7 @@ public:
   void sh2_lock(Cpu& /*cpu*/) { asks_lock_ = true; }
   void sh2_read_line(Cpu& cpu, std::uint32_t address, std::span<std::uint32_t, 4> line, std::int64_t& time) {
     if ((address & kReach) >= kHighRam) { // the chips always give four long words
-      time = take_bus(time, clocks_for(address & kReach, 4));
+      time = take_bus(time, clocks_for(address & kReach, 4), kEarly);
       const std::uint32_t at = address & (kWorkSize - 1);
       for (std::uint32_t index = 0; index < line.size(); ++index) {
         line[index] = load(high_, at + index * 4, 4);
@@ -398,6 +402,21 @@ public:
     if (address >= 0x5C00000 && address < 0x5E00000) {
       hold_sprites(time, bytes, address < 0x5D00000 ? 25 : 22);
     }
+  }
+  // A write for which the other processor needn't catch up, to the memory where most go. If it isn't one, nothing is
+  // done.
+  bool sh2_write_soon(Cpu& cpu, std::uint32_t address, std::uint32_t value, int bytes, std::int64_t& time) {
+    if (address < kHighRam || asks_lock_ || locked_ ||
+        (leads_ ? other_of(first_leads_).time() + kEarly < std::min(time, limit_) : time >= wants_.time)) {
+      return false;
+    }
+    constexpr int kWrite = 4;
+    time = bus_times_.take(std::max(time, scu_.busy_until()), kWrite);
+    if (&cpu == &master_) {
+      debug_.ram_access(address & kReach, true);
+    }
+    store(high_, address & (kWorkSize - 1), value, bytes);
+    return true;
   }
   std::uint8_t sh2_vector(Cpu& cpu, int level) {
     if (&cpu != &master_) { // nobody tells it one
@@ -463,7 +482,8 @@ private:
   void power_on() override {
     fast_ = false;
     set_rates();
-    now_ = bus_free_ = chips_free_ = sprites_time_ = sprites_held_ = sounded_ = 0;
+    bus_times_.reset();
+    now_ = chips_free_ = sprites_time_ = sprites_held_ = sounded_ = 0;
     sound_time_.restart();
     disc_time_.restart();
     std::ranges::fill(high_, std::uint8_t{0});
@@ -555,11 +575,11 @@ private:
   void plan() { limit_ = std::min(limit_, next_event()); }
 
   using Recompiler = devices::Sh7604Recompiler<Machine>;
-  void use_recompiler(std::unique_ptr<Recompiler>& code, Cpu& cpu, bool on) {
+  void use_recompiler(std::unique_ptr<Recompiler>& code, Cpu& cpu, const Recompiler* other, bool on) {
     if (!on) {
       code.reset();
     } else if (code == nullptr) {
-      if (auto made = std::make_unique<Recompiler>(cpu, *this); made->available()) {
+      if (auto made = std::make_unique<Recompiler>(cpu, *this, false, other); made->available()) {
         code = std::move(made);
       }
     }
@@ -695,32 +715,37 @@ private:
 
   // ---- the bus ----
   // The two processors have one, and the SCU takes it for its transfers.
-  std::int64_t take_bus(std::int64_t time, int clocks) {
+  // `early`: how far the other may be behind.
+  std::int64_t take_bus(std::int64_t time, int clocks, int early = 0) {
     const bool locks = std::exchange(asks_lock_, false);
     if (std::exchange(locked_, false)) { // nobody comes between
-      bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
-      return bus_free_;
+      return bus_times_.take_last(std::max(time, scu_.busy_until()), clocks);
     }
-    time = wait_for_bus(time, clocks);
+    time = wait_for_bus(time, clocks, early);
     locked_ = locks;
     return time;
   }
-  std::int64_t wait_for_bus(std::int64_t time, int clocks) {
-    if (leads_ && other_of(first_leads_).time() < std::min(time, limit_)) {
+  std::int64_t wait_for_bus(std::int64_t time, int clocks, int early) {
+    if (leads_ && other_of(first_leads_).time() + early < std::min(time, limit_)) {
       bring_up_other(time, clocks);
       if (std::exchange(wants_.time, kNoTime) == kNoTime) {
         return wants_.end;
       }
     } else if (time >= wants_.time) {
-      wants_.end = bus_free_ = greatest(wants_.time, bus_free_, scu_.busy_until()) + wants_.clocks;
+      wants_.end = bus_times_.take(std::max(wants_.time, scu_.busy_until()), wants_.clocks);
       wants_.time = kNoTime;
     }
-    bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
-    return bus_free_;
+    return bus_times_.take(std::max(time, scu_.busy_until()), clocks);
+  }
+  // In the work memory a processor may be as much before the other one: what comes of it is the same as if its program
+  // had begun so many clocks sooner. All else has to be in order.
+  [[nodiscard]] static int early_at(std::uint32_t address) {
+    return address >= kHighRam || address >> 20 == 0x02 ? kEarly : 0;
   }
   [[nodiscard]] static bool on_chips(std::uint32_t address) { return address >= 0x5A00000 && address < 0x5FC0000; }
   std::int64_t take_bus_to_read(std::int64_t time, std::uint32_t address, int bytes) {
-    return take_bus(on_chips(address) ? std::max(time, chips_free_) : time, clocks_for(address, bytes));
+    return take_bus(on_chips(address) ? std::max(time, chips_free_) : time, clocks_for(address, bytes),
+                    early_at(address));
   }
   // What goes to a video or sound chip is handed over in words, and the bus is free while the chip takes them in.
   std::int64_t take_bus_to_write(std::int64_t time, std::uint32_t address, int bytes) {
@@ -733,7 +758,7 @@ private:
       return time;
     }
     constexpr int kWrite = 4; // to the work memory, two of them until it is ready for the next, or to the SCU
-    return take_bus(time, address >= kScuFrom ? kWrite : clocks_for(address, bytes));
+    return take_bus(time, address >= kScuFrom ? kWrite : clocks_for(address, bytes), early_at(address));
   }
   // As the program "misctest" measured them on a console, by Ymir's source. A write is quicker: see above.
   [[nodiscard]] static int clocks_for(std::uint32_t address, int bytes) {
@@ -776,8 +801,16 @@ private:
     return bytes == 2 ? static_cast<std::uint32_t>(memory[at] << 8 | memory[at + 1]) : memory[at];
   }
   static void store(std::span<std::uint8_t> memory, std::size_t at, std::uint32_t value, int bytes) {
-    for (int index = 0; index < bytes; ++index) {
-      memory[at + static_cast<std::size_t>(index)] = static_cast<std::uint8_t>(value >> ((bytes - 1 - index) * 8));
+    if (bytes == 4) {
+      memory[at] = static_cast<std::uint8_t>(value >> 24);
+      memory[at + 1] = static_cast<std::uint8_t>(value >> 16);
+      memory[at + 2] = static_cast<std::uint8_t>(value >> 8);
+      memory[at + 3] = static_cast<std::uint8_t>(value);
+    } else if (bytes == 2) {
+      memory[at] = static_cast<std::uint8_t>(value >> 8);
+      memory[at + 1] = static_cast<std::uint8_t>(value);
+    } else {
+      memory[at] = static_cast<std::uint8_t>(value);
     }
   }
 
@@ -1173,6 +1206,7 @@ private:
   std::int64_t now_ = 0, limit_ = 0;
   std::int64_t turn_end_ = 0; // of the processor that runs
   static constexpr int kLead = 128, kWaitingLead = 16;
+  static constexpr int kEarly = 64; // clocks: see early_at()
   static constexpr std::int64_t kNoTime = std::numeric_limits<std::int64_t>::max();
   bool first_leads_ = false; // which one is ahead, while
   bool leads_ = false;       // it runs, and not the other to catch up
@@ -1182,7 +1216,7 @@ private:
     int clocks = 0;
   } wants_;                                 // of the one ahead, while the other catches up
   bool asks_lock_ = false, locked_ = false; // for TAS, which reads and writes; never from one instruction to the next
-  std::int64_t bus_free_ = 0;
+  saturn::BusTimes bus_times_;
   std::int64_t chips_free_ = 0;   // when the video and sound chips have taken in what was last written to them
   std::int64_t sprites_time_ = 0; // how far the VDP1 has come
   std::int64_t sprites_held_ = 0; // when a processor last had its memory

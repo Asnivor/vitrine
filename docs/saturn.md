@@ -20,7 +20,9 @@ HiSaturn and Victor's V-Saturn. The last two differ from the Japanese one by the
 | the slot on the top | `cartridge.h` |
 
 **The two SH-2s share a bus.** One may be up to 128 clocks ahead of the other while it has all that it needs in its cache. Before it uses the bus
-the other gets as far, so each sees what the other wrote at its time and waits for its turn. `TAS` keeps the bus from its read to its write:
+the other gets as far, so each sees what the other wrote at its time and waits for its turn. In the work memory it may use the bus up to 64
+clocks early (`bus_times.h` keeps the last turns, so the one behind finds its gap): the two then stop for each other less often, and a game sees no more
+than if one program had begun a moment sooner. `TAS` keeps the bus from its read to its write:
 *Virtua Cop* hangs without that. The 32X does the same (`docs/megadrive.md`).
 
 Time is in the SH-2s' clocks. Their rate changes with the picture's width: the slower one for 320 dots, the faster for 352. The map is at the
@@ -35,7 +37,9 @@ processors or more). `SaturnVdp2` keeps the time, the registers and the memory. 
 in turn, by `OrderedWorker`, and the picture is drawn from a copy of the memory that only these orders change. It also reads the
 VDP1's frame buffer that is shown, which only changes in the blank lines: the machine waits for the thread before the first of them, and at each
 picture's end. So neither the picture nor a state depends on how the threads run. On 31 December 2026 this made *Sega Rally* and *Virtua Fighter*
-18% faster.
+18% faster. On 1 January 2027 the early bus, writes that need no catching up and code that both processors share made *Virtua Fighter* another 18%
+faster and *Sega Rally* 14%. Of sixteen discs, pictures and sound stayed the same without the early bus; with it six differ for a picture or so, by a
+slightly different moment.
 
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it

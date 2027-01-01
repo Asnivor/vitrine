@@ -11,6 +11,7 @@ Sega's Saturn of 1994.
 | `controllers.*` | the pads and what else goes into the ports |
 | `cartridge.h` | the cartridges: memory, ROM, saves |
 | `follower.h` | a clock of fixed rate beside processors whose rate changes |
+| `bus_times.h` | who has the bus of the two SH-2s, and when |
 
 It is built from these parts of `src/devices/`: [`cpu/sh2`](../../devices/cpu/sh2), [`rtc`](../../devices/rtc),
 [`soc/saturn_scu`](../../devices/soc/saturn_scu), [`sound/scsp`](../../devices/sound/scsp),

@@ -281,6 +281,7 @@ private:
   // The recompiler's: when an instruction may not begin any more, and where a jump goes
   std::int64_t stop_ = 0;
   std::uint32_t jump_to_ = 0;
+  void* recompiler_ = nullptr; // for what its code calls
 
   // The loop that the program may be in
   struct Round {
