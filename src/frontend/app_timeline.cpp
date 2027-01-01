@@ -158,7 +158,7 @@ void App::save_timeline_video(std::optional<host::Timeline::Position> from, host
       auto dumper = std::make_unique<host::AvDumper>(host::make_dump_writer(dump, path, ffmpeg_path(), details),
                                                      dump.dumper_options());
       host::SessionOptions options;
-      options.firmware = firmware().provider(factory->firmware());
+      options.firmware = firmware().provider(*factory);
       movie_video_ = std::make_unique<host::MovieVideo>(
           *factory, settings, std::move(options), std::move(*movie), media_from_memory(std::move(*media)),
           std::move(dumper), dump.crop ? std::optional(host::RecordingCrop(crop)) : std::nullopt);

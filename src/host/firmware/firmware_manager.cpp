@@ -48,8 +48,12 @@ std::vector<std::uint8_t> read_all(const std::filesystem::path& path) {
 
 } // namespace
 
-FirmwareManager::FirmwareManager(std::filesystem::path user_dir, std::filesystem::path bundled_dir)
-    : user_dir_(std::move(user_dir)), bundled_dir_(std::move(bundled_dir)) {}
+FirmwareManager::FirmwareManager(std::filesystem::path user_dir, std::filesystem::path bundled_dir,
+                                 std::filesystem::path artwork_dir)
+    : user_dir_(std::move(user_dir)), bundled_dir_(std::move(bundled_dir)),
+      artwork_(!artwork_dir.empty() ? std::move(artwork_dir)
+               : user_dir_.empty()  ? user_dir_
+                                    : user_dir_.lexically_normal().parent_path() / "screen-artwork") {}
 
 void FirmwareManager::set_override(const std::string& firmware_id, std::filesystem::path path) {
   const std::lock_guard lock(cache_mutex_);
@@ -239,6 +243,18 @@ emu::FirmwareProvider FirmwareManager::provider(std::span<const emu::FirmwareReq
       }
     }
     return std::nullopt;
+  };
+}
+
+emu::FirmwareProvider FirmwareManager::provider(const emu::CoreFactory& core) {
+  const auto items = core.artwork();
+  if (items.empty()) {
+    return provider(core.firmware());
+  }
+  // (A cartridge's sheet is asked for long after the machine was made, as a disc's file is.)
+  return [files = provider(core.firmware()), artwork = artwork_,
+          items = std::vector(items.begin(), items.end())](std::string_view id) {
+    return id.starts_with(emu::kArtworkFile) ? artwork.load(items, id.substr(emu::kArtworkFile.size())) : files(id);
   };
 }
 

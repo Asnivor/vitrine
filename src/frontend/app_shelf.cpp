@@ -335,7 +335,7 @@ void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factor
   std::string fitted; // what the machine was given for this game
   if (!shelf().choice(game)) { // (as the user set it up for this game, it stays)
     host::SessionOptions options;
-    options.firmware = firmware().provider(factory.firmware());
+    options.firmware = firmware().provider(factory);
     if (auto fit = host::fit_game(factory, sync, options, game.files)) {
       sync = std::move(fit->sync);
       fitted = std::move(fit->what);

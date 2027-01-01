@@ -33,6 +33,8 @@ add_library(vitrine_common STATIC
   sha256.h
   ordered_worker.h
   rational.h
+  png_reader.cpp
+  png_reader.h
   recording_file.cpp
   recording_file.h
   xz.cpp

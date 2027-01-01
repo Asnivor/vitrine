@@ -1831,7 +1831,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   input_chain_ = {};
   (void)firmware();
   host::SessionOptions session_options;
-  session_options.firmware = firmware_->provider(factory->firmware());
+  session_options.firmware = firmware_->provider(*factory);
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
   session_options.image_changes = image_changes_policy();
   debug_->attach(nullptr); // before the machine it may be tracing goes

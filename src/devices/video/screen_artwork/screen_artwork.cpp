@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/video/screen_artwork/screen_artwork.h"
+
+#include <algorithm>
+#include <array>
+#include <stdexcept>
+#include <utility>
+
+namespace vitrine::devices {
+namespace {
+
+constexpr LayoutRect kWhole{0, 0, 1024, 1024};
+
+[[nodiscard]] char plain(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c == '\\' ? '/' : c; }
+[[nodiscard]] bool same_name(std::string_view one, std::string_view other) {
+  return std::ranges::equal(one, other, {}, plain, plain);
+}
+[[nodiscard]] std::string lowered(std::string_view text) {
+  std::string result(text);
+  std::ranges::transform(result, result.begin(), plain);
+  return result;
+}
+
+// Which pixels of a picture lie under each pixel of the screen, along one axis, and how much of each, in 1/256.
+struct Share {
+  std::size_t pixel = 0;
+  std::uint32_t part = 0;
+};
+struct Shares {
+  std::vector<std::vector<Share>> of; // by the screen's pixel
+  std::uint64_t whole = 1;            // what a screen's pixel comes to where the picture is all under it
+};
+[[nodiscard]] Shares shares_of(int screen_pixels, std::int64_t screen_at, std::int64_t screen_size, int picture_pixels,
+                               std::int64_t picture_at, std::int64_t picture_size) {
+  constexpr std::int64_t kPart = 256;
+  Shares result;
+  result.of.resize(static_cast<std::size_t>(screen_pixels));
+  const std::int64_t end = picture_pixels * kPart;
+  // Where the edge before a pixel of the screen is in the picture
+  const auto edge = [&](std::int64_t pixel) {
+    const std::int64_t numerator = (screen_at - picture_at) * screen_pixels + screen_size * pixel;
+    const std::int64_t divisor = picture_size * screen_pixels;
+    // in two steps, so that no product is too long
+    const std::int64_t whole = numerator / divisor;
+    return whole * end + (numerator - whole * divisor) * end / divisor;
+  };
+  result.whole = static_cast<std::uint64_t>(std::max<std::int64_t>(1, edge(1) - edge(0)));
+  for (int pixel = 0; pixel < screen_pixels; ++pixel) {
+    std::int64_t from = std::max<std::int64_t>(0, edge(pixel));
+    const std::int64_t to = std::min(end, edge(pixel + 1));
+    while (from < to) {
+      const std::int64_t next = std::min(to, (from / kPart + 1) * kPart);
+      result.of[static_cast<std::size_t>(pixel)].push_back(
+          {static_cast<std::size_t>(from / kPart), static_cast<std::uint32_t>(next - from)});
+      from = next;
+    }
+  }
+  return result;
+}
+
+[[nodiscard]] std::uint32_t part_of(std::uint32_t colour, int part) { return (colour >> (16 - 8 * part)) & 0xFF; }
+
+// One pixel over another, both with an alpha, 255 being all.
+[[nodiscard]] std::uint32_t laid(std::uint32_t under, std::uint32_t over, LayoutItem::Blend blend) {
+  const std::uint32_t alpha = over >> 24;
+  const std::uint32_t under_alpha = under >> 24;
+  if (alpha == 0) {
+    return under;
+  }
+  if (under_alpha == 0) {
+    return over;
+  }
+  const std::uint32_t both = alpha * 255 + under_alpha * (255 - alpha); // in 1/255
+  std::uint32_t result = (both + 127) / 255;
+  for (int part = 0; part < 3; ++part) {
+    const std::uint32_t below = part_of(under, part);
+    std::uint32_t above = part_of(over, part);
+    if (blend == LayoutItem::Blend::Multiply) {
+      above = above * below / 255;
+    } else if (blend == LayoutItem::Blend::Add) {
+      above = std::min<std::uint32_t>(255, above + below);
+    }
+    result = result << 8 | (above * alpha * 255 + below * under_alpha * (255 - alpha) + both / 2) / both;
+  }
+  return result;
+}
+
+} // namespace
+
+ScreenArtwork::ScreenArtwork(std::span<const std::uint8_t> file) {
+  const auto bytes = std::as_bytes(file);
+  if (file.size() < 4 || file[0] != 'P' || file[1] != 'K') {
+    alone_ = read_png(bytes);
+    return;
+  }
+  zip_ = std::make_unique<ZipReader>(bytes);
+  names_ = zip_->names();
+  for (const std::string& name : names_) {
+    if (lowered(name).ends_with(".lay")) {
+      layouts_.push_back(name);
+    }
+  }
+  std::ranges::stable_sort(layouts_, {}, [](const std::string& name) { return lowered(name) != "default.lay"; });
+  for (const std::string& name : layouts_) {
+    const auto text = zip_->read(name);
+    auto views = text ? read_mame_layout({reinterpret_cast<const char*>(text->data()), text->size()})
+                      : std::vector<LayoutView>{};
+    std::ranges::move(views, std::back_inserter(views_));
+  }
+  if (views_.empty()) { // a picture that someone has put into a zip archive
+    for (const std::string& name : names_) {
+      if (lowered(name).ends_with(".png")) {
+        alone_ = read_png(zip_->read(name).value());
+        return;
+      }
+    }
+    throw std::runtime_error("artwork without a layout file or a picture");
+  }
+}
+
+std::optional<std::string> ScreenArtwork::find(std::string_view file) const {
+  const auto found = std::ranges::find_if(names_, [&](const std::string& name) { return same_name(name, file); });
+  return found != names_.end() ? std::optional(*found) : std::nullopt;
+}
+
+const Picture* ScreenArtwork::picture(std::string_view file) const {
+  if (const auto known = read_.find(file); known != read_.end()) {
+    return &known->second;
+  }
+  const auto name = find(file);
+  const auto bytes = name ? zip_->read(*name) : std::nullopt;
+  return bytes ? &read_.emplace(file, read_png(*bytes)).first->second : nullptr;
+}
+
+// Behind a screen is what is drawn before it, or what it is multiplied with afterwards.
+bool ScreenArtwork::is_behind(const LayoutView& view, std::size_t screen, std::size_t item) {
+  const LayoutItem& it = view.items[item];
+  const LayoutRect& place = view.items[screen].place;
+  const bool meets = it.place.x < place.x + place.width && place.x < it.place.x + it.place.width &&
+                     it.place.y < place.y + place.height && place.y < it.place.y + it.place.height;
+  return it.screen < 0 && meets && (item < screen || it.blend == LayoutItem::Blend::Multiply);
+}
+
+std::optional<ScreenArtwork::Chosen> ScreenArtwork::choose(int screen) const {
+  std::optional<Chosen> best;
+  std::pair<bool, std::size_t> best_rank;
+  for (const LayoutView& view : views_) {
+    const auto at = std::ranges::find(view.items, screen, &LayoutItem::screen);
+    if (at == view.items.end()) {
+      continue;
+    }
+    const auto index = static_cast<std::size_t>(at - view.items.begin());
+    bool any = false;
+    for (std::size_t item = 0; item < view.items.size(); ++item) {
+      any = any || (is_behind(view, index, item) && find(view.items[item].file));
+    }
+    const std::string name = lowered(view.name);
+    const bool named = name.find("background") != std::string::npos && name.find("only") != std::string::npos;
+    const std::pair rank(!named, view.items.size());
+    if (any && (!best || rank < best_rank)) {
+      best = {&view, index};
+      best_rank = rank;
+    }
+  }
+  return best;
+}
+
+// Draws the part of a picture that is under the screen.
+void ScreenArtwork::lay(Picture& onto, const LayoutRect& screen, const LayoutItem& item) const {
+  const Picture* from = alone_ ? &*alone_ : picture(item.file);
+  if (from == nullptr) {
+    return;
+  }
+  const Shares across =
+      shares_of(onto.width, screen.x, screen.width, from->width, item.place.x, item.place.width);
+  const Shares down =
+      shares_of(onto.height, screen.y, screen.height, from->height, item.place.y, item.place.height);
+  const std::uint64_t whole = across.whole * down.whole;
+  auto pixel = onto.pixels.begin();
+  for (const auto& rows : down.of) {
+    for (const auto& columns : across.of) {
+      std::uint64_t alpha = 0;
+      std::array<std::uint64_t, 3> colour{};
+      for (const Share& row : rows) {
+        const std::uint32_t* line = from->pixels.data() + row.pixel * static_cast<std::size_t>(from->width);
+        for (const Share& column : columns) {
+          const std::uint32_t source = line[column.pixel];
+          const std::uint64_t weight = std::uint64_t{row.part} * column.part * (source >> 24);
+          alpha += weight;
+          for (int part = 0; part < 3; ++part) {
+            colour[static_cast<std::size_t>(part)] += weight * part_of(source, part);
+          }
+        }
+      }
+      if (alpha != 0) {
+        std::uint32_t over = static_cast<std::uint32_t>(
+            std::min<std::uint64_t>(255, (alpha + whole / 2) / whole) * static_cast<std::uint64_t>(item.alpha) / 256);
+        for (const std::uint64_t sum : colour) {
+          over = over << 8 | static_cast<std::uint32_t>((sum + alpha / 2) / alpha);
+        }
+        *pixel = laid(*pixel, over, item.blend);
+      }
+      ++pixel;
+    }
+  }
+}
+
+std::optional<Picture> ScreenArtwork::behind(int screen, int width, int height, std::uint32_t paper) const {
+  Picture result{width, height, {}};
+  result.pixels.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), paper | 0xFF000000u);
+  if (alone_) {
+    if (screen != 0) {
+      return std::nullopt;
+    }
+    lay(result, kWhole, {.element = {}, .file = {}, .place = kWhole});
+    return result;
+  }
+  const auto chosen = choose(screen);
+  if (!chosen) {
+    return std::nullopt;
+  }
+  const auto& items = chosen->view->items;
+  for (std::size_t item = 0; item < items.size(); ++item) {
+    if (is_behind(*chosen->view, chosen->screen, item)) {
+      LayoutItem layer = items[item];
+      layer.blend = item > chosen->screen ? LayoutItem::Blend::Over : layer.blend; // it is the screen that multiplies
+      lay(result, items[chosen->screen].place, layer);
+    }
+  }
+  return result;
+}
+
+std::optional<Picture> ScreenArtwork::sheet(std::string_view element, int width, int height) const {
+  Picture result{width, height, {}};
+  result.pixels.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+  if (alone_) {
+    lay(result, kWhole, {.element = {}, .file = {}, .place = kWhole});
+    return result;
+  }
+  for (const LayoutView& view : views_) {
+    const auto screen = std::ranges::find(view.items, 0, &LayoutItem::screen);
+    const auto item = std::ranges::find_if(
+        view.items, [&](const LayoutItem& one) { return one.screen < 0 && same_name(one.element, element); });
+    if (screen != view.items.end() && item != view.items.end() && find(item->file)) {
+      LayoutItem layer = *item;
+      layer.blend = LayoutItem::Blend::Over;
+      lay(result, screen->place, layer);
+      return result;
+    }
+  }
+  return std::nullopt;
+}
+
+std::vector<std::string> ScreenArtwork::files_used() const {
+  std::vector<std::string> result = layouts_;
+  const auto add = [&](std::string_view file) {
+    if (const auto name = find(file); name && std::ranges::find(result, *name) == result.end()) {
+      result.push_back(*name);
+    }
+  };
+  for (int screen = 0; const auto chosen = choose(screen); ++screen) {
+    for (std::size_t item = 0; item < chosen->view->items.size(); ++item) {
+      if (is_behind(*chosen->view, chosen->screen, item)) {
+        add(chosen->view->items[item].file);
+      }
+    }
+  }
+  // Sheets: each view has its own, multiplied with the screen
+  for (const LayoutView& view : views_) {
+    const auto screen = std::ranges::find(view.items, 0, &LayoutItem::screen);
+    for (auto item = screen; item != view.items.end(); ++item) {
+      if (item->screen < 0 && item->blend == LayoutItem::Blend::Multiply) {
+        add(item->file);
+      }
+    }
+  }
+  return layouts_.empty() ? names_ : result;
+}
+
+ColourSheet::ColourSheet(Picture sheet, int seen) : sheet_(std::move(sheet)), seen_(seen) {}
+
+void ColourSheet::cover(std::span<std::uint32_t> pixels) const {
+  const std::size_t count = std::min(pixels.size(), sheet_.pixels.size());
+  for (std::size_t at = 0; at < count; ++at) {
+    const std::uint32_t sheet = sheet_.pixels[at];
+    const int alpha = static_cast<int>(sheet >> 24);
+    if (alpha == 0) {
+      continue;
+    }
+    // A sheet that is half seen through or more is stained through and through; what is less so is ink, which keeps
+    // the light back. The edge of a stain is soft.
+    const int stain = std::min(255, alpha * 8);
+    const int through = alpha < 128 ? 255 : (255 - alpha) * 2;
+    std::uint32_t result = 0xFF;
+    for (int part = 0; part < 3; ++part) {
+      const int colour = static_cast<int>(part_of(sheet, part));
+      const int kept = 255 - stain * (255 - colour) / 255;
+      const int light = static_cast<int>(part_of(pixels[at], part)) * kept / 255 * through / 255;
+      const int own = colour * alpha / 255 * seen_ / 100;
+      result = result << 8 | static_cast<std::uint32_t>(std::min(255, light + own));
+    }
+    pixels[at] = result;
+  }
+}
+
+} // namespace vitrine::devices

@@ -144,6 +144,7 @@ add_executable(vitrine_tests
   unit/jukebox/sid_ripper_tests.cpp
   unit/jukebox/song_lengths_tests.cpp
   unit/jukebox/vgm_recorder_tests.cpp
+  unit/host/artwork_files_tests.cpp
   unit/host/firmware_tests.cpp
   unit/host/image_changes_tests.cpp
   unit/host/default_bindings_tests.cpp

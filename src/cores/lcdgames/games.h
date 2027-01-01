@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -66,6 +67,18 @@ struct Game {
   bool lamp = false;            // R2 lights the display from behind
   Socket socket = Socket::None; // its `keys` are then in the register's order
 };
+
+// MAME's name for a game, which its artwork has too: that of its drawing, "gnw_dkong_top.svg", without the pane.
+[[nodiscard]] inline std::string artwork_name(const Game& game) {
+  std::string_view name = game.panes.front().drawing.label;
+  name = name.substr(0, name.rfind('.'));
+  for (const std::string_view pane : {"_top", "_bottom", "_left", "_right", "_middle"}) {
+    if (name.ends_with(pane)) {
+      name.remove_suffix(pane.size());
+    }
+  }
+  return std::string(name);
+}
 
 // Nintendo's Game & Watch, in the order of their release within each series.
 [[nodiscard]] std::span<const Game> nintendo_games();

@@ -28,6 +28,7 @@
 #include "devices/cpu/m6809/m6809.h"
 #include "devices/io/via6522/via6522.h"
 #include "devices/sound/ay3891x/ay3891x.h"
+#include "devices/video/screen_artwork/screen_artwork.h"
 #include "devices/video/vector_screen/vector_screen.h"
 
 #include <algorithm>
@@ -41,6 +42,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::cores {
@@ -69,6 +71,74 @@ enum class ImagerView : std::uint8_t { Both, Left, Right, Anaglyph, Bare };
 constexpr Imager::Wheel kMineStorm = {43, 53, true};
 constexpr Imager::Wheel kOtherGames = {42, 85, false};
 
+// The games that came with a coloured sheet: MAME's name for the sheet, the game's, and the letters of the title that its
+// ROM shows.
+struct Overlay {
+  std::string_view id;
+  std::string_view title;
+  std::string_view letters;
+};
+constexpr Overlay kOverlays[] = {
+    {"minestrm", "Mine Storm", "MINESTORM"},
+    {"armora", "Armor Attack", "ARMORATTACK"},
+    {"bedlam", "Bedlam", "BEDLAM"},
+    {"berzerk", "Berzerk", "BERZERK"},
+    {"blitz", "Blitz!", "BLITZ"},
+    {"cchasm", "Cosmic Chasm", "COSMICCHASM"},
+    {"cleanswp", "Clean Sweep", "CLEANSWEEP"},
+    {"darktwr", "Dark Tower", "DARKTOWER"},
+    {"fnarzod", "Fortress of Narzod", "FORTRESSOFNARZOD"},
+    {"headsup", "Heads Up", "HEADSUP"},
+    {"hyprchas", "HyperChase", "HYPERCHASE"},
+    {"polarres", "Polar Rescue", "POLARRESCUE"},
+    {"polepos", "Pole Position", "POLEPOSITION"},
+    {"ripoff", "Rip-Off", "RIPOFF"},
+    {"scramble", "Scramble", "SCRAMBLE"},
+    {"solarq", "Solar Quest", "SOLARQUEST"},
+    {"spacewar", "Space Wars", "SPACEWARS"},
+    {"spike", "Spike", "SPIKE"},
+    {"spinball", "Spinball", "SPINBALL"},
+    {"starcas", "Star Castle", "STARCASTLE"},
+    {"starhawk", "Star Hawk", "STARHAWK"},
+    {"starship", "Star Ship", "STARSHIP"},
+    {"startrek", "Star Trek", "STARTREK"},
+    {"webwarp", "Web Warp", "WEBWARP"},
+    {"webwars", "Web Wars", "WEBWARS"},
+};
+
+// A cartridge begins with a line of copyright, where its music is, and the lines of its title, each with its size and
+// place before it; 80h ends a line and 0 the title. The title decides, whatever its file is called.
+[[nodiscard]] std::string overlay_of(std::span<const std::uint8_t> cartridge) {
+  constexpr std::uint8_t kLineEnd = 0x80;
+  constexpr std::size_t kLongest = 64;
+  std::string letters;
+  std::size_t at = 0;
+  const auto byte = [&]() -> int { return at < cartridge.size() ? cartridge[at] : -1; };
+  while (byte() >= 0 && byte() != kLineEnd) {
+    ++at;
+  }
+  at += 3;
+  while (byte() > 0 && letters.size() < kLongest) {
+    for (at += 4; byte() >= 0 && byte() != kLineEnd; ++at) {
+      if (byte() >= 'A' && byte() <= 'Z') {
+        letters.push_back(static_cast<char>(byte()));
+      }
+    }
+    ++at;
+  }
+  if (letters == "MINESTORMII") { // the later one that was sent to owners of the first
+    return "minestrm";
+  }
+  // Some have more after the title: a year, a maker, a wish
+  const Overlay* best = nullptr;
+  for (const Overlay& overlay : kOverlays) {
+    if (letters.starts_with(overlay.letters) && (best == nullptr || overlay.letters.size() > best->letters.size())) {
+      best = &overlay;
+    }
+  }
+  return best != nullptr ? std::string(best->id) : std::string{};
+}
+
 class Console;
 
 struct Link {
@@ -88,6 +158,7 @@ public:
       : MachineBase("Vectrex", kClockHz, kRefreshCycles), rom_(find_rom(params)),
         second_(find_second(params.sync_settings.get_string("second_socket"))),
         controls_(controller_, second_ == Second::LightPen), link_{this}, cpu_(link_),
+        files_(params.firmware), message_(params.message),
         cartridge_slot_(
             {"cartridge", "Cartridge", {"vec", "bin", "rom"}, false},
             [](std::span<const std::uint8_t> image, const std::string&) {
@@ -95,8 +166,9 @@ public:
                 throw std::runtime_error("a Vectrex cartridge has at most 64K");
               }
             },
-            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+            [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
               plug_in(image);
+              find_overlay(name);
               if (!restored) {
                 power_on();
               }
@@ -124,6 +196,7 @@ public:
     add_domain(rom_domain_);
     offer<MediaBay>(bay_);
     offer_debugger(debug_);
+    find_overlay({});
     put_settings(params.settings);
     power_on();
   }
@@ -159,6 +232,9 @@ public:
     screen_.set_size(devices::VectorScreen::kBaseWidth * times, kBaseHeight * times);
     screen_.set_brightness(static_cast<int>(settings.get_int("brightness")));
     afterglow_ = static_cast<int>(settings.get_int("afterglow"));
+    overlay_shown_ = settings.get_bool("overlay");
+    overlay_seen_ = static_cast<int>(settings.get_int("overlay_seen"));
+    sheet_.reset();
     const std::string view = settings.get_string("imager_view");
     view_ = view == "left"       ? ImagerView::Left
             : view == "right"    ? ImagerView::Right
@@ -219,6 +295,48 @@ private:
     wheel_ = is_called("3D MINE STORM") ? kMineStorm : kOtherGames;
     has_cartridge_ram_ = is_called("ANIMACTION");
   }
+  // The sheet that came with the game, by the title in its ROM, or by its file's name if the title is none we know.
+  void find_overlay(const std::string& file) {
+    overlay_.reset();
+    sheet_.reset();
+    overlay_name_ = cartridge_.empty() ? "minestrm" : overlay_of(cartridge_);
+    if (!files_) {
+      return;
+    }
+    const auto found = files_(std::string(kArtworkFile) + (overlay_name_.empty() ? "?" + file : overlay_name_));
+    if (!found) {
+      return;
+    }
+    try {
+      overlay_ = std::make_unique<devices::ScreenArtwork>(*found);
+    } catch (const std::exception& e) {
+      if (message_) {
+        message_(std::string("The overlay can't be used: ") + e.what());
+      }
+    }
+  }
+  void hang_sheet() {
+    if (!overlay_ || !overlay_shown_) {
+      return;
+    }
+    if (!sheet_ || !sheet_->fits(screen_.width(), screen_.height())) {
+      std::optional<Picture> picture;
+      try {
+        picture = overlay_->sheet(overlay_name_, screen_.width(), screen_.height());
+      } catch (const std::exception& e) {
+        if (message_) {
+          message_(std::string("The overlay can't be used: ") + e.what());
+        }
+      }
+      if (!picture) { // a file that has nothing for this game
+        overlay_.reset();
+        return;
+      }
+      sheet_.emplace(std::move(*picture), overlay_seen_);
+    }
+    sheet_->cover(picture_);
+  }
+
   // The title that the ROM shows, as a cartridge begins with it.
   [[nodiscard]] bool is_called(std::string_view title) const {
     constexpr std::size_t kTitleAt = 0x11;
@@ -427,6 +545,7 @@ private:
       screen_.draw(beam_.before().strokes, kWhite, afterglow_);
     }
     screen_.develop(picture_.data(), picture_width());
+    hang_sheet();
   }
 
   // Each eye sees one refresh in two or so: what the last two had for it.
@@ -485,7 +604,16 @@ private:
   bool steady_ = false;    // the last frame ended with the program's own refresh
   bool refreshed_ = false; // and this one has
   SlotBay bay_;
+  FirmwareProvider files_; // for the sheets
+  MessageSink message_;
   ImageSlot cartridge_slot_;
+
+  // The sheet before the screen
+  std::string overlay_name_;
+  std::unique_ptr<devices::ScreenArtwork> overlay_;
+  std::optional<devices::ColourSheet> sheet_; // as large as the picture
+  bool overlay_shown_ = true;
+  int overlay_seen_ = 0;
 
   // Settings
   devices::VectorScreen screen_{Beam::kHalfWidth, Beam::kHalfHeight};
@@ -552,6 +680,10 @@ public:
       schema.add_int("afterglow", "Afterglow",
                      "How much of the refresh before is still seen, in per cent. It steadies pictures that flicker.",
                      20, 0, 90);
+      schema.add_bool("overlay", "Colour overlay",
+                      "The coloured sheet that came with the game, if its picture is in the screen artwork folder.", true);
+      schema.add_int("overlay_seen", "Overlay seen in the dark",
+                     "How much of the sheet's own colour is seen where the screen is dark, in per cent.", 15, 0, 100);
       schema.add_enum("imager_view", "3D Imager shows",
                       "What the goggles show: both eyes' pictures side by side, one of them, both in one picture for "
                       "red and cyan glasses, or the screen as it is without the goggles.",
@@ -579,6 +711,22 @@ public:
          false,
          {{"77a220d5d98846b606dff608f7b5d00183ec3bab", kRomSize, "Vectrex ROM (284001-1)", Status::Ideal}}}};
     return kFirmware;
+  }
+
+  std::span<const ArtworkItem> artwork() const override {
+    static const std::vector<ArtworkItem> kItems = [] {
+      std::vector<ArtworkItem> items;
+      for (const Overlay& overlay : kOverlays) {
+        items.push_back({.id = std::string(overlay.id),
+                         .title = std::string(overlay.title),
+                         .model = {},
+                         .names = {},
+                         .set = "vectrex",
+                         .adds = "The coloured sheet before the screen"});
+      }
+      return items;
+    }();
+    return kItems;
   }
 
   std::map<std::string, std::string> default_bindings() const override { return Controls::bindings(); }

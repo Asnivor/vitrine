@@ -4,6 +4,7 @@
 #pragma once
 
 #include "emu/core.h"
+#include "host/screen_artwork/artwork_files.h"
 
 #include <atomic>
 #include <chrono>
@@ -37,7 +38,9 @@ struct FirmwareResolution {
 // matches a known dump are hashed (as BizHawk does); hashes are cached by path, size and time.
 class FirmwareManager {
 public:
-  FirmwareManager(std::filesystem::path user_dir, std::filesystem::path bundled_dir);
+  // `artwork_dir`: the screen artwork; "screen-artwork" beside `user_dir` if it is empty.
+  FirmwareManager(std::filesystem::path user_dir, std::filesystem::path bundled_dir,
+                  std::filesystem::path artwork_dir = {});
 
   // An explicit file for a requirement (empty path clears it).
   void set_override(const std::string& firmware_id, std::filesystem::path path);
@@ -59,6 +62,10 @@ public:
   // A provider for one core's CoreCreateParams. A machine asks for its ROMs one after another, so the requests of one
   // second share a walk through the folders.
   [[nodiscard]] emu::FirmwareProvider provider(std::span<const emu::FirmwareRequirement> requirements);
+
+  // The same for a core with its games' screen artwork as well (emu::kArtworkFile).
+  [[nodiscard]] emu::FirmwareProvider provider(const emu::CoreFactory& core);
+  [[nodiscard]] ArtworkFiles& artwork() { return artwork_; }
 
   // The subchannel file (.sbi, .lsd) of a copy-protected disc, anywhere in the two folders, by the disc's names, the
   // surest first (emu::kSubcodeFirmware). A file is a disc's when it is called as the disc is, or has its serial number
@@ -112,6 +119,7 @@ private:
 
   std::filesystem::path user_dir_;
   std::filesystem::path bundled_dir_;
+  ArtworkFiles artwork_;
   std::map<std::string, std::filesystem::path> overrides_;
   std::unordered_map<std::filesystem::path::string_type, CachedHash> cache_; // (comparing two paths is slow)
   std::shared_ptr<const Listing> recent_;

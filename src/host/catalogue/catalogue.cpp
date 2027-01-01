@@ -99,6 +99,21 @@ Json firmware_files(const emu::CoreFactory& core) {
   return out;
 }
 
+// Artwork that the user may add, by the name that MAME has for its file.
+Json artwork_files(const emu::CoreFactory& core) {
+  Json out = Json::array();
+  for (const auto& game : core.artwork()) {
+    out.push_back({{"title", game.title},
+                   {"file", (game.set.empty() ? game.id : game.set) + ".zip"},
+                   {"adds", game.adds},
+                   {"names", game.names}});
+    if (!game.model.empty()) {
+      out.back()["model"] = game.model;
+    }
+  }
+  return out;
+}
+
 struct Slot {
   std::string id;
   std::string name;
@@ -190,6 +205,9 @@ nlohmann::ordered_json catalogue_entry(const emu::CoreFactory& core, const Firmw
            {"settings", settings(core.settings_schema(), nullptr)},
            {"firmware", firmware_files(core)},
            {"keys", with_function_keys(core.default_bindings())}};
+  if (auto artwork = artwork_files(core); !artwork.empty()) {
+    out["artwork"] = std::move(artwork);
+  }
   if (firmware) {
     if (const auto found = slots(core, firmware(core)); !found.empty()) {
       out["slots"] = as_json(found, out["models"].size());

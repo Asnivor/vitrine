@@ -37,6 +37,12 @@ public:
     add(svg, {x, y, width, height}, glass, true, segment);
   }
 
+  // Puts a picture of a pane's size behind the pane at `x` and `y` in the paper's place: pixels of 0xFFRRGGBB. Its
+  // segments then darken the picture.
+  void set_scenery(int x, int y, int width, int height, std::span<const std::uint32_t> picture);
+  // Whether the scenery is seen; the paper is without it.
+  void show_scenery(bool shown);
+
   // How much of its darkness, or light, a segment has while it is off, out of 255: a real display shows a little.
   void set_ghost(std::uint8_t ghost);
 
@@ -56,8 +62,10 @@ private:
     int height = 0;
   };
   struct Shape {
-    std::size_t segment = 0;
-    Colour colour{};
+    static constexpr std::size_t kPrinted = ~std::size_t{0};
+    std::size_t segment = 0; // or kPrinted
+    Colour colour{};         // over the paper
+    Colour ink{};            // what it lets through
     int x = 0;
     int y = 0;
     int width = 0;
@@ -68,12 +76,17 @@ private:
            const std::function<int(std::string_view)>& segment);
   [[nodiscard]] static std::uint32_t blended(std::uint32_t under, const Colour& colour, unsigned amount);
   void paint(std::vector<std::uint32_t>& onto, const Shape& shape, unsigned darkness) const;
+  // The same where scenery is behind it, whose colours it lets through as it does the paper's.
+  void stain(std::vector<std::uint32_t>& onto, const Shape& shape, unsigned darkness) const;
 
   int width_;
   int height_;
   std::vector<std::uint32_t> base_;
   std::vector<std::uint32_t> picture_;
+  std::vector<std::uint32_t> scenery_; // the whole picture with every pane's, or empty
+  bool scenery_shown_ = true;
   std::vector<Shape> shapes_;
+  std::vector<Shape> printed_;
   std::vector<std::uint8_t> drawn_;
   std::uint8_t ghost_ = 0;
   bool stale_ = true;
