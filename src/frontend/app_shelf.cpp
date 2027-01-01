@@ -7,6 +7,7 @@
 #include "cores/registry.h"
 #include "frontend/app.h"
 #include "host/core_settings.h"
+#include "host/media/recent_media.h"
 #include "host/shelf/start_game.h"
 #include "jukebox/track.h"
 
@@ -20,6 +21,9 @@ namespace {
 
 constexpr std::size_t kMostRows = 300; // the list draws no more; a search reaches the rest
 constexpr const char* kFolders = "shelf/folders";
+constexpr const char* kShelfOrder = "launcher/shelf_order";
+constexpr const char* kPlayed = "launcher/played"; // the first file of each game played, the last one first
+constexpr std::size_t kMostPlayed = 100;
 
 std::string utf8(const std::filesystem::path& path) {
   const auto u = path.u8string();
@@ -56,6 +60,8 @@ std::vector<std::filesystem::path> App::shelf_folders() const {
 }
 
 void App::wire_shelf() {
+  shelf_recent_ = config_.get_string(kShelfOrder, "name") == "recent";
+  ui_->show_shelf_order(shelf_recent_);
   ui_->on_shelf({
       [this](const std::string& text) {
         shelf_search_ = text;
@@ -70,6 +76,12 @@ void App::wire_shelf() {
           shelf().remember(*game, {m.core, host::game_settings(config_, *cores::find_core(m.core), m).to_json()});
           select_game(shelf_selected_);
         }
+      },
+      [this](bool recent) {
+        shelf_recent_ = recent;
+        config_.set_string(kShelfOrder, recent ? "recent" : "name");
+        save_config();
+        list_shelf();
       },
       [this] { play_game(); },
       [this] {
@@ -140,7 +152,13 @@ void App::update_shelf() {
 }
 
 void App::list_shelf() {
-  shelf_found_ = shelf().find(shelf_search_);
+  std::vector<host::RecentMedia::Entry> played;
+  if (shelf_recent_) {
+    for (const auto& file : config_.get_string_list(kPlayed)) {
+      played.push_back({std::filesystem::path(std::u8string(file.begin(), file.end()))});
+    }
+  }
+  shelf_found_ = shelf().find(shelf_search_, played);
   std::vector<Ui::ShelfRow> rows;
   for (const auto i : shelf_found_) {
     if (rows.size() == kMostRows) {
@@ -328,6 +346,9 @@ void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factor
     return; // it said why
   }
   playing_ = PlayingGame{game, core, sync};
+  config_.set_string_list(kPlayed,
+                          host::add_recent(config_.get_string_list(kPlayed), utf8(game.files.front()), kMostPlayed));
+  save_config();
   try {
     const auto r = host::insert_game(*session_, game.files);
     std::string text = "Inserted " + r.first;

@@ -26,6 +26,10 @@
         <div class="find-hint" data-if="query == '' && shelf_open">Start typing: a game, publisher or year</div>
         <div class="search-clear" data-if="query != ''" data-event-click="clear_search()">×</div>
       </div>
+      <div class="pills shelf-order" data-if="shelf_open">
+        <div class="pill" data-class-selected="!shelf_recent" data-event-click="shelf_order(false)">By name</div>
+        <div class="pill" data-class-selected="shelf_recent" data-event-click="shelf_order(true)">Recent first</div>
+      </div>
       <div class="machine-list" data-if="shelf_open">
         <div class="shelf-empty" data-if="shelf_folders.size == 0">
           <div>Add the folder your games are in. Vitrine lists what it finds there, tells each game's machine, and never changes the files.</div>

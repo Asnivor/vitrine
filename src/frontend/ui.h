@@ -141,6 +141,7 @@ public:
     std::function<void(const std::string&)> search;
     std::function<void(int row)> select;
     std::function<void(int machine)> pick_machine;
+    std::function<void(bool recent)> order;
     std::function<void()> play;
     std::function<void()> add_folder;
     std::function<void(int folder)> remove_folder;
@@ -149,6 +150,7 @@ public:
   };
   void on_shelf(ShelfCallbacks callbacks);
   void show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders);
+  void show_shelf_order(bool recent);
   void show_shelf_note(const std::string& note);
   void show_game(const Game& game);
   void open_shelf(bool games);

@@ -4587,7 +4587,12 @@ void App::stop_core() {
   update_window_title(nullptr, nullptr);
   set_state(State::Launcher);
   if (selected_game() != nullptr) {
-    select_game(shelf_selected_);  // back where it was chosen
+    if (shelf_recent_ && shelf_selected_ >= 0) {
+      list_shelf(); // the game just played is the first now
+      select_game(0);
+    } else {
+      select_game(shelf_selected_); // back where it was chosen
+    }
   } else {
     select_machine(config_.get_string("launcher/last_core", "zxspectrum"));
   }

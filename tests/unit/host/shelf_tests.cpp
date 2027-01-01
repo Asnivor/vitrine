@@ -1132,6 +1132,24 @@ TEST_CASE("Shelf: a zip too large to be read is known by the names in it", "[she
   CHECK(found->machines.front().core == "neogeo");
 }
 
+TEST_CASE("The shelf's recent-first order uses recent entries once and stays stable", "[shelf]") {
+  const auto root = std::filesystem::temp_directory_path() / "vitrine-shelf-recent-test";
+  const auto file = root / "shelf.json";
+  GameShelf shelf(file);
+  shelf.set_games({
+      {"Alpha", "", "", "", {root / "Alpha.dsk"}, {}, false},
+      {"Beta", "", "", "", {root / "Beta (Disk 1).dsk", root / "Beta (Disk 2).dsk"}, {}, false},
+      {"Gamma", "", "", "", {root / "Gamma.dsk"}, {}, false},
+  });
+  const std::vector<RecentMedia::Entry> recent{
+      {root / "Beta (Disk 2).dsk"},
+      {root / "Alpha.dsk"},
+  };
+  CHECK(shelf.find("", recent) == std::vector<std::size_t>{1, 0, 2});
+  CHECK(shelf.find("beta", recent) == std::vector<std::size_t>{1});
+  std::filesystem::remove_all(root);
+}
+
 TEST_CASE("The shelf finds games in folders, keeps sets together and remembers what was chosen", "[shelf]") {
   const auto root = std::filesystem::temp_directory_path() / "vitrine-shelf-test";
   std::filesystem::remove_all(root);

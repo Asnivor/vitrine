@@ -551,6 +551,7 @@ private:
   Uint64 frame_came_ns_ = 0;  // when the newest frame was first drawn
   std::unique_ptr<host::GameShelf> shelf_;
   std::string shelf_search_;
+  bool shelf_recent_ = false;                                // the games last played come first
   std::vector<std::size_t> shelf_found_;                     // the games listed, by their index on the shelf
   std::vector<host::Recognised::Machine> shelf_machines_;    // the selected game's
   int shelf_selected_ = -1;                                  // its row

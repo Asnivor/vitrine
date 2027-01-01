@@ -753,10 +753,10 @@
         ]
       },
       "digests": {
-        "video": "ecbc91cb5c89df56",
-        "audio": "03b8862031b8aab4",
-        "memory": "ea0b23a0bde3fed6",
-        "lag_frames": 393
+        "video": "cefc3055e3c0807a",
+        "audio": "b7f3e85dd6f0a57d",
+        "memory": "049e3e957e170ddf",
+        "lag_frames": 392
       }
     },
     {

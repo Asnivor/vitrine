@@ -13,6 +13,10 @@
       <div class="tab" data-for="tab, i : tabs"
            data-class-selected="i == current"
            data-event-click="tab(i)">{{ tab.title }}</div>
+      <div class="group-list" data-if="show_groups">
+        <div class="group-link" data-for="group : groups"
+             data-event-click="group(group.id)">{{ group.title }}</div>
+      </div>
       <div class="side-spacer"/>
       <div class="tab back" data-event-click="back()">‹  Back<span class="hint">Esc</span></div>
     </div>
@@ -36,7 +40,8 @@
 
       <div data-if="!is_binding_tab">
         <div data-for="row : rows">
-        <div class="group-heading" data-if="row.heading != ''">{{ row.heading }}</div>
+        <div class="group-heading" data-if="row.heading != ''"
+             data-attr-id="row.heading_id">{{ row.heading }}</div>
         <div class="row" data-class-stacked="row.stacked" data-class-preset="row.key == '__preset'">
           <div class="row-text">
             <div class="row-label">{{ row.label }}</div>

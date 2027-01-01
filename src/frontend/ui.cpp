@@ -496,6 +496,7 @@ struct Ui::Impl {
     bool selected = false;
   };
   bool shelf_open = false;
+  bool shelf_recent = false;
   Ui::ShelfCallbacks shelf;
   std::vector<ShelfRowView> shelf_rows;
   std::vector<ShelfChip> shelf_folders;
@@ -967,6 +968,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
     ctor.RegisterArray<std::vector<Impl::ShelfChip>>();
     ctor.Bind("shelf_open", &s.shelf_open);
+    ctor.Bind("shelf_recent", &s.shelf_recent);
     ctor.Bind("shelf_rows", &s.shelf_rows);
     ctor.Bind("shelf_folders", &s.shelf_folders);
     ctor.Bind("shelf_note", &s.shelf_note);
@@ -989,6 +991,16 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("scan_shelf", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.shelf.scan(); });
     ctor.BindEventCallback("show_shelf", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       s.open_shelf(!args.empty() && args[0].Get<bool>());
+    });
+    ctor.BindEventCallback("shelf_order", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        s.shelf_recent = args[0].Get<bool>();
+        s.launcher_model.DirtyVariable("shelf_recent");
+        if (s.shelf.order) {
+          s.shelf.order(s.shelf_recent);
+        }
+        s.focus_search();
+      }
     });
     ctor.BindEventCallback("start", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.start_machine(); });
     ctor.Bind("version", &s.version);
@@ -2108,6 +2120,11 @@ void Ui::show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders
   }
   s.launcher_model.DirtyVariable("shelf_rows");
   s.launcher_model.DirtyVariable("shelf_folders");
+}
+
+void Ui::show_shelf_order(bool recent) {
+  impl_->shelf_recent = recent;
+  impl_->launcher_model.DirtyVariable("shelf_recent");
 }
 
 void Ui::show_shelf_note(const std::string& note) {
