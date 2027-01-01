@@ -50,6 +50,10 @@ Every model has the ROM of the Kaypro 10's keyboard (an 8049).
 - **The picture:** the II and 4 have characters of 7 dots by 10 lines, and bit 7 makes one flash. The later boards have
   characters of 8 by 16, with reverse, dim, flashing and underline; codes &80 to &FF are blocks of 2 by 4 dots.
 - **The clock** of the 2X starts at the `clock_start` setting and counts emulated time only.
+- **A computer on the serial port** sends the text file in the slot "serial", at the port's speed and with control-Z at its
+  end: `PIP CON:=TTY:` shows it, `PIP B:NEW.TXT=TTY:` keeps it. It is on the port that CP/M calls `TTY:`, which on the later
+  boards is the serial printer's (their ROM reads 0Ch). It starts a second after the receiver is set up, as the start-up code
+  clears that.
 - **The printer** is on the parallel port (`LST:=LPT:`) and, on the boards of 1983 and 1984, on the serial printer port too
   (`UL1:`): what is printed goes to a file, as on the other machines. Without
   the `printer` setting the line says busy, and CP/M waits for ever, as it does with nothing plugged in. On the early

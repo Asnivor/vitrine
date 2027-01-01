@@ -293,6 +293,7 @@ mbc55x drive_a * : itself
 ibmpc hard_disk * : itself
 kaypro disk1 * : itself
 kaypro hard_disk * : itself
+kaypro serial asc bas hex txt : never, it is a document that PIP takes from TTY:
 alphatronic disk1 dsk img td0 imd hfe : itself
 alphatronic disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 attache disk1 dsk hfe imd img scp td0 : itself, from a system disk in drive A

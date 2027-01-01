@@ -49,6 +49,9 @@ public:
   void clock(int channel);
   // A character arriving on a channel (lost, with an overrun, if the receive buffer is full).
   void receive(int channel, std::uint8_t byte);
+  // The receiver is on, and has no character that the program hasn't read.
+  [[nodiscard]] bool receiver_on(int channel) const { return (ch_[ch(channel)].wr[3] & 0x01) != 0; }
+  [[nodiscard]] bool receiver_empty(int channel) const { return !ch_[ch(channel)].rx_full; }
   // The modem inputs (true: active).
   void set_cts(int channel, bool active);
   void set_dcd(int channel, bool active);

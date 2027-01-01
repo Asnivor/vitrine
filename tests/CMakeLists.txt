@@ -530,6 +530,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cartridge_batteries_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/saved_games_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/serial_file_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/phc25/tests/phc25_tests.cpp

@@ -147,7 +147,7 @@ public:
     speaker_.set_volume(static_cast<int>(settings.get_int("keyboard_volume")));
   }
   void sync_state(StateArchive& ar) override {
-    ar.section("kaypro", 1, [&] {
+    ar.section("kaypro", 2, [&] {
       sync_common(ar);
       ar.section("machine", 1, [&] {
         ar.sync("next_line_at", next_line_at_);
@@ -190,6 +190,11 @@ public:
         }
         controller_.sync_state(ar);
       });
+      if (ar.section_version() >= 2) {
+        serial_file_.sync_state(ar);
+      } else {
+        serial_file_.rewind();
+      }
     });
   }
 
@@ -287,6 +292,7 @@ public:
 
 private:
   static constexpr std::uint8_t kRomIn = 0x80; // of the system port, on every board
+  static constexpr std::int64_t kBitsPerByte = 10; // with a start and a stop bit
   static constexpr std::int64_t kHaltCycles = 4; // of the NOPs that a halted CPU runs
 
   // The SIOs' four channels and their clocks.
@@ -326,6 +332,7 @@ private:
       media_slots_[0].label = "Disk drive"; // CP/M calls it C: the hard disk is A and B
       media_slots_.push_back({"hard_disk", "Hard disk", {"hdd", "chd", "img"}});
     }
+    add_serial_slot();
     has_printer_ = params.sync_settings.get_bool("printer");
 
     wire_chips();
@@ -525,6 +532,7 @@ private:
   }
   void set_rate(std::size_t channel, std::uint8_t value) { serial_[channel].rate = kBaudRates[value & 15]; }
   void run_serial(std::int64_t time) {
+    receive_serial(time);
     const auto elapsed = time - serial_time_;
     serial_time_ = time;
     const auto second = raster_.cpu_hz * 10; // the rates are in tenths
@@ -543,15 +551,39 @@ private:
       }
     }
   }
+  // What the computer on the serial port sends. It is on the port that CP/M calls TTY: the only one of the boards of
+  // 1982, and the printer's on the later ones, whose ROM reads 0Ch.
+  void receive_serial(std::int64_t time) {
+    auto& sio = model_.early ? sio_ : second_sio_;
+    const auto rate = std::max<std::int64_t>(serial_[model_.early ? 0 : 2].rate, 1);
+    const auto byte_time = raster_.cpu_hz * 10 * kBitsPerByte / rate; // the rates are in tenths
+    if (const auto byte =
+            serial_file_.next(time, byte_time, raster_.cpu_hz, sio.receiver_on(0), sio.receiver_empty(0))) {
+      sio.receive(0, *byte);
+    }
+  }
+  void serial_plugged() override {
+    const bool connected = serial_file_.connected();
+    sio_.set_cts(0, model_.early && connected);
+    sio_.set_dcd(0, model_.early && connected);
+    second_sio_.set_cts(0, has_printer_ || (!model_.early && connected));
+    second_sio_.set_dcd(0, has_printer_ || (!model_.early && connected));
+  }
   static void serial_sent(void* context, int channel, std::uint8_t character) {
+    auto& machine = *static_cast<Kaypro*>(context);
     if (channel == 1) {
-      static_cast<Kaypro*>(context)->keyboard_.receive(character);
+      machine.keyboard_.receive(character);
+    } else if (machine.model_.early) {
+      machine.serial_file_.heard(character);
     }
   }
   static void printer_sent(void* context, int channel, std::uint8_t character) {
     auto& machine = *static_cast<Kaypro*>(context);
     if (channel == 0 && machine.has_printer_) {
       machine.print(character);
+    }
+    if (channel == 0 && !machine.model_.early) {
+      machine.serial_file_.heard(character);
     }
   }
   void keyboard_sent(std::uint8_t character) override { sio_.receive(1, character); }
@@ -688,8 +720,8 @@ private:
         sio->set_dcd(channel, false);
       }
     }
-    second_sio_.set_cts(0, has_printer_);
-    second_sio_.set_dcd(0, has_printer_);
+    serial_file_.rewind();
+    serial_plugged();
     system_pio_.reset();
     general_pio_.reset();
     system_pio_.strobe_a(false);

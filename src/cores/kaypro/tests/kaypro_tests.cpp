@@ -234,3 +234,29 @@ TEST_CASE("Kaypro: what a program prints reaches the printer (local)", "[kaypro]
   INFO(paper);
   CHECK(paper.find("COM") != std::string::npos);
 }
+
+TEST_CASE("Kaypro: PIP takes a file from a computer on the serial port (local)", "[kaypro][serial][local]") {
+  const std::string model = GENERATE("kaypro2", "kaypro2x");
+  CAPTURE(model);
+  if (!ready(model)) {
+    SKIP("the Kaypro's ROMs or its system disks are not in tests/data/local");
+  }
+  const auto session = start_cpm(model);
+  REQUIRE(prompts(*session));
+  const auto slots = session->core().service<emu::MediaBay>()->slots();
+  const auto slot = static_cast<std::size_t>(std::ranges::find(slots, "serial", &emu::MediaSlot::id) - slots.begin());
+  REQUIRE(slot < slots.size());
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  session->insert_media(slot, std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  type(*session, kCore, "PIP CON:=TTY:\n", 1500);
+  INFO(screen(*session));
+  CHECK(shows(*session, "LINE 19 CAME BY CABLE"));
+  CHECK(shows(*session, "LINE 20 CAME BY CABLE"));
+  // Control-Z ends it: CP/M takes commands again.
+  type(*session, kCore, "STAT DEV:\n", 400);
+  INFO(screen(*session));
+  CHECK(shows(*session, "RDR: is"));
+}
