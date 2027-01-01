@@ -9,6 +9,6 @@ Both go into the second socket, in the machine's settings. The light pen follows
 
 ## The coloured sheets
 
-The sheets that came with the cartridges aren't included. [Screen artwork](../../help/screen-artwork/) says how to add them. **Overlay's printing** in the machine's settings sets how bright the border and the title are, and **Overlay's tint** does the same for the part you look through. Turn both down for a dark room.
+The sheets that came with the cartridges aren't included. [Screen artwork](../guide/screen-artwork.html) says how to add them. **Overlay's printing** in the machine's settings sets how bright the border and the title are, and **Overlay's tint** does the same for the part you look through. Turn both down for a dark room.
 
 **Glow** sets the halo round bright lines and dots. Turn it to 0 for bare lines.

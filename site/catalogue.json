@@ -114790,6 +114790,12 @@
      "default": 100
     },
     {
+     "key": "glow",
+     "name": "Glow",
+     "about": "The halo round bright lines and dots, in per cent of what we take for a real machine's.",
+     "default": 100
+    },
+    {
      "key": "afterglow",
      "name": "Afterglow",
      "about": "How much of the refresh before is still seen, in per cent. It steadies pictures that flicker.",
@@ -114803,9 +114809,15 @@
     },
     {
      "key": "overlay_seen",
-     "name": "Overlay seen in the dark",
-     "about": "How much of the sheet's own colour is seen where the screen is dark, in per cent.",
-     "default": 15
+     "name": "Overlay's printing",
+     "about": "How bright the overlay's border, title and other solid printing are, in per cent: 100 is a well lit room, 0 a dark one.",
+     "default": 85
+    },
+    {
+     "key": "overlay_tint",
+     "name": "Overlay's tint",
+     "about": "How much of the colour of the overlay's clear parts is seen where the screen is dark, in per cent.",
+     "default": 25
     },
     {
      "key": "imager_view",

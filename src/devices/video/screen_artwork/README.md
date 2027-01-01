@@ -8,8 +8,9 @@ it holds no artwork.
 - `mame_layout.*`: reads MAME's layout files, as far as they say which picture lies where in front of or behind a screen: views,
   elements, collections, and the older `overlay`, `backdrop` and `bezel` tags. Groups, lamps, buttons and text are passed over.
 - `screen_artwork.*`: `ScreenArtwork` opens a zip archive with such a layout, or a picture alone, and gives the part behind a
-  screen (`behind`) or a sheet with its transparency (`sheet`), averaged to the size asked for. `ColourSheet` lays a sheet over a
-  picture: it stains the light that comes through and hides what its ink covers.
+  screen (`behind`) or a sheet with its transparency (`sheet`), averaged to the size asked for. `ColourSheet` makes
+  filters of a sheet, one for each dot: how much of each colour it lets through, and the light that its own printing gives back.
+  The vector screen (`../vector_screen`) passes its light through them.
 
 The view taken is the one named as a background only, or else the one with the fewest things in it.
 
