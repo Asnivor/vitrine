@@ -7,6 +7,7 @@
 #include "devices/storage/cartridge/psion_datapack/psion_programs.h"
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
@@ -2794,7 +2795,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return "~80FD\n~60\n"; // and which drive: the first
   }
   if (core == "cgenie" && !tape) { // it asks how many files; the DOS then lists the disk's
-    return "~600{1}~100\n~200CMD\"I\"\n";
+    // its drives start as type C, 40 tracks on one side; D has two sides, K 80 tracks, L both
+    std::string drive;
+    if (devices::is_cgd(data)) {
+      const bool two_sides = data[4] == 2, tracks_80 = data[0] > 45;
+      drive = tracks_80 ? (two_sides ? "L" : "K") : two_sides ? "D" : "";
+    }
+    return "~600{1}~100\n~200" + (drive.empty() ? "" : "CMD\"<0=" + drive + "\"\n~50") + "CMD\"I\"\n";
   }
   if (core == "primo" && one_of(ext, "d64 g64")) { // the ROM with CDOS starts it when BRK is held at a reset
     return sync.get_bool("cdos") ? "~150{Key Brk+Reset}{Key Brk*60}" : "";

@@ -1422,4 +1422,19 @@ TEST_CASE("An ExelDOS disk starts the one program it has", "[typing]") {
   CHECK(loading("exl100", "a.fd", disk({slide, init}, "RUN=EXEC GUPPY"), exeltel).empty());
 }
 
+TEST_CASE("A Colour Genie disk of another shape sets the DOS's drive type first", "[typing]") {
+  const auto disk = [](int tracks, int sides) {
+    std::vector<std::uint8_t> data(80 + 1024 + static_cast<std::size_t>(tracks * sides) * 18 * 256);
+    data[0] = static_cast<std::uint8_t>(tracks);
+    data[4] = static_cast<std::uint8_t>(sides);
+    data[8] = 18;
+    data[13] = 1; // 256
+    return loading("cgenie", "a.cgd", data);
+  };
+  CHECK(disk(40, 1).find("CMD\"<") == std::string::npos);
+  CHECK(disk(40, 2).find("CMD\"<0=D\"") != std::string::npos);
+  CHECK(disk(80, 1).find("CMD\"<0=K\"") != std::string::npos);
+  CHECK(disk(81, 2).find("CMD\"<0=L\"") != std::string::npos);
+}
+
 } // namespace vitrine::host

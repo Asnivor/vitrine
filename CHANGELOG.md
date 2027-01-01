@@ -16,6 +16,7 @@ Changes that users will notice. For the technical details see the commit history
 - Checksums: CRC32, MD5, SHA-1 and SHA-256 of firmware, and of the disk, tape, cartridge or CD that is in. They are on the firmware page, in the media menu and in the media tool, and a click copies one. You can also search the firmware page by checksum.
 - `vitrine-cli firmware --find` says what firmware a checksum or a file is, and `vitrine-cli media checksums` gives a file's own.
 - Amstrad CPC: the CPC 472, the 464 that was sold in Spain with 8K more that nothing can reach, with its British or its Spanish keyboard, and the Spanish CPC 464.
+- Colour Genie: disks with 80 tracks or two sides are listed at the start. Vitrine tells the DOS their shape first (`CMD"<0=L"`).
 
 ## 0.3.0 (2027-01-01)
 

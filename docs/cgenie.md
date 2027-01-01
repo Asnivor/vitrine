@@ -52,6 +52,9 @@ German one an acceptable substitute.
   low level, as MAME routes it (0.05 against the AY's 0.75).
 - **Cassette:** `.cas` (MAME's format, corrected), WAV and CSW through the shared tape framework,
   with Play/Stop/RTZ/Next/Prev/Record. Auto-play starts the tape at the ROM's first cassette poll.
+- **Drive types:** CGDOS starts with its drives as type C (40 tracks, one side, 18 sectors). `CMD"<0=L"` makes drive 0
+  another: A to D are 40 tracks (one or two sides of 10 sectors, one or two sides of 18), E to H the same again with
+  another step rate, I to L 80 tracks. The start-up script chooses it from a `.cgd` image's heading.
 - **Disks:** the EG2013 with an 8K DOS ROM at &C000 and a WD2793 at &FFE0-&FFEF (the low nibble:
   &x0 the interrupt latch and drive/side select, &xC status/command, &xD track, &xE sector, &xF
   data); a 25 ms timer interrupt (latch bit 7) and the FDC's INTRQ (bit 6); two 5.25" drives.
