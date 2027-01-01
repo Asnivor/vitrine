@@ -5,6 +5,7 @@
 ; each one's switch changed, and with its inputs.
         cpu 6801
         include "../common/names6801.asm"
+RATED   equ $04                 ; a sixteenth of the clock
         include "device.asm"
 CARRIAGE equ LOCAL
 WHEEL   equ LOCAL+1

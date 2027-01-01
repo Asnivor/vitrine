@@ -6,7 +6,7 @@
 ; second SIO's state, the clock where there is one, and the hard disk controller's.
         cpu z80
 YEAR    equ '4'
-SIO2    equ $0C                 ; data and commands in turns
+SIO2    equ $0C                 ; both channels' data, then both's commands
 SYSTEM  equ $14                 ; drives and side (low), the printer's strobe, motors, density, and the ROM in
 READY   equ $8F
 ROMOUT  equ $0F
@@ -134,7 +134,7 @@ extras: ld hl,t_printer
         call hex
         ld hl,t_second
         call print
-        in a,(SIO2+1)
+        in a,(SIO2+2)
         call hex
         ld hl,t_hard
         call print

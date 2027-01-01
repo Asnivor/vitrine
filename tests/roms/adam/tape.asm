@@ -4,6 +4,7 @@
 ; The ADAM's test ROMs: the tape drives' 6801. It tests its 1K and answers with that and its inputs.
         cpu 6801
         include "../common/names6801.asm"
+RATED   equ $04                 ; a sixteenth of the clock
         include "device.asm"
 FAULTY  equ LOCAL
 BUFFER  equ $0400
