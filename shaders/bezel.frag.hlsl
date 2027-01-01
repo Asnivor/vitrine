@@ -13,7 +13,7 @@
 Texture2D<float4> glow : register(t0, space2);  // the picture, small and blurred (Presenter::make_glow)
 SamplerState linear_sampler : register(s0, space2);
 
-#define MAX_SHAPES 24
+#define MAX_SHAPES 40  // bezel.h's kMaxBezelShapes
 
 cbuffer Params : register(b0, space3) {
   float4 device;     // x, y, w, h
@@ -22,6 +22,7 @@ cbuffer Params : register(b0, space3) {
   float4 body;       // rgb, case corner radius
   float4 walls;      // rgb, tube corner radius
   float4 info;       // shape count, lamp lit, dark case (1) or light (0), the surround's corner radius
+  float4 hinge;      // x0, y0, x1, y1: the case across the picture, between two screens (all 0: none)
   float4 shape_rect[MAX_SHAPES];  // x0, y0, x1, y1 in case units
   float4 shape_info[MAX_SHAPES];  // kind, r, g, b
 };
@@ -63,8 +64,22 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
   const float scale = device.w;  // case units to pixels, vertically
 
   // ---- the case ----
-  const float d_case = box(p, dlo, dhi, body.w);
-  const float case_cover = cover(d_case);
+  const int count = (int)info.x;
+  float2 q = p;      // where this is on a case that doesn't taper
+  float holes = 1.0;
+  for (int j = 0; j < count && j < MAX_SHAPES; ++j) {
+    const float outline = shape_info[j].x;
+    if (outline > 8.5 && outline < 9.5) {  // cut away
+      holes *= 1.0 - cover(box(p, dlo + shape_rect[j].xy * device.zw, dlo + shape_rect[j].zw * device.zw, 0.0));
+    } else if (outline > 9.5 && outline < 10.5) {  // tapering
+      const float foot = dlo.y + shape_rect[j].w * device.w;
+      const float top = dlo.y + shape_rect[j].y * device.w;
+      const float width = lerp(shape_rect[j].z - shape_rect[j].x, 1.0, saturate((p.y - top) / max(foot - top, 1.0)));
+      const float middle = dlo.x + 0.5 * device.z;
+      q.x = middle + (p.x - middle) / max(width, 0.1);
+    }
+  }
+  const float case_cover = cover(box(q, dlo, dhi, body.w)) * holes;
   if (case_cover <= 0.0) {
     return float4(0, 0, 0, 0);
   }
@@ -92,7 +107,6 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
   }
 
   // ---- the details ----
-  const int count = (int)info.x;
   for (int i = 0; i < count && i < MAX_SHAPES; ++i) {
     const float2 lo = dlo + shape_rect[i].xy * device.zw;
     const float2 hi = dlo + shape_rect[i].zw * device.zw;
@@ -144,6 +158,25 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
       const float3 lit = any(tint > 0.0) ? tint : float3(1.0, 0.25, 0.18);  // its colour, or red
       const float3 lamp = info.y > 0.5 ? lit : lit * 0.3;
       colour = lerp(colour, lamp, cover(d));
+    } else if (kind > 8.5 && kind < 10.5) {
+      // the case's outline: above
+    } else if (kind > 10.5 && kind < 11.5) {  // pill
+      const float d = box(p, lo, hi, min(size.x, size.y) * 0.5);
+      const float t = saturate((p.y - lo.y) / size.y);
+      const float3 c = tint * (1.12 - 0.3 * t);
+      colour = lerp(colour * (1.0 - 0.3 * saturate(1.0 - abs(d) / 2.5)), c, cover(d));
+    } else if (kind > 11.5 && kind < 12.5) {  // raised plate
+      const float r = min(size.x, size.y) * 0.05;
+      const float d = box(p, lo, hi, r);
+      const float edge = saturate(1.0 + d / max(scale * 0.012, 1.0));  // 1 at its rim
+      const float side = (p.y - lo.y) / size.y * 2.0 - 1.0;  // -1 at the top
+      const float3 c = tint * (1.03 - 0.16 * edge * side);
+      colour = lerp(colour * (1.0 - 0.25 * saturate(1.0 - abs(d) / 3.0)), c, cover(d));
+    } else if (kind > 12.5) {  // crest: below 63% of its height its sides run in, by 26.5% until 83%
+      const float2 u = (p - lo) / size;
+      const float in_by = saturate((u.y - 0.63) / 0.2) * 0.265;
+      const float d = max(box(p, lo, hi, min(size.x, size.y) * 0.04), (in_by - min(u.x, 1.0 - u.x)) * size.x * 0.75);
+      colour = lerp(colour, tint + 0.04 * saturate(1.0 - abs(p.y - lo.y) / 2.0), cover(d));
     } else {  // round push button: its colour, lit from above, in a shadowed ring
       const float2 c0 = (lo + hi) * 0.5;
       const float r = min(size.x, size.y) * 0.5;
@@ -156,7 +189,16 @@ float4 main(float2 texcoord : TEXCOORD0) : SV_Target0 {
   }
 
   // ---- the tube: clear for the picture, dark glass at its corners, a faint reflection ----
-  const float in_tube = cover(d_tube);
+  float in_tube = cover(d_tube);
+  if (hinge.z > hinge.x) {
+    const float d_hinge = box(p, hinge.xy, hinge.zw, 0.0);
+    in_tube *= 1.0 - cover(d_hinge);
+    // its pin: a dark line along the middle
+    const float2 from_middle = abs(p - (hinge.xy + hinge.zw) * 0.5);
+    const float2 half_size = (hinge.zw - hinge.xy) * 0.5;
+    const float off = half_size.x > half_size.y ? from_middle.y : from_middle.x;
+    colour *= 1.0 - 0.5 * cover(d_hinge) * saturate(1.5 - off);
+  }
   const float in_screen = cover(box(p, tlo, thi, 0.0));
   const float2 su = (p - tlo) / screen.zw;
   const float sheen = 0.035 * saturate(1.0 - length(su - float2(0.2, 0.15)) * 1.4);

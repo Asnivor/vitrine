@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -173,10 +174,8 @@ void ScreenArtwork::lay(Picture& onto, const LayoutRect& screen, const LayoutIte
   if (from == nullptr) {
     return;
   }
-  const Shares across =
-      shares_of(onto.width, screen.x, screen.width, from->width, item.place.x, item.place.width);
-  const Shares down =
-      shares_of(onto.height, screen.y, screen.height, from->height, item.place.y, item.place.height);
+  const Shares across = shares_of(onto.width, screen.x, screen.width, from->width, item.place.x, item.place.width);
+  const Shares down = shares_of(onto.height, screen.y, screen.height, from->height, item.place.y, item.place.height);
   const std::uint64_t whole = across.whole * down.whole;
   auto pixel = onto.pixels.begin();
   for (const auto& rows : down.of) {
@@ -195,8 +194,8 @@ void ScreenArtwork::lay(Picture& onto, const LayoutRect& screen, const LayoutIte
         }
       }
       if (alpha != 0) {
-        std::uint32_t over = static_cast<std::uint32_t>(
-            std::min<std::uint64_t>(255, (alpha + whole / 2) / whole) * static_cast<std::uint64_t>(item.alpha) / 256);
+        std::uint32_t over = static_cast<std::uint32_t>(std::min<std::uint64_t>(255, (alpha + whole / 2) / whole) *
+                                                        static_cast<std::uint64_t>(item.alpha) / 256);
         for (const std::uint64_t sum : colour) {
           over = over << 8 | static_cast<std::uint32_t>((sum + alpha / 2) / alpha);
         }

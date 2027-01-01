@@ -167,6 +167,7 @@ public:
     bool matched = false;  // the dump the installed file is
   };
   struct FirmwareRow {
+    std::string heading; // over it, where something else than ROMs begins
     std::string id;
     std::string description;
     std::string detail;

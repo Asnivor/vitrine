@@ -1028,6 +1028,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       row.RegisterMember("status", &FirmwareRow::status);
       row.RegisterMember("state", &FirmwareRow::state);
       row.RegisterMember("overridden", &FirmwareRow::overridden);
+      row.RegisterMember("heading", &FirmwareRow::heading);
       row.RegisterMember("dumps", &FirmwareRow::dumps);
     }
     ctor.RegisterArray<std::vector<FirmwareRow>>();

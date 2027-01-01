@@ -646,10 +646,19 @@ void Presenter::draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, st
   u.body[3] = m.case_radius * static_cast<float>(d.h);
   rgb(m.recess, u.walls);
   u.walls[3] = m.tube_radius * static_cast<float>(sc.h);
-  const std::size_t count = std::min<std::size_t>(m.shapes.size(), 24);
+  const std::size_t count = std::min(m.shapes.size(), kMaxBezelShapes);
   u.info[0] = static_cast<float>(count);
   u.info[1] = bezel_lamp_ ? 1.0f : 0.0f;
   u.info[3] = (m.recess_radius >= 0 ? m.recess_radius : 1.6f * m.tube_radius) * static_cast<float>(sc.h);
+  if (m.hinge > 0) {
+    const float half = (m.side_by_side ? kBezelHingeBeside : kBezelHinge) / 2;
+    const auto across = static_cast<float>(sc.w);
+    const auto down = static_cast<float>(sc.h);
+    u.hinge[0] = m.side_by_side ? u.screen[0] + (m.hinge - half) * across : u.screen[0];
+    u.hinge[1] = m.side_by_side ? u.screen[1] : u.screen[1] + (m.hinge - half) * down;
+    u.hinge[2] = m.side_by_side ? u.screen[0] + (m.hinge + half) * across : u.screen[0] + across;
+    u.hinge[3] = m.side_by_side ? u.screen[1] + down : u.screen[1] + (m.hinge + half) * down;
+  }
   for (std::size_t i = 0; i < count; ++i) {
     const auto& sh = m.shapes[i];
     u.shape_rect[i][0] = sh.x0, u.shape_rect[i][1] = sh.y0, u.shape_rect[i][2] = sh.x1, u.shape_rect[i][3] = sh.y1;

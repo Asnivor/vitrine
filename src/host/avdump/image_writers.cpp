@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <charconv>
 #include <cstdlib>
 #include <cstring>
@@ -20,6 +21,7 @@
 #include <iterator>
 #include <span>
 #include <stdexcept>
+#include <utility>
 #include <turbojpeg.h>
 
 namespace vitrine::host {

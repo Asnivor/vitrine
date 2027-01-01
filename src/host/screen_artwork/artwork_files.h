@@ -20,25 +20,26 @@ namespace vitrine::host {
 struct ArtworkMatch {
   enum class How : std::uint8_t {
     None,
-    Chosen,      // by the user, for this game
-    MameName,    // called as MAME calls the game: "gnw_ball.zip"
-    OtherName,   // called after the game: "Game & Watch - Ball (Nintendo).zip", "AC-01.png"
-    Layout,      // a zip archive whose layout file says whose it is
-    Set,         // MAME's file for many games has it
-    Ambiguous,   // called so that it may be another game's too: it is for the user to say
+    Chosen,       // by the user, for this game
+    MameName,     // called as MAME calls the game: "gnw_ball.zip"
+    OtherName,    // called after the game: "Game & Watch - Ball (Nintendo).zip", "AC-01.png"
+    Layout,       // a zip archive whose layout file says whose it is
+    Set,          // MAME's file for many games has it
+    Ambiguous,    // called so that it may be another game's too: it is for the user to say
     ChosenMissing // the file that was chosen is no longer there
   };
   How how = How::None;
   std::filesystem::path path;      // Ambiguous: the file in question
   std::vector<std::string> rivals; // Ambiguous: the titles of the games it may be for
 
-  [[nodiscard]] bool found() const {
-    return how != How::None && how != How::Ambiguous && how != How::ChosenMissing;
-  }
+  [[nodiscard]] bool found() const { return how != How::None && how != How::Ambiguous && how != How::ChosenMissing; }
 };
 
 // What to say of it: "gnw_ball.zip, by MAME's name". `wanted` is the name that a file would be found by.
 [[nodiscard]] std::string describe(const ArtworkMatch& match, std::string_view wanted);
+
+// Why a file can't be used as artwork; empty if it can.
+[[nodiscard]] std::string artwork_fault(const std::filesystem::path& path);
 
 // Finds the screen artwork that the user has put in a folder, in any folders within it. What a file holds is never
 // compared with a list: any picture of a game's background does, whoever made it. Its name decides, and where that

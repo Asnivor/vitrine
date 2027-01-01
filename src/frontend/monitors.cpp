@@ -3,6 +3,8 @@
 
 #include "frontend/monitors.h"
 
+#include "frontend/handheld_bezels.h"
+
 #include "host/core_settings.h"
 
 #include <cstring>
@@ -705,6 +707,12 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
     // chapter is all tuning), and Camputers sold a monitor for the 512-pixel 128K picture
     return find_bezel(settings.get_string("display") == "Green" ? "off" : "tv");
+  }
+  if (core == "vectrex") {
+    return find_bezel("vectrex"); // its own tube
+  }
+  if (core == "gamewatch" || core == "lcdgames") {
+    return handheld_bezel(sync.get_string("model")); // each game's own case
   }
   if (core == "mc10") {
     // the MC-10 and Alice had an aerial/RF lead and no monitor of their own: a period television

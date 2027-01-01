@@ -13,7 +13,10 @@
 #include <algorithm>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -100,6 +103,50 @@ TEST_CASE("Vectrex: Mine Storm and the cartridges start and take their controls"
       CHECK(changed > 40);
     }
   }
+}
+
+TEST_CASE("Vectrex: the overlay is asked for by the title in the ROM", "[vectrex]") {
+  // The test ROM of our own stands in for the machine's; the cartridges here are headers and nothing else
+  const auto* factory = cores::find_core("vectrex");
+  REQUIRE(factory != nullptr);
+  const auto rom =
+      cores::testing::read_file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/vectrex/vectrex.bin");
+  std::string asked;
+  host::SessionOptions options;
+  options.firmware = [&](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+    if (id.starts_with(emu::kArtworkFile)) {
+      asked = id.substr(emu::kArtworkFile.size());
+      return std::nullopt;
+    }
+    return rom;
+  };
+  host::Session session(*factory, emu::SettingsValues(factory->sync_schema()),
+                        emu::SettingsValues(factory->settings_schema()), options);
+  CHECK(asked == "minestrm"); // built in
+  const auto overlay = [&](const std::vector<std::string>& lines) {
+    std::vector<std::uint8_t> cartridge;
+    const auto put = [&](std::string_view text) {
+      cartridge.insert(cartridge.end(), text.begin(), text.end());
+      cartridge.push_back(0x80);
+    };
+    put("g GCE 1982");
+    cartridge.insert(cartridge.end(), {0xFD, 0x0D});
+    for (const std::string& line : lines) {
+      cartridge.insert(cartridge.end(), {0xF8, 0x50, 0x20, 0xC0});
+      put(line);
+    }
+    cartridge.push_back(0);
+    cartridge.resize(4096, 0x12);
+    session.insert_media(0, std::move(cartridge), "My Game.vec", "My Game.vec");
+    return asked;
+  };
+  CHECK(overlay({"SPIKE"}) == "spike");
+  CHECK(overlay({"B E D L A M"}) == "bedlam");
+  CHECK(overlay({"FORTRESS", "OF", "NARZOD"}) == "fnarzod");
+  CHECK(overlay({"SPACE WARS"}) == "spacewar");
+  CHECK(overlay({"STAR TREK"}) == "startrek");
+  CHECK(overlay({"3D", "MINE STORM"}) == "?My Game.vec");
+  CHECK(overlay({"SOMETHING ELSE"}) == "?My Game.vec");
 }
 
 TEST_CASE("Vectrex: the same after going back to a state", "[vectrex][determinism]") {

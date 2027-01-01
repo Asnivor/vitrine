@@ -412,6 +412,8 @@ private:
   void update_firmware();
   void list_firmware(const std::vector<host::FirmwareResolution>& results);
   void choose_firmware(const std::string& id, bool clear);
+  void list_artwork(const emu::CoreFactory& factory, std::vector<Ui::FirmwareRow>& rows);
+  void choose_artwork(const std::string& id, bool clear);
   // A dropped file that is a known ROM is installed; returns true if it was one.
   bool install_firmware(const std::filesystem::path& path);
   void stop_video();

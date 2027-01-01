@@ -51,6 +51,7 @@ PAGES = {  # the guide, in its order: a file of site/pages, and what the index s
     "media": "Loading software, changing disks, faster tape loading and saving to disk.",
     "keyboard": "Keys that yours hasn't got, the hotkeys, and joysticks.",
     "firmware": "Which ROMs are included, and how to add the others.",
+    "screen-artwork": "Showing the printed backgrounds of LCD games and the Vectrex's overlays.",
     "picture": "CRT style, bezels, scaling, motion and sound.",
     "states": "Saving and rewinding a game, and recording a session exactly.",
     "video": "Recording video while you play, or from a movie afterwards.",

@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/lcdgames/games.h"
 #include "frontend/bezel.h"
+#include "frontend/handheld_bezels.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <string_view>
+#include <vector>
 
+namespace cores = vitrine::cores;
 using namespace vitrine::frontend;
 
 TEST_CASE("A bezel fits its case in the window with the picture inside", "[frontend][bezel]") {
@@ -30,7 +36,10 @@ TEST_CASE("A bezel fits its case in the window with the picture inside", "[front
 }
 
 TEST_CASE("Each bezel's surround encloses its screen and its details sit on the case", "[frontend][bezel]") {
-  for (const auto& m : kBezelModels) {
+  std::vector<BezelModel> models(std::begin(kBezelModels), std::end(kBezelModels));
+  const auto handhelds = handheld_bezels();
+  models.insert(models.end(), handhelds.begin(), handhelds.end());
+  for (const auto& m : models) {
     INFO(m.id);
     const float down = 1.0f + m.top + m.bottom;
     const float across = 1.0f + m.left + m.right;
@@ -43,7 +52,7 @@ TEST_CASE("Each bezel's surround encloses its screen and its details sit on the 
     CHECK(m.recess_bottom > screen_bottom);
     CHECK(m.recess_x < screen_left);
     CHECK(1.0f - (m.recess_right >= 0 ? m.recess_right : m.recess_x) > screen_right);
-    CHECK(m.shapes.size() <= 24u);  // bezel.frag.hlsl's MAX_SHAPES
+    CHECK(m.shapes.size() <= kMaxBezelShapes);
     for (const auto& s : m.shapes) {
       CHECK(s.x0 >= 0.0f);
       CHECK(s.x1 <= 1.0f);
@@ -62,6 +71,33 @@ TEST_CASE("Each bezel's surround encloses its screen and its details sit on the 
   }
   CHECK(find_bezel("ctm644") != nullptr);
   CHECK(find_bezel("off") == nullptr);
+}
+
+TEST_CASE("Every LCD game's case is a game's, and a folding one's hinge is between its screens", "[frontend][bezel]") {
+  std::vector<cores::lcdgames::Game> games;
+  for (const auto list : {cores::lcdgames::nintendo_games(), cores::lcdgames::other_games()}) {
+    games.insert(games.end(), list.begin(), list.end());
+  }
+  for (const auto& m : handheld_bezels()) {
+    INFO(m.id);
+    const auto game = std::ranges::find(games, std::string_view(m.id), &cores::lcdgames::Game::id);
+    REQUIRE(game != games.end());
+    CHECK((m.hinge > 0) == (game->panes.size() == 2));
+    CHECK(m.side_by_side == game->side_by_side);
+    if (m.hinge > 0) {
+      // The core gives both screens the same width (or height), 16 pixels round them and 24 between
+      const auto length = [&](const cores::lcdgames::Pane& pane) {
+        return m.side_by_side ? 480 * pane.width / pane.height : 720 * pane.height / pane.width;
+      };
+      const int first = length(game->panes[0]);
+      const int all = first + length(game->panes[1]) + 24 + 32;
+      CHECK(std::abs(m.hinge * static_cast<float>(all) - static_cast<float>(16 + first + 12)) < 1.0f);
+    }
+  }
+  for (const auto& game : cores::lcdgames::nintendo_games()) {
+    INFO(game.id);
+    CHECK((handheld_bezel(game.id) != nullptr || game.id == "bassmate")); // its case isn't drawn yet
+  }
 }
 
 TEST_CASE("Picture first: the picture as large as the window allows, the case running off", "[frontend][bezel]") {

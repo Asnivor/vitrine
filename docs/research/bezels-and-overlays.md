@@ -127,3 +127,17 @@ separate asset so it can be swapped.
 - koko-aio: <https://github.com/kokoko3k/koko-aio-slang>
 - Bezel attribution dispute: <https://forums.libretro.com/t/duimon-hsm-mega-bezel-graphics-and-presets-feedback-and-updates/28146/2031>
 - Batocera decorations: <https://wiki.batocera.org/decoration>
+
+## The LCD games and the Vectrex (2027-01-01)
+
+Each LCD game's bezel is its own case (`frontend/handheld_bezels.cpp`): thirteen shapes that the makers used again and again, in each game's
+colours. Nintendo's and Elektronika's were measured from the photographs of our model cards (`ui/models/README.md`), the others, and
+the exact places of screens and buttons, from pictures of the real games. Only proportions and colours were taken. The scenes and
+characters printed on the cases are left out; the title stands in our own lettering.
+
+- Folding games: the core draws the two screens closer together than they were, so the case has a narrower hinge.
+- The Vectrex is from Evan-Amos's photograph (public domain).
+- Without one, as nobody here has seen the case: Bassmate Computer, Treasure Island, Clever Chicken, Shuttle Voyage, Thief in Garden,
+  Space Rescue, Electronic Number Muncher, Altair, Superkubiki, Uchitel' arifmetiki, Razvedchiki kosmosa, Kosmicheskiy most, Vinni-Pukh
+  and the R-Zone.
+- The shader got what these cases need: parts cut away, a case that tapers, plates that stand out, and a hinge across the picture.

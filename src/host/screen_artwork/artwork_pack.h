@@ -11,10 +11,10 @@
 
 namespace vitrine::host {
 
-// Copies what was found for a core's games into `folder`, each file once and under MAME's name. Of a zip archive only the
-// layout and the pictures that are shown go in: most of MAME's files are photographs of the case. A file that is there
-// already and newer is left alone. Returns how many games have theirs. Throws std::runtime_error for a file that can't
-// be read or written.
+// Copies what was found for a core's games into `folder`, each file once and under MAME's name. Of a zip archive only
+// the layout and the pictures that are shown go in: most of MAME's files are photographs of the case. A file that is
+// there already and newer is left alone. Returns how many games have theirs. Throws std::runtime_error for a file that
+// can't be read or written.
 std::size_t pack_artwork(const ArtworkFiles& files, std::span<const emu::ArtworkItem> games,
                          const std::filesystem::path& folder);
 

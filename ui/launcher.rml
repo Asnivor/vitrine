@@ -143,6 +143,7 @@
         <div class="fw-scroll" id="fw-roms">
           <div class="fw-row" data-for="rom : firmware_rows">
             <div class="fw-grow">
+              <div class="fw-section" data-if="rom.heading != ''">{{ rom.heading }}</div>
               <div class="fw-name">{{ rom.description }}</div>
               <div class="fw-muted">{{ rom.detail }}</div>
               <div class="fw-dumps" data-if="rom.dumps.size > 0">

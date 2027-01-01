@@ -5,6 +5,8 @@ Changes that users will notice. For the technical details see the commit history
 
 ## 0.3.0 (in work)
 
+- LCD games show their printed background and the Vectrex its coloured overlays, if you have the artwork. Put MAME's zip files or your own PNG pictures into the `screen-artwork` folder. The firmware page shows what was found.
+- The Vectrex has a bezel of its own case, and so do most of the LCD games: the Game & Watch series, and those of Konami, Tiger, Elektronika and Tronica.
 - The Victor 9000 takes disks as Applesauce's flux images (`.a2r`).
 - The Videoton TVC takes cartridges in `.rom` files.
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".

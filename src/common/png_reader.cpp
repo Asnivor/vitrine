@@ -27,9 +27,7 @@ struct Header {
   unsigned depth = 0;
   unsigned type = 0;
 
-  [[nodiscard]] unsigned channels() const {
-    return type == Rgb ? 3 : type == Rgba ? 4 : type == GreyAlpha ? 2 : 1;
-  }
+  [[nodiscard]] unsigned channels() const { return type == Rgb ? 3 : type == Rgba ? 4 : type == GreyAlpha ? 2 : 1; }
   [[nodiscard]] bool valid() const {
     const bool deep = depth == 8 || depth == 16;
     const bool shallow = depth == 1 || depth == 2 || depth == 4;

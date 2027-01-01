@@ -339,6 +339,7 @@ body {
 .fw-reset { color: #83aaff; cursor: pointer; margin: 6dp 0 0 10dp; font-size: 12dp; }
 .fw-reset:hover { color: #ffffff; }
 .fw-dumps { margin-top: 8dp; padding: 8dp 10dp; background-color: #10151f; border-radius: 7dp; }
+.fw-section { font-size: 15dp; font-weight: bold; margin: 10dp 0 12dp 0; }
 .fw-dump-title { font-size: 11dp; color: #7d889c; margin-bottom: 4dp; }
 .fw-dump { font-size: 12dp; color: #a1acc0; padding: 3dp 0; }
 .fw-dump-info { font-size: 11dp; color: #7d889c; margin-top: 1dp; overflow-wrap: break-word; }

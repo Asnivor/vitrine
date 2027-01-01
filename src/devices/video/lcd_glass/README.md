@@ -18,3 +18,5 @@ A vacuum fluorescent display is the same the other way round: the segments of a 
 glass (`add_lit_pane`).
 
 Tests: `tests/lcd_glass_tests.cpp` (`[lcdglass]`). Used by `src/cores/lcdgames` and `src/cores/vfdgames`.
+
+What was printed behind the glass takes the place of the plain paper (`set_scenery`); a dark segment multiplies it.

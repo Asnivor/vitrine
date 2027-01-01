@@ -116,8 +116,9 @@ private:
     float body[4];
     float walls[4];
     float info[4];
-    float shape_rect[24][4];
-    float shape_info[24][4];
+    float hinge[4];
+    float shape_rect[kMaxBezelShapes][4];
+    float shape_info[kMaxBezelShapes][4];
   };
 
   void create_pipelines(SDL_GPUTextureFormat swapchain_format);

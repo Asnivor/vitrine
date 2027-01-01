@@ -140,6 +140,29 @@ TEST_CASE("Segments darken over the paper, and what has no number is printed", "
   CHECK(at(glass, 22, 17) == 0xFFA0A0A0);
 }
 
+TEST_CASE("A printed scene is behind the segments, which darken it", "[lcdglass]") {
+  LcdGlass glass(4, 1, {});
+  glass.add_pane("<svg viewBox=\"0 0 4 1\"><g><title>0</title><rect x=\"2\" width=\"2\" height=\"1\"/></g></svg>", 0, 0,
+                 4, 1, kPaper, [](std::string_view /*title*/) { return 0; });
+  std::array<std::uint8_t, 1> darkness{0};
+  glass.draw(darkness);
+  const std::array<std::uint32_t, 4> scene{0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFF808080};
+  glass.set_scenery(0, 0, 4, 1, scene);
+  glass.draw(darkness);
+  for (int x = 0; x < 4; ++x) {
+    CHECK(at(glass, x, 0) == scene[static_cast<std::size_t>(x)]);
+  }
+  darkness[0] = 255;
+  glass.draw(darkness);
+  CHECK(at(glass, 1, 0) == scene[1]);
+  CHECK(at(glass, 2, 0) == 0xFF000000);
+  CHECK(at(glass, 3, 0) == 0xFF000000);
+  glass.show_scenery(false);
+  glass.draw(darkness);
+  CHECK(at(glass, 0, 0) == 0xFFC8C8C8);
+  CHECK(at(glass, 2, 0) == 0xFF000000);
+}
+
 TEST_CASE("An edge between two pixels covers half of each", "[lcdglass]") {
   LcdGlass glass(10, 10, {});
   glass.add_pane("<svg viewBox=\"0 0 10 10\"><title>0</title><path d=\"M2.5 2h3v3.5h-3z\"/></svg>", 0, 0, 10, 10,

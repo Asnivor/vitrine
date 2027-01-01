@@ -85,7 +85,8 @@ TEST_CASE("The background behind a screen is cut out where the screen is", "[scr
   CHECK(artwork.files_used() == std::vector<std::string>{"DEFAULT.LAY", "back.png"});
 }
 
-TEST_CASE("Two screens have each their own background, multiplied or with an older layout's words", "[screen-artwork]") {
+TEST_CASE("Two screens have each their own background, multiplied or with an older layout's words",
+          "[screen-artwork]") {
   const auto layout = text(R"(<mamelayout version="2">
  <element name="l"><image file="l.png"/></element><element name="r"><image file="r.png"/></element>
  <view name="Old"><screen index="0"><bounds x="-~scr0width~" y="0" width="~scr0width~" height="~scr0height~"/></screen>

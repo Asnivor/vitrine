@@ -66,3 +66,9 @@ In the issue tracker, under [`core: vectrex`](https://github.com/Asnivor/vitrine
 MAME's `src/mame/miltonbradley/vectrex*.cpp` (BSD-3-Clause, Mathis Rosenhauer). The ROM's entry points and its timing are as widely
 documented; the ROM itself isn't shipped. It is said that its owners let it be copied for uses that make no money, which isn't enough
 to go with a GPL program.
+
+## Overlays and the case
+
+The sheet of a game is the user's own file ([screen-artwork.md](screen-artwork.md)). The 25 that MAME's `vectrex.zip` has are told by the
+title in the cartridge's ROM; *Mine Storm*'s is there when no cartridge is in. The 3D games have none. The bezel is the
+machine's own case ([research/bezels-and-overlays.md](research/bezels-and-overlays.md)).

@@ -26,6 +26,7 @@ add_executable(vitrine_tests
   unit/frontend/viewer_frame_tests.cpp
   unit/frontend/window_layout_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/window_layout.cpp
+  ${PROJECT_SOURCE_DIR}/src/frontend/handheld_bezels.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/drive_sounds.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/emulation_thread.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/viewer_frame.cpp

@@ -151,8 +151,8 @@ private:
   const bool negative = text.starts_with('-');
   text.remove_prefix(negative || text.starts_with('+') ? 1 : 0);
   std::int64_t value = 0;
-  if (text.starts_with("~scr") && (text.find("width~") != std::string_view::npos ||
-                                   text.find("height~") != std::string_view::npos)) {
+  if (text.starts_with("~scr") &&
+      (text.find("width~") != std::string_view::npos || text.find("height~") != std::string_view::npos)) {
     value = 1000 * kUnit;
   } else {
     bool any = false;
@@ -263,8 +263,8 @@ void add_items(const Node& parent, const Pictures& pictures, LayoutView& view) {
         item.blend = LayoutItem::Blend::Multiply;
       }
       if (const Node* colour = node.child("color"); colour != nullptr && colour->has("alpha")) {
-        item.alpha = static_cast<int>(
-            std::clamp<std::int64_t>(number(colour->get("alpha")).value_or(kUnit), 0, kUnit) * 256 / kUnit);
+        item.alpha = static_cast<int>(std::clamp<std::int64_t>(number(colour->get("alpha")).value_or(kUnit), 0, kUnit) *
+                                      256 / kUnit);
       }
     }
     const auto place = bounds_of(node);

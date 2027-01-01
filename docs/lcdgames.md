@@ -160,3 +160,8 @@ Shuttle Voyage, Thief in Garden and Space Adventure begin as calculators: Mode g
 ## Open items
 
 In the issue tracker, under [`core: lcdgames`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+lcdgames%22).
+
+## The printed background and the case
+
+The scene behind the segments is the user's own file ([screen-artwork.md](screen-artwork.md)). The bezel is each game's own case, in its
+colours and without its printed pictures ([research/bezels-and-overlays.md](research/bezels-and-overlays.md)).

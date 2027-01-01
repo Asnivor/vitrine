@@ -1505,6 +1505,9 @@ host::FirmwareManager& App::firmware() {
     for (const auto& [id, path] : config_.get_string_map("firmware/overrides")) {
       firmware_->set_override(id, path_from_utf8(path.c_str()));
     }
+    for (const auto& [id, path] : config_.get_string_map("artwork/overrides")) {
+      firmware_->artwork().choose(id, path_from_utf8(path.c_str()));
+    }
   }
   return *firmware_;
 }
@@ -1620,6 +1623,7 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
       }
       system.rows.push_back(std::move(row));
     }
+    list_artwork(*factory, system.rows);
     if (!system.rows.empty() || !firmware_core_.empty()) {
       systems.push_back(std::move(system));
     }
@@ -1627,7 +1631,61 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
   ui_->show_firmware(std::move(systems), firmware_core_.empty());
 }
 
+// The artwork of a core's games, below its firmware: what was found for each, and by what.
+void App::list_artwork(const emu::CoreFactory& factory, std::vector<Ui::FirmwareRow>& rows) {
+  const auto games = factory.artwork();
+  const auto matches = firmware().artwork().find(games);
+  for (std::size_t at = 0; at < games.size(); ++at) {
+    using How = host::ArtworkMatch::How;
+    const auto& match = matches[at];
+    Ui::FirmwareRow row;
+    row.heading = at == 0 ? "Artwork" : "";
+    row.id = std::string(emu::kArtworkFile) + games[at].id;
+    row.description = games[at].title;
+    row.detail = games[at].adds + "  /  " +
+                 host::describe(match, (games[at].set.empty() ? games[at].id : games[at].set) + ".zip");
+    row.overridden = firmware().artwork().choices().contains(games[at].id);
+    row.status = match.found()                     ? "Found"
+                 : match.how == How::Ambiguous     ? "Which game?"
+                 : match.how == How::ChosenMissing ? "File missing"
+                                                   : "Not installed";
+    row.state = match.found() ? "ok" : match.how == How::None ? "optional" : "warn";
+    rows.push_back(std::move(row));
+  }
+}
+
+void App::choose_artwork(const std::string& id, bool clear) {
+  const auto apply = [this, id](const std::filesystem::path& path) {
+    if (!ui_->firmware_open() || state_ != State::Launcher) {
+      return;
+    }
+    if (const auto fault = path.empty() ? std::string{} : host::artwork_fault(path); !fault.empty()) {
+      notify("This file can't be used as artwork: " + fault);
+      return;
+    }
+    auto choices = config_.get_string_map("artwork/overrides");
+    if (path.empty()) {
+      choices.erase(id);
+    } else {
+      choices[id] = reinterpret_cast<const char*>(path.u8string().c_str());
+    }
+    firmware().artwork().choose(id, path);
+    config_.set_string_map("artwork/overrides", choices);
+    save_config();
+    show_firmware(firmware_core_);
+  };
+  if (clear) {
+    apply({});
+  } else {
+    dialogs_->open({{"Artwork", "zip;png"}, {"All files", "*"}}, firmware().artwork().folder(), apply);
+  }
+}
+
 void App::choose_firmware(const std::string& id, bool clear) {
+  if (id.starts_with(emu::kArtworkFile)) {
+    choose_artwork(id.substr(emu::kArtworkFile.size()), clear);
+    return;
+  }
   auto apply = [this, id](const std::filesystem::path& path) {
     if (!ui_->firmware_open() || state_ != State::Launcher) {
       return;

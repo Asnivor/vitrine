@@ -201,6 +201,8 @@ anywhere:
 - `scripts/package.sh [--no-test] [preset]` does the same on Linux: `dist/<name>/` with `bin/` and
   `share/vitrine/`, plus a `.tar.gz`.
 - Re-running keeps any `userdata/` in the dist folder. `dist/` is gitignored.
+- **Screen artwork** ([`docs/screen-artwork.md`](screen-artwork.md)) is the user's, as firmware is: a core lists its games in
+  `CoreFactory::artwork()`, and `scripts/pack-artwork.ps1` makes `dist/vitrine-artwork.zip` of the local copies. Never commit any.
 - **System media go in the firmware zip too**: a card or disk that a machine can't start as itself without (the
   Spectrum Next's system card) is a line in `tests/media/system-media.txt`, and the pack puts it under
   `system-media/<core>/`. Add the line in the same change that adds such a machine.

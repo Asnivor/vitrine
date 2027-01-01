@@ -5,6 +5,7 @@
 
 #include "common/zip_reader.h"
 #include "devices/video/screen_artwork/mame_layout.h"
+#include "devices/video/screen_artwork/screen_artwork.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -163,6 +164,19 @@ std::string describe(const ArtworkMatch& match, std::string_view wanted) {
   return "none (" + std::string(wanted) + ")";
 }
 
+std::string artwork_fault(const std::filesystem::path& path) {
+  const auto bytes = read_file(path);
+  if (!bytes) {
+    return "it can't be read";
+  }
+  try {
+    const devices::ScreenArtwork artwork(*bytes);
+    return {};
+  } catch (const std::exception& e) {
+    return e.what();
+  }
+}
+
 void ArtworkFiles::choose(const std::string& id, std::filesystem::path file) {
   if (file.empty()) {
     choices_.erase(id);
@@ -253,8 +267,7 @@ std::vector<ArtworkMatch> ArtworkFiles::find(std::span<const emu::ArtworkItem> g
     }
     const std::string layouts = layouts_in(file->path);
     for (std::size_t at = 0; at < games.size(); ++at) {
-      if (matches[at].how == How::None && games[at].set.empty() &&
-          devices::layout_mentions(layouts, games[at].id)) {
+      if (matches[at].how == How::None && games[at].set.empty() && devices::layout_mentions(layouts, games[at].id)) {
         matches[at] = {How::Layout, file->path, {}};
       }
     }
