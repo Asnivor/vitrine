@@ -72,3 +72,21 @@ TEST_CASE("MOS6551: a received character, its interrupt and an overrun", "[mos65
   CHECK(!acia.irq());
   CHECK(acia.read(0) == 0x43);
 }
+
+TEST_CASE("MOS6551: the modem lines", "[mos6551]") {
+  Mos6551 acia;
+  acia.set_dcd(true);
+  acia.set_dsr(true);
+  acia.set_cts(true);
+  CHECK(acia.dcd());
+  CHECK(acia.dsr());
+  CHECK(acia.cts());
+  CHECK((acia.peek(1) & 0x60) == 0x60);
+  acia.set_dcd(false);
+  acia.set_dsr(false);
+  acia.set_cts(false);
+  CHECK_FALSE(acia.dcd());
+  CHECK_FALSE(acia.dsr());
+  CHECK_FALSE(acia.cts());
+  CHECK((acia.peek(1) & 0x60) == 0);
+}

@@ -310,7 +310,6 @@ public:
       sidisc_.assign(sidisc_ptr_.size() * sidisc_size_, 0xE5);
     }
     printed_.reserve(kPrintedRoom);
-    serial_sent_.reserve(kSerialRoom);
 
     for (std::size_t row = 0; row < mtx::kMatrix.size(); ++row) {
       for (std::size_t col = 0; col < 10; ++col) {
@@ -338,12 +337,17 @@ public:
       dart_->set_transmit_listener(
           [](void* context, int channel, std::uint8_t byte) {
             auto* m = static_cast<Mtx*>(context);
-            if (m->serial_sent_.size() < kSerialRoom) {
-              m->serial_sent_.push_back(static_cast<std::uint8_t>(byte));
+            if (m->printer_fitted_ && m->printed_.size() < kPrintedRoom) {
+              m->printed_.push_back(byte);
             }
             (void)channel;
           },
           this);
+      for (int channel = 0; channel < 2; ++channel) {
+        // MAME's mtx.cpp does not wire modem lines; the Z80 DART takes CTS and DCD active when ready.
+        dart_->set_cts(channel, printer_fitted_);
+        dart_->set_dcd(channel, printer_fitted_);
+      }
       ctc_.set_zero_count_listener(
           [](void* context, int channel, std::int64_t) {
             auto* m = static_cast<Mtx*>(context);
@@ -366,7 +370,6 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     printed_.clear();
-    serial_sent_.clear();
     chip_log_.clear();
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
@@ -978,6 +981,10 @@ private:
     ctc_.reset();
     if (dart_) {
       dart_->reset();
+      for (int channel = 0; channel < 2; ++channel) {
+        dart_->set_cts(channel, printer_fitted_);
+        dart_->set_dcd(channel, printer_fitted_);
+      }
     }
     if (cfx_) {
       cfx_->reset();
@@ -1818,8 +1825,6 @@ private:
   std::vector<std::uint8_t> sidisc_;      // the Silicon Discs' RAM (when fitted), one after the other
   std::uint32_t sidisc_size_ = 0;         // of each
   std::vector<std::uint32_t> sidisc_ptr_; // where each is
-  std::vector<std::uint8_t> serial_sent_; // what the DART sent this frame (output only, not state)
-  static constexpr std::size_t kSerialRoom = 4096;
   Tms9918 vdp_{Tms9918::Model::Tms9929A, 16384};
   devices::Sn76489 sn_;
   devices::StereoSynth synth_;

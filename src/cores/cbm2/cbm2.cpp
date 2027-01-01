@@ -91,7 +91,8 @@ class Cbm2Core final : public Core,
                        private OnScreenKeyboard,
                        private MediaBay,
                        private DriveLight,
-                       private DriveActivity {
+                       private DriveActivity,
+                       private Printer {
 public:
   explicit Cbm2Core(const CoreCreateParams& params)
       : model_(find_model(params.sync_settings.get_string("model"))),
@@ -130,6 +131,8 @@ public:
       domains_[domain_count_++] = color_domain_.get();
     }
     put_settings(params.settings);
+    printer_ = params.sync_settings.get_bool("printer");
+    machine_->set_printer(printer_);
   }
 
   [[nodiscard]] const ControllerDefinition& controller() const override { return controller_def_; }
@@ -184,6 +187,7 @@ public:
             machine_->rows_per_line()};
   }
   [[nodiscard]] AudioView audio() const override { return {machine_->audio()}; }
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return machine_->printed(); }
   [[nodiscard]] Rational refresh_rate() const override { return machine_->refresh_rate(); }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
@@ -327,6 +331,7 @@ private:
 
   void power_on() {
     machine_->power_on();
+    machine_->set_printer(printer_);
     machine_->mount_disk(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
     shift_lock_on_ = false;
     shift_lock_held_ = false;
@@ -336,6 +341,7 @@ private:
 
   void reset_board() {
     machine_->reset();
+    machine_->set_printer(printer_);
     machine_->mount_disk(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
   }
 
@@ -418,6 +424,8 @@ private:
       return static_cast<DriveLight*>(this);
     case ServiceId::DriveActivity:
       return static_cast<DriveActivity*>(this);
+    case ServiceId::Printer:
+      return printer_ ? static_cast<Printer*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -433,6 +441,7 @@ private:
   std::size_t reset_button_ = 0, power_button_ = 0;
   bool shift_lock_on_ = false, shift_lock_held_ = false;
   bool power_held_ = false, reset_held_ = false;
+  bool printer_ = true;
   FrameCounters counters_;
   const std::array<MediaSlot, 1> slots_{{
       {"drive_8", "IEEE-488 Drive 8", {"d64", "d80", "d82"}},
@@ -456,6 +465,8 @@ public:
                    "the CBM 610 and 620, the high-profile B128-80HP and CBM 710/720, and the 40-column VIC-II "
                    "P500 (NTSC or PAL).",
                    "B128", std::move(models));
+    sync_.add_bool("printer", "Printer",
+                   "A serial printer on the 6551 ACIA. Bytes sent by the machine are kept in a print job.", true);
     settings_.add_enum("phosphor", "Phosphor",
                        "The colour of the 80-column machines' characters (the P500 shows the VIC-II's colours).",
                        "Green", {{"Green", "Green"}, {"Amber", "Amber"}, {"White", "White"}});

@@ -6,6 +6,7 @@
 
 #include "cores/alphatronic/tape_line.h"
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -192,6 +193,33 @@ TEST_CASE("alphaTronic PC: disks start", "[alphatronic]") {
     machine.run(200);
     CHECK(shows(machine, "5.26"));
   }
+}
+
+TEST_CASE("alphaTronic PC: CP/M prints on the serial line (local)", "[alphatronic][local][printer]") {
+  const std::filesystem::path disk = tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0");
+  if (!std::filesystem::exists(disk)) {
+    SKIP("the alphaTronic PC ROMs or CP/M system disk are not in tests/data/local");
+  }
+  TestMachine machine("alphatronic", "pal");
+  machine.insert_file("disk1", disk);
+  machine.press({"Reset"});
+  machine.run(kDiskFrames);
+  REQUIRE(shows(machine, "A>"));
+  const auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  host::Typist typist(machine.session().core(), "alphatronic");
+  typist.type("STAT LST:=UL1:\n~300{Ctrl+P}DIR\n~200");
+  std::string paper;
+  for (int frame = 0; frame < 3000 && typist.busy(); ++frame) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+    for (const std::uint8_t character : printer->printed()) {
+      paper += static_cast<char>(character & 0x7F);
+    }
+  }
+  INFO(paper);
+  CHECK(paper.find("COM") != std::string::npos);
 }
 
 TEST_CASE("alphaTronic PC: CP/M runs a lone .com, which is put on a disk", "[alphatronic][media]") {

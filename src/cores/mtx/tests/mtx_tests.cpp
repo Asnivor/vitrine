@@ -209,6 +209,48 @@ TEST_CASE("MTX: BASIC runs what is typed (local)", "[mtx][local]") {
   CHECK(non_backdrop(*s) > before + 30);
 }
 
+TEST_CASE("MTX: the RS128 DART prints on both serial channels (local)", "[mtx][serial][local]") {
+  if (!have_firmware()) {
+    SKIP("the MTX ROMs are not in tests/data/local/firmware");
+  }
+  auto s = boot("RS128", {{"printer", "true"}});
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  REQUIRE(bus != nullptr);
+  const std::vector<std::uint8_t> program = {
+      0x3E, 0x45, 0xD3, 0x09, 0x3E, 0x0D, 0xD3, 0x09, // the CTC's channel 1 clocks channel A
+      0x3E, 0x45, 0xD3, 0x0A, 0x3E, 0x0D, 0xD3, 0x0A, // and its channel 2 channel B
+      0x3E, 0x18, 0xD3, 0x0D,                         // reset channel A
+      0x3E, 0x04, 0xD3, 0x0D,                         // WR0 selects WR4
+      0x3E, 0x44, 0xD3, 0x0D,                         // async, one stop bit
+      0x3E, 0x05, 0xD3, 0x0D,                         // WR0 selects WR5
+      0x3E, 0xEA, 0xD3, 0x0D,                         // transmitter enabled, 8 bits
+      0x3E, 'A',  0xD3, 0x0C,                         // channel A: send A
+      0x3E, 0x18, 0xD3, 0x0F,                         // reset channel B
+      0x3E, 0x04, 0xD3, 0x0F,                         // WR0 selects WR4
+      0x3E, 0x44, 0xD3, 0x0F,                         // async, one stop bit
+      0x3E, 0x05, 0xD3, 0x0F,                         // WR0 selects WR5
+      0x3E, 0xEA, 0xD3, 0x0F,                         // transmitter enabled, 8 bits
+      0x3E, 'B',  0xD3, 0x0E,                         // channel B: send B
+      0x18, 0xFE,                                     // loop
+  };
+  for (std::size_t i = 0; i < program.size(); ++i) {
+    bus->poke(0x8000 + i, program[i]);
+  }
+  auto* debug = s->core().service<emu::Debuggable>();
+  REQUIRE(debug != nullptr);
+  REQUIRE(debug->set_register("SP", 0xA000));
+  REQUIRE(debug->set_register("PC", 0x8000));
+  const auto* printer = s->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  std::string text;
+  for (int frame = 0; frame < 600; ++frame) {
+    s->run_frame(s->make_input());
+    text.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(text.find("A") != std::string::npos);
+  CHECK(text.find("B") != std::string::npos);
+}
+
 TEST_CASE("MTX: a run is deterministic and a savestate halfway replays it (local)", "[mtx][local]") {
   if (!have_firmware()) {
     SKIP("the MTX ROMs are not in tests/data/local/firmware");

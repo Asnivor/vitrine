@@ -110,6 +110,7 @@ Machine::Machine(const Model& model, Roms roms, IeeeDrive* ieee)
       static_cast<std::size_t>(sid_->max_samples(static_cast<unsigned>(2 * max_frame_cycles_ + 4096))) + 64, 0);
   audio_.assign(sid_audio_.size() * 2, 0);
   picture_.assign(static_cast<std::size_t>(picture_w_) * static_cast<std::size_t>(picture_h_), kBlack);
+  printed_.reserve(devices::Mos6551::kSentRoom);
 
   setup_devices();
   set_callbacks();
@@ -194,6 +195,13 @@ void Machine::reset() {
   }
   reset_board_state();
   update_ieee();
+}
+
+void Machine::set_printer(bool enabled) {
+  printer_enabled_ = enabled;
+  acia_.set_cts(!enabled);
+  acia_.set_dsr(false);
+  acia_.set_dcd(false);
 }
 
 void Machine::reset_board_state() {
@@ -370,6 +378,9 @@ void Machine::system_write(std::uint16_t offset, std::uint8_t value) {
   }
   if (offset >= 0xDD00 && offset < 0xDE00) {
     acia_.write(offset & 3, value);
+    if (printer_enabled_ && (offset & 3) == 0 && printed_.size() < printed_.capacity()) {
+      printed_.push_back(value);
+    }
     return;
   }
   if (offset >= 0xDE00 && offset < 0xDF00) {
@@ -533,6 +544,9 @@ void Machine::p500_write(std::uint32_t address, std::uint8_t value) {
   }
   if (address >= 0xFDD00 && address < 0xFDE00) {
     acia_.write(address & 3, value);
+    if (printer_enabled_ && (address & 3) == 0 && printed_.size() < printed_.capacity()) {
+      printed_.push_back(static_cast<std::uint8_t>(value));
+    }
     return;
   }
   if (address >= 0xFDE00 && address < 0xFDF00) {
@@ -988,7 +1002,7 @@ void Machine::step_cycle(bool render, bool& frame_done) {
   tpi1_.set_pc_line(1, true);
   tpi1_.set_pc_line(2, !cia_.irq());
   tpi1_.set_pc_line(3, true);
-  tpi1_.set_pc_line(4, true);
+  tpi1_.set_pc_line(4, !acia_.irq());
 
   const bool irq = tpi1_.irq() || (vic_ && vic_->irq());
   cpu_.set_irq(irq);
@@ -1033,6 +1047,7 @@ void Machine::step_cycle(bool render, bool& frame_done) {
 }
 
 emu::FrameResult Machine::run_frame(emu::RunFlags flags) {
+  printed_.clear();
   const bool render = flags.render_video;
   if (render) {
     std::ranges::fill(picture_, kBlack);

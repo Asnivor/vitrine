@@ -26,9 +26,10 @@ Built (2026-12-11, overnight):
 - The CFX (Martin Allcorn's CompactFlash interface: an 82C55 at &6C-&6F onto the shared ATA device, its ROM in
   slots 4 and 5): `disk_system=CFX` with a card image (raw or HDF) in the CompactFlash slot; its USER commands
   list and load the card's files. One to four Silicon Discs (&50-&53, then &54, &58 and &5C; 512K or 8M each, empty at power-on).
-- The printer port (status and strobe) to a file.
+- The printer port (status and strobe) to the Printer service.
 - The RS128's RS232 board: a Z80 DART (new shared device `src/devices/io/z80dart`) at &0C-&0F, after the CTC on
-  the daisy chain, its channels clocked by CTC channels 1 and 2.
+  the daisy chain, its channels clocked by CTC channels 1 and 2. What either
+  sends is printed while the setting `printer` is on. Nothing comes in.
 - The jukebox rips an MTX game's music as a VGM log (`vitrine-cli jukebox rip game.mtx out.vgz`).
 - Debug services: memory domains (RAM, the system bus, VRAM, the three ROMs), registers (with the IOBYTE),
   disassembly, tracing, exec/step/port/RAM hooks; drive activity and disk information with the SDX.

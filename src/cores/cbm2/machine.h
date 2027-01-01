@@ -94,6 +94,8 @@ public:
   void power_on();
   void reset();
   void set_input(const MachineInput& input);
+  void set_printer(bool enabled);
+  [[nodiscard]] std::span<const std::uint8_t> printed() const { return printed_; }
 
   // One frame of `frame_cycles()` (B series) or one VIC-II frame (P500).
   emu::FrameResult run_frame(emu::RunFlags flags);
@@ -248,6 +250,7 @@ private:
   std::array<std::uint8_t, 2> joystick_{};
   std::uint8_t tpi2_pa_ = 0xFF, tpi2_pb_ = 0xFF;
   bool polled_ = false;
+  bool printer_enabled_ = true;
 
   // IEEE-488
   bool bus_ren_ = true, bus_atn_ = true, bus_dav_ = true, bus_eoi_ = true;
@@ -262,6 +265,7 @@ private:
   std::uint64_t sid_cycles_ = 0;
   std::vector<std::int16_t> sid_audio_;
   std::vector<std::int16_t> audio_;
+  std::vector<std::uint8_t> printed_;
   int sid_samples_ = 0;
   bool interrupt_entry_ = false;
 

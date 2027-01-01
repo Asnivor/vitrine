@@ -32,8 +32,7 @@ All have 64K of RAM, 4K for the picture and 32K of ROM.
   7 is 0; read, bit 7 says that the motors stand still. They run on for two seconds after the program lets them go. All of this
   is from what CP/M does with the port, and the two seconds are a guess: no circuit diagram was found.
 - **Beeper.** 2.4 kHz, on or off.
-- **Printer.** On port &30 with its strobe.
-- **Serial line.** Its place on the 8251 is there with nothing connected.
+- **Printers.** One on port &30 with its strobe, and one on the 8251's serial line, from which nothing comes back.
 
 ## 4. Firmware
 
@@ -53,6 +52,7 @@ and `Power`.
 | `keyboard` | sync | the model's | `german`, `american` or `international`: the legends, and what the machine's switches say |
 | `disks` | sync | `auto` | The floppy unit |
 | `accelerate` | sync | on | Eight frames for one while a tape plays |
+| `printer` | sync | on | A printer on the parallel port and the serial line |
 | `volume` | cosmetic | 50 | |
 | `monitor` | cosmetic | `colour` | or `amber` |
 

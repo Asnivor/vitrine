@@ -150,7 +150,8 @@ public:
   explicit AlphatronicPc(const CoreCreateParams& params)
       : MachineBase("alphaTronic PC", kClockHz, Video::frame_cycles(standard_of(params.sync_settings))),
         standard_(standard_of(params.sync_settings)), german_(params.sync_settings.get_string("keyboard") == "german"),
-        accelerate_(params.sync_settings.get_bool("accelerate")), cpu_(Link{this}), video_(standard_),
+        accelerate_(params.sync_settings.get_bool("accelerate")),
+        has_printer_(params.sync_settings.get_bool("printer")), cpu_(Link{this}), video_(standard_),
         keyboard_(controller_, alphatronic::keyboard_rows(german_)), cassette_({}, read_no_tape, clock_, kClockHz),
         disks_(kDiskGeometry, {"dsk", "img", "td0", "imd", "hfe", "com"}, kClockHz, {}, load_disk), dma_(*this),
         cartridge_slot_({"cartridge", "Cartridge", {"bin", "rom"}}, check_cartridge,
@@ -293,6 +294,7 @@ private:
     interrupts_.reset();
     dma_.reset();
     serial_.reset();
+    serial_.set_data_set_ready(has_printer_); // DSR: data set ready, as in devices/io/i8251/i8251.h
     tape_.reset();
     disks_.reset(clock_);
     video_.reset();
@@ -345,7 +347,14 @@ private:
     if (clock_ % kSerialCycles == 0) {
       ++serial_clock_;
       serial_.run_to(serial_clock_);
-      tape_.clock(serial_);
+      if (tape_on_line()) {
+        tape_.clock(serial_);
+      } else {
+        const int sent = serial_.take_sent();
+        if (has_printer_ && sent >= 0) {
+          printer_.print(static_cast<std::uint8_t>(sent));
+        }
+      }
       cassette_.output(tape_.output());
       interrupts_.set_request(kReceiveInterrupt, serial_.receive_ready());
       interrupts_.set_request(kTransmitInterrupt, serial_.transmit_ready());
@@ -512,7 +521,9 @@ private:
       write_banks(value);
       break;
     case 0x30:
-      printer_.data(value);
+      if (has_printer_) {
+        printer_.data(value);
+      }
       break;
     case 0x40:
       serial_.write_data(value);
@@ -554,7 +565,9 @@ private:
   }
   void write_banks(std::uint8_t value) {
     banks_ = value;
-    printer_.strobe((value & kPrinterStrobe) != 0);
+    if (has_printer_) {
+      printer_.strobe((value & kPrinterStrobe) != 0);
+    }
   }
   void write_disk_control(std::uint8_t value) {
     disks_.catch_up(clock_);
@@ -594,6 +607,7 @@ private:
   const Video::Standard standard_;
   const bool german_;
   const bool accelerate_;
+  const bool has_printer_;
   int country_ = 0; // of the switches that name the keyboard
   DiskUnit disk_unit_ = DiskUnit::kAutomatic;
 
@@ -695,6 +709,7 @@ public:
                       "auto", {{"auto", "Automatic"}, {"on", "On"}, {"off", "Off"}});
       schema.add_bool("accelerate", "Accelerate cassette loading", "Runs eight times as fast while a tape is read.",
                       true);
+      schema.add_bool("printer", "Printer", "A printer on the parallel port and the serial line.", true);
       return schema;
     }();
     return kSync;
