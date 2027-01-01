@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdlib>
+#include <utility>
 
 // How the VDP1 walks along lines, edges, textures and shades: each keeps a remainder that decides when the smaller
 // direction moves, with the starting values that the chip was measured to have.

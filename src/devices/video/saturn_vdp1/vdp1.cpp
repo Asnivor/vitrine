@@ -57,23 +57,41 @@ struct SaturnVdp1::Brush {
 
 struct SaturnVdp1::Order {
   enum class Kind : std::uint8_t { Memory, Frame, Register, Command, Reset, BeginBlank, EndPicture, EndBlank };
-  std::uint32_t at = 0; // or the clocks that there are
-  std::uint16_t value = 0, mask = 0;
+  std::uint32_t at = 0;    // or the clocks that there are
+  std::uint16_t value = 0; // or the screen
+  std::uint8_t bytes = 0;  // which ones a write changes: 2 is the upper, 1 the lower
   Kind kind = Kind::Command;
-  Screen screen{};
+
+  static constexpr int kWide = 14, kDoubleDensity = 15;
+  [[nodiscard]] static std::uint16_t pack(const Screen& screen) {
+    return static_cast<std::uint16_t>(screen.lines | (screen.wide ? 1 : 0) << kWide |
+                                      (screen.double_density ? 1 : 0) << kDoubleDensity);
+  }
+  [[nodiscard]] Screen screen() const {
+    return {.wide = (value >> kWide & 1) != 0,
+            .double_density = (value >> kDoubleDensity & 1) != 0,
+            .lines = value & ((1U << kWide) - 1)};
+  }
+  [[nodiscard]] static std::uint8_t lanes(std::uint16_t mask) {
+    return static_cast<std::uint8_t>(((mask & 0xFF00) != 0 ? 2 : 0) | ((mask & 0x00FF) != 0 ? 1 : 0));
+  }
+  [[nodiscard]] std::uint16_t mask() const {
+    return static_cast<std::uint16_t>(((bytes & 2) != 0 ? 0xFF00 : 0) | ((bytes & 1) != 0 ? 0x00FF : 0));
+  }
 };
 
 // The copy goes through the same commands, so it comes to the same state.
 struct SaturnVdp1::Aside {
+  static_assert(sizeof(Order) == 8); // one for every write
   struct Draw {
     SaturnVdp1* chip;
     void operator()(const Order& order) const {
       switch (order.kind) {
       case Order::Kind::Memory:
-        chip->write_memory(order.at, order.value, order.mask);
+        chip->write_memory(order.at, order.value, order.mask());
         break;
       case Order::Kind::Frame:
-        chip->write_frame(order.at, order.value, order.mask);
+        chip->write_frame(order.at, order.value, order.mask());
         break;
       case Order::Kind::Register:
         chip->write(order.at, order.value);
@@ -88,10 +106,10 @@ struct SaturnVdp1::Aside {
         chip->begin_blank();
         break;
       case Order::Kind::EndPicture:
-        chip->end_picture(order.screen);
+        chip->end_picture(order.screen());
         break;
       case Order::Kind::EndBlank:
-        chip->end_blank(order.screen, static_cast<int>(order.at));
+        chip->end_blank(order.screen(), static_cast<int>(order.at));
         break;
       }
     }
@@ -181,7 +199,7 @@ void SaturnVdp1::reset() {
 
 void SaturnVdp1::write_memory(std::uint32_t offset, std::uint16_t value, std::uint16_t mask) {
   offset &= kMemory - 2;
-  tell({.at = offset, .value = value, .mask = mask, .kind = Order::Kind::Memory});
+  tell({.at = offset, .value = value, .bytes = Order::lanes(mask), .kind = Order::Kind::Memory});
   if ((mask & 0xFF00) != 0)
     memory_[offset] = static_cast<std::uint8_t>(value >> 8);
   if ((mask & 0x00FF) != 0)
@@ -192,7 +210,7 @@ void SaturnVdp1::write_memory(std::uint32_t offset, std::uint16_t value, std::ui
 void SaturnVdp1::write_frame(std::uint32_t offset, std::uint16_t value, std::uint16_t mask) {
   offset &= kFrame - 2;
   if (quiet_) {
-    tell({.at = offset, .value = value, .mask = mask, .kind = Order::Kind::Frame});
+    tell({.at = offset, .value = value, .bytes = Order::lanes(mask), .kind = Order::Kind::Frame});
     return;
   }
   if ((mask & 0xFF00) != 0)
@@ -283,13 +301,13 @@ void SaturnVdp1::begin_blank() {
 }
 
 void SaturnVdp1::end_picture(const Screen& screen) {
-  tell({.kind = Order::Kind::EndPicture, .screen = screen});
+  tell({.value = Order::pack(screen), .kind = Order::Kind::EndPicture});
   if (std::exchange(picture_erase_, false))
     erase(screen, false, 0);
 }
 
 void SaturnVdp1::end_blank(const Screen& screen, int clocks) {
-  tell({.at = static_cast<std::uint32_t>(clocks), .kind = Order::Kind::EndBlank, .screen = screen});
+  tell({.at = static_cast<std::uint32_t>(clocks), .value = Order::pack(screen), .kind = Order::Kind::EndBlank});
   settle(); // what is drawn so far is shown from here on
   const bool written = std::exchange(change_written_, false);
   const bool by_hand = (change_ & 2) != 0, swap = !by_hand || (written && (change_ & 1) != 0);
