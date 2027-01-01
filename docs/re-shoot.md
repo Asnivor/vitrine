@@ -70,5 +70,7 @@ vitrine-cli play game.vtm --film-load cinema=looks.json --film-set width=2560 --
 
 ## Not done yet
 
+- Another machine's monitor.
 - CRT-like motion, which needs a video of more pictures a second than the machine makes.
+- Title cards and chapter marks.
 - A CD-based movie's discs are looked for beside the movie, as in playback.
