@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -24,8 +25,10 @@ namespace {
 // A folder with files of a few bytes, which goes away again.
 class Folder {
 public:
-  Folder() : path_(std::filesystem::temp_directory_path() / "vitrine-artwork-files-test") {
-    std::filesystem::remove_all(path_);
+  // (Tests run side by side: each has a folder of its own.)
+  Folder()
+      : path_(std::filesystem::temp_directory_path() / ("vitrine-artwork-" + std::to_string(std::random_device{}()))) {
+    std::filesystem::create_directories(path_);
   }
   ~Folder() {
     std::error_code error;
