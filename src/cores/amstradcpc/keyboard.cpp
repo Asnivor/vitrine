@@ -50,7 +50,7 @@ KeyboardRow row(std::initializer_list<KeyCap> keys) { return {std::vector<KeyCap
 
 } // namespace
 
-std::vector<KeyboardRow> keyboard_rows(const std::string& shape) {
+std::vector<KeyboardRow> keyboard_rows(const std::string& shape, bool spanish) {
   // \xC2\xA3 pound; arrows as on the keys
   std::vector<KeyboardRow> rows = {
       row({word("ESC", "ESC", 1.0f), key("1", "1", "!"), key("2", "2", "\""), key("3", "3", "#"), key("4", "4", "$"),
@@ -73,6 +73,19 @@ std::vector<KeyboardRow> keyboard_rows(const std::string& shape) {
            word("ENTER", "ENTER", 3.5f), gap(), key("CURLEFT", "\xE2\x86\x90"), key("CURDOWN", "\xE2\x86\x93"),
            key("CURRIGHT", "\xE2\x86\x92")}),
   };
+  if (spanish) {
+    const KeyCap others[] = {key("Hat", "^", "₧"), key("LeftBracket", "[", "*"), key("Colon", "Ñ"),
+                             key("SemiColon", ";", ":"), key("RightBracket", "]", "+")};
+    for (auto& row : rows) {
+      for (auto& k : row.keys) {
+        for (const auto& other : others) {
+          if (k.control == other.control) {
+            k = other;
+          }
+        }
+      }
+    }
+  }
   // the third colour: the 464's keypad, ENTER and RETURN; the 664's cursor keys
   for (auto& row : rows) {
     for (auto& k : row.keys) {

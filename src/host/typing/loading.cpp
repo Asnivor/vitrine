@@ -1974,7 +1974,7 @@ constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp mfi fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img sbt", "~150{F9}"},
     {"samcoupe", "", kTapes, "~150{F7}"},
-    {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
+    {"amstradcpc", "CPC464 CPC464Spanish CPC472 CPC472Spanish CPC464Plus", kTapes, "~150RUN\"\n~30 "},
     {"amstradcpc", "Aleste520EX", kTapes, "{SHIFT*150}~20|TAPE\nRUN\"\n~30 "}, // SHIFT: Amstrad's BASIC
     {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "},                      // away from its disk drive
     {"bbcmicro", "", "adf adl adm ads fsd", "~60{Shift+Break+}"},
@@ -2019,9 +2019,9 @@ constexpr Loading kLoading[] = {
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"vtech", "", "cvz", "~120CRUN\n"},
-    {"ql", "thor8", "dsk img hfe scp mfi hdf", "~1250{F1}"},    // the same choice, after 640K has been tested
-    {"ql", "", "mdv mdi dsk img hfe scp mfi", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
-    {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
+    {"ql", "thor8", "dsk img hfe scp mfi hdf", "~1250{F1}"}, // the same choice, after 640K has been tested
+    {"ql", "", "mdv mdi dsk img hfe scp mfi", "~500{F1}"},   // the monitor, not the television; it then looks for BOOT
+    {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"},  // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
     {"compucolor", "", "ccvf", "~120\n~90{Auto}"}, // to the RAM question, then the key that runs the disk's MENU

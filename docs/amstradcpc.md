@@ -10,6 +10,9 @@ carry Vitrine's plain GPL-3.0-or-later header with no BizHawk notice (decision 1
 | Value (CPCHawk's `MachineType`) | Machine | CRTC (default) | Gate Array | RAM | ROM |
 |---|---|---|---|---|---|
 | `CPC464` | CPC 464 | type 0 | 40008 | 64K | OS 464, BASIC 1.0 |
+| `CPC464Spanish` | CPC 464 (Spanish) | type 0 | 40008 | 64K | OS 464 (Spanish), BASIC 1.0 |
+| `CPC472` | CPC 472 | type 0 | 40008 | 64K | OS 664, BASIC 1.1 (664) |
+| `CPC472Spanish` | CPC 472 (Spanish keyboard) | type 0 | 40008 | 64K | OS 464 (Spanish), BASIC 1.0 |
 | `CPC664` | CPC 664 | type 0 | 40008 | 64K (no PAL) | OS 664, BASIC 1.1 (664), AMSDOS |
 | `CPC6128` (default) | CPC 6128 | type 1 | 40010 | 128K (320K/576K expansions) | OS 6128, BASIC 1.1, AMSDOS |
 | `CPC464Plus` | 464 Plus | type 3 (only) | 40489 ASIC | 64K | the cartridge (a system cartridge when none) |
@@ -18,7 +21,13 @@ carry Vitrine's plain GPL-3.0-or-later header with no BizHawk notice (decision 1
 | `KCCompact` | KC compact (section 8) | type 0 | none: TTL and a CIO | 64K, 128K with its floppy unit | KC OS, BASIC 1.1, AMSDOS with the unit |
 | `Aleste520EX` | Aleste 520EX (section 9) | type 0 | none: TTL, two crystals | 512K | its own 64K: OS, BASIC 1.1, AMSDOS, MSX-DOS loader |
 
-The setting values are CPCHawk's names, so its settings and movies read the same.
+The setting values are CPCHawk's names, so its settings and movies read the same. CPCHawk has no CPC 472 and no Spanish 464.
+
+The CPC 472 is a 464 with a daughterboard, which holds the ROM and a memory chip that is connected to nothing: Spain taxed
+computers with 64K or less. The early ones have a British keyboard and the 664's ROM, the later ones a Spanish keyboard and a
+Spanish version of the 464's system ROM. The Spanish 464 that followed is the same machine without the chip. That ROM
+differs from the English one in 97 bytes: what five keys type, and the shapes of Ñ, ñ and the peseta sign. They stand where the
+English ROM has &A1, &AB and the pound (&A3).
 
 ## 2. Where things are
 

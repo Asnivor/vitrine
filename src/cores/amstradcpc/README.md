@@ -1,6 +1,6 @@
 # Amstrad CPC
 
-The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, the GDR's KC compact, and the Russian Aleste 520EX. See `docs/amstradcpc.md` for the
+The CPC 464, 472, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, the GDR's KC compact, and the Russian Aleste 520EX. See `docs/amstradcpc.md` for the
 models, settings, media, firmware, tests and open items.
 
 ## Where it comes from

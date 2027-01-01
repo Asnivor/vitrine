@@ -13,7 +13,7 @@ using namespace cpc_test;
 using cores::cpc::Model;
 
 TEST_CASE("CPC: every model constructs and runs", "[amstradcpc]") {
-  for (const char* model : {"CPC464", "CPC664", "CPC6128", "CPC464Plus", "CPC6128Plus", "GX4000"}) {
+  for (const char* model : {"CPC464", "CPC472", "CPC664", "CPC6128", "CPC464Plus", "CPC6128Plus", "GX4000"}) {
     INFO(model);
     auto s = boot(model);
     const auto before = cycles_of(*s);
@@ -183,6 +183,42 @@ TEST_CASE("CPC: a savestate halfway carries on to the same frames", "[amstradcpc
     b->load_state(state);
     run(*b, 150);
     CHECK(b->digest() == expected);
+  }
+}
+
+TEST_CASE("CPC: the early 472 starts with the 664's BASIC 1.1, and has no disk drive", "[amstradcpc]") {
+  auto s = boot("CPC472");
+  run(*s, 250);
+  const auto os = read_file(firmware_dir() / "os664.rom");
+  const auto ram = ram_of(*s);
+  INFO(screen_dump(ram, os));
+  CHECK(screen_contains(ram, os, "BASIC 1.1"));
+  CHECK_FALSE(s->controller().find_button("Insert Next Disk").has_value());
+}
+
+TEST_CASE("CPC: the Spanish keyboard types what its keys say (local)", "[amstradcpc]") {
+  const auto os = read_file(local_dir() / "firmware" / "amstradcpc" / "os464_spanish.rom");
+  if (os.empty()) {
+    SKIP("no Spanish ROM here");
+  }
+  for (const char* model : {"CPC464Spanish", "CPC472Spanish"}) {
+    INFO(model);
+    auto s = boot(model);
+    run(*s, 250);
+    press(*s, {"Key SemiColon"});
+    press(*s, {"Key SHIFT", "Key SemiColon"});
+    press(*s, {"Key SHIFT", "Key LeftBracket"});
+    press(*s, {"Key SHIFT", "Key RightBracket"});
+    run(*s, 10);
+    const auto ram = ram_of(*s);
+    INFO(screen_dump(ram, os));
+    CHECK(screen_contains(ram, os, "BASIC 1.0"));
+    CHECK(screen_contains(ram, os, ";:*+"));
+    const auto rows = s->core().service<emu::OnScreenKeyboard>()->keyboard_layout();
+    const bool has = std::ranges::any_of(rows, [](const auto& row) {
+      return std::ranges::any_of(row.keys, [](const auto& k) { return k.control == "Key Colon" && k.label == "Ñ"; });
+    });
+    CHECK(has);
   }
 }
 

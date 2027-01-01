@@ -15,6 +15,7 @@ Changes that users will notice. For the technical details see the commit history
 - Game & Watch and the other LCD games: a printed background fills the window in the case. Stripes round it, and the dark corners of the glass, are gone.
 - Checksums: CRC32, MD5, SHA-1 and SHA-256 of firmware, and of the disk, tape, cartridge or CD that is in. They are on the firmware page, in the media menu and in the media tool, and a click copies one. You can also search the firmware page by checksum.
 - `vitrine-cli firmware --find` says what firmware a checksum or a file is, and `vitrine-cli media checksums` gives a file's own.
+- Amstrad CPC: the CPC 472, the 464 that was sold in Spain with 8K more that nothing can reach, with its British or its Spanish keyboard, and the Spanish CPC 464.
 
 ## 0.3.0 (2027-01-01)
 

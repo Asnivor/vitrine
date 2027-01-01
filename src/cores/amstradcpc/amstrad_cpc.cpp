@@ -45,20 +45,26 @@ constexpr std::int32_t kPhazerAxisMax = 1024;
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_enum("machine", "Model",
-               "The CPC to emulate. The 6128 is the default: it has the memory and the disc drive, so it runs "
-               "everything a 464 does and more. The Plus range and the GX4000 are built round the AMS40489 ASIC "
-               "and run cartridges. The KC compact is the CPC that Mikroelektronik Muehlhausen made in the GDR; the "
-               "Aleste 520EX a Russian CPC 6128 with 512K, two more screen modes and MSX-DOS.",
-               "CPC6128",
-               {{"CPC464", "CPC 464"},
-                {"CPC664", "CPC 664"},
-                {"CPC6128", "CPC 6128"},
-                {"CPC464Plus", "464 Plus"},
-                {"CPC6128Plus", "6128 Plus"},
-                {"GX4000", "GX4000"},
-                {"KCCompact", "KC compact"},
-                {"Aleste520EX", "Aleste 520EX"}});
+    s.add_enum(
+        "machine", "Model",
+        "The CPC to emulate. The 6128 is the default: it has the memory and the disc drive, so it runs "
+        "everything a 464 does and more. The Plus range and the GX4000 are built round the AMS40489 ASIC "
+        "and run cartridges. The CPC 472 is a 464 sold in Spain, where a computer with 64K or less was taxed: it has "
+        "a memory chip more, which is connected to nothing. The KC compact is the CPC that Mikroelektronik Muehlhausen "
+        "made in the GDR; the "
+        "Aleste 520EX a Russian CPC 6128 with 512K, two more screen modes and MSX-DOS.",
+        "CPC6128",
+        {{"CPC464", "CPC 464"},
+         {"CPC464Spanish", "CPC 464 (Spanish)"},
+         {"CPC472", "CPC 472"},
+         {"CPC472Spanish", "CPC 472 (Spanish keyboard)"},
+         {"CPC664", "CPC 664"},
+         {"CPC6128", "CPC 6128"},
+         {"CPC464Plus", "464 Plus"},
+         {"CPC6128Plus", "6128 Plus"},
+         {"GX4000", "GX4000"},
+         {"KCCompact", "KC compact"},
+         {"Aleste520EX", "Aleste 520EX"}});
     s.add_enum("crtc_type", "CRTC type",
                "Which of the five 6845-family CRTCs to fit. Amstrad used several interchangeably, and software can "
                "tell them apart. Default follows the model (464 and 664: type 0, 6128: type 1; the Plus range and "
@@ -193,7 +199,8 @@ const SettingsSchema& settings_schema_instance() {
 }
 
 Model model_of(const std::string& v) {
-  if (v == "CPC464") return Model::Cpc464;
+  if (v == "CPC464" || v == "CPC464Spanish" || v.starts_with("CPC472"))
+    return Model::Cpc464; // one board, other ROMs
   if (v == "CPC664") return Model::Cpc664;
   if (v == "CPC464Plus") return Model::Cpc464Plus;
   if (v == "CPC6128Plus") return Model::Cpc6128Plus;
@@ -332,7 +339,14 @@ public:
     };
     switch (config.model) {
     case Model::Cpc464:
-      config.os_rom = firmware("cpc.os464", "CPC 464 OS ROM");
+      if (sync.get_string("machine") == "CPC472") { // the British keyboard: the 664's ROM, without its disk drive
+        config.os_rom = firmware("cpc.os664", "CPC 664 OS ROM");
+        config.basic_rom = firmware("cpc.basic664", "CPC 664 BASIC ROM");
+        break;
+      }
+      spanish_ = sync.get_string("machine").ends_with("Spanish");
+      config.os_rom =
+          spanish_ ? firmware("cpc.os464_es", "Spanish CPC 464 OS ROM") : firmware("cpc.os464", "CPC 464 OS ROM");
       config.basic_rom = firmware("cpc.basic10", "BASIC 1.0 ROM");
       break;
     case Model::Cpc664:
@@ -1281,7 +1295,7 @@ private:
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
     return model_ == Model::KcCompact   ? cpc::kc_compact_keyboard_rows()
            : model_ == Model::Aleste520 ? cpc::aleste_keyboard_rows()
-                                        : cpc::keyboard_rows(keyboard_style().shape);
+                                        : cpc::keyboard_rows(keyboard_style().shape, spanish_);
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override {
     return {model_ == Model::Cpc464 ? "cpc464" : model_ == Model::Cpc664 ? "cpc664"
@@ -1403,6 +1417,7 @@ private:
   // the machine
   std::unique_ptr<cpc::Machine> machine_;
   Model model_ = Model::Cpc6128;
+  bool spanish_ = false; // the 464 or 472 with the Spanish keyboard
   bool has_disk_ = false;
   MessageSink message_;
   cpc::CartridgeBanks system_cartridge_;
@@ -1449,10 +1464,16 @@ private:
 class AmstradCpcFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"amstradcpc", "AmstradCPC", "Amstrad CPC", "Amstrad CPC", "Vitrine contributors",
-                                "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, the KC compact and "
-                                "the Aleste 520EX.",
-                                "Amstrad", 1984};
+    static const CoreInfo kInfo{
+        "amstradcpc",
+        "AmstradCPC",
+        "Amstrad CPC",
+        "Amstrad CPC",
+        "Vitrine contributors",
+        "The CPC 464, 472, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, the KC compact and "
+        "the Aleste 520EX.",
+        "Amstrad",
+        1984};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
@@ -1476,23 +1497,62 @@ public:
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
     using S = KnownDump::Status;
     static const std::vector<FirmwareRequirement> kFirmware = {
-        {"cpc.os464", "CPC 464 OS ROM", true, {{"475c8080065a7aa9984daca0415a3d70a5305be2", 16384, "OS 464", S::Ideal}}},
-        {"cpc.basic10", "Locomotive BASIC 1.0 ROM", true, {{"0e414c79f7d4458c68ddc0fc2fec96b0045fda88", 16384, "BASIC 1.0", S::Ideal}}},
-        {"cpc.os664", "CPC 664 OS ROM", true, {{"285cfd583b69b4a50cd1bf2d0ce2a2eb2e5863ec", 16384, "OS 664", S::Ideal}}},
-        {"cpc.basic664", "CPC 664 BASIC ROM", true, {{"471b8068f29e6e9c43723864e220c0b0387f5cbe", 16384, "BASIC 1.1 (664)", S::Ideal}}},
-        {"cpc.os6128", "CPC 6128 OS ROM", true, {{"732ac62865052d7526a0a1a93f5beb66fa18f67d", 16384, "OS 6128", S::Ideal}}},
-        {"cpc.basic11", "Locomotive BASIC 1.1 ROM", true, {{"d7d03755099d0aff501fa5fffc9c0b14c0825448", 16384, "BASIC 1.1", S::Ideal}}},
-        {"cpc.amsdos", "AMSDOS ROM", true, {{"39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb", 16384, "AMSDOS 0.5", S::Ideal}}},
-        {"cpc.kccompact_os", "KC compact operating system ROM", false,
+        {"cpc.os464",
+         "CPC 464 OS ROM",
+         true,
+         {{"475c8080065a7aa9984daca0415a3d70a5305be2", 16384, "OS 464", S::Ideal}}},
+        {"cpc.os464_es",
+         "Spanish CPC 464 OS ROM (also the CPC 472's)",
+         false,
+         {{"6a0ca5ba328976d7e855a39ffb2aab293f1101dd", 16384, "OS 464, Spanish", S::Ideal}}},
+        {"cpc.basic10",
+         "Locomotive BASIC 1.0 ROM",
+         true,
+         {{"0e414c79f7d4458c68ddc0fc2fec96b0045fda88", 16384, "BASIC 1.0", S::Ideal}}},
+        {"cpc.os664",
+         "CPC 664 OS ROM",
+         true,
+         {{"285cfd583b69b4a50cd1bf2d0ce2a2eb2e5863ec", 16384, "OS 664", S::Ideal}}},
+        {"cpc.basic664",
+         "CPC 664 BASIC ROM",
+         true,
+         {{"471b8068f29e6e9c43723864e220c0b0387f5cbe", 16384, "BASIC 1.1 (664)", S::Ideal}}},
+        {"cpc.os6128",
+         "CPC 6128 OS ROM",
+         true,
+         {{"732ac62865052d7526a0a1a93f5beb66fa18f67d", 16384, "OS 6128", S::Ideal}}},
+        {"cpc.basic11",
+         "Locomotive BASIC 1.1 ROM",
+         true,
+         {{"d7d03755099d0aff501fa5fffc9c0b14c0825448", 16384, "BASIC 1.1", S::Ideal}}},
+        {"cpc.amsdos",
+         "AMSDOS ROM",
+         true,
+         {{"39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb", 16384, "AMSDOS 0.5", S::Ideal}}},
+        {"cpc.kccompact_os",
+         "KC compact operating system ROM",
+         false,
          {{"f828045e98e767f737fd93df0af03917f936ad08", 16384, "KC compact OS", S::Ideal}}},
-        {"cpc.kccompact_colour", "KC compact colour ROM (farben)", false,
+        {"cpc.kccompact_colour",
+         "KC compact colour ROM (farben)",
+         false,
          {{"2f229ac9f62d56973139dad9992c208421bc0f51", 2048, "KC compact colours", S::Ideal}}},
-        {"cpc.aleste", "Aleste 520EX ROM (OS, BASIC, AMSDOS and the MSX-DOS loader)", false,
+        {"cpc.aleste",
+         "Aleste 520EX ROM (OS, BASIC, AMSDOS and the MSX-DOS loader)",
+         false,
          {{"ad5827582cb19eaaae1b76e67df62d96da6ad96b", 65536, "Aleste 520EX", S::Ideal}}},
-        {"cpc.aleste_colour", "Aleste 520EX colour PROM (RFCOLDAT)", false,
+        {"cpc.aleste_colour",
+         "Aleste 520EX colour PROM (RFCOLDAT)",
+         false,
          {{"2f4c51fcfaacb8deed68f6ae9388b870bc962cef", 2048, "RFCOLDAT", S::Ideal}}},
-        {"cpc.m4rom", "M4 Board ROM", false, {{"05f9447d307ab17eae9e2100f91c36b0c9560d4b", 16384, "M4ROM 2.0.6", S::Ideal}}},
-        {"cpc.sp0256al2", "SP0256-AL2 speech ROM", false, {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", S::Ideal}}},
+        {"cpc.m4rom",
+         "M4 Board ROM",
+         false,
+         {{"05f9447d307ab17eae9e2100f91c36b0c9560d4b", 16384, "M4ROM 2.0.6", S::Ideal}}},
+        {"cpc.sp0256al2",
+         "SP0256-AL2 speech ROM",
+         false,
+         {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -1509,6 +1569,18 @@ public:
          "CPC 464 with the Magnum Light Phaser",
          "The 464 with Amstrad's light gun, as sold in the Light Phaser pack.",
          {{"machine", s("CPC464")}, {"light_gun", s("MagnumLightPhaser")}}},
+        {"cpc464-spanish",
+         "CPC 464 (Spanish)",
+         "The 464 as sold in Spain later on, with an \u00D1 key and the letters of Spanish.",
+         {{"machine", s("CPC464Spanish")}}},
+        {"cpc472",
+         "CPC 472",
+         "Spain's 464 of 1985 with a British keyboard: it has BASIC 1.1, and 8K more that nothing can reach.",
+         {{"machine", s("CPC472")}}},
+        {"cpc472-spanish",
+         "CPC 472 (Spanish keyboard)",
+         "The later CPC 472, with an \u00D1 key and BASIC 1.0.",
+         {{"machine", s("CPC472Spanish")}}},
         {"cpc664", "CPC 664", "The 664 with its 3-inch drive and 64K.", {{"machine", s("CPC664")}}},
         {"cpc6128", "CPC 6128", "The 6128 with its 3-inch drive and 128K.", {{"machine", s("CPC6128")}}},
         {"cpc6128-fd1",

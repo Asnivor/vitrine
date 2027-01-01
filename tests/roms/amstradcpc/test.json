@@ -6,6 +6,11 @@
       "offset": 0,
       "size": 16384
     },
+    "cpc.os464_es": {
+      "file": "cpc.bin",
+      "offset": 0,
+      "size": 16384
+    },
     "cpc.os664": {
       "file": "cpc.bin",
       "offset": 0,
@@ -705,6 +710,84 @@
         "audio": "d423568e6196b3f2",
         "memory": "a5dc11bf8721b254",
         "lag_frames": 172
+      }
+    },
+    {
+      "name": "CPC 464 with the Spanish keyboard",
+      "sync": {
+        "machine": "CPC464Spanish"
+      },
+      "frames": 224,
+      "keys": [
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PSG GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "CPC 472",
+      "sync": {
+        "machine": "CPC472"
+      },
+      "frames": 224,
+      "keys": [
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PSG GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "CPC 472 with the Spanish keyboard",
+      "sync": {
+        "machine": "CPC472Spanish"
+      },
+      "frames": 224,
+      "keys": [
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PSG GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
       }
     },
     {

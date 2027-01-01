@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 ## Which model to use
 
+The CPC 472 is the 464 as it was first sold in Spain. Early ones have a British keyboard and BASIC 1.1, later ones an Ñ key. The Spanish keyboard needs the Spanish ROM, which doesn't come with Vitrine.
+
 The 6128 runs nearly all disc software. Go back to the 464 for early games that won't work on it. Cartridge images (`.cpr`) need one of the Plus machines or the GX4000 console.
 
 ## Loading by hand
@@ -10,7 +12,7 @@ The 6128 runs nearly all disc software. Go back to the 464 for early games that 
 | List a disc | `CAT` |
 | Run a program from disc | `RUN "NAME"` |
 | Start CP/M, or a disc that boots | `¦CPM` |
-| Load a tape on the 464 | `RUN "`, then press Play |
+| Load a tape on the 464 or 472 | `RUN "`, then press Play |
 | Load a tape on the 664 or 6128 | `¦TAPE` first, then the same |
 
 The `¦` character is Shift and `@`.
