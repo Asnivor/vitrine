@@ -294,6 +294,11 @@ ibmpc hard_disk * : itself
 kaypro disk1 * : itself
 kaypro hard_disk * : itself
 kaypro serial asc bas hex txt : never, it is a document that PIP takes from TTY:
+zorba serial asc bas hex txt : never, it is a document that PIP takes from TTY:
+v1050 serial asc bas hex txt : never, it is a document that PIP takes from AUX:
+tiki100 serial asc bas hex txt : never, it is a document for the system's terminal program
+alphatronic serial asc bas hex txt : never, it is a document that PIP takes from TTY:
+z100 serial asc bas hex txt : never, it is a document that PIP takes from UR1:
 alphatronic disk1 dsk img td0 imd hfe : itself
 alphatronic disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 attache disk1 dsk hfe imd img scp td0 : itself, from a system disk in drive A

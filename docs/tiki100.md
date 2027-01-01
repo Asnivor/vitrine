@@ -29,7 +29,9 @@ Both have 64K of RAM and 32K more for the picture. The later machines with an 80
 - **Sound.** AY-3-8912, mono.
 - **Disks.** FD1797 with two drives. A disk goes into a drive that suits it: 40 tracks or 80, one side or two.
 - **Printer.** On the PIO, with its strobe.
-- **Serial ports.** What the DART sends, on either port, is printed. Nothing comes in.
+- **Serial ports.** What the DART sends, on either port, is printed. A text file in the "serial" slot is sent to channel
+  B as another computer on the cable would send it, at the speed that the DART and the CTC are set to. KP/M's program
+  TERMINAL shows it.
 
 ## 4. Firmware
 
@@ -54,6 +56,7 @@ Slett` (delete) Backspace, `Key Hjelp` (help) right Alt with F7, and `Key F1` to
 | Slot | Files |
 |---|---|
 | Drives A and B | `.dsk`, `.img` (the sectors alone: 90K, 200K, 400K or 800K, and the 8088 card's 360K), `.td0`, `.imd`, `.hfe`, `.scp`, and a CP/M program as `.com`, which is put on a disk of its own |
+| Serial port | `.txt`, `.asc`, `.bas`, `.hex` |
 
 The machine starts the disk in drive A by itself. A disk without a system needs one that has it in drive A first, and
 itself in drive B.

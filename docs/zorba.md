@@ -59,6 +59,10 @@ Two disk drives, for IMD, Teledisk (TD0), DSK and Extended DSK, HFE and SCP, and
 (409,600 bytes: ten sectors of 512 bytes a track, numbered 1 to 10 on one side and 11 to 20 on the other). The ROM waits
 for Return with a disk in drive A, and Vitrine types it.
 
+A text file in the "serial" slot is sent to the modem's port as another computer on the cable would send it, at the speed
+that the port is set to, with a control-Z at its end. `PIP NEW.TXT=TTY:` keeps it. With `PIP CON:=TTY:` each letter shows
+twice, as PIP echoes it.
+
 Drive B is also J to P, for the disks of other makers: Televideo 802, DEC VT-180, Xerox 820 and 820-II, Kaypro II, Osborne
 and CP/M-86 on an IBM PC. `COMPAT` has more of them.
 
@@ -78,7 +82,7 @@ haven't been dumped.
 ## 9. Open items
 
 In the issue tracker, under [`core: zorba`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+zorba%22).
-Nothing comes in by the serial ports, and nothing is on the IEEE-488 port.
+Nothing is on the IEEE-488 port.
 
 ## 10. Decisions
 

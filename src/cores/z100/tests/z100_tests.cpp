@@ -92,6 +92,21 @@ TEST_CASE("Z-100: CP/M-85 lists on the serial printer", "[z100][local][printer]"
   CHECK(printed.find("ASSIGN") != std::string::npos);
 }
 
+TEST_CASE("Z-100: PIP takes a file from a computer on the modem's port (local)", "[z100][serial][local]") {
+  TestMachine machine("z100", "z100");
+  machine.insert_file("drive_a", kCpm85);
+  machine.run(1800);
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  machine.insert("serial", std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  const std::string printed = machine.type_script("z100", "PIP LST:=UR1:\n~1500");
+  INFO(printed);
+  CHECK(printed.find("LINE 1 CAME BY CABLE") != std::string::npos);
+  CHECK(printed.find("LINE 20 CAME BY CABLE") != std::string::npos);
+}
+
 TEST_CASE("Z-100: the debugger follows the 8085 and the 8088", "[z100][local][debugger]") {
   TestMachine machine("z100", "z100");
   machine.insert_file("drive_a", kCpm85);

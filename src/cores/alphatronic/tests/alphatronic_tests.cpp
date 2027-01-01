@@ -222,6 +222,28 @@ TEST_CASE("alphaTronic PC: CP/M prints on the serial line (local)", "[alphatroni
   CHECK(paper.find("COM") != std::string::npos);
 }
 
+TEST_CASE("alphaTronic PC: PIP takes a file from a computer on the serial port (local)",
+          "[alphatronic][local][serial]") {
+  const std::filesystem::path disk = tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0");
+  if (!std::filesystem::exists(disk)) {
+    SKIP("the alphaTronic PC ROMs or CP/M system disk are not in tests/data/local");
+  }
+  TestMachine machine("alphatronic", "pal");
+  machine.insert_file("disk1", disk);
+  machine.press({"Reset"});
+  machine.run(kDiskFrames);
+  REQUIRE(shows(machine, "A>"));
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  machine.insert("serial", std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  machine.type_script("alphatronic", "PIP CON:=TTY:\n~1500");
+  INFO(screen(machine));
+  CHECK(shows(machine, "LINE 19 CAME BY CABLE"));
+  CHECK(shows(machine, "LINE 20 CAME BY CABLE"));
+}
+
 TEST_CASE("alphaTronic PC: CP/M runs a lone .com, which is put on a disk", "[alphatronic][media]") {
   TestMachine machine("alphatronic", "pal");
   machine.insert_file("disk1", tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0"));

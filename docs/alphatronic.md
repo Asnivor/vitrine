@@ -32,7 +32,7 @@ All have 64K of RAM, 4K for the picture and 32K of ROM.
   7 is 0; read, bit 7 says that the motors stand still. They run on for two seconds after the program lets them go. All of this
   is from what CP/M does with the port, and the two seconds are a guess: no circuit diagram was found.
 - **Beeper.** 2.4 kHz, on or off.
-- **Printers.** One on port &30 with its strobe, and one on the 8251's serial line, from which nothing comes back.
+- **Printers.** One on port &30 with its strobe, and one on the 8251's serial line.
 
 ## 4. Firmware
 
@@ -63,12 +63,15 @@ and `Power`.
 | Cartridge | `.bin`, `.rom` of 8K or 16K |
 | Tape | `.wav`, `.csw` |
 | Drives A and B | `.td0`, `.dsk`, `.img`, `.imd`, `.hfe`, `.com` |
+| Serial port | `.txt`, `.asc`, `.bas`, `.hex` |
 
 - **Disk**: put it in drive A before the machine is on, or press `Reset` after.
 - **A lone `.com`** is put on a disk in the alphaTronic PC's CP/M format. Start it under CP/M from another drive,
   with a system disk in drive A.
 - **Cartridge**: put it in and press `Reset`.
 - **Tape**: `CLOAD`, Return, Play; then `RUN`, Return.
+- **Serial port**: put a text file in the `serial` slot. Under CP/M, `PIP CON:=TTY:` shows it on the
+  screen and `PIP NEW.TXT=TTY:` keeps it.
 
 ## 8. Checked with
 

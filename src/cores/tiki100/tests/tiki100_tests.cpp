@@ -167,6 +167,22 @@ TEST_CASE("Tiki 100: what the system's terminal program sends is printed", "[tik
   CHECK(printed == "hej");
 }
 
+TEST_CASE("Tiki 100: the system's terminal program shows a file from a computer on the serial port (local)",
+          "[tiki100][serial][local]") {
+  TestMachine machine("tiki100", "tiki100");
+  machine.insert_file("disk1", tosec(kSystems, "KPM v1.17 (19xx)(Orkim Data)(NO)"));
+  machine.run(kDiskFrames);
+  machine.type_script("tiki100", "TERMINAL\n~300");
+  const auto before = machine.picture();
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  machine.insert("serial", std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  machine.run(1500);
+  CHECK(machine.rows_changed(before) > 20 * 7); // twenty lines of text, and not only the cursor
+}
+
 TEST_CASE("Tiki 100: states replay", "[tiki100]") {
   TestMachine machine("tiki100", "tiki100");
   machine.insert_file("disk1", tosec(kGames, "Tiki-Invaders v2 (1985)(Oyhus, Kim G.S.)(NO)"));

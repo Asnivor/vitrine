@@ -7,7 +7,8 @@ Changes that users will notice. For the technical details see the commit history
 
 - LCD games show their printed background and the Vectrex its coloured overlays, if you have the artwork. Put MAME's zip files or your own PNG pictures into the `screen-artwork` folder. The firmware page shows what was found.
 - The Vectrex has a bezel of its own case, and so do most of the LCD games: the Game & Watch series, and those of Konami, Tiger, Elektronika and Tronica.
-- The Kaypro can receive a text file through its serial port, as if another computer were sending it.
+- The Kaypro, Zorba, Visual 1050, Tiki 100, alphaTronic PC and Zenith Z-100 can receive a text file through their serial
+  port, as if another computer were sending it.
 - The Victor 9000 takes disks as Applesauce's flux images (`.a2r`).
 - The Videoton TVC takes cartridges in `.rom` files.
 - The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".

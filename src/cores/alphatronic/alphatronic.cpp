@@ -27,6 +27,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/parallel_printer.h"
+#include "cores/shared/serial_file_slot.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/z80_debug.h"
 #include "devices/cpu/z80/z80.h"
@@ -158,6 +159,7 @@ public:
                         [this](std::span<const std::uint8_t> image, const std::string& /*name*/, bool /*restored*/) {
                           put_cartridge(image);
                         }),
+        serial_slot_([this] { serial_plugged(); }),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { store(address, value); }) {
@@ -173,6 +175,7 @@ public:
     bay_.attach(cartridge_slot_);
     cassette_.set_slot_number(bay_.attach(cassette_));
     disks_.attach(bay_);
+    bay_.attach(serial_slot_);
 
     add_domain(ram_domain_);
     add_domain(picture_domain_);
@@ -221,7 +224,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("alphatronic", 1, [&] {
+    archive.section("alphatronic", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("control", control_);
       archive.sync("banks", banks_);
@@ -242,6 +245,11 @@ public:
       beeper_.sync_state(archive);
       printer_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        serial_slot_.file().sync_state(archive);
+      } else {
+        serial_slot_.file().rewind();
+      }
     });
     if (archive.is_reading()) {
       interrupt_ = interrupts_.interrupt();
@@ -294,7 +302,8 @@ private:
     interrupts_.reset();
     dma_.reset();
     serial_.reset();
-    serial_.set_data_set_ready(has_printer_); // DSR: data set ready, as in devices/io/i8251/i8251.h
+    serial_slot_.file().rewind();
+    serial_plugged();
     tape_.reset();
     disks_.reset(clock_);
     video_.reset();
@@ -347,12 +356,21 @@ private:
     if (clock_ % kSerialCycles == 0) {
       ++serial_clock_;
       serial_.run_to(serial_clock_);
+      const auto byte_time = std::int64_t{kSerialCycles} * serial_.character_clocks();
+      const bool open = (serial_.command() & devices::I8251::kReceiveEnable) != 0;
+      if (const auto byte = serial_slot_.file().next(clock_, byte_time, kClockHz, open, !serial_.receive_ready())) {
+        serial_.receive(*byte);
+      }
       if (tape_on_line()) {
         tape_.clock(serial_);
       } else {
         const int sent = serial_.take_sent();
-        if (has_printer_ && sent >= 0) {
-          printer_.print(static_cast<std::uint8_t>(sent));
+        if (sent >= 0) {
+          const auto character = static_cast<std::uint8_t>(sent);
+          serial_slot_.file().heard(character);
+          if (has_printer_) {
+            printer_.print(character);
+          }
         }
       }
       cassette_.output(tape_.output());
@@ -366,6 +384,9 @@ private:
     beeper_.set_level(synth_, sound_time(), (control_ & kBeep) != 0 && high);
   }
   [[nodiscard]] bool tape_on_line() const { return (control_ & (kSerialLine | kTapeMotor)) == kTapeMotor; }
+  void serial_plugged() {
+    serial_.set_data_set_ready(has_printer_ || serial_slot_.file().connected()); // DSR: data set ready
+  }
 
   // ---- the floppy drives' DMA (devices::I8257Host) ----
   void request_transfer() { dma_.set_dreq(kDiskChannel, disks_.controller().data_request()); }
@@ -623,6 +644,7 @@ private:
   Upd765Station disks_;
   devices::I8257 dma_;
   ImageSlot cartridge_slot_;
+  SerialFileSlot serial_slot_;
   SlotBay bay_;
   devices::I8259 interrupts_;
   devices::I8251 serial_;

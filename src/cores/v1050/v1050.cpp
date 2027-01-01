@@ -86,6 +86,7 @@ public:
         keyboard_(controller_def_) {
     add_power_buttons();
     add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
+    add_serial_slot();
     has_printer_ = params.sync_settings.get_bool("printer");
     if (!clock_.start(params.sync_settings.get_string("clock_start"))) {
       throw std::runtime_error("The clock's start isn't a date and time (YYYY-MM-DD HH:MM:SS)");
@@ -106,7 +107,7 @@ public:
     bell_.set_volume(static_cast<int>(settings.get_int("bell_volume")));
   }
   void sync_state(StateArchive& ar) override {
-    ar.section("v1050", 1, [&] {
+    ar.section("v1050", 2, [&] {
       sync_common(ar);
       ar.section("machine", 1, [&] {
         ar.sync("bank", bank_);
@@ -136,6 +137,11 @@ public:
       floppy_.sync_state(ar);
       bell_.sync_state(ar);
       sync_disks(ar);
+      if (ar.section_version() >= 2) {
+        serial_file_.sync_state(ar);
+      } else {
+        serial_file_.rewind();
+      }
     });
   }
 
@@ -369,8 +375,12 @@ private:
       bell_end_ = time + kBellCycles;
     }
     serial_.run_to(time / kSerialClocks[static_cast<std::size_t>(board_.port_c_latch() >> 2 & 3)]);
-    if (const int sent = serial_.take_sent(); sent >= 0 && has_printer_) {
-      print(static_cast<std::uint8_t>(sent));
+    receive_serial(time);
+    if (const int sent = serial_.take_sent(); sent >= 0) {
+      serial_file_.heard(static_cast<std::uint8_t>(sent));
+      if (has_printer_) {
+        print(static_cast<std::uint8_t>(sent));
+      }
     }
     request(kSerial, serial_.receive_ready() || serial_.transmit_ready());
     clock_.run_to(time * kClockHz / kCpuHz);
@@ -378,6 +388,16 @@ private:
   }
   static constexpr std::array<std::int64_t, 4> kSerialClocks{208, 104, 8, 26}; // cycles in one of its clock's
   static constexpr std::int64_t kClockHz = 32'768;
+
+  void receive_serial(std::int64_t time) {
+    const auto clock = kSerialClocks[static_cast<std::size_t>(board_.port_c_latch() >> 2 & 3)];
+    const auto byte_time = clock * serial_.character_clocks();
+    const bool open = (serial_.command() & devices::I8251::kReceiveEnable) != 0;
+    if (const auto byte = serial_file_.next(time, byte_time, kCpuHz, open, !serial_.receive_ready())) {
+      serial_.receive(*byte);
+    }
+  }
+  void serial_plugged() override { serial_.set_data_set_ready(has_printer_ || serial_file_.connected()); }
 
   // ---- the 8255 of the board: the drives, the printer and the serial port's speed ----
   struct BoardPort {
@@ -464,7 +484,8 @@ private:
     keyboard_.reset();
     keyboard_port_.reset();
     serial_.reset();
-    serial_.set_data_set_ready(has_printer_);
+    serial_file_.rewind();
+    serial_plugged();
     board_.reset();
     clock_port_.reset();
     floppy_.reset(time);

@@ -22,6 +22,7 @@
 #include "cores/shared/i8086_unit.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pc_drives.h"
+#include "cores/shared/serial_file_slot.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/z100/keyboard.h"
 #include "cores/z100/video.h"
@@ -122,6 +123,7 @@ public:
       reports_.attach(slots_[index]);
       media_.attach(slots_[index]);
     }
+    media_.attach(serial_slot_);
     absent_.configure_timing(kClockHz);
     floppy_.drives[2] = &absent_;
     floppy_.drives[3] = &absent_;
@@ -234,7 +236,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("z100", 1, [&] {
+    archive.section("z100", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("bad_parity", std::span(bad_parity_));
       archive.sync("memory_control", memory_control_);
@@ -275,6 +277,11 @@ public:
       floppy_.sync_state(archive);
       second_.sync_state(archive);
       unit_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        serial_slot_.file().sync_state(archive);
+      } else {
+        serial_slot_.file().rewind();
+      }
     });
   }
 
@@ -432,6 +439,7 @@ private:
     for (devices::Scn2661& serial : serial_) {
       serial.reset();
     }
+    serial_slot_.file().rewind();
     floppy_.reset();
     write_floppy_control(0);
     second_.reset_line();
@@ -787,7 +795,8 @@ private:
     }
   }
 
-  // The first, at E8, is J1, for a printer, where CP/M-85 lists; the second is J2, for a modem, with nothing on it.
+  // The first, at E8, is J1, for a printer, where CP/M-85 lists; the second is J2, for a modem, where another
+  // computer may be (CP/M-85's UR1: and UC1:).
   void run_serial(std::int64_t now) {
     const std::int64_t before = serial_clocks_;
     serial_clocks_ = now * 3072 / 3125; // 4.9152 MHz
@@ -795,8 +804,20 @@ private:
       devices::Scn2661& serial = serial_[index];
       serial.clock(static_cast<int>(serial_clocks_ - before));
       const std::optional<std::uint8_t> byte = serial.take_sent();
-      if (byte.has_value() && index == 0 && printed_.size() < kPrintedRoom) {
-        printed_.push_back(*byte);
+      if (byte.has_value()) {
+        if (index == 0 && printed_.size() < kPrintedRoom) {
+          printed_.push_back(*byte);
+        } else if (index == 1) {
+          serial_slot_.file().heard(*byte);
+        }
+      }
+      if (index == 1) {
+        const std::int64_t byte_time =
+            static_cast<std::int64_t>(serial.character_clocks()) * kClockHz / devices::Scn2661::kClockHz;
+        if (const auto received =
+                serial_slot_.file().next(now, byte_time, kClockHz, serial.receiver_on(), !serial.receiver_ready())) {
+          serial.receive(*received);
+        }
       }
     }
   }
@@ -859,6 +880,7 @@ private:
   std::array<devices::Scn2661, 2> serial_;
 
   SlotBay media_;
+  SerialFileSlot serial_slot_;
   std::array<PcDriveSlot, 2> slots_;
   devices::FloppyDrive absent_{devices::FloppyDriveProfile::kFloppy525Pc360};
   PcDriveReports reports_;

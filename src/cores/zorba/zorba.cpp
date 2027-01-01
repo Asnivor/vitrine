@@ -97,6 +97,7 @@ public:
         floppy_(drives_, kCpuHz) {
     add_power_buttons();
     add_floppy_slots(2, {"imd", "td0", "dsk", "img", "hfe", "scp", "mfi", "com"});
+    add_serial_slot();
     const auto& printer = params.sync_settings.get_string("printer");
     parallel_printer_ = printer == "parallel";
     serial_printer_ = printer == "serial";
@@ -117,7 +118,7 @@ public:
     beeper_.set_volume(static_cast<int>(settings.get_int("speaker_volume")));
   }
   void sync_state(StateArchive& ar) override {
-    ar.section("zorba", 1, [&] {
+    ar.section("zorba", 2, [&] {
       sync_common(ar);
       ar.section("machine", 1, [&] {
         ar.sync("rom_in", rom_in_);
@@ -145,6 +146,11 @@ public:
       beeper_.sync_state(ar);
       floppy_.sync_state(ar);
       sync_disks(ar);
+      if (ar.section_version() >= 2) {
+        serial_file_.sync_state(ar);
+      } else {
+        serial_file_.rewind();
+      }
     });
   }
 
@@ -311,6 +317,7 @@ private:
   static constexpr std::int64_t kSliceCycles = 8;
   static constexpr std::int64_t kTimerCycles = 256;
   static constexpr int kTimerClocks = 2; // 8 MHz
+  static constexpr std::int64_t kTimerHz = 8'000'000; // 8254's input clock
   static constexpr std::int64_t kLongestFrame = kFrameCycles * 5 / 4;
   static constexpr std::int64_t kBeepHertz = 800;
 
@@ -339,6 +346,8 @@ private:
     for (auto& chip : serial_) {
       chip.reset();
     }
+    serial_file_.rewind();
+    serial_plugged();
     port_pia_.reset();
     ieee_pia_.reset();
     strobe_ = port_pia_.cb2();
@@ -358,11 +367,15 @@ private:
     }
   }
   void run_serial(std::int64_t time) {
+    receive_serial(time);
     for (std::size_t n = 0; n < serial_.size(); ++n) {
       serial_[n].run_to(serial_clocks_[n]);
       const int sent = serial_[n].take_sent();
       if ((n == kModem || n == kPrinter) && sent >= 0 && serial_printer_) {
         print(static_cast<std::uint8_t>(sent));
+      }
+      if ((n == kModem || n == kPrinter) && sent >= 0) {
+        serial_file_.heard(static_cast<std::uint8_t>(sent));
       }
     }
     if (!serial_[kKeyboard].receive_ready() && (serial_[kKeyboard].command() & devices::I8251::kReceiveEnable) != 0) {
@@ -370,6 +383,23 @@ private:
         serial_[kKeyboard].receive(*code);
       }
     }
+  }
+  void receive_serial(std::int64_t time) {
+    auto& modem = serial_[kModem];
+    const auto clock_hz = timer_.output_hz(static_cast<int>(kModem), kTimerHz);
+    if (clock_hz == 0) {
+      return;
+    }
+    const auto byte_time = kCpuHz * modem.character_clocks() / clock_hz;
+    if (const auto byte = serial_file_.next(
+            time, byte_time, kCpuHz, (modem.command() & devices::I8251::kReceiveEnable) != 0, !modem.receive_ready())) {
+      modem.receive(*byte);
+    }
+  }
+  void serial_plugged() override {
+    const bool connected = serial_file_.connected();
+    serial_[kModem].set_data_set_ready(connected);
+    serial_[kPrinter].set_data_set_ready(serial_printer_ || connected);
   }
   // Each asks for an interrupt when it can send or has received, as far as the mask lets it.
   [[nodiscard]] bool serial_request(Serial chip) const {

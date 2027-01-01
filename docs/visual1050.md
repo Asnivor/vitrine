@@ -34,7 +34,10 @@ from drive B. The ROM's diagnostics open when `!` is typed at the start.
 - **The bell** is in the keyboard: a 555 at 1125 Hz, which the 6502 rings with a byte that the Z80 passes on. How long it
   rings is a guess (0.2 s).
 - **The printer port's data** is inverted by its drivers.
-- **The serial port** has a printer on it: what the 8251A sends is printed. Nothing comes in.
+- **The serial port** has a printer on it: what the 8251A sends is printed. A text file in the "serial" media slot is
+  sent as another computer on the cable would send it, at the speed that the 8251A is set to. Type `PIP CON:=AUX:` to see
+  it or `PIP B:NEW.TXT=AUX:` to keep it, and put the file in then: what comes before PIP runs goes to a small buffer of
+  CP/M's, which loses the rest.
 
 ## 4. Controls
 

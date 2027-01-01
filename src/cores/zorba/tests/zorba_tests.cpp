@@ -9,6 +9,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -132,6 +133,27 @@ TEST_CASE("Zorba: what CP/M prints goes to the serial printer, and to the parall
   }
   INFO(printed);
   CHECK(printed.find("A: ASM      COM") != std::string::npos);
+}
+
+TEST_CASE("Zorba: PIP takes a file from a computer on the serial port (local)", "[zorba][serial][local]") {
+  if (!ready()) {
+    SKIP("the Zorba's ROM or its disks are not in tests/data/local");
+  }
+  const auto session = start();
+  REQUIRE(prompts(*session));
+  const auto slots = session->core().service<emu::MediaBay>()->slots();
+  const auto slot = static_cast<std::size_t>(std::ranges::find(slots, "serial", &emu::MediaSlot::id) - slots.begin());
+  REQUIRE(slot < slots.size());
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  session->insert_media(slot, std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  type(*session, kCore, "PIP CABLE.TXT=TTY:\n", 1500); // onto the screen it would come twice: PIP echoes it
+  type(*session, kCore, "TYPE CABLE.TXT\n", 600);
+  INFO(screen(*session));
+  CHECK(shows(*session, "LINE 19 CAME BY CABLE"));
+  CHECK(shows(*session, "LINE 20 CAME BY CABLE"));
 }
 
 TEST_CASE("Zorba: a file saved on a disk of ours is still there (local)", "[zorba][disk][local]") {

@@ -9,6 +9,7 @@
 #include "host/input/binding.h"
 #include "host/media/media_files.h"
 #include "host/session.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -123,6 +124,23 @@ public:
       const std::string key = character == ' ' ? "Space" : character == '\n' ? "Enter" : std::string(1, character);
       press({"Key " + key}, hold, gap);
     }
+  }
+
+  // Types as a user's `--type` does (src/host/typing/typist.h), and returns what was printed meanwhile.
+  std::string type_script(std::string_view core, std::string_view script) {
+    host::Typist typist(session_->core(), core);
+    typist.type(script);
+    auto* printer = session_->core().service<emu::Printer>();
+    std::string printed;
+    while (typist.busy()) {
+      auto input = session_->make_input();
+      typist.fill(input);
+      session_->run_frame(input);
+      if (printer != nullptr) {
+        printed.append(printer->printed().begin(), printer->printed().end());
+      }
+    }
+    return printed;
   }
 
   [[nodiscard]] std::uint8_t peek(std::uint16_t address, std::string_view domain = "System Bus") {
