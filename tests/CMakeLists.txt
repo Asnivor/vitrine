@@ -156,6 +156,7 @@ add_executable(vitrine_tests
   unit/host/media_set_tests.cpp
   unit/host/midi_file_tests.cpp
   unit/host/picture_crop_tests.cpp
+  unit/host/film_look_tests.cpp
   unit/host/recent_media_tests.cpp
   unit/host/movie_tests.cpp
   unit/host/save_ram_file_tests.cpp

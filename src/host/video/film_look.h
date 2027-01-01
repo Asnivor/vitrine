@@ -5,9 +5,11 @@
 
 #include "emu/settings.h"
 
+#include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace vitrine::host {
 
@@ -41,5 +43,15 @@ struct FilmPreset {
 [[nodiscard]] const FilmPreset* find_film_preset(std::string_view id);
 // A preset's look as settings, for changing some of them.
 [[nodiscard]] emu::SettingsValues film_values(const FilmLook& look);
+
+// A JSON file of named looks. Reading keeps schema defaults for missing options and reports
+// unknown option keys. Saving keeps the names already in the file.
+void save_film_look(const std::filesystem::path& path, std::string_view name, const emu::SettingsValues& values);
+void save_film_look(const std::filesystem::path& path, std::string_view name, const FilmLook& look);
+[[nodiscard]] emu::SettingsValues load_film_look(const std::filesystem::path& path, std::string_view name,
+                                                 std::vector<std::string>* unknown_keys = nullptr);
+// Saved values are applied over the base preset, then hand-written assignments win.
+[[nodiscard]] emu::SettingsValues merge_film_values(const emu::SettingsValues& base, const emu::SettingsValues* saved,
+                                                    std::span<const std::string> assignments);
 
 } // namespace vitrine::host

@@ -263,6 +263,8 @@ options:
                           (docs/re-shoot.md; needs a graphics card, no window)
   --film-set key=value    change something of the look (repeatable): width, height, monitor=machine|none,
                           fit=picture|chin|case, style=sharp|rounded|crt, tube_mask, integer_scaling
+  --film-load name=FILE   load a saved look from a JSON file (repeatable; --film-set wins)
+  --film-save name=FILE   save the chosen look in a JSON file (repeatable)
   --dump-format F         auto|ffmpeg|png|wav (default auto: from the extension), without the settings above
   --ffmpeg PATH           the ffmpeg executable (default: get-ffmpeg's, or found on the PATH)
   --video-args "ARGS"     ffmpeg video codec options (default libx264 crf 16)
@@ -313,6 +315,8 @@ struct Args {
   std::vector<std::string> dump_set;
   std::string film;
   std::vector<std::string> film_set;
+  std::vector<std::string> film_load;
+  std::vector<std::string> film_save;
   std::optional<std::uint64_t> dump_length;
   std::set<std::uint64_t> dump_frames;
   std::optional<emu::VideoView::Area> dump_crop;
@@ -458,6 +462,10 @@ Args parse_args(int argc, char** argv) {
       args.film = value();
     } else if (opt == "--film-set") {
       args.film_set.emplace_back(value());
+    } else if (opt == "--film-load") {
+      args.film_load.emplace_back(value());
+    } else if (opt == "--film-save") {
+      args.film_save.emplace_back(value());
     } else if (opt == "--dump-length") {
       args.dump_length = parse_u64(opt, value());
     } else if (opt == "--dump-frames") {
@@ -1235,7 +1243,7 @@ std::unique_ptr<host::AvDumper> make_dumper(const Args& args, const std::optiona
 
 // The machine's picture filmed again, if --film asks for it.
 std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args, const host::Session& session) {
-  if (args.film.empty() && args.film_set.empty()) {
+  if (args.film.empty() && args.film_set.empty() && args.film_load.empty() && args.film_save.empty()) {
     return {};
   }
   const auto* preset = host::find_film_preset(args.film.empty() ? "monitor" : args.film);
@@ -1243,10 +1251,23 @@ std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args,
     throw UsageError{"--film expects clean, monitor, monitor4k, case, sharp4k or vertical"};
   }
   auto values = host::film_values(preset->look);
-  for (const auto& assignment : args.film_set) {
-    values.set_assignment(assignment);
+  std::optional<emu::SettingsValues> saved;
+  for (const auto& load : args.film_load) {
+    const auto eq = load.find('=');
+    if (eq == std::string::npos || eq == 0 || eq + 1 == load.size()) {
+      throw UsageError{"--film-load expects name=FILE"};
+    }
+    saved = host::load_film_look(load.substr(eq + 1), load.substr(0, eq));
   }
+  values = host::merge_film_values(values, saved.has_value() ? &*saved : nullptr, args.film_set);
   const auto look = host::film_look(values);
+  for (const auto& save : args.film_save) {
+    const auto eq = save.find('=');
+    if (eq == std::string::npos || eq == 0 || eq + 1 == save.size()) {
+      throw UsageError{"--film-save expects name=FILE"};
+    }
+    host::save_film_look(save.substr(eq + 1), save.substr(0, eq), values);
+  }
   if (!look.filmed || args.dump.empty()) {
     return {};
   }
