@@ -48,6 +48,12 @@ console writes to it becomes an order in the queue (`sound_aside.h`). The consol
 seen after every step, so while it is on, the board stays with the console. In *Virtua Fighter 2*, *Daytona USA* and *Virtua Cop* the sound program
 switches it on. That is noticed where the console would wait, with the thread or without, so a state depends on neither the setting nor the computer.
 
+The VDP1's dots are drawn by one more thread (the setting "Another processor for the sprites", on from the start, where the computer has six
+processors or more). The thread has a second `SaturnVdp1` with a copy of the 512K, and goes through the same commands and writes in the same order.
+The console's own one only works out how long each line takes (`time_line`), which needs the line's length, where it leaves the part that is drawn in
+and, for a texture with codes that end a line, the texture. The console waits for the dots where the frame buffers change places, where a program
+reads the buffer, and at each picture's end. A `[saturn_vdp1]` test compares time, dots and state of both ways over 1500 made-up lists.
+
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
 comes from Mednafen, so its settings for single games are missing here. Saturn_MiSTer has no licence and wasn't read.

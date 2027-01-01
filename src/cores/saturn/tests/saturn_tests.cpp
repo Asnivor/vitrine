@@ -105,6 +105,7 @@ TEST_CASE("Saturn: other threads make the very same picture and sound (local)", 
   TestMachine aside("saturn", model), here("saturn", model);
   emu::SettingsValues settings(here.session().factory().settings_schema());
   settings.set("picture_aside", false);
+  settings.set("sprites_aside", false);
   settings.set("sound_aside", false);
   here.session().core().put_settings(settings);
   for (TestMachine* machine : {&aside, &here}) {

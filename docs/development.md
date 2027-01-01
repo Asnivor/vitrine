@@ -68,7 +68,7 @@ in `frontend/`.
 
 Movies depend on this.
 - No wall clock, uninitialised memory or `std::random_device` in a core.
-- No threads in a core either, but for `common/ordered_worker.h` where the maintainer has agreed to it (so far the Saturn's picture and its sound). Such
+- No threads in a core either, but for `common/ordered_worker.h` where the maintainer has agreed to it (so far the Saturn's picture, its sound and its sprites). Such
   a thread has its own copy of the memory, or a device that nobody else touches meanwhile. It knows only the orders that it is given, and what
   it gives back is taken when it has been waited for, at points that the emulation alone decides. The core runs without it too, by itself on a computer
   with too few processors, and a test compares pictures, sound and states of both.

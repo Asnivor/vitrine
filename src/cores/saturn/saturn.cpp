@@ -275,7 +275,8 @@ public:
     manager_.set_reset_button(reset_held_);
     read_input(input);
     manager_.clear_polled();
-    meet_sound(); // a debugger may have begun to watch
+    meet_sound();        // a debugger may have begun to watch
+    vdp1_.take_memory(); // or have written there
     const unsigned before = vdp2_.finished();
     while (vdp2_.finished() == before) {
       constexpr int kMostAtOnce = 600; // about a sample of the sound
@@ -310,6 +311,7 @@ public:
     use_recompiler(slave_code_, slave_, master_code_.get(), settings.get_bool("recompiler"));
     sound_.chip().use_recompiler(settings.get_bool("recompiler"));
     vdp2_.draw_aside(settings.get_bool("picture_aside"));
+    vdp1_.draw_aside(settings.get_bool("sprites_aside"));
     const bool aside = settings.get_bool("sound_aside") && SoundAside::worthwhile();
     if (aside != (sound_aside_ != nullptr)) { // between pictures, when nothing is under way
       aside_runs_ = false;
@@ -1431,6 +1433,12 @@ public:
                       "faster. The picture and what the console does stay exactly the same. It needs a computer with "
                       "four processors or more.",
                       true);
+      schema.add_bool(
+          "sprites_aside", "Another processor for the sprites",
+          "Draws the console's sprites and polygons on one more of this computer's processors, which is faster. The "
+          "picture and what the console does stay exactly the same. It needs a computer with six processors or more; "
+          "with fewer, the setting changes nothing.",
+          true);
       schema.add_bool(
           "sound_aside", "Another processor for the sound",
           "Runs the console's sound on one more of this computer's processors, which is faster. The sound and "

@@ -178,6 +178,30 @@ public:
   }
   [[nodiscard]] bool on() const { return step_ <= length_ + 1; }
   [[nodiscard]] std::int32_t dots() const { return length_ + 1; }
+  // Before the first step: at how many dots after the first one it will have moved in both directions
+  [[nodiscard]] std::int32_t corners() const {
+    constexpr int kUnused = 19; // the bits below a remainder
+    const std::int32_t add = add_.signed_value() >> kUnused, take = take_.signed_value() >> kUnused;
+    const std::int32_t rest = (rest_.signed_value() >> kUnused) - (target_ >> kUnused);
+    constexpr std::int32_t kSafe = 1000; // no remainder wraps
+    if (length_ == 0) {
+      return 0;
+    }
+    if (length_ < kSafe) {
+      const auto until = [&](std::int32_t steps) {
+        const std::int32_t below = steps * add - rest;
+        return below < 0 ? 0 : below / take + 1;
+      };
+      return until(length_ + 1) - until(1);
+    }
+    LineStepper walk = *this;
+    walk.next();
+    std::int32_t count = 0;
+    for (std::int32_t dot = 1; dot <= length_; ++dot) {
+      count += walk.next() ? 1 : 0;
+    }
+    return count;
+  }
   [[nodiscard]] std::int32_t x() const { return x_; }
   [[nodiscard]] std::int32_t y() const { return y_; }
   [[nodiscard]] std::int32_t extra_x() const { return x_ + extra_x_; }

@@ -9,6 +9,7 @@
 #include "devices/video/saturn_vdp1/vdp1.h"
 
 #include "common/least.h"
+#include "common/ordered_worker.h"
 #include "devices/video/saturn_vdp1/steppers.h"
 
 #include <algorithm>
@@ -54,19 +55,102 @@ struct SaturnVdp1::Brush {
   bool mirrored = false;
 };
 
+struct SaturnVdp1::Order {
+  enum class Kind : std::uint8_t { Memory, Frame, Register, Command, Reset, BeginBlank, EndPicture, EndBlank };
+  std::uint32_t at = 0; // or the clocks that there are
+  std::uint16_t value = 0, mask = 0;
+  Kind kind = Kind::Command;
+  Screen screen{};
+};
+
+// The copy goes through the same commands, so it comes to the same state.
+struct SaturnVdp1::Aside {
+  struct Draw {
+    SaturnVdp1* chip;
+    void operator()(const Order& order) const {
+      switch (order.kind) {
+      case Order::Kind::Memory:
+        chip->write_memory(order.at, order.value, order.mask);
+        break;
+      case Order::Kind::Frame:
+        chip->write_frame(order.at, order.value, order.mask);
+        break;
+      case Order::Kind::Register:
+        chip->write(order.at, order.value);
+        break;
+      case Order::Kind::Command:
+        chip->command();
+        break;
+      case Order::Kind::Reset:
+        chip->reset();
+        break;
+      case Order::Kind::BeginBlank:
+        chip->begin_blank();
+        break;
+      case Order::Kind::EndPicture:
+        chip->end_picture(order.screen);
+        break;
+      case Order::Kind::EndBlank:
+        chip->end_blank(order.screen, static_cast<int>(order.at));
+        break;
+      }
+    }
+  };
+  static constexpr int kPatience = 10'000, kCommandsTogether = 8;
+
+  explicit Aside(const SaturnVdp1& console) : chip(console), worker(Draw{&chip}, kPatience) {}
+
+  SaturnVdp1 chip;
+  int untold = 0;
+  OrderedWorker<Order, Draw> worker; // last, so that it ends first
+};
+
 SaturnVdp1::SaturnVdp1()
-    : memory_(kMemory), frames_{std::vector<std::uint8_t>(kFrame), std::vector<std::uint8_t>(kFrame)} {
+    : memory_(kMemory), own_frames_(kFrame * 2), frames_{own_frames_.data(), own_frames_.data() + kFrame} {
   power_on();
+}
+SaturnVdp1::SaturnVdp1(const SaturnVdp1& console)
+    : State(console), memory_(console.memory_), frames_(console.frames_) {}
+SaturnVdp1::~SaturnVdp1() = default;
+
+void SaturnVdp1::draw_aside(bool aside, bool whatever_computer) {
+  constexpr unsigned kLeastProcessors = 6;
+  aside = aside && (whatever_computer || OrderedWorker<Order, Aside::Draw>::worthwhile(kLeastProcessors));
+  if (aside == quiet_)
+    return;
+  settle();
+  aside_ = aside ? std::make_unique<Aside>(*this) : nullptr;
+  quiet_ = aside;
+}
+
+void SaturnVdp1::settle() {
+  if (aside_ != nullptr) {
+    aside_->worker.settle();
+    aside_->untold = 0;
+  }
+}
+
+void SaturnVdp1::tell(const Order& order) {
+  if (aside_ != nullptr)
+    aside_->worker.push(order);
+}
+
+void SaturnVdp1::take_memory() {
+  if (aside_ == nullptr)
+    return;
+  settle();
+  if (memory_ != aside_->chip.memory_)
+    aside_->chip.memory_ = memory_;
 }
 
 void SaturnVdp1::power_on() {
+  settle();
   // Memory comes up in a pattern of 5555h and AAAAh. A list of commands there ends at once.
   for (std::size_t at = 0; at < kMemory; ++at) {
     const std::size_t place = at % kCommand;
     memory_[at] = place == 0 ? 0x80 : place == 1 ? 0x00 : (at & 2) != 0 ? 0x55 : 0xAA;
   }
-  for (auto& frame : frames_)
-    std::fill(frame.begin(), frame.end(), std::uint8_t{0});
+  std::fill(own_frames_.begin(), own_frames_.end(), std::uint8_t{0});
   drawn_ = 0;
   current_ = last_ = address_ = 0;
   fill_ = fill_from_ = fill_to_ = 0;
@@ -76,9 +160,15 @@ void SaturnVdp1::power_on() {
   window_x0_ = window_y0_ = 0;
   local_ = {0, 0};
   reset();
+  if (aside_ != nullptr) {
+    settle();
+    static_cast<State&>(aside_->chip) = *this;
+    aside_->chip.memory_ = memory_;
+  }
 }
 
 void SaturnVdp1::reset() {
+  tell({.kind = Order::Kind::Reset});
   mode_ = change_ = trigger_ = 0;
   change_written_ = blank_erase_ = picture_erase_ = false;
   ended_ = ended_before_ = false;
@@ -91,6 +181,7 @@ void SaturnVdp1::reset() {
 
 void SaturnVdp1::write_memory(std::uint32_t offset, std::uint16_t value, std::uint16_t mask) {
   offset &= kMemory - 2;
+  tell({.at = offset, .value = value, .mask = mask, .kind = Order::Kind::Memory});
   if ((mask & 0xFF00) != 0)
     memory_[offset] = static_cast<std::uint8_t>(value >> 8);
   if ((mask & 0x00FF) != 0)
@@ -100,6 +191,10 @@ void SaturnVdp1::write_memory(std::uint32_t offset, std::uint16_t value, std::ui
 
 void SaturnVdp1::write_frame(std::uint32_t offset, std::uint16_t value, std::uint16_t mask) {
   offset &= kFrame - 2;
+  if (quiet_) {
+    tell({.at = offset, .value = value, .mask = mask, .kind = Order::Kind::Frame});
+    return;
+  }
   if ((mask & 0xFF00) != 0)
     frames_[drawn_][offset] = static_cast<std::uint8_t>(value >> 8);
   if ((mask & 0x00FF) != 0)
@@ -122,6 +217,7 @@ std::uint16_t SaturnVdp1::read(std::uint32_t offset) const {
 }
 
 void SaturnVdp1::write(std::uint32_t offset, std::uint16_t value) {
+  tell({.at = offset, .value = value, .kind = Order::Kind::Register});
   switch (offset & 0x1E) {
   case 0x00:
     mode_ = value & 15;
@@ -167,18 +263,34 @@ void SaturnVdp1::run(int clocks) {
   if (!drawing_)
     return;
   spent_ -= clocks;
-  while (drawing_ && spent_ < 0)
-    spent_ += idle_ ? std::max(-spent_, kCommandClocks) : command();
+  while (drawing_ && spent_ < 0) {
+    if (idle_) {
+      spent_ += std::max(-spent_, kCommandClocks);
+      continue;
+    }
+    tell({.kind = Order::Kind::Command});
+    spent_ += command();
+    if (aside_ != nullptr && (++aside_->untold == Aside::kCommandsTogether || !drawing_)) {
+      aside_->untold = 0;
+      aside_->worker.publish();
+    }
+  }
 }
 
-void SaturnVdp1::begin_blank() { blank_erase_ = (mode_ & 8) != 0; }
+void SaturnVdp1::begin_blank() {
+  tell({.kind = Order::Kind::BeginBlank});
+  blank_erase_ = (mode_ & 8) != 0;
+}
 
 void SaturnVdp1::end_picture(const Screen& screen) {
+  tell({.kind = Order::Kind::EndPicture, .screen = screen});
   if (std::exchange(picture_erase_, false))
     erase(screen, false, 0);
 }
 
 void SaturnVdp1::end_blank(const Screen& screen, int clocks) {
+  tell({.at = static_cast<std::uint32_t>(clocks), .kind = Order::Kind::EndBlank, .screen = screen});
+  settle(); // what is drawn so far is shown from here on
   const bool written = std::exchange(change_written_, false);
   const bool by_hand = (change_ & 2) != 0, swap = !by_hand || (written && (change_ & 1) != 0);
   if (blank_erase_)
@@ -200,6 +312,8 @@ void SaturnVdp1::end_blank(const Screen& screen, int clocks) {
 // In the blank lines it only gets as far as the time goes, of which each line of the frame buffer takes eight clocks more
 // than it has words. "Mr. Bones" covers all from line 190 on, which its clearing may not reach.
 void SaturnVdp1::erase(const Screen& screen, bool counted, int clocks) {
+  if (quiet_)
+    return;
   const unsigned twice = screen.double_density ? 1 : 0, last_x = screen.wide ? 428 : 400,
                  last_y = screen.lines >> twice;
   const unsigned x1 = std::min((held_from_ >> 9 & 0x3FU) * 8, last_x),
@@ -207,7 +321,7 @@ void SaturnVdp1::erase(const Screen& screen, bool counted, int clocks) {
   const unsigned y1 = std::min(held_from_ & 0x1FFU, last_y) << twice, y3 = std::min(held_to_ & 0x1FFU, last_y) << twice;
   // A turned picture of bytes has lines half as long.
   const unsigned line = (mode_ & 1) != 0 && (mode_ & 6) != 0 ? 512 : 1024;
-  std::vector<std::uint8_t>& frame = frames_[drawn_ ^ 1U];
+  std::uint8_t* const frame = frames_[drawn_ ^ 1U];
   for (unsigned y = y1; y <= y3; ++y) {
     clocks -= 8;
     for (unsigned x = x1; x < x3; ++x) {
@@ -363,7 +477,7 @@ bool SaturnVdp1::plot(Point at, const Brush& brush) {
       return true;
     at.y >>= 1;
   }
-  std::vector<std::uint8_t>& frame = frames_[drawn_];
+  std::uint8_t* const frame = frames_[drawn_];
   const auto place =
       static_cast<std::uint32_t>(at.y) * ((mode_ & 7) == 1 ? 1024U : 512U) + static_cast<std::uint32_t>(at.x);
   const std::uint32_t address = ((mode_ & 1) != 0 ? place : place * 2) & (kFrame - 1);
@@ -378,7 +492,7 @@ bool SaturnVdp1::plot(Point at, const Brush& brush) {
   const std::uint16_t colour = (mode & kShaded) != 0 ? brush.shade.blend(brush.colour) : brush.colour;
   std::uint16_t result = colour;
   if ((mode & 3) != 0) {
-    const std::uint16_t there = word(frame, address);
+    const std::uint16_t there = word({frame, kFrame}, address);
     const bool marked = (there & 0x8000) != 0;
     switch (mode & 3) {
     case 1:
@@ -414,7 +528,7 @@ inline void SaturnVdp1::plot_easily(Point at, const Brush& brush) {
   const std::uint16_t colour = (brush.mode & kShaded) != 0 ? brush.shade.blend(brush.colour) : brush.colour;
   const std::uint32_t address =
       ((static_cast<std::uint32_t>(at.y) * 512U + static_cast<std::uint32_t>(at.x)) * 2) & (kFrame - 1);
-  std::uint8_t* const dot = frames_[drawn_].data() + address;
+  std::uint8_t* const dot = frames_[drawn_] + address;
   dot[0] = static_cast<std::uint8_t>(colour >> 8);
   dot[1] = static_cast<std::uint8_t>(colour);
 }
@@ -463,8 +577,80 @@ int SaturnVdp1::line(Point from, Point to, Brush& brush, bool smooth, bool& plot
   plotted = false;
   if (missed({from, to}, brush.mode))
     return missed_line({from, to}, brush.mode);
+  if (quiet_)
+    return time_line(from, to, brush, smooth, false, plotted);
   return easy(from, to, brush.mode) ? plain_dots<true>(from, to, brush, smooth, plotted)
                                     : plain_dots<false>(from, to, brush, smooth, plotted);
+}
+
+// Whether a line of the texture has two codes that end it. They don't count where it is shrunk by leaving texels out,
+// which is decided with the line's length.
+bool SaturnVdp1::may_stop(const Brush& brush) const {
+  const unsigned format = brush.mode >> 3 & 7;
+  if ((brush.mode & kNoEndCodes) != 0)
+    return false;
+  const std::int32_t width = std::max(brush.width, 1);
+  const auto place = static_cast<std::uint32_t>(brush.row * width);
+  unsigned ends = 0;
+  for (std::uint32_t at = 0; at < static_cast<std::uint32_t>(width) && ends < 2; ++at) {
+    ends += is_end_code(brush, format, place + at) ? 1 : 0; // a texture without lines begins before its place
+  }
+  return ends >= 2;
+}
+
+inline bool SaturnVdp1::is_end_code(const Brush& brush, unsigned format, std::uint32_t place) const {
+  if (format < 2)
+    return (texel(brush.characters + (place >> 1)) >> ((place & 1) != 0 ? 0 : 4) & 15) == 15;
+  if (format == 5)
+    return read_memory((brush.characters & ~15U) + place * 2) == 0x7FFF;
+  return texel(brush.characters + place) == 0xFF;
+}
+
+int SaturnVdp1::time_line(Point from, Point to, const Brush& brush, bool smooth, bool stops, bool& plotted) {
+  const std::uint16_t mode = brush.mode;
+  LineStepper step(from.x, from.y, to.x, to.y, smooth);
+  const std::int32_t width = std::max(brush.width, 1);
+  const bool shrink = (mode & kShrink) != 0 && step.dots() < width;
+  stops = stops && !shrink;
+  const auto inside = [&](Point at) { return !clipped(at, mode); };
+  // With both ends where it is drawn in, all of it is, unless the outside of the window is.
+  if (!stops && (mode & (kWindow | kOutside)) != (kWindow | kOutside) && inside(from) && inside(to)) {
+    plotted = true;
+    return line_start(mode) + dots_clocks(smooth ? step.dots() + step.corners() : step.dots(), mode);
+  }
+  TextureStepper across(step.dots(), brush.mirrored ? width - 1 : 0, brush.mirrored ? 0 : width - 1);
+  const unsigned format = mode >> 3 & 7;
+  unsigned ends = 0;
+  const auto take = [&] {
+    ends += is_end_code(brush, format, static_cast<std::uint32_t>(across.value() + brush.row * width)) ? 1 : 0;
+  };
+  const auto reaches = [&](bool corner) {
+    return inside({step.x(), step.y()}) || (smooth && corner && inside({step.extra_x(), step.extra_y()}));
+  };
+  if (stops)
+    take();
+  int dots = 0;
+  bool corner = false;
+  for (step.next(); step.on(); corner = step.next()) {
+    if (stops) {
+      while (across.due() && ends < 2) {
+        across.next_texel();
+        take();
+      }
+      if (ends >= 2)
+        break;
+      across.next_dot();
+    }
+    if (reaches(corner))
+      plotted = true;
+    else if (plotted && (mode & kOutside) == 0)
+      break;
+    dots += smooth && corner ? 2 : 1;
+  }
+  if (ends >= 2 && !plotted && (mode & kOutside) == 0)
+    for (; step.on() && !plotted; corner = step.next())
+      plotted = reaches(corner);
+  return line_start(mode) + dots_clocks(dots, mode);
 }
 
 template <bool kEasy>
@@ -495,6 +681,8 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
   const std::uint16_t mode = brush.mode;
   if (missed({from, to}, mode))
     return missed_line({from, to}, mode);
+  if (quiet_)
+    return time_line(from, to, brush, true, may_stop(brush), plotted);
   const bool easily = easy(from, to, mode);
   const auto draw = [&]<unsigned kFormat>() {
     return easily ? textured_dots<kFormat, true>(from, to, brush, plotted)
@@ -745,10 +933,11 @@ int SaturnVdp1::outline(std::uint32_t address, unsigned lines) {
 }
 
 void SaturnVdp1::sync_state(emu::StateArchive& archive) {
+  settle();
   archive.section("VDP1", 2, [this, &archive] {
     archive.sync_array("memory", std::span(memory_));
-    archive.sync_array("frame 0", std::span(frames_[0]));
-    archive.sync_array("frame 1", std::span(frames_[1]));
+    archive.sync_array("frame 0", std::span(frames_[0], kFrame));
+    archive.sync_array("frame 1", std::span(frames_[1], kFrame));
     archive.sync("drawn", drawn_);
     archive.sync("mode", mode_);
     archive.sync("change", change_);
@@ -786,6 +975,10 @@ void SaturnVdp1::sync_state(emu::StateArchive& archive) {
     if (archive.is_reading()) {
       drawn_ &= 1;
       address_ &= kMemory - kCommand;
+      if (aside_ != nullptr) {
+        static_cast<State&>(aside_->chip) = *this;
+        aside_->chip.memory_ = memory_;
+      }
     }
   });
 }
