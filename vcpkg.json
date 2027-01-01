@@ -56,7 +56,8 @@
           "name": "sdl3-image",
           "features": [
             "jpeg",
-            "png"
+            "png",
+            "webp"
           ]
         },
         {

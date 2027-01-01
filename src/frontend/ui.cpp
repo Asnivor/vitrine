@@ -435,12 +435,14 @@ std::filesystem::path model_picture(const std::filesystem::path& ui_dir, const s
                                     const std::string& model) {
   const auto dir = ui_dir / "models" / core;
   std::error_code ec;
-  if (const auto own = dir / (model + ".png"); !model.empty() && std::filesystem::is_regular_file(own, ec)) {
-    return own;
+  for (const char* extension : {".webp", ".png"}) { // (a package's, and the source tree's)
+    if (const auto own = dir / (model + extension); !model.empty() && std::filesystem::is_regular_file(own, ec)) {
+      return own;
+    }
   }
   std::vector<std::filesystem::path> others;
   for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-    if (entry.path().extension() == ".png") {
+    if (const auto extension = entry.path().extension(); extension == ".webp" || extension == ".png") {
       others.push_back(entry.path());
     }
   }

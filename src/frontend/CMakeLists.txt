@@ -104,3 +104,8 @@ target_link_libraries(vitrine PRIVATE
 target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_SOUNDS_DIR="${PROJECT_SOURCE_DIR}/sounds")
 
 vitrine_target_defaults(vitrine)
+
+# The start screen's pictures, smaller, for the packages. The install step runs it.
+add_executable(vitrine_pack_cards pack_cards.cpp)
+target_link_libraries(vitrine_pack_cards PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
+vitrine_target_defaults(vitrine_pack_cards)

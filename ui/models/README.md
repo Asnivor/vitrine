@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Model pictures
 
+A package has these pictures as `.webp`, which are much smaller (`src/frontend/pack_cards.cpp`).
+
 The launcher's model picker shows `models/<core id>/<model value>.png` beside each model, when the
 file exists (`Ui::show_models`). A model without a file shows its name alone.
 

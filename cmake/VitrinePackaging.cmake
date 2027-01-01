@@ -33,7 +33,16 @@ endif()
 install(TARGETS vitrine_cli RUNTIME DESTINATION "${VITRINE_INSTALL_BIN}")
 if(TARGET vitrine)
   install(TARGETS vitrine vitrine_media_app RUNTIME DESTINATION "${VITRINE_INSTALL_BIN}")
-  install(DIRECTORY "${PROJECT_SOURCE_DIR}/ui/" DESTINATION "${VITRINE_INSTALL_DATA}/ui")
+  # The machines' pictures go in as WebP: as PNG they are most of a package (src/frontend/pack_cards.cpp).
+  install(DIRECTORY "${PROJECT_SOURCE_DIR}/ui/" DESTINATION "${VITRINE_INSTALL_DATA}/ui"
+          REGEX "/models/.*\\.png$" EXCLUDE)
+  install(CODE "
+    set(_cards \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${VITRINE_INSTALL_DATA}/ui/models\")
+    execute_process(COMMAND \"$<TARGET_FILE:vitrine_pack_cards>\" \"${PROJECT_SOURCE_DIR}/ui/models\" \"\${_cards}\"
+                    RESULT_VARIABLE _packed)
+    if(NOT _packed EQUAL 0)
+      message(FATAL_ERROR \"The machines' pictures couldn't be packed\")
+    endif()")
   install(DIRECTORY "${PROJECT_SOURCE_DIR}/sounds/" DESTINATION "${VITRINE_INSTALL_DATA}/sounds")
   if(NOT WIN32)
     # each program's menu entry and icon (Windows has the icons in the executables: vitrine.rc, vitrine_media.rc)

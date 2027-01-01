@@ -17,6 +17,7 @@ Changes that users will notice. For the technical details see the commit history
 - `vitrine-cli firmware --find` says what firmware a checksum or a file is, and `vitrine-cli media checksums` gives a file's own.
 - Amstrad CPC: the CPC 472, the 464 that was sold in Spain with 8K more that nothing can reach, with its British or its Spanish keyboard, and the Spanish CPC 464.
 - Colour Genie: disks with 80 tracks or two sides are listed at the start. Vitrine tells the DOS their shape first (`CMD"<0=L"`).
+- Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)
 
