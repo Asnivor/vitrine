@@ -11,22 +11,20 @@ namespace vitrine::cores::trs80 {
 
 namespace {
 
-// A Model 4 drive turns at 299 rpm, inside the 1.5% a 5.25" drive is allowed. At exactly 300 a turn is twelve frames,
+// The drives turn at 299 rpm, inside the 1.5% a 5.25" drive is allowed. At exactly 300 a turn is twelve frames,
 // so the 60 Hz interrupt would fall on the same byte in every turn. TRSDOS 6 waits for a sector's first byte with
 // interrupts on, and a sector that lost that byte to the interrupt would then lose it in every retry.
 devices::FloppyDriveProfile drive_profile(Disk::Machine machine) {
+  // The 25 ms interrupt of the Model I and its compatibles is locked to a turn at exactly 300 in the same way, eight to
+  // a turn: the LNW80 lost the start of TRSDOS 2.1's directory sector in all ten of its retries.
+  constexpr int kRpm = 299;
   if (machine == Disk::Machine::Model4) {
-    return {40, 2, 299, 500, 12, 15};
-  }
-  // The compatibles' 25 ms interrupt is locked to a turn at exactly 300 in the same way, eight to a turn: the LNW80
-  // lost the start of TRSDOS 2.1's directory sector in all ten of its retries.
-  if (machine == Disk::Machine::Genie || machine == Disk::Machine::Lnw80) {
-    return {40, 1, 299, 500, 12, 15};
+    return {40, 2, kRpm, 500, 12, 15};
   }
   if (machine == Disk::Machine::Aster) {
-    return {80, 2, 299, 500, 6, 15};
+    return {80, 2, kRpm, 500, 6, 15};
   }
-  return {40, 1, 300, 500, 12, 15};
+  return {40, 1, kRpm, 500, 12, 15};
 }
 
 } // namespace

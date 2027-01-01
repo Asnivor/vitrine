@@ -81,7 +81,7 @@ From Radio Shack's *Model 4/4P Technical Reference Manual*, whose section number
 - **Interrupt.** The timer is the picture's: 60 Hz at 4 MHz, 30 Hz at 2 MHz.
 - **Sound.** Port 90 bit 0 drives the sound board's transducer.
 - **Keyboard.** CTRL, CAPS, F1-F3 and a second SHIFT of its own on the Model III's row 7.
-- **Disk.** The Model III's controller. The Model 4's /WAIT lets go by itself after 1024 us. The drives turn at 299 rpm:
+- **Disk.** The Model III's controller. The Model 4's /WAIT lets go by itself after 1024 us. All the drives turn at 299 rpm:
   at exactly 300 a turn is twelve frames, and TRSDOS 6, which waits for a sector's first byte with interrupts on, could
   lose that byte to the same interrupt in every retry. It did, in `DIR` on the 4P. A real drive (300 rpm within 1.5%)
   is never locked to the picture.
