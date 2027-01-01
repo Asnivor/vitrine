@@ -8,6 +8,7 @@
 #include "cores/amstradcpc/tests/cpc_test_support.h"
 
 #include <algorithm>
+#include <tuple>
 
 using namespace cpc_test;
 using cores::cpc::Model;
