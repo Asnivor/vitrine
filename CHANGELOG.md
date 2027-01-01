@@ -3,6 +3,8 @@
 
 Changes that users will notice. For the technical details see the commit history.
 
+## 0.4.0 (in work)
+
 ## 0.3.0 (2027-01-01)
 
 - Saturn games run at the speed they should. In 0.2.0 its recompiler, and its use of a second processor of your computer, stayed off until you changed one of its settings while it ran, which halved its speed. The Poisk forgot the volume you had set in the same way.
