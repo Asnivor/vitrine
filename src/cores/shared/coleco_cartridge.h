@@ -51,6 +51,8 @@ public:
   [[nodiscard]] Board board() const { return board_; }
   [[nodiscard]] std::vector<std::uint8_t>& image() { return image_; }
 
+  // What the cartridge's EEPROM holds; empty where there is none.
+  [[nodiscard]] std::span<std::uint8_t> kept() { return eeprom_ ? eeprom_->memory() : std::span<std::uint8_t>{}; }
   void sync_state(emu::StateArchive& archive);
 
 private:

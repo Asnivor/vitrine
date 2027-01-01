@@ -67,7 +67,7 @@
       "size": 4096
     },
     "adam.fdc.mihddd": {
-      "file": "disk.bin",
+      "file": "disk144.bin",
       "offset": 0,
       "size": 4096
     }
@@ -894,10 +894,10 @@
         ]
       },
       "digests": {
-        "video": "d25b71c93bacdfaa",
-        "audio": "acd38ba3d1e796fb",
-        "memory": "b3c75f33e6bba2e8",
-        "lag_frames": 291
+        "video": "e857e319993810a1",
+        "audio": "76090a8428964abd",
+        "memory": "0c7545fa1694a373",
+        "lag_frames": 287
       }
     },
     {

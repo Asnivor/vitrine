@@ -118,6 +118,7 @@ constexpr std::array<std::uint16_t, 6> kPadKeyBits = {0x0001, 0x0002, 0x0004, 0x
 struct Controller {
   std::array<std::size_t, kDiscNames.size()> disc{};
   std::array<std::size_t, kKeyNames.size()> keys{};
+  std::array<std::size_t, 6> pad_axes{};
   std::uint8_t lines = kOpen;
 };
 
@@ -216,6 +217,7 @@ public:
     mouse_buttons_ = {controller_.add_button("P1 Mouse Left", "Mouse"),
                       controller_.add_button("P1 Mouse Right", "Mouse"),
                       controller_.add_button("P1 Mouse Middle", "Mouse")};
+    mouse_wheel_ = controller_.add_axis("P1 Mouse Wheel", {-127, 127, 0}, "Mouse");
     card_slot_.make_cards({aquariusplus::is_card_image, aquariusplus::card_with,
                            "This is neither an SD card's image nor a program for the Aquarius+."});
     bay_.attach(card_slot_);
@@ -657,6 +659,15 @@ private:
     for (std::size_t index = 0; index < kKeyNames.size(); ++index) {
       controller.keys[index] = controller_.add_button(player + kKeyNames[index], "Controllers");
     }
+    static constexpr std::array<const char*, 6> kPadAxisNames = {"LStick X", "LStick Y",     "RStick X",
+                                                                 "RStick Y", "Left Trigger", "Right Trigger"};
+    static constexpr std::array<emu::AxisSpec, 6> kPadAxisSpecs = {
+        emu::AxisSpec{-127, 127, 0}, emu::AxisSpec{-127, 127, 0}, emu::AxisSpec{-127, 127, 0},
+        emu::AxisSpec{-127, 127, 0}, emu::AxisSpec{0, 255, 0},    emu::AxisSpec{0, 255, 0}};
+    for (std::size_t index = 0; index < kPadAxisNames.size(); ++index) {
+      controller.pad_axes[index] =
+          controller_.add_axis(player + kPadAxisNames[index], kPadAxisSpecs[index], "Controllers");
+    }
   }
 
   void sample(const InputFrame& input) {
@@ -681,6 +692,12 @@ private:
           pad.buttons |= kPadKeyBits[index];
         }
       }
+      pad.sticks = {static_cast<std::int8_t>(input.axis(controller.pad_axes[0])),
+                    static_cast<std::int8_t>(input.axis(controller.pad_axes[1])),
+                    static_cast<std::int8_t>(input.axis(controller.pad_axes[2])),
+                    static_cast<std::int8_t>(input.axis(controller.pad_axes[3]))};
+      pad.triggers = {static_cast<std::uint8_t>(input.axis(controller.pad_axes[4])),
+                      static_cast<std::uint8_t>(input.axis(controller.pad_axes[5]))};
       controller.lines = static_cast<std::uint8_t>(~closed);
       coprocessor_.set_pad(player, pad);
     }
@@ -688,7 +705,7 @@ private:
     for (std::size_t index = 0; index < mouse_buttons_.size(); ++index) {
       buttons |= static_cast<std::uint8_t>(input.pressed(mouse_buttons_[index]) ? 1 << index : 0);
     }
-    coprocessor_.move_mouse(input.axis(mouse_axes_[0]), input.axis(mouse_axes_[1]), buttons);
+    coprocessor_.move_mouse(input.axis(mouse_axes_[0]), input.axis(mouse_axes_[1]), input.axis(mouse_wheel_), buttons);
   }
 
   // ---- emu::OnScreenKeyboard and emu::DriveLight ----
@@ -711,6 +728,7 @@ private:
   std::array<Controller, Coprocessor::kPads> controllers_;
   std::array<std::size_t, 2> mouse_axes_{};
   std::array<std::size_t, 3> mouse_buttons_{};
+  std::size_t mouse_wheel_ = 0;
   ImageFileSlot card_slot_;
   ImageSlot cartridge_slot_;
   Cassette cassette_;

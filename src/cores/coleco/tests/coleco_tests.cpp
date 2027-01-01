@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/coleco_cartridge.h"
 #include "cores/shared/coleco_pad.h"
 #include "cores/shared/tests/test_machine.h"
@@ -8,6 +9,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -169,4 +171,32 @@ TEST_CASE("ColecoVision: a game replays after going back to a state (local)", "[
     return frame % 40 < 20 ? std::vector<std::string>{"P1 Turn Left"}
                            : std::vector<std::string>{"P1 Turn Down", "P1 B1"};
   });
+}
+
+TEST_CASE("ColecoVision: a cartridge's EEPROM is kept with the power off", "[coleco]") {
+  auto image = numbered(64, 0, 0xFF90);
+  const std::array<std::uint8_t, 3> store = {0x32, 0xC0, 0xFF}; // LD (FFC0h),A: this one has an EEPROM
+  std::ranges::copy(store, image.begin() + 0x200);
+  const std::vector<std::uint8_t> erased(256, 0xFF);
+
+  cores::CartridgeBatteries first("test");
+  ColecoCartridge cartridge;
+  cartridge.insert(image);
+  REQUIRE(cartridge.kept().size() == erased.size());
+  first.add("a", cartridge.kept(), erased);
+  CHECK(cartridge.kept()[0x23] == 0xFF);
+  cartridge.kept()[0x23] = 0x5A;
+  const auto file = first.save_ram();
+
+  cores::CartridgeBatteries second("test");
+  ColecoCartridge again;
+  again.insert(image);
+  second.load_save_ram(file);
+  second.add("a", again.kept(), erased);
+  CHECK(again.kept()[0x23] == 0x5A);
+  CHECK(again.kept()[0x24] == 0xFF);
+
+  TestMachine machine("coleco", "coleco");
+  machine.insert("cartridge", image, "eeprom.col");
+  REQUIRE(machine.session().core().service<emu::SaveRam>() != nullptr);
 }

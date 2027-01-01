@@ -33,12 +33,15 @@
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tea1002/tea1002.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <optional>
@@ -118,6 +121,9 @@ const SettingsSchema& settings_schema_instance() {
     SettingsSchema s;
     s.add_int("speaker_volume", "Speaker volume", "The volume of the Aquarius's one-bit speaker.", 75, 0, 100);
     s.add_int("ay_volume", "AY volume", "The volume of the Mini Expander's AY-3-8910.", 75, 0, 100);
+    s.add_enum("signal", "Picture",
+               "How the TEA1002's fixed palette reaches the screen: clean, or through the television decoder.", "Clean",
+               {{"Clean", "Clean"}, {"Composite", "Composite"}});
     return s;
   }();
   return schema;
@@ -205,7 +211,13 @@ public:
     basic_ram_.fill(0x00);
     video_ram_.fill(0x00);
     color_ram_.fill(0x00);
-    frame_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, devices::tea1002_palette()[0]);
+    const auto picture_size = static_cast<std::size_t>(kPictureWidth) * kPictureHeight;
+    frame_.assign(picture_size, devices::tea1002_palette()[0]);
+    picture_colours_.assign(picture_size, 0);
+    sig_y_.assign(picture_size, 0.0f);
+    sig_u_.assign(picture_size, 0.0f);
+    sig_v_.assign(picture_size, 0.0f);
+    decoded_.assign(picture_size, 0xFF000000u);
 
     // The cartridge's key: the system ROM finds the cartridge's header at &E011, computes the XOR pattern and
     // writes it to port &FF before jumping to &E010. The board's scrambler is the same for the RAM cartridge.
@@ -229,6 +241,8 @@ public:
           pad_index_[p][4 + static_cast<std::size_t>(b)] =
               controller_def_.add_button("P" + player + " Button " + std::to_string(b + 1), group);
         }
+        pad_index_[p][10] = controller_def_.add_axis("P" + player + " Horizontal", {-127, 127, 0}, group);
+        pad_index_[p][11] = controller_def_.add_axis("P" + player + " Vertical", {-127, 127, 0}, group);
       }
     }
     for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
@@ -290,6 +304,9 @@ public:
 
     if (flags.render_video) {
       render_picture();
+      if (composite_) {
+        decode_composite();
+      }
     }
     if (quick_disk_) {
       for (auto& qd : qd_) {
@@ -314,7 +331,8 @@ public:
   [[nodiscard]] VideoView video() const override {
     // The picture is 352 x 232 dots. A TV shows the full 458 x 262 (NTSC) or 458 x 312 (PAL) raster in 4:3, so a
     // dot is 0.763 as wide as it is high at 60 Hz and 0.908 at 50 Hz: the picture is 352 x 304 NTSC, 352 x 256 PAL.
-    return {frame_.data(), kPictureWidth, kPictureHeight, kPictureWidth, kPictureWidth, pal_ ? 256 : 304};
+    const auto& picture = composite_ ? decoded_ : frame_;
+    return {picture.data(), kPictureWidth, kPictureHeight, kPictureWidth, kPictureWidth, pal_ ? 256 : 304};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
@@ -327,6 +345,21 @@ public:
   void put_settings(const SettingsValues& s) override {
     speaker_amp_ = static_cast<int>(s.get_int("speaker_volume")) * 40;
     psg_.set_volume(static_cast<int>(s.get_int("ay_volume")));
+    composite_ = s.get_string("signal") == "Composite";
+    devices::TvDecoder::Params p;
+    p.standard = pal_ ? devices::TvDecoder::Standard::Pal : devices::TvDecoder::Standard::Ntsc;
+    p.input = devices::TvDecoder::Input::Composite;
+    p.subcarrier_num = pal_ ? 79 : 1; // 4.43 MHz in dots of 5.5 MHz
+    p.subcarrier_den = pal_ ? 98 : 2;
+    p.pixel_hz = pal_ ? 5'500'000.0 : 7'159'090.0;
+    p.luma_hz = pal_ ? 3'000'000.0 : 2'800'000.0;
+    p.chroma_hz = pal_ ? 800'000.0 : 900'000.0;
+    p.delay_line = pal_;
+    p.chroma_scale = 1.0f;
+    decoder_.set_params(p);
+    if (composite_) {
+      decode_composite();
+    }
   }
 
   void sync_state(StateArchive& ar) override {
@@ -617,6 +650,32 @@ private:
   // MAME's tilemap: 44 x 29 tiles of 8 x 8. The first two and last two tile rows and columns show the first
   // character cell (its character and its colour); the 40 x 25 in the middle show &3000/&3400. A colour byte is
   // foreground in its high nibble and background in its low one, and a set bit of the character ROM is foreground.
+  void decode_composite() {
+    std::array<std::array<float, 3>, 16> yuv{};
+    const auto& palette = devices::tea1002_palette();
+    for (int i = 0; i < 16; ++i) {
+      const auto signal = devices::tea1002_signal(palette[static_cast<std::size_t>(i)]);
+      // so that plain areas come out in the machine's colours: the PAL set's scale, and for NTSC the set's tint and
+      // colour turned to undo its own mix of the two (R - Y = 1.54 V - 0.62 U, B - Y = 2.0 U)
+      const float u = pal_ ? 0.493111f * signal.b_y / 1.772f : signal.b_y / 2.0f;
+      const float v = pal_ ? 0.877283f * signal.r_y / 1.402f : (signal.r_y + 0.62f * u) / 1.54f;
+      yuv[static_cast<std::size_t>(i)] = {signal.y, u, v};
+    }
+    const auto n = static_cast<std::size_t>(kPictureWidth) * kPictureHeight;
+    for (std::size_t i = 0; i < n; ++i) {
+      const auto& v = yuv[picture_colours_[i] & 0x0Fu];
+      sig_y_[i] = v[0];
+      sig_u_[i] = v[1];
+      sig_v_[i] = v[2];
+    }
+    const auto& p = decoder_.params();
+    const double ratio = static_cast<double>(p.subcarrier_num) / p.subcarrier_den;
+    const double per_line = std::fmod(static_cast<double>(kDotsPerLine) * ratio, 1.0);
+    const double phase0 = pal_ ? std::fmod(static_cast<double>(counters_.frame) * ratio, 1.0) : 0.0;
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), kPictureWidth, kPictureHeight, kPictureWidth, phase0,
+                    per_line, (counters_.frame & 1) != 0, decoded_.data(), kPictureWidth);
+  }
+
   void render_picture() {
     const auto& palette = devices::tea1002_palette();
     const std::uint8_t border_code = video_ram_[0];
@@ -641,8 +700,14 @@ private:
           const std::uint8_t bits = glyph[y];
           std::uint32_t* out = frame_.data() + static_cast<std::size_t>(tile_y * 8 + y) * kPictureWidth +
                                static_cast<std::size_t>(tile_x * 8);
+          std::uint8_t* colour_out = picture_colours_.data() +
+                                     static_cast<std::size_t>(tile_y * 8 + y) * kPictureWidth +
+                                     static_cast<std::size_t>(tile_x * 8);
           for (int x = 0; x < 8; ++x) {
-            out[x] = (bits & (0x80u >> x)) != 0 ? foreground : background;
+            const bool lit = (bits & (0x80u >> x)) != 0;
+            out[x] = lit ? foreground : background;
+            colour_out[x] =
+                lit ? static_cast<std::uint8_t>((color >> 4) & 0x0Fu) : static_cast<std::uint8_t>(color & 0x0Fu);
           }
         }
       }
@@ -659,6 +724,28 @@ private:
   // hand controller's matrix encodes them. A diagonal is two direction bits at once.
   static constexpr std::array<std::uint8_t, 4> kPadDirections = {0xFB, 0xFE, 0xF7, 0xFD}; // up, down, left, right
   static constexpr std::array<std::uint8_t, 6> kPadButtons = {0xBF, 0x7B, 0x5F, 0xDF, 0x7D, 0x7E};
+  // The disc's sixteen places, clockwise from the right: the lines of the Intellivision's disc, grounded.
+  static constexpr std::array<std::uint8_t, 16> kPadDisc = {0xFD, 0xED, 0xEC, 0xFC, 0xFE, 0xEE, 0xE6, 0xF6,
+                                                            0xF7, 0xE7, 0xE3, 0xF3, 0xFB, 0xEB, 0xE9, 0xF9};
+
+  static int disc_direction(std::int32_t right, std::int32_t down) {
+    constexpr std::array<std::int64_t, 4> kTurns = {199, 668, 1497, 5027};
+    constexpr int kDirections = 16;
+    constexpr int kHalf = kDirections / 2;
+    const std::int64_t across = 1000 * std::int64_t{std::abs(right)};
+    const std::int64_t along = std::abs(down);
+    int turned = 0;
+    for (const std::int64_t turn : kTurns) {
+      turned += across > turn * along ? 1 : 0;
+    }
+    int direction;
+    if (right >= 0) {
+      direction = down < 0 ? turned : kHalf - turned;
+    } else {
+      direction = down < 0 ? (kDirections - turned) % kDirections : kHalf + turned;
+    }
+    return (direction - 4 + kDirections) % kDirections;
+  }
 
   [[nodiscard]] std::uint8_t pad_code(std::size_t player) {
     polled_ = true; // the hand controllers are read through the AY's ports
@@ -678,14 +765,27 @@ private:
     if (mini_) {
       for (std::size_t p = 0; p < 2; ++p) {
         std::uint8_t code = 0xFF;
+        bool direction_pressed = false;
         for (std::size_t direction = 0; direction < 4; ++direction) {
           if (input.pressed(pad_index_[p][direction])) {
             code = static_cast<std::uint8_t>(code & kPadDirections[direction]);
+            direction_pressed = true;
           }
         }
         for (std::size_t b = 0; b < 6; ++b) {
           if (input.pressed(pad_index_[p][4 + b])) {
             code = static_cast<std::uint8_t>(code & kPadButtons[b]);
+          }
+        }
+        if (!direction_pressed) {
+          const int right = input.pressed(pad_index_[p][3])
+                                ? 127
+                                : input.pressed(pad_index_[p][2]) ? -127 : std::clamp(input.axis(pad_index_[p][10]), -127, 127);
+          const int down = input.pressed(pad_index_[p][1])
+                               ? 127
+                               : input.pressed(pad_index_[p][0]) ? -127 : std::clamp(input.axis(pad_index_[p][11]), -127, 127);
+          if (right * right + down * down >= 40 * 40) {
+            code = kPadDisc[static_cast<std::size_t>(disc_direction(right, down))];
           }
         }
         pad_[p] = code;
@@ -1247,6 +1347,11 @@ private:
   std::vector<std::uint8_t> ram_cart_;
   std::vector<std::uint8_t> cart_rom_;
   std::vector<std::uint32_t> frame_;
+  std::vector<std::uint8_t> picture_colours_;
+  std::vector<float> sig_y_, sig_u_, sig_v_;
+  std::vector<std::uint32_t> decoded_;
+  bool composite_ = false;
+  devices::TvDecoder decoder_;
 
   bool swapped_ = false;
   std::uint8_t scrambler_ = 0;
@@ -1259,7 +1364,7 @@ private:
 
   std::array<std::uint8_t, 8> matrix_{};
   std::array<std::uint8_t, 2> pad_{};
-  std::array<std::array<std::size_t, 10>, 2> pad_index_{};
+  std::array<std::array<std::size_t, 12>, 2> pad_index_{};
   std::array<bool, 6> tape_held_{};
   int tape_reader_ = -1;
 

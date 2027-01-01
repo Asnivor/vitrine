@@ -6,8 +6,13 @@
 
 #include "cores/shared/tests/test_machine.h"
 
+#include "common/crc32.h"
+
 #include <algorithm>
+#include <cstdint>
 #include <set>
+#include <span>
+#include <vector>
 
 namespace {
 
@@ -73,6 +78,42 @@ TEST_CASE("Uzebox validates game media and resets into Intel HEX", "[uzebox]") {
   const std::string hex = ":02000000FFCF30\n:00000001FF\n";
   machine.insert("game", {hex.begin(), hex.end()}, "loop.hex");
   CHECK(machine.peek(1, "Flash") == 0xcf);
+}
+
+TEST_CASE("Uzebox .uze checks the program CRC32", "[uzebox]") {
+  constexpr std::size_t kHeader = 512;
+  std::vector<std::uint8_t> image(kHeader + 4);
+  std::copy_n("UZEBOX", 6, image.begin());
+  image[6] = 1;
+  image[7] = 0;
+  image[8] = 4;
+  image[9] = 0;
+  image[10] = 0;
+  image[11] = 0;
+  image[kHeader] = 1;
+  image[kHeader + 1] = 2;
+  image[kHeader + 2] = 3;
+  image[kHeader + 3] = 4;
+  const std::uint32_t correct = vitrine::crc32(std::span(image).subspan(kHeader));
+  for (int byte = 0; byte < 4; ++byte) {
+    image[334 + byte] = static_cast<std::uint8_t>(correct >> (byte * 8));
+  }
+
+  TestMachine machine("uzebox", "");
+  machine.insert("game", image, "correct.uze");
+  CHECK(machine.told().empty());
+  CHECK(machine.peek(0, "Flash") == 1);
+
+  image[334] ^= 1;
+  machine.insert("game", image, "wrong.uze");
+  CHECK(machine.told().find("damaged") != std::string::npos);
+
+  for (int byte = 334; byte < 338; ++byte) {
+    image[byte] = 0;
+  }
+  TestMachine without("uzebox", "");
+  without.insert("game", image, "zero.uze");
+  CHECK(without.told().empty());
 }
 
 TEST_CASE("Uzebox games generate a picture (local)", "[uzebox][local]") {

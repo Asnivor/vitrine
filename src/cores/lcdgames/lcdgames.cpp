@@ -10,6 +10,7 @@
 #include "cores/shared/machine_base.h"
 #include "devices/cpu/sm510/sm510.h"
 #include "devices/video/lcd_glass/lcd_glass.h"
+#include "devices/video/screen_artwork/screen_artwork.h"
 
 #include <algorithm>
 #include <array>
@@ -229,13 +230,20 @@ constexpr Binding kBindings[] = {
     {"Count", "W"},
 };
 
+SettingsSchema common_settings() {
+  SettingsSchema schema;
+  schema.add_int("volume", "Sound volume", "The game's loudspeaker.", 40, 0, 100);
+  schema.add_int("ghost", "Unlit segments",
+                 "How much the figures that are off can be seen, in percent. A real display shows them faintly.", 3, 0,
+                 40);
+  return schema;
+}
+
 const SettingsSchema& machine_settings() {
   static const SettingsSchema kSettings = [] {
-    SettingsSchema schema;
-    schema.add_int("volume", "Sound volume", "The game's loudspeaker.", 40, 0, 100);
-    schema.add_int("ghost", "Unlit segments",
-                   "How much the figures that are off can be seen, in percent. A real display shows them faintly.", 3,
-                   0, 40);
+    SettingsSchema schema = common_settings();
+    schema.add_bool("scenery", "Printed background",
+                    "The scenery behind the figures, if the game's artwork is in the screen artwork folder.", true);
     return schema;
   }();
   return kSettings;
@@ -245,7 +253,7 @@ const SettingsSchema& machine_settings() {
 constexpr std::string_view kInverted = "inverted";
 const SettingsSchema& rzone_settings() {
   static const SettingsSchema kSettings = [] {
-    SettingsSchema schema = machine_settings();
+    SettingsSchema schema = common_settings();
     schema.add_enum("console", "Console", "They play the same cartridges, and show them each in its way.", "mirror",
                     {{"mirror", "HeadGear or X.P.G.: red figures in the dark"},
                      {std::string(kInverted), "SuperScreen: dark figures"}});
@@ -338,6 +346,9 @@ public:
   void put_settings(const SettingsValues& settings) override {
     volume_ = static_cast<int>(settings.get_int("volume"));
     glass_.set_ghost(static_cast<std::uint8_t>(settings.get_int("ghost") * 255 / 100));
+    if (game_.socket == Socket::None) {
+      glass_.show_scenery(settings.get_bool("scenery"));
+    }
     inverted_ = game_.socket != Socket::None && settings.get_string("console") == kInverted;
     play();
   }
@@ -412,6 +423,29 @@ public:
   }
 
 private:
+  // What was printed behind the glass, where the user has a picture of it.
+  void hang_scenery(const CoreCreateParams& params, const Game& game, const Layout& layout) {
+    const auto file = params.firmware ? params.firmware(std::string(kArtworkFile) + lcdgames::artwork_name(game))
+                                      : std::nullopt;
+    if (!file) {
+      return;
+    }
+    try {
+      const devices::ScreenArtwork artwork(*file);
+      const std::uint32_t paper = std::uint32_t{kPaper[0]} << 16 | std::uint32_t{kPaper[1]} << 8 | kPaper[2];
+      for (std::size_t index = 0; index < layout.places.size(); ++index) {
+        const Layout::Place& place = layout.places[index];
+        if (const auto picture = artwork.behind(static_cast<int>(index), place.width, place.height, paper)) {
+          glass_.set_scenery(place.x, place.y, place.width, place.height, picture->pixels);
+        }
+      }
+    } catch (const std::exception& e) {
+      if (params.message) {
+        params.message("The artwork of " + std::string(game.name) + " can't be used: " + e.what());
+      }
+    }
+  }
+
   using Cpu = devices::Sm510<LcdMachine>;
   static constexpr int kCycles = 32; // the machine's clock in a period of the crystal, which the sound needs
   static constexpr int kClock = Cpu::kClockHz * kCycles;
@@ -450,6 +484,9 @@ private:
       } else { // whose figures let the lamp's light through
         glass_.add_lit_pane(svg, place.x, place.y, place.width, place.height, {}, segment_of);
       }
+    }
+    if (game.socket == Socket::None) {
+      hang_scenery(params, game, layout);
     }
     for (std::uint32_t at = 0; at < game.program.size; ++at) {
       listing_.push_back(cpu_.peek_rom(static_cast<std::uint16_t>(debug_.order().address(at))));
@@ -670,6 +707,14 @@ public:
                         game.melody.size != 0 ? "melody generator, 1-bit" : "1-bit",
                         sm5a ? "65 nibbles" : "128 nibbles",
                         game.socket == Socket::None ? "built in" : "in the cartridge, with its processor and display"});
+      if (game.socket == Socket::None) {
+        ArtworkItem scenery{lcdgames::artwork_name(game), std::string(game.name), std::string(game.id), {}, {},
+                            "The printed background"};
+        if (game.program.label.find('-') != std::string_view::npos) { // the game's own number
+          scenery.names.emplace_back(game.program.label);
+        }
+        artwork_.push_back(std::move(scenery));
+      }
       declare(game, kProgram, "program", game.program);
       if (game.melody.size != 0) {
         declare(game, kMelody, "melody", game.melody);
@@ -694,6 +739,7 @@ public:
   const SettingsSchema& sync_schema() const override { return sync_; }
   const SettingsSchema& settings_schema() const override { return settings_; }
   std::span<const FirmwareRequirement> firmware() const override { return firmware_; }
+  std::span<const ArtworkItem> artwork() const override { return artwork_; }
 
   std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> bindings{{"Reset", "Backspace"}};
@@ -740,6 +786,7 @@ private:
   std::vector<ModelParts> parts_;
   SettingsSchema sync_;
   std::vector<FirmwareRequirement> firmware_;
+  std::vector<ArtworkItem> artwork_;
 };
 
 } // namespace

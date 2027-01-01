@@ -68,9 +68,10 @@ in `frontend/`.
 
 Movies depend on this.
 - No wall clock, uninitialised memory or `std::random_device` in a core.
-- No threads in a core either, but for `common/ordered_worker.h` where the maintainer has agreed to it (so far the Saturn's picture). Such
-  a thread draws from its own copy of the memory, knows only the orders that it is given, and gives nothing back but the picture. It is
-  waited for at points that the emulation alone decides. The core runs without it too, and a test compares pictures and states of both.
+- No threads in a core either, but for `common/ordered_worker.h` where the maintainer has agreed to it (so far the Saturn's picture, its sound and its sprites, and the N64's drawing). Such
+  a thread has its own copy of the memory, or a device that nobody else touches meanwhile. It knows only the orders that it is given, and what
+  it gives back is taken when it has been waited for, at points that the emulation alone decides. The core runs without it too, by itself on a computer
+  with too few processors, and a test compares pictures, sound and states of both.
 - Power-on RAM is a fixed pattern or is seeded from SyncSettings.
 - Every RNG is seeded and saved in the state.
 - Frame, lag count and is-lag are part of the state. `reset_counters()` zeroes them.
@@ -93,7 +94,8 @@ Movies depend on this.
 - `src/devices/` is organised by **function, then component, one folder per component**, e.g.
   `devices/sound/ay3891x/` and `devices/storage/floppy/controllers/upd765/`.
 - **Never** put every component of a type in one flat folder, MAME-style.
-- Each component folder holds its sources, tests and a README recording where it was ported from.
+- Each component folder holds its sources, tests and a README recording where it was ported from. Every other folder of
+  sources has one too: what it is for, and what each file holds. A `[catalogue]` test names those without.
 - Each core's folder has a README too: what each file holds, the devices it is built from, where its parts come from, and a
   link to its document in `docs/`. The site links every machine to it, and a `[catalogue]` test fails for
   any folder of sources without one.
@@ -201,6 +203,8 @@ anywhere:
 - `scripts/package.sh [--no-test] [preset]` does the same on Linux: `dist/<name>/` with `bin/` and
   `share/vitrine/`, plus a `.tar.gz`.
 - Re-running keeps any `userdata/` in the dist folder. `dist/` is gitignored.
+- **Screen artwork** ([`docs/screen-artwork.md`](screen-artwork.md)) is the user's, as firmware is: a core lists its games in
+  `CoreFactory::artwork()`, and `scripts/pack-artwork.ps1` makes `dist/vitrine-artwork.zip` of the local copies. Never commit any.
 - **System media go in the firmware zip too**: a card or disk that a machine can't start as itself without (the
   Spectrum Next's system card) is a line in `tests/media/system-media.txt`, and the pack puts it under
   `system-media/<core>/`. Add the line in the same change that adds such a machine.

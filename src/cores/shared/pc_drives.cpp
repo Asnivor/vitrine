@@ -58,10 +58,20 @@ void PcDriveSlot::run_to(std::int64_t now) {
 
 std::size_t PcDriveSlot::add(std::vector<std::uint8_t> image, std::string name) {
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
+  const devices::DiskGeometry* own = nullptr;
+  if (own_disk_ && bytes_of(*own_disk_) == image.size()) {
+    own = &*own_disk_;
+  } else {
+    for (const devices::DiskGeometry& geometry : own_disks_) {
+      if (bytes_of(geometry) == image.size()) {
+        own = &geometry;
+        break;
+      }
+    }
+  }
   auto disk = std::make_shared<devices::PcDisk>(
-      own_disk_ && bytes_of(*own_disk_) == image.size()
-          ? devices::PcDisk{devices::flux_from_pc_sectors(image, *own_disk_), own_disk_, "img"}
-          : devices::load_pc_disk(image));
+      own != nullptr ? devices::PcDisk{devices::flux_from_pc_sectors(image, *own), *own, "img"}
+                     : devices::load_pc_disk(image));
   return enqueue(std::move(name), hash, std::move(disk));
 }
 

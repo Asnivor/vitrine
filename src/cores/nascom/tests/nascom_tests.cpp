@@ -8,11 +8,14 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -158,6 +161,25 @@ void insert_file(host::Session& session, std::size_t slot, const std::filesystem
 }
 
 } // namespace
+
+TEST_CASE("Nascom: a .chr character set replaces and restores the character ROM", "[nascom][local]") {
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  const auto slots = bay->slots();
+  const auto found = std::ranges::find_if(slots, [](const emu::MediaSlot& slot) { return slot.id == "character"; });
+  REQUIRE(found != slots.end());
+  const std::size_t slot = static_cast<std::size_t>(found - slots.begin());
+  std::vector<std::uint8_t> characters(2048, 0xAA);
+  session->insert_media(slot, characters, "test.chr");
+  auto* domains = session->core().service<emu::MemoryDomains>();
+  CHECK(domains->find("Character ROM")->peek(0) == 0xAA);
+  session->eject_media(slot);
+  CHECK(domains->find("Character ROM")->peek(0) != 0xAA);
+
+  std::vector<std::uint8_t> graphics(4096, 0x55);
+  session->insert_media(slot, graphics, "test-graphics.chr");
+  CHECK(domains->find("Character ROM")->peek(2048) == 0x55);
+}
 
 TEST_CASE("Nascom: every model and monitor ROM boots to its prompt (local)", "[nascom][local]") {
   struct Case {

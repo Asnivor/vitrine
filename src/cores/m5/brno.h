@@ -5,6 +5,8 @@
 
 #include "cores/shared/disk_station.h"
 #include "cores/shared/slot_bay.h"
+#include "devices/io/i8251/i8251.h"
+#include "devices/io/ppi8255/ppi8255.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -48,12 +50,21 @@ public:
   [[nodiscard]] const SlotBay& bay() const { return bay_; }
   [[nodiscard]] const DiskStation& disks() const { return disks_; }
 
-  void catch_up(std::int64_t now) { disks_.catch_up(now); }
+  void catch_up(std::int64_t now) {
+    serial_.run_to(now);
+    static_cast<void>(serial_.take_sent());
+    disks_.catch_up(now);
+  }
   void sync_state(emu::StateArchive& archive);
+  void ppi_port_a_output(int /*value*/) {}
+  [[nodiscard]] int ppi_port_a_input() { return 0xFF; }
+  void ppi_port_b_output(int /*value*/) {}
+  [[nodiscard]] int ppi_port_b_input() { return 0xFF; }
+  void ppi_port_c_output(int /*latch*/, bool /*lower_out*/, bool /*upper_out*/) {}
+  [[nodiscard]] int ppi_port_c_pins() { return 0xFF; }
 
 private:
   void command(std::uint8_t value);
-
   std::vector<std::uint8_t> memory_;
   std::array<std::uint8_t, 16> pages_{};
   bool memory_only_ = false;
@@ -62,6 +73,8 @@ private:
   int drive_ = 0;
   int side_ = 0;
   bool motor_ = false;
+  devices::I8251 serial_;
+  devices::Ppi8255<BrnoBoard> ppi_{*this};
   DiskStation disks_;
   SlotBay bay_;
 };

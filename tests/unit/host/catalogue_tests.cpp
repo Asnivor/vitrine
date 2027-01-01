@@ -54,7 +54,7 @@ TEST_CASE("The site's catalogue is what the cores say", "[catalogue]") {
   CHECK(kept.size() == shown);
 }
 
-// A folder below another one with sources and a README is part of what that README describes.
+// Code that came whole from elsewhere keeps its own folders, which the README at its top describes.
 TEST_CASE("Every folder of sources has a README", "[catalogue]") {
   namespace fs = std::filesystem;
   const fs::path root = fs::path(VITRINE_SOURCE_DIR) / "src";
@@ -73,14 +73,16 @@ TEST_CASE("Every folder of sources has a README", "[catalogue]") {
       continue;
     }
     const fs::path& folder = it->path();
-    if (folder.filename() == "tests" || (has_sources(folder) && fs::exists(folder / "README.md"))) {
+    const fs::path name = folder.filename();
+    if (name == "tests") {
       it.disable_recursion_pending();
-    } else if (has_sources(folder) && folder != root / "cores") {
-      const fs::path above = fs::relative(folder, root);
-      const bool described = *above.begin() == "media"; // one README for all of its folders
-      if (!described) {
-        without += "\n" + above.generic_string();
-      }
+      continue;
+    }
+    if (has_sources(folder) && folder != root / "cores" && !fs::exists(folder / "README.md")) {
+      without += "\n" + fs::relative(folder, root).generic_string();
+    }
+    if (name == "vamiga" || name == "moira" || name == "nanoboyadvance") {
+      it.disable_recursion_pending();
     }
   }
   INFO(without);

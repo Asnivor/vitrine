@@ -179,6 +179,8 @@ int VictorDisk::speed_of(int side, int track) { return zone_of(side, track).turn
 
 int VictorDisk::sectors_of(int side, int track) { return zone_of(side, track).sectors; }
 
+std::uint32_t VictorDisk::bits_of(int side, int track) { return zone_of(side, track).bits; }
+
 VictorDisk VictorDisk::from_sectors(std::span<const std::uint8_t> image) {
   if (!is_image_size(image.size())) {
     throw GcrFormatError("This isn't a Victor 9000 disk: one has 626,688 bytes on one side, or 1,224,192 on two.");

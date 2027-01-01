@@ -16,7 +16,8 @@ A frame is a sixtieth of a second, 98304 ticks of 1/5898240 s; the machine itsel
 for its own work and, in many games, to the quicker one of 879 kHz.
 
 **The flash memory** is one medium. It takes a dump of a whole unit (`.vmu`, `.bin`, and `.dcm` with every four bytes turned round), or a game alone
-(`.vms`, or `.dci` with its directory entry), or a game's saved data (`.vms`, known by the sum in its header), which is put on an empty, formatted memory:
+(`.vms`, or `.dci` with its directory entry), or a Visual Memory import (`.vmi`) with its matching `.vms` beside it or in the same archive,
+or a game's saved data (`.vms`, known by the sum in its header), which is put on an empty, formatted memory:
 a game at its start, data from the last of the user's blocks down. What is written stays with that file's name in the battery saves,
 as for a cartridge; without a file there is an empty one that keeps its files too.
 

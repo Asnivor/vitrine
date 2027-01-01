@@ -26,6 +26,11 @@ devices::X16Cartridge* Media::cartridge() const {
   return entry != nullptr ? entry->value.get() : nullptr;
 }
 
+std::string Media::cartridge_name() const {
+  const auto* entry = cartridges_.current_entry();
+  return entry != nullptr ? entry->name : std::string();
+}
+
 bool Media::take_cartridge_change() { return std::exchange(cartridge_changed_, false); }
 
 devices::DiskImage* Media::card_image(std::size_t slot) const {

@@ -33,6 +33,8 @@ ROM 2.0 is four chips and has another map than the later ones.
 - **Clock.** An MM58174, which starts at noon on 1 January, so that runs repeat. The chip keeps no year: MS-DOS says 1987.
 - **Disks.** An Intel 8272 with two 5.25-inch drives of 80 tracks, 720K.
 - **Serial ports.** An Intel 8274; the Z80 DART's part of it is there. **Printer** on the 8255.
+- **Cassette.** Timer 0 writes to the tape, its input and the 8255's port B bit 2 read it, and port 300h bit 0 runs the motor.
+  No program that uses it has been tried.
 
 ## 4. Firmware
 
@@ -59,6 +61,8 @@ with a sign in a frame have left Alt with 1 to 7. Avbryt is ScrollLock, Start-St
 
 Drives A and B take 720K disks as `.img`, `.td0`, `.mfm`, `.imd`, `.hfe`, `.scp` and the other PC disk formats. A disk with a
 system starts by itself. The disks of system 2, which is CP/M-86, have no FAT directory, so the media library can't list them.
+
+The tape slot takes WAV and CSW recordings.
 
 ## 8. Checked with
 

@@ -145,7 +145,11 @@ public:
 
   [[nodiscard]] VideoView video() const override { return {pixels_.data(), kWidth, kHeight, kWidth, kWidth, kHeight}; }
 
-  void put_settings(const SettingsValues& settings) override { volume_ = static_cast<int>(settings.get_int("volume")); }
+  void put_settings(const SettingsValues& settings) override {
+    volume_ = static_cast<int>(settings.get_int("volume"));
+    contrast_ = static_cast<int>(settings.get_int("contrast"));
+    draw();
+  }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
@@ -304,8 +308,8 @@ private:
       }
     }
   }
-  [[nodiscard]] static std::uint32_t colour_of(int darkness) {
-    const int part = std::clamp(kFaint + (kDark - kFaint) * darkness / kDark, 0, kDark);
+  [[nodiscard]] static std::uint32_t colour_of(int darkness, int contrast) {
+    const int part = std::clamp(kFaint + (kDark - kFaint) * contrast * darkness / (100 * kDark), 0, kDark);
     std::uint32_t colour = 0xFF000000;
     for (const int shift : {0, 8, 16}) {
       const int paper = static_cast<int>(kPaper >> shift & 0xFF);
@@ -322,7 +326,7 @@ private:
       auto* out = &pixels_[static_cast<std::size_t>(y + kMargin) * kWidth + kMargin];
       for (int x = 0; x < kColumns; ++x, out += kDotSize) {
         const std::size_t dot = static_cast<std::size_t>(y / kDotSize) * kColumns + static_cast<std::size_t>(x);
-        std::fill(out, out + kDotSize - kGap, colour_of(darkness_[dot]));
+        std::fill(out, out + kDotSize - kGap, colour_of(darkness_[dot], contrast_));
       }
     }
   }
@@ -352,6 +356,7 @@ private:
   std::uint8_t data_ = 0;    // port B
   bool tone_ = false;
   int volume_ = 75;
+  int contrast_ = 100;
   int level_ = 0;
 
   ImageSlot cartridge_slot_;
@@ -396,6 +401,7 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_int("volume", "Volume", "", 75, 0, 100);
+      schema.add_int("contrast", "Contrast", "The display's, in percent: 100 is the usual picture.", 100, 50, 200);
       return schema;
     }();
     return kSettings;

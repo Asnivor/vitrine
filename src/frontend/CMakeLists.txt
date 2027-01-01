@@ -11,6 +11,8 @@ include(VitrineShaders)
 # recording again (docs/re-shoot.md).
 add_library(vitrine_picture STATIC
   bezel.h
+  handheld_bezels.cpp
+  handheld_bezels.h
   filmed_picture.cpp
   filmed_picture.h
   fit.h

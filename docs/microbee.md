@@ -28,7 +28,7 @@ Built (2026-12-14):
   16K Standard's 49.92 Hz raster).
 - Tape: Microbee `.tap` (`TAP_DGOS_MBEE`/`MBEE`, 300 and 1200 baud, the FSK waveform of MAME's
   `mbee_cas.cpp`), plus WAV/CSW through the shared tape formats; the tape deck (Play/Stop/RTZ/
-  Next/Prev), the ROM's own loader, loader acceleration on by default (the edge-timing loop at
+  Next/Prev/Record), recording (PIO port B bit 1, inverted), saved as CSW; the ROM's own loader, loader acceleration on by default (the edge-timing loop at
   &BD52 skipped to just before each edge with the poll count adjusted; the accelerated and
   real-time loads leave identical memory; a 300-baud program too). TOSEC's Vexed `.tap` loads and
   plays its title screen.
@@ -179,9 +179,9 @@ are the later machines'.
 - `disk1` / `disk2` (disk models): `.dsk`, `.edsk`, `.img`, `.ss80`, `.ds40`, `.ds80`.
   `.img` is side-major (TOSEC CP/M image); `.ss80`/`.ds40`/`.ds80` are cylinder-major.
 - `quickload` (non-disk models, snapshot-like): `.bee` (to 0900), `.com` (to 0100), `.mwb` (to
-  08C0), and a `.bin` quickload is not yet decoded (open item).
-- Written disks return as Extended DSK for `.dsk` or raw sectors in the same layout; the `SAVE`
-  test writes a changed DSK back through `MediaBay::written`.
+  08C0), or `.bin` (plain Microbee machine code loaded at 0900 and started there).
+- Written tapes return as CSW. Written disks return as Extended DSK for `.dsk` or raw sectors in the same
+  layout; the `SAVE` tests write a tape or changed disk back through `MediaBay::written`.
 
 ## 9. Tests and results
 

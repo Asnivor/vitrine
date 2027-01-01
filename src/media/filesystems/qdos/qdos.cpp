@@ -152,7 +152,8 @@ public:
       f.size = size - kEntry;
       f.more = at;
       const auto number = be16(e, 58); // SMSQ/E's; older disks go by the entry's place
-      f.where = folder != nullptr || (f.folder && number != 0) ? number : at / kEntry;
+      f.where =
+          folder != nullptr ? (number != 0 ? number : at / kEntry) : (f.folder && number != 0 ? number : at / kEntry);
       auto type = e[5];
       auto space = be32(e, 6);
       if (const auto first = blocks_.find({static_cast<unsigned>(f.where), 0}); cartridge_ && first != blocks_.end()) {
@@ -192,18 +193,18 @@ public:
   [[nodiscard]] bool can_change() const override { return !cartridge_ || mapped_; }
 
   std::string add(EditSource& disk, const FileEntry* in, const NewFile& file) const override {
-    not_in_folders(in);
-    const auto name = new_name(file.name, {});
-    auto d = blocks(0, directory_size_).bytes;
+    const auto name = new_name(file.name, {}, in);
+    auto top = blocks(0, directory_size_).bytes;
+    auto d = in != nullptr ? blocks(static_cast<unsigned>(in->where), in->size + kEntry).bytes : top;
     std::size_t at = kEntry;
-    while (at + kEntry <= d.size() && (taken(d, at) || in_use(at / kEntry))) {
+    while (at + kEntry <= d.size() && taken(d, at)) {
       at += kEntry;
     }
     if (at / kEntry >= (cartridge_ ? 0xF0u : 0xF00u)) {
       throw std::runtime_error("the disk holds no more files");
     }
     d.resize(std::max(d.size(), at + kEntry));
-    const auto number = static_cast<unsigned>(at / kEntry);
+    const auto number = in != nullptr ? free_number(top, d) : static_cast<unsigned>(at / kEntry);
 
     std::vector<std::uint8_t> copy(kEntry);
     put_be32(copy, 0, file.bytes.size() + kEntry);
@@ -214,10 +215,11 @@ public:
     } else if (file.kind == "relocatable") {
       copy[5] = 2;
     }
-    put_name(copy, name);
+    const auto stored = in != nullptr ? in->comment + name : name;
+    put_name(copy, stored);
     auto entry = copy;
     put_be32(entry, 52, seconds_of(file.date));
-    if (be16(d, kEntry + 58) != 0) {
+    if (be16(top, kEntry + 58) != 0) {
       put_be16(entry, 58, number); // SMSQ/E keeps it there
     }
     std::ranges::copy(entry, d.begin() + static_cast<std::ptrdiff_t>(at));
@@ -228,33 +230,60 @@ public:
     copy.insert(copy.end(), file.bytes.begin(), file.bytes.end());
     Change change(*this);
     change.store(disk, number, copy);
-    change.save(disk, d);
+    if (in != nullptr) {
+      put_be32(d, 0, d.size());
+      change.store(disk, static_cast<unsigned>(in->where), d);
+      put_be32(top, static_cast<std::size_t>(in->more), d.size());
+    }
+    change.save(disk, in != nullptr ? top : d);
     return name;
   }
 
   void remove(EditSource& disk, const FileEntry* in, const FileEntry& file) const override {
-    not_in_folders(in != nullptr ? in : file.folder ? &file : nullptr);
-    auto d = blocks(0, directory_size_).bytes;
+    if (in == nullptr && file.folder) {
+      throw std::runtime_error("Vitrine can't change folders on a QL's floppies yet");
+    }
+    auto top = blocks(0, directory_size_).bytes;
+    auto d = in != nullptr ? blocks(static_cast<unsigned>(in->where), in->size + kEntry).bytes : top;
     std::ranges::fill(std::span(d).subspan(static_cast<std::size_t>(file.more), kEntry), std::uint8_t{0});
     Change change(*this);
     change.release(static_cast<unsigned>(file.where));
-    change.save(disk, d);
+    if (in != nullptr) {
+      while (d.size() > kEntry) {
+        const auto tail = d.size() - kEntry;
+        if (taken(d, tail)) {
+          break;
+        }
+        d.resize(tail);
+      }
+      put_be32(d, 0, d.size());
+      change.store(disk, static_cast<unsigned>(in->where), d);
+      put_be32(top, static_cast<std::size_t>(in->more), d.size());
+    }
+    change.save(disk, in != nullptr ? top : d);
   }
 
   std::string rename(EditSource& disk, const FileEntry* in, const FileEntry& file,
                      std::string_view wanted) const override {
-    not_in_folders(in != nullptr ? in : file.folder ? &file : nullptr);
-    const auto name = new_name(wanted, file.name);
-    auto d = blocks(0, directory_size_).bytes;
-    put_name(std::span(d).subspan(static_cast<std::size_t>(file.more), kEntry), name);
+    if (in == nullptr && file.folder) {
+      throw std::runtime_error("Vitrine can't change folders on a QL's floppies yet");
+    }
+    const auto name = new_name(wanted, file.name, in);
+    auto top = blocks(0, directory_size_).bytes;
+    auto d = in != nullptr ? blocks(static_cast<unsigned>(in->where), in->size + kEntry).bytes : top;
+    const auto stored = in != nullptr ? in->comment + name : name;
+    put_name(std::span(d).subspan(static_cast<std::size_t>(file.more), kEntry), stored);
     Change change(*this);
     const auto number = static_cast<unsigned>(file.where);
     auto first = blocks(number, kSector);
     if (first.whole()) {
-      put_name(first.bytes, name);
+      put_name(first.bytes, stored);
       change.store(disk, number, first.bytes);
     }
-    change.save(disk, d);
+    if (in != nullptr) {
+      change.store(disk, static_cast<unsigned>(in->where), d);
+    }
+    change.save(disk, in != nullptr ? top : d);
     return name;
   }
 
@@ -475,15 +504,30 @@ private:
   }
   // How many the map has, but for a cartridge's last pair.
   [[nodiscard]] std::size_t units() const { return cartridge_ ? units_ - 1 : units_; }
-  static void not_in_folders(const FileEntry* folder) {
-    if (folder != nullptr) {
-      throw std::runtime_error("Vitrine can't change folders on a QL's floppies yet");
-    }
-  }
   [[nodiscard]] static bool taken(std::span<const std::uint8_t> directory, std::size_t at) {
     return be32(directory, at) >= kEntry && be16(directory, at + 14) != 0;
   }
   [[nodiscard]] bool in_use(std::size_t number) const { return blocks_.contains({static_cast<unsigned>(number), 0}); }
+  [[nodiscard]] unsigned free_number(std::span<const std::uint8_t> top, std::span<const std::uint8_t> folder) const {
+    const auto maximum = cartridge_ ? 0xF0u : 0xF00u;
+    for (unsigned number = 1; number < maximum; ++number) {
+      if (in_use(number)) {
+        continue;
+      }
+      bool used = false;
+      for (const auto d : {top, folder}) {
+        for (std::size_t at = kEntry; at + kEntry <= d.size(); at += kEntry) {
+          if (taken(d, at) && be16(d, at + 58) == number) {
+            used = true;
+          }
+        }
+      }
+      if (!used) {
+        return number;
+      }
+    }
+    throw std::runtime_error("the disk holds no more files");
+  }
   static void put_name(std::span<std::uint8_t> entry, std::string_view name) {
     std::ranges::fill(entry.subspan(16, kLetters), std::uint8_t{0});
     put_be16(entry, 14, name.size());
@@ -501,12 +545,13 @@ private:
     return static_cast<std::uint64_t>(duration_cast<std::chrono::seconds>(days).count()) + h * 3600 + mi * 60 + s;
   }
   // The QL takes capitals and small letters for the same.
-  [[nodiscard]] std::string new_name(std::string_view wanted, std::string_view but) const {
-    auto name = plain_letters(wanted, "").substr(0, kLetters);
+  [[nodiscard]] std::string new_name(std::string_view wanted, std::string_view but, const FileEntry* folder) const {
+    const auto prefix = folder != nullptr ? folder->comment.size() : 0;
+    auto name = plain_letters(wanted, "").substr(0, prefix >= kLetters ? 0 : kLetters - prefix);
     if (name.empty()) {
       throw std::runtime_error("a file needs a name");
     }
-    for (const auto& f : list(nullptr)) {
+    for (const auto& f : list(folder)) {
       if (upper(f.name) == upper(name) && f.name != but) {
         throw std::runtime_error("there is a file called \"" + f.name + "\" on it already");
       }

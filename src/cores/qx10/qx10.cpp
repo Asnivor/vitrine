@@ -263,6 +263,8 @@ public:
     fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
     sio_.set_transmit_listener(&Qx10::serial_sent, this);
     sio_.set_receive_fifo(true);
+    sio_.set_upd7201(true); // MAME's uPD7201 is wired at ports 10 to 13
+    sio_.set_auto_enables(true);
     for (int channel = 0; channel < 4; ++channel) {
       dma_.set_dreq(channel, true);
       option_dma_.set_dreq(channel, true);
@@ -790,6 +792,11 @@ private:
   static void serial_sent(void* context, int channel, std::uint8_t character) {
     if (channel == 0) {
       static_cast<Qx10*>(context)->keyboard_.receive(character);
+    } else if (channel == 1) {
+      auto& machine = *static_cast<Qx10*>(context);
+      if (machine.has_printer_) {
+        machine.print(character);
+      }
     }
   }
 
@@ -987,8 +994,10 @@ private:
     sio_.reset();
     sio_.set_cts(0, true); // the keyboard's lines are wired active
     sio_.set_dcd(0, true);
-    sio_.set_cts(1, false); // no cable
-    sio_.set_dcd(1, false);
+    // MAME's qx10.cpp names channel B RS-232. These active lines make the printer ready: CTS is RR0 bit 5 and DCD RR0
+    // bit 3 in Z80Dart.
+    sio_.set_cts(1, has_printer_);
+    sio_.set_dcd(1, has_printer_);
     graphics_.reset();
     fdc_.reset();
     hard_disk_.reset();

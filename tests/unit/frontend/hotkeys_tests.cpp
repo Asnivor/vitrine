@@ -3,6 +3,8 @@
 
 #include "frontend/hotkeys.h"
 
+#include "host/config.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -18,6 +20,25 @@ namespace {
 const std::unordered_set<std::string> kMachine = {"F5", "Shift", "Return", "Pad1 LT"};
 
 } // namespace
+
+TEST_CASE("Only the hotkeys that were changed are saved", "[frontend][hotkeys]") {
+  vitrine::host::Config config;
+  Hotkeys keys;
+  keys.save(config);
+  CHECK(config.dump().find("hotkeys") == std::string::npos);
+  const auto usual = keys.binding_text(Hotkey::SaveState);
+  keys.set_binding(Hotkey::SaveState, "F9");
+  keys.save(config);
+  Hotkeys loaded;
+  loaded.load(config);
+  CHECK(loaded.binding_text(Hotkey::SaveState) == "F9");
+  loaded.restore_default(Hotkey::SaveState);
+  loaded.save(config);
+  Hotkeys again;
+  again.load(config);
+  CHECK(again.binding_text(Hotkey::SaveState) == usual);
+  CHECK(config.dump().find("F9") == std::string::npos);
+}
 
 TEST_CASE("A key that Vitrine and the machine share goes to the one chosen", "[frontend][hotkeys]") {
   Hotkeys keys;

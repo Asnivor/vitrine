@@ -441,6 +441,20 @@ TEST_CASE("SC-3000: the SF-7000 boots Disk BASIC (local)", "[sc3000][local][disk
   run(*s, 10);
   INFO(screen_text(*s));
   CHECK(screen_text(*s).find("42") != std::string::npos);
+
+  auto* printer = s->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  type(*s, "LPRINT \"HELLO\"");
+  std::string paper;
+  for (int frame = 0; frame < 300; ++frame) {
+    auto input = s->make_input();
+    input.set_pressed(*s->controller().find_button("Key Return"), frame < 4);
+    s->run_frame(input);
+    const auto printed = printer->printed();
+    paper.append(printed.begin(), printed.end());
+  }
+  INFO(screen_text(*s));
+  CHECK(paper == "HELLO\r");
 }
 
 TEST_CASE("SC-3000: SF-7000 Disk BASIC saves a program and loads it back (local)", "[sc3000][local][disk]") {

@@ -811,7 +811,7 @@ void MediaDesk::save_as(std::string_view extension, std::string_view kind, const
                   }
                   try {
                     for (const auto& file : media::output_files(made, to)) {
-                      save_new_file(file.path, file.bytes);
+                      save_new_file(file);
                     }
                     keep_folder(kFiles, to.parent_path());
                     open({to});
@@ -1307,7 +1307,7 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
   } else if (action == "format" && v.page == Page::Convert) {
     choose_format(i);
   } else if (action == "save_converted") {
-    if (target_ != nullptr && !conversion_.image.empty()) {
+    if (target_ != nullptr && conversion_.possible()) {
       save_as(target_->extension, target_->name, to_utf8(open_in(place())->path().stem()), conversion_);
     }
   } else if (action == "run" || action == "pass_on") {

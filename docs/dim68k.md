@@ -111,6 +111,15 @@ a keyboard program of our own for the 8048; the DUART's tests (`[mc68681]`).
 Looked at: the test ROM's pictures; CP/M's banner and status line; a directory of the whole disk, `STAT A:` and F1's
 `DIR A:`; UniBasic's menu; the sixteen bars of "standard color numbers".
 
+The nine titles, each disk tried:
+
+- CP/M-68K 1.03, 1.21 and 1.24 start, as do the emulator disks of 1.04 and 1.21, whose own emulators need the cards. Of 1.02
+  only the utilities are here; they, and the utilities, assembler and C disks of 1.21 and 1.24, were read in the second drive.
+- The burn-in test draws the Dimension's name in colours in UniBasic, then goes round its tests, the character set among them.
+- Fortran 68K compiles its own example without an error.
+- The IBM program copier starts CP/M and shows its manual.
+- The IBM emulator starts CP/M and says "8086 Emulation Card not installed".
+
 ## Using it
 
 A CP/M-68K system disk in the first drive starts by itself. `BASIC` starts UniBasic; `RUN COLORDEM.BAS` there (in

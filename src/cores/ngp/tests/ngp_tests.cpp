@@ -117,6 +117,18 @@ TEST_CASE("Neo Geo Pocket: the console asks only if it is to", "[ngp]") {
   CHECK(asks.peek(kColours, "RAM") == 0x10);
 }
 
+TEST_CASE("Neo Geo Pocket: the battery setting reaches the status port", "[ngp][local]") {
+  TestMachine full("ngp", "color");
+  TestMachine weak("ngp", "color", {{"battery", std::string("low")}});
+  full.run(1);
+  weak.run(1);
+  CHECK((full.peek(0xB1) & 0x02) != 0);
+  CHECK((weak.peek(0xB1) & 0x02) == 0);
+  full.run(300);
+  weak.run(300);
+  CHECK(weak.rows_changed(full.picture()) > 4);
+}
+
 // The cartridges are shared out among some tests, which can run side by side.
 static void play_cartridges(int part) {
   constexpr int kParts = 6;

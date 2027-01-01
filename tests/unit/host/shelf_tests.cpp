@@ -519,9 +519,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.image", bytes("")) == "mac?");
   auto flux = bytes("A2R2", 100); // of a 5.25-inch disk, then of a 3.5-inch one
   flux[49] = 1;
-  CHECK(first("g/x.a2r", flux).empty());
+  CHECK(first("g/x.a2r", flux) == "apple2");
   flux[49] = 2;
-  CHECK(first("g/x.a2r", flux) == "mac");
+  CHECK(first("g/x.a2r", flux) == "mac?"); // or an Apple IIGS's
   // a Lisa's disks: the Office System's, MacWorks', one that doesn't start, and a ProFile's
   auto lisa = bytes("\x16-not a Macintosh disk-", 419284);
   lisa[0x52] = 0x01;
@@ -1130,6 +1130,24 @@ TEST_CASE("Shelf: a zip too large to be read is known by the names in it", "[she
   std::filesystem::remove(path);
   REQUIRE(found.has_value());
   CHECK(found->machines.front().core == "neogeo");
+}
+
+TEST_CASE("The shelf's recent-first order uses recent entries once and stays stable", "[shelf]") {
+  const auto root = std::filesystem::temp_directory_path() / "vitrine-shelf-recent-test";
+  const auto file = root / "shelf.json";
+  GameShelf shelf(file);
+  shelf.set_games({
+      {"Alpha", "", "", "", {root / "Alpha.dsk"}, {}, false},
+      {"Beta", "", "", "", {root / "Beta (Disk 1).dsk", root / "Beta (Disk 2).dsk"}, {}, false},
+      {"Gamma", "", "", "", {root / "Gamma.dsk"}, {}, false},
+  });
+  const std::vector<RecentMedia::Entry> recent{
+      {root / "Beta (Disk 2).dsk"},
+      {root / "Alpha.dsk"},
+  };
+  CHECK(shelf.find("", recent) == std::vector<std::size_t>{1, 0, 2});
+  CHECK(shelf.find("beta", recent) == std::vector<std::size_t>{1});
+  std::filesystem::remove_all(root);
 }
 
 TEST_CASE("The shelf finds games in folders, keeps sets together and remembers what was chosen", "[shelf]") {

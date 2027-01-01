@@ -15,6 +15,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -161,6 +162,28 @@ const std::filesystem::path kTapes = kLocal / "mtx/tosec/Games - [MTX]";
 
 } // namespace
 
+TEST_CASE("MTX .mtx: a clean encoded recording returns the same bytes", "[mtx][tape_write]") {
+  std::vector<std::uint8_t> image(18, 0);
+  image[0] = 0x01;
+  for (std::size_t i = 1; i < 16; ++i) {
+    image[i] = 'A';
+  }
+  const auto block = cores::mtx::mtx_record(image, "TEST");
+  const std::array<devices::TapeBlock, 1> blocks{block};
+  const auto written = cores::mtx::write_mtx_tape(blocks);
+  REQUIRE(written.has_value());
+  CHECK(*written == image);
+}
+
+TEST_CASE("MTX .mtx: a damaged recording stays CSW", "[mtx][tape_write][damage]") {
+  devices::TapeBlock block;
+  block.recorded = true;
+  block.type = devices::TapeBlockType::DirectRecording;
+  block.add_period(100, true);
+  block.add_period(100, false);
+  CHECK_FALSE(cores::mtx::write_mtx_tape(std::span<const devices::TapeBlock>{&block, 1}).has_value());
+}
+
 TEST_CASE("MTX: every model boots to MTX BASIC (local)", "[mtx][local]") {
   if (!have_firmware()) {
     SKIP("the MTX ROMs are not in tests/data/local/firmware");
@@ -184,6 +207,48 @@ TEST_CASE("MTX: BASIC runs what is typed (local)", "[mtx][local]") {
   type(*s, "PRINT 2+3\n");
   run(*s, 20);
   CHECK(non_backdrop(*s) > before + 30);
+}
+
+TEST_CASE("MTX: the RS128 DART prints on both serial channels (local)", "[mtx][serial][local]") {
+  if (!have_firmware()) {
+    SKIP("the MTX ROMs are not in tests/data/local/firmware");
+  }
+  auto s = boot("RS128", {{"printer", "true"}});
+  auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
+  REQUIRE(bus != nullptr);
+  const std::vector<std::uint8_t> program = {
+      0x3E, 0x45, 0xD3, 0x09, 0x3E, 0x0D, 0xD3, 0x09, // the CTC's channel 1 clocks channel A
+      0x3E, 0x45, 0xD3, 0x0A, 0x3E, 0x0D, 0xD3, 0x0A, // and its channel 2 channel B
+      0x3E, 0x18, 0xD3, 0x0D,                         // reset channel A
+      0x3E, 0x04, 0xD3, 0x0D,                         // WR0 selects WR4
+      0x3E, 0x44, 0xD3, 0x0D,                         // async, one stop bit
+      0x3E, 0x05, 0xD3, 0x0D,                         // WR0 selects WR5
+      0x3E, 0xEA, 0xD3, 0x0D,                         // transmitter enabled, 8 bits
+      0x3E, 'A',  0xD3, 0x0C,                         // channel A: send A
+      0x3E, 0x18, 0xD3, 0x0F,                         // reset channel B
+      0x3E, 0x04, 0xD3, 0x0F,                         // WR0 selects WR4
+      0x3E, 0x44, 0xD3, 0x0F,                         // async, one stop bit
+      0x3E, 0x05, 0xD3, 0x0F,                         // WR0 selects WR5
+      0x3E, 0xEA, 0xD3, 0x0F,                         // transmitter enabled, 8 bits
+      0x3E, 'B',  0xD3, 0x0E,                         // channel B: send B
+      0x18, 0xFE,                                     // loop
+  };
+  for (std::size_t i = 0; i < program.size(); ++i) {
+    bus->poke(0x8000 + i, program[i]);
+  }
+  auto* debug = s->core().service<emu::Debuggable>();
+  REQUIRE(debug != nullptr);
+  REQUIRE(debug->set_register("SP", 0xA000));
+  REQUIRE(debug->set_register("PC", 0x8000));
+  const auto* printer = s->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  std::string text;
+  for (int frame = 0; frame < 600; ++frame) {
+    s->run_frame(s->make_input());
+    text.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(text.find("A") != std::string::npos);
+  CHECK(text.find("B") != std::string::npos);
 }
 
 TEST_CASE("MTX: a run is deterministic and a savestate halfway replays it (local)", "[mtx][local]") {

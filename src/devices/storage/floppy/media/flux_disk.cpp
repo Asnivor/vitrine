@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <bit>
 #include <string>
+#include <utility>
 
 namespace vitrine::devices {
 
@@ -265,6 +266,20 @@ void FluxDisk::set_track(int cylinder, int side, Track track) {
 void FluxDisk::declare_geometry(int cylinders, int sides) {
   cylinders_ = std::max(cylinders_, cylinders);
   sides_ = std::max(sides_, sides);
+}
+
+void FluxDisk::keep_every_second_cylinder() {
+  std::map<int, Track> kept;
+  for (int cylinder = 0; cylinder < cylinders_; cylinder += 2) {
+    for (int side = 0; side < sides_; ++side) {
+      if (const auto track = this->track(cylinder, side); track) {
+        kept[key(cylinder / 2, side)] = track;
+      }
+    }
+  }
+  tracks_ = std::move(kept);
+  cylinders_ = (cylinders_ + 1) / 2;
+  ++changes_;
 }
 
 FluxDisk::Track FluxDisk::track(int cylinder, int side) const {

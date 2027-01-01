@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -117,6 +118,35 @@ TEST_CASE("Visual 1050: CP/M Plus starts, takes every key, prints and tells the 
     INFO(shown);
     CHECK(shown.find(line) != std::string::npos);
   }
+}
+
+TEST_CASE("Visual 1050: what CP/M sends to the serial port is printed (local)", "[v1050][disk][printer][local]") {
+  if (!ready()) {
+    SKIP("the Visual 1050's ROMs or its disk are not in tests/data/local");
+  }
+  const auto session = start();
+  const auto text = printed(*session, "PIP AUX:=MAKEDATE.DOC\n~1200");
+  INFO(text);
+  CHECK(text.find("demonstrates the use of") != std::string::npos);
+}
+
+TEST_CASE("Visual 1050: PIP takes a file from a computer on the serial port (local)", "[v1050][disk][serial][local]") {
+  if (!ready()) {
+    SKIP("the Visual 1050's ROMs or its disk are not in tests/data/local");
+  }
+  const auto session = start();
+  const auto slots = session->core().service<emu::MediaBay>()->slots();
+  const auto slot = static_cast<std::size_t>(std::ranges::find(slots, "serial", &emu::MediaSlot::id) - slots.begin());
+  REQUIRE(slot < slots.size());
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  session->insert_media(slot, std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  const auto shown = printed(*session, "PIP CON:=AUX:\n~1500");
+  INFO(shown);
+  CHECK(shown.find("LINE 1 CAME BY CABLE") != std::string::npos);
+  CHECK(shown.find("LINE 20 CAME BY CABLE") != std::string::npos);
 }
 
 TEST_CASE("Visual 1050: a file on a disk of ours can be renamed and is still there (local)", "[v1050][disk][local]") {

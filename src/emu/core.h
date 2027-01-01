@@ -56,6 +56,19 @@ using FirmwareProvider = std::function<std::optional<std::vector<std::uint8_t>>(
 // An id that begins so asks for a copy-protected disc's subchannel file (.sbi, .lsd) by the disc's names, the surest
 // first: "subcode:SCES-02835 20001012|My Game (Europe)|SCES-02835". A core may ask for one whenever a disc is put in.
 inline constexpr std::string_view kSubcodeFirmware = "subcode:";
+// Artwork for a game: what was printed behind its display, or on a sheet before its tube. None ships with Vitrine; the
+// user puts it in the screen artwork folder (docs/screen-artwork.md).
+struct ArtworkItem {
+  std::string id;                 // MAME's name for the game, "gnw_ball", which its file usually has too
+  std::string title;              // "Ball"
+  std::string model;              // the core's model that it is for; empty for a game on a cartridge
+  std::vector<std::string> names; // what else a file may be called: "AC-01"
+  std::string set;                // the one file that MAME has for many games, "vectrex", with a picture called `id`
+  std::string adds;               // "The printed background"
+};
+// An id that begins so asks for the artwork's file: "artwork:gnw_ball". A core may ask whenever a cartridge is put in.
+// "artwork:?My Game" asks for one by the name of a cartridge that the core doesn't know.
+inline constexpr std::string_view kArtworkFile = "artwork:";
 using MessageSink = std::function<void(std::string_view message)>;
 
 // Only valid during CoreFactory::create(): a core copies what it needs and keeps no references.
@@ -91,7 +104,7 @@ public:
   // Saves or loads the complete machine state, including the frame counters.
   virtual void sync_state(StateArchive& archive) = 0;
 
-  // Cosmetic settings may change at any time.
+  // Cosmetic settings may change at any time. The session also puts them once when it has made the core.
   virtual void put_settings(const SettingsValues& settings) = 0;
 
   template <class S>
@@ -169,6 +182,7 @@ public:
   [[nodiscard]] virtual const SettingsSchema& sync_schema() const = 0;
   [[nodiscard]] virtual const SettingsSchema& settings_schema() const = 0;
   [[nodiscard]] virtual std::span<const FirmwareRequirement> firmware() const { return {}; }
+  [[nodiscard]] virtual std::span<const ArtworkItem> artwork() const { return {}; }
 
   // Default host bindings: control name -> binding text, e.g. {"P1 Fire", "Z, Pad1 A"}. Host input
   // names are the host's (see host/input/binding.h): SDL key names ("Z", "Left Shift", "Return"),

@@ -567,9 +567,10 @@ const auto kFormats = std::to_array<Format>({
              return d.size() >= 2 && d[0] == 0x80 && d[1] == 0x00 && size % 256 == 0 && size <= 286720 ? kContents : kNo; },
            "it begins as a LIF volume and is no bigger than an HP 82901's disk"},
     Format{"rc759", "RC759 Piccoline disk", Kind::Disk, "img dsk", "rc759", [](Data d, std::uint64_t size) {
-             constexpr std::uint64_t kWhole = 77 * 2 * 8 * 1024;
+             constexpr std::uint64_t kTrack = 2 * 8 * 1024;
              constexpr std::string_view kLabel = "RC759 ";
-             return size == kWhole && d.size() >= kLabel.size() && std::equal(kLabel.begin(), kLabel.end(), d.begin())
+             return (size == 77 * kTrack || size == 80 * kTrack) && d.size() >= kLabel.size() &&
+                            std::equal(kLabel.begin(), kLabel.end(), d.begin())
                         ? kContents : kNo; },
            "it begins with the machine's name"},
     Format{"hp150", "HP 150 disk", Kind::Disk, "hpi img dsk lif", "hp150", [](Data d, std::uint64_t size) {
@@ -615,14 +616,27 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
     Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac lisa", [](Data d, std::uint64_t) {
              return starts(d, "MOOF") ? kSignature : kNo; }, kHeader},
-    // Applesauce images 5.25-inch disks so as well, which are an Apple II's
-    Format{"a2r", "A2R flux (Macintosh)", Kind::Disk, "a2r", "mac", [](Data d, std::uint64_t) {
+    Format{"apple2a2r", "A2R flux (Apple II)", Kind::Disk, "a2r", "apple2 apple2gs apple3", [](Data d, std::uint64_t) {
+             constexpr std::size_t kDrive = 49;
+             constexpr std::uint8_t kApple525 = 1;
+             return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&
+                            d[kDrive] == kApple525
+                        ? kSignature
+                        : kNo; }, "it is of a 5.25-inch disk with 40 tracks"},
+    Format{"a2r", "A2R flux (Macintosh and Apple II)", Kind::Disk, "a2r", "mac apple2 apple2gs", [](Data d, std::uint64_t) {
              constexpr std::size_t kDrive = 49;
              constexpr std::uint8_t kApple35 = 2;
              return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&
                             d[kDrive] == kApple35
                         ? kSignature
                         : kNo; }, "it is of a 3.5-inch disk, in Apple's format"},
+    Format{"victora2r", "A2R flux (Victor 9000)", Kind::Disk, "a2r", "victor9000", [](Data d, std::uint64_t) {
+             constexpr std::size_t kDrive = 49;
+             constexpr std::uint8_t k80Tracks525 = 3;
+             return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&
+                            d[kDrive] == k80Tracks525
+                        ? kSize
+                        : kNo; }, "it is of a 5.25-inch disk with 80 tracks"},
     Format{"cgd", "CGD (Colour Genie)", Kind::Disk, "cgd", "cgenie", probe<devices::is_cgd>, kHeader},
     Format{"vtechdsk", "DSK (VTech Laser and VZ)", Kind::Disk, "dsk dvz", "vtech", probe<devices::is_vtech_disk>,
            "it starts with a sector as the machine's DOS writes it"},
@@ -1003,6 +1017,16 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "VCPS\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"vms", "Visual Memory game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
              return devices::vmu_file(d, size) == devices::VmuFile::Game ? kContents : kNo; }, "its header holds together"},
+    Format{"vmi", "Visual Memory import", Kind::Program, "vmi", "vmu", [](Data d, std::uint64_t size) {
+             if (size != 108) {
+               return kNo;
+             }
+             try {
+               const devices::VmuVmi vmi = devices::vmu_vmi(d);
+               return vmi.resource_name_.empty() ? kNo : kContents;
+             } catch (const std::runtime_error&) {
+               return kNo;
+             } }, "its 108-byte header has a resource name"},
     Format{"vmsdata", "Visual Memory saved game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
              return devices::vmu_file(d, size) == devices::VmuFile::Data ? kSignature : kNo; }, "its sum is right"},
     Format{"dci", "Visual Memory file with its directory entry", Kind::Program, "dci", "vmu",
@@ -1126,6 +1150,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"snp", "SNP snapshot (Exidy Sorcerer)", Kind::Snapshot, "snp", "sorcerer", whole<devices::is_sorcerer_snapshot>, kBySize},
     Format{"nas", "NAS memory as text (Nascom)", Kind::Snapshot, "nas", "nascom", whole<nascom_text, kContents>,
            "it is lines of addresses and bytes"},
+    Format{"nascomchr", "CHR character set (Nascom)", Kind::Snapshot, "chr", "nascom",
+           [](Data d, std::uint64_t) { return d.size() == 2048 || d.size() == 4096 ? kSize : kNo; }, kBySize},
     Format{"m65", "M65, DMP snapshot (Microtan 65)", Kind::Snapshot, "m65 dmp", "microtan", whole<devices::is_microtan_snapshot>, kBySize},
     Format{"pss", "PSS snapshot (Primo)", Kind::Snapshot, "pss", "primo", [](Data d, std::uint64_t) {
              return starts(d, "PS01") ? kSignature : kNo; }, kHeader},
@@ -1141,6 +1167,7 @@ const auto kFormats = std::to_array<Format>({
            "it is what the monitor is given: addresses and bytes"},
     Format{"m100prg", "Model 100, M10 or PC-8201 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
     Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100 nc100", nullptr, ""},
+    Format{"pc1500txt", "BASIC listing (PC-1500)", Kind::Program, "bas txt", "pc1500", nullptr, "typed in as the machine starts"},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from

@@ -36,6 +36,8 @@ and `CpmMachine`) do all four, so a core that uses one has the formats without a
   index as the dump started. That side of the disk came out empty (Frontier: 720 sectors of 1,440).
 - **HFE version 3 was refused.** It is read now, with its cells' own times, its index and its noise. A changed one is
   saved beside it, not over it, as what Vitrine writes is version 1 and hasn't room for the times.
+- **KryoFlux and HxC streams kept only one revolution.** They now compare all index-bounded revolutions, keep the one
+  with the most clean sectors and mark bytes in bad sectors weak where their revolutions differ.
 
 ## The cores
 
@@ -61,15 +63,11 @@ Where they stand on 27 December 2026. "Real dump" is a disk from the user's coll
    the index, where Vitrine's own tracks have them; it finds them from the sync marks now, as they fall anywhere on a
    real disk, and the sectors it writes go into the tracks when the disk is saved. The SVI's controller is the model
    that follows the disk's cells, in both densities and at the disk's speed.
-5. **What the survey found open besides**:
-   - only MFM sectors count when the best revolution is chosen, so an FM track (BBC DFS, TRS-80, 8-inch CP/M) gets its
-     first one, and an Amiga track too;
-   - KryoFlux and HxC streams keep one revolution and mark nothing as weak, where SCP and CT Raw compare them all;
-   - (done: the Colour Genie reads a real disk's FM tracks, its controller being the `Wd1772` model now);
-   - a 40-track disk dumped in an 80-track drive has every track at twice its number;
-   - 2.88 MB tracks are too long for an HFE;
-   - Apple's flux captures (A2R) are read by the Macintosh only, and the collection has many for the Apple II;
-   - DiscFerret dumps (`.dfi`), which the collection has for the C64.
+5. **What the survey found open besides** is done: FM and Amiga tracks take their best revolution too, KryoFlux and HxC
+   streams compare theirs for weak bytes, a 40-track disk dumped in an 80-track drive keeps every second cylinder, and the
+   Apple II reads Applesauce's captures (A2R). An HFE can't hold a 2.88 MB disk: a track's length, both sides together, is
+   a number of 16 bits in it, and such a track has 100,000 bytes of cells. The collection's `.dfi` files for the C64
+   aren't DiscFerret dumps: they are DreamLoad's archives of files.
 
 ## Real dumps
 

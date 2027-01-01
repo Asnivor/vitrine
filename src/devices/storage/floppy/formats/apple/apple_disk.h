@@ -52,11 +52,12 @@ public:
   [[nodiscard]] unsigned sides() const { return sides_; }
   [[nodiscard]] Medium medium() const { return medium_; }
   [[nodiscard]] bool write_protected() const { return protected_; }
-  void set_write_protected(bool protect) { protected_ = protect; }
+  void set_write_protected(bool protect) { protected_ = protect || encoding_ == "a2r"; } // flux isn't written back
   void write(unsigned quarter_track, std::uint32_t cell, bool value);
   void sync_state(emu::StateArchive& archive);
 
 private:
+  void load_a2r(std::span<const std::uint8_t> data);
   void load_woz(std::span<const std::uint8_t> data);
   void load_sectors(std::span<const std::uint8_t> data);
   void load_35(std::span<const std::uint8_t> data);
@@ -67,7 +68,7 @@ private:
   [[nodiscard]] std::span<const std::uint8_t> track_data(std::size_t index) const;
 
   Medium medium_ = Medium::Inch525;
-  // How the tracks are stored: "woz", "nib", a sector order ("dsk", "do", "po", "laser2001") or "sony".
+  // How the tracks are stored: "woz", "a2r", "nib", a sector order ("dsk", "do", "po", "laser2001") or "sony".
   std::string encoding_;
   std::size_t data_start_ = 0; // past the container's header
   unsigned sides_ = 1;

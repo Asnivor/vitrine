@@ -134,6 +134,24 @@ TEST_CASE("Lynx card: what the header says", "[atari_lynx]") {
   CHECK_THROWS_AS(LynxCartridge::check(std::vector<std::uint8_t>(100)), std::runtime_error);
 }
 
+TEST_CASE("Lynx card: larger EEPROMs from byte 60", "[atari_lynx]") {
+  LynxCartridge card;
+  card.insert(with_head(image(1024), 1024, 0, 2));
+  CHECK(card.kept_memory().size() == 256);
+  card.insert(with_head(image(1024), 1024, 0, 3));
+  CHECK(card.kept_memory().size() == 512);
+  card.insert(with_head(image(1024), 1024, 0, 4));
+  CHECK(card.kept_memory().size() == 1024);
+  card.insert(with_head(image(1024), 1024, 0, 5));
+  CHECK(card.kept_memory().size() == 2048);
+  card.insert(with_head(image(1024), 1024, 0, 0x83));
+  CHECK(card.kept_memory().size() == 512);
+  card.insert(with_head(image(1024), 1024, 0, 0x84));
+  CHECK(card.kept_memory().size() == 1024);
+  card.insert(with_head(image(1024), 1024, 0, 0x85));
+  CHECK(card.kept_memory().size() == 2048);
+}
+
 TEST_CASE("Lynx card: a program for the memory", "[atari_lynx]") {
   const std::vector<std::uint8_t> file = {0x80, 0x08, 0x02, 0x00, 0x00, 0x0C, 'B', 'S', '9', '3', 0xEA, 0x60, 0x99};
   LynxCartridge::check(file);

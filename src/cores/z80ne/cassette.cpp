@@ -17,9 +17,11 @@ std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> /*image*
 
 } // namespace
 
-Lx385::Lx385(emu::ControllerDefinition& controller, const std::int64_t& clock, int baud, bool parity_inhibited)
-    : clock_(clock), baud_(baud), uart_period_(static_cast<int>(kCpuHz / (16LL * baud))), wave_filter_(7200 / baud),
-      wave_short_(2400 / baud), wave_long_(4800 / baud), tape_a_({}, read_tape, clock, static_cast<double>(kCpuHz), 1),
+Lx385::Lx385(emu::ControllerDefinition& controller, const std::int64_t& clock, int baud, bool parity_inhibited,
+             bool accelerate)
+    : clock_(clock), accelerate_(accelerate), baud_(baud), uart_period_(static_cast<int>(kCpuHz / (16LL * baud))),
+      wave_filter_(7200 / baud), wave_short_(2400 / baud), wave_long_(4800 / baud),
+      tape_a_({}, read_tape, clock, static_cast<double>(kCpuHz), 1),
       tape_b_({}, read_tape, clock, static_cast<double>(kCpuHz), 2) {
   tape_a_.add_buttons(controller);
   tape_b_.add_buttons(controller);
@@ -48,7 +50,31 @@ void Lx385::motor_off() {
   tape_b_.motor(false);
 }
 
-std::uint8_t Lx385::read_status() const {
+void Lx385::run_on_to_byte() {
+  // At most so far for one look at the status, about one byte at 1200 baud, as the program may be waiting for a key
+  // too.
+  constexpr std::int64_t kFurthest = kCpuHz / 120;
+  const bool second = (control_ & 0x08) != 0;
+  devices::TapeDeck& deck = (second ? tape_b_ : tape_a_).deck();
+  std::int64_t passed = 0;
+  while (!uart_.data_available() && passed < kFurthest && deck.playing()) {
+    deck.advance(clock_, kSamplePeriod);
+    passed += kSamplePeriod;
+    run_to(clock_ + passed);
+  }
+  next_sample_ -= passed;
+  next_uart_ -= passed;
+}
+
+std::uint8_t Lx385::read_status() {
+  // Two looks in a row that find no byte are a wait for one.
+  const bool recording = tape_a_.deck().recording() || tape_b_.deck().recording();
+  if (accelerate_ && sampling_ && !recording && !uart_.data_available()) {
+    if (waiting_) {
+      run_on_to_byte();
+    }
+    waiting_ = true;
+  }
   std::uint8_t value = 0xC0;
   if (uart_.overrun()) {
     value = static_cast<std::uint8_t>(value | 0x01);
@@ -71,7 +97,10 @@ std::uint8_t Lx385::read_status() const {
   return value;
 }
 
-std::uint8_t Lx385::read_data() { return uart_.receive(); }
+std::uint8_t Lx385::read_data() {
+  waiting_ = false;
+  return uart_.receive();
+}
 
 void Lx385::write_control(std::uint8_t value) {
   const bool uart_reset = (value & 0x03) == 0x00;
@@ -314,8 +343,11 @@ void Lx385::Uart::sync_state(emu::StateArchive& archive) {
 }
 
 void Lx385::sync_state(emu::StateArchive& archive) {
-  archive.section("lx385", 1, [&] {
+  archive.section("lx385", 2, [&] {
     archive.sync("control", control_);
+    if (archive.section_version() >= 2) {
+      archive.sync("waiting", waiting_);
+    }
     archive.sync("input_length", input_length_);
     archive.sync("input_level", input_level_);
     archive.sync("input_bit", input_bit_);

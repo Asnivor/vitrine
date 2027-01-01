@@ -219,6 +219,28 @@ TEST_CASE("Apple III joystick converter", "[apple3]") {
   CHECK((middle - low) == Catch::Approx(high - middle).epsilon(0.02));
 }
 
+TEST_CASE("Apple III serial printer setting", "[apple3]") {
+  TestMachine machine(kCore, kCore);
+  const auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  auto* bus = machine.session().core().service<emu::MemoryDomains>()->find("System Bus");
+  REQUIRE(bus != nullptr);
+  const std::vector<std::uint8_t> program{0xA9, 'H', 0x8D, 0xF0, 0xC0, 0x4C, 0x05, 0x20}; // LDA #'H', STA $C0F0
+  for (std::size_t at = 0; at < program.size(); ++at) {
+    bus->poke(0x2000 + at, program[at]);
+  }
+  REQUIRE(machine.session().core().service<emu::Debuggable>()->set_register("PC", 0x2000));
+  std::string text;
+  for (int frame = 0; frame < 3; ++frame) {
+    machine.run(1);
+    text.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(text == "H");
+
+  TestMachine no_printer(kCore, kCore, {{"printer", false}});
+  CHECK(no_printer.session().core().service<emu::Printer>() == nullptr);
+}
+
 TEST_CASE("Apple III without a disk (local)", "[apple3][local]") {
   TestMachine machine(kCore, kCore);
   CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(59.9227).epsilon(0.0001));

@@ -19,7 +19,8 @@ A cartridge runs in both, and can ask which it is in.
 - **The controller**: the cross, A, B and C, Option and Pause, and a pad of twelve keys. A gamepad has the cross, the three buttons, Option on Start, Pause
   on Back, 0 on Y, and Star and Hash on the shoulders. On the keyboard the digits are the digits. There are two controllers.
 - **Star and Hash together** go back to the title in most games.
-- **Saves** are in the cartridge's EEPROM of 128 bytes, which is kept.
+- **Saves** are in the cartridge's EEPROM. Nearly all have a 93C46 of 128 bytes; the setting
+  "Cartridge EEPROM" gives a larger one, up to the 93C86.
 - **The Jaguar CD** takes discs as `.cue` files that name their sessions (`REM SESSION 02`), as Redump's do. A cartridge goes on top of the unit and then
   starts instead of the disc. The disc has to be in when the console is turned on. The unit's own settings are kept as a cartridge's saves are.
 - `jaguar.cd`, the unit's ROM, is needed for the models with it.

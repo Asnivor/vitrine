@@ -20,7 +20,9 @@ HiSaturn and Victor's V-Saturn. The last two differ from the Japanese one by the
 | the slot on the top | `cartridge.h` |
 
 **The two SH-2s share a bus.** One may be up to 128 clocks ahead of the other while it has all that it needs in its cache. Before it uses the bus
-the other gets as far, so each sees what the other wrote at its time and waits for its turn. `TAS` keeps the bus from its read to its write:
+the other gets as far, so each sees what the other wrote at its time and waits for its turn. In the work memory it may use the bus up to 64
+clocks early (`bus_times.h` keeps the last turns, so the one behind finds its gap): the two then stop for each other less often, and a game sees no more
+than if one program had begun a moment sooner. `TAS` keeps the bus from its read to its write:
 *Virtua Cop* hangs without that. The 32X does the same (`docs/megadrive.md`).
 
 Time is in the SH-2s' clocks. Their rate changes with the picture's width: the slower one for 320 dots, the faster for 352. The map is at the
@@ -35,7 +37,33 @@ processors or more). `SaturnVdp2` keeps the time, the registers and the memory. 
 in turn, by `OrderedWorker`, and the picture is drawn from a copy of the memory that only these orders change. It also reads the
 VDP1's frame buffer that is shown, which only changes in the blank lines: the machine waits for the thread before the first of them, and at each
 picture's end. So neither the picture nor a state depends on how the threads run. On 31 December 2026 this made *Sega Rally* and *Virtua Fighter*
-18% faster.
+18% faster. On 1 January 2027 the early bus, writes that need no catching up and code that both processors share came on top. Of sixteen discs, pictures and sound stayed the same without the early bus; with it six differ for a picture or so, by a
+slightly different moment.
+
+The sound board, which is the SCSP with its memory and the 68EC000, has a thread of its own too (the setting "Another processor for the sound",
+on from the start, where the computer has six processors or more: the window, the emulation and the picture are busy already). What the
+console writes to it becomes an order in the queue (`sound_aside.h`). The console waits for the thread where it reads the sound memory, 25 to
+130 times a picture, where it touches the interrupts' registers, and at each picture's end. The board's interrupt has to be
+seen after every step, so while it is on, the board stays with the console. In *Virtua Fighter 2*, *Daytona USA* and *Virtua Cop* the sound program
+switches it on. That is noticed where the console would wait, with the thread or without, so a state depends on neither the setting nor the computer.
+
+The VDP1's dots are drawn by one more thread (the setting "Another processor for the sprites", on from the start, where the computer has six
+processors or more). The thread has a second `SaturnVdp1` with a copy of the 512K, and goes through the same commands and writes in the same order.
+The console's own one only works out how long each line takes (`time_line`), which needs the line's length, where it leaves the part that is drawn in
+and, for a texture with codes that end a line, the texture. The console waits for the dots where the frame buffers change places, where a program
+reads the buffer, and at each picture's end. A `[saturn_vdp1]` test compares time, dots and state of both ways over 1500 made-up lists.
+
+All of the work of 1 January 2027 together, in pictures a second by the clock on the wall, in a heavy scene of each (200 frames, the middle of three
+runs, on a Ryzen 7 5800X; held to six of its cores it was as fast):
+
+| | before | with the sound's thread | and the VDP1's, and the rest |
+|---|---|---|---|
+| *Virtua Fighter* | 115 | 164 | 187 |
+| *Sega Rally* | 123 | 185 | 222 |
+
+Those are the core alone, in a test. `vitrine-cli run --speed-from 2400` on 300 frames of each has *Virtua Fighter* at 139 and *Sega Rally* at 158,
+with rewind or without. Until the same day the program never gave the core its settings at the start, so it ran without the recompiler and the
+threads, and *Sega Rally* had 102 (`Session::Session`).
 
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it

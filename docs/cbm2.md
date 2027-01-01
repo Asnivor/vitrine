@@ -14,8 +14,7 @@ register-written tone and by per-frame length). The IEEE-488 device-8 drive serv
 and runs (`VIEW BAM` on the local `cbm2_flop` image, and the P500 lists `p500_flop`). Savestates replay
 deterministically and round-trip, including a mounted drive.
 
-Not yet done: the expansion port and cartridges, the 6551 ACIA's serial
-lines and interrupts, and some accuracy items listed under **Open items**.
+Not yet done: the expansion port and cartridges, receiving and some accuracy items listed under **Open items**.
 
 ## Machines
 
@@ -82,8 +81,8 @@ clock steps the CIA every cycle.
 
 The 6581 SID (`devices/sound/sid`, libresidfp) is at `$DA00` and clocked at the CPU clock, batched up to
 each register access and to the frame end, resampled by the SID wrapper to 48 kHz mono (duplicated to both
-channels). The 6551 ACIA (`devices/io/mos6551`) is at `$DD00`; registers and the transmit queue work, its
-IRQ never asserts and there is no serial line model (TPI1 PC4 stays released).
+channels). The 6551 ACIA (`devices/io/mos6551`) is at `$DD00`, its IRQ on
+TPI1 PC4. The setting `printer` puts a serial printer on it, which takes a byte as it is written. Nothing comes in.
 
 The mains-derived TOD signal toggles TPI1 PC0 at 2x the model's 50/60 Hz rate, calling `Cia6526::tod_pulse()`
 on each falling edge (so the CIA's own 10 Hz divider sees 50 or 60 Hz) and raising a TPI1 interrupt once
@@ -175,6 +174,7 @@ The local ROM directory names carry a MAME-set prefix because the same SHA-1 app
 Sync settings:
 
 - `model`: `B128` (default), `B256`, `CBM610`, `CBM620`, `B128HP`, `CBM710`, `CBM720`, `P500`, `P500P`.
+- `printer`: `true` (default) to fit a serial printer on the 6551 port, or `false` to leave it disconnected.
 - Cosmetic setting `phosphor`: `Green` (default), `Amber`, `White` for the B-series raster.
 
 Controls: all keyboard legends as `Key ...` (letters, digits, symbols, `Key F1`-`Key F10`, cursor keys,
@@ -198,8 +198,9 @@ entry, run `DIRECTORY` on B128 and P500, and load and run `VIEW BAM` from `1001t
 - `src/cores/cbm2/tests/cbm2_tests.cpp` (`[cbm2]`): every model boots to BASIC and answers `PRINT 6*7`
   with ` 42` by controller buttons; the picture checks (non-empty inks, border, 4:3 virtual aspect);
   host-binding typing; determinism (`verify_determinism`) for B128, CBM 610, B128-80HP, P500 and P500P;
-  audio sample length per frame for all models plus a SID tone; `DIRECTORY` listing and `LOAD`/`RUN` on
-  `cbm2_flop`; `DIRECTORY` on `p500_flop`; state round-trip with a mounted drive.
+  audio sample length per frame for all models plus a SID tone; a direct 6551 transmit prints `Hi` through
+  the printer service; `DIRECTORY` listing and `LOAD`/`RUN` on `cbm2_flop`; `DIRECTORY` on `p500_flop`;
+  state round-trip with a mounted drive.
 - `src/devices/cpu/m6502/tests/m6509_tests.cpp` (`[m6509]`): bank register reset/read/write, banked
   execution and data, and `(zp),Y` bank-Y reads/writes with page crossing.
 - `src/devices/io/mos6525/tests/mos6525_tests.cpp` (`[tpi6525]`): ports/DDR, interrupt-mode edges, AIR

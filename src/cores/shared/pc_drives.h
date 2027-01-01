@@ -14,6 +14,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,9 @@ public:
 
   // A plain image of just this many bytes is of this disk, whatever a PC would make of it.
   void set_own_disk(const devices::DiskGeometry& geometry) { own_disk_ = geometry; }
+  void set_own_disks(std::span<const devices::DiskGeometry> geometries) {
+    own_disks_.assign(geometries.begin(), geometries.end());
+  }
 
   // The files such a slot takes.
   [[nodiscard]] static std::vector<std::string> extensions();
@@ -61,6 +65,7 @@ private:
   std::string kind_;
   int clock_hz_;
   std::optional<devices::DiskGeometry> own_disk_;
+  std::vector<devices::DiskGeometry> own_disks_;
   std::int64_t now_ = 0;
   std::int64_t arrival_ = kNever; // when a disk put in place of another is in
 };

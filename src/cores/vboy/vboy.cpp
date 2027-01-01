@@ -55,6 +55,7 @@ constexpr int kClockHz = 20'000'000;
 constexpr std::size_t kLargestRom = 0x1000000;
 constexpr std::size_t kSmallestRom = 0x400; // room for the vectors at its end
 constexpr std::uint32_t kAddressBits = 0x07FFFFFF;
+constexpr std::uint16_t kFlatBattery = 0x0001; // the pad's low-battery status bit
 
 struct Contact {
   const char* control;
@@ -134,6 +135,7 @@ public:
             cpu_, clock_, [this](std::uint32_t address) { return peek_half(address); }, "NVC (V810)", true),
         bus_([this](std::uint32_t address) { return peek(address); },
              [this](std::uint32_t address, std::uint8_t value) { poke(address, value); }) {
+    battery_low_ = params.sync_settings.get_string("battery") == "low";
     for (std::size_t index = 0; index < kContacts.size(); ++index) {
       contacts_[index] = controller_.add_button(kContacts[index].control, "Controls");
     }
@@ -153,7 +155,7 @@ public:
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
-    held_ = kSignature;
+    held_ = static_cast<std::uint16_t>(kSignature | (battery_low_ ? kFlatBattery : 0));
     for (std::size_t index = 0; index < kContacts.size(); ++index) {
       if (input.pressed(contacts_[index])) {
         held_ = static_cast<std::uint16_t>(held_ | kContacts[index].bit);
@@ -592,6 +594,7 @@ private:
 
   std::array<std::size_t, kContacts.size()> contacts_{};
   std::uint16_t held_ = kSignature;
+  bool battery_low_ = false;
   View view_ = View::Left;
   bool grey_ = false;
   int volume_ = 75;
@@ -630,7 +633,12 @@ public:
   }
 
   const SettingsSchema& sync_schema() const override {
-    static const SettingsSchema kSync;
+    static const SettingsSchema kSync = [] {
+      SettingsSchema schema;
+      schema.add_enum("battery", "Battery", "The console pad's battery status.", "full",
+                      {{"full", "Full"}, {"low", "Low"}});
+      return schema;
+    }();
     return kSync;
   }
 

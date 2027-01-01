@@ -142,6 +142,7 @@ void LcdGlass::add(std::string_view svg, const Place& place, const Colour& paper
     shape.x = x + cover.x();
     shape.y = y + cover.y();
     shape.width = cover.width();
+    shape.ink = drawn.colour;
     for (std::size_t part = 0; part < shape.colour.size(); ++part) { // the light goes through to the paper and back
       shape.colour[part] = lit ? drawn.colour[part] : static_cast<std::uint8_t>(drawn.colour[part] * paper[part] / 255);
     }
@@ -154,9 +155,33 @@ void LcdGlass::add(std::string_view svg, const Place& place, const Colour& paper
       shapes_.push_back(std::move(shape));
     } else {
       paint(base_, shape, 255);
+      shape.segment = Shape::kPrinted;
+      printed_.push_back(std::move(shape));
     }
   }
   stale_ = true;
+}
+
+void LcdGlass::set_scenery(int x, int y, int width, int height, std::span<const std::uint32_t> picture) {
+  if (scenery_.empty()) {
+    scenery_ = base_;
+  }
+  for (int row = 0; row < height; ++row) {
+    const auto line = picture.subspan(static_cast<std::size_t>(row) * static_cast<std::size_t>(width),
+                                      static_cast<std::size_t>(width));
+    std::ranges::copy(line, scenery_.begin() + static_cast<std::ptrdiff_t>(y + row) * width_ + x);
+  }
+  for (const Shape& shape : printed_) {
+    if (shape.x >= x && shape.x < x + width && shape.y >= y && shape.y < y + height) {
+      stain(scenery_, shape, 255);
+    }
+  }
+  stale_ = true;
+}
+
+void LcdGlass::show_scenery(bool shown) {
+  stale_ = stale_ || shown != scenery_shown_;
+  scenery_shown_ = shown;
 }
 
 void LcdGlass::set_ghost(std::uint8_t ghost) {
@@ -170,11 +195,16 @@ void LcdGlass::draw(std::span<const std::uint8_t> darkness) {
   }
   stale_ = false;
   drawn_.assign(darkness.begin(), darkness.end());
-  std::ranges::copy(base_, picture_.begin());
+  const bool scenery = scenery_shown_ && !scenery_.empty();
+  std::ranges::copy(scenery ? scenery_ : base_, picture_.begin());
   for (const Shape& shape : shapes_) {
     const unsigned dark = shape.segment < darkness.size() ? darkness[shape.segment] : 0u;
     if (const unsigned amount = ghost_ + dark * (255u - ghost_) / 255; amount != 0) {
-      paint(picture_, shape, amount);
+      if (scenery) {
+        stain(picture_, shape, amount);
+      } else {
+        paint(picture_, shape, amount);
+      }
     }
   }
 }
@@ -195,6 +225,22 @@ void LcdGlass::paint(std::vector<std::uint32_t>& onto, const Shape& shape, unsig
     for (int x = 0; x < shape.width; ++x, ++at, ++pixel) {
       if (const unsigned amount = shape.cover[at] * darkness / 255; amount != 0) {
         *pixel = blended(*pixel, shape.colour, amount);
+      }
+    }
+  }
+}
+
+void LcdGlass::stain(std::vector<std::uint32_t>& onto, const Shape& shape, unsigned darkness) const {
+  std::size_t at = 0;
+  for (int y = shape.y; at < shape.cover.size(); ++y) {
+    std::uint32_t* pixel = onto.data() + static_cast<std::ptrdiff_t>(y) * width_ + shape.x;
+    for (int x = 0; x < shape.width; ++x, ++at, ++pixel) {
+      if (const unsigned amount = shape.cover[at] * darkness / 255; amount != 0) {
+        Colour through{};
+        for (std::size_t part = 0; part < through.size(); ++part) {
+          through[part] = static_cast<std::uint8_t>(((*pixel >> (16 - 8 * part)) & 0xFF) * shape.ink[part] / 255);
+        }
+        *pixel = blended(*pixel, through, amount);
       }
     }
   }

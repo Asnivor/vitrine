@@ -8,7 +8,8 @@
 //   0D     OOB: type, 16-bit LE size, payload   0E-FF  Flux1: b
 // OOB type 2 is an index pulse carrying the stream position (a count of non-OOB bytes) where it fell;
 // type 3 ends the stream and type &0D ends the file. The sample clock is ((18432000 x 73) / 14) / 4,
-// about 24.027 MHz. Each revolution between index pulses is decoded and the best is kept.
+// about 24.027 MHz. Each revolution between index pulses is decoded; the best is kept and differing
+// unreadable sectors across revolutions make weak bytes.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"

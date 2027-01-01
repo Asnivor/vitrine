@@ -40,7 +40,7 @@ public:
     if ((value & kClear) != 0) {
       clear();
     }
-    units_.fill(0);
+    forget_units();
   }
 
   // The line's place among the 256, or kMiss.
@@ -52,7 +52,7 @@ public:
     }
     for (std::uint32_t way = kWays; way-- > 0;) {
       if (tags_[way * kEntries + entry] == tag) {
-        first_[entry] = static_cast<std::uint8_t>(way);
+        look_first(entry, way);
         touch(way, entry);
         return static_cast<int>(way * kEntries + entry);
       }
@@ -62,19 +62,19 @@ public:
   // As find(), but nobody uses the line.
   [[nodiscard]] int peek(std::uint32_t address) {
     const std::uint32_t entry = entry_of(address);
-    const std::uint8_t age = ages_[entry];
+    const std::uint32_t age = ages_[entry].age;
     const int place = find(address);
-    ages_[entry] = age;
+    ages_[entry].age = age;
     return place;
   }
   // Takes the place of the line that wasn't used for the longest time.
   int replace(std::uint32_t address, std::span<const std::uint32_t, 4> line) {
     const std::uint32_t entry = entry_of(address);
-    const std::uint32_t way = oldest(ages_[entry]);
+    const std::uint32_t way = oldest(ages_[entry].age);
     const std::size_t place = way * kEntries + entry;
     tags_[place] = tag_of(address);
-    units_[place] = 0;
-    first_[entry] = static_cast<std::uint8_t>(way);
+    forget_unit(place);
+    look_first(entry, way);
     touch(way, entry);
     for (std::size_t index = 0; index < line.size(); ++index) {
       data_[place * 4 + index] = line[index];
@@ -88,7 +88,7 @@ public:
   }
   template <int kBytes>
   void put(int place, std::uint32_t address, std::uint32_t value) {
-    units_[static_cast<std::size_t>(place)] = 0;
+    forget_unit(static_cast<std::size_t>(place));
     put_part<kBytes>(data_[static_cast<std::size_t>(place) * 4 + (address >> 2 & 3)], address, value);
   }
 
@@ -98,9 +98,10 @@ public:
       std::uint32_t& tag = tags_[way * kEntries + entry_of(address)];
       if (tag == tag_of(address)) {
         tag |= kInvalid;
-        units_[way * kEntries + entry_of(address)] = 0;
+        forget_unit(way * kEntries + entry_of(address));
       }
     }
+    look_first(entry_of(address), first_[entry_of(address)]);
   }
 
   // The memory itself, at C0000000h.
@@ -110,32 +111,38 @@ public:
   }
   template <int kBytes>
   void write_data(std::uint32_t address, std::uint32_t value) {
-    units_[address >> 4 & (kWays * kEntries - 1)] = 0;
+    forget_unit(address >> 4 & (kWays * kEntries - 1));
     put_part<kBytes>(data_[address >> 2 & (kWords - 1)], address, value);
   }
   // The addresses that the lines are for, at 60000000h; the control register chooses the way.
   [[nodiscard]] std::uint32_t read_tag(std::uint32_t address) const {
     const std::uint32_t tag = tags_[chosen_way() * kEntries + entry_of(address)];
-    return (tag & kTagMask) << 10 | static_cast<std::uint32_t>(ages_[entry_of(address)]) << 4 |
-           ((tag & kInvalid) == 0 ? kValid : 0U);
+    return (tag & kTagMask) << 10 | ages_[entry_of(address)].age << 4 | ((tag & kInvalid) == 0 ? kValid : 0U);
   }
   void write_tag(std::uint32_t address, std::uint32_t value) {
-    units_[chosen_way() * kEntries + entry_of(address)] = 0;
+    forget_unit(chosen_way() * kEntries + entry_of(address));
     tags_[chosen_way() * kEntries + entry_of(address)] =
         tag_of(address) | ((address & kValid) != 0 ? 0U : std::uint32_t{kInvalid});
-    first_[entry_of(address)] = kWays - 1; // a program can give two ways the same address: the last one counts
-    ages_[entry_of(address)] = static_cast<std::uint8_t>(value >> 4 & 0x3F);
+    look_first(entry_of(address), kWays - 1); // a program can give two ways the same address: the last one counts
+    ages_[entry_of(address)].age = value >> 4 & 0x3F;
   }
 
   void sync_state(emu::StateArchive& archive) {
     archive.section("cache", 1, [&] {
       archive.sync_array("data", std::span(data_));
       archive.sync_array("tags", std::span(tags_));
-      archive.sync_array("ages", std::span(ages_));
+      std::array<std::uint8_t, kEntries> ages{};
+      for (std::size_t entry = 0; entry < kEntries; ++entry) {
+        ages[entry] = static_cast<std::uint8_t>(ages_[entry].age);
+      }
+      archive.sync_array("ages", std::span(ages));
       archive.sync("control", control_);
       if (archive.is_reading()) {
-        first_.fill(kWays - 1);
-        units_.fill(0);
+        for (std::size_t entry = 0; entry < kEntries; ++entry) {
+          ages_[entry].age = ages[entry] & 0x3FU;
+        }
+        look_at_last();
+        forget_units();
       }
     });
   }
@@ -157,18 +164,49 @@ private:
 
   void clear() {
     tags_.fill(kInvalid);
-    first_.fill(kWays - 1);
-    ages_.fill(0);
+    look_at_last();
+    ages_.fill({});
+    forget_units();
+  }
+
+  void look_first(std::uint32_t entry, std::uint32_t way) {
+    first_[entry] = static_cast<std::uint8_t>(way);
+    const std::uint32_t place = way * kEntries + entry;
+    sets_[entry] = {.tag = tags_[place] << 10,
+                    .line = static_cast<std::uint32_t>(reinterpret_cast<const char*>(&data_[std::size_t{place} * 4]) -
+                                                       reinterpret_cast<const char*>(&sets_[entry])),
+                    .kept = kKept[way],
+                    .set = kSet[way]};
+  }
+  void forget_unit(std::size_t place) {
+    units_[place] = 0;
+    if (Code& code = codes_[place % kEntries]; code.place == place) {
+      code.unit = 0;
+    }
+  }
+  void forget_units() {
     units_.fill(0);
+    codes_.fill({});
+  }
+  // A line of the program, whichever way it is in
+  void run_from(std::size_t place, std::uint32_t unit) {
+    const std::size_t way = place / kEntries;
+    codes_[place % kEntries] = {
+        .unit = unit, .kept = kKept[way], .set = kSet[way], .place = static_cast<std::uint32_t>(place)};
+  }
+  void look_at_last() {
+    for (std::uint32_t entry = 0; entry < kEntries; ++entry) {
+      look_first(entry, kWays - 1);
+    }
   }
 
   static constexpr std::array<std::uint8_t, kWays> kKept = {0x07, 0x39, 0x3E, 0x3F};
   static constexpr std::array<std::uint8_t, kWays> kSet = {0x00, 0x20, 0x14, 0x0B};
-  static constexpr std::uint8_t touched(std::uint32_t way, std::uint8_t age) {
-    return static_cast<std::uint8_t>((age & kKept[way]) | kSet[way]);
-  }
   // Six bits say for each pair of ways which was used last.
-  void touch(std::uint32_t way, std::uint32_t entry) { ages_[entry] = touched(way, ages_[entry]); }
+  void touch(std::uint32_t way, std::uint32_t entry) {
+    std::uint32_t& age = ages_[entry].age;
+    age = (age & kKept[way]) | kSet[way];
+  }
   [[nodiscard]] std::uint32_t oldest(unsigned age) const {
     if ((control_ & 0x08) != 0) { // two ways
       return (age & 0x01) != 0 ? 2 : 3;
@@ -197,9 +235,27 @@ private:
     }
   }
 
+  // All that the recompiler's loads need of the way to look at first. A set's 16 bytes are as far along as a line's.
+  struct Set {
+    std::uint32_t tag = 0;  // bits 10 to 28 of the line's address; one above them if it isn't valid
+    std::uint32_t line = 0; // how far its data are from here
+    std::uint32_t kept = 0, set = 0;
+  };
+  struct Age {
+    std::uint32_t age = 0;
+    std::array<std::uint32_t, 3> unused{};
+  };
+  // And of the line of the program that was met last
+  struct Code {
+    std::uint32_t unit = 0; // 0 if it isn't there any more
+    std::uint32_t kept = 0, set = 0;
+    std::uint32_t place = 0;
+  };
+  std::array<Set, kEntries> sets_{};
+  std::array<Code, kEntries> codes_{};
+  std::array<Age, kEntries> ages_{};
   std::array<std::uint32_t, kWords> data_{};
   std::array<std::uint32_t, std::size_t{kWays} * kEntries> tags_{};
-  std::array<std::uint8_t, kEntries> ages_{};
   std::array<std::uint8_t, kEntries> first_{}; // the way to look at first; the answer is the same without it
   std::uint8_t control_ = 0;
   // What the recompiler knows of each line, 0 since it was changed

@@ -27,6 +27,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/parallel_printer.h"
+#include "cores/shared/serial_file_slot.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/z80_debug.h"
 #include "devices/cpu/z80/z80.h"
@@ -34,6 +35,7 @@
 #include "devices/io/i8257/i8257.h"
 #include "devices/io/i8259/i8259.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
@@ -110,6 +112,10 @@ constexpr int kFrameInterrupt = 7;
 // The floppy unit's disks: 40 cylinders, two sides, 16 sectors of 256 bytes.
 constexpr devices::DiskGeometry kDiskGeometry{40, 2, 16, 256, 1, 50};
 
+devices::FluxDisk load_disk(std::span<const std::uint8_t> image, std::string_view name) {
+  return devices::load_cpm_disk(image, name, "alphatronic", "alphatronic");
+}
+
 enum class DiskUnit { kAutomatic, kOn, kOff };
 
 class AlphatronicPc;
@@ -144,15 +150,16 @@ class AlphatronicPc final : public MachineBase, private OnScreenKeyboard, privat
 public:
   explicit AlphatronicPc(const CoreCreateParams& params)
       : MachineBase("alphaTronic PC", kClockHz, Video::frame_cycles(standard_of(params.sync_settings))),
-        standard_(standard_of(params.sync_settings)),
-        german_(params.sync_settings.get_string("keyboard") == "german"),
-        accelerate_(params.sync_settings.get_bool("accelerate")), cpu_(Link{this}), video_(standard_),
+        standard_(standard_of(params.sync_settings)), german_(params.sync_settings.get_string("keyboard") == "german"),
+        accelerate_(params.sync_settings.get_bool("accelerate")),
+        has_printer_(params.sync_settings.get_bool("printer")), cpu_(Link{this}), video_(standard_),
         keyboard_(controller_, alphatronic::keyboard_rows(german_)), cassette_({}, read_no_tape, clock_, kClockHz),
-        disks_(kDiskGeometry, {"dsk", "img", "td0", "imd", "hfe"}, kClockHz), dma_(*this),
+        disks_(kDiskGeometry, {"dsk", "img", "td0", "imd", "hfe", "com"}, kClockHz, {}, load_disk), dma_(*this),
         cartridge_slot_({"cartridge", "Cartridge", {"bin", "rom"}}, check_cartridge,
                         [this](std::span<const std::uint8_t> image, const std::string& /*name*/, bool /*restored*/) {
                           put_cartridge(image);
                         }),
+        serial_slot_([this] { serial_plugged(); }),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { store(address, value); }) {
@@ -168,6 +175,7 @@ public:
     bay_.attach(cartridge_slot_);
     cassette_.set_slot_number(bay_.attach(cassette_));
     disks_.attach(bay_);
+    bay_.attach(serial_slot_);
 
     add_domain(ram_domain_);
     add_domain(picture_domain_);
@@ -216,7 +224,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("alphatronic", 1, [&] {
+    archive.section("alphatronic", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("control", control_);
       archive.sync("banks", banks_);
@@ -237,6 +245,11 @@ public:
       beeper_.sync_state(archive);
       printer_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        serial_slot_.file().sync_state(archive);
+      } else {
+        serial_slot_.file().rewind();
+      }
     });
     if (archive.is_reading()) {
       interrupt_ = interrupts_.interrupt();
@@ -289,6 +302,8 @@ private:
     interrupts_.reset();
     dma_.reset();
     serial_.reset();
+    serial_slot_.file().rewind();
+    serial_plugged();
     tape_.reset();
     disks_.reset(clock_);
     video_.reset();
@@ -341,7 +356,23 @@ private:
     if (clock_ % kSerialCycles == 0) {
       ++serial_clock_;
       serial_.run_to(serial_clock_);
-      tape_.clock(serial_);
+      const auto byte_time = std::int64_t{kSerialCycles} * serial_.character_clocks();
+      const bool open = (serial_.command() & devices::I8251::kReceiveEnable) != 0;
+      if (const auto byte = serial_slot_.file().next(clock_, byte_time, kClockHz, open, !serial_.receive_ready())) {
+        serial_.receive(*byte);
+      }
+      if (tape_on_line()) {
+        tape_.clock(serial_);
+      } else {
+        const int sent = serial_.take_sent();
+        if (sent >= 0) {
+          const auto character = static_cast<std::uint8_t>(sent);
+          serial_slot_.file().heard(character);
+          if (has_printer_) {
+            printer_.print(character);
+          }
+        }
+      }
       cassette_.output(tape_.output());
       interrupts_.set_request(kReceiveInterrupt, serial_.receive_ready());
       interrupts_.set_request(kTransmitInterrupt, serial_.transmit_ready());
@@ -353,6 +384,9 @@ private:
     beeper_.set_level(synth_, sound_time(), (control_ & kBeep) != 0 && high);
   }
   [[nodiscard]] bool tape_on_line() const { return (control_ & (kSerialLine | kTapeMotor)) == kTapeMotor; }
+  void serial_plugged() {
+    serial_.set_data_set_ready(has_printer_ || serial_slot_.file().connected()); // DSR: data set ready
+  }
 
   // ---- the floppy drives' DMA (devices::I8257Host) ----
   void request_transfer() { dma_.set_dreq(kDiskChannel, disks_.controller().data_request()); }
@@ -508,7 +542,9 @@ private:
       write_banks(value);
       break;
     case 0x30:
-      printer_.data(value);
+      if (has_printer_) {
+        printer_.data(value);
+      }
       break;
     case 0x40:
       serial_.write_data(value);
@@ -550,7 +586,9 @@ private:
   }
   void write_banks(std::uint8_t value) {
     banks_ = value;
-    printer_.strobe((value & kPrinterStrobe) != 0);
+    if (has_printer_) {
+      printer_.strobe((value & kPrinterStrobe) != 0);
+    }
   }
   void write_disk_control(std::uint8_t value) {
     disks_.catch_up(clock_);
@@ -590,6 +628,7 @@ private:
   const Video::Standard standard_;
   const bool german_;
   const bool accelerate_;
+  const bool has_printer_;
   int country_ = 0; // of the switches that name the keyboard
   DiskUnit disk_unit_ = DiskUnit::kAutomatic;
 
@@ -605,6 +644,7 @@ private:
   Upd765Station disks_;
   devices::I8257 dma_;
   ImageSlot cartridge_slot_;
+  SerialFileSlot serial_slot_;
   SlotBay bay_;
   devices::I8259 interrupts_;
   devices::I8251 serial_;
@@ -691,6 +731,7 @@ public:
                       "auto", {{"auto", "Automatic"}, {"on", "On"}, {"off", "Off"}});
       schema.add_bool("accelerate", "Accelerate cassette loading", "Runs eight times as fast while a tape is read.",
                       true);
+      schema.add_bool("printer", "Printer", "A printer on the parallel port and the serial line.", true);
       return schema;
     }();
     return kSync;

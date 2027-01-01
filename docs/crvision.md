@@ -2,7 +2,7 @@
 
 All nine machines boot with local firmware. Use the **Cartridge** slot for a console game or BASIC.
 The Laser 2001 and Salora Manager start in BASIC without a cartridge. Console and Laser BASIC
-can save programs on cassette and read them back. Laser DOS starts, but disk access is experimental.
+can save programs on cassette and on disk and read them back.
 
 ## Models and firmware
 
@@ -34,7 +34,7 @@ per frame. The shared CRT monitor keeps the borders and produces two rows per sc
 | $2000-$2FFF | VDP data and status reads | Same, partly overlaid by Laser DOS |
 | $3000-$3FFF | VDP data and control writes | Same |
 | $4000-$BFFF | Two cartridge selects | 32 KB RAM with cartridge reads taking precedence |
-| $C000-$FFFF | BIOS at $F800, printer status at $E801 | 16 KB ROM including BASIC |
+| $C000-$FFFF | BIOS at $F800, printer data at $E800 and status/control at $E801 | 16 KB ROM including BASIC |
 
 ## Controls and media
 
@@ -53,6 +53,8 @@ per frame. The shared CRT monitor keeps the borders and produces two rows per sc
 - On the computers slot 2 takes a sector image (IMG or DSK). Insert the Laser software list's
   `disk.zip` in slot 0 to enable the interface. Laser BASIC probes $1200 and jumps through $2FFE.
   The DOS ROM uses Disk II switches at $1120 and $1180, including $112C,X with X=$60 at $1375.
+  For a new disk, `vitrine-cli media create laser2001` or the media tool makes an unformatted one. DOS looks for
+  a program on it first and says `DISK I/O ERROR`; then type `FORMAT`, which is done within a minute.
 
 ## Decisions
 
@@ -87,8 +89,13 @@ Laser DOS uses 40 tracks of 14 physical 256-byte sectors, as seen in its format 
 $17CD and $17F8. The shared Apple GCR codec handles those sectors with the DOS skew applied
 by the ROM at $187C. On the supplied Kaarme image, DIR reads the disk but lists no files.
 Track 17 is blank. A sector list survives on track 19, but a scratch copy with a reconstructed
-directory entry has not yielded a playable game. Disk writes remain unverified. Printer output, expansion
-RAM boards and intermediate 16-way joystick positions are unimplemented. The local collection
+directory entry has not yielded a playable game. On a new disk FORMAT, SAVE, DIR and LOAD work, and the
+disk's file does so in another machine (the `[laserdos]` test). Two things make FORMAT work. A turn of the
+disk is 45,000 cells, inferred from its loops: it writes about 45,400, of which the first 1,280 are a gap
+for the end to run into, and on a longer turn it finds an old sector after its last one and gives up. And a
+file of zeros is a disk without sectors: DOS takes the number of sectors a track from any disk that it can
+read as it starts, and would take none from zeros. Expansion RAM boards and
+intermediate 16-way joystick positions are unimplemented. The local collection
 has no commercial cassette images. External recordings may need speed adjustment.
 - **The Laser tape speed.** Laser BASIC loads its own CSAVE recording only with playback at 107% (the
   `tape_speed` default for the computers). On the real machine a recording loads at normal speed, so a

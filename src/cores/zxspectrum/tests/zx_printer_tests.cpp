@@ -13,6 +13,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
@@ -92,6 +93,41 @@ TEST_CASE("ZX Printer: its port", "[zx][zxprinter]") {
   REQUIRE(p.printed().size() == devices::ZxPrinter::kRowBytes);
   CHECK(p.printed()[0] == 0xFF);
   CHECK(p.printed()[1] == 0x00);
+}
+
+TEST_CASE("ZX Printer: recognises an 8x8 character row", "[zx][zxprinter]") {
+  devices::ZxPrinter p(69888);
+  std::array<std::uint8_t, 128 * 8> font{};
+  const std::array<std::uint8_t, 8> a = {0x18, 0x3C, 0x66, 0x7E, 0x66, 0x66, 0x66, 0x00};
+  const std::array<std::uint8_t, 8> b = {0x7C, 0x66, 0x66, 0x7C, 0x66, 0x66, 0x7C, 0x00};
+  for (int row = 0; row < 8; ++row) {
+    font[static_cast<std::size_t>('A' * 8 + row)] = a[static_cast<std::size_t>(row)];
+    font[static_cast<std::size_t>('B' * 8 + row)] = b[static_cast<std::size_t>(row)];
+  }
+  p.set_character_source([] { return static_cast<std::uint16_t>(0); },
+                         [&font](std::uint16_t address) { return font[address]; });
+
+  for (int row = 0; row < 8; ++row) {
+    const std::int64_t start = 1000 + static_cast<std::int64_t>(row) * 220 * 384;
+    p.write(0x00, start);
+    for (int column = 0; column < devices::ZxPrinter::kWidth; ++column) {
+      bool on = false;
+      if (column < 8) {
+        on = ((a[static_cast<std::size_t>(row)] >> (7 - column)) & 1) != 0;
+      } else if (column < 16) {
+        on = ((b[static_cast<std::size_t>(row)] >> (15 - column)) & 1) == 0;
+      }
+      p.write(on ? 0x80 : 0x00, start + static_cast<std::int64_t>(220) * (64 + column));
+    }
+    if (row < 7) {
+      p.clear_printed(); // a frame ends, and the line of text goes on
+    } else {
+      p.write(0x04, start + static_cast<std::int64_t>(220) * 320); // the motor stops after the eighth row
+    }
+  }
+
+  const std::string text(p.printed_text().begin(), p.printed_text().end());
+  CHECK(text == "AB\n");
 }
 
 // COPY on a 48K: the 176 rows of the screen above the editing lines, each as the screen has it.

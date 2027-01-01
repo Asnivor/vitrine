@@ -4,12 +4,14 @@
 //               the keyboard scan, the display and palette rules), src/mame/bus/cgenie/expansion/
 //               floppy.cpp and floppy.h (the EG2013's map, drive latch and timer) and
 //               src/devices/bus/cgenie/parallel/joystick.cpp (the joysticks on the AY's ports)
+//               src/mame/bus/cgenie/parallel/cgprn.cpp (the EG2012 printer's AY port mapping)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The EACA Colour Genie EG2000, written from MAME's cgenie driver (GPL-2.0-or-later, Dirk Best; see
 // docs/cgenie.md) and the machine's 1982 manuals' descriptions of its layout: a Z80 at 2.2168 MHz
 // (17.73447 MHz / 8), 16K of ROM, 16K or 32K of RAM from &4000, the 1K colour RAM at &F000, the 1K
 // font RAM at &F400, the scanned keyboard at &F800, a HD6845S driving a 40-column text display or a
-// 160 x 96 four-colour graphics one, an AY-3-8910 at &F8/&F9 (its ports carry the joysticks), the
+// 160 x 96 four-colour graphics one, an AY-3-8910 at &F8/&F9 (its ports carry the joysticks and
+// the EG2012 parallel printer), the
 // cassette and control port at &FF, and the EG2013 disk controller at &C000 and &FFE0-&FFEF.
 
 #include "cores/cgenie/cgenie.h"
@@ -19,6 +21,7 @@
 #include "cores/cgenie/keyboard.h"
 #include "cores/cgenie/tape.h"
 #include "cores/cgenie/video.h"
+#include "cores/shared/parallel_printer.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -103,6 +106,10 @@ const SettingsSchema& sync_schema_instance() {
                "The EG2013 joystick interface on the parallel port: two joysticks with their 12-key "
                "keypads, read through the AY's ports as MAME's joystick.cpp.",
                true);
+    s.add_bool("printer", "Printer",
+               "The EG2012 parallel printer on the AY's ports: register 14 holds its data and register 15 "
+               "bit 0 is its strobe. What it prints is kept in a file. It takes the port that the joysticks use.",
+               false);
     s.add_bool("disk_controller", "Disk controller",
                "The EG2013 disk controller: its 8K DOS ROM at &C000 and a WD2793 at &FFE0-&FFEF with "
                "5.25\" drives. Off, the machine is the cassette-only EG2000.",
@@ -245,6 +252,7 @@ public:
     accelerate_ = sync.get_bool("accelerate_loaders");
     auto_tape_ = sync.get_bool("auto_tape");
     joysticks_ = sync.get_bool("joysticks");
+    has_printer_ = sync.get_bool("printer");
     wait_states_ = sync.get_bool("wait_states");
 
     for (const auto& k : cgenie::keys()) {
@@ -323,6 +331,7 @@ public:
   void put_settings(const SettingsValues& s) override { ay_.set_volume(static_cast<int>(s.get_int("volume"))); }
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    printer_.begin_frame();
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
       power_on();
@@ -488,6 +497,13 @@ public:
     case kAyDataPort:
       ay_.update(synth_, ay_time());
       ay_.write(value);
+      if (has_printer_ && ay_.selected_register() == 14) {
+        printer_.data(value);
+      }
+      if (has_printer_ && ay_.selected_register() == 15) {
+        // MAME's cgprn.cpp: port B bit 0 is the printer's strobe, low when it is given.
+        printer_.strobe((value & 0x01) == 0);
+      }
       if (ay_.selected_register() == 7 || ay_.selected_register() == 14) {
         // Port A drives the joystick interface; an input port's lines float high.
         const bool output = (ay_.registers()[7] & 0x40) != 0;
@@ -726,6 +742,10 @@ public:
   // MAME's joystick.cpp: port B reads the keypad's columns and the four direction comparators.
   std::uint8_t ay_port_b_read() {
     polled_ = true;
+    if (has_printer_) {
+      // MAME's cgprn.cpp: ready and unit selected, no error or busy.
+      return 0x3F;
+    }
     if (!joysticks_) {
       return 0xFF;
     }
@@ -777,6 +797,8 @@ public:
     control_ = 0;
     cassette_output_ = false;
     joystick_select_ = 0x3F;
+    printer_.data(0);
+    printer_.strobe(false);
     wait_phase_ = 0;
     video_tstate_ = 0;
     fields_ = 0;
@@ -1316,7 +1338,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 2, [&] {
+      ar.section("machine", 3, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("video_tstate", video_tstate_);
         ar.sync("wait_phase", wait_phase_);
@@ -1335,6 +1357,9 @@ public:
         for (auto& s : sticks_) {
           ar.sync_array("stick_down", std::span(s.down));
           ar.sync_array("stick_keys", std::span(s.keys));
+        }
+        if (ar.section_version() >= 3) {
+          printer_.sync_state(ar);
         }
       });
       ar.section("cpu", 1, [&] { cpu_.sync_state(ar); });
@@ -1387,8 +1412,10 @@ public:
   devices::CrtMonitor monitor_;
   devices::StereoSynth synth_;
   devices::Ay3891x ay_;
+  ParallelPrinter printer_;
   std::span<const std::int16_t> audio_;
   bool joysticks_ = true;
+  bool has_printer_ = false;
   std::uint8_t joystick_select_ = 0x3F;
   std::vector<std::uint32_t> screen_;
   std::vector<std::uint32_t> picture_;
@@ -1451,6 +1478,8 @@ protected:
       return static_cast<DriveLight*>(this);
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
+    case ServiceId::Printer:
+      return has_printer_ ? static_cast<emu::Printer*>(&printer_) : nullptr;
     case ServiceId::Debuggable:
       return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler:

@@ -13,6 +13,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -116,6 +117,29 @@ void type(host::Session& s, const std::string& text) {
 
 std::uint32_t pixel(host::Session& s, int x, int y) { return s.core().video().row(y)[static_cast<std::size_t>(x)]; }
 
+// Whether the character stands on the screen somewhere, all eight lines of it as the ROM has them.
+bool shows(host::Session& s, std::uint32_t font, std::uint32_t code, bool inverse) {
+  auto* bus = s.core().service<emu::MemoryDomains>()->find("System Bus");
+  std::array<std::uint8_t, 8> shape{};
+  for (std::uint32_t i = 0; i < 8; ++i) {
+    shape[i] = bus->peek(font + code * 8 + i);
+  }
+  const auto v = s.core().video();
+  for (int y = 0; y + 8 <= v.height; ++y) {
+    for (int x = 0; x + 8 <= v.width; ++x) {
+      bool same = true;
+      for (int i = 0; same && i < 64; ++i) {
+        const bool ink = ((shape[static_cast<std::size_t>(i / 8)] >> (7 - i % 8)) & 1) != inverse;
+        same = (pixel(s, x + i % 8, y + i / 8) == 0xFF000000u) == ink;
+      }
+      if (same) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 // The 256x192 paper window: this many pixels are the paper's colour.
 int paper_pixels(host::Session& s) {
   const auto v = s.core().video();
@@ -216,6 +240,7 @@ TEST_CASE("ZX80: BASIC runs a typed command (local)", "[zx80][local]") {
   const auto text = display_text(*s);
   INFO(text);
   CHECK(text.rfind("7|", 0) == 0);  // (the answer, on the first line)
+  CHECK(shows(*s, 0x0E00, 0x1C + 7, false)); // and drawn
   CHECK(text.find("PRINT") == std::string::npos);
 }
 
@@ -232,9 +257,14 @@ TEST_CASE("ZX80: LOAD reads a .O game through the ROM (local)", "[zx80][tape][lo
     }
   }
   const auto image = read_file(game);
-  for (const char* flash : {"false", "true"}) {
-    INFO(game.filename().string() << ", flash " << flash);
-    auto s = boot("ZX80", {{"ram", "16"}, {"flash_load", flash}});
+  struct Way {
+    const char* flash;
+    const char* accelerate;
+  };
+  std::vector<std::uint64_t> frames;
+  for (const Way way : {Way{"false", "false"}, Way{"false", "true"}, Way{"true", "true"}}) {
+    INFO(game.filename().string() << ", flash " << way.flash << ", accelerate " << way.accelerate);
+    auto s = boot("ZX80", {{"ram", "16"}, {"flash_load", way.flash}, {"accelerate", way.accelerate}});
     run(*s, 300);
     s->insert_media(0, image, game.filename().string());
     type(*s, "W\n");
@@ -242,6 +272,7 @@ TEST_CASE("ZX80: LOAD reads a .O game through the ROM (local)", "[zx80][tape][lo
     for (int f = 0; f < 12000 && (f < 50 || deck->playing()); f += 50) {
       run(*s, 50);  // (until the tape stops: about 150 s of tape at the ROM's speed)
     }
+    frames.push_back(s->core().counters().frame);
     run(*s, 50);
     auto* bus = s->core().service<emu::MemoryDomains>()->find("System Bus");
     int same = 0, total = 0;
@@ -253,6 +284,8 @@ TEST_CASE("ZX80: LOAD reads a .O game through the ROM (local)", "[zx80][tape][lo
     CHECK(total > 0);
     CHECK(same == total);
   }
+  INFO("frames " << frames[0] << " and " << frames[1]);
+  CHECK(frames[1] * 2 < frames[0]);
 }
 
 TEST_CASE("ZX80: the 8K model boots (local)", "[zx80][local]") {
@@ -266,6 +299,33 @@ TEST_CASE("ZX80: the 8K model boots (local)", "[zx80][local]") {
   // the ZX81's screen: 24 rows of paper white, and its K cursor in the display file
   CHECK(paper_pixels(*s) > 256 * 180);
   CHECK(ram_has(*s, 0x76, 0, 0x4000));  // the display file's HALTs
+  CHECK(shows(*s, 0x1E00, 0x26 + 'K' - 'A', true));
+}
+
+TEST_CASE("ZX80: the 8K model's editor changes a line of a program (local)", "[zx80][local]") {
+  if (!have_firmware("ZX80-8K")) {
+    SKIP("the ZX81 8K ROM is not in tests/data/local/firmware");
+  }
+  auto s = boot("ZX80-8K");
+  run(*s, 300);
+  const auto keys = [&](std::initializer_list<std::initializer_list<std::string>> list) {
+    for (const auto& names : list) {
+      press(*s, names);
+      run(*s, 30); // the screen goes for each
+    }
+  };
+  // 10 PRINT 6*7; its line fetched with EDIT, the 7 rubbed out and a 9 put there
+  keys({{"Key 1"}, {"Key 0"}, {"Key P"}, {"Key 6"}, {"Key Shift", "Key B"}, {"Key 7"}, {"Key NewLine"}});
+  keys({{"Key Shift", "Key 1"}});
+  for (int i = 0; i < 6; ++i) {
+    keys({{"Key Shift", "Key 8"}});
+  }
+  keys({{"Key Shift", "Key 0"}, {"Key 9"}, {"Key NewLine"}});
+  keys({{"Key R"}, {"Key NewLine"}});
+  run(*s, 100);
+  const auto text = display_text(*s);
+  INFO(text);
+  CHECK(text.find("54") != std::string::npos);
 }
 
 TEST_CASE("ZX80: a run is deterministic and a savestate halfway replays it (local)", "[zx80][local]") {

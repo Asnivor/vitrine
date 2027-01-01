@@ -62,8 +62,8 @@ sources:
 
 ## Open
 
-- **The Timex screen modes** (the mode group's bits 2-5, ULAplus 1.1's optional hi-colour and
-  hi-res): only on Timex-compatible hardware, which no Vitrine model is.
+- **The Timex 512-pixel mode** (the mode group's hi-res bits): its ink and paper stay the Timex's own. The second screen
+  and the 8 by 1 hi-colour mode do use the palette.
 - ~~**The `.scr` files with a palette**~~ **Done 2026-12-11:** the Snapshot slot takes `.scr`: 6912 bytes (a
   screen) or 6976 (a screen and its 64 palette entries). The screen goes into the screen being shown (bank 7
   while the 128's shadow screen is), as Fuse opens one; with ULAplus fitted the palette is loaded and palette

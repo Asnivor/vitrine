@@ -169,7 +169,7 @@ void App::load_reshoot(const std::filesystem::path& path) {
 void App::restart_reshoot_preview() {
   auto& r = *reshoot_;
   host::SessionOptions options;
-  options.firmware = firmware().provider(r.factory->firmware());
+  options.firmware = firmware().provider(*r.factory);
   r.preview = std::make_unique<host::Session>(*r.factory, *r.sync, *r.settings, std::move(options));
   r.preview->start_playback(host::Movie::load(r.path), host::file_media_resolver(r.path.parent_path()));
   r.input = r.preview->make_input();
@@ -302,7 +302,7 @@ void App::start_reshoot_job(std::size_t index) {
   auto dumper = std::make_unique<host::AvDumper>(host::make_dump_writer(dump, job.output, ffmpeg_path(), details),
                                                  dump.dumper_options());
   host::SessionOptions options;
-  options.firmware = firmware().provider(factory.firmware());
+  options.firmware = firmware().provider(factory);
   r.video = std::make_unique<host::MovieVideo>(factory, settings, std::move(options), std::move(movie),
                                                host::file_media_resolver(job.movie.parent_path()), std::move(dumper),
                                                crop, std::move(film));

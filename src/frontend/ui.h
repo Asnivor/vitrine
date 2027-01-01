@@ -6,6 +6,7 @@
 #include "emu/services.h"
 #include "frontend/monitors.h"
 #include "frontend/cassette.h"
+#include "frontend/machine_order.h"
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
 #include "frontend/cartridge_panel.h"
@@ -141,6 +142,7 @@ public:
     std::function<void(const std::string&)> search;
     std::function<void(int row)> select;
     std::function<void(int machine)> pick_machine;
+    std::function<void(bool recent)> order;
     std::function<void()> play;
     std::function<void()> add_folder;
     std::function<void(int folder)> remove_folder;
@@ -149,6 +151,9 @@ public:
   };
   void on_shelf(ShelfCallbacks callbacks);
   void show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders);
+  void show_shelf_order(bool recent);
+  // The order of the machines' list, and what to call when the user chooses another.
+  void list_machines_by(MachineOrder order, std::function<void(MachineOrder)> changed);
   void show_shelf_note(const std::string& note);
   void show_game(const Game& game);
   void open_shelf(bool games);
@@ -165,6 +170,7 @@ public:
     bool matched = false;  // the dump the installed file is
   };
   struct FirmwareRow {
+    std::string heading; // over it, where something else than ROMs begins
     std::string id;
     std::string description;
     std::string detail;

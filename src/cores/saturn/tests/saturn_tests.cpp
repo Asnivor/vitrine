@@ -93,8 +93,9 @@ TEST_CASE("Saturn: the recompiler does what the interpreter does (local)", "[sat
   }
 }
 
-// The same, and every dot, with the picture drawn by a thread of its own and without
-TEST_CASE("Saturn: another thread draws the very same picture (local)", "[saturn]") {
+// The same, every dot and every sample, with the picture and the sound on threads of their own and without. The first
+// disc's sound program switches its interrupt on, which brings the sound back.
+TEST_CASE("Saturn: other threads make the very same picture and sound (local)", "[saturn]") {
   const auto [name, model] = GENERATE(std::pair<std::string, std::string>{"Virtua Fighter 2 (USA) (RE)", "us"},
                                       std::pair<std::string, std::string>{"Dragon Force (USA)", "us"});
   const auto disc = kDiscs / (name + ".chd");
@@ -104,6 +105,8 @@ TEST_CASE("Saturn: another thread draws the very same picture (local)", "[saturn
   TestMachine aside("saturn", model), here("saturn", model);
   emu::SettingsValues settings(here.session().factory().settings_schema());
   settings.set("picture_aside", false);
+  settings.set("sprites_aside", false);
+  settings.set("sound_aside", false);
   here.session().core().put_settings(settings);
   for (TestMachine* machine : {&aside, &here}) {
     machine->insert_file("cdrom", disc);
@@ -118,6 +121,8 @@ TEST_CASE("Saturn: another thread draws the very same picture (local)", "[saturn
     REQUIRE(mine.height == other.height);
     const auto dots = static_cast<std::size_t>(mine.pitch) * static_cast<std::size_t>(mine.height);
     REQUIRE(std::equal(mine.pixels, mine.pixels + dots, other.pixels));
+    const auto heard = aside.session().core().audio().samples, expected = here.session().core().audio().samples;
+    REQUIRE(std::equal(heard.begin(), heard.end(), expected.begin(), expected.end()));
   }
   REQUIRE((aside.session().save_state() == here.session().save_state()));
 }

@@ -13,6 +13,14 @@
 
 namespace vitrine::devices {
 
+Tea1002Signal tea1002_signal(std::uint32_t rgb) {
+  const float r = static_cast<float>((rgb >> 16) & 0xFFu) / 255.0f;
+  const float g = static_cast<float>((rgb >> 8) & 0xFFu) / 255.0f;
+  const float b = static_cast<float>(rgb & 0xFFu) / 255.0f;
+  const float y = 0.299f * r + 0.587f * g + 0.114f * b;
+  return {y, b - y, r - y};
+}
+
 const std::array<std::uint32_t, 16>& tea1002_palette() {
   static const std::array<std::uint32_t, 16> kPalette = {
       0xFF000000u, // 0  black

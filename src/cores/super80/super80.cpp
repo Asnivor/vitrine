@@ -137,6 +137,10 @@ const SettingsSchema& sync_schema_instance() {
                "A quickload image starts at &0000 as soon as it has been applied, as MAME's quickload does. Off, "
                "it is only placed in memory.",
                true);
+    s.add_enum("disk_drives", "Disk drives",
+               "The 5.25-inch drives fitted to the R or V's disk board: two or four.",
+               "2", {{"2", "Two"}, {"4", "Four"}})
+        .for_models({"super80r", "super80v"});
     s.add_bool("switch_a", "DIP switch A", "Motherboard DIP switch A (port &F2 bit 4; low when on).", true);
     s.add_bool("switch_b", "DIP switch B", "Motherboard DIP switch B (port &F2 bit 5; low when on).", false);
     s.add_bool("switch_c", "DIP switch C", "Motherboard DIP switch C (port &F2 bit 6; low when on).", false);
@@ -187,6 +191,7 @@ constexpr std::uint32_t kWhite = 0xFFFFFFFFu;
 struct Setup {
   Model model = Model::V12;
   int ram_kb = 48;
+  int disk_drives = 2;
   std::vector<std::uint8_t> rom;     // 12K: the three ROMs at &C000
   std::vector<std::uint8_t> chargen; // 1K, 2K, 4K or (Super-80M) 0x1800
   bool accelerate = true;
@@ -212,6 +217,7 @@ Setup make_setup(const CoreCreateParams& params) {
   Setup s;
   s.model = model_of(sync.get_string("model"));
   s.ram_kb = std::stoi(sync.get_string("ram"));
+  s.disk_drives = sync.get_string("disk_drives") == "4" ? 4 : 2;
   s.accelerate = sync.get_bool("accelerate_loaders");
   s.auto_tape = sync.get_bool("auto_tape");
   s.autorun = sync.get_bool("autorun");
@@ -380,7 +386,7 @@ public:
     quickload_slot_ = media_slots_.size();
     media_slots_.push_back({"quickload", "Quickload", {"ql", "bin"}, false});
     if (is_6845(setup_.model)) {
-      disks_.emplace(kCpuHz);
+      disks_.emplace(kCpuHz, setup_.disk_drives);
       disks_->attach(disk_bay_);
       for (const MediaSlot& slot : disk_bay_.slots()) {
         media_slots_.push_back(slot);

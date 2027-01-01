@@ -78,9 +78,10 @@ host::SessionOptions options() {
   return o;
 }
 
-std::unique_ptr<host::Session> machine(const std::string& model, bool flash_load = false) {
+std::unique_ptr<host::Session> machine(const std::string& model, bool flash_load = false, bool ulaplus = true) {
   auto sync = sync_for(model);
   sync.set("flash_load", flash_load);
+  sync.set("ulaplus", ulaplus);
   return std::make_unique<host::Session>(zx(), sync, emu::SettingsValues(zx().settings_schema()), options());
 }
 
@@ -330,6 +331,71 @@ TEST_CASE("Timex: the SCLD's display modes (local)", "[zx][timex][local]") {
     CHECK(paper_pixel(*s, 15, 0) == bright_red);
     CHECK(border_pixel(*s) == bright_cyan); // the border is the paper, whatever port &FE says
   }
+}
+
+TEST_CASE("Timex: ULAplus colours in the Spectrum, second-screen and hi-colour modes (local)",
+          "[zx][timex][ulaplus][local]") {
+  if (!have_firmware()) {
+    SKIP("the Timex ROMs are local only");
+  }
+  const std::vector<std::uint8_t> palette = {
+      0xF3,                               // DI
+      0x01, 0x3B, 0xBF,                   // LD BC,&BF3B
+      0x3E, 0x08, 0xED, 0x79,             // LD A,8 : OUT (C),A
+      0x06, 0xFF, 0x3E, 0xE0, 0xED, 0x79, // LD B,&FF : LD A,&E0 : OUT (C),A
+      0x06, 0xBF, 0x3E, 0x02, 0xED, 0x79, // entry 2
+      0x06, 0xFF, 0x3E, 0x1C, 0xED, 0x79, // red 7
+      0x06, 0xBF, 0x3E, 0x40, 0xED, 0x79, // mode group
+      0x06, 0xFF, 0x3E, 0x01, 0xED, 0x79, // palette on
+      0x18, 0xFE,                         // JR $
+  };
+  const auto mode = [&](host::Session& s, std::uint8_t value) {
+    run_code(s, {0xF3, 0x3E, value, 0xD3, 0xFF, 0x3E, 0x00, 0xD3, 0xFE, 0x18, 0xFE});
+  };
+  for (const char* model : {"TimexTC2048", "TimexTC2068", "TimexTS2068"}) {
+    INFO(model);
+    auto s = machine(model, false, true);
+    run(*s, kBootFrames);
+    run_code(*s, palette);
+
+    for (int y = 0; y < 8; ++y) {
+      bus(*s).poke(static_cast<std::uint64_t>(0x4000 + y * 0x100), 0xF0);
+      bus(*s).poke(static_cast<std::uint64_t>(0x6000 + y * 0x100), y == 0 ? 0x02 : 0x00);
+    }
+    bus(*s).poke(0x5800, 0x02);
+    bus(*s).poke(0x7800, 0x02);
+
+    mode(*s, 0);
+    run(*s, 2);
+    CHECK(paper_pixel(*s, 0, 0) == 0xFF0000);
+    CHECK(paper_pixel(*s, 8, 0) == 0x00FF00);
+    CHECK(border_pixel(*s) == 0x00FF00);
+
+    mode(*s, 1);
+    run(*s, 2);
+    CHECK(paper_pixel(*s, 0, 0) == 0x00FF00);
+    CHECK(paper_pixel(*s, 12, 0) == 0xFF0000);
+    CHECK(paper_pixel(*s, 8, 0) == 0x00FF00);
+
+    mode(*s, 2);
+    run(*s, 2);
+    CHECK(paper_pixel(*s, 0, 0) == 0xFF0000);
+    CHECK(paper_pixel(*s, 8, 0) == 0x00FF00);
+  }
+
+  auto off = machine("TimexTC2048", false, false);
+  run(*off, kBootFrames);
+  bus(*off).poke(0x4000, 0xF0);
+  bus(*off).poke(0x6000, 0x02);
+  bus(*off).poke(0x7800, 0x02);
+  mode(*off, 1);
+  run(*off, 2);
+  CHECK(paper_pixel(*off, 12, 0) == 0xD70000);
+  CHECK(paper_pixel(*off, 8, 0) == 0x000000);
+  mode(*off, 2);
+  run(*off, 2);
+  CHECK(paper_pixel(*off, 0, 0) == 0xD70000);
+  CHECK(paper_pixel(*off, 8, 0) == 0x000000);
 }
 
 // Port &FF bit 6 holds the frame interrupt off: the ROM's FRAMES counter stands still.

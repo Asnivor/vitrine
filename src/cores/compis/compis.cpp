@@ -19,6 +19,7 @@
 #include "common/least.h"
 #include "cores/compis/keyboard.h"
 #include "cores/compis/video.h"
+#include "cores/shared/cassette.h"
 #include "cores/shared/i80186_unit.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pc_drives.h"
@@ -31,6 +32,7 @@
 #include "devices/io/z80dart/z80dart.h"
 #include "devices/rtc/mm58174/mm58174.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>
@@ -95,6 +97,10 @@ constexpr std::array<RomVersion, 3> kVersions = {{
 }};
 constexpr std::string_view kNewestVersion = "3.03";
 
+std::vector<devices::TapeBlock> no_other_tape(std::span<const std::uint8_t> /*image*/, std::string_view /*name*/) {
+  throw devices::TapeFormatError("The Compis's tapes are recordings: WAV or CSW files.");
+}
+
 std::vector<std::uint8_t> load_rom(const CoreCreateParams& params, const char* id, std::size_t size) {
   auto data = params.firmware ? params.firmware(id) : std::nullopt;
   if (!data || data->size() != size) {
@@ -143,13 +149,15 @@ public:
                             "5.25inch", kClockHz),
                 PcDriveSlot({"drive_b", "Drive B", PcDriveSlot::extensions()}, devices::FloppyDriveProfile::kFloppy525,
                             "5.25inch", kClockHz)},
-        unit_(*this) {
+        cassette_({}, no_other_tape, clock_, kClockHz), unit_(*this) {
     add_power_buttons();
     for (std::size_t i = 0; i < drives_.size(); ++i) {
       floppy_.drives[i] = &drives_[i].drive();
       reports_.attach(drives_[i]);
       media_.attach(drives_[i]);
     }
+    cassette_.add_buttons(controller_);
+    cassette_.set_slot_number(media_.attach(cassette_));
     floppy_.clock_8mhz = true;
     floppy_.configure_timing(kClockHz);
     if (params.sync_settings.get_bool("coprocessor")) {
@@ -169,6 +177,7 @@ public:
     offer<DriveActivity>(reports_);
     offer<DiskInfo>(reports_);
     offer<DriveLight>(reports_);
+    offer<TapeDeckStatus>(cassette_);
     offer<OnScreenKeyboard>(*this);
     offer<Printer>(*this);
     put_settings(params.settings);
@@ -181,6 +190,7 @@ public:
     printed_.clear();
     begin_frame(input);
     keyboard_.sample(input);
+    cassette_.sample(input);
     unit_.run(clock_ - frame_cycle_ + frame_cycles_);
     run_to(unit_.now());
     return end_frame(flags);
@@ -200,7 +210,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("compis", 1, [&] {
+    archive.section("compis", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("port_c", port_c_);
       archive.sync("timer_clock", timer_clock_);
@@ -215,6 +225,10 @@ public:
       archive.sync("send_shift", send_shift_);
       archive.sync("speaker", speaker_);
       archive.sync("speaker_level", speaker_level_);
+      if (archive.section_version() >= 2) {
+        archive.sync("tape_output", tape_output_);
+        archive.sync("tape_input", tape_input_);
+      }
       video_.sync_state(archive);
       keyboard_.sync_state(archive);
       kernel_.sync_state(archive);
@@ -227,6 +241,7 @@ public:
         drive.sync_state(archive);
       }
       floppy_.sync_state(archive);
+      cassette_.sync_state(archive);
       if (coprocessor_) {
         coprocessor_->sync_state(archive);
       }
@@ -299,6 +314,7 @@ public:
       floppy_time_ = now;
     }
     run_keyboard(now);
+    update_tape();
     update_lines();
   }
 
@@ -319,7 +335,9 @@ public:
   int ppi_port_b_input() {
     constexpr int kPrinterSelected = 0x40;
     constexpr int kTimer0 = 0x80;
-    return kPrinterSelected | (unit_.peripherals().timer_output(0) ? kTimer0 : 0);
+    const bool cassette = (port_c_ & 0x04) == 0;
+    return kPrinterSelected | (unit_.peripherals().timer_output(0) ? kTimer0 : 0) |
+           (cassette && cassette_.ear() ? 0x04 : 0);
   }
   void ppi_port_c_output(int latch, bool, bool) {
     constexpr int kMotorOff = 0x10;
@@ -328,6 +346,7 @@ public:
     constexpr int kTerminalCount = 0x80;
     const int changed = latch ^ port_c_;
     port_c_ = static_cast<std::uint8_t>(latch);
+    update_tape_input();
     for (PcDriveSlot& drive : drives_) {
       drive.drive().motor_on = (latch & kMotorOff) == 0;
     }
@@ -352,6 +371,10 @@ private:
 
   void reset_line() override {
     port_c_ = 0;
+    tape_output_ = false;
+    tape_input_ = false;
+    cassette_.motor(false);
+    cassette_.output(false);
     receive_count_ = -1;
     receive_bits_ = 0;
     receive_shift_ = 0;
@@ -417,6 +440,10 @@ private:
   }
 
   void write_even(int port, std::uint8_t value) {
+    if (port >= 0x300 && port < 0x310) {
+      cassette_.motor((value & 0x01) != 0);
+      return;
+    }
     switch (port >> 7) {
     case 1:
       timers_.write(port >> 1 & 3, value);
@@ -465,6 +492,28 @@ private:
       break;
     default:
       break;
+    }
+  }
+
+  void update_tape() {
+    update_tape_output();
+    update_tape_input();
+  }
+
+  void update_tape_output() {
+    const bool level = unit_.peripherals().timer_output(0);
+    if (level != tape_output_) {
+      tape_output_ = level;
+      cassette_.output(!level);
+    }
+  }
+
+  void update_tape_input() {
+    // Bit 2 of the 8255's port C chooses the tape or a pin of a serial socket.
+    const bool level = (port_c_ & 0x04) == 0 && cassette_.ear();
+    if (level != tape_input_) {
+      tape_input_ = level;
+      unit_.peripherals().set_timer_input(0, level);
     }
   }
 
@@ -598,6 +647,7 @@ private:
   devices::I8251 keyboard_port_;
   devices::Z80Dart serial_; // Intel's 8274 is NEC's uPD7201, and as good as Zilog's SIO in the asynchronous modes
   devices::Mm58174 clock_chip_{kClockHz / 10};
+  Cassette cassette_;
 
   SlotBay media_;
   std::array<PcDriveSlot, 2> drives_;
@@ -608,6 +658,8 @@ private:
   std::uint8_t port_c_ = 0;
   std::uint8_t printer_data_ = 0;
   std::vector<std::uint8_t> printed_;
+  bool tape_output_ = false;
+  bool tape_input_ = false;
 
   std::int64_t timer_clock_ = 0;
   std::int64_t keyboard_time_ = 0; // in sevenths of a clock
@@ -652,9 +704,9 @@ public:
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"compis", "Intel 80186, 7.68 MHz; Intel 8748", "NEC uPD7220, 640x400 in one colour",
-         "a loudspeaker in the keyboard", "128K or 256K, 32K video", "5.25\" floppy disk (uPD765)"},
+         "a loudspeaker in the keyboard", "128K or 256K, 32K video", "5.25\" floppy disk (uPD765), cassette"},
         {"compis2", "Intel 80186, 7.68 MHz, Intel 8087; Intel 8748", "NEC uPD7220, 640x400 or 1280x800 in one colour",
-         "a loudspeaker in the keyboard", "256K to 768K, 32K or 128K video", "5.25\" floppy disk (uPD765)"},
+         "a loudspeaker in the keyboard", "256K to 768K, 32K or 128K video", "5.25\" floppy disk (uPD765), cassette"},
     };
     return kParts;
   }

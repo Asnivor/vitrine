@@ -13,7 +13,7 @@
 
 namespace vitrine::cores::zx {
 
-Multiface::Multiface(Kind kind, std::vector<std::uint8_t> rom) : kind_(kind) {
+Multiface::Multiface(Kind kind, std::vector<std::uint8_t> rom, bool switch_on) : kind_(kind), switch_on_(switch_on) {
   std::copy_n(rom.begin(), std::min(rom.size(), kSize), rom_.begin());
   reset();
 }
@@ -22,11 +22,14 @@ void Multiface::reset() {
   paged_ = false;
   activated_ = false;
   armed_ = true;
-  visible_ = kind_ == Kind::One;
+  visible_ = kind_ == Kind::One ? switch_on_ : false;
   xffd_.fill(0);
 }
 
 void Multiface::page_in() {
+  if (kind_ == Kind::One && !switch_on_) {
+    return;
+  }
   paged_ = true;
   if (kind_ != Kind::One) {
     visible_ = true;
@@ -44,7 +47,7 @@ bool Multiface::read_port(std::uint16_t port, std::uint8_t last_7ffd, std::uint8
   case Kind::One:
     if (!a7) {
       paged_ = false;
-    } else if (visible_) {
+    } else if (visible_ && switch_on_) {
       paged_ = true;
     }
     break;
@@ -86,7 +89,7 @@ void Multiface::write_port(std::uint16_t port, std::uint8_t value) {
 // A press pulls the NMI if the button is armed (and, on the One, its switch is on: Fuse disables the NMI with it, as
 // the interface is unusable switched off); it is then spent until an OUT to the port arms it again.
 void Multiface::set_button(bool pressed) {
-  if (pressed && !button_ && armed_ && (kind_ != Kind::One || visible_)) {
+  if (pressed && !button_ && armed_ && (kind_ != Kind::One || (switch_on_ && visible_))) {
     armed_ = false;
     activated_ = true;
     nmi_ = true;
@@ -100,8 +103,8 @@ void Multiface::set_button(bool pressed) {
 void Multiface::restore(std::span<const std::uint8_t> ram, bool paged, bool hidden, bool armed,
                         std::uint8_t port_7ffd, std::uint8_t port_1ffd) {
   std::copy_n(ram.begin(), std::min(ram.size(), kSize), ram_.begin());
-  paged_ = paged;
-  visible_ = kind_ == Kind::One || !hidden;  // (the One's switch is always on)
+  paged_ = kind_ == Kind::One ? (switch_on_ && paged) : paged;
+  visible_ = kind_ == Kind::One ? switch_on_ : !hidden;
   armed_ = armed;
   activated_ = false;
   nmi_ = false;

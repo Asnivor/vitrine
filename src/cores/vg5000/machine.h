@@ -29,6 +29,7 @@ struct Config {
   int expansion_kb = 0;               // 0, 16 or 32: RAM at &8000
   bool accelerate_loaders = true;
   int volume = 75;
+  int tape_volume = 0;
 };
 
 class Machine;
@@ -99,6 +100,7 @@ public:
 
   // ---- settings (cosmetic) ----
   void set_volume(int volume);
+  void set_tape_volume(int volume);
 
   // ---- the picture ----
   [[nodiscard]] const std::uint32_t* picture() const { return picture_.data(); }
@@ -136,12 +138,14 @@ private:
   void fill_power_on_ram();
   void reset_timers();
   void on_m1_fetch(std::uint16_t address);
+  void feed_beeper(bool level) override;
   [[nodiscard]] std::uint8_t cassette_read();
   void update_sound_line(bool level);
 
   Config config_;
   devices::Ef9345 ef9345_;
   devices::OneBitBeeper beeper_{"VG5000"};
+  devices::OneBitBeeper tape_beeper_{"VG5000 tape"};
   devices::TapeDeck deck_;
   devices::CrtMonitor monitor_;
 

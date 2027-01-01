@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Host
 
-Everything between a machine and its user that needs no window. `Session` owns a core and gives it its firmware`, `media and
-input; the GUI`, ``vitrine-cli`, Lua and the tests all go through it. Nothing here includes a core.
+Everything between a machine and its user that needs no window. `Session` owns a core and gives it its firmware, media and
+input; the GUI, `vitrine-cli`, Lua and the tests all go through it. Nothing here includes a core.
 
 | File or folder | What it is |
 |---|---|
@@ -23,6 +23,7 @@ input; the GUI`, ``vitrine-cli`, Lua and the tests all go through it. Nothing he
 | `printer/` | what a printer of dots has printed |
 | `program/` | which files the desktop opens with Vitrine, and one running copy at a time |
 | `rewind/` | the store of states for rewinding |
+| `screen_artwork/` | the user's own pictures behind and before a screen, and which game each is for |
 | `shelf/` | games in folders, which machine each is for, and starting one |
 | `state/` | savestate files and their packing, and the file of saved games (batteries, memory cards) |
 | `testrom/` | runs the test ROMs of `tests/roms` |

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "host/media/recent_media.h"
 #include "host/shelf/recognise.h"
 
 #include <atomic>
@@ -11,6 +12,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vitrine::host {
@@ -62,6 +64,10 @@ public:
   // The indexes of the games that have every word of `search` in their name, publisher, year or machine, best first;
   // all of them for an empty search.
   [[nodiscard]] std::vector<std::size_t> find(std::string_view search) const;
+  // The indexes in recent-first order: recent entries are newest first, and each game's rank is the rank of its first
+  // matching file. Games that are not recent stay in name order.
+  [[nodiscard]] std::vector<std::size_t> find(std::string_view search,
+                                              std::span<const RecentMedia::Entry> recent) const;
 
   [[nodiscard]] std::optional<ShelfChoice> choice(const ShelfGame& game) const;
   void remember(const ShelfGame& game, ShelfChoice choice);

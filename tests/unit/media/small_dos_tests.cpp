@@ -1165,7 +1165,7 @@ TEST_CASE("Media: a VZ DOS disk gives files through their chains and reports dam
   const auto list = files->list();
   REQUIRE(list.size() == 2);
   CHECK(list[0].name == "HELLO");
-  CHECK(list[0].kind == "BASIC");
+  CHECK(list[0].kind == "BASIC at 0000");
   CHECK(list[0].size == 300);
   const auto hello = files->read(list[0]);
   Bytes want(126, 0x11);

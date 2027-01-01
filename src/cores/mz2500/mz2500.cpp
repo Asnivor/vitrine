@@ -74,6 +74,7 @@ constexpr int kStop = 0x08;
 constexpr int kPlay = 0x04;
 constexpr int kForward = 0x02;
 constexpr int kRewind = 0x01;
+constexpr int kTapeWriteData = 0x80; // of port C, as on the MZ-80B
 
 constexpr std::uint8_t kIplBanks[8] = {0x34, 0x35, 0x36, 0x37, 0x04, 0x05, 0x06, 0x07};
 constexpr std::uint8_t kWramBanks[8] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -240,11 +241,14 @@ private:
   std::function<std::uint8_t(std::uint16_t)> peek() const;
   void tape_button(int button);
   void load_tape();
+  bool tape_recording() const override { return deck_.recording(); }
+  std::optional<BlankTape> blank_tape() const override { return BlankTape{devices::write_csw({}), "csw"}; }
   std::size_t media_slot() const override;
   bool loaded() const override;
   bool playing() const override;
   int current_block() const override;
   std::vector<std::string> blocks() const override;
+  std::vector<TapeDeckStatus::Block> block_details() const override;
   double position_seconds() const override;
   double length_seconds() const override;
   Controls controls() const override;
@@ -290,6 +294,7 @@ private:
   std::array<std::uint8_t, 6> tape_held_{};
   int transport_ = 0xFF;
   bool armed_ = false, end_ = false, record_armed_ = false;
+  bool tape_output_ = false;
   int port_b_output_ = 0;
   std::array<std::array<std::size_t, 6>, 2> stick_buttons_{};
   int stick_count_ = 0;
@@ -422,7 +427,8 @@ Mz2500::Mz2500(const CoreCreateParams& params)
   power_button_ = controller_.add_button("Power", "Power");
   bus_.machine_ = this;
   tape_link_.machine_ = this;
-  for (const char* label : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block"}) {
+  for (const char* label :
+       {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
     tape_buttons_.push_back(controller_.add_button(label, "Tape"));
   }
   synth_.set_rates(kSoundClock, kAudioSampleRate);
@@ -575,6 +581,7 @@ void Mz2500::reset(bool power) {
   joy_.fill(0xFF);
   transport_ = 0xFF;
   record_armed_ = false;
+  tape_output_ = false;
   end_ = false;
   sound_.reset();
   sound_event_ = sound_.next_event();
@@ -731,8 +738,13 @@ void Mz2500::ppi_port_a_output(int value) {
   if ((rising & kForward) != 0 && (rising & (kPlay | kRewind | kStop)) == 0) {
     deck_.skip_block(true);
   }
-  if ((rising & kPlay) != 0 && (rising & kStop) == 0 && !record_armed_) {
-    deck_.play();
+  if ((rising & kPlay) != 0 && (rising & kStop) == 0) {
+    // The Record key stays down through the STOP that software sends first.
+    if (!record_armed_) {
+      deck_.play();
+    } else if (!deck_.recording()) {
+      deck_.record();
+    }
   }
 }
 
@@ -768,6 +780,13 @@ void Mz2500::ppi_port_c_output(int value, bool, bool) {
     // Work RAM reset: banks 0-7 point at the first 64 KiB and the CPU pulses /RESET.
     reset_banks(kWramBanks);
     wram_reset_pending_ = true;
+  }
+  const bool tape_output = (value & kTapeWriteData) != 0;
+  if (tape_output_ != tape_output) {
+    tape_output_ = tape_output;
+    if (deck_.recording()) {
+      deck_.record_level(tape_output, now());
+    }
   }
   old_portc_ = static_cast<std::uint8_t>(value);
   set_beeper((value & 0x04) != 0);
@@ -1080,8 +1099,9 @@ void Mz2500::out(int port, std::uint8_t value) {
 }
 
 void Mz2500::sync_state(StateArchive& archive) {
-  archive.section("mz2500", 2, [&] {
+  archive.section("mz2500", 3, [&] {
     const bool current = archive.section_version() >= 2; // (1: another model of the disk controller)
+    const bool recording_state = archive.section_version() >= 3; // (2: cassette recording)
     archive.sync_array("ram", std::span(wram_));
     archive.sync_array("bank_val", std::span(bank_val_));
     archive.sync("bank_addr", bank_addr_);
@@ -1146,6 +1166,9 @@ void Mz2500::sync_state(StateArchive& archive) {
     archive.sync("transport", transport_);
     archive.sync("port_b_output", port_b_output_);
     archive.sync("record_armed", record_armed_);
+    if (recording_state) {
+      archive.sync("tape_output", tape_output_);
+    }
     {
       const auto previous = tapes_.current();
       tapes_.sync_state(archive, "mz2500/tape");
@@ -1364,19 +1387,29 @@ void Mz2500::tape_button(int button) {
   end_ = false;
   switch (button) {
   case 0:
+    record_armed_ = false;
     deck_.play();
     break;
   case 1:
     deck_.stop();
+    record_armed_ = false;
     break;
   case 2:
     deck_.rewind();
+    record_armed_ = false;
     break;
   case 3:
     deck_.skip_block(true);
+    record_armed_ = false;
     break;
   case 4:
     deck_.skip_block(false);
+    record_armed_ = false;
+    break;
+  case 5:
+    if (deck_.loaded()) {
+      record_armed_ = true; // and the machine starts the tape
+    }
     break;
   default:
     break;
@@ -1409,8 +1442,35 @@ std::vector<std::string> Mz2500::blocks() const {
 }
 double Mz2500::position_seconds() const { return static_cast<double>(deck_.elapsed_tstates()) / 3'500'000.0; }
 double Mz2500::length_seconds() const { return static_cast<double>(deck_.length_tstates()) / 3'500'000.0; }
+std::vector<TapeDeckStatus::Block> Mz2500::block_details() const {
+  std::vector<TapeDeckStatus::Block> out;
+  const auto& tape = deck_.blocks();
+  for (std::size_t index = 0; index < tape.size(); ++index) {
+    const auto& block = tape[index];
+    TapeDeckStatus::Block detail;
+    detail.type = devices::tape_block_type_name(block.type);
+    detail.title = detail.type;
+    for (const auto& [kind, value] : block.info) {
+      detail.fields.emplace_back(devices::tape_info_name(kind), value);
+      if (kind == devices::TapeInfo::Title || kind == devices::TapeInfo::Program ||
+          kind == devices::TapeInfo::TextDescription) {
+        detail.title = value;
+      }
+    }
+    if (block.recorded) {
+      detail.fields.emplace_back("Recorded", "yes");
+    }
+    detail.start_seconds = static_cast<double>(deck_.block_start_tstates(static_cast<int>(index))) / 3'500'000.0;
+    const int next = static_cast<int>(index + 1);
+    detail.length_seconds =
+        static_cast<double>(deck_.block_start_tstates(next) - deck_.block_start_tstates(static_cast<int>(index))) /
+        3'500'000.0;
+    out.push_back(std::move(detail));
+  }
+  return out;
+}
 TapeDeckStatus::Controls Mz2500::controls() const {
-  return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", ""};
+  return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
 }
 
 std::vector<DriveActivity::Drive> Mz2500::drives() const {

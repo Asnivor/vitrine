@@ -22,6 +22,7 @@ powers on at zero. Slot 1 (`sd`) takes a sector image (`.img`). Put the FAT16 fi
 and the game's files on it. The game reads sectors and interprets the filesystem.
 The socket does not start programs independently. There is no firmware declaration.
 The ROM test harness supplies its own game under the private key `uzebox.test`.
+A `.uze` file's header has the program's CRC-32 at byte 334. A wrong one gives a warning, and the game loads.
 
 | Control | Player 1 keyboard |
 |---|---|

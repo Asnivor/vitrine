@@ -58,9 +58,19 @@ vitrine-cli play game.vtm --film case --film-set width=2560 --film-set height=14
 
 `run ... --dump` takes `--film` too. A build without the GUI (`VITRINE_BUILD_GUI=OFF`) hasn't got it.
 
+Named looks can be kept in a small JSON file:
+
+```
+vitrine-cli play game.vtm --film monitor --film-save cinema=looks.json --dump game.mkv
+vitrine-cli play game.vtm --film-load cinema=looks.json --dump game.mkv
+vitrine-cli play game.vtm --film-load cinema=looks.json --film-set width=2560 --dump game.mkv
+```
+
+`--film-set` is applied after a saved look, so a setting given by hand wins.
+
 ## Not done yet
 
-- More than one look of the user's own, and another machine's monitor.
+- Another machine's monitor.
 - CRT-like motion, which needs a video of more pictures a second than the machine makes.
 - Title cards and chapter marks.
 - A CD-based movie's discs are looked for beside the movie, as in playback.

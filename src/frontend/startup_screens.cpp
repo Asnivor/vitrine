@@ -83,7 +83,7 @@ StartupScreens::Done StartupScreens::take_picture(const Request& request) {
     host::StartupScreenLimits limits;
     limits.seconds = kSecondsAtMost;
     const auto screen = host::capture_startup_screen(*request.factory, request.sync,
-                                                     firmware_.provider(request.factory->firmware()), limits, &cancel_);
+                                                     firmware_.provider(*request.factory), limits, &cancel_);
     if (screen.result == host::StartupScreen::Result::Shown) {
       write_picture(request.path, screen.png);
       done.path = request.path;

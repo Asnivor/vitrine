@@ -26,13 +26,13 @@ namespace vitrine::cores::zx {
 //     low nibbles last written to &1FFD, &3FFD, &5FFD and &7FFD;
 //   - any OUT to it arms the button again; on the 128 and 3, while paged, its A7 decides whether software can find
 //     it again (A7 low hides it: Fuse's J2).
-// - The One can always be paged by software (its switch on, as Fuse's default); the 128 and 3 hide until first used.
+// - The One can be paged by software when its switch is on (as Fuse's default); the 128 and 3 hide until first used.
 class Multiface {
 public:
   enum class Kind { One, M128, M3 };
   static constexpr std::size_t kSize = 0x2000;
 
-  Multiface(Kind kind, std::vector<std::uint8_t> rom);
+  Multiface(Kind kind, std::vector<std::uint8_t> rom, bool switch_on = true);
 
   [[nodiscard]] Kind kind() const { return kind_; }
   [[nodiscard]] bool paged() const { return paged_; }
@@ -81,6 +81,7 @@ private:
   bool activated_ = false;  // the button has pulled the NMI: page in at its &0066
   bool armed_ = true;       // Fuse's IC8b /Q: the button can be used
   bool visible_ = true;     // Fuse's J2: software can page it in
+  bool switch_on_ = true;   // the Multiface One's on/off switch
   bool button_ = false;
   bool nmi_ = false;
   std::array<std::uint8_t, 4> xffd_{};  // the 3's copy of &1FFD, &3FFD, &5FFD, &7FFD (low nibbles)

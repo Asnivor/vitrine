@@ -70,15 +70,19 @@ const SettingsSchema& sync_schema_instance() {
                "The Color Computer 3's RAM: 128K as shipped, or the 512K a later machine or an upgrade has. The "
                "GIME's MMU maps it in 8K blocks. The other machines' RAM is fixed by the model.",
                "128K", {{"128K", "128K"}, {"512K", "512K"}});
-    s.add_enum("dos", "Disk system",
-               "The disk cartridge in the cartridge port, with its two drives: Dragon Data's DragonDOS (1.0), "
-               "SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS "
-               "1.1, the CoCos'), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or "
-               "SuperDOS, a CoCo RS-DOS (a CP 400 its maker's own version, Basic Disco, and a CD-6809 Codimex's). A "
-               "ROM cartridge put in takes the DOS cartridge's place. The Dragon Professional's drives are built in, "
-               "and it takes none of them.",
-               "DragonDOS", {{"DragonDOS", "DragonDOS 1.0"}, {"SuperDOS", "SuperDOS E6"}, {"RSDOS", "RS-DOS 1.1"},
-                             {"None", "None"}});
+    s.add_enum(
+        "dos", "Disk system",
+        "The disk cartridge in the cartridge port: Dragon Data's DragonDOS (1.0), "
+        "SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS "
+        "1.1, the CoCos'), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or "
+        "SuperDOS, a CoCo RS-DOS (a CP 400 its maker's own version, Basic Disco, and a CD-6809 Codimex's). A "
+        "ROM cartridge put in takes the DOS cartridge's place. The Dragon Professional's drives are built in, "
+        "and it takes none of them.",
+        "DragonDOS",
+        {{"DragonDOS", "DragonDOS 1.0"}, {"SuperDOS", "SuperDOS E6"}, {"RSDOS", "RS-DOS 1.1"}, {"None", "None"}});
+    s.add_enum("disk_drives", "Disk drives",
+               "The drives fitted to a DOS cartridge or the Professional's built-in controller: two or four.", "2",
+               {{"2", "Two"}, {"4", "Four"}});
     s.add_bool("auto_tape", "Auto start/stop tape",
                "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as a "
                "recorder plugged into the motor socket does.",
@@ -90,9 +94,9 @@ const SettingsSchema& sync_schema_instance() {
                "movies and states record it.",
                true);
     s.add_bool("printer", "Printer",
-               "A Centronics printer on the printer port, printing to a file (the GUI keeps each print job in "
-               "userdata/printer; the CLI's --printer names the file): LLIST and PRINT #-2 go to it. Without it, "
-               "BUSY reads high and BASIC waits for a printer that never answers.",
+               "A printer on the Dragon's Centronics port, the Dragon 64's ACIA, or the CoCo's bit-banged serial "
+               "port, printing to a file (the GUI keeps each print job in userdata/printer; the CLI's --printer names "
+               "the file). LLIST and PRINT #-2 go to it, on a CoCo at 600 baud.",
                false);
     return s;
   }();
@@ -271,6 +275,7 @@ public:
     base_.auto_tape = sync.get_bool("auto_tape");
     base_.accelerate_loaders = sync.get_bool("accelerate_loaders");
     base_.printer = sync.get_bool("printer");
+    base_.drives = sync.get_string("disk_drives") == "4" ? 4 : 2;
     machine_ = std::make_unique<dragon::Machine>(base_);
     build_controller();
     tape_slot_ = media_slots_.size();
@@ -278,10 +283,11 @@ public:
     cart_slot_ = media_slots_.size();
     media_slots_.push_back({"cartridge", "Cartridge", {"rom", "ccc", "dgn", "bin"}});
     if (machine_->has_dos()) {
-      for (int d = 0; d < 2; ++d) {
+      for (int d = 0; d < base_.drives; ++d) {
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
-        media_slots_.push_back({d == 0 ? "drive_1" : "drive_2", d == 0 ? "Drive 1" : "Drive 2",
-                                devices::with_flux_extensions({"vdk", "dsk", "jvc", "td0"})});
+        const char* id = d == 0 ? "drive_1" : d == 1 ? "drive_2" : d == 2 ? "drive_3" : "drive_4";
+        const char* name = d == 0 ? "Drive 1" : d == 1 ? "Drive 2" : d == 2 ? "Drive 3" : "Drive 4";
+        media_slots_.push_back({id, name, devices::with_flux_extensions({"vdk", "dsk", "jvc", "td0"})});
       }
     }
     put_settings(params.settings);
@@ -418,7 +424,7 @@ public:
         if (ar.is_reading() && tapes_.current() != in_deck_) {
           load_tape();
         }
-        for (std::size_t d = 0; d < disks_.size(); ++d) {
+        for (std::size_t d = 0; d < static_cast<std::size_t>(base_.drives); ++d) {
           disks_[d].sync_state(ar, "dragon/disk" + std::to_string(d));
           if (ar.is_reading() && disks_[d].current() != in_drive_[d]) {
             load_drive(d);
@@ -426,7 +432,8 @@ public:
         }
       });
       machine_->sync_state(ar);
-      for (auto& q : disks_) {
+      for (std::size_t d = 0; d < static_cast<std::size_t>(base_.drives); ++d) {
+        auto& q = disks_[d];
         for (auto& e : q.entries()) {
           e.value->sync_writes(ar);
         }
@@ -581,7 +588,7 @@ private:
     }
     (void)old;
     machine_ = std::move(next);
-    for (std::size_t d = 0; d < disks_.size(); ++d) {
+    for (std::size_t d = 0; d < static_cast<std::size_t>(base_.drives); ++d) {
       load_drive(d);
     }
     domain_ptrs_.clear();
@@ -592,7 +599,7 @@ private:
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
   [[nodiscard]] int drive_of(std::size_t slot) const {
-    for (int d = 0; d < 2; ++d) {
+    for (int d = 0; d < base_.drives; ++d) {
       if (drive_slot_[static_cast<std::size_t>(d)] == slot) return d;
     }
     return -1;
@@ -783,7 +790,7 @@ private:
 
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
-    for (int d = 0; d < 2; ++d) {
+    for (int d = 0; d < base_.drives; ++d) {
       const auto& drive = machine_->drive(d);
       DriveActivity::Drive a;
       a.kind = model_ == Model::DragonPro ? "3.5inch" : "5.25inch";
@@ -795,13 +802,17 @@ private:
     }
     return out;
   }
-  [[nodiscard]] int disk_drives() const override { return 2; }
+  [[nodiscard]] int disk_drives() const override { return base_.drives; }
   [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
+    if (drive < 0 || drive >= base_.drives)
+      return DiskInfo::Live{};
     const auto& d = machine_->drive(drive);
     return DiskInfo::Live{d.current_cylinder(), d.motor_on};
   }
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
-    const auto d = static_cast<std::size_t>(drive & 1);
+    if (drive < 0 || drive >= base_.drives)
+      return std::nullopt;
+    const auto d = static_cast<std::size_t>(drive);
     const devices::FluxDisk* disk = machine_->drive(drive).disk.get();
     if (disk == nullptr) return std::nullopt;
     if (disk != report_disk_[d] || disk->changes() != report_changes_[d]) {
@@ -996,12 +1007,12 @@ private:
   std::optional<std::size_t> in_deck_;
   MediaQueue<Cartridge> carts_;
   std::optional<std::size_t> in_port_;
-  std::array<std::size_t, 2> drive_slot_{~std::size_t{0}, ~std::size_t{0}};
-  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
-  std::array<std::optional<std::size_t>, 2> in_drive_;
-  mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
-  mutable std::array<std::uint64_t, 2> report_changes_{};
-  mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
+  std::array<std::size_t, 4> drive_slot_{~std::size_t{0}, ~std::size_t{0}, ~std::size_t{0}, ~std::size_t{0}};
+  std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 4> disks_;
+  std::array<std::optional<std::size_t>, 4> in_drive_;
+  mutable std::array<const devices::FluxDisk*, 4> report_disk_{};
+  mutable std::array<std::uint64_t, 4> report_changes_{};
+  mutable std::array<std::optional<DiskInfo::Report>, 4> report_{};
 
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;

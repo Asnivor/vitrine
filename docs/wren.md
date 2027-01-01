@@ -16,6 +16,8 @@ reads them back; the system disk's menu and the Executive Desktop run. The tests
 - **Controls:** the whole keyboard with its function keys; the paddles' converter reads its middle, as nothing is plugged in.
 - **Settings:** the clock's date at power-on, the memory, the monitor (its own amber one, or a colour one on the RGB socket)
   and the volume.
+- **Printers:** on the parallel port, and on the serial one (the 68681's channel A). CP/M prints on the parallel one; no
+  program that uses the serial one has been tried. The modem and the paddles are left out.
 
 ## 2. Loading
 

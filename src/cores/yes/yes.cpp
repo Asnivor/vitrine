@@ -251,7 +251,11 @@ public:
       }
     }
     muart_.run_to(now / kMuartClocks);
-    static_cast<void>(muart_.take_sent()); // nothing is on the serial port
+    if (const int sent = muart_.take_sent(); sent >= 0) {
+      printer_.data(static_cast<std::uint8_t>(sent));
+      printer_.strobe(true);
+      printer_.strobe(false);
+    }
     keyboard_.run_to(now);
     for (PcDriveSlot& drive : drives_) {
       drive.run_to(now);

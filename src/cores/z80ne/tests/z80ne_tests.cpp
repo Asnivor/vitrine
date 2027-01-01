@@ -4,15 +4,23 @@
 // The Z80NE: its models boot to their own monitors and BASIC, the hex keypad and digits work, the LX387 keyboard
 // types, tapes load and come back, disks boot NE-DOS, and states replay while a tape loads and while a disk is read.
 
+#include "cores/registry.h"
 #include "cores/shared/tests/test_machine.h"
+#include "cores/z80ne/floppy.h"
+#include "host/typing/loading.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -57,6 +65,42 @@ void hex_keys(TestMachine& machine, std::string_view keys, int hold = 3, int gap
 }
 
 } // namespace
+
+TEST_CASE("Z80NE: the LX387 on-screen keyboard has its own rows and controls", "[z80ne]") {
+  TestMachine machine("z80ne", "z80net");
+  machine.run(1);
+  auto* osk = machine.session().core().service<emu::OnScreenKeyboard>();
+  REQUIRE(osk != nullptr);
+  CHECK(osk->keyboard_style().shape == "z80ne");
+  const auto rows = osk->keyboard_layout();
+  REQUIRE(rows.size() == 5);
+  CHECK(rows[0].keys.size() == 14);
+  CHECK(rows[1].keys.size() == 14);
+  CHECK(rows[2].keys.size() == 12);
+  CHECK(rows[3].keys.size() == 13);
+  CHECK(rows[4].keys.size() == 5);
+  CHECK(rows[0].keys.front().control == "Key Backslash");
+  CHECK(rows[1].keys.front().control == "Key Line Feed");
+  CHECK(rows[2].keys.front().control == "Key Shift Lock");
+  CHECK(rows[3].keys.front().control == "Shift");
+  CHECK(rows[4].keys[2].control == "Key Space");
+  CHECK(rows[4].keys[2].width == 5.0f);
+  std::set<std::string> controls;
+  for (const auto& row : rows) {
+    for (const auto& key : row.keys) {
+      if (!key.control.empty()) {
+        controls.insert(key.control);
+      }
+    }
+  }
+  CHECK(controls.contains("Key Return"));
+  CHECK(controls.contains("Key Shift Lock"));
+  CHECK(controls.contains("Key Space"));
+  CHECK(controls.contains("Break"));
+  for (const std::string& control : controls) {
+    CHECK(machine.session().controller().find_button(control).has_value());
+  }
+}
 
 TEST_CASE("Z80NE: the first model boots its monitor and draws its panel (local)", "[z80ne][local]") {
   TestMachine machine("z80ne", "z80ne");
@@ -191,6 +235,29 @@ TEST_CASE("Z80NE: states replay while a tape loads and while a disk is read (loc
   }
 }
 
+TEST_CASE("Z80NE: a tape starts by itself with the keys typed for it (local)", "[z80ne][typing][local]") {
+  const std::filesystem::path tape = kTapes / "tapebas" / "basic 1' parte 1200bps.wav";
+  if (!std::filesystem::exists(tape)) {
+    SKIP("Local Z80NE tapes are missing");
+  }
+  const auto* factory = cores::find_core("z80ne");
+  emu::SettingsValues sync(factory->sync_schema());
+  sync.set("model", std::string("z80net"));
+  TestMachine machine("z80ne", "z80net");
+  machine.insert_file("tape", tape);
+  std::ifstream in(tape, std::ios::binary);
+  const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  host::Typist typist(machine.session().core(), "z80ne");
+  typist.type(host::loading_script(*factory, sync, "basic.wav", bytes));
+  for (int frame = 0; frame < 2500; ++frame) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+  }
+  CHECK_FALSE(typist.busy());
+  CHECK(video_text(machine).find("LETTURA") != std::string::npos);
+}
+
 TEST_CASE("Z80NE: a tape loads through the LX385 and the BASIC starts (local)", "[z80ne][local]") {
   const std::filesystem::path first = kTapes / "tapebas" / "basic 1' parte 1200bps.wav";
   const std::filesystem::path second = kTapes / "tapebas" / "basic 2' parte 1200bps.wav";
@@ -216,6 +283,49 @@ TEST_CASE("Z80NE: a tape loads through the LX385 and the BASIC starts (local)", 
   CHECK(video_text(machine).find("BASIC") != std::string::npos);
 }
 
+TEST_CASE("Z80NE: accelerated tapes load the same memory, and sooner (local)", "[z80ne][typing][local]") {
+  const std::filesystem::path tape = kTapes / "tapebas" / "basic 1' parte 1200bps.wav";
+  if (!std::filesystem::exists(tape)) {
+    SKIP("Local Z80NE tapes are missing");
+  }
+  struct Loaded {
+    int frames = 0;
+    std::vector<std::uint8_t> memory;
+  };
+  const auto load = [&](bool accelerate) {
+    TestMachine machine("z80ne", "z80net", {{"accelerate_loaders", accelerate}});
+    machine.insert_file("tape", tape);
+    const auto* factory = cores::find_core("z80ne");
+    emu::SettingsValues sync(factory->sync_schema());
+    sync.set("model", std::string("z80net"));
+    std::ifstream in(tape, std::ios::binary);
+    const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    host::Typist typist(machine.session().core(), "z80ne");
+    typist.type(host::loading_script(*factory, sync, "basic.wav", bytes));
+    Loaded out;
+    // The loader says that it reads the rest of the tape, and then does.
+    for (int frame = 0; frame < 3000; ++frame) {
+      auto input = machine.session().make_input();
+      typist.fill(input);
+      machine.session().run_frame(input);
+      if (out.frames == 0 && video_text(machine).find("LETTURA") != std::string::npos) {
+        out.frames = frame;
+      }
+    }
+    for (std::uint32_t address = 0x1000; address < 0x3000; ++address) {
+      out.memory.push_back(machine.peek(address, "System Bus"));
+    }
+    return out;
+  };
+  const Loaded slow = load(false);
+  const Loaded fast = load(true);
+  CHECK(slow.frames > 0);
+  CHECK(fast.frames + 800 < slow.frames);
+  CHECK(std::ranges::count(slow.memory, 0) < 7000);
+  const auto differing = std::ranges::mismatch(slow.memory, fast.memory).in1 - slow.memory.begin();
+  CHECK(differing == static_cast<std::ptrdiff_t>(slow.memory.size()));
+}
+
 TEST_CASE("Z80NE: a tape recorded on the LX385 comes back and loads again (local)", "[z80ne][local]") {
   TestMachine machine("z80ne", "z80net");
   machine.run(20);
@@ -234,4 +344,27 @@ TEST_CASE("Z80NE: a tape recorded on the LX385 comes back and loads again (local
   again.run(10);
   again.insert("tape", written->image, "recorded.csw");
   CHECK(again.session().core().service<emu::TapeDeckStatus>()->loaded());
+}
+
+TEST_CASE("Z80NE: the disk drives' motors run for four seconds after the last operation", "[z80ne]") {
+  constexpr std::int64_t kClock = 1'920'000;
+  cores::SlotBay bay;
+  cores::Lx390 board(bay, kClock);
+  board.write(1000, 6, 0x01);
+  CHECK(board.selected_drive() == 0);
+  CHECK_FALSE(board.motor_on()); // choosing a drive doesn't start it
+  board.write(1000, 0, 0x02);    // nor does a restore without the head
+  CHECK_FALSE(board.motor_on());
+  board.write(3 * kClock, 0, 0xD0);
+  board.write(3 * kClock, 0, 0x0A); // a restore with the head loaded
+  CHECK(board.motor_on());
+  std::int64_t now = 3 * kClock;
+  while ((board.read(now, 0) & 0x01) != 0 && now < 20 * kClock) {
+    now += 1000;
+  }
+  board.catch_up(now + 4 * kClock - 2000);
+  CHECK(board.motor_on());
+  board.catch_up(now + 4 * kClock + 2000);
+  CHECK_FALSE(board.motor_on());
+  CHECK(board.selected_drive() == 0);
 }

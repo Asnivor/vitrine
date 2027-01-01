@@ -133,14 +133,16 @@ const RomVersion& rom_version(std::string_view id) {
 // A Shugart SA800 or SA850: its motor always turns.
 devices::FloppyDriveProfile drive_for(const devices::FluxDisk* /*disk*/) { return {77, 2, 360, 1, 3, 0, 0}; }
 
-FluxStationSetup station_setup() {
-  return {kClockHz,
-          {"imd", "dmk", "td0", "hfe", "dsk"},
-          [](std::span<const std::uint8_t> image, std::string_view name) {
-            return devices::load_trs80_disk(image, name);
-          },
-          "imd",
-          drive_for};
+FluxStationSetup station_setup(int drives) {
+  return {
+      kClockHz,
+      {"imd", "dmk", "td0", "hfe", "dsk"},
+      [](std::span<const std::uint8_t> image, std::string_view name) { return devices::load_trs80_disk(image, name); },
+      "imd",
+      drive_for,
+      {},
+      {},
+      drives};
 }
 
 class Machine;
@@ -166,7 +168,8 @@ class Machine final : public MachineBase, private OnScreenKeyboard, private Prin
 public:
   explicit Machine(const CoreCreateParams& params)
       : MachineBase("TRS-80 Model II Controller", kClockHz, kFrameTicks), cpu_(Link{this}), keyboard_(controller_),
-        disks_(station_setup()), model12_(params.sync_settings.get_string("model") == kModel12),
+        disks_(station_setup(params.sync_settings.get_string("disk_drives") == "4" ? 4 : 2)),
+        model12_(params.sync_settings.get_string("model") == kModel12),
         memory_(memory_size(params.sync_settings.get_string("memory"), model12_)),
         printer_fitted_(params.sync_settings.get_bool("printer")),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
@@ -254,7 +257,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("trs80m2", 1, [&] {
+    archive.section("trs80m2", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("video_ram", std::span(video_ram_));
       archive.sync("video_latch", video_latch_);
@@ -274,7 +277,8 @@ public:
       archive.sync("wait_states", wait_states_);
       archive.sync("dma_wait", dma_wait_);
       archive.sync("disk_interrupt", disk_interrupt_);
-      archive.sync_array("disk_changed", std::span(disk_changed_));
+      archive.sync_array("disk_changed",
+                         archive.section_version() >= 2 ? std::span(disk_changed_) : std::span(disk_changed_).first(2));
       archive.sync("printer_data", printer_data_);
       archive.sync("last_fetch", last_fetch_);
       archive.sync("vector", vector_);
@@ -535,7 +539,7 @@ private:
 
   // ---- the disk controller, its drives and the printer: the PIO's port A ----
   [[nodiscard]] int selected_drive() const {
-    for (int drive = 0; drive < FluxStation::kDrives; ++drive) {
+    for (int drive = 0; drive < disks_.disk_drives(); ++drive) {
       if ((drive_latch_ & (1 << drive)) == 0) {
         return drive;
       }
@@ -551,7 +555,7 @@ private:
     if (before >= 0 && before != drive) {
       disk_changed_[static_cast<std::size_t>(before)] = 0; // an SA850 forgets it when it is let go
     }
-    for (int index = 0; index < FluxStation::kDrives; ++index) {
+    for (int index = 0; index < disks_.disk_drives(); ++index) {
       disks_.drive(index).motor_on = true;
     }
     disks_.controller().select(drive, (value & kNotSideOne) == 0 ? 1 : 0, (value & kDoubleDensity) != 0);
@@ -600,7 +604,7 @@ private:
   }
 
   void note_disk_changes() {
-    for (std::size_t drive = 0; drive < seen_disks_.size(); ++drive) {
+    for (std::size_t drive = 0; drive < static_cast<std::size_t>(disks_.disk_drives()); ++drive) {
       const devices::FluxDisk* const disk = disks_.disk(static_cast<int>(drive));
       if (disk != seen_disks_[drive]) {
         disk_changed_[drive] = 1;
@@ -609,7 +613,7 @@ private:
     remember_disks();
   }
   void remember_disks() {
-    for (std::size_t drive = 0; drive < seen_disks_.size(); ++drive) {
+    for (std::size_t drive = 0; drive < static_cast<std::size_t>(disks_.disk_drives()); ++drive) {
       seen_disks_[drive] = disks_.disk(static_cast<int>(drive));
     }
   }
@@ -767,8 +771,8 @@ private:
   int wait_states_ = 0;
   int dma_wait_ = 0;
   bool disk_interrupt_ = false;
-  std::array<std::uint8_t, FluxStation::kDrives> disk_changed_{};
-  std::array<const devices::FluxDisk*, FluxStation::kDrives> seen_disks_{};
+  std::array<std::uint8_t, 4> disk_changed_{};
+  std::array<const devices::FluxDisk*, 4> seen_disks_{};
   std::uint8_t printer_data_ = 0;
   bool printer_strobe_ = false; // within one access of the PIO
   std::uint8_t last_fetch_ = 0;
@@ -857,6 +861,8 @@ public:
                       std::move(options));
       schema.for_models({std::string(kModel2)});
       schema.add_bool("printer", "Printer", "A printer on the parallel port.", true);
+      schema.add_enum("disk_drives", "Disk drives", "The 8-inch floppy drives fitted to the machine.", "2",
+                      {{"2", "Two"}, {"4", "Four"}});
       return schema;
     }();
     return kSync;

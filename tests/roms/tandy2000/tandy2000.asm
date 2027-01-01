@@ -6,7 +6,8 @@
 ; address 8000h, counts the pictures by the vertical retrace's interrupt through the second 8259 and the 80186's INT1,
 ; measures its own speed against them, reads the floppy controller's status and the clock board's answer, sounds the
 ; loudspeaker through the 8253, and writes the bytes that the keyboard sends. After four of those it draws eight bars in the
-; graphics board's three planes and shows them; after eight the text is back.
+; graphics board's three planes and shows them; after eight the text is back. A line of the text has the CRT9021's two graphics
+; modes and its underline.
         cpu 8086
 
 peripherals equ $FF00           ; the 80186's own
@@ -32,6 +33,10 @@ clock_board equ $2FC
 text_segment equ $0800          ; the text, at 8000h
 where_text equ $41              ; which is A15 alone; and eight dots to a character
 shapes_segment equ $F800
+wide_graphics equ $00           ; a character's attributes: the CRT9021's four modes
+plain   equ $08
+thin_graphics equ $10
+underlined equ $18
 planes_segment equ $E000
 
 stack_top equ $6F00
@@ -249,9 +254,20 @@ start_picture:
         mov ax,text_segment
         mov es,ax
         xor di,di
-        mov ax,$0020
+        mov ax,plain*256+32
         mov cx,2000
         rep stosw
+        mov di,160*20           ; each block and each stroke by itself, and three letters with a line under them
+        mov ah,wide_graphics
+        call eight_bits
+        mov ah,thin_graphics
+        call eight_bits
+        mov ax,underlined*256+65
+        mov cx,3
+.letter:
+        stosw
+        inc ax
+        loop .letter
         xor ax,ax
         mov es,ax
         mov [column],ax
@@ -287,6 +303,15 @@ start_picture:
         out dx,al
         ret
 
+eight_bits:
+        mov al,1
+        mov cx,8
+.bit:
+        stosw
+        shl al,1
+        loop .bit
+        ret
+
 ; The CRT9007's registers: 106 characters and 440 lines in all, 25 rows of 80 by 16 lines one after another from address 0,
 ; and an interrupt as each picture ends.
 registers:
@@ -316,7 +341,7 @@ put_char:
         mov ax,text_segment
         mov es,ax
         pop ax
-        xor ah,ah
+        mov ah,plain
         mov [es:di],ax
         inc byte [column]
         cmp byte [column],80

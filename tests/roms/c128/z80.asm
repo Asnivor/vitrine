@@ -2,11 +2,13 @@
 ; Copyright (C) 2026 Vitrine contributors
 ;
 ; The Z80's part of the C128's test ROM: 4K in the KERNAL's chip, which the Z80 sees at 0000 and starts in. It tries 8K of
-; RAM and gives the machine to the 8502; woken by it again, it counts its loops between two frames of the VIC. What it
+; RAM, its ways to the chips and to the RAM under its ROM, and gives the machine to the 8502; woken by it again, it counts its loops between two frames of the VIC. What it
 ; finds is at 1FF0: 0 for good memory, then the loops.
         cpu z80
 MODE    equ $D505               ; the MMU's: bit 0 is the 8502
 VIC     equ $D000
+COLOUR  equ $D800
+CONFIG  equ $FF00               ; the MMU's: bit 0 takes the chips out of the memory
 RESULT  equ $1FF0
         org 0
         di
@@ -33,7 +35,36 @@ RESULT  equ $1FF0
 .other: inc hl
         bit 6,h
         jr z,.check
-        ld a,e
+        ld a,1                  ; the chips out of its memory: its ports have them still
+        ld (CONFIG),a
+        ld bc,VIC+$20
+        ld a,5
+        out (c),a
+        in a,(c)
+        and $0F
+        cp 5
+        jr z,.port
+        ld e,1
+.port:  xor a
+        ld (CONFIG),a
+        ld a,$A5                ; what it writes over its ROM is in the RAM, where a port reads it
+        ld ($0800),a
+        ld bc,$0800
+        in a,(c)
+        cp $A5
+        jr z,.under
+        ld e,1
+.under: xor a
+        ld ($0800),a
+        ld bc,COLOUR            ; the colours are at 1000 in its memory
+        ld a,9
+        out (c),a
+        ld a,($1000)
+        and $0F
+        cp 9
+        jr z,.done
+        ld e,1
+.done:  ld a,e
         ld (RESULT),a
 .away:  ld bc,MODE
         ld a,1

@@ -22,6 +22,7 @@ public:
     std::string name; // as the archive has it, '/' between folders and after a folder's name
     std::uint64_t size = 0;
     bool folder = false;
+    bool encrypted = false;
   };
 
   // Copies `data`, so a temporary is fine. `name` is the archive's own: a file packed alone gets its name from it.

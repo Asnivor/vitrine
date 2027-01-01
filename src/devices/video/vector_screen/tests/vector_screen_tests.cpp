@@ -9,9 +9,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <span>
 #include <vector>
 
 using vitrine::devices::BeamStroke;
+using vitrine::devices::LightFilter;
 using vitrine::devices::VectorScreen;
 
 namespace {
@@ -36,12 +38,13 @@ struct Picture {
 };
 
 // A unit is a dot.
-Picture shown(const std::vector<BeamStroke>& strokes) {
+Picture shown(const std::vector<BeamStroke>& strokes, int glow = 0, std::span<const LightFilter> sheet = {}) {
   VectorScreen screen(kWidth / 2, kHeight / 2);
   screen.set_size(kWidth, kHeight);
+  screen.set_glow(glow);
   screen.draw(strokes, kWhite, 100);
   Picture picture;
-  screen.develop(picture.pixels.data(), kWidth);
+  screen.develop(picture.pixels.data(), kWidth, sheet);
   return picture;
 }
 
@@ -84,4 +87,41 @@ TEST_CASE("Vector screen: nothing is drawn outside the tube", "[vector_screen]")
   CHECK(through.at(0, 240) > 60);
   CHECK(through.at(kWidth - 1, 240) > 60);
   CHECK(shown({{500, 500, 900, 900, 100'000}}).lit() == 0);
+}
+
+TEST_CASE("Vector screen: what is bright has a halo, which fades with the distance", "[vector_screen]") {
+  const std::vector<BeamStroke> spot{{0, 0, 0, 0, 4000}};
+  const Picture bare = shown(spot);
+  const Picture glowing = shown(spot, 100);
+  CHECK(bare.at(190, 240) == 0);
+  CHECK(glowing.at(190, 240) > glowing.at(200, 240));
+  CHECK(glowing.at(200, 240) > 0);
+  CHECK(glowing.at(180, 240) >= bare.at(180, 240));
+  // The same on all sides, and none far away. The middle lies between two dots.
+  CHECK(std::abs(glowing.at(190, 240) - glowing.at(169, 240)) <= 1);
+  CHECK(std::abs(glowing.at(190, 240) - glowing.at(180, 250)) <= 1);
+  CHECK(glowing.at(20, 20) == 0);
+  CHECK(shown(spot, 300).at(190, 240) > glowing.at(190, 240));
+  // Light with colours has a halo of its own colour
+  VectorScreen screen(kWidth / 2, kHeight / 2);
+  screen.set_size(kWidth, kHeight);
+  screen.set_glow(100);
+  screen.draw(spot, {256, 0, 0}, 100);
+  Picture red;
+  screen.develop(red.pixels.data(), kWidth);
+  const std::uint32_t beside = red.pixels[240 * kWidth + 190];
+  CHECK((beside >> 16 & 0xFF) > 0);
+  CHECK((beside & 0xFFFF) == 0);
+}
+
+TEST_CASE("Vector screen: a bright line comes through a coloured sheet paler than a faint one", "[vector_screen]") {
+  const std::vector<LightFilter> blue(static_cast<std::size_t>(kWidth) * kHeight,
+                                      LightFilter{{26, 64, 256}, {0, 10, 40}});
+  const auto red_to_blue = [&](int light) {
+    const std::uint32_t dot = shown({{-100, 0, 100, 0, light}}, 0, blue).pixels[240 * kWidth + 180];
+    return static_cast<int>((dot >> 16 & 0xFF) * 100 / (dot & 0xFF));
+  };
+  CHECK(red_to_blue(200 * 40) < 25);
+  CHECK(red_to_blue(200 * 2000) > 60);
+  CHECK(shown({}, 0, blue).pixels[0] == 0xFF000A28); // the sheet itself, where the tube is dark
 }

@@ -26,7 +26,9 @@ namespace vitrine::cores {
 // rate: 8 data bits, even parity (unless the parity jumpering inhibits it) and one stop bit.
 class Lx385 {
 public:
-  Lx385(emu::ControllerDefinition& controller, const std::int64_t& clock, int baud, bool parity_inhibited);
+  // `accelerate`: a program that waits for the next byte gets it at once, the tape and the UART being run on to it.
+  Lx385(emu::ControllerDefinition& controller, const std::int64_t& clock, int baud, bool parity_inhibited,
+        bool accelerate);
 
   // Attaches both recorders' slots (the UART shares one; the other is the second recorder the monitor's B chooses).
   void attach(SlotBay& bay);
@@ -40,7 +42,7 @@ public:
   // Ports EE and EF.
   [[nodiscard]] std::uint8_t read_data();
   void write_data(std::uint8_t value) { uart_.transmit(value); }
-  [[nodiscard]] std::uint8_t read_status() const;
+  [[nodiscard]] std::uint8_t read_status();
   void write_control(std::uint8_t value);
 
   // Runs the 38.4 kHz sampler and output oscillator and the UART's 16x clock up to `limit`.
@@ -54,6 +56,8 @@ public:
   static constexpr std::int64_t kCpuHz = 1'920'000;
 
 private:
+  void run_on_to_byte();
+
   // The AY-3-1015's pins, as the LX385 wires them.
   class Uart {
   public:
@@ -109,6 +113,8 @@ private:
   void sample_tick(std::int64_t now);
 
   const std::int64_t& clock_;
+  bool accelerate_;
+  bool waiting_ = false; // the last look at the status found no byte
   int baud_ = 1200;
   int uart_period_ = 100; // CPU cycles of one 16x clock: 1.92 MHz / (16 x baud)
   int wave_filter_ = 6;

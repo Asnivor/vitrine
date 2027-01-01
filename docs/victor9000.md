@@ -23,6 +23,8 @@ Written (2026-12-23).
 `.img`: the sectors in order, one side (626,688 bytes) or two (1,224,192), reading and writing. The ROM starts the disk
 in drive A by itself: nothing is typed.
 
+`.a2r`: Applesauce's flux captures, reading. What the machine writes comes out as `.img`.
+
 ## 4. Firmware
 
 All local only: two versions of the boot ROM (`universal`, the default, and `old`), the 8048's, the GCR decoder and the
@@ -34,7 +36,8 @@ ours, so what their real ones do isn't tested by it, only the wiring.
 
 ## 5. Notes
 
-- A2R images; those found are of disks that are here as `.img` too.
+- Of the four `.a2r` captures tried, three give the same sectors as their `.img` files, every one of them. The fourth
+  (*MS-BASIC 1.25-2.5*) has 28 sectors that can't be read in any of its captures.
 
 ## Open items
 

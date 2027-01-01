@@ -62,7 +62,17 @@ using Handle = std::unique_ptr<archive, FreeArchive>;
 
 std::runtime_error damaged(archive* a) {
   const char* why = archive_error_string(a);
-  return std::runtime_error(std::string("this archive can't be read: ") + (why != nullptr ? why : "it is damaged"));
+  const std::string text = why != nullptr ? why : "it is damaged";
+  std::string lower(text);
+  std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (lower.find("encrypted") != std::string::npos || lower.find("password") != std::string::npos) {
+    return std::runtime_error("this archive is password protected");
+  }
+  if ((archive_format(a) == ARCHIVE_FORMAT_RAR || archive_format(a) == ARCHIVE_FORMAT_RAR_V5) &&
+      (lower.find("volume") != std::string::npos || lower.find("multi-volume") != std::string::npos)) {
+    return std::runtime_error("it is only one volume of a RAR archive");
+  }
+  return std::runtime_error(std::string("this archive can't be read: ") + text);
 }
 
 Handle open(std::span<const std::byte> data) {
@@ -93,6 +103,10 @@ archive_entry* next(archive* a) {
   const int result = archive_read_next_header(a, &entry);
   if (result == ARCHIVE_EOF) {
     return nullptr;
+  }
+  if (result == ARCHIVE_RETRY &&
+      (archive_format(a) == ARCHIVE_FORMAT_RAR || archive_format(a) == ARCHIVE_FORMAT_RAR_V5)) {
+    throw std::runtime_error("it is only one volume of a RAR archive");
   }
   if (result < ARCHIVE_WARN) {
     throw damaged(a);
@@ -159,7 +173,8 @@ struct ArchiveReader::Impl {
     while (auto* entry = next(a.get())) {
       Entry e{name_of(entry, entries.size()),
               archive_entry_size_is_set(entry) != 0 ? static_cast<std::uint64_t>(archive_entry_size(entry)) : 0,
-              archive_entry_filetype(entry) == AE_IFDIR};
+              archive_entry_filetype(entry) == AE_IFDIR,
+              archive_entry_is_data_encrypted(entry) != 0 || archive_entry_is_metadata_encrypted(entry) != 0};
       if (e.folder && !e.name.ends_with('/')) {
         e.name += '/';
       }
@@ -224,7 +239,7 @@ struct ArchiveReader::Impl {
         auto reader = std::make_unique<ArchiveReader>(own(at), name);
         for (std::size_t i = 0; i < reader->entries().size(); ++i) {
           const auto& e = reader->entries()[i];
-          files.push_back({name + "/" + e.name, e.size, e.folder});
+          files.push_back({name + "/" + e.name, e.size, e.folder, e.encrypted});
           places.emplace_back(inner.size(), i);
         }
         inner.push_back(std::move(reader));
@@ -246,7 +261,7 @@ ArchiveReader::ArchiveReader(std::vector<std::byte>&& data, std::string_view nam
   if (starts(data, "PK")) {
     impl_->zip = std::make_unique<ZipReader>(std::move(data));
     for (auto& e : impl_->zip->entries()) {
-      impl_->entries.push_back({std::move(e.name), e.size, e.folder});
+      impl_->entries.push_back({std::move(e.name), e.size, e.folder, e.encrypted});
     }
   } else {
     impl_->data = std::move(data);

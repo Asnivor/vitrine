@@ -80,7 +80,7 @@ emu::SettingsValues load_sync_settings(const Config& config, const emu::CoreFact
 void save_sync_settings(Config& config, const emu::CoreFactory& factory, const emu::SettingsValues& sync) {
   const auto* field = model_field(factory);
   const auto keys = factory.per_model_sync_keys();
-  if (field == nullptr || keys.empty()) {
+  if (field == nullptr) {
     config.set_settings(core_path(factory), sync);
     return;
   }
@@ -88,13 +88,20 @@ void save_sync_settings(Config& config, const emu::CoreFactory& factory, const e
   const auto& model = sync.get_string(field->key);
   const bool switched = before.get_string(field->key) != model;
   config.set_settings(core_path(factory), sync);
+  config.set_string(core_path(factory) + "/" + field->key, model); // the machine is a choice, the usual one too
   const auto path = model_path(factory, model);
+  auto usual = sync;
+  apply_model_defaults(factory, usual);
   for (const auto& key : keys) {
     config.erase(core_path(factory) + "/" + key);
     if (switched && sync.get(key) == before.get(key)) {
       continue;  // carried over from the previous model, not chosen for this one
     }
-    set_config_value(config, path + "/" + key, sync.get(key));
+    if (sync.get(key) == usual.get(key)) {
+      config.erase(path + "/" + key);
+    } else {
+      set_config_value(config, path + "/" + key, sync.get(key));
+    }
   }
 }
 

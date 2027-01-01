@@ -17,7 +17,7 @@
 namespace vitrine::cores::sms {
 
 // What a controller port may have in it.
-enum class PortDevice : std::uint8_t { Pad, Gun, Paddle, Ball, None };
+enum class PortDevice : std::uint8_t { Pad, Gun, Paddle, Ball, BallJapan, None };
 
 // The boards of Mark III, Master System and Game Gear cartridges.
 enum class Board : std::uint8_t {

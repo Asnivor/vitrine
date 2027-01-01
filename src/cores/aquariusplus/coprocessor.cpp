@@ -155,8 +155,10 @@ void Coprocessor::power_on(const Calendar& clock) {
   folder_.clear();
   key_mode_ = 3;
   mouse_ = {};
+  mouse_wheel_ = 0;
   mouse_buttons_ = 0;
   mouse_seen_ = false;
+  pads_ = {};
 }
 
 void Coprocessor::insert(std::shared_ptr<devices::DiskImage> card, bool restored) {
@@ -287,7 +289,7 @@ bool Coprocessor::command() {
     answer_number(static_cast<std::uint32_t>(mouse_[0] / kMouseDivider), 2);
     answer(mouse_[1] / kMouseDivider);
     answer(mouse_buttons_);
-    answer(0); // the wheel
+    answer(static_cast<std::uint8_t>(mouse_wheel_));
     return true;
   case kGetGamePad:
     if (size < 2) {
@@ -301,7 +303,9 @@ bool Coprocessor::command() {
     for (const std::int8_t stick : pads_[in_[1]].sticks) {
       answer(stick);
     }
-    answer_number(0, 2); // the triggers
+    for (const std::uint8_t trigger : pads_[in_[1]].triggers) {
+      answer(trigger);
+    }
     answer_number(pads_[in_[1]].buttons, 2);
     return true;
   case kGetMidi:
@@ -819,17 +823,18 @@ void Coprocessor::tell_about(std::string_view name) {
 
 // ---- the mouse ----
 
-void Coprocessor::move_mouse(int x, int y, std::uint8_t buttons) {
+void Coprocessor::move_mouse(int x, int y, int wheel, std::uint8_t buttons) {
   const std::array<int, 2> steps = {x, y};
   for (std::size_t axis = 0; axis < mouse_.size(); ++axis) {
     mouse_[axis] = std::clamp(mouse_[axis] + steps[axis], 0, (kMouseSpace[axis] - 1) * kMouseDivider);
   }
+  mouse_wheel_ = std::clamp(mouse_wheel_ + wheel, -128, 127);
   mouse_buttons_ = buttons;
-  mouse_seen_ = mouse_seen_ || x != 0 || y != 0 || buttons != 0;
+  mouse_seen_ = mouse_seen_ || x != 0 || y != 0 || wheel != 0 || buttons != 0;
 }
 
 void Coprocessor::sync_state(emu::StateArchive& archive) {
-  archive.section("aqplus_coprocessor", 1, [&] {
+  archive.section("aqplus_coprocessor", 2, [&] {
     archive.sync_vector("in", in_);
     archive.sync_vector("out", out_);
     auto out_at = static_cast<std::uint64_t>(out_at_);
@@ -858,6 +863,19 @@ void Coprocessor::sync_state(emu::StateArchive& archive) {
     archive.sync_array("mouse", std::span(mouse_));
     archive.sync("mouse_buttons", mouse_buttons_);
     archive.sync("mouse_seen", mouse_seen_);
+    if (archive.section_version() >= 2) {
+      archive.sync("mouse_wheel", mouse_wheel_);
+      for (std::size_t index = 0; index < pads_.size(); ++index) {
+        for (std::size_t stick = 0; stick < pads_[index].sticks.size(); ++stick) {
+          archive.sync("pad_" + std::to_string(index) + "_stick_" + std::to_string(stick), pads_[index].sticks[stick]);
+        }
+        for (std::size_t trigger = 0; trigger < pads_[index].triggers.size(); ++trigger) {
+          archive.sync("pad_" + std::to_string(index) + "_trigger_" + std::to_string(trigger),
+                       pads_[index].triggers[trigger]);
+        }
+        archive.sync("pad_" + std::to_string(index) + "_buttons", pads_[index].buttons);
+      }
+    }
     archive.sync("card_used", card_used_);
   });
 }

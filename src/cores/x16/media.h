@@ -30,6 +30,7 @@ public:
   explicit Media(devices::SdCard& socket) : socket_(socket) {}
 
   [[nodiscard]] devices::X16Cartridge* cartridge() const;
+  [[nodiscard]] std::string cartridge_name() const;
   // Whether another cartridge has gone in or come out since the last call.
   [[nodiscard]] bool take_cartridge_change();
 

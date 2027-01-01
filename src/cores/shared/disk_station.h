@@ -15,9 +15,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores {
@@ -34,18 +37,21 @@ struct DiskMechanism {
   bool two_steps_for_40_tracks = false;
   int first_unit = 0; // the number by which a uPD765 selects the first drive
   int drives = 2;     // how many are fitted: one (the NC200) or two
+  int first_slot = 0; // zero-based offset of this unit's media slots
 };
 
 // One floppy drive's slot: its disks, the one in, and each written disk back as an image of the machine's own raw
 // format (its sectors one after another, cylinder by cylinder with the sides together).
 class DiskSlot final : public QueuedSlot<std::shared_ptr<devices::FluxDisk>> {
 public:
+  using Load = std::function<devices::FluxDisk(std::span<const std::uint8_t> image, std::string_view name)>;
+
   // `extensions[0]` names the format a changed disk is saved in: D88, an Extended DSK (edsk), or the raw one, which has
   // no header and whose geometry says what is in it.
   DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive,
-           bool two_steps_for_40_tracks = false)
+           bool two_steps_for_40_tracks = false, Load load = {})
       : QueuedSlot(with_flux_images(std::move(slot))), geometry_(geometry), drive_(drive),
-        two_steps_for_40_tracks_(two_steps_for_40_tracks) {}
+        two_steps_for_40_tracks_(two_steps_for_40_tracks), load_(std::move(load)) {}
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override;
@@ -65,6 +71,7 @@ private:
   devices::DiskGeometry geometry_;
   devices::FloppyDrive& drive_;
   const bool two_steps_for_40_tracks_;
+  const Load load_;
 };
 
 // One or two floppy drives with their slots, and what the frontend shows of them, whatever controller they are on.
@@ -87,7 +94,8 @@ public:
   [[nodiscard]] std::string drive_slot_id(int drive) const override { return slot_id(static_cast<std::size_t>(drive)); }
 
 protected:
-  DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> extensions, DiskMechanism mechanism);
+  DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> extensions, DiskMechanism mechanism,
+             DiskSlot::Load load = {});
 
   // Runs a controller to this moment.
   template <class Controller>
@@ -138,7 +146,7 @@ private:
 class DiskStation final : public DiskDrives {
 public:
   DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
-              DiskMechanism mechanism = {});
+              DiskMechanism mechanism = {}, DiskSlot::Load load = {});
 
   void reset(std::int64_t now);
   void catch_up(std::int64_t now) { run(controller_, now); }
@@ -158,7 +166,7 @@ private:
 class Upd765Station final : public DiskDrives {
 public:
   Upd765Station(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
-                DiskMechanism mechanism = {});
+                DiskMechanism mechanism = {}, DiskSlot::Load load = {});
 
   void reset(std::int64_t now);
   void catch_up(std::int64_t now) { run(controller_, now); }

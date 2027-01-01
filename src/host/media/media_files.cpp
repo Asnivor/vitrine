@@ -222,7 +222,11 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   constexpr std::uintmax_t kMaxBytes = 32u << 20; // each
   const bool sheet = ext == ".cue";
   const bool program = ext == ".nex" && !dir.empty();
-  auto set = sheet ? cue_sheet_files(file) : program ? program_folder(file) : std::vector<std::filesystem::path>{};
+  const bool visual_memory = ext == ".vmi";
+  auto set = sheet ? cue_sheet_files(file)
+             : program
+                 ? program_folder(file)
+                 : (visual_memory ? std::vector<std::filesystem::path>{file} : std::vector<std::filesystem::path>{});
   // A disc's subcode is a companion of the image, not a track that the cue sheet names.
   const bool disc = sheet || ext == ".chd" || ext == ".iso";
   bool subcode = false;
@@ -235,6 +239,15 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
       continue;
     }
     const auto& p = e.path();
+    if (visual_memory) {
+      if (lower(utf8(p.extension())) == ".vms") {
+        set.push_back(p);
+        if (set.size() > kMaxFiles) {
+          return std::nullopt;
+        }
+      }
+      continue;
+    }
     const auto name = lower(utf8(p.stem()));
     if (disc && name == stem) {
       const auto suffix = lower(utf8(p.extension()));
@@ -265,7 +278,7 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   if (subcode && !sheet && std::filesystem::file_size(long_path(file), ec) > kMaxBytes && !ec) {
     set.push_back(file); // larger than a sibling may be
   }
-  if (set.size() < 2) {
+  if (set.size() < 2 && !visual_memory) {
     return std::nullopt;
   }
   std::ranges::sort(set);

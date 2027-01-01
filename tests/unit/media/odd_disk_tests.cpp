@@ -279,7 +279,7 @@ TEST_CASE("Media: an A2R is a Macintosh's if its disk is of 3.5 inches", "[media
     return matches.empty() ? std::string() : std::string(matches.front().format->id);
   };
   head[49] = 1; // the drive: a 5.25-inch one
-  CHECK(first().empty());
+  CHECK(first() == "apple2a2r");
   head[49] = 2;
   CHECK(first() == "a2r");
 }

@@ -7,3 +7,5 @@ CE-150's ROM, port chip and cassette recorder (not its plotter).
 After MAME's `pc1500.cpp`. See `docs/pc1500.md`.
 
 The core exposes P, S, X, Y, U, A and T to the debugger and traces LH5801 instructions.
+
+`.bas` and `.txt` files are typed as BASIC listings through the machine's own keys.

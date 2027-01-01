@@ -407,6 +407,21 @@ TEST_CASE("Super Nintendo: the Super Multitap has two pairs", "[snes]") {
   CHECK(bench.port.read(false) == 2);
 }
 
+TEST_CASE("Super Nintendo: the Twin Tap has two one-button units", "[snes][twintap]") {
+  Bench bench(PortDevice::TwinTap);
+  bench.latch();
+  CHECK(bench.read(16) == 0x000E);
+  bench.hold({"Twin Tap 1"});
+  bench.latch();
+  CHECK(bench.read(16) == 0x400E);
+  bench.hold({"Twin Tap 2"});
+  bench.latch();
+  CHECK(bench.read(16) == 0x800E);
+  bench.hold({"Twin Tap 1", "Twin Tap 2"});
+  bench.latch();
+  CHECK(bench.read(16) == 0xC00E);
+}
+
 TEST_CASE("Super Nintendo: the Super Scope's switch and its place", "[snes]") {
   Bench bench(PortDevice::SuperScope);
   const std::initializer_list<std::pair<std::string_view, int>> kPlace = {{"Super Scope X", 100},

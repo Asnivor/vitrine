@@ -106,6 +106,7 @@ public:
       // Siemens' and MPI's drives: one side, 40 tracks
       : Base("Osborne 1 Controller", static_cast<double>(kCpuHz), {40, 1, 300, 400, 6, 15}), floppy_(drives_, kCpuHz),
         screen_pac_(params.sync_settings.get_bool("screen_pac")) {
+    has_printer_ = true;
     load_roms(params);
     view_width_ = screen_pac_ ? kViewWidth * 2 : kViewWidth;
     pixels_.assign(static_cast<std::size_t>(view_width_) * kViewHeight, osborne::kBlack);
@@ -259,7 +260,7 @@ public:
     ieee_pia_.run_events(time);
     video_pia_.run_events(time);
     if (acia_.transmit_ready()) {
-      (void)acia_.transmit(); // nothing is connected to the serial port
+      print(acia_.transmit());
     }
     cpu_.FlagI = ieee_pia_.irqa() || video_pia_.irqa() || acia_.irq();
     next_sync_ = std::max(time + 1, least(next_line_at_, ieee_pia_.next_event(), video_pia_.next_event()));
@@ -358,7 +359,11 @@ private:
       floppy_.write(offset & 3, value, time);
     }
     if (is_ieee(offset)) {
+      const bool strobed = (ieee_pia_.value_b() & 0x20) != 0;
       ieee_pia_.write(offset & 3, value, time);
+      if (!strobed && (ieee_pia_.value_b() & 0x20) != 0) { // a parallel printer on this port: the byte is upside down
+        print(static_cast<std::uint8_t>(~ieee_pia_.value_a()));
+      }
     }
     if (is_serial(offset)) {
       acia_.write(offset & 1, value);
@@ -456,8 +461,8 @@ private:
     ieee_pia_.b.in_source = 0xFF; // the IEEE bus's lines are pulled up, and nothing is on it
     video_pia_.reset();
     acia_.power_on();
-    acia_.set_cts(true); // no cable: the lines idle
-    acia_.set_dcd(true);
+    acia_.set_cts(false); // low: the printer on the serial port is ready
+    acia_.set_dcd(false);
     floppy_.reset(now());
     rom_mode_ = true;
     ub4a_ = false;

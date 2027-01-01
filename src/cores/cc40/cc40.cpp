@@ -142,7 +142,7 @@ std::vector<std::uint8_t> rom_of(const CoreCreateParams& params, const char* id,
 
 } // namespace
 
-class Cc40 final : public MachineBase, private OnScreenKeyboard {
+class Cc40 final : public MachineBase, private OnScreenKeyboard, private SaveRam {
   using Cpu = devices::Tms7000<Cc40>;
   friend Cpu;
 
@@ -166,6 +166,7 @@ public:
     add_domain(text_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<SaveRam>(*this);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -423,6 +424,31 @@ private:
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"cc40"}; }
+
+  // ---- emu::SaveRam: the fixed RAM and the two battery-backed RAM chips ----
+  [[nodiscard]] std::string save_ram_name() const override {
+    return chip_size_[0] == kLargeChip ? "CC-40-18K" : "CC-40-6K";
+  }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
+    std::vector<std::uint8_t> kept(ram_.begin(), ram_.end());
+    kept.insert(kept.end(), chips_.begin(), chips_.begin() + static_cast<std::ptrdiff_t>(chip_size_[0]));
+    kept.insert(kept.end(), chips_.begin() + kLargeChip,
+                chips_.begin() + kLargeChip + static_cast<std::ptrdiff_t>(chip_size_[1]));
+    return kept;
+  }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    const std::size_t kept_size = ram_.size() + chip_size_[0] + chip_size_[1];
+    if (data.size() != kept_size) {
+      power_on();
+      return;
+    }
+    std::copy_n(data.begin(), ram_.size(), ram_.begin());
+    data = data.subspan(ram_.size());
+    std::copy_n(data.begin(), chip_size_[0], chips_.begin());
+    data = data.subspan(chip_size_[0]);
+    std::copy_n(data.begin(), chip_size_[1], chips_.begin() + kLargeChip);
+    switch_on(); // the ROM performs its normal warm start with the retained memory
+  }
 
   std::vector<std::uint8_t> cpu_rom_;
   std::vector<std::uint8_t> system_rom_;

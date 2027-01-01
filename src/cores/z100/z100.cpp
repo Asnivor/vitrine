@@ -18,9 +18,11 @@
 
 #include "cores/z100/z100.h"
 
+#include "cores/shared/i8080_debug.h"
 #include "cores/shared/i8086_unit.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pc_drives.h"
+#include "cores/shared/serial_file_slot.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/z100/keyboard.h"
 #include "cores/z100/video.h"
@@ -36,6 +38,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -95,7 +98,13 @@ std::size_t ram_bytes(const CoreCreateParams& params) {
 
 bool european(const CoreCreateParams& params) { return params.sync_settings.get_string("refresh") == "50"; }
 
-class Z100 final : public MachineBase, private OnScreenKeyboard, private Printer {
+class Z100 final : public MachineBase,
+                   public emu::Debuggable,
+                   public emu::Disassembler,
+                   public emu::Tracer,
+                   public emu::ExecHooks,
+                   private OnScreenKeyboard,
+                   private Printer {
 public:
   explicit Z100(const CoreCreateParams& params)
       : MachineBase("Zenith Z-100 Controller", kClockHz, european(params) ? kFrameClocks50 : kFrameClocks60),
@@ -105,13 +114,16 @@ public:
         switches_(switches(params)), video_(params.sync_settings.get_string("video_memory") != "32", video_mapping_),
         keyboard_(controller_, keyboard_program_),
         slots_{drive_slot("drive_a", "Drive A"), drive_slot("drive_b", "Drive B")}, second_link_{this},
-        second_(second_link_), unit_(*this) {
+        second_(second_link_),
+        second_debug_(second_, [this](std::uint16_t address) { return look_at_bus(second_address(address)); }),
+        unit_(*this) {
     add_power_buttons();
     for (std::size_t index = 0; index < slots_.size(); ++index) {
       floppy_.drives[index] = &slots_[index].drive();
       reports_.attach(slots_[index]);
       media_.attach(slots_[index]);
     }
+    media_.attach(serial_slot_);
     absent_.configure_timing(kClockHz);
     floppy_.drives[2] = &absent_;
     floppy_.drives[3] = &absent_;
@@ -134,13 +146,14 @@ public:
     add_domain(unit_.bus_domain());
     add_domain(video_domain_);
     add_domain(rom_domain_);
-    offer_debugger(unit_);
+    offer_debugger(*this);
     offer<MediaBay>(media_);
     offer<DriveActivity>(reports_);
     offer<DiskInfo>(reports_);
     offer<DriveLight>(reports_);
     offer<OnScreenKeyboard>(*this);
     offer<Printer>(*this);
+    printed_.reserve(kPrintedRoom);
     put_settings(params.settings);
     power_on();
   }
@@ -170,9 +183,60 @@ public:
     set_monitor(settings.get_string("monitor"));
   }
 
+  // ---- the debugger follows whichever processor has the bus ----
+  [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    return i8088_runs_ ? unit_.registers() : second_debug_.registers();
+  }
+
+  bool set_register(std::string_view name, std::uint64_t value) override {
+    return i8088_runs_ ? unit_.set_register(name, value) : second_debug_.set_register(name, value);
+  }
+
+  [[nodiscard]] std::uint64_t total_cycles() const override {
+    return i8088_runs_ ? unit_.total_cycles() : second_debug_.total_cycles();
+  }
+
+  [[nodiscard]] std::string cpu_name() const override { return i8088_runs_ ? "8088" : "8085"; }
+  [[nodiscard]] std::string pc_register() const override { return "PC"; }
+  [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
+    return i8088_runs_ ? unit_.disassemble(address) : second_debug_.disassemble(address);
+  }
+
+  [[nodiscard]] std::string trace_header() const override {
+    return i8088_runs_ ? unit_.trace_header() : second_debug_.trace_header();
+  }
+
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override {
+    unit_.set_trace_sink(sink);
+    second_debug_.set_trace_sink(std::move(sink));
+  }
+
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override {
+    unit_.set_exec_hook(hook);
+    second_debug_.set_exec_hook(std::move(hook));
+  }
+
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    const bool unit = unit_.set_step_hook(hook);
+    const bool second = second_debug_.set_step_hook(std::move(hook));
+    return unit && second;
+  }
+
+  bool set_port_write_hook(std::function<void(std::uint64_t, std::uint8_t)> hook) override {
+    const bool unit = unit_.set_port_write_hook(hook);
+    const bool second = second_debug_.set_port_write_hook(std::move(hook));
+    return unit && second;
+  }
+
+  bool set_ram_access_hook(std::function<void(std::uint64_t, bool)> hook) override {
+    const bool unit = unit_.set_ram_access_hook(hook);
+    const bool second = second_debug_.set_ram_access_hook(std::move(hook));
+    return unit && second;
+  }
+
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("z100", 1, [&] {
+    archive.section("z100", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("bad_parity", std::span(bad_parity_));
       archive.sync("memory_control", memory_control_);
@@ -213,6 +277,11 @@ public:
       floppy_.sync_state(archive);
       second_.sync_state(archive);
       unit_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        serial_slot_.file().sync_state(archive);
+      } else {
+        serial_slot_.file().rewind();
+      }
     });
   }
 
@@ -291,14 +360,19 @@ private:
   static constexpr int kFloppyData = 0xB3;
   static constexpr int kFloppyWaits = 0x40; // of its control port
   static constexpr int kVerticalSyncLine = 0x10; // of the main 6821's port A
+  static constexpr std::size_t kPrintedRoom = 32768;
 
   // The 8085's pins.
   struct SecondLink {
     Z100* machine;
     std::uint8_t fetch(std::uint16_t address) { return read(address); }
-    std::uint8_t read(std::uint16_t address) { return machine->read_bus(machine->second_address(address)); }
+    std::uint8_t read(std::uint16_t address) {
+      machine->second_ram_access(address, false);
+      return machine->read_bus(machine->second_address(address));
+    }
     void write(std::uint16_t address, std::uint8_t value) {
       machine->write_bus(machine->second_address(address), value);
+      machine->second_ram_access(address, true);
     }
     std::uint8_t input(std::uint8_t port) {
       machine->wait_for_port(port);
@@ -307,8 +381,9 @@ private:
     void output(std::uint8_t port, std::uint8_t value) {
       machine->wait_for_port(port);
       machine->write_io(port, value, false);
+      machine->second_port_write(port, value);
     }
-    static void instruction_start(std::uint16_t, bool) {}
+    void instruction_start(std::uint16_t pc, bool interrupt) { machine->second_instruction(pc, interrupt); }
     [[nodiscard]] static bool serial_in() { return false; }
     static void serial_out(bool) {}
   };
@@ -364,6 +439,7 @@ private:
     for (devices::Scn2661& serial : serial_) {
       serial.reset();
     }
+    serial_slot_.file().rewind();
     floppy_.reset();
     write_floppy_control(0);
     second_.reset_line();
@@ -398,6 +474,14 @@ private:
     }
   }
 
+  void second_instruction(std::uint16_t pc, bool interrupt) { second_debug_.instruction(pc, interrupt); }
+  void second_port_write(std::uint8_t port, std::uint8_t value) { second_debug_.port_write(port, value); }
+  void second_ram_access(std::uint16_t address, bool write) {
+    if (second_is_ram(address)) {
+      second_debug_.ram_access(address, write);
+    }
+  }
+
   void wait_for_port(std::uint8_t port) {
     static_cast<void>(io_wait(port));
     while (!bus_ready()) {
@@ -413,6 +497,15 @@ private:
   }
   [[nodiscard]] std::uint32_t second_address(std::uint16_t address) const {
     return static_cast<std::uint32_t>(high_address_) << 16 | address;
+  }
+
+  [[nodiscard]] bool second_is_ram(std::uint16_t address) const {
+    const std::uint32_t at = second_address(address);
+    if (shows_rom(at) || (at >= kVideoStart && at < kVideoEnd)) {
+      return false;
+    }
+    const std::size_t decoded_at = at < kDecodedBytes ? decoded(at) : at;
+    return decoded_at < ram_.size();
   }
 
   [[nodiscard]] bool shows_rom(std::uint32_t address) const {
@@ -609,7 +702,9 @@ private:
     const int port_a = main_port_.value_a();
     const bool strobe = (port_a & kStrobe) != 0;
     if (strobe_ && !strobe) {
-      printed_.push_back(static_cast<std::uint8_t>((main_port_.value_b() & 0xFC) | (port_a & 3)));
+      if (printed_.size() < kPrintedRoom) {
+        printed_.push_back(static_cast<std::uint8_t>((main_port_.value_b() & 0xFC) | (port_a & 3)));
+      }
       printer_done_at_ = clock_ + kPrinterClocks;
       set_printer_busy(true);
     }
@@ -700,13 +795,30 @@ private:
     }
   }
 
-  // Nothing is at the other ends.
+  // The first, at E8, is J1, for a printer, where CP/M-85 lists; the second is J2, for a modem, where another
+  // computer may be (CP/M-85's UR1: and UC1:).
   void run_serial(std::int64_t now) {
     const std::int64_t before = serial_clocks_;
     serial_clocks_ = now * 3072 / 3125; // 4.9152 MHz
-    for (devices::Scn2661& serial : serial_) {
+    for (std::size_t index = 0; index < serial_.size(); ++index) {
+      devices::Scn2661& serial = serial_[index];
       serial.clock(static_cast<int>(serial_clocks_ - before));
-      static_cast<void>(serial.take_sent());
+      const std::optional<std::uint8_t> byte = serial.take_sent();
+      if (byte.has_value()) {
+        if (index == 0 && printed_.size() < kPrintedRoom) {
+          printed_.push_back(*byte);
+        } else if (index == 1) {
+          serial_slot_.file().heard(*byte);
+        }
+      }
+      if (index == 1) {
+        const std::int64_t byte_time =
+            static_cast<std::int64_t>(serial.character_clocks()) * kClockHz / devices::Scn2661::kClockHz;
+        if (const auto received =
+                serial_slot_.file().next(now, byte_time, kClockHz, serial.receiver_on(), !serial.receiver_ready())) {
+          serial.receive(*received);
+        }
+      }
     }
   }
 
@@ -768,6 +880,7 @@ private:
   std::array<devices::Scn2661, 2> serial_;
 
   SlotBay media_;
+  SerialFileSlot serial_slot_;
   std::array<PcDriveSlot, 2> slots_;
   devices::FloppyDrive absent_{devices::FloppyDriveProfile::kFloppy525Pc360};
   PcDriveReports reports_;
@@ -804,6 +917,7 @@ private:
   ByteSpanDomain rom_domain_{"ROM", std::span<std::uint8_t>{}, false};
   SecondLink second_link_;
   devices::I8085<SecondLink> second_;
+  I8080Debug<devices::I8085<SecondLink>> second_debug_;
   I8086Unit<Z100, false> unit_;
 };
 

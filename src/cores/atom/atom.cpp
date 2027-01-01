@@ -200,6 +200,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     poll_input(input);
     auto& m = *machine_;
+    m.printer.begin_frame();
     m.input_read = false;
     const std::uint64_t before = m.cpu_cycles();
     m.execute_frame(flags.render_video);
@@ -284,6 +285,8 @@ protected:
     case ServiceId::DriveActivity: return machine_->has_disk() ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::DiskInfo: return machine_->has_disk() ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::Printer:
+      return static_cast<Printer*>(&machine_->printer);
     case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
     case ServiceId::Tracer: return static_cast<Tracer*>(this);

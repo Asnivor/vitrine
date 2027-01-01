@@ -15,6 +15,7 @@
 #include <cstring>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace vitrine::frontend {
 
@@ -370,6 +371,7 @@ void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
 
   virtual_w_ = video.virtual_width;
   virtual_h_ = video.virtual_height;
+  smooth_ = video.smooth;
   has_frame_ = true;
   make_glow(cmd);
 }
@@ -385,8 +387,9 @@ bool Presenter::upload_pending(SDL_GPUCommandBuffer* cmd) {
   }
   const PendingImage image = std::move(*pending_);
   pending_.reset();
-  const emu::VideoView view{image.pixels.data(), image.width,         image.height,
-                            image.width,         image.virtual_width, image.virtual_height};
+  emu::VideoView view{image.pixels.data(), image.width,         image.height,
+                      image.width,         image.virtual_width, image.virtual_height};
+  view.smooth = smooth_; // a picture of the same machine
   upload(cmd, view);
   return true;
 }
@@ -463,12 +466,12 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   bezel_layout_.reset();
   if (mode == Mode::Picture) {
     const int room = std::max(static_cast<int>(target_w) - reserved_left_ - reserved_right_, 1);
-    Rect r = fit_picture(virtual_w_, virtual_h_, room, static_cast<int>(target_h), integer_scaling_);
+    Rect r = fit_picture(virtual_w_, virtual_h_, room, static_cast<int>(target_h), whole_multiples());
     r.x += reserved_left_;
     if (bezel_ != nullptr) {
       const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_,
                                     bezel_room(reserved_left_, room, static_cast<int>(target_h), bezel_fit_),
-                                    integer_scaling_, bezel_fit_);
+                                    whole_multiples(), bezel_fit_);
       if (layout.screen.w > 0) {
         r = layout.screen;
         bezel_layout_ = layout;
@@ -606,8 +609,9 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
 Rect Presenter::content_rect(int target_w, int target_h) const {
   const int room = std::max(target_w - reserved_left_ - reserved_right_, 1);
   if (bezel_ != nullptr) {
-    const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h, bezel_fit_),
-                                  integer_scaling_, bezel_fit_);
+    const auto layout =
+        fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h, bezel_fit_),
+                  whole_multiples(), bezel_fit_);
     if (layout.screen.w > 0) {
       // the part of the case inside the window
       const int x0 = std::max(layout.device.x, 0);
@@ -617,7 +621,7 @@ Rect Presenter::content_rect(int target_w, int target_h) const {
       return {x0, y0, x1 - x0, y1 - y0};
     }
   }
-  Rect r = fit_picture(virtual_w_, virtual_h_, room, target_h, integer_scaling_);
+  Rect r = fit_picture(virtual_w_, virtual_h_, room, target_h, whole_multiples());
   r.x += reserved_left_;
   return r;
 }
@@ -646,10 +650,19 @@ void Presenter::draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, st
   u.body[3] = m.case_radius * static_cast<float>(d.h);
   rgb(m.recess, u.walls);
   u.walls[3] = m.tube_radius * static_cast<float>(sc.h);
-  const std::size_t count = std::min<std::size_t>(m.shapes.size(), 24);
+  const std::size_t count = std::min(m.shapes.size(), kMaxBezelShapes);
   u.info[0] = static_cast<float>(count);
   u.info[1] = bezel_lamp_ ? 1.0f : 0.0f;
   u.info[3] = (m.recess_radius >= 0 ? m.recess_radius : 1.6f * m.tube_radius) * static_cast<float>(sc.h);
+  if (m.hinge > 0) {
+    const float half = (m.side_by_side ? kBezelHingeBeside : kBezelHinge) / 2;
+    const auto across = static_cast<float>(sc.w);
+    const auto down = static_cast<float>(sc.h);
+    u.hinge[0] = m.side_by_side ? u.screen[0] + (m.hinge - half) * across : u.screen[0];
+    u.hinge[1] = m.side_by_side ? u.screen[1] : u.screen[1] + (m.hinge - half) * down;
+    u.hinge[2] = m.side_by_side ? u.screen[0] + (m.hinge + half) * across : u.screen[0] + across;
+    u.hinge[3] = m.side_by_side ? u.screen[1] + down : u.screen[1] + (m.hinge + half) * down;
+  }
   for (std::size_t i = 0; i < count; ++i) {
     const auto& sh = m.shapes[i];
     u.shape_rect[i][0] = sh.x0, u.shape_rect[i][1] = sh.y0, u.shape_rect[i][2] = sh.x1, u.shape_rect[i][3] = sh.y1;

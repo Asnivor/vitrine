@@ -48,6 +48,28 @@ TEST_CASE("Octopus: MS-DOS starts, answers the keyboard, and every key is bound"
   cores::testing::check_controls(machine);
 }
 
+TEST_CASE("Octopus: MS-DOS prints on both ports", "[octopus][local]") {
+  TestMachine machine("octopus", "octopus");
+  machine.insert_file("drive_a", kDisks / "octmsdos.imd");
+  CHECK(machine.run_until([&] { return shows(machine, "Command v. 2.11"); }, kStartFrames));
+  machine.run(kPromptFrames);
+  const auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  for (const char* device : {"PRN", "AUX"}) { // the parallel port and the first serial one
+    CAPTURE(device);
+    machine.type("ECHO HELLO");
+    machine.press_shifted("Key Shift", "Key .");
+    machine.type(device);
+    std::string text;
+    for (int frame = 0; frame < 400; ++frame) {
+      frame < 4 ? machine.press({"Key Enter"}, 1, 0) : machine.run(1);
+      const auto printed = printer->printed();
+      text.append(printed.begin(), printed.end());
+    }
+    CHECK(text == "hello\r\n");
+  }
+}
+
 TEST_CASE("Octopus: a Z80 program runs under CP/M and gives the bus back", "[octopus][local]") {
   TestMachine machine("octopus", "octopus");
   machine.insert_file("drive_a", kDisks / "octdiag.imd");

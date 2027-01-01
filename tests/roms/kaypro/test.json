@@ -658,7 +658,7 @@
         ]
       },
       "digests": {
-        "video": "a11a55a8eb5e9679",
+        "video": "93904ebff9392396",
         "audio": "4c9524b0284efa57",
         "memory": "1c4dd8957098fad5",
         "lag_frames": 465
@@ -1211,7 +1211,7 @@
         ]
       },
       "digests": {
-        "video": "c32e25afe12e6ee4",
+        "video": "a0307873e2f1f70e",
         "audio": "c4bdbd4cab6efb8b",
         "memory": "989110750518a2e9",
         "lag_frames": 1339

@@ -42,6 +42,7 @@ struct Config {
   std::optional<CpmBoard::Kind> cpm_board;
   bool accelerate_loaders = true;
   int volume = 75;
+  int tape_volume = 0;
 };
 
 class Machine;
@@ -140,6 +141,7 @@ public:
 
   // ---- settings (cosmetic) ----
   void set_volume(int volume);
+  void set_tape_volume(int volume);
 
   // ---- the picture ----
   [[nodiscard]] const std::uint32_t* picture() const { return picture_.data(); }
@@ -190,6 +192,7 @@ private:
 
   devices::Z80Ctc ctc_;
   devices::OneBitBeeper beeper_{"P2000T"};
+  devices::OneBitBeeper tape_beeper_{"P2000T tape"}; // for the ear alone: no part of the state
   devices::StereoSynth synth_;
   Mdcr mdcr_;
   std::optional<DiskBoard> disk_board_;

@@ -634,6 +634,12 @@
      ]
     },
     {
+     "key": "multiface_switch",
+     "name": "Multiface One switch",
+     "about": "The Multiface One's on/off switch. When off, the interface is invisible and its red button has no effect.",
+     "default": true
+    },
+    {
      "key": "currah_speech",
      "name": "Currah MicroSpeech",
      "about": "Currah's speech unit (SP0256-AL2), for games written to talk through it, and BASIC's LET s$=\"...\". Fits the 16K, 48K, 128 and +2. Needs its ROM and the SP0256-AL2's (Firmware).",
@@ -7890,7 +7896,7 @@
     {
      "key": "dos",
      "name": "Disk system",
-     "about": "The disk cartridge in the cartridge port, with its two drives: Dragon Data's DragonDOS (1.0), SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS 1.1, the CoCos'), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or SuperDOS, a CoCo RS-DOS (a CP 400 its maker's own version, Basic Disco, and a CD-6809 Codimex's). A ROM cartridge put in takes the DOS cartridge's place. The Dragon Professional's drives are built in, and it takes none of them.",
+     "about": "The disk cartridge in the cartridge port: Dragon Data's DragonDOS (1.0), SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS 1.1, the CoCos'), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or SuperDOS, a CoCo RS-DOS (a CP 400 its maker's own version, Basic Disco, and a CD-6809 Codimex's). A ROM cartridge put in takes the DOS cartridge's place. The Dragon Professional's drives are built in, and it takes none of them.",
      "default": "DragonDOS",
      "options": [
       {
@@ -7912,6 +7918,22 @@
      ]
     },
     {
+     "key": "disk_drives",
+     "name": "Disk drives",
+     "about": "The drives fitted to a DOS cartridge or the Professional's built-in controller: two or four.",
+     "default": "2",
+     "options": [
+      {
+       "id": "2",
+       "name": "Two"
+      },
+      {
+       "id": "4",
+       "name": "Four"
+      }
+     ]
+    },
+    {
      "key": "auto_tape",
      "name": "Auto start/stop tape",
      "about": "Start the tape when the machine closes the cassette motor relay, and stop it when it opens it, as a recorder plugged into the motor socket does.",
@@ -7926,7 +7948,7 @@
     {
      "key": "printer",
      "name": "Printer",
-     "about": "A Centronics printer on the printer port, printing to a file (the GUI keeps each print job in userdata/printer; the CLI's --printer names the file): LLIST and PRINT #-2 go to it. Without it, BUSY reads high and BASIC waits for a printer that never answers.",
+     "about": "A printer on the Dragon's Centronics port, the Dragon 64's ACIA, or the CoCo's bit-banged serial port, printing to a file (the GUI keeps each print job in userdata/printer; the CLI's --printer names the file). LLIST and PRINT #-2 go to it, on a CoCo at 600 baud.",
      "default": false
     }
    ],
@@ -12017,8 +12039,14 @@
     {
      "key": "flash_load",
      "name": "Flash loading",
-     "about": "The ROM's tape load (LOAD) takes the whole file at once when it starts, without playing it. Off, the tape plays in real time, as on the machine.",
+     "about": "The ROM's tape load (LOAD) takes the whole file at once when it starts, without playing it. Off, the tape plays, as on the machine.",
      "default": false
+    },
+    {
+     "key": "accelerate",
+     "name": "Accelerate tape loading",
+     "about": "The waits between a tape's pulses are cut short; every bit is still read from the signal and the memory loaded is identical. Off, tapes load in real time.",
+     "default": true
     }
    ],
    "settings": [
@@ -12345,7 +12373,7 @@
     {
      "key": "accelerate",
      "name": "Accelerate tape loader",
-     "about": "Shorten the ROM's wait for the next tape burst.",
+     "about": "The waits between a tape's pulses are cut short; every bit is still read from the signal and the memory loaded is identical. Off, tapes load in real time.",
      "default": true
     }
    ],
@@ -14817,7 +14845,8 @@
       "do",
       "po",
       "nib",
-      "woz"
+      "woz",
+      "a2r"
      ]
     },
     {
@@ -14828,7 +14857,8 @@
       "do",
       "po",
       "nib",
-      "woz"
+      "woz",
+      "a2r"
      ]
     },
     {
@@ -14912,6 +14942,7 @@
       "dsk",
       "do",
       "woz",
+      "a2r",
       "dc42",
       "image",
       "img"
@@ -14929,6 +14960,7 @@
       "dsk",
       "do",
       "woz",
+      "a2r",
       "dc42",
       "image",
       "img"
@@ -17581,6 +17613,22 @@
        "name": "SV-806 with Swedish letters"
       }
      ]
+    },
+    {
+     "key": "printer",
+     "name": "Printer",
+     "about": "The SV-802 printer interface in the expander bus. What is printed is kept in a file.",
+     "default": "None",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "SV-802",
+       "name": "SV-802 parallel printer"
+      }
+     ]
     }
    ],
    "settings": [
@@ -17908,6 +17956,50 @@
    ],
    "machine_settings": [
     {
+     "key": "monitor",
+     "name": "Monitor",
+     "about": "The monitor ROM. EXMON 1.1 is the matching standard ROM for the selected model.",
+     "default": "EXMON 1.1",
+     "options": [
+      {
+       "id": "EXMON 1.1",
+       "name": "EXMON 1.1"
+      },
+      {
+       "id": "EXMON 1.2",
+       "name": "EXMON 1.2"
+      },
+      {
+       "id": "DWMON 2.2A",
+       "name": "DWMON 2.2A"
+      },
+      {
+       "id": "DWMON 2.2C",
+       "name": "DWMON 2.2C"
+      },
+      {
+       "id": "DDMON 1.3",
+       "name": "DDMON 1.3"
+      },
+      {
+       "id": "ADSMON",
+       "name": "ADSMON"
+      },
+      {
+       "id": "TVI-MON C V1.5",
+       "name": "TVI-MON C V1.5"
+      },
+      {
+       "id": "ESAG 1.3/B",
+       "name": "ESAG 1.3/B"
+      },
+      {
+       "id": "Standard Monitor 658 ver 1.3/C",
+       "name": "Standard Monitor 658 ver 1.3/C"
+      }
+     ]
+    },
+    {
      "key": "ram",
      "name": "Memory",
      "about": "The RAM fitted: 16K, 32K or 48K.",
@@ -18065,6 +18157,214 @@
        "size": 2048,
        "sha1": "b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0",
        "crc32": "49978d6c"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.exmon12_1",
+     "about": "EXMON 1.2 monitor ROM, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "EXMON 1.2 ex1-2.1e (CRC 7f915d7b)",
+       "size": 2048,
+       "sha1": "9b8cd779019bd736595af888dc86b1ec0e7066c2",
+       "crc32": "7f915d7b"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.exmon12_2",
+     "about": "EXMON 1.2 monitor ROM, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "EXMON 1.2 ex1-2.2e (CRC dc859453)",
+       "size": 2048,
+       "sha1": "c3130a34365a1a7c5ef63188ade90a17780d7b0a",
+       "crc32": "dc859453"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.dwmon22a_1",
+     "about": "DWMON 2.2A monitor ROM, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "DWMON 2.2A dwmon22a.1e (CRC 82f78769)",
+       "size": 2048,
+       "sha1": "6b999738c160557452fc25cbbe9339cfe651768b",
+       "crc32": "82f78769"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.dwmon22a_2",
+     "about": "DWMON 2.2A monitor ROM, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "DWMON 2.2A dwmon22a.2e (CRC 6239871b)",
+       "size": 2048,
+       "sha1": "e687bc9669c310a3d2debb87f79d168017f35f34",
+       "crc32": "6239871b"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.dwmon22c_1",
+     "about": "DWMON 2.2C monitor ROM, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "DWMON 2.2C dwmon22c.1e (CRC a22db498)",
+       "size": 2048,
+       "sha1": "ebedbce7454007f5a02fafe449fd09169173d7b3",
+       "crc32": "a22db498"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.dwmon22c_2",
+     "about": "DWMON 2.2C monitor ROM, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "DWMON 2.2C dwmon22c.2e (CRC 7b22b65a)",
+       "size": 2048,
+       "sha1": "7f23dd308f34b6d795d6df06f2387dfd17f69edd",
+       "crc32": "7b22b65a"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.ddmon13_1",
+     "about": "DDMON 1.3 monitor ROM, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "DDMON 1.3 ddmon.1e (CRC 6ce481da)",
+       "size": 2048,
+       "sha1": "c927762b29a281b7c13d59bb17ea56494c64569b",
+       "crc32": "6ce481da"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.ddmon13_2",
+     "about": "DDMON 1.3 monitor ROM, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "DDMON 1.3 ddmon.2e (CRC 50069b13)",
+       "size": 2048,
+       "sha1": "0808018830fac15cceaed8ff2b19900f77447470",
+       "crc32": "50069b13"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.adsmon_1",
+     "about": "ADSMON monitor ROM, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "ADSMON adsmon.1e (CRC 460f981a)",
+       "size": 2048,
+       "sha1": "bdae1d87b9e8ae2cae11663acd349b9ed2387094",
+       "crc32": "460f981a"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.adsmon_2",
+     "about": "ADSMON monitor ROM, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "ADSMON adsmon.2e (CRC cb3f1dda)",
+       "size": 2048,
+       "sha1": "3fc14306e83d73b9b9afd9b543566e52ba3e008f",
+       "crc32": "cb3f1dda"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.tvimonc15_1",
+     "about": "TVI-MON C V1.5 monitor ROM, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "TVI-MON C V1.5 tvc-1.1e (CRC efc15a18)",
+       "size": 2048,
+       "sha1": "3dee821270a0d83453b18baed88a024dfd0d7a6c",
+       "crc32": "efc15a18"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.tvimonc15_2",
+     "about": "TVI-MON C V1.5 monitor ROM, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "TVI-MON C V1.5 tvc-2.2e (CRC bc194487)",
+       "size": 2048,
+       "sha1": "dcfd916558e3e3be22091c5558ea633c332cf6c7",
+       "crc32": "bc194487"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.esag13b_right",
+     "about": "ESAG 1.3/B monitor ROM, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "ESAG 1.3/B right.1e (CRC 95586fea)",
+       "size": 4096,
+       "sha1": "9263b0c5f059b70799e0704aa18437b04487e1b0",
+       "crc32": "95586fea"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.esag13b_left",
+     "about": "ESAG 1.3/B monitor ROM, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "ESAG 1.3/B left.2e (CRC 153d1628)",
+       "size": 4096,
+       "sha1": "e9421e8eeaa5945d0e1e5135058bfe9796db8458",
+       "crc32": "153d1628"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.smn65813c_1",
+     "about": "Standard Monitor 658 ver 1.3/C, first half (&E000-&E7FF)",
+     "required": false,
+     "files": [
+      {
+       "name": "SM658 13c.1e (CRC c3c56505)",
+       "size": 2048,
+       "sha1": "6b88f9911b897825b10f8184ddf27af5d8cbdc4d",
+       "crc32": "c3c56505"
+      }
+     ]
+    },
+    {
+     "id": "sorcerer.smn65813c_2",
+     "about": "Standard Monitor 658 ver 1.3/C, second half (&E800-&EFFF)",
+     "required": false,
+     "files": [
+      {
+       "name": "SM658 13c.2e (CRC e1ac92a8)",
+       "size": 2048,
+       "sha1": "302096c500cc87f0441f000a01b5ddfa3c102662",
+       "crc32": "e1ac92a8"
       }
      ]
     },
@@ -19517,6 +19817,12 @@
      "default": true
     },
     {
+     "key": "printer",
+     "name": "Printer",
+     "about": "The EG2012 parallel printer on the AY's ports: register 14 holds its data and register 15 bit 0 is its strobe. What it prints is kept in a file. It takes the port that the joysticks use.",
+     "default": false
+    },
+    {
      "key": "disk_controller",
      "name": "Disk controller",
      "about": "The EG2013 disk controller: its 8K DOS ROM at &C000 and a WD2793 at &FFE0-&FFEF with 5.25\" drives. Off, the machine is the cassette-only EG2000.",
@@ -20564,6 +20870,22 @@
      "name": "Volume",
      "about": "The speaker's volume.",
      "default": 75
+    },
+    {
+     "key": "signal",
+     "name": "Picture",
+     "about": "How the MC6847 picture reaches the screen: clean, or through a composite PAL television decoder.",
+     "default": "Clean",
+     "options": [
+      {
+       "id": "Clean",
+       "name": "Clean"
+      },
+      {
+       "id": "Composite",
+       "name": "Composite"
+      }
+     ]
     }
    ],
    "firmware": [
@@ -21385,6 +21707,12 @@
      "name": "Accelerate loaders",
      "about": "The BASIC ROM's tape routines run outside the CPU and the tape moves on by the time they would have taken: CLOAD loads in a fraction of the time, the bytes the same. Only the ROM's own routines; a program's own loader runs as ever. It changes emulation, so movies and states record it.",
      "default": true
+    },
+    {
+     "key": "printer",
+     "name": "Serial printer",
+     "about": "A 600-baud serial printer on P2: P2 bit 0 carries the bits and P2 bit 3 reports the printer ready (MAME's OTS line). What BASIC prints is written to a file. Programs that do not print are unchanged.",
+     "default": false
     }
    ],
    "settings": [
@@ -21393,6 +21721,22 @@
      "name": "Volume",
      "about": "The 1-bit sound output's volume.",
      "default": 75
+    },
+    {
+     "key": "signal",
+     "name": "Signal",
+     "about": "The MC-10/Alice's MC6847 picture as clean colours, or as a TV shows its composite signal (colour smears a little and fine detail fringes).",
+     "default": "Clean",
+     "options": [
+      {
+       "id": "Clean",
+       "name": "Clean"
+      },
+      {
+       "id": "Composite",
+       "name": "Composite (a TV)"
+      }
+     ]
     }
    ],
    "firmware": [
@@ -22049,6 +22393,22 @@
      "name": "AY volume",
      "about": "The volume of the Mini Expander's AY-3-8910.",
      "default": 75
+    },
+    {
+     "key": "signal",
+     "name": "Picture",
+     "about": "How the TEA1002's fixed palette reaches the screen: clean, or through the television decoder.",
+     "default": "Clean",
+     "options": [
+      {
+       "id": "Clean",
+       "name": "Clean"
+      },
+      {
+       "id": "Composite",
+       "name": "Composite"
+      }
+     ]
     }
    ],
    "firmware": [
@@ -23317,6 +23677,12 @@
      "name": "Volume",
      "about": "The 1-bit sound output's volume.",
      "default": 75
+    },
+    {
+     "key": "tape_volume",
+     "name": "Tape volume",
+     "about": "The cassette's signal while it plays.",
+     "default": 0
     }
    ],
    "firmware": [
@@ -23546,6 +23912,12 @@
      "name": "Volume",
      "about": "The 1-bit sound output's volume.",
      "default": 75
+    },
+    {
+     "key": "tape_volume",
+     "name": "Tape volume",
+     "about": "The cassette's signal while it plays.",
+     "default": 0
     }
    ],
    "firmware": [
@@ -24208,6 +24580,26 @@
      "name": "Autorun quickload",
      "about": "A quickload image starts at &0000 as soon as it has been applied, as MAME's quickload does. Off, it is only placed in memory.",
      "default": true
+    },
+    {
+     "key": "disk_drives",
+     "name": "Disk drives",
+     "about": "The 5.25-inch drives fitted to the R or V's disk board: two or four.",
+     "default": "2",
+     "options": [
+      {
+       "id": "2",
+       "name": "Two"
+      },
+      {
+       "id": "4",
+       "name": "Four"
+      }
+     ],
+     "models": [
+      "super80r",
+      "super80v"
+     ]
     },
     {
      "key": "switch_a",
@@ -25276,7 +25668,8 @@
      "extensions": [
       "bee",
       "com",
-      "mwb"
+      "mwb",
+      "bin"
      ],
      "models": [
       "mbee",
@@ -26169,6 +26562,22 @@
      ]
     },
     {
+     "key": "signal",
+     "name": "Signal",
+     "about": "The picture as the VDP's colours (clean), or as a TV shows the composite signal (colour smears a little and fine detail fringes).",
+     "default": "Clean",
+     "options": [
+      {
+       "id": "Clean",
+       "name": "Clean"
+      },
+      {
+       "id": "Composite",
+       "name": "Composite (a TV)"
+      }
+     ]
+    },
+    {
      "key": "sn_volume",
      "name": "SN76489A volume",
      "about": "The SN76489A's volume.",
@@ -26848,6 +27257,13 @@
      ]
     },
     {
+     "id": "character",
+     "name": "Character set",
+     "extensions": [
+      "chr"
+     ]
+    },
+    {
      "id": "disk1",
      "name": "Disk drive 0",
      "extensions": [
@@ -27393,7 +27809,14 @@
      "media": "5.25-inch disk, cartridge"
     }
    ],
-   "machine_settings": [],
+   "machine_settings": [
+    {
+     "key": "printer",
+     "name": "Printer",
+     "about": "A serial printer on the 6551 ACIA. Bytes sent by the machine are kept in a print job.",
+     "default": true
+    }
+   ],
    "settings": [
     {
      "key": "phosphor",
@@ -30648,7 +31071,8 @@
      "name": "Cartridge",
      "extensions": [
       "crt",
-      "bin"
+      "bin",
+      "rom"
      ]
     }
    ]
@@ -32459,6 +32883,13 @@
        "name": "8 MB"
       }
      ],
+     "group": "Expansions"
+    },
+    {
+     "key": "whdload_game",
+     "name": "Game in a WHDLoad pack",
+     "about": "Which game of a WHDLoad pack that holds several (its slaves, in the order of their names) starts; 0 is the one that the pack's icon starts.",
+     "default": 0,
      "group": "Expansions"
     },
     {
@@ -41178,6 +41609,7 @@
       "dsk",
       "do",
       "woz",
+      "a2r",
       "dc42",
       "image",
       "img"
@@ -41192,6 +41624,7 @@
       "dsk",
       "do",
       "woz",
+      "a2r",
       "dc42",
       "image",
       "img"
@@ -41206,6 +41639,7 @@
       "po",
       "nib",
       "woz",
+      "a2r",
       "2mg"
      ]
     },
@@ -41218,6 +41652,7 @@
       "po",
       "nib",
       "woz",
+      "a2r",
       "2mg"
      ]
     },
@@ -53290,6 +53725,22 @@
      "name": "Clock start",
      "about": "The date and time the clock starts at, as YYYY-MM-DD HH:MM:SS (1980 to 2079). It counts emulated time from there, never the computer's, so a run repeats.",
      "default": "1992-10-01 09:00:00"
+    },
+    {
+     "key": "battery",
+     "name": "Battery",
+     "about": "With low batteries the Notepad warns of them.",
+     "default": "full",
+     "options": [
+      {
+       "id": "full",
+       "name": "Full"
+      },
+      {
+       "id": "low",
+       "name": "Low"
+      }
+     ]
     }
    ],
    "settings": [
@@ -55827,6 +56278,16 @@
       "kaypro2",
       "kaypro4",
       "kaypro2x"
+     ]
+    },
+    {
+     "id": "serial",
+     "name": "Serial port (a computer)",
+     "extensions": [
+      "txt",
+      "asc",
+      "bas",
+      "hex"
      ]
     },
     {
@@ -59254,6 +59715,16 @@
       "ipf",
       "ctr"
      ]
+    },
+    {
+     "id": "serial",
+     "name": "Serial port (a computer)",
+     "extensions": [
+      "txt",
+      "asc",
+      "bas",
+      "hex"
+     ]
     }
    ]
   },
@@ -59337,6 +59808,12 @@
      "key": "accelerate",
      "name": "Accelerate cassette loading",
      "about": "Runs eight times as fast while a tape is read.",
+     "default": true
+    },
+    {
+     "key": "printer",
+     "name": "Printer",
+     "about": "A printer on the parallel port and the serial line.",
      "default": true
     }
    ],
@@ -59580,6 +60057,7 @@
       "td0",
       "imd",
       "hfe",
+      "com",
       "mfm",
       "scp",
       "mfi",
@@ -59612,6 +60090,7 @@
       "td0",
       "imd",
       "hfe",
+      "com",
       "mfm",
       "scp",
       "mfi",
@@ -59634,6 +60113,16 @@
       "scp": "~450\n",
       "td0": "~450\n"
      }
+    },
+    {
+     "id": "serial",
+     "name": "Serial port (a computer)",
+     "extensions": [
+      "txt",
+      "asc",
+      "bas",
+      "hex"
+     ]
     }
    ]
   },
@@ -61630,6 +62119,30 @@
      ]
     },
     {
+     "key": "controllers",
+     "name": "Controllers",
+     "about": "Turbo, Dukes of Hazzard and Destructor want the steering wheel, Slither the Roller Controller, Rocky and the sports games the Super Action Controllers.",
+     "default": "hand",
+     "options": [
+      {
+       "id": "hand",
+       "name": "Hand controllers"
+      },
+      {
+       "id": "super_action",
+       "name": "Super Action Controllers"
+      },
+      {
+       "id": "driving",
+       "name": "Steering wheel and hand controller"
+      },
+      {
+       "id": "roller",
+       "name": "Roller Controller"
+      }
+     ]
+    },
+    {
      "key": "accelerate",
      "name": "Accelerate cassette loading",
      "about": "BASIC's waiting loops are cut short while a tape plays; the memory loaded is identical. Off, a tape loads in real time.",
@@ -61811,29 +62324,46 @@
     "Key \\": "\\",
     "Key ]": "]",
     "Key ^": "=",
-    "P1 B1": "Pad1 A",
-    "P1 B2": "Pad1 B",
-    "P1 Down": "Pad1 Down, Pad1 LStickDown",
-    "P1 Keypad #": "Keypad Enter",
-    "P1 Keypad *": "Keypad *",
+    "P1 B1": "Space, Pad1 A",
+    "P1 B2": "Left Ctrl, Pad1 B",
+    "P1 B3": "Z, Pad1 X",
+    "P1 B4": "X, Pad1 Y",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Keypad #": "Keypad Enter, Pad1 LB",
+    "P1 Keypad *": "Keypad *, Pad1 Back",
     "P1 Keypad 0": "Keypad 0",
-    "P1 Keypad 1": "Keypad 1",
-    "P1 Keypad 2": "Keypad 2",
-    "P1 Keypad 3": "Keypad 3",
+    "P1 Keypad 1": "Keypad 1, Pad1 Start",
+    "P1 Keypad 2": "Keypad 2, Pad1 RB",
+    "P1 Keypad 3": "Keypad 3, Pad1 RT",
     "P1 Keypad 4": "Keypad 4",
     "P1 Keypad 5": "Keypad 5",
     "P1 Keypad 6": "Keypad 6",
     "P1 Keypad 7": "Keypad 7",
     "P1 Keypad 8": "Keypad 8",
     "P1 Keypad 9": "Keypad 9",
-    "P1 Left": "Pad1 Left, Pad1 LStickLeft",
-    "P1 Right": "Pad1 Right, Pad1 LStickRight",
-    "P1 Up": "Pad1 Up, Pad1 LStickUp",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Turn Down": "Pad1 RStickDown",
+    "P1 Turn Left": "Pad1 RStickLeft",
+    "P1 Turn Right": "Pad1 RStickRight",
+    "P1 Turn Up": "Pad1 RStickUp",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
     "P2 B1": "Pad2 A",
     "P2 B2": "Pad2 B",
+    "P2 B3": "Pad2 X",
+    "P2 B4": "Pad2 Y",
     "P2 Down": "Pad2 Down, Pad2 LStickDown",
+    "P2 Keypad #": "Pad2 LB",
+    "P2 Keypad *": "Pad2 Back",
+    "P2 Keypad 1": "Pad2 Start",
+    "P2 Keypad 2": "Pad2 RB",
+    "P2 Keypad 3": "Pad2 RT",
     "P2 Left": "Pad2 Left, Pad2 LStickLeft",
     "P2 Right": "Pad2 Right, Pad2 LStickRight",
+    "P2 Turn Down": "Pad2 RStickDown",
+    "P2 Turn Left": "Pad2 RStickLeft",
+    "P2 Turn Right": "Pad2 RStickRight",
+    "P2 Turn Up": "Pad2 RStickUp",
     "P2 Up": "Pad2 Up, Pad2 LStickUp"
    },
    "slots": [
@@ -64795,7 +65325,7 @@
     {
      "key": "drives",
      "name": "Disk drives",
-     "about": "What is on the high-speed serial line. The TF-20 starts from the system disk in its first drive.",
+     "about": "What is on the high-speed serial line. The TF-20 starts from the system disk in its first drive, and a second one from a system disk of its own.",
      "default": "none",
      "options": [
       {
@@ -64805,6 +65335,10 @@
       {
        "id": "tf20",
        "name": "TF-20 (two 5.25\" drives)"
+      },
+      {
+       "id": "two_tf20",
+       "name": "Two TF-20s (four drives)"
       }
      ]
     },
@@ -65979,7 +66513,7 @@
      "video": "NEC uPD7220, 640x400 in one colour",
      "sound": "a loudspeaker in the keyboard",
      "memory": "128K or 256K, 32K video",
-     "media": "5.25\" floppy disk (uPD765)"
+     "media": "5.25\" floppy disk (uPD765), cassette"
     },
     {
      "id": "compis2",
@@ -65988,7 +66522,7 @@
      "video": "NEC uPD7220, 640x400 or 1280x800 in one colour",
      "sound": "a loudspeaker in the keyboard",
      "memory": "256K to 768K, 32K or 128K video",
-     "media": "5.25\" floppy disk (uPD765)"
+     "media": "5.25\" floppy disk (uPD765), cassette"
     }
    ],
    "machine_settings": [
@@ -66337,6 +66871,14 @@
       "hxcstream",
       "ipf",
       "ctr"
+     ]
+    },
+    {
+     "id": "tape",
+     "name": "Cassette",
+     "extensions": [
+      "wav",
+      "csw"
      ]
     }
    ]
@@ -71706,6 +72248,12 @@
      "default": true
     },
     {
+     "key": "printer",
+     "name": "Printer",
+     "about": "A serial printer on the 6551 ACIA. What it prints is kept in a file.",
+     "default": true
+    },
+    {
      "key": "rtc_start",
      "name": "Clock start",
      "about": "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
@@ -71869,7 +72417,8 @@
       "do",
       "po",
       "nib",
-      "woz"
+      "woz",
+      "a2r"
      ]
     },
     {
@@ -71880,7 +72429,8 @@
       "do",
       "po",
       "nib",
-      "woz"
+      "woz",
+      "a2r"
      ]
     }
    ]
@@ -72392,7 +72942,7 @@
     {
      "key": "printer",
      "name": "Printer",
-     "about": "A printer on the parallel port. What it prints is kept in a file.",
+     "about": "A printer on the parallel port and one on the serial port. What they print is kept in a file.",
      "default": true
     }
    ],
@@ -73109,6 +73659,22 @@
      "name": "Printer",
      "about": "A printer on the parallel port.",
      "default": true
+    },
+    {
+     "key": "disk_drives",
+     "name": "Disk drives",
+     "about": "The 8-inch floppy drives fitted to the machine.",
+     "default": "2",
+     "options": [
+      {
+       "id": "2",
+       "name": "Two"
+      },
+      {
+       "id": "4",
+       "name": "Four"
+      }
+     ]
     }
    ],
    "settings": [
@@ -74578,6 +75144,16 @@
       "scp": "~60\n",
       "td0": "~60\n"
      }
+    },
+    {
+     "id": "serial",
+     "name": "Serial port (a computer)",
+     "extensions": [
+      "txt",
+      "asc",
+      "bas",
+      "hex"
+     ]
     }
    ]
   },
@@ -75212,7 +75788,7 @@
     {
      "key": "printer",
      "name": "Printer",
-     "about": "A printer on the parallel port. What it prints is kept in a file.",
+     "about": "A printer on the parallel port and one on the serial port. What they print is kept in a file.",
      "default": true
     },
     {
@@ -75410,6 +75986,16 @@
       "hxcstream",
       "ipf",
       "ctr"
+     ]
+    },
+    {
+     "id": "serial",
+     "name": "Serial port (a computer)",
+     "extensions": [
+      "txt",
+      "asc",
+      "bas",
+      "hex"
      ]
     }
    ]
@@ -80233,14 +80819,16 @@
      "id": "drive_a",
      "name": "Drive A",
      "extensions": [
-      "img"
+      "img",
+      "a2r"
      ]
     },
     {
      "id": "drive_b",
      "name": "Drive B",
      "extensions": [
-      "img"
+      "img",
+      "a2r"
      ]
     }
    ]
@@ -80568,6 +81156,16 @@
       "hxcstream",
       "ipf",
       "ctr"
+     ]
+    },
+    {
+     "id": "serial",
+     "name": "Serial port (a computer)",
+     "extensions": [
+      "txt",
+      "asc",
+      "bas",
+      "hex"
      ]
     }
    ]
@@ -85872,7 +86470,7 @@
      "video": "liquid crystal: 156 by 7 dots",
      "sound": "a sounder",
      "memory": "2K, and 4K to 16K in a module",
-     "media": "cassettes (with the CE-150)"
+     "media": "cassettes (with the CE-150), BASIC listings (.bas, .txt)"
     }
    ],
    "machine_settings": [
@@ -86021,6 +86619,18 @@
      "typed": {
       "csw": "~250{Key CL}NEW{Key 0}\nCLOAD\n{Play}{Tape}{Key MODE}RUN\n{Play}",
       "wav": "~250{Key CL}NEW{Key 0}\nCLOAD\n{Play}{Tape}{Key MODE}RUN\n{Play}"
+     }
+    },
+    {
+     "id": "listing",
+     "name": "BASIC listing",
+     "extensions": [
+      "bas",
+      "txt"
+     ],
+     "typed": {
+      "bas": "~250{Key CL}NEW{Key 0}\n{Key MODE}RUN\n",
+      "txt": "~250{Key CL}NEW{Key 0}\n{Key MODE}RUN\n"
      }
     }
    ]
@@ -90824,7 +91434,8 @@
       "do",
       "po",
       "nib",
-      "woz"
+      "woz",
+      "a2r"
      ]
     },
     {
@@ -90835,8 +91446,22 @@
       "do",
       "po",
       "nib",
-      "woz"
+      "woz",
+      "a2r"
      ]
+    },
+    {
+     "id": "tape2",
+     "name": "Cassette 2",
+     "extensions": [
+      "ct2",
+      "wav",
+      "csw"
+     ],
+     "typed": {
+      "csw": "~120LOADT\n{Play}",
+      "wav": "~120LOADT\n{Play}"
+     }
     }
    ]
   },
@@ -103295,6 +103920,12 @@
      "name": "Unlit segments",
      "about": "How much the figures that are off can be seen, in percent. A real display shows them faintly.",
      "default": 3
+    },
+    {
+     "key": "scenery",
+     "name": "Printed background",
+     "about": "The scenery behind the figures, if the game's artwork is in the screen artwork folder.",
+     "default": true
     }
    ],
    "firmware": [
@@ -105321,7 +105952,513 @@
     "Water Depth": "C",
     "Water Temperature": "X",
     "Wind": "W"
-   }
+   },
+   "artwork": [
+    {
+     "title": "Ball",
+     "file": "gnw_ball.zip",
+     "adds": "The printed background",
+     "names": [
+      "ac-01"
+     ],
+     "model": "ball"
+    },
+    {
+     "title": "Flagman",
+     "file": "gnw_flagman.zip",
+     "adds": "The printed background",
+     "names": [
+      "fl-02"
+     ],
+     "model": "flagman"
+    },
+    {
+     "title": "Vermin",
+     "file": "gnw_vermin.zip",
+     "adds": "The printed background",
+     "names": [
+      "mt-03"
+     ],
+     "model": "vermin"
+    },
+    {
+     "title": "Fire (Silver)",
+     "file": "gnw_fires.zip",
+     "adds": "The printed background",
+     "names": [
+      "rc-04"
+     ],
+     "model": "fires"
+    },
+    {
+     "title": "Judge",
+     "file": "gnw_judge.zip",
+     "adds": "The printed background",
+     "names": [
+      "ip-15"
+     ],
+     "model": "judge"
+    },
+    {
+     "title": "Manhole (Gold)",
+     "file": "gnw_manholeg.zip",
+     "adds": "The printed background",
+     "names": [
+      "mh-06"
+     ],
+     "model": "manholeg"
+    },
+    {
+     "title": "Helmet",
+     "file": "gnw_helmet.zip",
+     "adds": "The printed background",
+     "names": [
+      "cn-17"
+     ],
+     "model": "helmet"
+    },
+    {
+     "title": "Lion",
+     "file": "gnw_lion.zip",
+     "adds": "The printed background",
+     "names": [
+      "ln-08"
+     ],
+     "model": "lion"
+    },
+    {
+     "title": "Parachute",
+     "file": "gnw_pchute.zip",
+     "adds": "The printed background",
+     "names": [
+      "pr-21"
+     ],
+     "model": "pchute"
+    },
+    {
+     "title": "Octopus",
+     "file": "gnw_octopus.zip",
+     "adds": "The printed background",
+     "names": [
+      "oc-22"
+     ],
+     "model": "octopus"
+    },
+    {
+     "title": "Popeye (Wide Screen)",
+     "file": "gnw_popeye.zip",
+     "adds": "The printed background",
+     "names": [
+      "pp-23"
+     ],
+     "model": "popeye"
+    },
+    {
+     "title": "Chef",
+     "file": "gnw_chef.zip",
+     "adds": "The printed background",
+     "names": [
+      "fp-24"
+     ],
+     "model": "chef"
+    },
+    {
+     "title": "Mickey Mouse (Wide Screen)",
+     "file": "gnw_mmouse.zip",
+     "adds": "The printed background",
+     "names": [
+      "mc-25"
+     ],
+     "model": "mmouse"
+    },
+    {
+     "title": "Egg",
+     "file": "gnw_egg.zip",
+     "adds": "The printed background",
+     "names": [
+      "mc-25"
+     ],
+     "model": "egg"
+    },
+    {
+     "title": "Fire (Wide Screen)",
+     "file": "gnw_fire.zip",
+     "adds": "The printed background",
+     "names": [
+      "fr-27"
+     ],
+     "model": "fire"
+    },
+    {
+     "title": "Turtle Bridge",
+     "file": "gnw_tbridge.zip",
+     "adds": "The printed background",
+     "names": [
+      "tl-28"
+     ],
+     "model": "tbridge"
+    },
+    {
+     "title": "Fire Attack",
+     "file": "gnw_fireatk.zip",
+     "adds": "The printed background",
+     "names": [
+      "id-29"
+     ],
+     "model": "fireatk"
+    },
+    {
+     "title": "Snoopy Tennis",
+     "file": "gnw_stennis.zip",
+     "adds": "The printed background",
+     "names": [
+      "sp-30"
+     ],
+     "model": "stennis"
+    },
+    {
+     "title": "Oil Panic",
+     "file": "gnw_opanic.zip",
+     "adds": "The printed background",
+     "names": [
+      "op-51"
+     ],
+     "model": "opanic"
+    },
+    {
+     "title": "Donkey Kong",
+     "file": "gnw_dkong.zip",
+     "adds": "The printed background",
+     "names": [
+      "dk-52"
+     ],
+     "model": "dkong"
+    },
+    {
+     "title": "Mickey & Donald",
+     "file": "gnw_mickdon.zip",
+     "adds": "The printed background",
+     "names": [
+      "dm-53_565"
+     ],
+     "model": "mickdon"
+    },
+    {
+     "title": "Green House",
+     "file": "gnw_ghouse.zip",
+     "adds": "The printed background",
+     "names": [
+      "gh-54"
+     ],
+     "model": "ghouse"
+    },
+    {
+     "title": "Donkey Kong II",
+     "file": "gnw_dkong2.zip",
+     "adds": "The printed background",
+     "names": [
+      "jr-55_560"
+     ],
+     "model": "dkong2"
+    },
+    {
+     "title": "Mario Bros.",
+     "file": "gnw_mario.zip",
+     "adds": "The printed background",
+     "names": [
+      "mw-56"
+     ],
+     "model": "mario"
+    },
+    {
+     "title": "Rain Shower",
+     "file": "gnw_rshower.zip",
+     "adds": "The printed background",
+     "names": [
+      "lp-57"
+     ],
+     "model": "rshower"
+    },
+    {
+     "title": "Life Boat",
+     "file": "gnw_lboat.zip",
+     "adds": "The printed background",
+     "names": [
+      "tc-58"
+     ],
+     "model": "lboat"
+    },
+    {
+     "title": "Pinball",
+     "file": "gnw_pinball.zip",
+     "adds": "The printed background",
+     "names": [
+      "pb-59.program"
+     ],
+     "model": "pinball"
+    },
+    {
+     "title": "Black Jack",
+     "file": "gnw_bjack.zip",
+     "adds": "The printed background",
+     "names": [
+      "bj-60.program"
+     ],
+     "model": "bjack"
+    },
+    {
+     "title": "Squish",
+     "file": "gnw_squish.zip",
+     "adds": "The printed background",
+     "names": [
+      "mg-61"
+     ],
+     "model": "squish"
+    },
+    {
+     "title": "Bomb Sweeper",
+     "file": "gnw_bsweep.zip",
+     "adds": "The printed background",
+     "names": [
+      "bd-62.program"
+     ],
+     "model": "bsweep"
+    },
+    {
+     "title": "Safe Buster",
+     "file": "gnw_sbuster.zip",
+     "adds": "The printed background",
+     "names": [
+      "jb-63.program"
+     ],
+     "model": "sbuster"
+    },
+    {
+     "title": "Gold Cliff",
+     "file": "gnw_gcliff.zip",
+     "adds": "The printed background",
+     "names": [
+      "mv-64.program"
+     ],
+     "model": "gcliff"
+    },
+    {
+     "title": "Zelda",
+     "file": "gnw_zelda.zip",
+     "adds": "The printed background",
+     "names": [
+      "zl-65.program"
+     ],
+     "model": "zelda"
+    },
+    {
+     "title": "Donkey Kong Jr. (New Wide Screen)",
+     "file": "gnw_dkjr.zip",
+     "adds": "The printed background",
+     "names": [
+      "dj-101"
+     ],
+     "model": "dkjr"
+    },
+    {
+     "title": "Mario's Cement Factory (New Wide Screen)",
+     "file": "gnw_mariocm.zip",
+     "adds": "The printed background",
+     "names": [
+      "ml-102_577"
+     ],
+     "model": "mariocm"
+    },
+    {
+     "title": "Manhole (New Wide Screen)",
+     "file": "gnw_manhole.zip",
+     "adds": "The printed background",
+     "names": [
+      "nh-103"
+     ],
+     "model": "manhole"
+    },
+    {
+     "title": "Tropical Fish",
+     "file": "gnw_tfish.zip",
+     "adds": "The printed background",
+     "names": [
+      "tf-104"
+     ],
+     "model": "tfish"
+    },
+    {
+     "title": "Super Mario Bros. (Crystal Screen)",
+     "file": "gnw_smb.zip",
+     "adds": "The printed background",
+     "names": [
+      "ym-801.program"
+     ],
+     "model": "smb"
+    },
+    {
+     "title": "Super Mario Bros. (New Wide Screen)",
+     "file": "gnw_smbn.zip",
+     "adds": "The printed background",
+     "names": [
+      "ym-105.program"
+     ],
+     "model": "smbn"
+    },
+    {
+     "title": "Climber (Crystal Screen)",
+     "file": "gnw_climber.zip",
+     "adds": "The printed background",
+     "names": [
+      "dr-802.program"
+     ],
+     "model": "climber"
+    },
+    {
+     "title": "Climber (New Wide Screen)",
+     "file": "gnw_climbern.zip",
+     "adds": "The printed background",
+     "names": [
+      "dr-106.program"
+     ],
+     "model": "climbern"
+    },
+    {
+     "title": "Balloon Fight (Crystal Screen)",
+     "file": "gnw_bfight.zip",
+     "adds": "The printed background",
+     "names": [
+      "bf-803.program"
+     ],
+     "model": "bfight"
+    },
+    {
+     "title": "Balloon Fight (New Wide Screen)",
+     "file": "gnw_bfightn.zip",
+     "adds": "The printed background",
+     "names": [
+      "bf-107.program"
+     ],
+     "model": "bfightn"
+    },
+    {
+     "title": "Mario the Juggler",
+     "file": "gnw_mariotj.zip",
+     "adds": "The printed background",
+     "names": [
+      "mb-108.program"
+     ],
+     "model": "mariotj"
+    },
+    {
+     "title": "Snoopy (Panorama Screen)",
+     "file": "gnw_snoopyp.zip",
+     "adds": "The printed background",
+     "names": [
+      "sm-91.program"
+     ],
+     "model": "snoopyp"
+    },
+    {
+     "title": "Popeye (Panorama Screen)",
+     "file": "gnw_popeyep.zip",
+     "adds": "The printed background",
+     "names": [
+      "pg-92.program"
+     ],
+     "model": "popeyep"
+    },
+    {
+     "title": "Donkey Kong Jr. (Panorama Screen)",
+     "file": "gnw_dkjrp.zip",
+     "adds": "The printed background",
+     "names": [
+      "cj-93.program"
+     ],
+     "model": "dkjrp"
+    },
+    {
+     "title": "Mario's Bombs Away",
+     "file": "gnw_mbaway.zip",
+     "adds": "The printed background",
+     "names": [
+      "tb-94.program"
+     ],
+     "model": "mbaway"
+    },
+    {
+     "title": "Mickey Mouse (Panorama Screen)",
+     "file": "gnw_mmousep.zip",
+     "adds": "The printed background",
+     "names": [
+      "dc-95.program"
+     ],
+     "model": "mmousep"
+    },
+    {
+     "title": "Donkey Kong Circus",
+     "file": "gnw_dkcirc.zip",
+     "adds": "The printed background",
+     "names": [
+      "mk-96.program"
+     ],
+     "model": "dkcirc"
+    },
+    {
+     "title": "Spitball Sparky",
+     "file": "gnw_ssparky.zip",
+     "adds": "The printed background",
+     "names": [
+      "bu-201"
+     ],
+     "model": "ssparky"
+    },
+    {
+     "title": "Crab Grab",
+     "file": "gnw_cgrab.zip",
+     "adds": "The printed background",
+     "names": [
+      "ud-202"
+     ],
+     "model": "cgrab"
+    },
+    {
+     "title": "Micro Vs. System: Boxing",
+     "file": "gnw_boxing.zip",
+     "adds": "The printed background",
+     "names": [
+      "bx-301_744.program"
+     ],
+     "model": "boxing"
+    },
+    {
+     "title": "Micro Vs. System: Donkey Kong 3",
+     "file": "gnw_dkong3.zip",
+     "adds": "The printed background",
+     "names": [
+      "ak-302.program"
+     ],
+     "model": "dkong3"
+    },
+    {
+     "title": "Micro Vs. System: Donkey Kong Hockey",
+     "file": "gnw_dkhockey.zip",
+     "adds": "The printed background",
+     "names": [
+      "hk-303.program"
+     ],
+     "model": "dkhockey"
+    },
+    {
+     "title": "Bassmate Computer",
+     "file": "bassmate.zip",
+     "adds": "The printed background",
+     "names": [
+      "bm-501.program"
+     ],
+     "model": "bassmate"
+    }
+   ]
   },
   {
    "id": "lcdgames",
@@ -106280,6 +107417,12 @@
      "name": "Unlit segments",
      "about": "How much the figures that are off can be seen, in percent. A real display shows them faintly.",
      "default": 3
+    },
+    {
+     "key": "scenery",
+     "name": "Printed background",
+     "about": "The scenery behind the figures, if the game's artwork is in the screen artwork folder.",
+     "default": true
     }
    ],
    "firmware": [
@@ -109437,7 +110580,767 @@
     "Start Exam": "Return, Pad1 Start",
     "Start Race": "Return, Pad1 B",
     "Time": "3, Pad1 RB"
-   }
+   },
+   "artwork": [
+    {
+     "title": "Double Dribble",
+     "file": "kdribble.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kdribble"
+    },
+    {
+     "title": "Contra",
+     "file": "kcontra.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kcontra"
+    },
+    {
+     "title": "Top Gun",
+     "file": "ktopgun.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktopgun"
+    },
+    {
+     "title": "Gradius",
+     "file": "kgradius.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kgradius"
+    },
+    {
+     "title": "Teenage Mutant Ninja Turtles",
+     "file": "ktmnt.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktmnt"
+    },
+    {
+     "title": "Skate or Die",
+     "file": "kskatedie.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kskatedie"
+    },
+    {
+     "title": "The Adventures of Bayou Billy",
+     "file": "kbilly.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kbilly"
+    },
+    {
+     "title": "Bottom of the Ninth",
+     "file": "kbottom9.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kbottom9"
+    },
+    {
+     "title": "The Lone Ranger",
+     "file": "kloneran.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kloneran"
+    },
+    {
+     "title": "Bill Elliott's NASCAR Racing",
+     "file": "knascar.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "knascar"
+    },
+    {
+     "title": "Chequered Flag",
+     "file": "kchqflag.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kchqflag"
+    },
+    {
+     "title": "Blades of Steel",
+     "file": "kblades.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kblades"
+    },
+    {
+     "title": "NFL Football",
+     "file": "knfl.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "knfl"
+    },
+    {
+     "title": "Teenage Mutant Ninja Turtles 3: Shredder's Last Stand",
+     "file": "ktmnt3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktmnt3"
+    },
+    {
+     "title": "Teenage Mutant Ninja Turtles: Basketball",
+     "file": "ktmntbb.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ktmntbb"
+    },
+    {
+     "title": "Bucky O'Hare",
+     "file": "kbucky.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kbucky"
+    },
+    {
+     "title": "Garfield",
+     "file": "kgarfld.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "kgarfld"
+    },
+    {
+     "title": "Gauntlet",
+     "file": "tgaunt.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgaunt"
+    },
+    {
+     "title": "Double Dragon",
+     "file": "tddragon.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tddragon"
+    },
+    {
+     "title": "Castlevania II: Simon's Quest",
+     "file": "tsimquest.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsimquest"
+    },
+    {
+     "title": "Karnov",
+     "file": "tkarnov.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tkarnov"
+    },
+    {
+     "title": "Vindicators",
+     "file": "tvindictr.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tvindictr"
+    },
+    {
+     "title": "Ninja Gaiden",
+     "file": "tgaiden.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgaiden"
+    },
+    {
+     "title": "Double Dragon II: The Revenge",
+     "file": "tddragon2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tddragon2"
+    },
+    {
+     "title": "Batman",
+     "file": "tbatman.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbatman"
+    },
+    {
+     "title": "Space Harrier II",
+     "file": "tsharr2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsharr2"
+    },
+    {
+     "title": "Strider",
+     "file": "tstrider.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tstrider"
+    },
+    {
+     "title": "Golden Axe",
+     "file": "tgoldnaxe.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgoldnaxe"
+    },
+    {
+     "title": "Robocop 2",
+     "file": "trobocop2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trobocop2"
+    },
+    {
+     "title": "Altered Beast",
+     "file": "taltbeast.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "taltbeast"
+    },
+    {
+     "title": "Mega Man 3",
+     "file": "tmegaman3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmegaman3"
+    },
+    {
+     "title": "Street Fighter 2010: The Final Fight",
+     "file": "tsf2010.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsf2010"
+    },
+    {
+     "title": "Swamp Thing",
+     "file": "tswampt.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tswampt"
+    },
+    {
+     "title": "Spider-Man",
+     "file": "tspidman.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tspidman"
+    },
+    {
+     "title": "X-Men",
+     "file": "txmen.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "txmen"
+    },
+    {
+     "title": "Double Dragon 3: The Rosetta Stone",
+     "file": "tddragon3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tddragon3"
+    },
+    {
+     "title": "The Flash",
+     "file": "tflash.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tflash"
+    },
+    {
+     "title": "Robin Hood",
+     "file": "trobhood.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trobhood"
+    },
+    {
+     "title": "Pit-Fighter",
+     "file": "tpitfight.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tpitfight"
+    },
+    {
+     "title": "The Rocketeer",
+     "file": "trockteer.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trockteer"
+    },
+    {
+     "title": "MC Hammer: U Can't Touch This",
+     "file": "tmchammer.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmchammer"
+    },
+    {
+     "title": "Battletoads",
+     "file": "tbtoads.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbtoads"
+    },
+    {
+     "title": "Hook",
+     "file": "thook.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "thook"
+    },
+    {
+     "title": "Back to the Future",
+     "file": "tbttf.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbttf"
+    },
+    {
+     "title": "The Addams Family",
+     "file": "taddams.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "taddams"
+    },
+    {
+     "title": "Home Alone",
+     "file": "thalone.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "thalone"
+    },
+    {
+     "title": "Ninja Gaiden III",
+     "file": "tgaiden3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgaiden3"
+    },
+    {
+     "title": "X-Men: Project X",
+     "file": "txmenpx.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "txmenpx"
+    },
+    {
+     "title": "Home Alone 2: Lost in New York",
+     "file": "thalone2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "thalone2"
+    },
+    {
+     "title": "Sonic The Hedgehog",
+     "file": "tsonic.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsonic"
+    },
+    {
+     "title": "Robocop 3",
+     "file": "trobocop3.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trobocop3"
+    },
+    {
+     "title": "The Incredible Crash Dummies",
+     "file": "tdummies.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tdummies"
+    },
+    {
+     "title": "Street Fighter II",
+     "file": "tsfight2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsfight2"
+    },
+    {
+     "title": "Wayne's World",
+     "file": "twworld.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "twworld"
+    },
+    {
+     "title": "Jurassic Park",
+     "file": "tjpark.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tjpark"
+    },
+    {
+     "title": "Sonic The Hedgehog 2",
+     "file": "tsonic2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsonic2"
+    },
+    {
+     "title": "Super Double Dragon",
+     "file": "tsddragon.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsddragon"
+    },
+    {
+     "title": "Dennis the Menace",
+     "file": "tdennis.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tdennis"
+    },
+    {
+     "title": "Transformers: Generation 2",
+     "file": "ttransf2.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "ttransf2"
+    },
+    {
+     "title": "Operation: Aliens",
+     "file": "topaliens.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "topaliens"
+    },
+    {
+     "title": "Mortal Kombat",
+     "file": "tmkombat.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmkombat"
+    },
+    {
+     "title": "The Shadow",
+     "file": "tshadow.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tshadow"
+    },
+    {
+     "title": "Skeleton Warriors: The Dark Crusade",
+     "file": "tskelwarr.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tskelwarr"
+    },
+    {
+     "title": "Batman Forever: Double Dose of Doom",
+     "file": "tbatfor.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbatfor"
+    },
+    {
+     "title": "Judge Dredd",
+     "file": "tjdredd.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tjdredd"
+    },
+    {
+     "title": "Apollo 13",
+     "file": "tapollo13.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tapollo13"
+    },
+    {
+     "title": "007: GoldenEye",
+     "file": "tgoldeye.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgoldeye"
+    },
+    {
+     "title": "Kazaam",
+     "file": "tkazaam.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tkazaam"
+    },
+    {
+     "title": "Space Jam",
+     "file": "tsjam.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsjam"
+    },
+    {
+     "title": "Independence Day",
+     "file": "tinday.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tinday"
+    },
+    {
+     "title": "Batman: The Animated Series",
+     "file": "tbatmana.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tbatmana"
+    },
+    {
+     "title": "Mighty Max",
+     "file": "tmigmax.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tmigmax"
+    },
+    {
+     "title": "Gargoyles: Night Flight",
+     "file": "tgargnf.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tgargnf"
+    },
+    {
+     "title": "Superman",
+     "file": "tsuperman.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tsuperman"
+    },
+    {
+     "title": "Tayny okeana",
+     "file": "taynyoke.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-03.bin"
+     ],
+     "model": "taynyoke"
+    },
+    {
+     "title": "Vesyolyy povar",
+     "file": "vespovar.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-04.bin"
+     ],
+     "model": "vespovar"
+    },
+    {
+     "title": "Nu, pogodi!",
+     "file": "nupogodi.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-02.bin"
+     ],
+     "model": "nupogodi"
+    },
+    {
+     "title": "Hockey",
+     "file": "ehockey.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-10.bin"
+     ],
+     "model": "ehockey"
+    },
+    {
+     "title": "Razvedchiki kosmosa",
+     "file": "rkosmosa.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-13.bin"
+     ],
+     "model": "rkosmosa"
+    },
+    {
+     "title": "Okhota",
+     "file": "okhota.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-16.bin"
+     ],
+     "model": "okhota"
+    },
+    {
+     "title": "Biathlon",
+     "file": "biathlon.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-19.bin"
+     ],
+     "model": "biathlon"
+    },
+    {
+     "title": "Vesyolye futbolisty",
+     "file": "vfutbol.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-22.bin"
+     ],
+     "model": "vfutbol"
+    },
+    {
+     "title": "Kot-rybolov",
+     "file": "krybolov.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-32.bin"
+     ],
+     "model": "krybolov"
+    },
+    {
+     "title": "Kvaka-zadavaka",
+     "file": "kvakazad.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-33.bin"
+     ],
+     "model": "kvakazad"
+    },
+    {
+     "title": "Ataka asteroidov",
+     "file": "atakaast.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-53.bin"
+     ],
+     "model": "atakaast"
+    },
+    {
+     "title": "Kosmicheskiy most",
+     "file": "kosmicmt.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-09.bin"
+     ],
+     "model": "kosmicmt"
+    },
+    {
+     "title": "Vinni-Pukh",
+     "file": "vinnpukh.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "vinnpukh"
+    },
+    {
+     "title": "Autoslalom",
+     "file": "auslalom.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-23.bin"
+     ],
+     "model": "auslalom"
+    },
+    {
+     "title": "Superkubiki",
+     "file": "supkubik.zip",
+     "adds": "The printed background",
+     "names": [
+      "im-20"
+     ],
+     "model": "supkubik"
+    },
+    {
+     "title": "Vesolaya arifmetika",
+     "file": "vesarif.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "vesarif"
+    },
+    {
+     "title": "Uchitel' arifmetiki",
+     "file": "uchitari.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "uchitari"
+    },
+    {
+     "title": "Altair",
+     "file": "naltair.zip",
+     "adds": "The printed background",
+     "names": [
+      "dbgb-06i.bin"
+     ],
+     "model": "naltair"
+    },
+    {
+     "title": "Shuttle Voyage",
+     "file": "trshutvoy.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trshutvoy"
+    },
+    {
+     "title": "Thief in Garden",
+     "file": "tigarden.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "tigarden"
+    },
+    {
+     "title": "Space Rescue",
+     "file": "trsrescue.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trsrescue"
+    },
+    {
+     "title": "Thunder Ball",
+     "file": "trthuball.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trthuball"
+    },
+    {
+     "title": "Super Goal Keeper",
+     "file": "trsgkeep.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trsgkeep"
+    },
+    {
+     "title": "Space Mission",
+     "file": "trspacmis.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trspacmis"
+    },
+    {
+     "title": "Spider",
+     "file": "trspider.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trspider"
+    },
+    {
+     "title": "Space Adventure",
+     "file": "trspacadv.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trspacadv"
+    },
+    {
+     "title": "Treasure Island",
+     "file": "trtreisl.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trtreisl"
+    },
+    {
+     "title": "Diver's Adventure",
+     "file": "trdivadv.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trdivadv"
+    },
+    {
+     "title": "Clever Chicken",
+     "file": "trclchick.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "trclchick"
+    },
+    {
+     "title": "Electronic Number Muncher",
+     "file": "nummunch.zip",
+     "adds": "The printed background",
+     "names": [],
+     "model": "nummunch"
+    }
+   ]
   },
   {
    "id": "rzone",
@@ -112887,10 +114790,34 @@
      "default": 100
     },
     {
+     "key": "glow",
+     "name": "Glow",
+     "about": "The halo round bright lines and dots, in per cent of what we take for a real machine's.",
+     "default": 100
+    },
+    {
      "key": "afterglow",
      "name": "Afterglow",
      "about": "How much of the refresh before is still seen, in per cent. It steadies pictures that flicker.",
      "default": 20
+    },
+    {
+     "key": "overlay",
+     "name": "Colour overlay",
+     "about": "The coloured sheet that came with the game, if its picture is in the screen artwork folder.",
+     "default": true
+    },
+    {
+     "key": "overlay_seen",
+     "name": "Overlay's printing",
+     "about": "How bright the overlay's border, title and other solid printing are, in per cent: 100 is a well lit room, 0 a dark one.",
+     "default": 85
+    },
+    {
+     "key": "overlay_tint",
+     "name": "Overlay's tint",
+     "about": "How much of the colour of the overlay's clear parts is seen where the screen is dark, in per cent.",
+     "default": 25
     },
     {
      "key": "imager_view",
@@ -112974,6 +114901,158 @@
     "P2 Right": "L, Pad2 Right, Pad2 LStickRight",
     "P2 Up": "I, Pad2 Up, Pad2 LStickUp"
    },
+   "artwork": [
+    {
+     "title": "Mine Storm",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Armor Attack",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Bedlam",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Berzerk",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Blitz!",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Cosmic Chasm",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Clean Sweep",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Dark Tower",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Fortress of Narzod",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Heads Up",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "HyperChase",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Polar Rescue",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Pole Position",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Rip-Off",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Scramble",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Solar Quest",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Space Wars",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Spike",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Spinball",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Castle",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Hawk",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Ship",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Star Trek",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Web Warp",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    },
+    {
+     "title": "Web Wars",
+     "file": "vectrex.zip",
+     "adds": "The coloured sheet before the screen",
+     "names": []
+    }
+   ],
    "slots": [
     {
      "id": "cartridge",
@@ -113327,6 +115406,12 @@
      "name": "Volume",
      "about": "",
      "default": 75
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "about": "The display's, in percent: 100 is the usual picture.",
+     "default": 100
     }
    ],
    "firmware": [
@@ -113625,6 +115710,10 @@
        "name": "Sports Pad"
       },
       {
+       "id": "BallJapan",
+       "name": "Sports Pad (Japan)"
+      },
+      {
        "id": "None",
        "name": "Nothing"
       }
@@ -113655,6 +115744,10 @@
       {
        "id": "Ball",
        "name": "Sports Pad"
+      },
+      {
+       "id": "BallJapan",
+       "name": "Sports Pad (Japan)"
       },
       {
        "id": "None",
@@ -115791,7 +117884,36 @@
      "media": "cartridge, CD of double speed"
     }
    ],
-   "machine_settings": [],
+   "machine_settings": [
+    {
+     "key": "eeprom",
+     "name": "Cartridge EEPROM",
+     "about": "The chip in the cartridge that keeps its saves. Nearly all have the smallest one; a game that needs a larger one can't save with it.",
+     "default": "93c46",
+     "options": [
+      {
+       "id": "93c46",
+       "name": "93C46 (128 bytes)"
+      },
+      {
+       "id": "93c56",
+       "name": "93C56 (256 bytes)"
+      },
+      {
+       "id": "93c66",
+       "name": "93C66 (512 bytes)"
+      },
+      {
+       "id": "93c76",
+       "name": "93C76 (1 KB)"
+      },
+      {
+       "id": "93c86",
+       "name": "93C86 (2 KB)"
+      }
+     ]
+    }
+   ],
    "settings": [
     {
      "key": "volume",
@@ -116781,6 +118903,12 @@
      "name": "Volume",
      "about": "",
      "default": 75
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "about": "The display's, in percent: 100 is the usual picture.",
+     "default": 100
     }
    ],
    "firmware": [
@@ -117211,7 +119339,24 @@
      "media": "cartridge"
     }
    ],
-   "machine_settings": [],
+   "machine_settings": [
+    {
+     "key": "battery",
+     "name": "Battery",
+     "about": "The console pad's battery status.",
+     "default": "full",
+     "options": [
+      {
+       "id": "full",
+       "name": "Full"
+      },
+      {
+       "id": "low",
+       "name": "Low"
+      }
+     ]
+    }
+   ],
    "settings": [
     {
      "key": "view",
@@ -117507,6 +119652,22 @@
      ]
     },
     {
+     "key": "battery",
+     "name": "Battery",
+     "about": "The small battery's charge.",
+     "default": "full",
+     "options": [
+      {
+       "id": "full",
+       "name": "Full"
+      },
+      {
+       "id": "low",
+       "name": "Low"
+      }
+     ]
+    },
+    {
      "key": "boot_picture",
      "name": "Start-up picture",
      "about": "The console shows its name before a game starts.",
@@ -117727,6 +119888,22 @@
      "name": "Pen adjusted",
      "about": "The console begins with its pen adjusted. Without it, it asks for two crosses to be touched the first time, as a new one does.",
      "default": true
+    },
+    {
+     "key": "battery",
+     "name": "Battery",
+     "about": "With low batteries the console warns of them.",
+     "default": "full",
+     "options": [
+      {
+       "id": "full",
+       "name": "Full"
+      },
+      {
+       "id": "low",
+       "name": "Low"
+      }
+     ]
     }
    ],
    "settings": [
@@ -117909,6 +120086,7 @@
      "name": "Memory",
      "extensions": [
       "vms",
+      "vmi",
       "dci",
       "dcm",
       "vmu",
@@ -117918,6 +120096,7 @@
       "bin": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
       "dci": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
       "dcm": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
+      "vmi": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
       "vms": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
       "vmu": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}"
      }
@@ -118271,6 +120450,10 @@
        "name": "Super Multitap, with four controllers"
       },
       {
+       "id": "TwinTap",
+       "name": "Twin Tap, with two one-button units"
+      },
+      {
        "id": "Barcodes",
        "name": "Barcode Battler II with its interface"
       },
@@ -118301,6 +120484,10 @@
       {
        "id": "Multitap",
        "name": "Super Multitap, with four controllers"
+      },
+      {
+       "id": "TwinTap",
+       "name": "Twin Tap, with two one-button units"
       },
       {
        "id": "SuperScope",
@@ -118619,7 +120806,9 @@
     "Super Scope Cursor": "Mouse Right",
     "Super Scope Pause": "P",
     "Super Scope Trigger": "Mouse Left",
-    "Super Scope Turbo": "T"
+    "Super Scope Turbo": "T",
+    "Twin Tap 1": "1",
+    "Twin Tap 2": "2"
    },
    "slots": [
     {
@@ -119930,7 +122119,7 @@
      "video": "Intel 82730, 560x250 or 720x350, 16 colours",
      "sound": "TI SN76489A, a loudspeaker on a timer",
      "memory": "512K to 832K, 32K video",
-     "media": "5.25\" floppy disk (WD2797)"
+     "media": "5.25\" floppy disk (WD2797), cassette"
     },
     {
      "id": "type1",
@@ -119939,7 +122128,7 @@
      "video": "Intel 82730, 560x250 or 720x350, 16 colours",
      "sound": "TI SN76489A, a loudspeaker on a timer",
      "memory": "256K to 768K, 32K video",
-     "media": "5.25\" floppy disk (WD2797)"
+     "media": "5.25\" floppy disk (WD2797), cassette"
     }
    ],
    "machine_settings": [
@@ -120291,6 +122480,14 @@
       "hxcstream",
       "ipf",
       "ctr"
+     ]
+    },
+    {
+     "id": "tape",
+     "name": "Cassette",
+     "extensions": [
+      "wav",
+      "csw"
      ]
     }
    ]
@@ -122280,6 +124477,18 @@
      "key": "picture_aside",
      "name": "Second processor for the picture",
      "about": "Draws the picture on another of this computer's processors while the console runs on, which is faster. The picture and what the console does stay exactly the same. It needs a computer with four processors or more.",
+     "default": true
+    },
+    {
+     "key": "sprites_aside",
+     "name": "Another processor for the sprites",
+     "about": "Draws the console's sprites and polygons on one more of this computer's processors, which is faster. The picture and what the console does stay exactly the same. It needs a computer with six processors or more; with fewer, the setting changes nothing.",
+     "default": true
+    },
+    {
+     "key": "sound_aside",
+     "name": "Another processor for the sound",
+     "about": "Runs the console's sound on one more of this computer's processors, which is faster. The sound and what the console does stay exactly the same. It needs a computer with six processors or more; with fewer, the setting changes nothing.",
      "default": true
     }
    ],
@@ -124714,6 +126923,12 @@
      "name": "Cassette parity check (P4)",
      "about": "The LX385's P4 jumper: with it the UART sends and checks an even parity bit, which the tapes have; without it the frame has no parity bit.",
      "default": true
+    },
+    {
+     "key": "accelerate_loaders",
+     "name": "Accelerate loaders",
+     "about": "The waits for a tape's next byte are cut short; every bit is still read from the signal and the memory loaded is identical. Off, tapes load in real time.",
+     "default": true
     }
    ],
    "settings": [],
@@ -125009,8 +127224,8 @@
       "csw"
      ],
      "typed": {
-      "csw": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}",
-      "wav": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}"
+      "csw": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}",
+      "wav": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}"
      }
     },
     {
@@ -125021,8 +127236,8 @@
       "csw"
      ],
      "typed": {
-      "csw": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}",
-      "wav": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}"
+      "csw": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}",
+      "wav": "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}"
      }
     },
     {
@@ -126382,13 +128597,37 @@
    ]
   },
   {
-   "id": "a2r",
-   "name": "A2R flux (Macintosh)",
+   "id": "apple2a2r",
+   "name": "A2R flux (Apple II)",
    "extensions": [
     "a2r"
    ],
    "machines": [
-    "mac"
+    "apple2",
+    "apple2gs",
+    "apple3"
+   ]
+  },
+  {
+   "id": "a2r",
+   "name": "A2R flux (Macintosh and Apple II)",
+   "extensions": [
+    "a2r"
+   ],
+   "machines": [
+    "mac",
+    "apple2",
+    "apple2gs"
+   ]
+  },
+  {
+   "id": "victora2r",
+   "name": "A2R flux (Victor 9000)",
+   "extensions": [
+    "a2r"
+   ],
+   "machines": [
+    "victor9000"
    ]
   },
   {
@@ -128224,6 +130463,16 @@
    ]
   },
   {
+   "id": "vmi",
+   "name": "Visual Memory import",
+   "extensions": [
+    "vmi"
+   ],
+   "machines": [
+    "vmu"
+   ]
+  },
+  {
    "id": "vmsdata",
    "name": "Visual Memory saved game",
    "extensions": [
@@ -129027,6 +131276,16 @@
    ]
   },
   {
+   "id": "nascomchr",
+   "name": "CHR character set (Nascom)",
+   "extensions": [
+    "chr"
+   ],
+   "machines": [
+    "nascom"
+   ]
+  },
+  {
    "id": "m65",
    "name": "M65, DMP snapshot (Microtan 65)",
    "extensions": [
@@ -129136,6 +131395,17 @@
     "z88",
     "m100",
     "nc100"
+   ]
+  },
+  {
+   "id": "pc1500txt",
+   "name": "BASIC listing (PC-1500)",
+   "extensions": [
+    "bas",
+    "txt"
+   ],
+   "machines": [
+    "pc1500"
    ]
   },
   {

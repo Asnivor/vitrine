@@ -62,6 +62,7 @@ private:
   void seek();
   unsigned seek_time() const;
   unsigned period() const;
+  bool passes_unseen() const;
   unsigned data();
 
   const Disc* disc_ = nullptr;
@@ -78,6 +79,7 @@ private:
   unsigned command_ = 0, second_ = 0, status_ = 0, mode_ = 0x20;
   unsigned file_ = 0, channel_ = 0;
   unsigned ack_delay_ = 0, second_delay_ = 0, sector_delay_ = 0;
+  unsigned late_ = 0; // how long the sector that is due has been held back
   unsigned seeking_ = 0;
   int target_ = 0, position_ = 0, last_ = 0;
   bool pending_ = false, valid_ = false, open_ = false;

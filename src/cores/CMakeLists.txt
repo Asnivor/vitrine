@@ -611,6 +611,8 @@ add_library(vitrine_cores_shared STATIC
   shared/vis_screen.h
   shared/parallel_printer.h
   shared/image_file_slot.h
+  shared/serial_file.cpp
+  shared/serial_file.h
   shared/slot_bay.h
   shared/slow_panel.h
   shared/terminal_keyboard.cpp

@@ -196,3 +196,66 @@ TEST_CASE("Victor disk: a track at one past the final track is not read", "[vict
   CHECK_FALSE(disk.read_sector(1, VictorDisk::kTracks, 0).has_value());
   CHECK_FALSE(disk.read_sector(0, 0, VictorDisk::sectors_of(0, 0)).has_value());
 }
+
+namespace {
+
+void number(std::vector<std::uint8_t>& out, std::uint64_t value, int bytes) {
+  for (int byte = 0; byte < bytes; ++byte) {
+    out.push_back(static_cast<std::uint8_t>(value >> (8 * byte)));
+  }
+}
+
+// The disk's first side as Applesauce reads it: each track in a turn of 360 a minute, its reversals a little off.
+std::vector<std::uint8_t> flux_image(const VictorDisk& disk) {
+  constexpr std::uint32_t kTurn = 1'333'333; // ticks of 125 ns
+  std::vector<std::uint8_t> raw = {1};
+  number(raw, 125'000, 4);
+  number(raw, 0, 11);
+  for (int track = 0; track < VictorDisk::kTracks; ++track) {
+    const VictorDisk::Track& bits = disk.track(0, track);
+    std::vector<std::uint8_t> flux;
+    std::uint64_t last = 0;
+    for (std::uint32_t at = 0; at < bits.bit_count; ++at) {
+      if (!bits.bit(at)) {
+        continue;
+      }
+      const std::uint64_t now = (at + 1ULL) * kTurn / bits.bit_count + at % 3;
+      std::uint64_t gap = now - last;
+      for (; gap >= 0xFF; gap -= 0xFF) {
+        flux.push_back(0xFF);
+      }
+      flux.push_back(static_cast<std::uint8_t>(gap));
+      last = now;
+    }
+    raw.push_back('C');
+    raw.push_back(1);
+    number(raw, static_cast<std::uint64_t>(track) * 2, 2);
+    raw.push_back(1);
+    number(raw, kTurn, 4);
+    number(raw, flux.size(), 4);
+    raw.insert(raw.end(), flux.begin(), flux.end());
+  }
+  raw.push_back('X');
+
+  std::vector<std::uint8_t> file = {'A', '2', 'R', '3', 0xFF, 0x0A, 0x0D, 0x0A, 'R', 'W', 'C', 'P'};
+  number(file, raw.size(), 4);
+  file.insert(file.end(), raw.begin(), raw.end());
+  return file;
+}
+
+} // namespace
+
+TEST_CASE("Victor disk: a flux image's sectors", "[victordisk]") {
+  const auto image = sample_image(kOneSide);
+  const VictorDisk disk = VictorDisk::from_flux(flux_image(VictorDisk::from_sectors(image)));
+  CHECK_FALSE(disk.double_sided());
+  const VictorDisk::Sectors sectors = disk.sectors();
+  CHECK(sectors.complete);
+  CHECK(std::ranges::equal(sectors.image, image));
+}
+
+TEST_CASE("Victor disk: a flux image of something else is refused", "[victordisk]") {
+  CHECK_THROWS_AS(VictorDisk::from_flux(sample_image(4096)), GcrFormatError);
+  VictorDisk empty;
+  CHECK_THROWS_AS(VictorDisk::from_flux(flux_image(empty)), GcrFormatError);
+}

@@ -17,11 +17,13 @@
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/program/vz/vz.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
@@ -77,6 +79,9 @@ const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_int("volume", "Volume", "The speaker's volume.", 75, 0, 100);
+    s.add_enum("signal", "Picture",
+               "How the MC6847 picture reaches the screen: clean, or through a composite PAL television decoder.",
+               "Clean", {{"Clean", "Clean"}, {"Composite", "Composite"}});
     return s;
   }();
   return schema;
@@ -184,6 +189,9 @@ public:
     auto& m = *machine_;
     m.input_read = false;
     m.execute_frame(flags.render_video);
+    if (composite_ && flags.render_video) {
+      decode_composite();
+    }
     audio_ = m.end_audio_frame();
     if (!flags.render_audio) {
       audio_ = {};
@@ -197,7 +205,7 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    const auto& picture = machine_->picture();
+    const auto& picture = composite_ ? decoded_ : machine_->picture();
     return {picture.data(), vtech::Machine::kPictureWidth, vtech::Machine::kPictureHeight,
             vtech::Machine::kPictureWidth, 747, 2 * vtech::Machine::kPictureHeight, 1};
   }
@@ -212,6 +220,20 @@ public:
   void put_settings(const SettingsValues& s) override {
     volume_ = static_cast<int>(s.get_int("volume"));
     machine_->set_volume(volume_);
+    composite_ = s.get_string("signal") == "Composite";
+    devices::TvDecoder::Params p;
+    p.standard = devices::TvDecoder::Standard::Pal;
+    p.input = devices::TvDecoder::Input::Composite;
+    p.subcarrier_num = 29;
+    p.subcarrier_den = 93;
+    p.pixel_hz = static_cast<double>(machine_->tick_hz());
+    p.luma_hz = 3'000'000.0;
+    p.chroma_hz = 800'000.0;
+    p.chroma_scale = 1.0f;
+    decoder_.set_params(p);
+    if (composite_) {
+      decode_composite();
+    }
   }
 
   void sync_state(StateArchive& ar) override {
@@ -263,6 +285,31 @@ protected:
   }
 
 private:
+  void decode_composite() {
+    constexpr int kWidth = vtech::Machine::kPictureWidth;
+    constexpr int kHeight = vtech::Machine::kPictureHeight;
+    const auto& colours = machine_->picture_colours();
+    std::array<std::array<float, 3>, 16> yuv{};
+    for (int i = 0; i < 16; ++i) {
+      const auto e = machine_->ybr(i);
+      yuv[static_cast<std::size_t>(i)] =
+          std::array<float, 3>{e.y, 0.493111f * e.b_y / 1.772f, 0.877283f * e.r_y / 1.402f};
+    }
+    const auto n = static_cast<std::size_t>(kWidth) * kHeight;
+    for (std::size_t i = 0; i < n; ++i) {
+      const auto& v = yuv[colours[i] & 0x0Fu];
+      sig_y_[i] = v[0];
+      sig_u_[i] = v[1];
+      sig_v_[i] = v[2];
+    }
+    const auto& p = decoder_.params();
+    const double ratio = static_cast<double>(p.subcarrier_num) / p.subcarrier_den;
+    const double per_line = std::fmod(static_cast<double>(vtech::Machine::kLineTicks) * ratio, 1.0);
+    const double phase0 = std::fmod(static_cast<double>(machine_->ticks()) * ratio, 1.0);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), kWidth, kHeight, kWidth, phase0, per_line,
+                    (counters_.frame & 1) != 0, decoded_.data(), kWidth);
+  }
+
   void append_rom(std::vector<std::uint8_t>& rom, std::vector<std::uint8_t> high) {
     high.resize(0x2000, 0xFF);
     rom.resize(0x2000, 0xFF);
@@ -733,6 +780,13 @@ private:
   std::unique_ptr<vtech::Machine> machine_;
   Model model_ = Model::Laser200;
   int volume_ = 75;
+  bool composite_ = false;
+  devices::TvDecoder decoder_;
+  std::vector<float> sig_y_ = std::vector<float>(static_cast<std::size_t>(vtech::Machine::kPictureWidth) *
+                                                 vtech::Machine::kPictureHeight),
+                     sig_u_ = sig_y_, sig_v_ = sig_y_;
+  std::vector<std::uint32_t> decoded_ = std::vector<std::uint32_t>(
+      static_cast<std::size_t>(vtech::Machine::kPictureWidth) * vtech::Machine::kPictureHeight, 0xFF000000u);
   FrameCounters counters_;
   std::span<const std::int16_t> audio_;
 

@@ -56,6 +56,7 @@ public:
   void set_half_clock(bool half) { half_clock_ = half; }
   void set_pan(Pan pan);
   [[nodiscard]] Pan pan() const { return pan_; }
+  void set_side_outputs(bool left, bool right);
   void set_volume(int volume);  // 0-100
   [[nodiscard]] int volume() const { return volume_; }
   // One channel's level in the mix, as a percentage (100 as the chip; 0 mutes it). What is heard only:
@@ -99,6 +100,8 @@ private:
   Dac dac_ = Dac::Automatic;
   bool half_clock_ = false;
   Pan pan_ = Pan::ABC;
+  bool left_output_ = true;
+  bool right_output_ = true;
   int volume_ = 75;
   std::array<int, 3> channel_gain_{100, 100, 100};
   bool output_connected_ = true;

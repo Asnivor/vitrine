@@ -184,7 +184,7 @@ void Cdrom::write(unsigned port, unsigned value) {
 
 void Cdrom::stop() {
   status_ &= kMotor | kShell;
-  second_delay_ = sector_delay_ = 0;
+  second_delay_ = sector_delay_ = late_ = 0;
   seeking_ = 0;
   audio_ = 0;
   xa_.reset();
@@ -349,6 +349,7 @@ void Cdrom::execute() {
     valid_ = false;
     status_ |= kMotor | (play ? kPlaying : kReading);
     sector_delay_ = period();
+    late_ = 0;
     if (!pending_) {
       target_ = position_;
     }
@@ -531,6 +532,18 @@ void Cdrom::complete() {
   respond(kComplete, {status_});
 }
 
+// Whether the next sector is one that the program hears nothing of: sound that goes straight to the decoder, or that
+// the filter drops.
+bool Cdrom::passes_unseen() const {
+  if (!disc_ || seeking_ != 0 || (status_ & kPlaying) != 0 || (mode_ & 0x48) == 0) {
+    return false;
+  }
+  const auto* track = disc_->track_at(position_);
+  std::array<std::uint8_t, 2352> raw;
+  return track != nullptr && track->kind == TrackKind::Mode2 && disc_->read_raw(position_, raw) &&
+         (raw[18] & 0x44) == 0x44;
+}
+
 void Cdrom::sector() {
   if (!disc_) {
     return;
@@ -551,12 +564,18 @@ void Cdrom::sector() {
     respond(kEnd, {status_});
     return;
   }
-  if (!disc_->read_raw(position_, buffer_)) {
+  // A sector of data that the program hasn't fetched yet stays where it is when sound passes by.
+  std::array<std::uint8_t, 2352> aside;
+  auto& raw = interrupt_ == kData ? aside : buffer_;
+  if (!disc_->read_raw(position_, raw)) {
     stop();
     error(4);
     return;
   }
-  sector_delay_ = period();
+  // The disc has gone on turning while the sector was held back. Half a sector's time is left to the program at least,
+  // to fetch this one.
+  sector_delay_ = period() - std::min(late_, period() / 2);
+  late_ = 0;
   last_ = position_;
   position_ += step_;
   ++sectors_;
@@ -578,11 +597,11 @@ void Cdrom::sector() {
     }
   } else {
     valid_ = true;
-    const bool realtime = track->kind == TrackKind::Mode2 && (buffer_[18] & 0x44) == 0x44;
+    const bool realtime = track->kind == TrackKind::Mode2 && (raw[18] & 0x44) == 0x44;
     if (realtime && (mode_ & 0x48) != 0) {
-      const bool selected = (mode_ & 8) == 0 || (buffer_[16] == file_ && buffer_[17] == channel_);
+      const bool selected = (mode_ & 8) == 0 || (raw[16] == file_ && raw[17] == channel_);
       if (selected && (mode_ & 64) != 0) {
-        xa_.decode(buffer_);
+        xa_.decode(raw);
       }
       return;
     }
@@ -618,10 +637,13 @@ std::array<int, 2> Cdrom::sample() {
 
 unsigned Cdrom::quiet() const {
   unsigned clocks = ~0u;
-  for (const unsigned delay : {ack_delay_, second_delay_, sector_delay_}) {
+  for (const unsigned delay : {ack_delay_, second_delay_}) {
     if (delay != 0 && interrupt_ == 0) {
       clocks = std::min(clocks, delay);
     }
+  }
+  if (sector_delay_ != 0 && (interrupt_ == 0 || late_ == 0)) {
+    clocks = std::min(clocks, sector_delay_);
   }
   return clocks;
 }
@@ -655,14 +677,11 @@ void Cdrom::advance(unsigned clocks) {
       hover_over(time);
     }
   };
-  // Hold a completed event while an older response awaits acknowledgement.
+  // Hold a completed event while an older response awaits acknowledgement. Sound from the disc raises no interrupt, and
+  // so comes in time all the same.
   while (clocks != 0 && (ack_delay_ || second_delay_ || sector_delay_)) {
-    unsigned span = clocks;
-    for (unsigned delay : {ack_delay_, second_delay_, sector_delay_}) {
-      if (delay != 0 && interrupt_ == 0) {
-        span = std::min(span, delay);
-      }
-    }
+    const bool waits = interrupt_ != 0;
+    const unsigned span = std::min(clocks, quiet());
     clocks -= span;
     pass(span);
     const auto elapse = [span](unsigned& delay) {
@@ -672,12 +691,21 @@ void Cdrom::advance(unsigned clocks) {
     };
     const bool ack = ack_delay_ && ack_delay_ <= span;
     const bool second = second_delay_ && second_delay_ <= span;
-    const bool read = sector_delay_ && sector_delay_ <= span;
+    const bool read = sector_delay_ && sector_delay_ <= span && !(waits && late_ != 0);
+    if (late_ != 0 && !read) {
+      late_ = std::min(late_ + span, kSector);
+    }
     elapse(ack_delay_);
     elapse(second_delay_);
     elapse(sector_delay_);
-    if (interrupt_ != 0) {
-      return;
+    if (waits) {
+      if (read && passes_unseen()) {
+        sector_delay_ = 0;
+        sector();
+      } else if (read) {
+        late_ = 1; // as sector_delay_ is 1 still
+      }
+      continue;
     }
     if (ack) {
       ack_delay_ = 0;
@@ -694,7 +722,12 @@ void Cdrom::advance(unsigned clocks) {
 }
 
 void Cdrom::sync_state(emu::StateArchive& archive) {
-  archive.section("CDROM", 5, [&] {
+  archive.section("CDROM", 6, [&] {
+    if (archive.section_version() >= 6) {
+      archive.sync("late", late_);
+    } else {
+      late_ = 0;
+    }
     if (archive.section_version() >= 4) {
       archive.sync("chip_delay", chip_delay_);
     }

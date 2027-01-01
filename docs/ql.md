@@ -207,6 +207,8 @@ from the circuit diagrams and the text of *Thor Technical Guide* and from what R
 - **Interrupts.** The 6850, the 6821 and SCSI's REQ share the expansion port's line, so the ZX8302 sees them as external.
 - **SCSI.** The ROM knows one drive, the Rodime RO652 of 20 MB (41,820 blocks), and uses the first 32,767. It formats only when the
   name begins with a star: `FORMAT "win1_*name"`.
+- **Clock memory.** The MC146818 successor keeps 50 battery-backed RAM bytes. Vitrine saves that memory between sessions,
+  while the clock itself starts at its fixed Thor start for deterministic movies.
 - **Read back.** Floppy disks formatted, written and read; the hard disk formatted and listed; *The Pawn* starts by itself.
 
 ## 8. Firmware

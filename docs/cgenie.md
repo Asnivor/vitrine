@@ -5,7 +5,8 @@ ROM's 40 x 24), answer a typed `PRINT 6*7` with 42, show the start-up screen and
 title through the CRT monitor, play the AY-3-8910, load TOSEC tapes with `CLOAD` and `SYSTEM`
 (accelerated by default) and carry the EG2013 disk controller. The disk controller reads the local TOSEC `.cgd` and `.td0` images: the DOS lists a disk's files
 with `CMD "I"`, loads and runs a BASIC game from a `.cgd` disk (*JUMP!* on BAS-Voll) and runs a
-program from a `.td0` disk (*Sound Editor* on Utilities).
+program from a `.td0` disk (*Sound Editor* on Utilities). The optional EG2012 printer interface
+prints bytes written through the AY's ports.
 
 The core is in `src/cores/cgenie/`: `cgenie.cpp` is the machine, `video.cpp` the display,
 `keyboard.cpp` the matrix and on-screen keyboard, `tape.cpp` MAME's `.cas`, `disk.cpp` the EG2013.
@@ -30,8 +31,8 @@ German one an acceptable substitute.
   (reads OR &F0, writes keep the low nibble); the 1K font RAM at &F400; the keyboard at &F800-&FBFF
   (a row select in the address's low byte, a pressed key reading 1); the cartridge space at
   &C000-&EFFF and &FC00-&FFFF (nothing fitted); with the EG2013, its 8K DOS ROM at &C000-&DFFF.
-- **I/O:** &F8 the AY's register select, &F9 its data (the AY's port A is the parallel/joystick port
-  and port B is read for the sticks and keypads); &FA/&FB the HD6845S's address and data; &FF the
+- **I/O:** &F8 the AY's register select, &F9 its data (the AY's port A is the parallel/joystick/printer port
+  and port B is read for the sticks, keypads or printer status); &FA/&FB the HD6845S's address and data; &FF the
   control port: bit 0 the cassette output, bit 1 the serial output, bit 2 the background colour
   select, bits 3-4 the character ROM/font RAM range selection, bit 5 the 160 x 96 graphics mode.
   Reading &FF gives the cassette input in bit 0 and the idle serial RX/DCD in bits 1-2.
@@ -89,6 +90,9 @@ ROM's other dump (`cgenie_fdc_cgdos_a.c` + `.d`) is MAME's second BIOS; this cor
   (low; bits 0-2 the first pad's, 3-5 the second's), and port B (register 15) reads the four rows
   (bits 0-3, low when pressed) and four comparators (bits 4-7). Fire presses the keypad's 0, which
   *Galactic Attack* fires with; *Lunar Lander* takes any key.
+- **Printer** (`printer`, off by default): the EG2012 parallel printer hangs on the AY-3-8910.
+  Register 14 is the data latch and register 15's bit 0 is the strobe. It is always ready, and
+  what reaches it is kept in a file.
 - **Tape:** Play Tape, Stop Tape, RTZ Tape, Next Tape Block, Prev Tape Block, Record Tape.
 - **Power:** Reset, Power.
 
@@ -99,7 +103,7 @@ game pads' sticks and buttons. F1 to F4 are the PC's, and the light pen's input 
 ## Settings
 
 Sync (they change emulation): `model`, `ram` (16K/32K), `nz_rom` (v1/v2), `joysticks`,
-`disk_controller`, `disk_drives` (1/2), `accelerate_loaders` (on), `auto_tape` (on), `wait_states`
+`printer` (off), `disk_controller`, `disk_drives` (1/2), `accelerate_loaders` (on), `auto_tape` (on), `wait_states`
 (on). Cosmetic: `volume`.
 
 ## Media
@@ -127,6 +131,7 @@ bytes (or 16 x 256 for a 160K image). A written disk comes back as an extended D
 - savestates round-trip on both models with joysticks and the disk controller;
 - every matrix key is a button and every on-screen key exists; the joystick names are present;
 - the AY makes a sound (a test program writes its registers and the audio peaks);
+- with the EG2012 printer fitted, BASIC's `LPRINT` reaches it;
 - `CLOAD` loads a BASIC tape (`Bumm Bumm`) accelerated and in real time, and the two leaves the same
   program memory; `LIST` shows its lines;
 - a BASIC `CSAVE"T"` recording from a blank CSW loads back as `CLOAD"T"` on a fresh Colour Genie and `RUN` prints `42`.
@@ -206,7 +211,7 @@ In the issue tracker, under [`core: cgenie`](https://github.com/Asnivor/vitrine/
 
 - MAME's `src/mame/misc/cgenie.cpp` (GPL-2.0-or-later, Dirk Best): the memory map, ports, keyboard
   matrix, display rules, palette and control port; `bus/cgenie/expansion/floppy.cpp` and
-  `parallel/joystick.cpp` (GPL-2.0-or-later, Dirk Best); `lib/formats/cgen_cas.cpp`
+  `parallel/joystick.cpp` and `parallel/cgprn.cpp` (GPL-2.0-or-later, Dirk Best); `lib/formats/cgen_cas.cpp`
   (BSD-3-Clause, Wilbert Pol); `lib/formats/cgenie_dsk.cpp` (BSD-3-Clause, Dirk Best) for the disk
   format's track geometry and deleted-mark directory track. See `THIRD-PARTY-NOTICES.md` and
   `licenses/MAME-cgenie-GPL-2.0-or-later.txt`, `licenses/MAME-cgenie-BSD-3-Clause.txt`.

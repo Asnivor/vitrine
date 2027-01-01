@@ -132,7 +132,9 @@ public:
                     cpu_hz(is_tk2000(params) ? kPalMCrystal : kNtscCrystal), kFrameCycles),
         tk2000_(is_tk2000(params)), cpu_(link_, devices::M6502Variant::Nmos6502),
         keyboard_(controller_, mpf2::keyboard_rows(tk2000_)), cassette_({"ct2"}, read_tape, clock_, clock_hz_),
-        drives_(kDrives, "Disk drive 1"), printer_(!tk2000_ && params.sync_settings.get_string("printer") == "mpf2"),
+        cassette2_({"ct2"}, read_tape, clock_, clock_hz_, 2), drives_(kDrives, "Disk drive 1"),
+        tape_light_(cassette_, cassette2_, drives_),
+        printer_(!tk2000_ && params.sync_settings.get_string("printer") == "mpf2"),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -155,9 +157,12 @@ public:
 
     add_joystick();
     cassette_.add_buttons(controller_);
+    cassette2_.add_buttons(controller_);
     add_power_buttons();
     cassette_.set_slot_number(bay_.attach(cassette_));
     drives_.attach(bay_);
+    cassette2_.set_slot_number(bay_.attach(cassette2_));
+    cassette2_.motor(false);
 
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -168,7 +173,7 @@ public:
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
     offer<TapeDeckStatus>(cassette_);
-    offer<DriveLight>(drives_);
+    offer<DriveLight>(tape_light_);
     offer<DriveActivity>(drives_);
     offer<DiskInfo>(drives_);
     offer<Printer>(printer_);
@@ -187,6 +192,7 @@ public:
     keyboard_.sample(input);
     read_joystick(input);
     cassette_.sample(input);
+    cassette2_.sample(input);
     printer_.begin_frame();
     while (frame_cycle_ < kFrameCycles) {
       run_line(static_cast<unsigned>(frame_cycle_) / kCyclesPerLine, flags.render_video);
@@ -207,7 +213,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("mpf2", 1, [&] {
+    archive.section("mpf2", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       if (extra_fitted_) {
         archive.sync_array("extra", std::span(extra_));
@@ -228,6 +234,9 @@ public:
       speaker_.sync_state(archive);
       tape_sound_.sync_state(archive);
       cassette_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        cassette2_.sync_state(archive);
+      }
       printer_.sync_state(archive);
       drives_.sync_state(archive);
     });
@@ -313,7 +322,7 @@ private:
                     {});
       }
       if (!reset_held_) {
-        if (accelerate_ && cassette_.playing() && cpu_.sync() && cpu_.address() == kTapeWait) {
+        if (accelerate_ && cassette_.playing() && !cassette2_.playing() && cpu_.sync() && cpu_.address() == kTapeWait) {
           skip_waiting();
         }
         debug_.tick();
@@ -432,7 +441,7 @@ private:
     case 1:
       if (!writing) {
         polled_ = polled_ || line_out_ != 0 || switches_[kControl];
-        const bool tape = cassette_.playing() && cassette_.ear();
+        const bool tape = (cassette_.playing() && cassette_.ear()) || (cassette2_.playing() && cassette2_.ear());
         tape_sound_.set_level(synth_, sound_time(), tape);
         return static_cast<std::uint8_t>(contacts() | (tape ? kEarBit : 0));
       }
@@ -440,6 +449,7 @@ private:
     case 2:
       tape_level_ = !tape_level_;
       cassette_.output(tape_level_);
+      cassette2_.output(tape_level_);
       break;
     case 3:
       speaker_level_ = !speaker_level_;
@@ -467,7 +477,7 @@ private:
     switches_[index] = on;
     if (index == kStrobe) {
       printer_.strobe(!on);
-    } else if (index == kMotorA) {
+    } else if (index == kMotorA || index == kMotorB) {
       move_tape();
     }
   }
@@ -475,6 +485,7 @@ private:
     if (remote_lead_ && tk2000_) {
       cassette_.motor(switches_[kMotorA]);
     }
+    cassette2_.motor(switches_[kMotorB]);
   }
   // C080 to C08B, as the manual's table has them: which of ROM and extra memory is read, whether that memory is written
   // (two accesses are needed), its piece at D000 and its block.
@@ -519,7 +530,28 @@ private:
   Cpu cpu_;
   MatrixKeyboard keyboard_;
   Cassette cassette_;
+  Cassette cassette2_; // moves only while MOTOR B is on; both recorders share the machine's two signals
   apple3::DiskDrives drives_;
+  class TapeLight final : public emu::DriveLight {
+  public:
+    TapeLight(Cassette& first, Cassette& second, apple3::DiskDrives& drives)
+        : first_(first), second_(second), drives_(drives) {}
+    [[nodiscard]] bool light_on() const override {
+      return drives_.light_on() || first_.light_on() || second_.light_on();
+    }
+    [[nodiscard]] std::string light_label() const override {
+      if (drives_.light_on()) {
+        return "Disk";
+      }
+      return second_.light_on() && !first_.light_on() ? "Tape 2" : "Tape";
+    }
+
+  private:
+    Cassette& first_;
+    Cassette& second_;
+    apple3::DiskDrives& drives_;
+  };
+  TapeLight tape_light_;
   SlotBay bay_;
   mpf2::PrinterPort printer_;
   apple2::Video video_;

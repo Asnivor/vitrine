@@ -4,6 +4,7 @@
 ; The ADAM's test ROMs: the keyboard's 6801. Its answer is the thirteen rows, 1 = pressed.
         cpu 6801
         include "../common/names6801.asm"
+RATED   equ $04                 ; a sixteenth of the clock
         include "device.asm"
 ROW     equ LOCAL
 COUNT   equ LOCAL+2

@@ -26,6 +26,7 @@
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/ppi8255/ppi8255.h"
+#include "devices/printer/serial_printer/serial_printer.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
@@ -58,6 +59,7 @@ using devices::Tms9918;
 
 // The 10.738635 MHz crystal: the CPU is its /3 (3.579545 MHz), the VDP's dots its /2 (5.3693175 MHz).
 constexpr int kCpuHz = 3'579'545;
+constexpr std::uint32_t kPrinterBaud = 4750; // BASIC's own delays: 753 cycles a bit
 constexpr double kCpuHzExact = 3'579'545.0;
 constexpr std::uint64_t kMasterNum = 21'477'270; // 2 x the crystal, the VDP's dots are /4
 constexpr std::int64_t kDotsPerCycleNum = 3, kDotsPerCycleDen = 2;
@@ -202,7 +204,8 @@ class Sc3000 final : public Core,
                      private ExecHooks,
                      private CartridgeInfo,
                      private DriveActivity,
-                     private DiskInfo {
+                     private DiskInfo,
+                     private Printer {
   friend struct Link;
   friend class devices::Ppi8255<Sc3000>;
 
@@ -293,6 +296,10 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     chip_log_.clear();
+    printer_.clear_printed();
+    if (sf7000_) {
+      sf7000_->printer().begin_frame();
+    }
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
       power_on();
@@ -333,6 +340,7 @@ public:
     if (composite_ && flags.render_video) {
       decode_tv();
     }
+    printer_.advance(now());
     cpu_.TotalExecutedCycles -= frame_end;
     frame_base_ += frame_end;
     sn_cycle_ -= frame_end;
@@ -393,7 +401,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("sc3000", 1, [&] {
+    ar.section("sc3000", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -440,6 +448,9 @@ public:
       vdp_.sync_state(ar);
       sn_.sync_state(ar);
       synth_.sync_state(ar);
+      if (ar.section_version() >= 2) {
+        printer_.sync_state(ar);
+      }
     });
     if (ar.is_reading()) {
       next_sync_ = now();
@@ -625,6 +636,12 @@ public:
       tape_out_ = out;
       deck_.record_level(out, now());
     }
+    printer_.line(now(), (latch & 0x20) == 0); // the socket's data line, upside down
+  }
+
+  // ---- Printer: the one on the keyboard's socket, or the SF-7000's ----
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override {
+    return sf7000_ && printer_.printed().empty() ? sf7000_->printer().printed() : std::span(printer_.printed());
   }
   void ppi_port_a_output(int) {}
   int ppi_port_a_input() {
@@ -635,8 +652,8 @@ public:
     polled_ = true;
     std::uint8_t data = keyboard_ ? keyboard_->port_b(keylatch_) : 0x0F;
     data = static_cast<std::uint8_t>(data | 0x10); // /CONT from the cartridge slot, pulled high
-    data = static_cast<std::uint8_t>(data | 0x20); // /FAULT from the printer port, no printer
-    data = static_cast<std::uint8_t>(data | 0x40); // BUSY from the printer port, no printer
+    data = static_cast<std::uint8_t>(data | 0x20); // /FAULT from the printer's socket
+    // Bit 6 is the printer's BUSY, and ours never is.
     if (tape_line()) {
       data = static_cast<std::uint8_t>(data | 0x80);
     }
@@ -1391,6 +1408,8 @@ protected:
       return sf7000_ ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::DiskInfo:
       return sf7000_ ? static_cast<DiskInfo*>(this) : nullptr;
+    case ServiceId::Printer:
+      return machine_.keyboard ? static_cast<Printer*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -1402,6 +1421,7 @@ private:
   Machine machine_;
   Cpu cpu_;
   devices::Ppi8255<Sc3000> ppi_;
+  devices::SerialPrinter printer_{kCpuHz, kPrinterBaud};
   Tms9918 vdp_;
   devices::Sn76489 sn_;
   devices::StereoSynth synth_;

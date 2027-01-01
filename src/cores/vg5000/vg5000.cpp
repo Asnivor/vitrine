@@ -64,6 +64,7 @@ const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_int("volume", "Volume", "The 1-bit sound output's volume.", 75, 0, 100);
+    s.add_int("tape_volume", "Tape volume", "The cassette's signal while it plays.", 0, 0, 100);
     return s;
   }();
   return schema;
@@ -139,6 +140,8 @@ public:
   void put_settings(const SettingsValues& s) override {
     volume_ = static_cast<int>(s.get_int("volume"));
     machine_->set_volume(volume_);
+    tape_volume_ = static_cast<int>(s.get_int("tape_volume"));
+    machine_->set_tape_volume(tape_volume_);
   }
 
   void sync_state(StateArchive& ar) override {
@@ -561,6 +564,7 @@ private:
 
   std::unique_ptr<vg5000::Machine> machine_;
   int volume_ = 75;
+  int tape_volume_ = 0;
   FrameCounters counters_;
   std::span<const std::int16_t> audio_;
 

@@ -90,13 +90,31 @@ devices::FluxDisk load_35(const std::vector<std::uint8_t>& data, int sector_coun
   return disk;
 }
 
+constexpr std::array<std::size_t, 4> kDiskSizes{163840, 327680, 737280, 1474560};
+constexpr std::size_t kSmallest = 0x2000; // less than this is no disk that was cut short
+
+// Some files stop where the program does, and some go on after the disk with one byte repeated. Made a whole disk.
+void make_whole(std::vector<std::uint8_t>& data) {
+  if (std::ranges::find(kDiskSizes, data.size()) != kDiskSizes.end() || data.size() < kSmallest) {
+    return;
+  }
+  for (const std::size_t size : kDiskSizes) {
+    const auto end = data.begin() + static_cast<std::ptrdiff_t>(std::min(size, data.size()));
+    if (std::all_of(end, data.end(), [&](std::uint8_t byte) { return byte == data.back(); })) {
+      data.resize(size, 0xE5);
+      return;
+    }
+  }
+}
+
 } // namespace
 
 devices::FluxDisk load_dsk(std::span<const std::uint8_t> bytes) {
   if (devices::is_flux_image(bytes)) {
     return devices::load_disk_image(bytes);
   }
-  const std::vector<std::uint8_t> data(bytes.begin(), bytes.end());
+  std::vector<std::uint8_t> data(bytes.begin(), bytes.end());
+  make_whole(data);
   if (data.size() == 163840) {
     return load_525(data, 1);
   }

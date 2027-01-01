@@ -36,6 +36,7 @@ public:
     int step = 1;
     std::size_t look = 0; // where in `code` the IN is, if it doesn't come first
     bool ends_at_zero = false; // `step` is then 1 or -1
+    int second = -1;           // another register that counts down by one a pass
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
@@ -79,6 +80,10 @@ public:
           if (loop.counter >= 0) {
             auto& counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
             counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter + passes * loop.step) & 0xFF);
+          }
+          if (loop.second >= 0) {
+            auto& counter = cpu.Regs[static_cast<std::size_t>(loop.second)];
+            counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter - passes) & 0xFF);
           }
         }
         return;

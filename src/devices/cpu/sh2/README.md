@@ -51,15 +51,17 @@ clock at each stop. A debugger that wants each instruction has to switch it off.
 `Sh7604Recompiler` (`sh7604_recompiler.*`) shares the interpreter's state and leaves the same after each instruction, to the
 clock. The rules are those of `docs/recompiler.md`; this is what the SH-2 adds.
 
-- Code is made from lines of the emulated cache, for the address, the words and the way. `Sh2Cache::units_` says which are
-  known; whatever changes a line sets its entry to 0. Programs in the cache's own memory (C0000000h), where the 32X's games
+- Code is made from lines of the emulated cache, for the address and the words, whichever way they are in.
+  `Sh2Cache` keeps the number of each line's code while that is known (`codes_`); whatever changes a line sets its entry to 0. Programs in the cache's own memory (C0000000h), where the 32X's games
   keep their inner loops, are made from its lines in the same way. A program outside both is the interpreter's.
 - The interpreter fetches a long word at a time, and that marks the line as the last one used, which decides what the cache
   throws out later. The blocks do so where it makes a difference: at a line's beginning, and after an access to data.
 - Late loads, the fetch that an access to memory meets, and the multiplier's time are known when the code is made, or are
   added by it.
-- Reads from the cache and from its memory are done in the code. All others, and all writes, are the interpreter's `read()` and `write()`.
-  For a write the state is complete, because it may stop the processor or raise its NMI.
+- Reads from the cache and from its memory are done in the code. All others are the interpreter's `read()` and `write()`, but
+  for writes that the Link can do at once (`sh2_write_soon`).
+  For any other write the state is complete, because it may stop the processor or raise its NMI.
+- Two processors that run the same programs can share their code: the second recompiler is given the first one.
 - A block goes on after an access only if nothing has happened. If only the limit is close, a careful block takes over: it
   looks at the time before each instruction.
 - MAC, TAS, the byte operations by GBR and what changes SR are the interpreter's, one at a time.

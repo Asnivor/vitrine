@@ -13,7 +13,7 @@ Seen to work with ROM 18B and the 12 disks that MAME lists (2026-12-25):
 - **MS-DOS 2.11**, **Concurrent DOS 4.1 and 5.2** (which need 512K) and **CP/M-86/80 Plus** (Concurrent CP/M-86 2.0, on the
   diagnostics disk) start and take commands.
 - **On the Z80:** LSI's `TESTUNE.COM` plays its tune under CP/M-86/80 Plus.
-- **Printing**, with Control+P or to the printer from a program.
+- **Printing**, with Control+P or to the printer from a program, and to a second printer on the first serial port (`AUX`).
 - **Smooth scrolling and 132 columns**, with LSI's `TEST80` and `TEST132`.
 - **The hard disk:** formatted, partitioned, given Concurrent DOS 4.1 and started from with no floppy disk.
 - **LSI's diagnostics:** M5DIAG's tests of the clock, the letters and the floppy disk's DMA pass.

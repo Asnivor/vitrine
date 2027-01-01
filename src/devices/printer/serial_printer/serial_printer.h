@@ -43,7 +43,7 @@ private:
   bool mark_ = true;           // the line now
   bool receiving_ = false;     // a start bit was seen
   std::int64_t start_ = 0;     // its falling edge
-  std::uint8_t bit_ = 0;       // the next sample (0-7 data, 8 stop)
+  std::uint8_t bit_ = 0;       // the next sample (0 the start bit, 1-8 data, 9 stop)
   std::uint8_t shift_ = 0;
   std::vector<std::uint8_t> printed_;
 };

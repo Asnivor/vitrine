@@ -34,7 +34,9 @@ void OpenMedium::look_for_edit() {
     } else {
       disk_ = std::make_unique<media::ImageEdit>(*opened_);
     }
-    in_file_ = *opened_->data;
+    if (opened_->data != nullptr) {
+      in_file_ = *opened_->data;
+    }
   } catch (const std::exception& e) {
     why_not_ = e.what();
   }
@@ -95,18 +97,30 @@ void OpenMedium::save() {
   if (!changed()) {
     return;
   }
-  auto now = image();
-  save_over(path_, in_file_, now);
-  in_file_ = std::move(now);
   if (disk_ != nullptr) {
+    if (opened_->data == nullptr) {
+      save_over(path_, opened_->sectors, disk_->changed_units());
+      in_file_.clear();
+    } else {
+      auto now = image();
+      save_over(path_, in_file_, now);
+      in_file_ = std::move(now);
+    }
     disk_->saved();
   } else {
+    auto now = image();
+    save_over(path_, in_file_, now);
+    in_file_ = std::move(now);
     tape_->saved();
   }
 }
 
 void OpenMedium::save_as(const std::filesystem::path& path) {
-  save_new_file(path, image());
+  if (disk_ != nullptr && opened_->data == nullptr) {
+    save_new_over(path, path_, opened_->sectors, disk_->changed_units());
+  } else {
+    save_new_file(path, image());
+  }
   *this = OpenMedium(path);
 }
 

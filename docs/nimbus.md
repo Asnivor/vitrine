@@ -5,7 +5,7 @@ isn't an IBM PC: picture, keyboard, disks and sound are its own, and a PC's prog
 
 ## 1. Status
 
-Works: MS-DOS 3.10, RM's own programs and IBM ones under `SETPC`, sound, and a hard disk, which starts the machine too. About six
+Works: MS-DOS 3.10, RM's own programs and IBM ones under `SETPC`, sound, printing, and a hard disk, which starts the machine too. About six
 times real time. The network is open.
 
 ## 2. The machine
@@ -31,6 +31,8 @@ One model, `pc-186`. The later Nimbuses (PC-286, AX) are PC compatibles and aren
   network. It runs its real program.
 - **Keyboard** on a serial line at the Z80 SIO, with the PC XT's key numbers. **Mouse** through the AY's port, each step an
   interrupt.
+- **Printing.** MS-DOS's `PRN` is a serial printer at 9,600 baud, on the SIO's channel A, whose receiver is the keyboard's; the parallel port on the 6522 prints as
+  well. Whatever is sent to either is kept. Nothing answers on the serial port.
 - **Interrupts.** All sources but the SIO share INT0, and each has its own vector. Those not yet taken are kept apart.
 - **Disks.** A WD2793 with two 3.5-inch drives of 720K. A SCSI bus with one hard disk.
 

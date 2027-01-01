@@ -50,6 +50,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <span>
@@ -117,12 +118,58 @@ constexpr std::array<ModelFirmware, 2> kModelFirmware = {{
     {"sorcerer.exm011_1", "sorcerer.exm011_2", "sorcerer.exchr1"},
 }};
 
+// MAME's Exidy Sorcerer BIOS choices (sorcerer.cpp): each two 2K halves.
+struct MonitorFirmware {
+  const char* first;
+  const char* second;
+};
+
+[[nodiscard]] MonitorFirmware monitor_firmware(std::string_view monitor, Model model) {
+  if (monitor == "EXMON 1.1") {
+    return model == Model::Sorcerer ? MonitorFirmware{"sorcerer.exmo1_1", "sorcerer.exmo1_2"}
+                                    : MonitorFirmware{"sorcerer.exm011_1", "sorcerer.exm011_2"};
+  }
+  if (monitor == "EXMON 1.2") {
+    return {"sorcerer.exmon12_1", "sorcerer.exmon12_2"};
+  }
+  if (monitor == "DWMON 2.2A") {
+    return {"sorcerer.dwmon22a_1", "sorcerer.dwmon22a_2"};
+  }
+  if (monitor == "DWMON 2.2C") {
+    return {"sorcerer.dwmon22c_1", "sorcerer.dwmon22c_2"};
+  }
+  if (monitor == "DDMON 1.3") {
+    return {"sorcerer.ddmon13_1", "sorcerer.ddmon13_2"};
+  }
+  if (monitor == "ADSMON") {
+    return {"sorcerer.adsmon_1", "sorcerer.adsmon_2"};
+  }
+  if (monitor == "TVI-MON C V1.5") {
+    return {"sorcerer.tvimonc15_1", "sorcerer.tvimonc15_2"};
+  }
+  if (monitor == "ESAG 1.3/B") {
+    return {"sorcerer.esag13b_right", "sorcerer.esag13b_left"};
+  }
+  return {"sorcerer.smn65813c_1", "sorcerer.smn65813c_2"}; // Standard Monitor 658 ver 1.3/C
+}
+
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model",
                "The machine. The Sorcerer (1979) and the Sorcerer II, which differs only in its monitor ROM.",
                "Sorcerer", {{"Sorcerer", "Sorcerer"}, {"SorcererII", "Sorcerer II"}});
+    s.add_enum("monitor", "Monitor", "The monitor ROM. EXMON 1.1 is the matching standard ROM for the selected model.",
+               "EXMON 1.1",
+               {{"EXMON 1.1", "EXMON 1.1"},
+                {"EXMON 1.2", "EXMON 1.2"},
+                {"DWMON 2.2A", "DWMON 2.2A"},
+                {"DWMON 2.2C", "DWMON 2.2C"},
+                {"DDMON 1.3", "DDMON 1.3"},
+                {"ADSMON", "ADSMON"},
+                {"TVI-MON C V1.5", "TVI-MON C V1.5"},
+                {"ESAG 1.3/B", "ESAG 1.3/B"},
+                {"Standard Monitor 658 ver 1.3/C", "Standard Monitor 658 ver 1.3/C"}});
     s.add_enum("ram", "Memory", "The RAM fitted: 16K, 32K or 48K.", "48",
                {{"16", "16K"}, {"32", "32K"}, {"48", "48K"}});
     s.add_bool("auto_tape", "Auto-play tape",
@@ -333,12 +380,16 @@ public:
       }
       return std::move(*rom);
     };
-    const auto& fw = kModelFirmware[static_cast<std::size_t>(model_)];
-    const auto low = need(fw.monitor_low, "monitor ROM, first half", 0x800);
-    const auto high = need(fw.monitor_high, "monitor ROM, second half", 0x800);
-    monitor_rom_ = low;
-    monitor_rom_.insert(monitor_rom_.end(), high.begin(), high.end());
-    char_rom_ = need(fw.chars, "character ROM", 0x400);
+    const std::string monitor = sync.get_string("monitor");
+    const MonitorFirmware fw = monitor_firmware(monitor, model_);
+    const std::size_t chip =
+        monitor == "ESAG 1.3/B" ? 0x1000 : 0x800; // its chips are 4K, and the machine sees the first half
+    monitor_rom_ = need(fw.first, ("monitor ROM " + monitor + ", first half").c_str(), chip);
+    monitor_rom_.resize(0x800);
+    const auto high = need(fw.second, ("monitor ROM " + monitor + ", second half").c_str(), chip);
+    monitor_rom_.insert(monitor_rom_.end(), high.begin(), high.begin() + 0x800);
+    const auto& model_fw = kModelFirmware[static_cast<std::size_t>(model_)];
+    char_rom_ = need(model_fw.chars, "character ROM", 0x400);
 
     disk_fitted_ = sync.get_string("disk") == "Micropolis";
     if (disk_fitted_) {
@@ -2094,6 +2145,84 @@ public:
          "Sorcerer II monitor ROM, second half (&E800-&EFFF)",
          false,
          {{"b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0", 2048, "EXM011 2.2e (exm011-2.2e)", KnownDump::Status::Ideal}}},
+        {"sorcerer.exmon12_1",
+         "EXMON 1.2 monitor ROM, first half (&E000-&E7FF)",
+         false,
+         {{"9b8cd779019bd736595af888dc86b1ec0e7066c2", 2048, "EXMON 1.2 ex1-2.1e (CRC 7f915d7b)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.exmon12_2",
+         "EXMON 1.2 monitor ROM, second half (&E800-&EFFF)",
+         false,
+         {{"c3130a34365a1a7c5ef63188ade90a17780d7b0a", 2048, "EXMON 1.2 ex1-2.2e (CRC dc859453)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.dwmon22a_1",
+         "DWMON 2.2A monitor ROM, first half (&E000-&E7FF)",
+         false,
+         {{"6b999738c160557452fc25cbbe9339cfe651768b", 2048, "DWMON 2.2A dwmon22a.1e (CRC 82f78769)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.dwmon22a_2",
+         "DWMON 2.2A monitor ROM, second half (&E800-&EFFF)",
+         false,
+         {{"e687bc9669c310a3d2debb87f79d168017f35f34", 2048, "DWMON 2.2A dwmon22a.2e (CRC 6239871b)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.dwmon22c_1",
+         "DWMON 2.2C monitor ROM, first half (&E000-&E7FF)",
+         false,
+         {{"ebedbce7454007f5a02fafe449fd09169173d7b3", 2048, "DWMON 2.2C dwmon22c.1e (CRC a22db498)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.dwmon22c_2",
+         "DWMON 2.2C monitor ROM, second half (&E800-&EFFF)",
+         false,
+         {{"7f23dd308f34b6d795d6df06f2387dfd17f69edd", 2048, "DWMON 2.2C dwmon22c.2e (CRC 7b22b65a)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.ddmon13_1",
+         "DDMON 1.3 monitor ROM, first half (&E000-&E7FF)",
+         false,
+         {{"c927762b29a281b7c13d59bb17ea56494c64569b", 2048, "DDMON 1.3 ddmon.1e (CRC 6ce481da)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.ddmon13_2",
+         "DDMON 1.3 monitor ROM, second half (&E800-&EFFF)",
+         false,
+         {{"0808018830fac15cceaed8ff2b19900f77447470", 2048, "DDMON 1.3 ddmon.2e (CRC 50069b13)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.adsmon_1",
+         "ADSMON monitor ROM, first half (&E000-&E7FF)",
+         false,
+         {{"bdae1d87b9e8ae2cae11663acd349b9ed2387094", 2048, "ADSMON adsmon.1e (CRC 460f981a)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.adsmon_2",
+         "ADSMON monitor ROM, second half (&E800-&EFFF)",
+         false,
+         {{"3fc14306e83d73b9b9afd9b543566e52ba3e008f", 2048, "ADSMON adsmon.2e (CRC cb3f1dda)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.tvimonc15_1",
+         "TVI-MON C V1.5 monitor ROM, first half (&E000-&E7FF)",
+         false,
+         {{"3dee821270a0d83453b18baed88a024dfd0d7a6c", 2048, "TVI-MON C V1.5 tvc-1.1e (CRC efc15a18)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.tvimonc15_2",
+         "TVI-MON C V1.5 monitor ROM, second half (&E800-&EFFF)",
+         false,
+         {{"dcfd916558e3e3be22091c5558ea633c332cf6c7", 2048, "TVI-MON C V1.5 tvc-2.2e (CRC bc194487)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.esag13b_right",
+         "ESAG 1.3/B monitor ROM, first half (&E000-&E7FF)",
+         false,
+         {{"9263b0c5f059b70799e0704aa18437b04487e1b0", 4096, "ESAG 1.3/B right.1e (CRC 95586fea)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.esag13b_left",
+         "ESAG 1.3/B monitor ROM, second half (&E800-&EFFF)",
+         false,
+         {{"e9421e8eeaa5945d0e1e5135058bfe9796db8458", 4096, "ESAG 1.3/B left.2e (CRC 153d1628)",
+           KnownDump::Status::Ideal}}},
+        {"sorcerer.smn65813c_1",
+         "Standard Monitor 658 ver 1.3/C, first half (&E000-&E7FF)",
+         false,
+         {{"6b88f9911b897825b10f8184ddf27af5d8cbdc4d", 2048, "SM658 13c.1e (CRC c3c56505)", KnownDump::Status::Ideal}}},
+        {"sorcerer.smn65813c_2",
+         "Standard Monitor 658 ver 1.3/C, second half (&E800-&EFFF)",
+         false,
+         {{"302096c500cc87f0441f000a01b5ddfa3c102662", 2048, "SM658 13c.2e (CRC e1ac92a8)", KnownDump::Status::Ideal}}},
         {"sorcerer.diskboot",
          "Sorcerer Micropolis disk boot ROM (&BC00-&BCFF)",
          false,
@@ -2112,9 +2241,9 @@ public:
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<SorcererCore>(params);
   }
-  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram"}; }
+  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram", "monitor"}; }
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view /*model*/) const override {
-    return {{"ram", std::string("48")}};
+    return {{"ram", std::string("48")}, {"monitor", std::string("EXMON 1.1")}};
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{

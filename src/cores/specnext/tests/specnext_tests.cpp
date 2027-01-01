@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -417,6 +418,57 @@ TEST_CASE("The Next starts a .nex program, which may use the Z80N and the regist
   CHECK(machine.peek(0x9000) == 156);
   CHECK(machine.peek(0x9001) == 0x5A);
   CHECK(machine.peek(0x9002) == 0x33); // 28 MHz
+}
+
+TEST_CASE("The Next can mute each side of a selected AY", "[specnext][sound]") {
+  const auto energy = [](std::uint8_t chip_and_sides) {
+    std::vector<std::uint8_t> code{0xF3}; // DI
+    const auto select = [&](int value) { // LD BC,&FFFD : LD A,value : OUT (C),A
+      for (const int byte : {0x01, 0xFD, 0xFF, 0x3E, value, 0xED, 0x79}) {
+        code.push_back(static_cast<std::uint8_t>(byte));
+      }
+    };
+    const auto put = [&](int reg, int value) { // select the register, then write &BFFD
+      select(reg);
+      for (const int byte : {0x06, 0xBF, 0x3E, value, 0xED, 0x79}) {
+        code.push_back(static_cast<std::uint8_t>(byte));
+      }
+    };
+    select(chip_and_sides);
+    put(0, 0);
+    put(1, 1);
+    put(7, 0x3E);
+    put(8, 0x0F);
+    code.insert(code.end(), {0x18, 0xFE}); // JR $
+
+    TestMachine machine("specnext", "next");
+    auto image = program({});
+    std::copy(code.begin(), code.end(), image.begin() + kHeader);
+    machine.insert("program", std::move(image), "test.nex");
+    machine.run(60);
+    long left = 0;
+    long right = 0;
+    for (int frame = 0; frame < 25; ++frame) {
+      machine.run(1);
+      const auto& samples = machine.session().core().audio().samples;
+      for (std::size_t index = 0; index + 1 < samples.size(); index += 2) {
+        left += std::abs(static_cast<int>(samples[index]));
+        right += std::abs(static_cast<int>(samples[index + 1]));
+      }
+    }
+    return std::pair<long, long>{left, right};
+  };
+
+  const auto both = energy(0xFF); // chip 1, left and right
+  const auto left_only = energy(0xDF);
+  const auto right_only = energy(0xBF);
+
+  CHECK(both.first > 100'000);
+  CHECK(both.second > 100'000);
+  CHECK(left_only.first > 100'000);
+  CHECK(left_only.second == 0);
+  CHECK(right_only.first == 0);
+  CHECK(right_only.second > 100'000);
 }
 
 TEST_CASE("A .nex program in a folder finds the files beside it", "[specnext]") {

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "common/hash.h"
+#include "cores/shared/serial_file.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -188,6 +189,14 @@ protected:
     }
   }
 
+  // A computer on the serial port that sends a text file, after the machine's other slots. The machine calls
+  // serial_file_.next() from its serial clock, and serial_plugged() tells it of the cable.
+  void add_serial_slot() {
+    serial_slot_ = media_slots_.size();
+    media_slots_.push_back(SerialFile::slot());
+  }
+  virtual void serial_plugged() {}
+
   // A printer that takes everything at once: what it prints is the host's.
   void print(std::uint8_t character) {
     if (printed_.size() < kPrintedInFrame) {
@@ -268,6 +277,11 @@ protected:
   [[nodiscard]] bool floppy_slot(std::size_t slot) const { return slot < static_cast<std::size_t>(floppy_count_); }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
+    if (slot == serial_slot_) {
+      const auto index = serial_file_.add(image, std::move(name));
+      serial_plugged();
+      return index;
+    }
     if (!floppy_slot(slot)) {
       throw std::out_of_range("no such slot on this machine");
     }
@@ -293,6 +307,11 @@ protected:
     return devices::merge_flux_streams(files);
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
+    if (slot == serial_slot_) {
+      serial_file_.select(index);
+      serial_plugged();
+      return;
+    }
     if (!floppy_slot(slot)) {
       return;
     }
@@ -301,6 +320,11 @@ protected:
     load_drive(slot);
   }
   void remove(std::size_t slot, std::size_t index) override {
+    if (slot == serial_slot_) {
+      serial_file_.remove(index);
+      serial_plugged();
+      return;
+    }
     if (!floppy_slot(slot)) {
       return;
     }
@@ -310,9 +334,15 @@ protected:
     disks_[slot].remove(index);
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
+    if (slot == serial_slot_) {
+      return serial_file_.names();
+    }
     return floppy_slot(slot) ? disks_[slot].names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
+    if (slot == serial_slot_) {
+      return serial_file_.current();
+    }
     return floppy_slot(slot) ? disks_[slot].current() : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
@@ -530,6 +560,8 @@ protected:
   std::array<emu::MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::vector<emu::MediaSlot> media_slots_;
   int floppy_count_ = 2;
+  std::optional<std::size_t> serial_slot_; // none: the machine has no such slot
+  SerialFile serial_file_;
   bool has_printer_ = false;
 
   std::int64_t frame_base_ = 0;

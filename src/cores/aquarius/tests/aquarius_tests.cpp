@@ -18,6 +18,7 @@
 #include <array>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -173,6 +174,34 @@ int count_colour(host::Session& session, std::uint32_t colour) {
 }
 
 } // namespace
+
+TEST_CASE("Aquarius: clean and composite pictures keep the frame count", "[aquarius][picture]") {
+  if (!have_firmware()) {
+    SKIP("the Aquarius firmware is not in tests/data/local/firmware");
+  }
+  auto session = boot();
+  run(*session, 20);
+  const auto clean = session->core().video();
+  std::vector<std::uint32_t> clean_pixels(clean.pixels, clean.pixels + clean.width * clean.height);
+  const std::uint64_t clean_frames = session->core().counters().frame;
+
+  auto settings = session->settings();
+  CHECK(settings.get_string("signal") == "Clean");
+  settings.set("signal", "Composite");
+  session->put_settings(settings);
+  run(*session, 20);
+  const auto composite = session->core().video();
+  std::vector<std::uint32_t> composite_pixels(composite.pixels, composite.pixels + composite.width * composite.height);
+  const bool same = composite_pixels == clean_pixels;
+  CHECK_FALSE(same);
+  // a plain part of the start screen, away from the edge: yellow
+  const std::uint32_t plain = composite_pixels[static_cast<std::size_t>(20 * composite.width + 40)];
+  const int red = plain >> 16 & 0xFF, green = plain >> 8 & 0xFF, blue = plain & 0xFF;
+  CAPTURE(red, green, blue);
+  CHECK(std::abs(red - green) < 40);
+  CHECK(blue < green - 60);
+  CHECK(session->core().counters().frame == clean_frames + 20);
+}
 
 TEST_CASE("Aquarius: each model boots to the start screen (local)", "[aquarius][local]") {
   for (const char* model : {"NTSC", "PAL", "II"}) {
@@ -475,6 +504,17 @@ std::uint64_t held_value(host::Session& session, std::string_view reg, std::init
 
 } // namespace
 
+std::uint64_t held_axes(host::Session& session, std::int32_t horizontal, std::int32_t vertical) {
+  auto input = session.make_input();
+  input.set_axis(*session.controller().find_axis("P1 Horizontal"), horizontal);
+  input.set_axis(*session.controller().find_axis("P1 Vertical"), vertical);
+  session.run_frame(input);
+  const auto value = register_value(session, "P1 Hand Controller");
+  input.clear();
+  run(session, 2);
+  return value;
+}
+
 TEST_CASE("Aquarius: the Mini Expander's hand controllers read as MAME's matrix (local)", "[aquarius][local]") {
   if (!have_firmware()) {
     SKIP("the Aquarius firmware is not in tests/data/local/firmware");
@@ -496,6 +536,13 @@ TEST_CASE("Aquarius: the Mini Expander's hand controllers read as MAME's matrix 
     const auto button = std::string("P1 Button ") + std::to_string(b + 1);
     CHECK(held_value(*session, "P1 Hand Controller", {button}) == buttons[static_cast<std::size_t>(b)]);
   }
+  CHECK(session->controller().find_axis("P1 Horizontal").has_value());
+  CHECK(session->controller().find_axis("P1 Vertical").has_value());
+  CHECK(held_axes(*session, 127, 0) == 0xFD);
+  CHECK(held_axes(*session, 0, 127) == 0xFE);
+  CHECK(held_axes(*session, -127, 0) == 0xF7);
+  CHECK(held_axes(*session, 0, -127) == 0xFB);
+  CHECK(held_axes(*session, 100, 100) == 0xEC); // a true diagonal grounds a line of its own
   CHECK(held_value(*session, "P2 Hand Controller", {"P2 Up"}) == 0xFB);
 }
 

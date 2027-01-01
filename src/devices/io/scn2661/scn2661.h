@@ -34,8 +34,10 @@ public:
   // The pins, true while active.
   [[nodiscard]] bool transmitter_ready() const { return (command_ & kTransmits) != 0 && !holding_full_; }
   [[nodiscard]] bool receiver_ready() const { return received_full_; }
+  [[nodiscard]] bool receiver_on() const { return (command_ & kReceives) != 0; }
   [[nodiscard]] bool request_to_send() const { return (command_ & kRequestToSend) != 0; }
   [[nodiscard]] bool data_terminal_ready() const { return (command_ & kTerminalReady) != 0; }
+  [[nodiscard]] int character_clocks() const;
 
   void sync_state(emu::StateArchive& archive);
 
@@ -47,7 +49,6 @@ private:
   static constexpr int kRequestToSend = 0x20;
 
   [[nodiscard]] std::uint8_t status() const;
-  [[nodiscard]] int character_clocks() const;
   [[nodiscard]] bool loops_back() const { return (command_ >> 6) == 2; }
   void start_character();
 

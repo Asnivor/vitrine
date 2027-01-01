@@ -520,15 +520,15 @@ std::string Conversion::sheet(std::string_view file) const {
 std::vector<OutputFile> output_files(Conversion conversion, const std::filesystem::path& path) {
   std::vector<OutputFile> out;
   if (conversion.cue_tracks.empty()) {
-    out.push_back({path, std::move(conversion.image)});
+    out.push_back({path, std::move(conversion.image), std::move(conversion.write)});
     return out;
   }
   auto bin = path;
   bin.replace_extension(".bin");
   const auto name = bin.filename().u8string();
   const auto sheet = conversion.sheet(std::string(name.begin(), name.end()));
-  out.push_back({std::move(bin), std::move(conversion.image)});
-  out.push_back({path, {sheet.begin(), sheet.end()}});
+  out.push_back({std::move(bin), std::move(conversion.image), {}});
+  out.push_back({path, {sheet.begin(), sheet.end()}, {}});
   return out;
 }
 

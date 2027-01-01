@@ -141,13 +141,8 @@ STACK   equ $AF00
         ld a,$37
         out (SERIAL+1),a
         ei
-.loop:  in a,(SERIAL+1)
-        and 2
-        jr z,.none
-        in a,(SERIAL)
-        cp 13
-        call nz,putc
-.none:  in a,(OUTPUT)
+.loop:  call take
+        in a,(OUTPUT)
         and $20
         ld hl,VARS+3
         cp (hl)
@@ -157,15 +152,12 @@ STACK   equ $AF00
         jr z,.loop
         ld a,$17                ; a picture has ended: nothing more, please, until this is done
         out (SERIAL+1),a
-        ld b,200
-.last:  djnz .last
-        in a,(SERIAL+1)
-        and 2
-        jr z,.quiet
-        in a,(SERIAL)
-        cp 13
-        call nz,putc
-.quiet: ld hl,HELD
+        ld b,40                 ; one can have come and another be on its way
+.last:  push bc
+        call take
+        pop bc
+        djnz .last
+        ld hl,HELD
         ld b,KEYS
 .held:  ld a,(hl)
         or a
@@ -176,6 +168,15 @@ STACK   equ $AF00
         ld a,$37
         out (SERIAL+1),a
         jr .loop
+
+; what the main board has sent, if anything
+take:   in a,(SERIAL+1)
+        and 2
+        ret z
+        in a,(SERIAL)
+        cp 13
+        ret z
+        jp putc
 
 ; A key that is down has stopped the light pen: its place is an eighth of the address.
 keyed:  push af

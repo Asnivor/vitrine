@@ -38,6 +38,10 @@ add_library(vitrine_host STATIC
   core_settings.cpp
   core_settings.h
   firmware/firmware_manager.cpp
+  screen_artwork/artwork_files.cpp
+  screen_artwork/artwork_files.h
+  screen_artwork/artwork_pack.cpp
+  screen_artwork/artwork_pack.h
   firmware/firmware_manager.h
   firmware/known_crc32.cpp
   firmware/known_crc32.h

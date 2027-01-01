@@ -48,7 +48,9 @@ DOS buffers and the 8271 at `&0A00-&0A07`.
   once a cycle, a 1202 Hz square: real tapes still loaded (the loader times PC5's edges), but the save routine,
   which gates its output with the reference, wrote tones an octave low that nothing could read back.
 - **Sound.** The speaker (port C bit 2) through `StereoSynth` at `kAudioSampleRate`.
-- **Optional 6522** at `&B800` (16 registers mirrored to `&BFFF`), clocked at 1 MHz; no printer is wired.
+- **Optional 6522** at `&B800` (16 registers mirrored to `&BFFF`), clocked at 1 MHz. Port A is the
+  printer data, CA2 the strobe and PA7 reads the Centronics busy line. MAME's `atom.cpp` wires the
+  printer acknowledge to CA1; the printer is always ready.
 - **Disk pack.** An Intel 8271 (the shared beebjit-derived model) at `&0A00-&0A07` with two 5.25",
   40-track single-sided drives; its NMI goes to the CPU. FM, ten 256-byte sectors a track.
 - **Colour.** The Atom was sold for a black-and-white TV: by default the VDG's twelve colours are shown

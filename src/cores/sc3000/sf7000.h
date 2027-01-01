@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/shared/parallel_printer.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -19,7 +20,8 @@ namespace vitrine::cores::sc3000 {
 // Sega's SF-7000 Super Control Station, the disk unit that plugs into the SC-3000's cartridge slot (MAME's
 // sf7000.cpp, BSD-3-Clause, Curt Coder): 64K of RAM taking over the whole address space, an 8K IPL ROM switched
 // in at &0000-&3FFF while the PPI's port C bit 6 is low, an 8255 at ports &E4-&E7 (port A: FDC interrupt, printer
-// busy and the drive's index; port C: the drive's motor, the FDC's TC and reset, /ROM SEL), a uPD765A FDC at
+// busy and the drive's index; port B: printer data; port C: printer strobe, the drive's motor, the FDC's TC and
+// reset, /ROM SEL), a uPD765A FDC at
 // &E0-&E3 and an 8251 USART at &E8-&EB (its data register and a ready status; no serial port is wired here).
 class Sf7000 {
 public:
@@ -44,10 +46,13 @@ public:
   [[nodiscard]] devices::Upd765& fdc() { return fdc_; }
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   [[nodiscard]] std::span<const std::uint8_t> rom() const { return rom_; }
+  [[nodiscard]] ParallelPrinter& printer() { return printer_; }
+  [[nodiscard]] const ParallelPrinter& printer() const { return printer_; }
 
   // The PPI's listener (Ppi8255<Sf7000>).
   void ppi_port_a_output(int) {}
   int ppi_port_a_input();
+  void ppi_port_b_output(int value);
   int ppi_port_b_input() { return 0xFF; }
   void ppi_port_c_output(int latch, bool lower_out, bool upper_out);
   int ppi_port_c_pins() { return 0xFF; }
@@ -64,6 +69,7 @@ private:
   devices::Ppi8255<Sf7000> ppi_;
   devices::Upd765 fdc_;
   devices::FloppyDrive drive_;
+  ParallelPrinter printer_;
   bool romsel_ = true;
   bool motor_ = false;
   bool tc_ = false;

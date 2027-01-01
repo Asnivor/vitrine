@@ -26,6 +26,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/parallel_printer.h"
+#include "cores/shared/serial_file_slot.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/z80_debug.h"
 #include "cores/tiki100/keyboard.h"
@@ -153,6 +154,7 @@ public:
     wire_chips();
     disks_.controller().set_2797(true); // the FD1797 is the same to a program: it picks the side itself
     disks_.attach(bay_);
+    bay_.attach(serial_slot_);
 
     add_domain(ram_domain_);
     add_domain(picture_domain_);
@@ -201,7 +203,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("tiki100", 1, [&] {
+    archive.section("tiki100", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("system", system_);
       archive.sync("column", column_);
@@ -216,6 +218,11 @@ public:
       sound_.sync_state(archive);
       disks_.sync_state(archive);
       printer_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        serial_slot_.file().sync_state(archive);
+      } else {
+        serial_slot_.file().rewind();
+      }
     });
     if (archive.is_reading()) {
       chips_touched();
@@ -225,6 +232,15 @@ public:
 private:
   // ---- power and reset ----
   void wire_chips() {
+    dart_.set_transmit_listener(
+        [](void* context, int channel, std::uint8_t character) {
+          auto& machine = *static_cast<Tiki100*>(context);
+          if (channel == 1) {
+            machine.serial_slot_.file().heard(character);
+          }
+          machine.printer_.print(character);
+        },
+        this);
     ctc_.set_trigger_clock(0, kClockHz / kPeripheralHz, 0);
     ctc_.set_trigger_clock(1, kClockHz / kPeripheralHz, 0);
     ctc_.set_zero_count_listener(
@@ -250,6 +266,11 @@ private:
     cpu_.ResetLine();
     ctc_.reset();
     dart_.reset();
+    for (int channel = 0; channel < 2; ++channel) {
+      dart_.set_cts(channel, true); // what is connected is always ready
+      dart_.set_dcd(channel, true);
+    }
+    serial_slot_.file().rewind();
     pio_.reset();
     printer_.strobe(false); // the port drives nothing
     sound_.update(synth_, static_cast<int>(sound_time()));
@@ -273,10 +294,22 @@ private:
       break;
     case 1:
       dart_.clock(1);
+      receive_serial(cycle);
       break;
     default:
       ctc_.pulse_trigger(3, cycle);
       break;
+    }
+  }
+  // The other computer is on channel B, which KP/M's terminal program uses. Its clock is the CTC's channel 1.
+  void receive_serial(std::int64_t time) {
+    const int prescale = (ctc_.control(1) & devices::Z80Ctc::kCounter) != 0       ? kClockHz / kPeripheralHz
+                         : (ctc_.control(1) & devices::Z80Ctc::kPrescale256) != 0 ? 256
+                                                                                  : 16;
+    const std::int64_t byte_time = std::int64_t{ctc_.time_constant(1)} * prescale * dart_.character_clocks(1);
+    if (const auto byte =
+            serial_slot_.file().next(time, byte_time, kClockHz, dart_.receiver_on(1), dart_.receiver_empty(1))) {
+      dart_.receive(1, *byte);
     }
   }
   void run_events() {
@@ -488,6 +521,7 @@ private:
   std::array<std::uint8_t, kRomSize> rom_{};
   std::array<std::uint8_t, 0x10000> ram_{};
 
+  SerialFileSlot serial_slot_;
   Cpu cpu_;
   Video video_;
   MatrixKeyboard keyboard_;

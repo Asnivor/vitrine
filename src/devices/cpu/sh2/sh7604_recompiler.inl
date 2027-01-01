@@ -5,13 +5,17 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <utility>
 
 namespace vitrine::devices {
 
 template <class Link>
-Sh7604Recompiler<Link>::Sh7604Recompiler(Cpu& cpu, Link& link, bool eager)
-    : cpu_(cpu), link_(link), eager_(eager), registers_(emitter_, places_), units_(kUnits), buckets_(kBuckets) {
+Sh7604Recompiler<Link>::Sh7604Recompiler(Cpu& cpu, Link& link, bool eager, const Sh7604Recompiler* other)
+    : cpu_(cpu), link_(link), eager_(eager), library_(other != nullptr ? other->library_ : std::make_shared<Library>()),
+      registers_(emitter_, places_), age_(library_->age) {
+  cpu.recompiler_ = this;
   for (std::size_t index = 0; index < 16; ++index) {
     places_[index] = distance(cpu.r_[index]);
   }
@@ -20,14 +24,9 @@ Sh7604Recompiler<Link>::Sh7604Recompiler(Cpu& cpu, Link& link, bool eager)
   places_[kVector] = distance(cpu.vbr_);
   places_[kSumHigh] = distance(cpu.mach_);
   places_[kSumLow] = distance(cpu.macl_);
-  for (std::uint32_t way = 0; way < Sh2Cache::kWays; ++way) {
-    for (std::uint32_t age = 0; age < 64; ++age) {
-      ages_[way << 6 | age] = Sh2Cache::touched(way, static_cast<std::uint8_t>(age));
-    }
-  }
-  cpu.cache_.units_.fill(0);
+  cpu.cache_.forget_units();
   ways_out_.reserve(kMostWaysOut);
-  if (memory_.available()) {
+  if (memory_.available() && enter_ == nullptr) {
     make_frame();
   }
 }
@@ -37,11 +36,22 @@ void Sh7604Recompiler<Link>::make_frame() {
   Emitter& e = emitter_;
   e.begin(true);
   e.go(Emitter::saved(1));
+  const auto look = [&](const void* (*function)(Sh7604Recompiler*), Reason otherwise) {
+    call(reinterpret_cast<const void*>(function), 1);
+    const Jump none = e.jump_if(When::kEqual, Width::k64, t(0), number(0));
+    e.go(t(0));
+    e.here(none);
+    e.move(Size::k64, t(0), number(otherwise));
+  };
   const Label missing_careful = e.label();
-  e.move(Size::k64, t(0), number(kNear));
+  look(&arrive<true>, kNear);
+  const Jump near = e.jump();
+  const Label back = e.label();
+  look(&come_back, kNext);
   const Jump out = e.jump();
   const Label missing = e.label();
-  e.move(Size::k64, t(0), number(kNext));
+  look(&arrive<false>, kNext);
+  e.here(near);
   e.here(out);
   const Label leave = e.label();
   e.leave();
@@ -51,24 +61,30 @@ void Sh7604Recompiler<Link>::make_frame() {
   }
   leave_ = e.address_of(leave);
   missing_ = e.address_of(missing);
+  back_ = e.address_of(back);
   missing_careful_ = e.address_of(missing_careful);
   memory_.keep();
   enter_ = enter;
 }
 
 template <class Link>
-void Sh7604Recompiler<Link>::drop_all() {
+bool Sh7604Recompiler<Link>::drop_all() {
+  if (library_->running != 0) {
+    return false;
+  }
   memory_.drop();
   buckets_.assign(kBuckets, 0);
-  cpu_.cache_.units_.fill(0);
+  cpu_.cache_.forget_units();
   used_ = 1;
+  age_ = ++library_->age;
+  return true;
 }
 
 // ---- running ----
 
 template <class Link>
-std::uint32_t Sh7604Recompiler<Link>::find_unit(std::uint32_t address, std::uint32_t way, const std::uint32_t* words) {
-  std::uint64_t hash = std::uint64_t{address} << 4 ^ way;
+std::uint32_t Sh7604Recompiler<Link>::find_unit(std::uint32_t address, const std::uint32_t* words) {
+  std::uint64_t hash = address;
   for (std::size_t index = 0; index < 4; ++index) {
     hash = (hash ^ words[index]) * 0x9E3779B97F4A7C15u;
     hash ^= hash >> 32;
@@ -76,7 +92,7 @@ std::uint32_t Sh7604Recompiler<Link>::find_unit(std::uint32_t address, std::uint
   std::uint32_t& bucket = buckets_[hash & (kBuckets - 1)];
   for (std::uint32_t index = bucket; index != 0; index = units_[index].next) {
     const Unit& unit = units_[index];
-    if (unit.address == address && unit.way == way && std::equal(unit.words.begin(), unit.words.end(), words)) {
+    if (unit.address == address && std::equal(unit.words.begin(), unit.words.end(), words)) {
       return index;
     }
   }
@@ -85,7 +101,6 @@ std::uint32_t Sh7604Recompiler<Link>::find_unit(std::uint32_t address, std::uint
   }
   Unit& unit = units_[used_];
   unit.address = address;
-  unit.way = way;
   unit.next = bucket;
   std::copy_n(words, unit.words.size(), unit.words.begin());
   unit.entries.fill(missing_);
@@ -102,8 +117,7 @@ template <class Link>
 std::uint32_t Sh7604Recompiler<Link>::know_line(std::uint32_t address) {
   Sh2Cache& cache = cpu_.cache_;
   const std::uint32_t line = address & ~(kLine - 1);
-  const std::uint32_t entry = address >> 4 & 63;
-  if (const std::uint32_t unit = cache.units_[cache.first_[entry] * 64U + entry]; units_[unit].address == line) {
+  if (const std::uint32_t unit = unit_at(address); units_[unit].address == line) {
     return unit; // which it is only while the cache is on
   }
   const int place = in_data(address)                              ? static_cast<int>(data_place(address))
@@ -114,8 +128,10 @@ std::uint32_t Sh7604Recompiler<Link>::know_line(std::uint32_t address) {
   }
   std::uint32_t& known = cache.units_[static_cast<std::size_t>(place)];
   if (known == 0 || units_[known].address != line) {
-    known = find_unit(line, static_cast<std::uint32_t>(place) / Sh2Cache::kEntries,
-                      &cache.data_[static_cast<std::size_t>(place) * 4]);
+    known = find_unit(line, &cache.data_[static_cast<std::size_t>(place) * 4]);
+  }
+  if (!in_data(address)) {
+    cache.run_from(static_cast<std::size_t>(place), known);
   }
   return known;
 }
@@ -147,6 +163,10 @@ void Sh7604Recompiler<Link>::run() {
   Cpu& cpu = cpu_;
   bool close = false;
   for (;;) {
+    if (age_ != library_->age) { // the other one has dropped all
+      age_ = library_->age;
+      cpu.cache_.forget_units();
+    }
     const std::int64_t limit = link_.sh2_limit(cpu);
     if (cpu.waits_ || cpu.time_ >= limit) {
       return;
@@ -164,8 +184,9 @@ void Sh7604Recompiler<Link>::run() {
       continue;
     }
     if (unit == 0) { // not in the cache, or no more room
-      if (used_ == kUnits) {
-        drop_all();
+      if (used_ == kUnits && !drop_all()) {
+        cpu.step();
+        continue;
       }
       cpu.fetch(pc);
       fetched = true;
@@ -179,12 +200,7 @@ void Sh7604Recompiler<Link>::run() {
       cpu.stop_ = std::min(cpu.attention_, limit);
     }
     const std::size_t place = pc >> 1 & 7;
-    const auto entry = [&] {
-      const Unit& at = units_[unit];
-      return fetched && (pc & 2) != 0 ? (close ? at.resumed_careful : at.resumed)[place >> 1]
-                                      : (close ? at.careful : at.entries)[place];
-    };
-    if (entry() == (close ? missing_careful_ : missing_)) {
+    if (entry(units_[unit], pc, fetched, close) == (close ? missing_careful_ : missing_)) {
       if (++(close ? units_[unit].careful_visits : units_[unit].visits)[place] < (close ? kVisitsCareful : kVisits) &&
           !eager_) {
         step_to_jump();
@@ -192,15 +208,17 @@ void Sh7604Recompiler<Link>::run() {
         continue;
       }
       if (!compile(unit, close)) { // no more room
-        drop_all();
-        unit = know_line(pc);
-        if (!compile(unit, close)) {
+        const bool dropped = drop_all();
+        unit = dropped ? know_line(pc) : 0;
+        if (unit == 0 || !compile(unit, close)) {
           cpu.step();
           continue;
         }
       }
     }
-    const std::intptr_t reason = enter_(&cpu, entry());
+    ++library_->running;
+    const std::intptr_t reason = enter_(&cpu, entry(units_[unit], pc, fetched, close));
+    --library_->running;
     close = reason == kNear;
     if (cpu.fault_) {
       cpu.fault_ = false;
@@ -208,10 +226,39 @@ void Sh7604Recompiler<Link>::run() {
       cpu.back_ = false;
     } else if (reason == kStep) {
       cpu.step();
-    } else if (reason == kBack && cpu.looks_) {
-      cpu.look_at_loop();
     }
   }
+}
+
+// As run() goes on after a block. Two lines in use may share a place in the cache's table, so this comes up often.
+template <class Link>
+template <bool kClose>
+const void* Sh7604Recompiler<Link>::arrive(Sh7604Recompiler* self) {
+  Cpu& cpu = self->cpu_;
+  self->look_at_limit();
+  const std::uint32_t pc = cpu.pc_;
+  if (cpu.waits_ || cpu.time_ >= cpu.stop_ || cpu.level_ > cpu.mask_ || cpu.dma_on_ || cpu.fault_ || cpu.asleep_ ||
+      (pc & 1) != 0) {
+    return nullptr;
+  }
+  const std::uint32_t unit = self->know_line(pc);
+  const bool fetched = cpu.fetched_from_ == (pc & ~3U);
+  if (unit == 0 || (fetched && self->units_[unit].words[pc >> 2 & 3] != cpu.fetched_)) {
+    return nullptr;
+  }
+  const void* const code = self->entry(self->units_[unit], pc, fetched, kClose);
+  return code == (kClose ? self->missing_careful_ : self->missing_) ? nullptr : code;
+}
+
+template <class Link>
+const void* Sh7604Recompiler<Link>::come_back(Sh7604Recompiler* self) {
+  if (self->cpu_.fault_) {
+    return nullptr;
+  }
+  if (self->cpu_.looks_) {
+    self->cpu_.look_at_loop();
+  }
+  return arrive<false>(self);
 }
 
 template <class Link>
@@ -219,8 +266,7 @@ typename Sh7604Recompiler<Link>::Verdict Sh7604Recompiler<Link>::goes_on(std::ui
   look_at_limit();
   const auto unit = static_cast<std::uint32_t>(site >> kSiteUnit & 0xFFFF);
   if (cpu_.dma_on_ || cpu_.level_ > cpu_.mask_ || cpu_.fault_ ||
-      ((site >> kSiteSame & 1) != 0 &&
-       cpu_.cache_.units_[(units_[unit].address >> 4 & 63) + units_[unit].way * 64] != unit)) {
+      ((site >> kSiteSame & 1) != 0 && unit_at(units_[unit].address) != unit)) {
     return kStop;
   }
   return cpu_.time_ + static_cast<std::int64_t>(site & 0xFF) < cpu_.stop_ ? kGo : kClose;
@@ -253,6 +299,35 @@ std::intptr_t Sh7604Recompiler<Link>::read(Sh7604Recompiler* self, std::intptr_t
 }
 
 template <class Link>
+bool Sh7604Recompiler<Link>::write_soon(std::uint32_t to, std::uint32_t value, int bytes) {
+  if constexpr (requires(std::int64_t& time) { link_.sh2_write_soon(cpu_, to, value, bytes, time); }) {
+    Cpu& cpu = cpu_;
+    constexpr std::uint32_t kPastCache = 0x20000000;
+    if (to >= 2 * kPastCache || (to & static_cast<std::uint32_t>(bytes - 1)) != 0 || cpu.dma_on_) {
+      return false;
+    }
+    const std::int64_t begins = std::max(cpu.time_, cpu.written_);
+    std::int64_t ends = begins;
+    if (!link_.sh2_write_soon(cpu, to & Cpu::kOutside, value, bytes, ends)) {
+      return false;
+    }
+    ++cpu.deeds_;
+    cpu.time_ = begins;
+    cpu.written_ = ends;
+    if (to < kPastCache && cpu.cache_.enabled()) {
+      if (const int place = cpu.cache_.find(to); place != Sh2Cache::kMiss) {
+        bytes == 4   ? cpu.cache_.template put<4>(place, to, value)
+        : bytes == 2 ? cpu.cache_.template put<2>(place, to, value)
+                     : cpu.cache_.template put<1>(place, to, value);
+      }
+    }
+    return true;
+  } else {
+    return false;
+  }
+}
+
+template <class Link>
 std::intptr_t Sh7604Recompiler<Link>::write(Sh7604Recompiler* self, std::intptr_t address, std::intptr_t value,
                                             std::intptr_t site) {
   Cpu& cpu = self->cpu_;
@@ -260,10 +335,19 @@ std::intptr_t Sh7604Recompiler<Link>::write(Sh7604Recompiler* self, std::intptr_
   const auto what = static_cast<std::uint32_t>(value);
   const auto known = static_cast<std::uint64_t>(site);
   const auto pc = static_cast<std::uint32_t>(known >> kSitePc);
+  const auto unit = static_cast<std::uint32_t>(known >> kSiteUnit & 0xFFFF);
+  const bool soon = self->write_soon(to, what, static_cast<int>(known >> kSiteBytes & 7));
+  if (soon && cpu.time_ + static_cast<std::int64_t>(known & 0xFF) < cpu.stop_ &&
+      ((known >> kSiteSame & 1) == 0 || self->unit_at(self->units_[unit].address) == unit)) {
+    return kGo;
+  }
   const std::uint32_t at = (known >> kSiteSlot & 1) != 0 ? pc : pc - 2;
   cpu.pc_ = pc;
   cpu.fetched_from_ = at & ~3U;
-  cpu.fetched_ = self->units_[known >> kSiteUnit & 0xFFFF].words[at >> 2 & 3];
+  cpu.fetched_ = self->units_[unit].words[at >> 2 & 3];
+  if (soon) {
+    return self->goes_on(known);
+  }
   switch (known >> kSiteBytes & 7) {
   case 1:
     self->cpu_.template write<1>(to, what);
@@ -568,11 +652,10 @@ void Sh7604Recompiler<Link>::fetch(std::size_t index, bool guarded) {
 template <class Link>
 void Sh7604Recompiler<Link>::line_guard(std::size_t index, std::size_t before_index, Reason reason) {
   const std::uint32_t number_of = instructions_[index].unit;
-  const Unit& unit = units_[number_of];
-  const std::size_t place = (unit.address >> 4 & 63) + unit.way * 64;
+  const std::uint32_t& now = unit_at(units_[number_of].address);
   const std::size_t keep = std::exchange(index_, before_index);
-  WayOut& way = way_out(WayOut::Kind::kLeave, emitter_.jump_if(When::kNotEqual, Width::k32,
-                                                               state(cpu_.cache_.units_[place]), number(number_of)));
+  WayOut& way =
+      way_out(WayOut::Kind::kLeave, emitter_.jump_if(When::kNotEqual, Width::k32, state(now), number(number_of)));
   way.reason = reason;
   way.place = before();
   index_ = keep;
@@ -584,16 +667,13 @@ void Sh7604Recompiler<Link>::touch(std::uint32_t unit) {
   if (in_data(units_[unit].address)) {
     return; // which has no ages
   }
-  const std::uint32_t way = units_[unit].way;
-  const Operand age = state(cpu_.cache_.ages_[units_[unit].address >> 4 & 63]);
-  e.move(Size::kU8, t(0), age);
-  if (Sh2Cache::kKept[way] != 0x3F) {
-    e.math(Math::kAnd, Width::k32, t(0), t(0), number(Sh2Cache::kKept[way]));
-  }
-  if (Sh2Cache::kSet[way] != 0) {
-    e.math(Math::kOr, Width::k32, t(0), t(0), number(Sh2Cache::kSet[way]));
-  }
-  e.move(Size::kU8, age, t(0));
+  const std::uint32_t entry = units_[unit].address >> 4 & 63;
+  const auto& code = cpu_.cache_.codes_[entry];
+  const Operand age = state(cpu_.cache_.ages_[entry].age);
+  e.move(Size::k32, t(0), age);
+  e.math(Math::kAnd, Width::k32, t(0), t(0), state(code.kept));
+  e.math(Math::kOr, Width::k32, t(0), t(0), state(code.set));
+  e.move(Size::k32, age, t(0));
 }
 
 // ---- leaving ----
@@ -632,7 +712,7 @@ template <class Link>
 typename Sh7604Recompiler<Link>::WayOut& Sh7604Recompiler<Link>::way_out(typename WayOut::Kind kind, Jump jump) {
   WayOut& way = ways_out_.emplace_back();
   way.kind = kind;
-  way.from[0] = jump;
+  way.from = jump;
   way.changed = registers_.changed();
   way.before = clocks_;
   way.more = in_slot_ ? 1 : 0;
@@ -689,8 +769,7 @@ void Sh7604Recompiler<Link>::go_to(std::uint32_t target, bool jumps) {
     const Jump counts = e.jump_if(When::kEqual, Width::k32, state(cpu_.inner_), bits(target));
     e.here(did);
     e.move(Size::k32, state(cpu_.branch_), bits(from));
-    e.move(Size::k64, t(0), number(kBack));
-    Emitter::to(e.jump(), leave_);
+    Emitter::to(e.jump(), back_);
     e.here(counts);
   }
   go_on_at(target);
@@ -700,16 +779,8 @@ void Sh7604Recompiler<Link>::go_to(std::uint32_t target, bool jumps) {
 template <class Link>
 void Sh7604Recompiler<Link>::go_on_at(std::uint32_t target) {
   Emitter& e = emitter_;
-  const std::uint32_t entry = target >> 4 & 63;
   const void* const missing = careful_ ? missing_careful_ : missing_;
-  if (in_data(target)) {
-    e.move(Size::kU32, t(0), state(cpu_.cache_.units_[data_place(target)]));
-  } else {
-    e.move(Size::kU8, t(0), state(cpu_.cache_.first_[entry]));
-    e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(8)); // 64 lines of a way, 4 bytes each
-    e.math(Math::kAdd, Width::k64, t(0), t(0), Emitter::saved(0));
-    e.move(Size::kU32, t(0), Emitter::at(t(0), distance(cpu_.cache_.units_[entry])));
-  }
+  e.move(Size::kU32, t(0), state(unit_at(target)));
   if (target == start_) {
     Emitter::to(e.jump_if(When::kNotEqual, Width::k64, t(0), number(instructions_[0].unit)), missing);
     e.to(e.jump(), entry_);
@@ -735,19 +806,18 @@ void Sh7604Recompiler<Link>::go_to_register() {
   add_clocks(clocks_);
   write_place(place);
   e.move(Size::kU32, t(2), state(cpu_.jump_to_));
-  e.math(Math::kShiftRight, Width::k64, t(3), t(2), number(4));
-  e.math(Math::kAnd, Width::k64, t(0), t(3), number(255));
   e.math(Math::kShiftRight, Width::k64, t(1), t(2), number(29));
   const Jump data = e.jump_if(When::kEqual, Width::k64, t(1), number(kData));
-  e.math(Math::kAnd, Width::k64, t(3), t(3), number(63));
-  e.math(Math::kAdd, Width::k64, t(0), t(3), Emitter::saved(0));
-  e.move(Size::kU8, t(0), Emitter::at(t(0), distance(cpu_.cache_.first_[0])));
-  e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(6));
-  e.math(Math::kAdd, Width::k64, t(0), t(0), t(3));
+  e.math(Math::kAnd, Width::k64, t(0), t(2), number(0x3F0));
+  e.math(Math::kAdd, Width::k64, t(0), t(0), Emitter::saved(0));
+  e.move(Size::kU32, t(0), Emitter::at(t(0), distance(cpu_.cache_.codes_[0].unit)));
+  const Jump known = e.jump();
   e.here(data);
-  e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(2));
+  e.math(Math::kShiftRight, Width::k64, t(0), t(2), number(2));
+  e.math(Math::kAnd, Width::k64, t(0), t(0), number(0x3FC));
   e.math(Math::kAdd, Width::k64, t(0), t(0), Emitter::saved(0));
   e.move(Size::kU32, t(0), Emitter::at(t(0), distance(cpu_.cache_.units_[0])));
+  e.here(known);
   e.math(Math::kShiftLeft, Width::k64, t(0), t(0), number(kUnitShift));
   e.move(Size::k64, t(1), pointer(units_.data()));
   e.math(Math::kAdd, Width::k64, t(0), t(0), t(1));
@@ -764,7 +834,7 @@ void Sh7604Recompiler<Link>::go_to_register() {
 // A function of ours, whose arguments after the first are in place.
 template <class Link>
 void Sh7604Recompiler<Link>::call(const void* function, int arguments) {
-  emitter_.move(Size::k64, t(0), pointer(this));
+  emitter_.move(Size::k64, t(0), state(cpu_.recompiler_));
   emitter_.call(function, arguments);
 }
 
@@ -805,7 +875,7 @@ void Sh7604Recompiler<Link>::write_way_out(const WayOut& way) {
   };
   switch (way.kind) {
   case WayOut::Kind::kLeave:
-    e.here(way.from[0]);
+    e.here(way.from);
     registers_.write_back(way.changed);
     add_clocks(way.before);
     if (way.reason == kNext && (way.place.pc & (kLine - 1)) == 0) { // the line is in another place now, perhaps
@@ -816,7 +886,7 @@ void Sh7604Recompiler<Link>::write_way_out(const WayOut& way) {
     }
     break;
   case WayOut::Kind::kAfter:
-    e.here(way.from[0]);
+    e.here(way.from);
     registers_.write_back(way.changed);
     add_clocks(way.before + way.more);
     if (way.careful != nullptr) {
@@ -827,7 +897,10 @@ void Sh7604Recompiler<Link>::write_way_out(const WayOut& way) {
     go_out(kNext);
     break;
   case WayOut::Kind::kLoad: { // not in the cache. The address is in the first scratch register.
-    e.here(way.from[0]);
+    e.here(way.from);
+    if (way.known != kNowhere) {
+      e.move(Size::k64, t(0), number(way.known));
+    }
     // The cache as memory
     const auto bytes = static_cast<std::intptr_t>(way.site >> kSiteBytes & 7);
     e.math(Math::kAnd, Width::k32, t(1), t(0), bits(0xE0000000 | static_cast<std::uint32_t>(bytes - 1)));
@@ -840,7 +913,6 @@ void Sh7604Recompiler<Link>::write_way_out(const WayOut& way) {
     e.move(way.size, Emitter::saved(way.to), Emitter::at(t(1), distance(cpu_.cache_.data_[0])));
     e.to(e.jump(), way.back);
     e.here(outside);
-    e.here(way.from[1]);
     add_clocks(way.before);
     e.move(Size::k64, t(1), t(0));
     e.move(Size::k64, t(2), number(way.site));
@@ -949,6 +1021,54 @@ void Sh7604Recompiler<Link>::load(std::uint32_t bytes, int guest, int moves) {
   }
   loads_ = guest < 16 ? static_cast<std::uint8_t>(guest) : Cpu::kNone;
   const Operand to = registers_.write(guest);
+  const Size size = bytes == 1 ? Size::kS8 : bytes == 2 ? Size::kS16 : Size::k32;
+  // In the cache's part of the addresses, aligned, and in the line of its set that was used last
+  e.math(Math::kAnd, Width::k32, t(1), t(0), bits(0xFFFFFC00 | (bytes - 1)));
+  e.math(Math::kAnd, Width::k64, t(2), t(0), number(0x3F0));
+  e.math(Math::kAdd, Width::k64, t(2), t(2), Emitter::saved(0));
+  const Jump elsewhere =
+      e.jump_if(When::kNotEqual, Width::k32, t(1), Emitter::at(t(2), distance(cpu_.cache_.sets_[0].tag)));
+  const Operand age = Emitter::at(t(2), distance(cpu_.cache_.ages_[0].age));
+  e.move(Size::k32, t(1), age);
+  e.math(Math::kAnd, Width::k32, t(1), t(1), Emitter::at(t(2), distance(cpu_.cache_.sets_[0].kept)));
+  e.math(Math::kOr, Width::k32, t(1), t(1), Emitter::at(t(2), distance(cpu_.cache_.sets_[0].set)));
+  e.move(Size::k32, age, t(1));
+  e.math(Math::kAnd, Width::k64, t(0), t(0), number(15));
+  if (bytes != 4) {
+    e.math(Math::kXor, Width::k64, t(0), t(0), number(4 - bytes)); // the words are the host's
+  }
+  e.move(Size::kU32, t(1), Emitter::at(t(2), distance(cpu_.cache_.sets_[0].line)));
+  e.math(Math::kAdd, Width::k64, t(1), t(1), t(2));
+  e.math(Math::kAdd, Width::k64, t(1), t(1), t(0));
+  e.move(size, to, Emitter::at(t(1), distance(cpu_.cache_.sets_[0])));
+  expect_load(bytes, guest, elsewhere);
+}
+
+// The same from an address that the program names
+template <class Link>
+void Sh7604Recompiler<Link>::load_from(std::uint32_t address, std::uint32_t bytes, int guest) {
+  Emitter& e = emitter_;
+  loads_ = static_cast<std::uint8_t>(guest);
+  const Operand to = registers_.write(guest);
+  const std::uint32_t entry = Sh2Cache::entry_of(address);
+  const auto& set = cpu_.cache_.sets_[entry];
+  const Jump elsewhere =
+      e.jump_if(When::kNotEqual, Width::k32, state(set.tag), bits(address & (0xFFFFFC00 | (bytes - 1))));
+  const Operand age = state(cpu_.cache_.ages_[entry].age);
+  e.move(Size::k32, t(1), age);
+  e.math(Math::kAnd, Width::k32, t(1), t(1), state(set.kept));
+  e.math(Math::kOr, Width::k32, t(1), t(1), state(set.set));
+  e.move(Size::k32, age, t(1));
+  e.move(Size::kU32, t(1), state(set.line));
+  e.math(Math::kAdd, Width::k64, t(1), t(1), Emitter::saved(0));
+  const std::uint32_t inside = (address & 15) ^ (4 - bytes); // the words are the host's
+  e.move(bytes == 2 ? Size::kS16 : Size::k32, to, Emitter::at(t(1), distance(set) + inside));
+  expect_load(bytes, guest, elsewhere, address);
+}
+
+// The way out of a load that isn't in the cache
+template <class Link>
+void Sh7604Recompiler<Link>::expect_load(std::uint32_t bytes, int guest, Jump elsewhere, std::uint32_t known) {
   const Cache::Changed changed = registers_.changed();
   int host = 0;
   for (std::size_t index = 0; index < changed.size(); ++index) {
@@ -956,43 +1076,14 @@ void Sh7604Recompiler<Link>::load(std::uint32_t bytes, int guest, int moves) {
       host = static_cast<int>(index) + 1;
     }
   }
-  const Size size = bytes == 1 ? Size::kS8 : bytes == 2 ? Size::kS16 : Size::k32;
-  // In the cache's part of the addresses, and aligned
-  e.test(Math::kAnd, Width::k32, t(0), bits(0xE0000000 | (bytes - 1)), When::kNotEqual);
-  const Jump elsewhere = e.jump_if(When::kNotEqual);
-  e.math(Math::kShiftRight, Width::k64, t(1), t(0), number(4));
-  e.math(Math::kAnd, Width::k64, t(1), t(1), number(63));
-  e.math(Math::kAdd, Width::k64, t(2), t(1), Emitter::saved(0)); // its set, and in the state
-  e.move(Size::kU8, t(3), Emitter::at(t(2), distance(cpu_.cache_.first_[0])));
-  e.math(Math::kShiftLeft, Width::k64, t(3), t(3), number(6));
-  e.math(Math::kAdd, Width::k64, t(1), t(1), t(3)); // the line's place
-  e.math(Math::kShiftLeft, Width::k64, t(4), t(1), number(2));
-  e.math(Math::kAdd, Width::k64, t(4), t(4), Emitter::saved(0));
-  e.math(Math::kShiftRight, Width::k64, t(5), t(0), number(10));
-  const Jump miss = e.jump_if(When::kNotEqual, Width::k32, t(5), Emitter::at(t(4), distance(cpu_.cache_.tags_[0])));
-  e.move(Size::kU8, t(4), Emitter::at(t(2), distance(cpu_.cache_.ages_[0])));
-  e.math(Math::kAdd, Width::k64, t(4), t(4), t(3));
-  e.move(Size::k64, t(5), pointer(ages_.data()));
-  e.move(Size::kU8, t(4), Emitter::at(t(5), t(4), 0));
-  e.move(Size::kU8, Emitter::at(t(2), distance(cpu_.cache_.ages_[0])), t(4));
-  e.math(Math::kShiftLeft, Width::k64, t(1), t(1), number(4));
-  e.math(Math::kAnd, Width::k64, t(0), t(0), number(15));
-  if (bytes != 4) {
-    e.math(Math::kXor, Width::k64, t(0), t(0), number(4 - bytes)); // the words are the host's
-  }
-  e.math(Math::kAdd, Width::k64, t(1), t(1), t(0));
-  e.math(Math::kAdd, Width::k64, t(1), t(1), Emitter::saved(0));
-  e.move(size, to, Emitter::at(t(1), distance(cpu_.cache_.data_[0])));
-
   WayOut& way = way_out(WayOut::Kind::kLoad, elsewhere);
-  way.from[1] = miss;
-  way.changed = changed;
   way.careful = careful_after();
   way.place = after();
   way.site = site(bytes);
-  way.size = size;
+  way.size = bytes == 1 ? Size::kS8 : bytes == 2 ? Size::kS16 : Size::k32;
   way.to = host;
-  way.back = e.label();
+  way.known = known;
+  way.back = emitter_.label();
   used_cache_ = true;
 }
 
@@ -1131,15 +1222,13 @@ void Sh7604Recompiler<Link>::translate(std::uint32_t op) {
     group_8(op);
     break;
   case 0x9:
-    e.move(Size::k64, t(0), number(here_ + low * 2));
-    load(2, n, -1);
+    load_from(here_ + low * 2, 2, n);
     break;
   case 0xC:
     group_c(op);
     break;
   case 0xD:
-    e.move(Size::k64, t(0), number((here_ & ~3U) + low * 4));
-    load(4, n, -1);
+    load_from((here_ & ~3U) + low * 4, 4, n);
     break;
   default: // MOV #imm,Rn
     e.move(Size::k32, registers_.write(n), Emitter::number(static_cast<std::int8_t>(low)));

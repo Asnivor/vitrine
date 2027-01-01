@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/cartridge/x16_crt/x16_cartridge.h"
 #include "host/state/codec.h"
 #include "media/medium/medium.h"
 
@@ -131,6 +132,56 @@ TEST_CASE("Media: a TI-99's RPK is a cartridge, not a zip", "[media][cartridge]"
   CHECK(fact(m, "hardware") == "standard");
   CHECK(part(m, "grom.bin") == grom);
   CHECK(part(m, "rom.bin") == rom);
+}
+
+TEST_CASE("Media: a Commander X16 CRT lists all its banks", "[media][cartridge]") {
+  devices::X16Cartridge cartridge;
+  cartridge.title = "A GAME";
+  cartridge.author = "A MAKER";
+  cartridge.copyright = "2026";
+  cartridge.version = "1.0";
+  cartridge.banks[0] = {devices::X16Cartridge::BankType::kRom,
+                        std::vector<std::uint8_t>(devices::X16Cartridge::kBankSize, 1)};
+  cartridge.banks[2] = {devices::X16Cartridge::BankType::kRam,
+                        std::vector<std::uint8_t>(devices::X16Cartridge::kBankSize, 2)};
+  const auto image = cartridge.write();
+  const auto m = open(image, "game.crt", "x16crt");
+  CHECK(fact(m, "title") == "A GAME");
+  CHECK(fact(m, "author") == "A MAKER");
+  CHECK(fact(m, "copyright") == "2026");
+  CHECK(fact(m, "version") == "1.0");
+  CHECK(fact(m, "banks") == "2 of 224 held");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files != nullptr);
+  const auto banks = m.volumes[0].files->list();
+  REQUIRE(banks.size() == devices::X16Cartridge::kBanks);
+  CHECK(banks[0].name == "bank-000.bin");
+  CHECK(banks[0].kind == "ROM");
+  CHECK(banks[0].size == devices::X16Cartridge::kBankSize);
+  CHECK(banks[1].kind == "none");
+  CHECK(banks[1].size == 0);
+  CHECK(banks[2].kind == "RAM");
+  CHECK(banks[2].size == devices::X16Cartridge::kBankSize);
+  CHECK(part(m, "bank-000.bin").size() == devices::X16Cartridge::kBankSize);
+  CHECK(part(m, "bank-002.bin").size() == devices::X16Cartridge::kBankSize);
+}
+
+TEST_CASE("Media: a Commander X16 CRT names the cartridge and its battery RAM", "[media][cartridge]") {
+  devices::X16Cartridge cartridge;
+  cartridge.title = "BATTERY GAME";
+  cartridge.author = "A MAKER";
+  cartridge.banks[3] = {devices::X16Cartridge::BankType::kBatteryRam,
+                        std::vector<std::uint8_t>(devices::X16Cartridge::kBankSize, 0x22)};
+  const auto m = open(cartridge.write(), "battery.crt", "x16crt");
+  CHECK(fact(m, "title") == "BATTERY GAME");
+  CHECK(fact(m, "author") == "A MAKER");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files != nullptr);
+  const auto banks = m.volumes[0].files->list();
+  REQUIRE(banks.size() == devices::X16Cartridge::kBanks);
+  CHECK(banks[3].kind == "battery RAM");
+  CHECK(banks[3].size == devices::X16Cartridge::kBankSize);
+  CHECK(part(m, "bank-003.bin").size() == devices::X16Cartridge::kBankSize);
 }
 
 TEST_CASE("Media: ROMs are known by what their machine looks for", "[media][cartridge]") {

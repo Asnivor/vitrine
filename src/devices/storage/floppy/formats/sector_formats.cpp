@@ -609,6 +609,9 @@ FluxDisk read_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
 
 FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {
   FluxDisk disk = read_disk_image(d, raw_fallback);
+  if (is_flux_image(d)) {
+    collapse_duplicate_flux_tracks(disk);
+  }
   disk.captured = is_flux_image(d);
   return disk;
 }

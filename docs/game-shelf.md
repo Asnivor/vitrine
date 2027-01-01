@@ -76,7 +76,8 @@ the machine starts it itself, it can't be started and why, or it is still open.
 
 Picking a machine or a model for a game on the start screen, or changing the machine's settings while it plays, is kept for
 that game, and leaves the machine's own settings as they were. The list and these choices are in `shelf/games.json` beside
-the states and movies; the folders are in `config.json` (`shelf/folders`).
+the states and movies; the folders are in `config.json` (`shelf/folders`). The Games list can be ordered by name or with
+recently played games first. The choice is in `launcher/shelf_order`, the games played in `launcher/played`.
 
 ## Without the GUI
 
@@ -87,7 +88,6 @@ the states and movies; the folders are in `config.json` (`shelf/folders`).
 
 ## Not done
 
-- Artwork in the list, and recent games first.
 - Formats found in collections that their machines don't read yet: the Adam's `.img`, the Nascom's `.tap`, the
   EXL 100's disks, the Colour Genie's `.cmd`, the FM-7's `.imd`, the X1's `.xdf`, the MZ-2500's `.hdm`, the Microtan's `.rom`.
 

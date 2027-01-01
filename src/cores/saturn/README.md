@@ -7,10 +7,12 @@ Sega's Saturn of 1994.
 |---|---|
 | `saturn.*` | the console: the two SH-2s, the memory map, the time between the chips |
 | `sound_board.*` | the SCSP with its memory and the 68EC000 |
+| `sound_aside.h` | the same on a thread of its own |
 | `manager.*` | the SMPC: the console's switch-on, clock and pads |
 | `controllers.*` | the pads and what else goes into the ports |
 | `cartridge.h` | the cartridges: memory, ROM, saves |
 | `follower.h` | a clock of fixed rate beside processors whose rate changes |
+| `bus_times.h` | who has the bus of the two SH-2s, and when |
 
 It is built from these parts of `src/devices/`: [`cpu/sh2`](../../devices/cpu/sh2), [`rtc`](../../devices/rtc),
 [`soc/saturn_scu`](../../devices/soc/saturn_scu), [`sound/scsp`](../../devices/sound/scsp),

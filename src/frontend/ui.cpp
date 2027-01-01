@@ -337,6 +337,7 @@ constexpr KeySize kKeySizes[] = {{"", 40.0f, 4.0f},
                                  {"bk001001", 44.0f, 4.0f},
                                  {"newbrain", 44.0f, 4.0f},
                                  {"tiki100", 38.0f, 4.0f},
+                                 {"z80ne", 38.0f, 4.0f},
                                  {"specnext", 48.0f, 4.0f},
                                  {"tsconf", 44.0f, 4.0f},
                                  {"alphatronic", 40.0f, 4.0f},
@@ -399,7 +400,9 @@ struct MachineRow {
   Rml::String id;
   Rml::String name;
   Rml::String year;
+  Rml::String maker; // before the name, in the order of makers
   bool selected = false;
+  ListedMachine listed;
   std::string haystack;  // lower-case text the search box matches: maker, system, year, description, models
 };
 // One of the list's columns, read downwards.
@@ -495,6 +498,10 @@ struct Ui::Impl {
     bool selected = false;
   };
   bool shelf_open = false;
+  bool shelf_recent = false;
+  MachineOrder order = MachineOrder::Name;
+  Rml::String order_name = "name";
+  std::function<void(MachineOrder)> order_changed;
   Ui::ShelfCallbacks shelf;
   std::vector<ShelfRowView> shelf_rows;
   std::vector<ShelfChip> shelf_folders;
@@ -567,6 +574,18 @@ struct Ui::Impl {
     for (const auto* name : {"columns", "count", "no_match", "query"}) {
       launcher_model.DirtyVariable(name);
     }
+  }
+
+  void sort_machines(MachineOrder by) {
+    order = by;
+    order_name = std::string(to_string(by));
+    std::ranges::sort(machines, [by](const auto& a, const auto& b) { return comes_before(a.listed, b.listed, by); });
+    for (auto& m : machines) {
+      const auto [maker, name] = by == MachineOrder::Maker ? maker_and_name(m.listed) : MakerAndName{{}, m.listed.name};
+      m.maker = maker;
+      m.name = name;
+    }
+    launcher_model.DirtyVariable("machine_order");
   }
 
   void select(const Rml::String& core) {
@@ -867,12 +886,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
     // (the list has room for the first name of several: "Commodore PET / CBM")
     const auto name = info.system.substr(0, std::min(info.system.find(" / "), info.system.find(" (")));
-    s.machines.push_back({info.id, name, year, false, lower(haystack)});
+    s.machines.push_back({info.id, name, year, "", false, {name, info.maker, info.year}, lower(haystack)});
   }
-  // by name, with what isn't a machine (the jukebox, which has no year) last
-  std::sort(s.machines.begin(), s.machines.end(), [](const MachineRow& a, const MachineRow& b) {
-    return std::make_pair(a.year.empty(), lower(a.name)) < std::make_pair(b.year.empty(), lower(b.name));
-  });
 
   s.logo = rml_image_path(ui_dir / "vitrine-icon.png");
   s.ui_dir = ui_dir;
@@ -881,6 +896,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       row.RegisterMember("id", &MachineRow::id);
       row.RegisterMember("name", &MachineRow::name);
       row.RegisterMember("year", &MachineRow::year);
+      row.RegisterMember("maker", &MachineRow::maker);
       row.RegisterMember("selected", &MachineRow::selected);
     }
     ctor.RegisterArray<std::vector<MachineRow>>();
@@ -966,6 +982,19 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     }
     ctor.RegisterArray<std::vector<Impl::ShelfChip>>();
     ctor.Bind("shelf_open", &s.shelf_open);
+    ctor.Bind("shelf_recent", &s.shelf_recent);
+    ctor.Bind("machine_order", &s.order_name);
+    ctor.BindEventCallback("order_machines", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        s.sort_machines(machine_order(args[0].Get<Rml::String>()));
+        s.relist();
+        s.scroll_to_machine = true;
+        if (s.order_changed) {
+          s.order_changed(s.order);
+        }
+        s.focus_search();
+      }
+    });
     ctor.Bind("shelf_rows", &s.shelf_rows);
     ctor.Bind("shelf_folders", &s.shelf_folders);
     ctor.Bind("shelf_note", &s.shelf_note);
@@ -988,6 +1017,16 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.BindEventCallback("scan_shelf", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.shelf.scan(); });
     ctor.BindEventCallback("show_shelf", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
       s.open_shelf(!args.empty() && args[0].Get<bool>());
+    });
+    ctor.BindEventCallback("shelf_order", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      if (!args.empty()) {
+        s.shelf_recent = args[0].Get<bool>();
+        s.launcher_model.DirtyVariable("shelf_recent");
+        if (s.shelf.order) {
+          s.shelf.order(s.shelf_recent);
+        }
+        s.focus_search();
+      }
     });
     ctor.BindEventCallback("start", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { s.start_machine(); });
     ctor.Bind("version", &s.version);
@@ -1015,6 +1054,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       row.RegisterMember("status", &FirmwareRow::status);
       row.RegisterMember("state", &FirmwareRow::state);
       row.RegisterMember("overridden", &FirmwareRow::overridden);
+      row.RegisterMember("heading", &FirmwareRow::heading);
       row.RegisterMember("dumps", &FirmwareRow::dumps);
     }
     ctor.RegisterArray<std::vector<FirmwareRow>>();
@@ -1068,6 +1108,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       s.callbacks.open_firmware_folder();
     });
     s.launcher_model = ctor.GetModelHandle();
+    s.sort_machines(s.order);
   }
 
   if (auto ctor = s.context->CreateDataModel("overlay")) {
@@ -2107,6 +2148,19 @@ void Ui::show_shelf(std::vector<ShelfRow> rows, std::vector<std::string> folders
   }
   s.launcher_model.DirtyVariable("shelf_rows");
   s.launcher_model.DirtyVariable("shelf_folders");
+}
+
+void Ui::list_machines_by(MachineOrder order, std::function<void(MachineOrder)> changed) {
+  impl_->order_changed = std::move(changed);
+  impl_->sort_machines(order);
+  if (!impl_->columns.empty()) {
+    impl_->relist();
+  }
+}
+
+void Ui::show_shelf_order(bool recent) {
+  impl_->shelf_recent = recent;
+  impl_->launcher_model.DirtyVariable("shelf_recent");
 }
 
 void Ui::show_shelf_note(const std::string& note) {

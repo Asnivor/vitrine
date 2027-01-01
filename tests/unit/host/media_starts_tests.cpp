@@ -166,6 +166,9 @@ TEST_CASE("Every core's media come out of a zip as they are", "[media][archives]
           }
           for (const auto& ext : bay->slots()[slot].extensions) {
             CAPTURE(bay->slots()[slot].id, ext);
+            if (ext == "vmi") {
+              continue; // it only names the .vms beside it
+            }
             const auto path = zip_of(ext);
             CHECK(host::media_slot_for(path, *bay).has_value());
             const auto files = host::read_media_files(path, *bay, slot);

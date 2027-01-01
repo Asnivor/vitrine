@@ -46,6 +46,7 @@
 #include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/firmware/known_crc32.h"
+#include "host/screen_artwork/artwork_pack.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
 #include "host/runner.h"
@@ -124,6 +125,9 @@ constexpr const char* kUsage = R"(usage:
                                                zip of them) are each scanned, and repeated tunes dropped
   vitrine-cli firmware [--core <id>] [--markdown]  list each core's firmware and where it resolves
                                                (--markdown: every declaration as docs/firmware.md's tables)
+  vitrine-cli screen-artwork [--core <id>] [--pack DIR]  the games with artwork of their own (the background of an LCD
+                                               game, a Vectrex overlay), and the file that each has
+                                               (--pack: copy what is used of them into DIR)
   vitrine-cli shelf <folder>...                  the games in folders, with the machine each is for
   vitrine-cli startup-screen --core <id> <out.png> [--sync k=v] [--frames N]
                                                the machine's start-up screen, as the start screen takes it
@@ -182,6 +186,10 @@ constexpr const char* kUsage = R"(usage:
                                                for each part of a PC's or an Amiga's); without the rest,
                                                `media create` lists the kinds
   vitrine-cli media format <image> --part N    a hard disk's partition formatted anew (--label NAME; --to: a new image)
+  vitrine-cli media add-partition <image> --partition MB|rest[:NAME[:fat16|fat32]]
+                                               adds a FAT partition to a PC hard disk (--to: a new image)
+  vitrine-cli media delete-partition <image> --part N
+                                               takes a partition off a PC hard disk (--to: a new image)
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
                                                rewritten loader), and write it if the tape loads through the
                                                ROM
@@ -247,6 +255,7 @@ options:
   --watchdog SECONDS      abort with exit code 4 if no frame completes for this long
   --firmware-dir PATH     the user firmware directory (default: $VITRINE_FIRMWARE, else none);
                           the bundled firmware/ is always searched after it
+  --screen-artwork-dir PATH  the screen artwork folder (default: screen-artwork beside the user firmware directory)
   --dump PATH             run/play: write the video and audio (.mkv/.mp4/... via ffmpeg,
                           .png for a numbered PNG sequence plus .wav, .wav for audio only)
   --dump-type WRITER      write it with one of BizHawk's writers or Vitrine's (see dump-settings)
@@ -259,6 +268,8 @@ options:
                           (docs/re-shoot.md; needs a graphics card, no window)
   --film-set key=value    change something of the look (repeatable): width, height, monitor=machine|none,
                           fit=picture|chin|case, style=sharp|rounded|crt, tube_mask, integer_scaling
+  --film-load name=FILE   load a saved look from a JSON file (repeatable; --film-set wins)
+  --film-save name=FILE   save the chosen look in a JSON file (repeatable)
   --dump-format F         auto|ffmpeg|png|wav (default auto: from the extension), without the settings above
   --ffmpeg PATH           the ffmpeg executable (default: get-ffmpeg's, or found on the PATH)
   --video-args "ARGS"     ffmpeg video codec options (default libx264 crf 16)
@@ -309,6 +320,8 @@ struct Args {
   std::vector<std::string> dump_set;
   std::string film;
   std::vector<std::string> film_set;
+  std::vector<std::string> film_load;
+  std::vector<std::string> film_save;
   std::optional<std::uint64_t> dump_length;
   std::set<std::uint64_t> dump_frames;
   std::optional<emu::VideoView::Area> dump_crop;
@@ -316,6 +329,8 @@ struct Args {
   std::string video_args;
   std::string audio_args;
   std::string firmware_dir;
+  std::string screen_artwork_dir;
+  std::string pack_dir;
   std::string artwork_dir;
   std::string output;  // tape-to-disk: the disk to write
   std::vector<std::string> ml_tapes;  // snapshot-to-disk --tape (each side, in order): a multi-load game's tape
@@ -446,6 +461,10 @@ Args parse_args(int argc, char** argv) {
       args.pictures = value();
     } else if (opt == "--firmware-dir") {
       args.firmware_dir = value();
+    } else if (opt == "--screen-artwork-dir") {
+      args.screen_artwork_dir = value();
+    } else if (opt == "--pack" && args.command == "screen-artwork") {
+      args.pack_dir = value();
     } else if (opt == "--dump-type") {
       args.dump_set.push_back("writer=" + std::string(value()));
     } else if (opt == "--dump-set") {
@@ -454,6 +473,10 @@ Args parse_args(int argc, char** argv) {
       args.film = value();
     } else if (opt == "--film-set") {
       args.film_set.emplace_back(value());
+    } else if (opt == "--film-load") {
+      args.film_load.emplace_back(value());
+    } else if (opt == "--film-save") {
+      args.film_save.emplace_back(value());
     } else if (opt == "--dump-length") {
       args.dump_length = parse_u64(opt, value());
     } else if (opt == "--dump-frames") {
@@ -532,13 +555,13 @@ host::FirmwareManager make_firmware(const Args& args) {
       user = env;
     }
   }
-  return host::FirmwareManager(user, host::default_bundled_firmware_dir(g_exe_dir));
+  return host::FirmwareManager(user, host::default_bundled_firmware_dir(g_exe_dir), args.screen_artwork_dir);
 }
 
 // Session options for a core: its firmware resolved through `fw` (which must outlive the session).
 host::SessionOptions session_options(const emu::CoreFactory& factory, host::FirmwareManager& fw) {
   host::SessionOptions o;
-  o.firmware = fw.provider(factory.firmware());
+  o.firmware = fw.provider(factory);
   o.message = [](std::string_view m) { std::fprintf(stderr, "%.*s\n", static_cast<int>(m.size()), m.data()); };
   return o;
 }
@@ -993,6 +1016,29 @@ int cmd_firmware(const Args& args) {
   return missing ? kExitCheckFailed : kExitOk;
 }
 
+int cmd_screen_artwork(const Args& args) {
+  auto fw = make_firmware(args);
+  const host::ArtworkFiles& files = fw.artwork();
+  for (const auto* core : cores::all_cores()) {
+    const auto games = core->artwork();
+    if (games.empty() || (!args.core.empty() && core->info().id != args.core)) {
+      continue;
+    }
+    if (!args.pack_dir.empty()) {
+      const auto count = host::pack_artwork(files, games, std::filesystem::path(args.pack_dir) / core->info().id);
+      std::printf("%s: %zu of %zu games\n", core->info().id.c_str(), count, games.size());
+      continue;
+    }
+    const auto matches = files.find(games);
+    for (std::size_t at = 0; at < games.size(); ++at) {
+      const std::string file = games[at].set.empty() ? games[at].id : games[at].set;
+      std::printf("%-12s %-14s %s: %s\n", core->info().id.c_str(), games[at].id.c_str(), games[at].title.c_str(),
+                  host::describe(matches[at], file + ".zip").c_str());
+    }
+  }
+  return kExitOk;
+}
+
 const emu::CoreFactory& require_core(const Args& args) {
   if (args.core.empty()) {
     throw UsageError{"--core is required (see list-cores)"};
@@ -1231,7 +1277,7 @@ std::unique_ptr<host::AvDumper> make_dumper(const Args& args, const std::optiona
 
 // The machine's picture filmed again, if --film asks for it.
 std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args, const host::Session& session) {
-  if (args.film.empty() && args.film_set.empty()) {
+  if (args.film.empty() && args.film_set.empty() && args.film_load.empty() && args.film_save.empty()) {
     return {};
   }
   const auto* preset = host::find_film_preset(args.film.empty() ? "monitor" : args.film);
@@ -1239,10 +1285,23 @@ std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args,
     throw UsageError{"--film expects clean, monitor, monitor4k, case, sharp4k or vertical"};
   }
   auto values = host::film_values(preset->look);
-  for (const auto& assignment : args.film_set) {
-    values.set_assignment(assignment);
+  std::optional<emu::SettingsValues> saved;
+  for (const auto& load : args.film_load) {
+    const auto eq = load.find('=');
+    if (eq == std::string::npos || eq == 0 || eq + 1 == load.size()) {
+      throw UsageError{"--film-load expects name=FILE"};
+    }
+    saved = host::load_film_look(load.substr(eq + 1), load.substr(0, eq));
   }
+  values = host::merge_film_values(values, saved.has_value() ? &*saved : nullptr, args.film_set);
   const auto look = host::film_look(values);
+  for (const auto& save : args.film_save) {
+    const auto eq = save.find('=');
+    if (eq == std::string::npos || eq == 0 || eq + 1 == save.size()) {
+      throw UsageError{"--film-save expects name=FILE"};
+    }
+    host::save_film_look(save.substr(eq + 1), save.substr(0, eq), values);
+  }
   if (!look.filmed || args.dump.empty()) {
     return {};
   }
@@ -1543,22 +1602,29 @@ public:
       return;
     }
     path_ = std::filesystem::path(std::u8string(printer_path.begin(), printer_path.end())).replace_extension(".png");
+    text_path_ = path_;
+    text_path_.replace_extension(".txt");
     session.set_printer_dots_sink([this](int width, std::span<const std::uint8_t> rows) { out_.add(width, rows); });
+    session.set_printer_text_sink([this](std::span<const char> text) { out_.add_text(text); });
   }
   ~DotPrintoutOut() {
-    if (path_.empty() || out_.empty()) {
-      return;
+    if (!path_.empty() && !out_.empty()) {
+      const auto png = out_.png();
+      std::ofstream out(path_, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+      std::printf("printout    %s (%zu rows)\n", reinterpret_cast<const char*>(path_.u8string().c_str()), out_.rows());
     }
-    const auto png = out_.png();
-    std::ofstream out(path_, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
-    std::printf("printout    %s (%zu rows)\n", reinterpret_cast<const char*>(path_.u8string().c_str()), out_.rows());
+    if (!text_path_.empty() && !out_.text().empty()) {
+      std::ofstream text(text_path_);
+      text.write(out_.text().data(), static_cast<std::streamsize>(out_.text().size()));
+    }
   }
   DotPrintoutOut(const DotPrintoutOut&) = delete;
   DotPrintoutOut& operator=(const DotPrintoutOut&) = delete;
 
 private:
   std::filesystem::path path_;
+  std::filesystem::path text_path_;
   host::DotPrintout out_;
 };
 
@@ -2072,7 +2138,7 @@ int cmd_jukebox(const Args& args) {
   jukebox::PlayerOptions options;
   auto fw = make_firmware(args);
   if (const auto* jukebox_core = cores::find_core("jukebox")) {
-    options.firmware = fw.provider(jukebox_core->firmware());
+    options.firmware = fw.provider(*jukebox_core);
   }
   std::uint64_t total = 0;
   for (const auto& t : *tracks) {
@@ -2108,7 +2174,7 @@ int cmd_startup_screen(const Args& args) {
     limits.frames = args.frames;
   }
   const auto screen =
-      host::capture_startup_screen(factory, make_sync(factory, args.sync), fw.provider(factory.firmware()), limits);
+      host::capture_startup_screen(factory, make_sync(factory, args.sync), fw.provider(factory), limits);
   if (screen.result != host::StartupScreen::Result::Shown) {
     std::printf("nothing     %s showed nothing\n", factory.info().system.c_str());
     return kExitCheckFailed;
@@ -2127,7 +2193,7 @@ int cmd_catalogue(const Args& args) {
   const auto& out = args.positional.front();
   auto fw = make_firmware(args);
   auto fresh =
-      host::catalogue(cores::all_cores(), [&](const emu::CoreFactory& core) { return fw.provider(core.firmware()); });
+      host::catalogue(cores::all_cores(), [&](const emu::CoreFactory& core) { return fw.provider(core); });
   if (std::ifstream before(std::filesystem::path(std::u8string(out.begin(), out.end()))); before) {
     host::keep_known_slots(fresh, nlohmann::ordered_json::parse(before));
   }
@@ -2400,6 +2466,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "play") {
       return cmd_play(args);
+    }
+    if (args.command == "screen-artwork") {
+      return cmd_screen_artwork(args);
     }
     if (args.command == "firmware") {
       return cmd_firmware(args);

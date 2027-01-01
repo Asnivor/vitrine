@@ -197,6 +197,8 @@ add_library(vitrine_devices STATIC
   storage/scsi/controllers/mb89352/mb89352.h
   storage/harddisk/chd/chd_disk.cpp
   storage/harddisk/chd/chd_disk.h
+  storage/harddisk/chd/chd_writer.cpp
+  storage/harddisk/chd/chd_writer.h
   storage/harddisk/image/hard_disk_image.cpp
   storage/harddisk/image/hard_disk_image.h
   storage/harddisk/image/image_store.cpp
@@ -745,6 +747,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/apridisk/apridisk.h
   storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/victor9000/victor_disk.cpp
+  storage/floppy/formats/victor9000/victor_flux.cpp
   storage/floppy/formats/victor9000/victor_disk.h
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/imsai_dsk/imsai_dsk.cpp
@@ -935,6 +938,10 @@ target_sources(vitrine_devices PRIVATE
   video/i8244/i8244.h
   video/i8244/i8244_characters.inl
   video/hlcd0488/hlcd0488.h
+  video/screen_artwork/mame_layout.cpp
+  video/screen_artwork/mame_layout.h
+  video/screen_artwork/screen_artwork.cpp
+  video/screen_artwork/screen_artwork.h
   video/lcd_glass/lcd_glass.cpp
   video/lcd_glass/lcd_glass.h
   video/lcd_glass/svg.cpp
@@ -1643,6 +1650,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm510/tests/sm510_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hlcd0488/tests/hlcd0488_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/lcd_glass/tests/lcd_glass_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/screen_artwork/tests/screen_artwork_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms1000/tests/tms1000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/pla/tests/berkeley_pla_tests.cpp

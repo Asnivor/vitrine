@@ -37,7 +37,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -1029,6 +1031,19 @@ private:
     }
     if (slot != 0 || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
+    }
+    if (const auto* entry = tapes_.current_entry()) {
+      const auto dot = entry->name.rfind('.');
+      if (dot != std::string::npos) {
+        std::string ext = entry->name.substr(dot + 1);
+        std::transform(ext.begin(), ext.end(), ext.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (ext == "kcc") {
+          if (const auto image = devices::write_kcc(deck_.blocks())) {
+            return Written{*image, "kcc"};
+          }
+        }
+      }
     }
     return Written{devices::write_csw(deck_.blocks()), "csw"};
   }

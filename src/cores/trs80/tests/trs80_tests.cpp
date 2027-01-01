@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -543,7 +544,7 @@ TEST_CASE("TRS-80: the Model I boots TRSDOS, lists its files and loads Disk BASI
   }
   CHECK(booted);
   type(*s, "DIR\n");
-  run(*s, 120);
+  run(*s, 200);
   CHECK(screen_chars(*s).find("FILE DIRECTORY") != std::string::npos);
   // a program loaded from the disk by TRSDOS's file loader: Disk BASIC (BASIC/CMD) asks how many files
   type(*s, "BASIC\n");

@@ -3,8 +3,12 @@
 
 #include "host/video/film_look.h"
 
+#include <nlohmann/json.hpp>
+
 #include <array>
 #include <cstdint>
+#include <fstream>
+#include <stdexcept>
 
 namespace vitrine::host {
 
@@ -90,6 +94,93 @@ const FilmPreset* find_film_preset(std::string_view id) {
     }
   }
   return nullptr;
+}
+
+namespace {
+
+nlohmann::json read_film_look_file(const std::filesystem::path& path) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    throw std::runtime_error("could not read film look file " + path.string());
+  }
+  nlohmann::json root;
+  try {
+    in >> root;
+  } catch (const nlohmann::json::parse_error& e) {
+    throw emu::SettingsError("film look JSON is malformed: " + std::string(e.what()));
+  }
+  if (!root.is_object()) {
+    throw emu::SettingsError("film look JSON must be an object");
+  }
+  return root;
+}
+
+} // namespace
+
+void save_film_look(const std::filesystem::path& path, std::string_view name, const emu::SettingsValues& values) {
+  nlohmann::json root = nlohmann::json::object();
+  std::ifstream in(path, std::ios::binary);
+  if (in) {
+    try {
+      in >> root;
+    } catch (const nlohmann::json::parse_error& e) {
+      throw emu::SettingsError("film look JSON is malformed: " + std::string(e.what()));
+    }
+    if (!root.is_object()) {
+      throw emu::SettingsError("film look JSON must be an object");
+    }
+  }
+  root[std::string(name)] = nlohmann::json::parse(values.to_json());
+  if (path.has_parent_path()) {
+    std::filesystem::create_directories(path.parent_path());
+  }
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out) {
+    throw std::runtime_error("could not write film look file " + path.string());
+  }
+  out << root.dump(2) << '\n';
+  if (!out) {
+    throw std::runtime_error("could not write film look file " + path.string());
+  }
+}
+
+void save_film_look(const std::filesystem::path& path, std::string_view name, const FilmLook& look) {
+  save_film_look(path, name, film_values(look));
+}
+
+emu::SettingsValues load_film_look(const std::filesystem::path& path, std::string_view name,
+                                   std::vector<std::string>* unknown_keys) {
+  const nlohmann::json root = read_film_look_file(path);
+  const auto found = root.find(std::string(name));
+  if (found == root.end()) {
+    throw emu::SettingsError("unknown saved film look '" + std::string(name) + "'");
+  }
+  if (!found->is_object()) {
+    throw emu::SettingsError("saved film look '" + std::string(name) + "' must be an object");
+  }
+  std::vector<std::string> unknown;
+  auto values = emu::SettingsValues::from_json(film_schema(), found->dump(), &unknown);
+  if (unknown_keys != nullptr) {
+    *unknown_keys = unknown;
+  }
+  if (!unknown.empty()) {
+    throw emu::SettingsError("unknown saved film look key '" + unknown.front() + "' in '" + std::string(name) + "'");
+  }
+  return values;
+}
+
+emu::SettingsValues merge_film_values(const emu::SettingsValues& base, const emu::SettingsValues* saved,
+                                      std::span<const std::string> assignments) {
+  emu::SettingsValues values = base;
+  if (saved != nullptr) {
+    for (const auto& field : film_schema().fields()) {
+      values.set(field.key, saved->get(field.key));
+    }
+  }
+  for (const auto& assignment : assignments) {
+    values.set_assignment(assignment);
+  }
+  return values;
 }
 
 } // namespace vitrine::host

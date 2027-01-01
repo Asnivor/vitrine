@@ -28,6 +28,7 @@ public:
 
   void set_address(std::uint8_t value) { reg_ = static_cast<std::uint8_t>(value & 63); }
   [[nodiscard]] std::uint8_t address() const { return reg_; }
+  [[nodiscard]] std::uint8_t peek() const { return regs_[reg_]; }
   std::uint8_t read();
   void write(std::uint8_t value);
 

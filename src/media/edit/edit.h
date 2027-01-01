@@ -16,8 +16,9 @@
 #include <string_view>
 #include <vector>
 
-// Changing what is on a disk image: files and folders added, deleted and renamed. All of it happens in memory; image()
-// gives the changed image, and only after reading it back and finding every file on it as it should be.
+// Changing what is on a disk image: files and folders added, deleted and renamed. Large file-backed images keep changed
+// blocks in an overlay; image() gives the changed image, and only after reading it back and finding every file on it as
+// it should be.
 namespace vitrine::media {
 
 class ImageEdit {
@@ -42,6 +43,10 @@ public:
   void replace(std::size_t volume, std::string_view path, std::vector<std::uint8_t> bytes);
   // A volume formatted anew, as the filing system it has or, for a partition that has none yet, the one its table says.
   void format_volume(std::size_t volume, const std::string& name, std::uint32_t serial);
+  // A partition added to or taken off a PC's MBR hard disk. Existing partition ranges and the boot code stay as they
+  // are.
+  void add_partition(const NewPartition& partition);
+  void remove_partition(std::size_t volume);
   // Which that would be; empty if Vitrine can't.
   [[nodiscard]] std::optional<DiskSystem> formats_as(std::size_t volume) const;
   // Bytes of the disk itself, whatever they belong to. Throws, and changes nothing, if they end past the disk.
@@ -65,6 +70,9 @@ public:
   [[nodiscard]] bool changed() const { return done_ != saved_; }
   // The image has been written to a file as it is now: that is what changed() goes by from here on.
   void saved() { saved_ = done_; }
+  // Changed 128-byte units for a file-backed image, kept as an overlay while it is open.
+  [[nodiscard]] const EditSource::Units& changed_units() const { return disk_->changed_units(); }
+  [[nodiscard]] std::uint64_t size() const { return disk_->size(); }
   // The changed image, in the format it had. Throws std::runtime_error if what it holds isn't what it should.
   [[nodiscard]] std::vector<std::uint8_t> image() const;
 

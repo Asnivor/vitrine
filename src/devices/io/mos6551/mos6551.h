@@ -33,6 +33,19 @@ public:
     command_ = 0;
     control_ = 0;
   }
+  // The modem lines, true for high, which means that nothing answers.
+  void set_dcd(bool level) {
+    dcd_ = level;
+    status_ = static_cast<std::uint8_t>(level ? (status_ | 0x20) : (status_ & ~0x20));
+  }
+  void set_dsr(bool level) {
+    dsr_ = level;
+    status_ = static_cast<std::uint8_t>(level ? (status_ | 0x40) : (status_ & ~0x40));
+  }
+  void set_cts(bool level) { cts_ = level; }
+  [[nodiscard]] bool dcd() const { return dcd_; }
+  [[nodiscard]] bool dsr() const { return dsr_; }
+  [[nodiscard]] bool cts() const { return cts_; }
   std::uint8_t read(int reg) {
     switch (reg & 3) {
     case 0:  // receive data
@@ -93,7 +106,7 @@ public:
   static constexpr std::size_t kSentRoom = 4096;
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("Mos6551", 2, [&] {
+    ar.section("Mos6551", 3, [&] {
       ar.sync("status", status_);
       ar.sync("command", command_);
       ar.sync("control", control_);
@@ -101,6 +114,15 @@ public:
         ar.sync("received", received_);
       } else {
         received_ = 0;
+      }
+      if (ar.section_version() >= 3) {
+        ar.sync("dcd", dcd_);
+        ar.sync("dsr", dsr_);
+        ar.sync("cts", cts_);
+      } else {
+        dcd_ = false;
+        dsr_ = false;
+        cts_ = false;
       }
     });
   }
@@ -117,6 +139,7 @@ private:
   std::uint8_t reset_command_;
   std::uint8_t status_ = 0x10, command_ = 0, control_ = 0;
   std::uint8_t received_ = 0;
+  bool dcd_ = false, dsr_ = false, cts_ = false;
 };
 
 } // namespace vitrine::devices

@@ -318,7 +318,9 @@ medium by `merge_files`). `cores/amiga/whdload.*` makes it into an FFS hard disk
   with their relocation tables (`.RTB`);
 - an `S/startup-sequence` that changes to the slave's folder and starts WHDLoad with it. The slave is the one the
   pack's icon names (`SLAVE=`); the icon's other tool types that are WHDLoad options (`PRELOAD`, `CUSTOM1=`...) are
-  passed on, anything else (NewIcons data) is not. Without an icon: the first slave, with `Preload`.
+  passed on, anything else (NewIcons data) is not. Without an icon: the first slave, with
+  `Preload`. The setting `whdload_game` starts another of a pack with several, counted in the order of their paths, with
+  its own icon's options.
 
 WHDLoad itself and the relocation tables are the user's files: WHDLoad's licence allows no redistribution, and
 `skick346.lha`'s only unchanged. They are optional firmware: `amiga.whdload` (C/WHDLoad from `WHDLoad_usr.lha`,

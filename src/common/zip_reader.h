@@ -22,6 +22,7 @@ public:
     std::string name; // as the archive has it, '/' between folders
     std::uint64_t size = 0;
     bool folder = false;
+    bool encrypted = false;
   };
 
   // Copies `data`, so a temporary is fine. Throws std::runtime_error if it is not a zip archive.

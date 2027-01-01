@@ -17,6 +17,7 @@
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
 #include "frontend/presenter.h"
+#include "frontend/speed_meter.h"
 #include "frontend/startup_screens.h"
 #include "frontend/ui.h"
 #include "host/artwork/artwork_service.h"
@@ -412,6 +413,8 @@ private:
   void update_firmware();
   void list_firmware(const std::vector<host::FirmwareResolution>& results);
   void choose_firmware(const std::string& id, bool clear);
+  void list_artwork(const emu::CoreFactory& factory, std::vector<Ui::FirmwareRow>& rows);
+  void choose_artwork(const std::string& id, bool clear);
   // A dropped file that is a known ROM is installed; returns true if it was one.
   bool install_firmware(const std::filesystem::path& path);
   void stop_video();
@@ -551,6 +554,7 @@ private:
   Uint64 frame_came_ns_ = 0;  // when the newest frame was first drawn
   std::unique_ptr<host::GameShelf> shelf_;
   std::string shelf_search_;
+  bool shelf_recent_ = false;                                // the games last played come first
   std::vector<std::size_t> shelf_found_;                     // the games listed, by their index on the shelf
   std::vector<host::Recognised::Machine> shelf_machines_;    // the selected game's
   int shelf_selected_ = -1;                                  // its row
@@ -620,8 +624,7 @@ private:
   bool mouse_on_ui_ = false; // the button held went down on the menu bar or a panel, not on the picture
   [[nodiscard]] bool machine_has_mouse() const;
   void set_mouse_captured(bool on);
-  Uint64 fps_window_start_ = 0;
-  std::uint64_t fps_window_frame_ = 0;
+  frontend::SpeedMeter speed_meter_;
   double fps_ = 0;
   // On-screen keyboard: its layout, and the keys its clicks hold down.
   std::vector<emu::KeyboardRow> keyboard_layout_;

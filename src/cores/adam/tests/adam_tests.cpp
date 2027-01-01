@@ -13,11 +13,13 @@
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -26,6 +28,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -518,6 +521,74 @@ TEST_CASE("Coleco Adam boots SmartBASIC from disk and SAVE writes back to the im
   auto* light = session->core().service<emu::DriveLight>();
   REQUIRE(light != nullptr);
   CHECK(light->light_label() == "Disk");
+}
+
+// The larger boards number a disk's blocks alike, so the 160K disk with nothing after it is a disk of each size.
+TEST_CASE("Coleco Adam: each disk board starts a disk of its size and saves on it (local)", "[adam][adamboards]") {
+  const std::pair<const char*, std::size_t> board =
+      GENERATE(std::pair{"320K", std::size_t{327680}}, std::pair{"720K", std::size_t{737280}},
+               std::pair{"720K FastPack", std::size_t{737280}}, std::pair{"1.44M", std::size_t{1474560}});
+  CAPTURE(board.first);
+  auto dsk = media_file(kSmartBasicDsk);
+  dsk.resize(board.second);
+  auto session = boot(board.first);
+  session->insert_media(1, dsk, "basic.dsk");
+  press(*session, {"Reset"}, 4);
+  run(*session, 6);
+  const bool ready =
+      wait_for(*session, [&] { return screen_text(*session).find("SmartBASIC") != std::string::npos; }, 2000, 30);
+  INFO(screen_text(*session));
+  REQUIRE(ready);
+  run(*session, 30);
+  type_line(*session, "10 PRINT 42");
+  type_line(*session, "SAVE ZZZ");
+  run(*session, 300);
+  type_line(*session, "NEW");
+  type_line(*session, "LOAD ZZZ");
+  run(*session, 300);
+  type_line(*session, "RUN");
+  run(*session, 60);
+  const auto screen = screen_text(*session);
+  INFO(screen);
+  CHECK(has_line(screen, "42"));
+  const auto written = session->written_media();
+  REQUIRE(written.size() == 1);
+  REQUIRE(written[0].image.size() == dsk.size());
+  // It is among the first 160K, as the disk's own directory has it.
+  constexpr std::string_view kName = "ZZZ";
+  const auto found = std::search(written[0].image.begin(), written[0].image.end(), kName.begin(), kName.end());
+  CHECK(found - written[0].image.begin() < 163840);
+}
+
+TEST_CASE("Coleco Adam: T-DOS starts from a 1.44 MB disk (local)", "[adam][adamboards]") {
+  const char* kName = "TDOS CPM 2.2 System (19xx)(-)[720k Disk]";
+  const auto disk = media_file(kAdamMedia / "Operating Systems/[DSK]" / kName / (std::string(kName) + ".dsk"));
+  auto session = boot("1.44M");
+  session->insert_media(1, disk, "tdos.dsk");
+  press(*session, {"Reset"}, 4);
+  const bool ready =
+      wait_for(*session, [&] { return screen_text(*session).find("A0>") != std::string::npos; }, 2000, 30);
+  INFO(screen_text(*session));
+  CHECK(ready);
+}
+
+TEST_CASE("Coleco Adam: disk files that are too long or too short (local)", "[adam][adamboards]") {
+  const auto dsk = media_file(kSmartBasicDsk);
+  auto session = boot();
+  const auto starts = [&](const std::vector<std::uint8_t>& image) {
+    session->insert_media(1, image, "odd.dsk");
+    press(*session, {"Reset"}, 4);
+    run(*session, 6);
+    return wait_for(*session, [&] { return screen_text(*session).find("SmartBASIC") != std::string::npos; }, 2000, 30);
+  };
+  auto longer = dsk;
+  longer.resize(dsk.size() + 512, 0xE5);
+  CHECK(starts(longer));
+  auto shorter = dsk;
+  shorter.resize(dsk.size() - 700);
+  CHECK(starts(shorter));
+  CHECK_THROWS(session->insert_media(1, std::vector<std::uint8_t>(206), "odd.dsk"));
+  CHECK_THROWS(session->insert_media(1, std::vector<std::uint8_t>(737280), "odd.dsk")); // a 3.5-inch disk
 }
 
 TEST_CASE("Coleco Adam sound: SN76489A logs and 600 frames give 10 seconds at 60 Hz (local)", "[adam]") {

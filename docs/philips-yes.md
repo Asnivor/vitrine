@@ -15,7 +15,8 @@ Elliott's description of the machine.
 - **Processor.** 80186 at 8 MHz with its own interrupt controller, timers and DMA. Timer 0 gives the 100 Hz clock; timer 1 holds
   the disk motors on.
 - **Memory.** 128K, or 256K and 640K with the Professional Expansion Board. The last 64K hold the picture and the BIOS's variables.
-- **Intel 8256** (port 400h): printer, serial port, and the interrupts of the keyboard and the vertical sync.
+- **Intel 8256** (port 400h): printer, serial port, and the interrupts of the keyboard and the vertical sync. What the
+  serial port sends is printed as well.
 - **Picture** (ports 500h, 5C0h, 5E0h). An HD6845S and a palette of sixteen entries. Text of 40 or 80 columns with two sets of
   256 characters; 640 by 252 in four colours, 320 by 252 in sixteen, 160 by 252 in sixteen, and 640 by 352 on the monochrome
   monitor.

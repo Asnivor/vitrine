@@ -61,7 +61,7 @@
           "RAM K 00256 GOOD",
           "PICTURES GOOD",
           "CLOCK 52",
-          "LOOPS 3F00",
+          "LOOPS 3EFF",
           "DISK 80",
           "KEYS 1E9E1F9F20A021A122A2"
         ],
@@ -70,9 +70,9 @@
         ]
       },
       "digests": {
-        "video": "3d9103551c645ea9",
-        "audio": "0f436bf71de05537",
-        "memory": "6629a2a304a887d0",
+        "video": "71e1cc383a078312",
+        "audio": "ed8772cda37b756f",
+        "memory": "8d85cb5ba6ef13e1",
         "lag_frames": 290
       }
     },
@@ -134,9 +134,9 @@
         ]
       },
       "digests": {
-        "video": "226190561af87d05",
-        "audio": "a62a623152b0ab84",
-        "memory": "dab0742568e8e5f1",
+        "video": "fd7c1057ec7ab12a",
+        "audio": "00221d8b189cce5a",
+        "memory": "d4ac0abe72784b2d",
         "lag_frames": 290
       }
     },
@@ -198,9 +198,9 @@
         ]
       },
       "digests": {
-        "video": "826f8e464aa43328",
-        "audio": "bdb12efea7abea81",
-        "memory": "dabaf79959c3ca4a",
+        "video": "a986984d28dc7725",
+        "audio": "19017c08b41aa43f",
+        "memory": "08761edc119788c4",
         "lag_frames": 290
       }
     },
@@ -235,9 +235,9 @@
         ]
       },
       "digests": {
-        "video": "c7207943b3f90273",
-        "audio": "1fc171fda06bf882",
-        "memory": "730cd08ff185df09",
+        "video": "c97eaed0042f9794",
+        "audio": "5132cae286a0a2aa",
+        "memory": "aa03eb3fce253c7c",
         "lag_frames": 416
       }
     }

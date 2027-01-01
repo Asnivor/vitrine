@@ -260,6 +260,10 @@ const SettingsSchema& sync_schema_instance() {
                "the 16K, 48K, 128 and +2; the Multiface 3 the +2A and +3. Each needs its ROM (Firmware).",
                "None",
                {{"None", "None"}, {"One", "Multiface One"}, {"M128", "Multiface 128"}, {"M3", "Multiface 3"}});
+    s.add_bool("multiface_switch", "Multiface One switch",
+               "The Multiface One's on/off switch. When off, the interface is invisible and its red button has no "
+               "effect.",
+               true);
     s.add_bool("currah_speech", "Currah MicroSpeech",
                "Currah's speech unit (SP0256-AL2), for games written to talk through it, and BASIC's "
                "LET s$=\"...\". Fits the 16K, 48K, 128 and +2. Needs its ROM and the SP0256-AL2's (Firmware).",
@@ -565,11 +569,11 @@ public:
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
     // (in the socket of Sinclair's ULA: the SCLD, Microdigital's and Investronica's chips are others)
-    config.ulaplus = sync.get_bool("ulaplus") && !zx::is_timex(config.type) && !zx::is_microdigital(config.type) &&
+    config.ulaplus = sync.get_bool("ulaplus") && !zx::is_microdigital(config.type) &&
                      config.type != MachineType::InvesPlus && !zx::is_didaktik_m(config.type) &&
-                     config.type != MachineType::Hobbit && config.type != MachineType::Elwro800 && !zx::is_hc(config.type) &&
-                     config.type != MachineType::HC128 && config.type != MachineType::Cobra &&
-                     config.type != MachineType::Profi && !zx::is_atm(config.type);
+                     config.type != MachineType::Hobbit && config.type != MachineType::Elwro800 &&
+                     !zx::is_hc(config.type) && config.type != MachineType::HC128 &&
+                     config.type != MachineType::Cobra && config.type != MachineType::Profi && !zx::is_atm(config.type);
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
                       config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
@@ -630,6 +634,7 @@ public:
     if (const auto& mf = sync.get_string("multiface"); takes_multiface(mf, model.type)) {
       config.multiface = mf == "One" ? zx::Multiface::Kind::One : mf == "M128" ? zx::Multiface::Kind::M128 : zx::Multiface::Kind::M3;
       config.multiface_rom = need(params, mf == "One" ? "zx.mf1" : mf == "M128" ? "zx.mf128" : "zx.mf3");
+      config.multiface_switch = sync.get_bool("multiface_switch");
     }
     if (sync.get_bool("currah_speech") && takes_interface1(model.type)) {
       config.currah_rom = need(params, "zx.currah");
@@ -967,6 +972,9 @@ protected:
   [[nodiscard]] int dot_width() const override { return machine_->zx_printer() != nullptr ? devices::ZxPrinter::kWidth : 0; }
   [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override {
     return machine_->zx_printer() != nullptr ? machine_->zx_printer()->printed() : std::span<const std::uint8_t>{};
+  }
+  [[nodiscard]] std::span<const char> printed_text() const override {
+    return machine_->zx_printer() != nullptr ? machine_->zx_printer()->printed_text() : std::span<const char>{};
   }
 
   // ---- SoundChipLog: the AY (128K models and the AY interface) ----

@@ -117,8 +117,17 @@ Machine::Machine(Config config)
   disk.configure_clock(cpu_hz());
   synth.set_rates(static_cast<double>(cpu_hz()), 48000.0);
   picture_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, 0xFF000000u);
+  picture_colours_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, kBlack);
   build_palette();
   power_on();
+}
+
+Machine::Ybr Machine::ybr(int colour) const {
+  const VdgVoltage& v = kVoltages[colour & 0x0F];
+  const double y = (kBlankY - v.y) / (kBlankY - kWhiteY);
+  const double b_y = (v.b - v.chb) * 0.6;
+  const double r_y = (v.a - v.chb) * 0.6;
+  return {static_cast<float>(std::clamp(y, 0.0, 1.0)), static_cast<float>(b_y), static_cast<float>(r_y)};
 }
 
 void Machine::build_palette() {
@@ -527,9 +536,12 @@ void Machine::on_vdg_render_line(const std::uint8_t* colours) {
     return;
   }
   std::uint32_t* row = picture_.data() + static_cast<std::size_t>(y) * kPictureWidth;
+  std::uint8_t* colour_row = picture_colours_.data() + static_cast<std::size_t>(y) * kPictureWidth;
   const std::uint8_t* src = colours + kPictureLeft;
   for (int x = 0; x < kPictureWidth; ++x) {
-    row[x] = palette_[src[x] & 0x0F];
+    const std::uint8_t colour = src[x] & 0x0F;
+    row[x] = palette_[colour];
+    colour_row[x] = colour;
   }
 }
 

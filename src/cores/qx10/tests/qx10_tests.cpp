@@ -95,6 +95,36 @@ TEST_CASE("QX-10: CP/M starts and answers a typed command (local)", "[qx10][disk
   }
 }
 
+TEST_CASE("QX-10: CP/M prints on both printer ports (local)", "[qx10][disk][local][printer]") {
+  if (!ready(kCpmDisk)) {
+    SKIP("the QX-10's ROMs or its system disks are not in tests/data/local");
+  }
+  for (const auto* device : {"LPT:", "UL1:"}) {
+    const auto session = start(kCpmDisk);
+    REQUIRE(prompts(*session));
+    type(*session, kCore, std::string("STAT LST:=") + device + "\n", 400);
+    std::string paper;
+    host::Typist typist(session->core(), kCore);
+    typist.type("{Key Left Ctrl+Key P}DIR\n");
+    const auto* printer = session->core().service<emu::Printer>();
+    REQUIRE(printer != nullptr);
+    for (int frame = 0; frame < 900; ++frame) {
+      auto input = session->make_input();
+      typist.fill(input);
+      session->run_frame(input);
+      for (const auto character : printer->printed()) {
+        paper += static_cast<char>(character & 0x7F);
+      }
+    }
+    INFO(device);
+    INFO(paper);
+    CHECK(paper.find("COM") != std::string::npos);
+  }
+  const auto absent = start(kCpmDisk, {{"printer", "false"}});
+  REQUIRE(prompts(*absent));
+  CHECK(absent->core().service<emu::Printer>() == nullptr);
+}
+
 TEST_CASE("QX-10: CP/M draws its text on the colour card (local)", "[qx10][disk][local]") {
   if (!ready(kCpmDisk)) {
     SKIP("the QX-10's ROMs or its system disks are not in tests/data/local");

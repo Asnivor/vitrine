@@ -47,6 +47,56 @@ constexpr std::array<Key, 8> kKeys = {{{"P1 Up", "Up, Pad1 Up, Pad1 LStickUp"}, 
                                        {"P1 Mode", "Return, Pad1 Start"},
                                        {"P1 Sleep", "Backspace, Pad1 Back"}}};
 
+std::string lower_ascii(std::string_view text) {
+  std::string lower(text);
+  std::ranges::transform(lower, lower.begin(),
+                         [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return lower;
+}
+
+std::string archive_stem(std::string_view name) {
+  const std::size_t slash = name.find_last_of("/\\");
+  name.remove_prefix(slash == std::string_view::npos ? 0 : slash + 1);
+  const std::size_t dot = name.rfind('.');
+  return lower_ascii(dot == std::string_view::npos ? name : name.substr(0, dot));
+}
+
+bool archive_extension(std::string_view name, std::string_view extension) {
+  const std::size_t dot = name.rfind('.');
+  return dot != std::string_view::npos && lower_ascii(name.substr(dot)) == extension;
+}
+
+std::optional<std::vector<std::uint8_t>> merge_vmi(std::span<const emu::NamedFile> files) {
+  const emu::NamedFile* vmi = nullptr;
+  for (const emu::NamedFile& file : files) {
+    if (archive_extension(file.name, ".vmi")) {
+      vmi = &file;
+      break;
+    }
+  }
+  if (vmi == nullptr) {
+    return std::nullopt;
+  }
+
+  const devices::VmuVmi info = devices::vmu_vmi(vmi->data);
+  std::string missing = info.resource_name_.empty() ? "RESOURCE" : info.resource_name_;
+  const emu::NamedFile* vms = nullptr;
+  for (const emu::NamedFile& file : files) {
+    if (archive_extension(file.name, ".vms") && archive_stem(file.name) == lower_ascii(missing)) {
+      vms = &file;
+      break;
+    }
+  }
+  if (vms == nullptr) {
+    throw std::runtime_error("Visual Memory file " + missing + ".vms is missing");
+  }
+  if (static_cast<std::uint64_t>(info.size_) != vms->data.size()) {
+    throw std::runtime_error(missing + ".vms is " + std::to_string(vms->data.size()) + " bytes, but " + missing +
+                             ".vmi says " + std::to_string(info.size_) + " bytes");
+  }
+  return std::vector<std::uint8_t>(vms->data.begin(), vms->data.end());
+}
+
 // The four signs below the dots: a file, a game, a clock, and that the flash memory is being written.
 constexpr int kSignLines = 7;
 constexpr std::array<std::array<std::uint16_t, kSignLines>, 4> kSigns = {
@@ -62,10 +112,12 @@ public:
   explicit Console(const CoreCreateParams& params)
       : MachineBase("Visual Memory", Chip::kTicksPerSecond, kFrameTicks), rom_(rom(params)),
         chip_(*this, std::span<const std::uint8_t, Chip::kRomSize>(rom_), flash_),
-        slot_({"flash", "Memory", {"vms", "dci", "dcm", "vmu", "bin"}, false}, check,
-              [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
-                insert(image, name, restored);
-              }),
+        slot_(
+            {"flash", "Memory", {"vms", "vmi", "dci", "dcm", "vmu", "bin"}, false}, check,
+            [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
+              insert(image, name, restored);
+            },
+            merge_vmi),
         debug_(chip_.cpu(), clock_, [this](std::uint16_t address) { return chip_.program(address); }) {
     for (std::size_t index = 0; index < kKeys.size(); ++index) {
       keys_[index] = controller_.add_button(kKeys[index].control, "Player 1");

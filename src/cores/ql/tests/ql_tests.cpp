@@ -3,6 +3,7 @@
 
 #include "cores/ql/ql.h"
 #include "cores/ql/tests/ql_machine.h"
+#include "devices/rtc/mc146818/mc146818.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -529,6 +530,34 @@ std::unique_ptr<QlMachine> make_thor(std::map<std::string, std::string> settings
 }
 
 } // namespace
+
+TEST_CASE("QL: the CST Thor keeps the clock chip's memory between sessions", "[ql]") {
+  const auto thor = make_thor({});
+  if (!thor) {
+    SKIP(kNoThor);
+  }
+  auto* bus = thor->memory("System Bus");
+  bus->poke(0xFFFFC0, 14);
+  bus->poke(0xFFFF80, 0xA5);
+  CHECK(bus->peek(0xFFFF80) == 0xA5);
+
+  auto* save_ram = thor->service<emu::SaveRam>();
+  REQUIRE(save_ram != nullptr);
+  CHECK(save_ram->save_ram_name() == "Thor8-cmos");
+  const auto kept = save_ram->save_ram();
+  REQUIRE(kept.size() == devices::Mc146818::kRamSize);
+  CHECK(kept[0] == 0xA5);
+
+  const auto other = make_thor({});
+  REQUIRE(other != nullptr);
+  auto* restored = other->service<emu::SaveRam>();
+  REQUIRE(restored != nullptr);
+  restored->load_save_ram(kept);
+  auto* other_bus = other->memory("System Bus");
+  other_bus->poke(0xFFFFC0, 14);
+  CHECK(other_bus->peek(0xFFFF80) == 0xA5);
+  CHECK(restored->save_ram() == kept);
+}
 
 TEST_CASE("QL: the CST Thor formats its SCSI hard disk, and a state in the middle goes on alike (local)", "[ql]") {
   const auto thor = make_thor({{"hard_disk", "scsi"}});

@@ -13,7 +13,8 @@ Built 2026-12-25. Both models start, calculate, save and load tapes and use disk
 - **Sound.** The speaker, turned over by the program.
 - **Keyboard and joystick.** The 49 keys of the MPF-II and the TK2000's keys, in their places. The joystick shares the
   arrows' contacts and the full stop's.
-- **Cassette.** `.ct2` files as the ROM's own signal, WAV, CSW, and recording.
+- **Cassette.** `.ct2` files as the ROM's own signal, WAV, CSW, and recording. A second recorder, on the same signals, moves
+  while MOTOR B is on (`POKE 49239,0`; 49238 stops it), so that a program can read one tape and write another.
 - **Disk.** The makers' card for a Disk II drive, with two drives.
 - **Printer.** The parallel port, with Multitech's own printer of dots (the printout is a picture) or one of characters.
 - **Services.** Memory domains, registers, disassembler, tracer and hooks, on-screen keyboard, tape and disk panels.
@@ -67,7 +68,7 @@ Local only; the SHA-1s are in [firmware.md](firmware.md). The disk card's two RO
 
 | Slot | Files |
 |---|---|
-| Tape | `.ct2`, `.wav`, `.csw` |
+| Tape, Tape 2 | `.ct2`, `.wav`, `.csw` |
 | Disk drive 1, 2 | as the Apple II's: `.dsk`, `.do`, `.po`, `.nib`, `.woz` and flux |
 
 - **Tapes.** `LOADT`, Enter and Play. Most games start by themselves. A BASIC program wants `RUN`, and a single piece of machine

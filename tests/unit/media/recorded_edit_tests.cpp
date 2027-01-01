@@ -8,6 +8,8 @@
 #include "media/create/blank.h"
 #include "media/edit/edit.h"
 #include "media/medium/medium.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -117,4 +119,40 @@ TEST_CASE("Media edit: files go onto disks that are recorded track by track", "[
   check(as_imd(plain), "a.imd");
   check(as_fdi(plain), "a.fdi");
   check(as_format("d88", plain), "a.d88");
+}
+
+TEST_CASE("Media edit: a file change stays in HFE", "[media][edit]") {
+  media::ImageEdit plain(media::open_medium(media::make_blank(*media::find_blank("pc-720"), {}), "plain.img"));
+  CHECK(plain.add(0, "", {"OLD.TXT", {1, 2, 3}, {}, {}}) == "OLD.TXT");
+
+  const auto hfe = as_format("hfe", plain.image());
+  media::ImageEdit edit(media::open_medium(hfe, "disk.hfe"));
+  REQUIRE(edit.can_change(0));
+  CHECK(edit.add(0, "", {"NEW.TXT", std::vector<std::uint8_t>(100'000, 7), {}, {}}) == "NEW.TXT");
+
+  const auto changed = media::open_medium(edit.image(), "disk.hfe");
+  REQUIRE(changed.format() != nullptr);
+  CHECK(changed.format()->id == "hfe");
+  REQUIRE(changed.volumes.size() == 1);
+  const auto old = media::find_file(*changed.volumes[0].files, "OLD.TXT");
+  REQUIRE(old);
+  CHECK(changed.volumes[0].files->read(*old).bytes == Bytes({1, 2, 3}));
+  const auto fresh = media::find_file(*changed.volumes[0].files, "NEW.TXT");
+  REQUIRE(fresh);
+  CHECK(changed.volumes[0].files->read(*fresh).bytes == std::vector<std::uint8_t>(100'000, 7));
+}
+
+TEST_CASE("Media edit: an unreadable HFE sector is not changed", "[media][edit]") {
+  const Bytes plain = media::make_blank(*media::find_blank("pc-720"), {});
+  auto hfe = as_format("hfe", plain);
+  auto flux = devices::flux_from_hfe(hfe);
+  const auto track = flux.track(0, 0);
+  REQUIRE(track);
+  devices::WeakBitRng rng(1);
+  auto sectors = devices::mfm_format::to_track_sectors(*track, rng);
+  REQUIRE_FALSE(sectors.empty());
+  sectors.front().data_crc_error = true;
+  flux.set_track(0, 0, devices::mfm_format::build_standard_track(sectors));
+  hfe = devices::hfe_from_flux(flux);
+  CHECK_THROWS(media::ImageEdit(media::open_medium(hfe, "damaged.hfe")));
 }

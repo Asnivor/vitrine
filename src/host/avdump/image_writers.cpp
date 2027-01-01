@@ -3,6 +3,7 @@
 // Derived from: BizHawk @ b30494f03b src/BizHawk.Client.EmuHawk/AVOut/ImageSequenceWriter.cs, SynclessRecorder.cs,
 // SynclessRecordingTools.cs Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
+#include "common/png_reader.h"
 #include "host/avdump/wav_file.h"
 #include "host/avdump/writers.h"
 #include "host/state/codec.h"
@@ -11,13 +12,16 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <charconv>
 #include <cstdlib>
 #include <cstring>
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <span>
 #include <stdexcept>
+#include <utility>
 #include <turbojpeg.h>
 
 namespace vitrine::host {
@@ -138,96 +142,17 @@ Bytes read_file(const std::filesystem::path& path) {
   return Bytes(std::istreambuf_iterator<char>(in), {});
 }
 
-struct Picture {
-  int width = 0, height = 0;
-  std::vector<std::uint32_t> pixels;
-};
-
-// Reads an 8-bit RGB or RGBA PNG that isn't interlaced: what Vitrine's and BizHawk's syncless recordings hold.
-Picture read_png(const std::filesystem::path& path) {
+// What Vitrine's and BizHawk's syncless recordings hold, without its alpha.
+Picture read_picture(const std::filesystem::path& path) {
   const auto file = read_file(path);
-  const auto bad = [&] { return std::runtime_error("could not read " + path.string()); };
-  const auto big_endian = [&](std::size_t at) {
-    return static_cast<std::uint32_t>(file[at]) << 24 | static_cast<std::uint32_t>(file[at + 1]) << 16 |
-           static_cast<std::uint32_t>(file[at + 2]) << 8 | file[at + 3];
-  };
-  constexpr std::array<std::uint8_t, 8> kSignature{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-  if (file.size() < 33 || !std::equal(kSignature.begin(), kSignature.end(), file.begin())) {
-    throw bad();
-  }
   Picture picture;
-  std::size_t channels = 0;
-  Bytes packed;
-  for (std::size_t at = 8; at + 12 <= file.size();) {
-    const std::size_t size = big_endian(at);
-    if (size > file.size() - at - 12) {
-      throw bad();
-    }
-    const auto* data = file.data() + at + 8;
-    if (std::memcmp(file.data() + at + 4, "IHDR", 4) == 0 && size == 13) {
-      const auto width = big_endian(at + 8);
-      const auto height = big_endian(at + 12);
-      channels = data[9] == 2 ? 3 : data[9] == 6 ? 4 : 0;
-      if (width == 0 || height == 0 || width > 16384 || height > 16384 || data[8] != 8 || channels == 0 ||
-          data[12] != 0) {
-        throw bad();
-      }
-      picture.width = static_cast<int>(width);
-      picture.height = static_cast<int>(height);
-    } else if (std::memcmp(file.data() + at + 4, "IDAT", 4) == 0) {
-      packed.insert(packed.end(), data, data + size);
-    }
-    at += size + 12;
+  try {
+    picture = read_png(std::as_bytes(std::span(file)));
+  } catch (const std::runtime_error&) {
+    throw std::runtime_error("could not read " + path.string());
   }
-  if (channels == 0) {
-    throw bad();
-  }
-  const auto stride = static_cast<std::size_t>(picture.width) * channels;
-  Bytes raw((stride + 1) * static_cast<std::size_t>(picture.height));
-  auto raw_size = static_cast<mz_ulong>(raw.size());
-  if (mz_uncompress(raw.data(), &raw_size, packed.data(), static_cast<mz_ulong>(packed.size())) != MZ_OK ||
-      raw_size != raw.size()) {
-    throw bad();
-  }
-  picture.pixels.reserve(static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height));
-  Bytes above(stride);
-  Bytes row(stride);
-  for (std::size_t y = 0; y < static_cast<std::size_t>(picture.height); ++y) {
-    const auto* line = raw.data() + y * (stride + 1);
-    for (std::size_t i = 0; i < stride; ++i) {
-      const int left = i >= channels ? row[i - channels] : 0;
-      const int up = above[i];
-      const int corner = i >= channels ? above[i - channels] : 0;
-      int guess = 0;
-      switch (line[0]) {
-      case 0:
-        break;
-      case 1:
-        guess = left;
-        break;
-      case 2:
-        guess = up;
-        break;
-      case 3:
-        guess = (left + up) / 2;
-        break;
-      case 4: {
-        const int from_left = std::abs(up - corner);
-        const int from_up = std::abs(left - corner);
-        const int from_corner = std::abs(left + up - 2 * corner);
-        guess = from_left <= from_up && from_left <= from_corner ? left : from_up <= from_corner ? up : corner;
-        break;
-      }
-      default:
-        throw bad();
-      }
-      row[i] = static_cast<std::uint8_t>(line[i + 1] + guess);
-    }
-    for (std::size_t i = 0; i < stride; i += channels) {
-      picture.pixels.push_back(0xFF000000u | static_cast<std::uint32_t>(row[i]) << 16 |
-                               static_cast<std::uint32_t>(row[i + 1]) << 8 | row[i + 2]);
-    }
-    std::swap(above, row);
+  for (std::uint32_t& pixel : picture.pixels) {
+    pixel |= 0xFF000000u;
   }
   return picture;
 }
@@ -303,7 +228,7 @@ std::uint64_t export_syncless(const std::filesystem::path& project, const DumpSe
 
   AvDumper dumper(make_dump_writer(settings, path, ffmpeg), settings.dumper_options());
   for (; std::filesystem::exists(file(*number, ".png")) && std::filesystem::exists(file(*number, ".wav")); ++*number) {
-    const auto picture = read_png(file(*number, ".png"));
+    const auto picture = read_picture(file(*number, ".png"));
     const auto wav = read_file(file(*number, ".wav"));
     constexpr std::size_t kHeader = 44;
     std::vector<std::int16_t> samples(wav.size() > kHeader ? (wav.size() - kHeader) / 2 : 0);

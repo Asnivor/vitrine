@@ -11,7 +11,8 @@ satisfy the Dragon 64's ROM: the status register's "transmit data register empty
 on a status write, a status read clearing the IRQ bit. Header-only.
 
 The bytes written to the transmit register are kept in `sent` (room set aside) for an owner that wants them (a
-serial printer). Not modelled: the baud rate generator, the transmitter's interrupt, the modem lines.
+serial printer). DCD, DSR and CTS are set by the machine. Not modelled: the baud rate generator and
+the transmitter's interrupt.
 
 A machine with something on the line calls `receive()` (the Corvus Concept's keyboard, `cores/concept`): the
 character waits in the receive register with "receive register full" set, and `irq()` is up until the status is read,

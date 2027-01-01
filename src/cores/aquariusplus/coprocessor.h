@@ -32,6 +32,7 @@ public:
   static constexpr int kPads = 2;
   struct Pad {
     std::array<std::int8_t, 4> sticks{}; // left x and y, right x and y
+    std::array<std::uint8_t, 2> triggers{}; // left and right
     std::uint16_t buttons = 0;
   };
 
@@ -48,7 +49,7 @@ public:
   [[nodiscard]] bool has_answer(std::int64_t now) const { return out_at_ < out_.size() && now >= arrival(out_at_); }
 
   // ---- what is plugged into it ----
-  void move_mouse(int x, int y, std::uint8_t buttons);
+  void move_mouse(int x, int y, int wheel, std::uint8_t buttons);
   void set_pad(std::size_t index, const Pad& pad) { pads_[index] = pad; }
   [[nodiscard]] std::uint8_t key_mode() const { return key_mode_; }
   void count_second() { clock_.count_second(); }
@@ -126,6 +127,7 @@ private:
   Calendar clock_;
   std::uint8_t key_mode_ = 3;
   std::array<int, 2> mouse_{}; // quarters of a dot
+  int mouse_wheel_ = 0;
   std::uint8_t mouse_buttons_ = 0;
   bool mouse_seen_ = false;
   std::array<Pad, kPads> pads_{};

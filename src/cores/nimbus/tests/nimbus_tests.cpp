@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The RM Nimbus: every BIOS shows its picture, MS-DOS starts from a disk and answers the keyboard, the settings memory
-// keeps what it is given, and states replay.
+// keeps what it is given, prints through the 6522, and states replay.
 
 #include "cores/shared/tests/test_machine.h"
 
@@ -49,6 +49,29 @@ TEST_CASE("RM Nimbus starts MS-DOS and answers its keyboard (local)", "[nimbus][
   machine.type("DIR\n");
   machine.run(300);
   CHECK(machine.rows_changed(before) > 30); // more than a cursor
+}
+
+TEST_CASE("RM Nimbus: MS-DOS prints (local)", "[nimbus][local][printer]") {
+  TestMachine machine("nimbus", "pc-186");
+  machine.insert_file("drive_a", kSoftware / "tosec/runpc186.dsk");
+  machine.run(3000);
+  for (int question = 0; question < 2; ++question) { // the date and the time
+    machine.type("\n");
+    machine.run(100);
+  }
+  machine.run(100);
+  auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  machine.type("ECHO HELLO");
+  machine.press_shifted("Key Shift", "Key .");
+  machine.type("PRN");
+  std::string text;
+  for (int frame = 0; frame < 600; ++frame) {
+    frame < 4 ? machine.press({"Key Enter"}, 1, 0) : machine.run(1);
+    const auto printed = printer->printed();
+    text.append(printed.begin(), printed.end());
+  }
+  CHECK(text == "hello\r\n");
 }
 
 TEST_CASE("RM Nimbus states replay (local)", "[nimbus][local]") {

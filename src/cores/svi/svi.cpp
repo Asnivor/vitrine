@@ -12,7 +12,8 @@
 // cassette, port B the keyboard row, port C the row select, the cassette motor and data, and the key click). The
 // 32K BASIC ROM sits at &0000-&7FFF over 16K (SVI-318; RAM at &C000) or 64K of RAM (SVI-328; RAM at &8000 and,
 // with bank 21 in, &0000). A 32K cartridge slot, the SV-801 disk controller, SV-803/SV-807 RAM cards and the
-// SV-806 80-column card hang off the expander bus.
+// SV-806 80-column card and the SV-802 printer interface hang off the expander bus. The printer's ports are as
+// MAME's bus/svi3x8/slot/sv802.cpp has them.
 
 #include "cores/svi/svi.h"
 
@@ -20,6 +21,7 @@
 #include "cores/svi/disk.h"
 #include "cores/svi/keyboard.h"
 #include "cores/svi/text_card.h"
+#include "cores/shared/parallel_printer.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/ppi8255/ppi8255.h"
@@ -38,8 +40,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -140,6 +145,9 @@ const SettingsSchema& sync_schema_instance() {
         "The SV-806 in the expander bus, which shows 80 columns of text on a second monitor. CP/M 2.24, ZCPR3 and "
         "Disk BASIC can use it.",
         "None", {{"None", "None"}, {"English", "SV-806"}, {"Swedish", "SV-806 with Swedish letters"}});
+    s.add_enum("printer", "Printer",
+               "The SV-802 printer interface in the expander bus. What is printed is kept in a file.", "None",
+               {{"None", "None"}, {"SV-802", "SV-802 parallel printer"}});
     return s;
   }();
   return schema;
@@ -249,7 +257,8 @@ class Svi final : public Core,
                   private ExecHooks,
                   private CartridgeInfo,
                   private DriveActivity,
-                  private DiskInfo {
+                  private DiskInfo,
+                  private Printer {
   friend struct Link;
   friend class devices::Ppi8255<Svi>;
 
@@ -283,6 +292,7 @@ public:
     if (!setup_.text_characters.empty()) {
       text_card_ = std::make_unique<svi::TextCard>(setup_.text_characters);
     }
+    printer_fitted_ = sync.get_string("printer") == "SV-802";
 
     for (std::size_t row = 0; row < kMatrix.size(); ++row) {
       for (std::size_t bit = 0; bit < 8; ++bit) {
@@ -319,6 +329,7 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     chip_log_.clear();
+    printer_.begin_frame();
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
       power_on();
@@ -394,6 +405,7 @@ public:
     return {pixels, w, h, w, setup_.pal ? w * 206 / 75 : w * 16 / 7, h * 2};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printer_.printed(); }
   [[nodiscard]] Rational refresh_rate() const override {
     return Rational{kCrystalHz, 2 * static_cast<std::uint64_t>(vdp_.frame_dots())};
   }
@@ -436,13 +448,13 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("svi", 1, [&] {
+    ar.section("svi", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("vdp_frame_end", vdp_frame_end_);
         ar.sync("bank", bank_);
@@ -458,6 +470,9 @@ public:
         ar.sync_array("buttons", std::span(stick_button_));
         ar.sync_array("ram", std::span(ram_));
         ar.sync_array("card_ram", std::span(card_ram_));
+        if (ar.section_version() >= 2) {
+          printer_.sync_state(ar);
+        }
       });
       ppi_.sync_state(ar);
       ar.section("cart", 1, [&] { ar.sync_array("rom", std::span(cart_)); });
@@ -597,6 +612,9 @@ public:
   std::uint8_t in(std::uint16_t port) {
     const auto t = io_time(port);
     const auto p = static_cast<std::uint8_t>(port & 0xFF);
+    if (printer_fitted_ && p == kPrinterStatus) {
+      return 0xFE; // bit 0 would be the printer's BUSY
+    }
     if (disk_ && p >= 0x30 && p <= 0x38) {
       std::uint8_t value = 0xFF;
       disk_->read(p, t, value);
@@ -640,6 +658,16 @@ public:
     }
     const auto t = io_time(port);
     const auto p = static_cast<std::uint8_t>(port & 0xFF);
+    if (printer_fitted_) {
+      if (p == kPrinterData) {
+        printer_.data(v);
+        return;
+      }
+      if (p == kPrinterStrobe) {
+        printer_.strobe((v & 0x01) == 0);
+        return;
+      }
+    }
     if (disk_ && p >= 0x30 && p <= 0x38) {
       disk_->write(p, v, t);
       return;
@@ -775,6 +803,8 @@ protected:
       return disk_ ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::DiskInfo:
       return disk_ ? static_cast<DiskInfo*>(this) : nullptr;
+    case ServiceId::Printer:
+      return printer_fitted_ ? static_cast<Printer*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -1501,6 +1531,9 @@ private:
   Setup setup_;
 
   std::unique_ptr<svi::TextCard> text_card_; // the SV-806, when fitted
+  static constexpr std::uint8_t kPrinterData = 0x10, kPrinterStrobe = 0x11, kPrinterStatus = 0x12; // the SV-802's ports
+  ParallelPrinter printer_;
+  bool printer_fitted_ = false;
   enum class Screen { Auto, Tv, Monitor };
   Screen screen_ = Screen::Auto;
   Cpu cpu_;
@@ -1520,7 +1553,6 @@ private:
   std::array<bool, 2> stick_button_{};
   bool click_ = false, tape_out_ = false, motor_ = false;
   int click_level_ = 0, click_amp_ = 3000;
-  std::uint8_t printer_data_ = 0;
   std::int64_t frame_base_ = 0;    // the cycles of the frames before this one
   std::int64_t vdp_frame_end_ = 0; // the dot at which this frame ends
   std::int64_t next_sync_ = 0;

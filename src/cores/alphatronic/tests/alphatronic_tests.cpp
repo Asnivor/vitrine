@@ -6,6 +6,7 @@
 
 #include "cores/alphatronic/tape_line.h"
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -192,6 +193,74 @@ TEST_CASE("alphaTronic PC: disks start", "[alphatronic]") {
     machine.run(200);
     CHECK(shows(machine, "5.26"));
   }
+}
+
+TEST_CASE("alphaTronic PC: CP/M prints on the serial line (local)", "[alphatronic][local][printer]") {
+  const std::filesystem::path disk = tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0");
+  if (!std::filesystem::exists(disk)) {
+    SKIP("the alphaTronic PC ROMs or CP/M system disk are not in tests/data/local");
+  }
+  TestMachine machine("alphatronic", "pal");
+  machine.insert_file("disk1", disk);
+  machine.press({"Reset"});
+  machine.run(kDiskFrames);
+  REQUIRE(shows(machine, "A>"));
+  const auto* printer = machine.session().core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  host::Typist typist(machine.session().core(), "alphatronic");
+  typist.type("STAT LST:=UL1:\n~300{Ctrl+P}DIR\n~200");
+  std::string paper;
+  for (int frame = 0; frame < 3000 && typist.busy(); ++frame) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+    for (const std::uint8_t character : printer->printed()) {
+      paper += static_cast<char>(character & 0x7F);
+    }
+  }
+  INFO(paper);
+  CHECK(paper.find("COM") != std::string::npos);
+}
+
+TEST_CASE("alphaTronic PC: PIP takes a file from a computer on the serial port (local)",
+          "[alphatronic][local][serial]") {
+  const std::filesystem::path disk = tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0");
+  if (!std::filesystem::exists(disk)) {
+    SKIP("the alphaTronic PC ROMs or CP/M system disk are not in tests/data/local");
+  }
+  TestMachine machine("alphatronic", "pal");
+  machine.insert_file("disk1", disk);
+  machine.press({"Reset"});
+  machine.run(kDiskFrames);
+  REQUIRE(shows(machine, "A>"));
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  machine.insert("serial", std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  machine.type_script("alphatronic", "PIP CON:=TTY:\n~1500");
+  INFO(screen(machine));
+  CHECK(shows(machine, "LINE 19 CAME BY CABLE"));
+  CHECK(shows(machine, "LINE 20 CAME BY CABLE"));
+}
+
+TEST_CASE("alphaTronic PC: CP/M runs a lone .com, which is put on a disk", "[alphatronic][media]") {
+  TestMachine machine("alphatronic", "pal");
+  machine.insert_file("disk1", tosec(kSystem, "56K CP-M v2.2-3.1 System Disk (1984)(Triumph-Adler)", "td0"));
+  // LD C,9 : LD DE,0109h : CALL 5 : RET, then the text
+  std::vector<std::uint8_t> program{0x0E, 0x09, 0x11, 0x09, 0x01, 0xCD, 0x05, 0x00, 0xC9};
+  for (const char letter : std::string_view("IT RUNS$")) {
+    program.push_back(static_cast<std::uint8_t>(letter));
+  }
+  machine.insert("disk2", program, "game.com");
+  machine.press({"Reset"});
+  machine.run(kDiskFrames);
+  type(machine, "b");
+  machine.press_shifted("Key Shift", "Key ."); // a colon on the German keys
+  type(machine, "game\n");
+  machine.run(400);
+  INFO(screen(machine));
+  CHECK(shows(machine, "IT RUNS"));
 }
 
 TEST_CASE("alphaTronic PC: states replay", "[alphatronic]") {

@@ -112,7 +112,7 @@ public:
   void sync_state(StateArchive& ar) override {
     ar.section("p2000c", 1, [&] {
       sync_common(ar);
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("memory_mode", memory_mode_);
         ar.sync("disk_control", disk_control_);
         ar.sync("reti_watch", reti_.last());
@@ -122,6 +122,9 @@ public:
         ar.sync("printer_clock", printer_clock_);
         ar.sync("bus_held", bus_held_);
         ar.sync_array("ram", std::span(ram_));
+        if (ar.section_version() >= 2) {
+          ar.sync("half_clock", half_clock_);
+        }
       });
       terminal_.sync_state(ar);
       port_timers_.sync_state(ar);
@@ -245,7 +248,12 @@ public:
     return cpm::daisy_acknowledge(port_timers_, system_timers_, serial_).value_or(0xFF);
   }
 
-  [[nodiscard]] bool bus_taken() const { return bus_held_; }
+  // The CPU's clock halves while the memory's port has the ROM in (its bit 1 clear), whose chips are slow: the service
+  // manual's 2.4 and "Clock Generator".
+  [[nodiscard]] bool bus_taken() {
+    half_clock_ = !half_clock_ && (memory_mode_ & kRamClock) == 0;
+    return bus_held_ || half_clock_;
+  }
   void catch_up_disks() { run_dma(now()); }
 
   // Everything beside the CPU up to now.
@@ -285,6 +293,7 @@ private:
   // the memory's port
   static constexpr std::uint8_t kMemory = 0x03;
   static constexpr std::uint8_t kRomMemory = 0x00;
+  static constexpr std::uint8_t kRamClock = 0x02;
   static constexpr std::uint8_t kExternalMemory = 0x03;
 
   // the disks' port
@@ -441,6 +450,7 @@ private:
     printer_.set_data_set_ready(has_printer_);
     dma_.reset();
     bus_held_ = false;
+    half_clock_ = false;
     terminal_.set_clear_to_send(false);
     frame_end_ = time + kFrameCycles * 3 / 2;
     cpu_.Reset();
@@ -490,6 +500,7 @@ private:
   std::int64_t dma_time_ = 0;
   std::int64_t printer_clock_ = 0;
   bool bus_held_ = false;
+  bool half_clock_ = false; // the clock that the slowed CPU goes without
 
   ByteSpanDomain ram_domain_{"RAM", ram_};
   ByteSpanDomain rom_domain_{"ROM", rom_, false};

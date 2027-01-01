@@ -176,8 +176,9 @@ public:
       throw std::runtime_error("The Neo Geo Pocket's clock setting must be a date and time from 1991: "
                                "YYYY-MM-DD HH:MM:SS.");
     }
+    battery_low_ = params.sync_settings.get_string("battery") == "low";
     for (unsigned channel = 0; channel < kChannels; ++channel) {
-      chip_.set_analog(channel, kFullBattery);
+      chip_.set_analog(channel, battery_low_ ? kLowBattery : kFullBattery);
     }
     for (std::size_t index = 0; index < kContacts.size(); ++index) {
       contacts_[index] = controller_.add_button(kContacts[index].control, "Controls");
@@ -367,6 +368,7 @@ public:
 private:
   static constexpr unsigned kChannels = 4;
   static constexpr unsigned kFullBattery = 1023; // under 528 the console doesn't start
+  static constexpr unsigned kLowBattery = 527;
   static constexpr std::uint16_t kSoundRamSize = 0x1000, kMailbox = 0x8000;
   static constexpr int kZ80Clocks = 2;
 
@@ -519,7 +521,7 @@ private:
     case 0xB0:
       return pad();
     case 0xB1: // the power button's opposite; the small battery is good, and SNK Gals' Fighters wants bit 2
-      return static_cast<std::uint8_t>(0x06 | (power_down() ? 0 : 1));
+      return static_cast<std::uint8_t>((battery_low_ ? 0x04 : 0x06) | (power_down() ? 0 : 1));
     case 0xB2:
       return no_partner_ ? 1 : 0;
     case 0xB3:
@@ -743,6 +745,7 @@ private:
 
   std::array<std::size_t, kContacts.size()> contacts_{};
   std::size_t power_contact_ = 0;
+  bool battery_low_ = false;
   int volume_ = 75;
   bool slow_ = true;
   std::array<std::uint32_t, 4096> colours_{};
@@ -811,6 +814,7 @@ public:
                       "What the console was told when it was new. Games for both languages go by it. With the last "
                       "choice the console asks at its first start, for the date as well.",
                       "english", {{"english", "English"}, {"japanese", "Japanese"}, {"ask", "Let the console ask"}});
+      schema.add_enum("battery", "Battery", "The small battery's charge.", "full", {{"full", "Full"}, {"low", "Low"}});
       schema.add_bool("boot_picture", "Start-up picture", "The console shows its name before a game starts.", true);
       schema.add_string("clock_start", "Clock start",
                         "The date and time that the console's clock starts at, as YYYY-MM-DD HH:MM:SS, from the year "

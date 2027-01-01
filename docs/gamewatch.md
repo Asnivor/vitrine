@@ -118,3 +118,8 @@ The other makers' games on the same chips are the core `lcdgames`: [lcdgames.md]
 ## Open items
 
 In the issue tracker, under [`core: gamewatch`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+gamewatch%22).
+
+## The printed background and the case
+
+The scene behind the segments is the user's own file ([screen-artwork.md](screen-artwork.md)). The bezel is each game's own case, in its
+colours and without its printed pictures ([research/bezels-and-overlays.md](research/bezels-and-overlays.md)).

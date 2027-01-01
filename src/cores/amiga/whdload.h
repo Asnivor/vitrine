@@ -14,6 +14,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -50,9 +51,21 @@ struct WhdloadDisk {
   std::string command;           // the startup-sequence's WHDLoad line
 };
 
+// One slave in a pack, and the icon that starts it. The icon's name is the .info file name without that suffix.
+struct WhdloadSlave {
+  std::string slave;                // its path in the pack
+  std::string name;                 // the icon's name, or the slave file name
+  std::vector<std::string> options; // the icon's WHDLoad tool types
+  bool icon = false;                // whether SLAVE= in an icon names this slave
+};
+
+// Every slave of a pack, in the order of their paths.
+[[nodiscard]] std::vector<WhdloadSlave> whdload_slaves(std::span<const PackEntry> pack);
+
 // The pack on a bootable disk: its files, C/WHDLoad, Devs/Kickstarts, and an S/startup-sequence that changes to the
 // slave's folder and starts WHDLoad with the options in its icon. Throws std::runtime_error when the pack holds no
 // slave. The same pack and kit always give the same bytes.
 [[nodiscard]] WhdloadDisk whdload_disk(std::span<const PackEntry> pack, const WhdloadKit& kit);
+[[nodiscard]] WhdloadDisk whdload_disk(std::span<const PackEntry> pack, const WhdloadKit& kit, std::string_view slave);
 
 } // namespace vitrine::cores::amiga

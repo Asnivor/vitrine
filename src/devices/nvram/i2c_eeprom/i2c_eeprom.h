@@ -25,6 +25,7 @@ public:
   [[nodiscard]] bool data() const { return output_; }
 
   [[nodiscard]] const std::vector<std::uint8_t>& contents() const { return memory_; }
+  [[nodiscard]] std::span<std::uint8_t> memory() { return memory_; }
   void set_contents(std::span<const std::uint8_t> bytes);
 
   void sync_state(emu::StateArchive& archive);

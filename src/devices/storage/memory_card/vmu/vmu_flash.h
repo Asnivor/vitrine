@@ -16,6 +16,19 @@ namespace vitrine::devices {
 
 constexpr std::size_t kVmuFlashSize = 0x20000;
 
+struct VmuVmi {
+  std::string description_;
+  std::string copyright_;
+  std::string date_;
+  std::string resource_name_;
+  std::string memory_name_;
+  std::uint16_t mode_ = 0;
+  std::uint32_t size_ = 0;
+};
+
+// A 108-byte Visual Memory import header.
+[[nodiscard]] VmuVmi vmu_vmi(std::span<const std::uint8_t> data);
+
 // What a file for the Dreamcast's Visual Memory is: its whole flash memory, the same with every four bytes turned
 // round (the Nexus card's .dcm), a game by itself (.vms), a game's saved data by itself (.vms
 // too), or either behind its entry in the directory (.dci).

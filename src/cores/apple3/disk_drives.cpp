@@ -78,6 +78,7 @@ std::optional<emu::DiskInfo::Report> DiskSlot::report() const {
   report.cylinders = static_cast<int>(entry->value->cylinders());
   report.sides = 1;
   report.layout = extension == "woz"   ? "WOZ bitstream"
+                  : extension == "a2r" ? "A2R flux"
                   : extension == "nib" ? "Raw nibbles"
                                        : "16 sectors of 256 bytes";
   return report;
@@ -96,7 +97,7 @@ void DiskSlot::sync_state(emu::StateArchive& archive) {
 DiskDrives::DiskDrives(unsigned fitted, const std::string& first) : fitted_(std::clamp(fitted, 1u, kMostDrives)) {
   for (unsigned drive = 0; drive < fitted_; ++drive) {
     const std::string label = drive == 0 ? first : "Disk drive " + std::to_string(drive + 1);
-    slots_[drive] = std::make_unique<DiskSlot>(emu::MediaSlot{slot_id(drive), label, {"dsk", "do", "po", "nib", "woz"}},
+    slots_[drive] = std::make_unique<DiskSlot>(emu::MediaSlot{slot_id(drive), label, {"dsk", "do", "po", "nib", "woz", "a2r"}},
                                                controller_, drive);
   }
 }

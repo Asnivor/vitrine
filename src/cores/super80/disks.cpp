@@ -20,9 +20,10 @@ constexpr int kFirstDrive = 2; // bit
 // The signals at &3E
 constexpr std::uint8_t kInterrupt = 0x01, kDataRequest = 0x02, kMotor = 0x04, kUnused = 0xF8;
 
-FluxStationSetup disk_setup(std::int64_t clock_hz) {
+FluxStationSetup disk_setup(std::int64_t clock_hz, int drive_count) {
   FluxStationSetup setup;
   setup.clock_hz = clock_hz;
+  setup.drives = drive_count;
   setup.extensions = {"imd", "dsk", "td0"};
   setup.load = [](std::span<const std::uint8_t> image, std::string_view /*name*/) { return devices::load_disk_image(image); };
   setup.written_as = "dsk";
@@ -32,7 +33,8 @@ FluxStationSetup disk_setup(std::int64_t clock_hz) {
 
 } // namespace
 
-DiskBoard::DiskBoard(std::int64_t clock_hz) : station_(disk_setup(clock_hz)) {
+DiskBoard::DiskBoard(std::int64_t clock_hz, int drive_count)
+    : station_(disk_setup(clock_hz, drive_count)), drive_count_(drive_count) {
   station_.controller().set_1793(true);
   station_.controller().set_external_motor(true);
 }
@@ -70,10 +72,10 @@ void DiskBoard::write(int port, std::uint8_t value, std::int64_t now) {
   }
   select_ = value;
   const int named = std::countr_zero(static_cast<unsigned>(value & kDrives));
-  const bool fitted = named < kFirstDrive + FluxStation::kDrives;
+  const bool fitted = named >= kFirstDrive && named < kFirstDrive + drive_count_;
   chip.select(fitted ? named - kFirstDrive : -1, (value & kSide) != 0 ? 1 : 0, (value & kSingleDensity) == 0);
   chip.set_high_density((value & kTwoMegahertz) != 0);
-  for (int drive = 0; drive < FluxStation::kDrives; ++drive) {
+  for (int drive = 0; drive < drive_count_; ++drive) {
     station_.drive(drive).motor_on = (value & kDrives) != 0;
   }
 }

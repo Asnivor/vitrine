@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <limits>
 #include <string>
 
@@ -349,6 +350,23 @@ bool Mdcr::at_end_or_start(int64_t now_units) {
     decoder_.reset();
   }
   return bet;
+}
+
+bool Mdcr::tape_level(int64_t now_units) {
+  advance_to(now_units);
+  if (recording_) {
+    return rec_level_;
+  }
+  if (!motor_on_ || runs_.empty() || length_ <= 0) {
+    return false;
+  }
+  // the run under the head: with the tape going back, the one before a border
+  const auto run = moving_fwd_ ? std::ranges::upper_bound(runs_, position_, {}, &Run::end)
+                               : std::ranges::lower_bound(runs_, position_, {}, &Run::start);
+  if (moving_fwd_) {
+    return run != runs_.end() && run->level;
+  }
+  return run != runs_.begin() && std::prev(run)->level;
 }
 
 std::uint8_t Mdcr::port_input(int64_t now_units) {

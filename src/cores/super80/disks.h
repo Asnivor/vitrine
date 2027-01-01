@@ -11,10 +11,10 @@
 namespace vitrine::cores::super80 {
 
 // The Super-80R's and V's disk board: a WD2793 at &38 to &3B, its signals at &3E, the drive latch at &3F, and a Z80 DMA at
-// &30 that moves the bytes. It has two of the four drives that the latch can name.
+// &30 that moves the bytes. It has two drives by default and can be fitted with drives C and D.
 class DiskBoard {
 public:
-  explicit DiskBoard(std::int64_t clock_hz);
+  DiskBoard(std::int64_t clock_hz, int drive_count);
 
   void attach(SlotBay& bay) { station_.attach(bay); }
   void reset(std::int64_t now);
@@ -40,6 +40,7 @@ private:
   FluxStation station_;
   devices::Z80Dma dma_;
   std::uint8_t select_ = 0;
+  int drive_count_;
 };
 
 } // namespace vitrine::cores::super80

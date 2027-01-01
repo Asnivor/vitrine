@@ -51,6 +51,7 @@ PAGES = {  # the guide, in its order: a file of site/pages, and what the index s
     "media": "Loading software, changing disks, faster tape loading and saving to disk.",
     "keyboard": "Keys that yours hasn't got, the hotkeys, and joysticks.",
     "firmware": "Which ROMs are included, and how to add the others.",
+    "screen-artwork": "Showing the printed backgrounds of LCD games and the Vectrex's overlays.",
     "picture": "CRT style, bezels, scaling, motion and sound.",
     "states": "Saving and rewinding a game, and recording a session exactly.",
     "video": "Recording video while you play, or from a movie afterwards.",
@@ -399,7 +400,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         order = {m["id"]: i for i, m in enumerate(s["models"])}
         shots.sort(key=lambda p: (order.get(p.stem, -1 if p.stem == cid else 999), p.stem))
 
-        links = ["models", "media", "keys", "firmware", "settings", "issues"]
+        links = ["models", "media", "keys", "firmware", "artwork", "settings", "issues"]
         helptext, headings = "", []
         own = SITE / "machines" / f"{cid}.md"
         if own.is_file():
@@ -467,6 +468,19 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
                          + table(("What", "", "Files"), rows, markup=str, kind="firmware"))
         else:
             links.remove("firmware")
+        # screen artwork
+        if artwork := s.get("artwork"):
+            one = len({x["file"] for x in artwork}) == 1  # MAME has one file for all the games
+            rows = [(esc(x["title"]), f'<code>{esc(x["file"])}</code>', esc(", ".join([x["title"]] + [n.upper() for n in x["names"]]))) for x in artwork]
+            say = (f'One file, <code>{esc(artwork[0]["file"])}</code>, has the sheets of all {len(rows)} games.' if one else
+                   f'{len(rows)} games can have theirs.')
+            parts.append(f'<h2 id="artwork">Artwork</h2><p>{esc(artwork[0]["adds"])} isn\'t part of what Vitrine draws by itself. It\'s the maker\'s own artwork, so Vitrine '
+                         f'doesn\'t include it, but it shows your copy if you have one. {say} '
+                         f'<a href="{root}guide/screen-artwork.html">How to add it</a>.</p>'
+                         f"<details{' open' if len(rows) < 12 else ''}><summary>{len(rows)} games</summary>"
+                         + table(("Game", "File", "Other names it's found by"), rows, markup=str, kind="firmware") + "</details>")
+        else:
+            links.remove("artwork")
         # settings
         rows = [(f'<b>{esc(x["name"])}</b>', esc(x["about"]), esc(self.default(x))) for x in s["machine_settings"] + s["settings"]]
         if rows:
@@ -483,7 +497,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
             gallery += (f'<figure><img src="{root}shots/{cid}/{esc(group[0].name)}" alt="The screen of the {esc(who)}" '
                         f'style="aspect-ratio:{shape(data)}" loading="lazy"><figcaption>{esc(who)}</figcaption></figure>')
         head = self.picture(card, root, s["system"], True) if card else ""
-        labels = {"models": "Models" if many else "The machine", "media": "Media", "keys": "Keys", "firmware": "Firmware", "settings": "Settings", "issues": "Issues"}
+        labels = {"models": "Models" if many else "The machine", "media": "Media", "keys": "Keys", "firmware": "Firmware", "artwork": "Artwork", "settings": "Settings", "issues": "Issues"}
         jumps = "".join(f'<a href="#{a}">{esc(t)}</a>' for a, t in headings) + "".join(f'<a href="#{x}">{labels[x]}</a>' for x in links)
         doc = ROOT / "docs" / (DOCUMENTS.get(cid, cid) + ".md")
         if not doc.is_file():

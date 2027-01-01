@@ -4,6 +4,8 @@
 #include "media/edit/edit.h"
 
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/storage/memory_card/psx/psx_card.h"
 #include "devices/storage/memory_card/saturn/saturn_backup.h"
@@ -24,6 +26,13 @@ using Bytes = std::vector<std::uint8_t>;
 
 constexpr int kDeepest = 32;
 constexpr std::size_t kLargestRecord = 512; // of the systems that know a file's length in records
+
+void put_le32(std::span<std::uint8_t> bytes, std::size_t at, std::uint32_t value) {
+  bytes[at] = static_cast<std::uint8_t>(value);
+  bytes[at + 1] = static_cast<std::uint8_t>(value >> 8);
+  bytes[at + 2] = static_cast<std::uint8_t>(value >> 16);
+  bytes[at + 3] = static_cast<std::uint8_t>(value >> 24);
+}
 
 bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
   return std::ranges::find(ids, id) != ids.end();
@@ -67,7 +76,8 @@ void patch_dsk(Bytes& image, const EditSource& disk, const FluxLayout& layout) {
       if (stored != size || (info[4] | info[5]) != 0 || place + size > track.size()) {
         throw std::runtime_error("a sector that has to change is protected or damaged");
       }
-      std::copy_n(disk.data().begin() + static_cast<std::ptrdiff_t>(from), size,
+      const auto got = disk.bytes(from, size);
+      std::copy_n(got.begin(), size,
                   track.begin() + static_cast<std::ptrdiff_t>(place));
       std::fill_n(done.begin() + static_cast<std::ptrdiff_t>(from / EditSource::kUnit), size / EditSource::kUnit, true);
     }
@@ -81,24 +91,107 @@ void patch_dsk(Bytes& image, const EditSource& disk, const FluxLayout& layout) {
   }
 }
 
+void patch_hfe(Bytes& image, const EditSource& disk, const FluxLayout& layout) {
+  devices::FluxDisk flux = devices::flux_from_hfe(image);
+  if (layout.sector_size <= 0 || layout.sectors <= 0 || layout.sides <= 0 ||
+      layout.sector_size % static_cast<int>(EditSource::kUnit) != 0) {
+    throw std::runtime_error("this HFE's sectors cannot be laid out for a change");
+  }
+  const auto size = static_cast<std::size_t>(layout.sector_size);
+  const auto units = size / EditSource::kUnit;
+  devices::WeakBitRng rng(1);
+  for (std::size_t n = 0; n < disk.size() / size; ++n) {
+    const auto changed = disk.changed().begin() + static_cast<std::ptrdiff_t>(n * units);
+    if (std::find(changed, changed + static_cast<std::ptrdiff_t>(units), true) ==
+        changed + static_cast<std::ptrdiff_t>(units)) {
+      continue;
+    }
+    const auto cylinder = static_cast<int>(n / (layout.sectors * layout.sides));
+    const auto side = static_cast<int>((n / layout.sectors) % layout.sides);
+    const auto track = flux.track(cylinder, side);
+    if (track == nullptr) {
+      throw std::runtime_error("a sector that has to change is protected or damaged");
+    }
+    auto sectors = devices::mfm_format::to_track_sectors(*track, rng);
+    const auto number = static_cast<std::uint8_t>(n % layout.sectors + layout.first_sector);
+    const auto it = std::find_if(sectors.begin(), sectors.end(),
+                                 [&](const devices::TrackSector& sector) { return sector.r == number; });
+    if (it == sectors.end() || it->size_bytes() != layout.sector_size) {
+      throw std::runtime_error("a sector that has to change is protected or damaged");
+    }
+    it->data = disk.bytes(n * size, size);
+    it->data_crc_error = false;
+    it->deleted = false;
+    it->weak_copies.clear();
+    flux.set_track(cylinder, side, devices::mfm_format::build_standard_track(sectors));
+  }
+  for (int c = 0; c < flux.cylinders(); ++c) {
+    for (int s = 0; s < flux.sides(); ++s) {
+      const auto track = flux.track(c, s);
+      if (track != nullptr && track->has_timing()) {
+        throw std::runtime_error("this HFE keeps measured timing that it cannot hold after a change");
+      }
+    }
+  }
+  try {
+    image = devices::hfe_from_flux(flux);
+  } catch (const devices::DiskFormatError&) {
+    throw std::runtime_error("this HFE is too large for the HFE writer");
+  }
+}
+
 } // namespace
 
 bool EditSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
   std::ranges::fill(out, std::uint8_t{0});
-  if (offset > data_.size()) {
+  if (offset > size()) {
     return false;
   }
-  const auto count = std::min<std::uint64_t>(out.size(), data_.size() - offset);
+  const auto count = std::min<std::uint64_t>(out.size(), size() - offset);
+  if (source_ != nullptr) {
+    const bool good = source_->read(offset, out.first(static_cast<std::size_t>(count)));
+    units(offset, out.first(static_cast<std::size_t>(count)));
+    return good && count == out.size();
+  }
   std::copy_n(data_.begin() + static_cast<std::ptrdiff_t>(offset), count, out.begin());
   return count == out.size();
+}
+
+std::vector<std::uint8_t> EditSource::bytes(std::uint64_t offset, std::size_t count) const {
+  std::vector<std::uint8_t> out(count);
+  (void)read(offset, out);
+  return out;
+}
+
+void EditSource::units(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  while (!out.empty()) {
+    const auto unit = static_cast<std::size_t>(offset / kUnit);
+    if (const auto it = overlay_.find(unit); it != overlay_.end()) {
+      const auto within = static_cast<std::size_t>(offset % kUnit);
+      const auto count = std::min(out.size(), kUnit - within);
+      std::copy_n(it->second.bytes.begin() + static_cast<std::ptrdiff_t>(within), count, out.begin());
+    }
+    const auto count = std::min(out.size(), kUnit - static_cast<std::size_t>(offset % kUnit));
+    offset += count;
+    out = out.subspan(count);
+  }
 }
 
 EditSource::Units* EditSource::keep(Units* journal) { return std::exchange(journal_, journal); }
 
 void EditSource::restore(const Units& units) {
   for (const auto& [n, unit] : units) {
-    const auto count = std::min(kUnit, data_.size() - n * kUnit);
-    std::copy_n(unit.bytes.begin(), count, data_.begin() + static_cast<std::ptrdiff_t>(n * kUnit));
+    const auto at = n * kUnit;
+    const auto count = std::min(kUnit, static_cast<std::size_t>(size() - at));
+    if (source_ != nullptr) {
+      if (unit.changed) {
+        overlay_[n] = unit;
+      } else {
+        overlay_.erase(n);
+      }
+    } else {
+      std::copy_n(unit.bytes.begin(), count, data_.begin() + static_cast<std::ptrdiff_t>(at));
+    }
     changed_[n] = unit.changed;
   }
 }
@@ -107,8 +200,14 @@ EditSource::Units EditSource::now(const Units& like) const {
   Units out;
   for (const auto& [n, unused] : like) {
     auto& unit = out[n];
-    const auto count = std::min(kUnit, data_.size() - n * kUnit);
-    std::copy_n(data_.begin() + static_cast<std::ptrdiff_t>(n * kUnit), count, unit.bytes.begin());
+    const auto at = n * kUnit;
+    const auto count = std::min(kUnit, static_cast<std::size_t>(size() - at));
+    if (source_ != nullptr) {
+      const auto got = bytes(at, count);
+      std::copy_n(got.begin(), count, unit.bytes.begin());
+    } else {
+      std::copy_n(data_.begin() + static_cast<std::ptrdiff_t>(at), count, unit.bytes.begin());
+    }
     unit.changed = changed_[n];
   }
   return out;
@@ -118,14 +217,25 @@ void EditSource::write(const Source& view, std::uint64_t offset, std::span<const
   while (!bytes.empty()) {
     const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(bytes.size(), kUnit - offset % kUnit));
     const auto at = view.where(offset);
-    if (offset + count > view.size() || at + count > data_.size()) {
+    if (offset + count > view.size() || at + count > size()) {
       throw std::runtime_error("it would go past the end of the disk");
     }
     const auto unit = static_cast<std::size_t>(at / kUnit);
     if (journal_ != nullptr && !journal_->contains(unit)) {
       journal_->merge(now(Units{{unit, Unit{}}}));
     }
-    std::ranges::copy(bytes.first(count), data_.begin() + static_cast<std::ptrdiff_t>(at));
+    if (source_ != nullptr) {
+      const auto unit_at = unit * kUnit;
+      if (!overlay_.contains(unit)) { // what is there has to be read before the overlay covers it
+        const auto held = this->bytes(unit_at, std::min(kUnit, static_cast<std::size_t>(size() - unit_at)));
+        std::ranges::copy(held, overlay_[unit].bytes.begin());
+      }
+      auto& unit_bytes = overlay_[unit];
+      std::copy_n(bytes.begin(), count, unit_bytes.bytes.begin() + static_cast<std::ptrdiff_t>(at - unit_at));
+      unit_bytes.changed = true;
+    } else {
+      std::ranges::copy(bytes.first(count), data_.begin() + static_cast<std::ptrdiff_t>(at));
+    }
     changed_[unit] = true;
     offset += count;
     bytes = bytes.subspan(count);
@@ -137,13 +247,11 @@ ImageEdit::ImageEdit(const Medium& medium) {
   if (f == nullptr || f->kind == Kind::Tape || medium.sectors == nullptr || medium.volumes.empty()) {
     throw std::runtime_error("Vitrine can't change this kind of image yet");
   }
-  if (medium.data == nullptr) {
-    throw std::runtime_error("it is too large to be changed here");
-  }
   // those whose sectors can be put back where they were
-  if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "mfi", "ipf", "ctraw", "udi", "td0",   "anadisk", "copyqm", "nfd", "scl",
-                        "g64", "g71",    "p64", "stx", "iso",   "chd", "chdhd", "mmi",     "rshdf",  "cue", "nib",
-                        "atx", "dcm",    "woz", "apd", "jfd",   "sad", "sdf",   "sbt",     "c64nib", "nbz"})) {
+  if (is_one_of(f->id,
+                {"hxcmfm", "scp", "mfi", "ipf", "ctraw", "udi", "td0",   "anadisk", "copyqm", "nfd", "scl",
+                 "g64",    "g71", "p64", "stx", "iso",   "chd", "chdhd", "mmi",     "rshdf",  "cue", "nib",
+                 "atx",    "dcm", "woz", "apd", "jfd",   "sad", "sdf",   "sbt",     "c64nib", "nbz", "apple2a2r"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
   }
   if ((is_one_of(f->id, {"dsk", "edsk"}) || can_patch_recorded(f->id)) && !medium.layout) {
@@ -153,19 +261,25 @@ ImageEdit::ImageEdit(const Medium& medium) {
       Medium{medium.name, medium.size,   medium.matches,      medium.layout,         medium.data, medium.sectors,
              {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {},
              {}};
-  if (f->id == "psxcard" &&
+  if (f->id == "psxcard" && medium.data != nullptr &&
       devices::psx_card_file(*medium.data, medium.data->size()) == devices::PsxCardFile::Portable) {
     throw std::runtime_error("this card is signed for the console it is from: convert it to a plain one first");
   }
-  Bytes all(static_cast<std::size_t>(medium.sectors->size()));
-  if (!medium.sectors->read(0, all) && !can_patch_recorded(f->id)) { // whose bad sectors are never written to
-    throw std::runtime_error("parts of it can't be read, so it can't be changed safely");
+  Bytes all;
+  if (medium.data != nullptr) {
+    all.resize(static_cast<std::size_t>(medium.sectors->size()));
+    if (!medium.sectors->read(0, all) && !can_patch_recorded(f->id)) { // whose bad sectors are never written to
+      throw std::runtime_error("parts of it can't be read, so it can't be changed safely");
+    }
+  } else if (medium.sectors->size() > (std::uint64_t{2} << 30)) {
+    throw std::runtime_error("it is larger than 2 GB, so it can't be changed here");
   }
   if ((f->id == "ssd" || f->id == "dsd") && all.size() >= 512) { // may stop after the last file: the rest is empty
     const auto side = std::size_t{(all[262] & 3u) << 8 | all[263]} * 256;
     all.resize(std::max(all.size(), f->id == "dsd" ? 2 * side : side));
   }
-  disk_ = std::make_shared<EditSource>(std::move(all));
+  disk_ = medium.data != nullptr ? std::make_shared<EditSource>(std::move(all))
+                                 : std::make_shared<EditSource>(medium.sectors);
   medium_ = reopen(original_, disk_);
 }
 
@@ -481,6 +595,187 @@ void ImageEdit::format_volume(std::size_t volume, const std::string& name, std::
   });
 }
 
+void ImageEdit::add_partition(const NewPartition& partition) {
+  const auto* f = original_.format();
+  if (f == nullptr || f->id != "mbr") {
+    throw std::runtime_error("only a PC hard disk with an MBR partition table can have a partition added");
+  }
+  if (partition.system == DiskSystem::AmigaOfs || partition.system == DiskSystem::AmigaFfs) {
+    throw std::runtime_error("a PC's partitions are FAT");
+  }
+  change("Add partition", [&] {
+    auto table = disk_->bytes(0, 512);
+    if (table.size() < 512) {
+      throw std::runtime_error("the MBR partition table can't be read");
+    }
+
+    const std::uint64_t disk_sectors = disk_->size() / 512;
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> used;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      const auto first = le32(table, entry + 8);
+      const auto count = le32(table, entry + 12);
+      if (type != 0 && first != 0 && count != 0) {
+        used.emplace_back(std::min<std::uint64_t>(first, disk_sectors),
+                          std::min<std::uint64_t>(first + count, disk_sectors));
+      }
+    }
+    std::uint64_t chain = 0;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      if (type == 5 || type == 0x0F || type == 0x85) {
+        chain = le32(table, entry + 8);
+        break;
+      }
+    }
+    std::uint64_t ebr = chain;
+    for (int i = 0; ebr != 0 && i < 64; ++i) {
+      auto here = disk_->bytes(ebr * 512, 512);
+      if (here.size() < 512 || here[510] != 0x55 || here[511] != 0xAA) {
+        break;
+      }
+      used.emplace_back(ebr, std::min(ebr + 1, disk_sectors)); // the EBR sector is in use
+      const auto type = here[0x1C2];
+      const auto relative = le32(here, 0x1C8);
+      const auto count = le32(here, 0x1CC);
+      if (type != 0 && relative != 0 && count != 0) {
+        const std::uint64_t first = ebr + relative;
+        used.emplace_back(std::min(first, disk_sectors), std::min(first + count, disk_sectors));
+      }
+      const auto next_type = here[0x1D2];
+      ebr = next_type == 5 || next_type == 0x0F || next_type == 0x85 ? chain + le32(here, 0x1D8) : 0;
+    }
+    std::ranges::sort(used);
+
+    std::size_t free_entry = 0;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      if (table[entry + 4] == 0) {
+        free_entry = entry;
+        break;
+      }
+    }
+    if (free_entry == 0) {
+      throw std::runtime_error("the MBR has no free partition entry");
+    }
+
+    constexpr std::uint64_t kPerTrack = 63;
+    std::uint64_t best_start = 0, best_count = 0;
+    std::uint64_t candidate = kPerTrack;
+    const std::uint64_t wanted = partition.megabytes == 0 ? 0 : std::uint64_t{partition.megabytes} * 2048;
+    for (std::size_t i = 0; i <= used.size(); ++i) {
+      const std::uint64_t end = i < used.size() ? used[i].first : disk_sectors;
+      const std::uint64_t gap = end > candidate ? end - candidate : 0;
+      if (wanted == 0) {
+        if (gap > best_count) {
+          best_start = candidate;
+          best_count = gap;
+        }
+      } else if (gap >= wanted) {
+        best_start = candidate;
+        best_count = wanted;
+        break;
+      }
+      if (i < used.size()) {
+        candidate = std::max(candidate, used[i].second);
+        candidate = (candidate + kPerTrack - 1) / kPerTrack * kPerTrack;
+      }
+    }
+    if (best_count == 0) {
+      throw std::runtime_error(partition.megabytes == 0 ? "there is no free space on the disk"
+                                                        : "there is no gap large enough for that partition");
+    }
+
+    const std::uint64_t heads = disk_sectors <= 1024 * 16 * kPerTrack ? 16 : 255;
+    const std::uint64_t per_cylinder = heads * kPerTrack;
+    const auto place = [&](std::size_t at, std::uint64_t sector) {
+      std::uint64_t cylinder = sector / per_cylinder;
+      std::uint64_t head = sector / kPerTrack % heads;
+      std::uint64_t number = sector % kPerTrack + 1;
+      if (cylinder > 1023) {
+        cylinder = 1023;
+        head = 254;
+        number = 63;
+      }
+      table[at] = static_cast<std::uint8_t>(head);
+      table[at + 1] = static_cast<std::uint8_t>(number | (cylinder >> 8) << 6);
+      table[at + 2] = static_cast<std::uint8_t>(cylinder);
+    };
+    table[free_entry] = 0;
+    place(free_entry + 1, best_start);
+    const bool far = best_start + best_count > 1024 * per_cylinder;
+    const bool fat12 =
+        partition.system == DiskSystem::Fat12 || (partition.system == DiskSystem::Fat && best_count <= 4068 * 8);
+    const bool fat32 =
+        partition.system == DiskSystem::Fat32 || (partition.system == DiskSystem::Fat && best_count > 2047 * 2048);
+    table[free_entry + 4] = fat12   ? 0x01
+                            : fat32 ? (far ? 0x0C : 0x0B)
+                                    : (best_count < 65536 ? 0x04 : (far ? 0x0E : 0x06));
+    place(free_entry + 5, best_start + best_count - 1);
+    put_le32(table, free_entry + 8, static_cast<std::uint32_t>(best_start));
+    put_le32(table, free_entry + 12, static_cast<std::uint32_t>(best_count));
+    disk_->write(*disk_, 0, table);
+
+    FormatOptions options{partition.name, 1, static_cast<std::uint32_t>(best_start), 63,
+                          static_cast<std::uint32_t>(heads)};
+    auto fresh = media::format_volume(partition.system, best_count * 512, options);
+    for (const auto& [at, bytes] : fresh.pieces) {
+      disk_->write(*disk_, best_start * 512 + at, bytes);
+    }
+    expected_.clear();
+  });
+}
+
+void ImageEdit::remove_partition(std::size_t volume) {
+  const auto* f = original_.format();
+  if (f == nullptr || f->id != "mbr") {
+    throw std::runtime_error("only a PC hard disk with an MBR partition table can have a partition taken off");
+  }
+  if (volume >= medium_.volumes.size()) {
+    throw std::runtime_error("it has no such partition");
+  }
+  change("Remove partition", [&] {
+    auto table = disk_->bytes(0, 512);
+    if (table.size() < 512) {
+      throw std::runtime_error("the MBR partition table can't be read");
+    }
+    const std::uint64_t offset = medium_.volumes[volume].offset / 512;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      if (type != 0 && type != 5 && type != 0x0F && type != 0x85 && le32(table, entry + 8) == offset) {
+        std::fill_n(table.begin() + static_cast<std::ptrdiff_t>(entry), 16, std::uint8_t{0});
+        disk_->write(*disk_, 0, table);
+        expected_.clear();
+        return;
+      }
+    }
+    std::uint64_t chain = 0;
+    for (std::size_t entry = 0x1BE; entry < 0x1FE; entry += 16) {
+      const auto type = table[entry + 4];
+      if (type == 5 || type == 0x0F || type == 0x85) {
+        chain = le32(table, entry + 8);
+        break;
+      }
+    }
+    std::uint64_t ebr = chain;
+    for (int i = 0; ebr != 0 && i < 64; ++i) {
+      auto here = disk_->bytes(ebr * 512, 512);
+      if (here.size() < 512 || here[510] != 0x55 || here[511] != 0xAA) {
+        break;
+      }
+      const auto type = here[0x1C2];
+      if (type != 0 && ebr + le32(here, 0x1C8) == offset) {
+        std::fill_n(here.begin() + 0x1BE, 16, std::uint8_t{0});
+        disk_->write(*disk_, ebr * 512, here);
+        expected_.clear();
+        return;
+      }
+      const auto next_type = here[0x1D2];
+      ebr = next_type == 5 || next_type == 0x0F || next_type == 0x85 ? chain + le32(here, 0x1D8) : 0;
+    }
+    throw std::runtime_error("it has no such partition");
+  });
+}
+
 void ImageEdit::write(std::uint64_t offset, std::span<const std::uint8_t> bytes) {
   change(std::format("Change bytes at &{:X}", offset), [&] {
     disk_->write(*disk_, offset, bytes);
@@ -497,9 +792,28 @@ void ImageEdit::work_on(std::size_t volume, const std::function<void(const Filin
 
 std::vector<std::uint8_t> ImageEdit::put_back() const {
   const std::string id(original_.format()->id);
-  Bytes out = *original_.data;
+  Bytes out;
+  if (original_.data != nullptr) {
+    out = *original_.data;
+  } else {
+    out.resize(static_cast<std::size_t>(original_.sectors->size()));
+    for (std::uint64_t at = 0; at < original_.sectors->size();) {
+      constexpr std::size_t kPage = 65536;
+      const auto count = std::min<std::size_t>(kPage, static_cast<std::size_t>(original_.sectors->size() - at));
+      const auto got = original_.sectors->bytes(at, count);
+      std::copy(got.begin(), got.end(), out.begin() + static_cast<std::ptrdiff_t>(at));
+      at += count;
+    }
+  }
   if (id == "dsk" || id == "edsk") {
     patch_dsk(out, *disk_, *original_.layout);
+    return out;
+  }
+  if (id == "hfe") {
+    if (original_.layout == std::nullopt) {
+      throw std::runtime_error("this HFE's sectors cannot be laid out for a change");
+    }
+    patch_hfe(out, *disk_, *original_.layout);
     return out;
   }
   if (can_patch_recorded(id)) {
@@ -507,17 +821,31 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
     return out;
   }
   if (id == "trd") { // an image may stop after its last used track
-    out.resize(std::max(out.size(), disk_->data().size()));
-    std::ranges::copy(disk_->data(), out.begin());
+    out.resize(std::max(out.size(), static_cast<std::size_t>(disk_->size())));
+    for (std::uint64_t at = 0; at < disk_->size();) {
+      const auto count = std::min<std::uint64_t>(65536, disk_->size() - at);
+      const auto got = disk_->bytes(at, static_cast<std::size_t>(count));
+      std::copy(got.begin(), got.end(), out.begin() + static_cast<std::ptrdiff_t>(at));
+      at += count;
+    }
     return out;
   }
   if (id == "psxcard") { // one that left out its free blocks has them all from now on
+    if (disk_->data().empty()) {
+      throw std::runtime_error("this image has to be converted to a plain copy before it can be changed");
+    }
     return devices::psx_card_file_of(devices::psx_card_file(out, out.size()), disk_->data(), out);
   }
   if (id == "vmuflash") {
+    if (disk_->data().empty()) {
+      throw std::runtime_error("this image has to be converted to a plain copy before it can be changed");
+    }
     return devices::vmu_flash_as(devices::vmu_file(out, out.size()), disk_->data());
   }
   if (id == "satbackup") {
+    if (disk_->data().empty()) {
+      throw std::runtime_error("this image has to be converted to a plain copy before it can be changed");
+    }
     std::size_t at = 0;
     for (const auto& part : devices::saturn_backups(out)) {
       devices::put_saturn_backup(out, part, std::span(disk_->data()).subspan(at, part.size));
@@ -526,6 +854,9 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
     return out;
   }
   if (id == "msa") {
+    if (disk_->data().empty()) {
+      throw std::runtime_error("this image has to be converted to a plain copy before it can be changed");
+    }
     auto st = devices::load_st(disk_->data());
     st.extension = "msa";
     return devices::write_st(st);
@@ -534,13 +865,13 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
   // an Atari 8-bit's image: a header, and three short sectors at the start
   // or one of the PC-98's or X68000's, with the sectors as they are after a header
   const std::size_t header = id == "atr" ? 16 : id == "pc98fdi" ? std::size_t{out[8]} | std::size_t{out[9]} << 8 : id == "dim" ? 256 : 0;
-  const bool short_start = (id == "atr" || id == "xfd") && disk_->data().size() != out.size() - header;
+  const bool short_start = (id == "atr" || id == "xfd") && disk_->size() != out.size() - header;
   for (std::size_t u = 0; u < changed.size(); ++u) {
     if (!changed[u]) {
       continue;
     }
     const auto from = u * EditSource::kUnit;
-    const auto count = std::min(EditSource::kUnit, disk_->data().size() - from);
+    const auto count = std::min(EditSource::kUnit, static_cast<std::size_t>(disk_->size() - from));
     auto to = static_cast<std::size_t>(original_.sectors->where(from)) + header;
     if (short_start) {
       if (from < 768 && from % 256 >= 128) {
@@ -554,7 +885,8 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
     if (to + count > out.size()) {
       throw std::runtime_error("the image is shorter than the disk");
     }
-    std::copy_n(disk_->data().begin() + static_cast<std::ptrdiff_t>(from), count,
+    const auto got = disk_->bytes(from, count);
+    std::copy_n(got.begin(), count,
                 out.begin() + static_cast<std::ptrdiff_t>(to));
   }
   if (id == "dc42") { // its checksum: each word added, then the sum turned right by a bit
@@ -573,15 +905,24 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
 
 std::vector<std::uint8_t> ImageEdit::image() const {
   if (at_ == 0) {
-    return *original_.data;
+    if (original_.data != nullptr) {
+      return *original_.data;
+    }
+    return disk_->bytes(0, static_cast<std::size_t>(disk_->size()));
   }
   auto out = put_back();
   const auto again = open_medium(out, original_.name);
   if (again.sectors != nullptr) { // every sector, whoever's it is
     const auto size = std::min<std::uint64_t>(again.sectors->size(), disk_->size());
-    const auto held = again.sectors->bytes(0, static_cast<std::size_t>(size));
-    if (!std::equal(held.begin(), held.end(), disk_->data().begin())) {
-      throw std::runtime_error("the changed image didn't read back as it should, so it is not to be used");
+    constexpr std::size_t kPage = 65536;
+    for (std::uint64_t at = 0; at < size;) {
+      const auto count = std::min<std::uint64_t>(kPage, size - at);
+      const auto held = again.sectors->bytes(at, static_cast<std::size_t>(count));
+      const auto got = disk_->bytes(at, static_cast<std::size_t>(count));
+      if (!std::equal(held.begin(), held.end(), got.begin())) {
+        throw std::runtime_error("the changed image didn't read back as it should, so it is not to be used");
+      }
+      at += count;
     }
   }
   for (const auto& [volume, expected] : expected_) {

@@ -20,6 +20,11 @@ public:
 
   void begin_frame() { printed_.clear(); }
   void data(std::uint8_t value) { data_ = value; }
+  void print(std::uint8_t value) {
+    if (printed_.size() < kRoom) {
+      printed_.push_back(value);
+    }
+  }
   // The byte is taken as the strobe becomes active.
   void strobe(bool active) {
     if (active && !strobe_ && printed_.size() < kRoom) {

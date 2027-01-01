@@ -14,8 +14,12 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <filesystem>
 #include <format>
+#include <fstream>
+#include <ios>
 #include <stdexcept>
+#include <system_error>
 
 namespace vitrine::host {
 
@@ -51,6 +55,22 @@ namespace {
 
 constexpr std::uint16_t kSessionStateVersion = 1;
 
+// A medium for a core that takes its bytes. A hard disk of more than this is no such medium.
+std::vector<std::uint8_t> read_whole(const std::filesystem::path& path, const std::string& name) {
+  constexpr std::uintmax_t kMost = std::uintmax_t{2} << 30;
+  std::error_code error;
+  const auto size = std::filesystem::file_size(path, error);
+  if (!error && size > kMost) {
+    throw std::runtime_error("\"" + name + "\" is too large for this slot");
+  }
+  std::vector<std::uint8_t> bytes(error ? 0 : static_cast<std::size_t>(size));
+  std::ifstream file(path, std::ios::binary);
+  if (!file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()))) {
+    throw std::runtime_error("\"" + name + "\" could not be read");
+  }
+  return bytes;
+}
+
 } // namespace
 
 Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_settings, emu::SettingsValues settings,
@@ -63,6 +83,7 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
   options_ = std::move(options);
   image_changes_.set_policy(options_.image_changes);
   core_ = factory.create(params);
+  core_->put_settings(settings_); // a core may not have looked at those it was made with
   choose_midi_module();
 }
 
@@ -125,6 +146,11 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
     if (printer_dots_sink_) {
       if (const auto* p = core_->service<emu::Printer>(); p != nullptr && !p->printed_dots().empty()) {
         printer_dots_sink_(p->dot_width(), p->printed_dots());
+      }
+    }
+    if (printer_text_sink_) {
+      if (const auto* p = core_->service<emu::Printer>(); p != nullptr && !p->printed_text().empty()) {
+        printer_text_sink_(p->printed_text());
       }
     }
     if (printer_picture_sink_) {
@@ -372,13 +398,10 @@ void Session::do_media(MediaEvent event, std::vector<std::uint8_t> image) {
     }
     std::size_t index = 0;
     if (event.sha1.starts_with(kSampledMediaPrefix)) {
-      // read by the core from its file (add_media_file)
+      // read by the core from its file (add_media_file), or whole where it can't do that, as with most CDs
       const auto added =
           bay.add_file(event.slot, from_utf8(event.path), event.name, fnv1a64(std::as_bytes(std::span(event.sha1))));
-      if (!added) {
-        throw std::runtime_error("\"" + event.name + "\" is too large for this slot");
-      }
-      index = *added;
+      index = added ? *added : bay.add(event.slot, read_whole(from_utf8(event.path), event.name), event.name);
     } else {
       index = bay.add(event.slot, image, event.name);
     }

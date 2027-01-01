@@ -8,6 +8,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <memory>
+
 using namespace vitrine;
 using Catch::Matchers::ContainsSubstring;
 
@@ -126,4 +128,48 @@ TEST_CASE("Session rejects settings built from another schema", "[host][session]
   CHECK_THROWS_AS(host::Session(testcore(), emu::SettingsValues(other),
                                 emu::SettingsValues(testcore().settings_schema())),
                   std::invalid_argument);
+}
+
+namespace {
+
+// A core that doesn't look at the settings it is made with, as some didn't: only at those that it is given.
+class Forgetful final : public emu::Core {
+public:
+  [[nodiscard]] const emu::ControllerDefinition& controller() const override { return controls_; }
+  emu::FrameResult run_frame(const emu::InputFrame& /*input*/, emu::RunFlags /*flags*/) override { return {}; }
+  [[nodiscard]] emu::VideoView video() const override { return {}; }
+  [[nodiscard]] emu::AudioView audio() const override { return {}; }
+  [[nodiscard]] Rational refresh_rate() const override { return {50, 1}; }
+  [[nodiscard]] emu::FrameCounters counters() const override { return {}; }
+  void reset_counters() override {}
+  void sync_state(emu::StateArchive& /*archive*/) override {}
+  void put_settings(const emu::SettingsValues& settings) override { fast = settings.get_bool("fast"); }
+
+  bool fast = false;
+
+private:
+  emu::ControllerDefinition controls_{"none"};
+};
+
+class ForgetfulFactory final : public emu::CoreFactory {
+public:
+  ForgetfulFactory() { settings_.add_bool("fast", "Fast", "", true); }
+  [[nodiscard]] const emu::CoreInfo& info() const override { return info_; }
+  [[nodiscard]] const emu::SettingsSchema& sync_schema() const override { return sync_; }
+  [[nodiscard]] const emu::SettingsSchema& settings_schema() const override { return settings_; }
+  [[nodiscard]] std::unique_ptr<emu::Core> create(const emu::CoreCreateParams& /*params*/) const override {
+    return std::make_unique<Forgetful>();
+  }
+
+private:
+  emu::CoreInfo info_;
+  emu::SettingsSchema sync_, settings_;
+};
+
+} // namespace
+
+TEST_CASE("Session puts its settings into a core from the start", "[host][session]") {
+  const ForgetfulFactory factory;
+  host::Session s(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()));
+  CHECK(dynamic_cast<Forgetful&>(s.core()).fast);
 }

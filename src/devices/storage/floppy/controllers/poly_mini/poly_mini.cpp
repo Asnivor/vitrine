@@ -279,9 +279,8 @@ bool looks_like_pm(std::span<const std::uint8_t> bytes, std::uint64_t size) {
   const bool name = std::ranges::all_of(bytes.subspan(1, kNameSize),
                                         [](std::uint8_t c) { return c == 0 || (c >= ' ' && c < 0x7F); });
   const int next = bytes[kNextFree] | bytes[kNextFree + 1] << 8;
-  return name && bytes[1] != 0 && bytes[kFiles] != 0 && bytes[kEnd + 1] >= kFirstPage &&
-         bytes[kEnd + 1] <= kLastPage && next >= kDirectorySectors &&
-         static_cast<std::uint64_t>(next) * PolyMiniDisk::kDataBytes <= size;
+  return name && bytes[1] != 0 && bytes[kEnd + 1] >= kFirstPage && bytes[kEnd + 1] <= kLastPage &&
+         next >= kDirectorySectors && static_cast<std::uint64_t>(next) * PolyMiniDisk::kDataBytes <= size;
 }
 
 } // namespace vitrine::devices

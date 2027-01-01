@@ -9,6 +9,7 @@
 #include "common/sha1.h"
 #include "cores/crvision/cartridge.h"
 #include "cores/crvision/keyboard.h"
+#include "cores/shared/parallel_printer.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/io/mc6821/mc6821.h"
@@ -54,6 +55,7 @@ constexpr int kVdpWrite = 0x3000;
 constexpr int kCartridge = 0x4000;
 constexpr int kLaserRom = 0xC000;
 constexpr int kConsoleRom = 0xF800;
+constexpr int kPrinterData = 0xE800;
 constexpr int kPrinterStatus = 0xE801;
 constexpr int kRamSize = 1024;
 constexpr int kWindow = kLaserRom - kCartridge;
@@ -152,6 +154,7 @@ public:
   void put_settings(const SettingsValues&) override {}
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    printer_.begin_frame();
     const bool power = input.pressed(btn_power_);
     if (power && !power_held_) {
       power_on();
@@ -390,6 +393,14 @@ public:
       }
       return;
     }
+    if (!laser_ && address == kPrinterData) {
+      printer_.data(value);
+      return;
+    }
+    if (!laser_ && address == kPrinterStatus) {
+      printer_.strobe((value & 0x10) == 0); // MAME's control latch bit 4 drives Centronics STROBE low
+      return;
+    }
     if (port_hook_ && address < kCartridge) {
       port_hook_(address, value);
     }
@@ -398,7 +409,12 @@ public:
     } else if (address < kVdpRead && (!dos_ || address < kDiskProtect)) {
       pia_.write(address & 3, value);
       // Laser pia_cb2_w multiplexes the strobe with the printer when CA2 is an output.
-      if (pia_.cb2_fell() && (!laser_ || (pia_.cra() & 0x20) == 0)) {
+      const bool strobed = pia_.cb2_fell();
+      if (strobed && laser_ && (pia_.cra() & 0x20) != 0) { // with CA2 an output, CB2 is the printer's strobe
+        printer_.data(pia_.b_output());
+        printer_.strobe(true);
+        printer_.strobe(false);
+      } else if (strobed) {
         sn_.write_byte(pia_.b_output());
         pia_.set_cb1(false);
         busy_ = 32; // READY low for two divided PSG clocks
@@ -416,7 +432,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("crvision", 1, [&] {
+    ar.section("crvision", 2, [&] {
       ar.sync("frame", counters_.frame);
       ar.sync("lag_count", counters_.lag_count);
       ar.sync("is_lag", counters_.is_lag);
@@ -458,6 +474,9 @@ public:
       monitor_.sync_state(ar);
       sn_.sync_state(ar);
       synth_.sync_state(ar);
+      if (ar.section_version() >= 2) {
+        printer_.sync_state(ar);
+      }
     });
   }
 
@@ -834,6 +853,8 @@ protected:
       return static_cast<MediaBay*>(this);
     case ServiceId::OnScreenKeyboard:
       return static_cast<OnScreenKeyboard*>(this);
+    case ServiceId::Printer:
+      return static_cast<Printer*>(&printer_);
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
     case ServiceId::Debuggable:
@@ -866,6 +887,7 @@ private:
   devices::CrtMonitor monitor_;
   devices::Sn76489 sn_;
   devices::StereoSynth synth_;
+  ParallelPrinter printer_;
   std::span<const std::int16_t> audio_;
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<std::uint8_t, kWindow> expansion_{};

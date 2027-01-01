@@ -87,6 +87,7 @@ public:
   bool fast_forward_until_rdc_change(int64_t now_units,
                                      int64_t max_units = std::numeric_limits<std::int64_t>::max());
   [[nodiscard]] bool at_end_or_start(int64_t now_units);
+  [[nodiscard]] bool tape_level(int64_t now_units);
 
   void sync_state(emu::StateArchive& ar);
 private:

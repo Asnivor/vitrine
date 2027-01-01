@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -131,6 +132,34 @@ TEST_CASE("Media hard disk: every filing system formats at every size it takes",
   CHECK_THROWS_AS(media::format_volume(DiskSystem::Fat12, std::uint64_t{4} << 30, {}), std::runtime_error);
 }
 
+TEST_CASE("Media hard disk: a sparse 100 MB FAT image keeps only its changed blocks", "[media][hard-disk][edit]") {
+  constexpr std::uint64_t kMegabytes = 100;
+  const auto sparse = media::format_volume(DiskSystem::Fat16, kMegabytes << 20, {"SPARSE"});
+  const auto whole = sparse.whole();
+  auto formatted = media::open_medium(whole, "disk.img");
+  REQUIRE(formatted.format() != nullptr);
+  REQUIRE(formatted.volumes.size() == 1);
+  REQUIRE(formatted.volumes[0].files != nullptr);
+
+  const auto source = std::make_shared<SparseSource>(sparse);
+  auto large = media::reopen(formatted, source);
+  large.data = nullptr;
+  media::ImageEdit edit(large);
+
+  (void)edit.add(0, "", {"KEEP.TXT", {1, 2, 3, 4}, {}, {}});
+  (void)edit.add(0, "", {"DELETE.TXT", {5, 6, 7}, {}, {}});
+  edit.remove(0, "DELETE.TXT");
+
+  const auto result = media::open_medium(edit.image(), "disk.img");
+  REQUIRE(result.volumes.size() == 1);
+  REQUIRE(result.volumes[0].files != nullptr);
+  CHECK(media::find_file(*result.volumes[0].files, "DELETE.TXT") == std::nullopt);
+  const auto kept = media::find_file(*result.volumes[0].files, "KEEP.TXT");
+  REQUIRE(kept);
+  CHECK(result.volumes[0].files->read(*kept).bytes == std::vector<std::uint8_t>{1, 2, 3, 4});
+  CHECK(edit.changed_units().size() < 1000);
+}
+
 TEST_CASE("Media hard disk: what doesn't go is refused", "[media][hard-disk]") {
   CHECK_THROWS_AS(media::pc_hard_disk({20, media::parse_partitions("15 15"), 1}), std::runtime_error);
   CHECK_THROWS_AS(media::pc_hard_disk({20, media::parse_partitions("rest rest rest rest rest"), 1}),
@@ -169,4 +198,36 @@ TEST_CASE("Media hard disk: one partition is formatted and the others are left a
     edit.undo();
     CHECK(edit.image() == before);
   }
+}
+
+TEST_CASE("Media hard disk: partitions can be taken off and added in the free space", "[media][hard-disk]") {
+  const auto image = media::pc_hard_disk({100, media::parse_partitions("20:ONE 20:TWO rest:THREE"), 7}).whole();
+  auto before = media::open_medium(image, "disk.img");
+  REQUIRE(before.format() != nullptr);
+  REQUIRE(before.volumes.size() == 3);
+  const std::vector<std::uint8_t> boot(image.begin(), image.begin() + 446);
+  const auto one_offset = before.volumes[0].offset;
+  const auto three_offset = before.volumes[2].offset;
+
+  media::ImageEdit edit(before);
+  edit.remove_partition(1);
+  const auto removed = media::open_medium(edit.image(), "disk.img");
+  REQUIRE(removed.volumes.size() == 2);
+  CHECK(removed.volumes[0].offset == one_offset);
+  CHECK(removed.volumes[1].offset == three_offset);
+
+  edit.add_partition({20, "FOUR", DiskSystem::Fat16});
+  const auto added = media::open_medium(edit.image(), "disk.img");
+  REQUIRE(added.volumes.size() == 3);
+  CHECK(added.volumes[0].offset == one_offset);
+  CHECK(added.volumes[2].offset == three_offset);
+  REQUIRE(added.volumes[1].files != nullptr);
+  CHECK(added.volumes[1].files->label() == "FOUR");
+  CHECK(added.volumes[1].type == "FAT16");
+  CHECK(media::check_medium(added).sound());
+
+  const auto result = edit.image();
+  CHECK(std::vector<std::uint8_t>(result.begin(), result.begin() + 446) == boot);
+  CHECK(result[510] == 0x55);
+  CHECK(result[511] == 0xAA);
 }

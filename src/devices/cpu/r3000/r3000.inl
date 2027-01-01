@@ -198,6 +198,12 @@ template <class Bus, class Cop2> void R3000::step(Bus& bus, Cop2& cop2) {
     return;
   }
   if ((status & 1) != 0 && (status & control_[kCause] & 0xff00) != 0) {
+    // A coprocessor's command has already gone out to it, and is carried out. The BIOS looks for one at EPC and goes on
+    // behind it, so without this it would be lost (psx-spx, "Interrupts vs GTE Commands").
+    if (op == 18 && rs >= 16 && (status & 0x40000000) != 0) {
+      clock_ = std::max(clock_, cop2_ready_);
+      cop2_ready_ = clock_ + cop2.command(word_);
+    }
     trap(kInterrupt);
     return;
   }

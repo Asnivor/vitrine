@@ -44,4 +44,17 @@ struct A2rImage {
 // An Applesauce flux image, version 2 or 3. Its captures point into `image`. Throws A2rError.
 [[nodiscard]] A2rImage parse_a2r(std::span<const std::uint8_t> image);
 
+// A track's cells, packed, the first in the top bit of bits[0].
+struct FluxCells {
+  std::vector<std::uint8_t> bits;
+  std::uint32_t count = 0;
+
+  [[nodiscard]] bool cell(std::uint32_t index) const { return ((bits[index >> 3] >> (7 - (index & 7))) & 1) != 0; }
+};
+// Intervals between reversals (255 carried on) as cells: each interval is the nearest whole number of cells, half of
+// the difference carried into the next so that a slow or fast stretch keeps its length.
+[[nodiscard]] FluxCells cells_from_flux(std::span<const std::uint8_t> flux, int ticks_per_cell);
+// A capture's one revolution. Throws A2rError if its ticks are too long to tell a cell.
+[[nodiscard]] FluxCells a2r_revolution(const A2rCapture& capture, std::uint32_t cell_picoseconds);
+
 } // namespace vitrine::devices

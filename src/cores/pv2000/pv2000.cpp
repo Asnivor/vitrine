@@ -27,11 +27,13 @@
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
+#include "devices/video/tv_decoder/tv_decoder.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <map>
 #include <memory>
 #include <optional>
@@ -98,6 +100,10 @@ const SettingsSchema& settings_schema_instance() {
                "The VDP's colours: from TI's data manual's levels, MEMU's, or black and white (the luminance).",
                "Datasheet",
                {{"Datasheet", "TMS9918A data manual"}, {"Memu", "MEMU"}, {"Monochrome", "Black and white"}});
+    s.add_enum("signal", "Signal",
+               "The picture as the VDP's colours (clean), or as a TV shows the composite signal (colour smears a "
+               "little and fine detail fringes).",
+               "Clean", {{"Clean", "Clean"}, {"Composite", "Composite (a TV)"}});
     s.add_int("sn_volume", "SN76489A volume", "The SN76489A's volume.", 75, 0, 100);
     return s;
   }();
@@ -231,6 +237,9 @@ public:
     frame_base_ += frame_end;
     sn_cycle_ -= frame_end;
     vdp_frame_end_ += vdp_.frame_dots();
+    if (composite_ && flags.render_video) {
+      decode_tv();
+    }
     audio_ = synth_.end_frame(cycles);
     if (!flags.render_audio) {
       audio_ = {};
@@ -248,7 +257,8 @@ public:
     // the TMS9928A's picture and its borders: 284 dots (13 + 256 + 15) by 243 lines (27 + 192 + 24) at 60 Hz,
     // drawn on a 4:3 NTSC screen as 284 x 243 doubled to 486 lines
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
-    return {vdp_.pixels(), w, h, w, w * 16 / 7, h * 2};
+    const auto* pixels = composite_ && !decoded_.empty() ? decoded_.data() : vdp_.pixels();
+    return {pixels, w, h, w, w * 16 / 7, h * 2};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
@@ -263,7 +273,63 @@ public:
     vdp_.set_palette(p == "Memu"         ? Tms9918::Palette::Memu
                      : p == "Monochrome" ? Tms9918::Palette::Monochrome
                                          : Tms9918::Palette::Datasheet);
+    composite_ = s.get_string("signal") == "Composite";
+    if (composite_) {
+      devices::TvDecoder::Params params;
+      params.standard = devices::TvDecoder::Standard::Ntsc;
+      params.input = devices::TvDecoder::Input::Composite;
+      // the subcarrier against the 5.369 MHz dots: NTSC's is exactly 2/3 of it
+      params.subcarrier_num = 2;
+      params.subcarrier_den = 3;
+      params.pixel_hz = kCpuHzExact * 1.5;
+      params.luma_hz = 2'800'000.0;
+      params.chroma_hz = 800'000.0;
+      params.delay_line = false;
+      params.chroma_scale = 1.0f;
+      decoder_.set_params(params);
+      const auto size =
+          static_cast<std::size_t>(Tms9918::kVisibleWidth) * static_cast<std::size_t>(vdp_.visible_lines());
+      sig_y_.resize(size);
+      sig_u_.resize(size);
+      sig_v_.resize(size);
+      decoded_.resize(size);
+    }
     sn_.set_volume(static_cast<int>(s.get_int("sn_volume")));
+  }
+
+  void decode_tv() {
+    // TI's TMS9918A data manual Y, R-Y and B-Y levels, as used by the shared TMS9918 cores
+    static constexpr std::array<std::array<int, 3>, 16> kLevels = {{{0, 47, 47},
+                                                                    {0, 47, 47},
+                                                                    {53, 7, 20},
+                                                                    {67, 17, 27},
+                                                                    {40, 40, 100},
+                                                                    {53, 43, 93},
+                                                                    {47, 83, 30},
+                                                                    {73, 0, 70},
+                                                                    {53, 93, 27},
+                                                                    {67, 93, 27},
+                                                                    {73, 57, 7},
+                                                                    {80, 57, 17},
+                                                                    {47, 13, 23},
+                                                                    {53, 73, 67},
+                                                                    {80, 47, 47},
+                                                                    {100, 47, 47}}};
+    const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
+    const auto size = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    const auto* idx = vdp_.colour_indices();
+    for (std::size_t i = 0; i < size; ++i) {
+      const auto& level = kLevels[idx[i] & 15];
+      sig_y_[i] = static_cast<float>(level[0]) / 100.0f;
+      sig_u_[i] = static_cast<float>(level[2] - 47) / 100.0f * (0.493111f / 1.772f);
+      sig_v_[i] = static_cast<float>(level[1] - 47) / 100.0f * (0.877283f / 1.402f);
+    }
+    const double ratio = 2.0 / 3.0;
+    const double per_line = std::fmod(Tms9918::kLineDots * ratio, 1.0);
+    const double per_frame = std::fmod(per_line * vdp_.lines(), 1.0);
+    const double phase0 = std::fmod(per_frame * static_cast<double>(counters_.frame % 1024), 1.0);
+    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, phase0, per_line, (counters_.frame & 1) != 0,
+                    decoded_.data(), w);
   }
 
   void sync_state(StateArchive& ar) override {
@@ -1066,6 +1132,12 @@ private:
   bool polled_ = false;
   bool power_held_ = false, reset_held_ = false;
   FrameCounters counters_;
+
+  // the TV's decoder (cosmetic: not state)
+  bool composite_ = false;
+  devices::TvDecoder decoder_;
+  std::vector<float> sig_y_, sig_u_, sig_v_;
+  std::vector<std::uint32_t> decoded_;
 
   // the tape
   TapeLink tape_link_;

@@ -68,6 +68,18 @@ TEST_CASE("Virtual Boy: the pad, by the console's clock and by the program's", "
   CHECK(pad.data(true) == 0x80);
 }
 
+TEST_CASE("Virtual Boy: the pad reports a flat battery", "[vboy]") {
+  cores::vboy::PadPort pad;
+  constexpr std::uint16_t kFull = 0x0002;
+  constexpr std::uint16_t kLow = 0x0003;
+  pad.write_control(0x84, kFull);
+  pad.advance(10'240);
+  CHECK(pad.data(false) == 0x02);
+  pad.write_control(0x84, kLow);
+  pad.advance(10'240);
+  CHECK(pad.data(false) == 0x03);
+}
+
 TEST_CASE("Virtual Boy: a byte for a cable that isn't there", "[vboy]") {
   cores::vboy::LinkPort link;
   CHECK(link.read(0) == 0x6D);

@@ -138,3 +138,28 @@ TEST_CASE("Drives: a catalogue that the core doesn't know is the media library's
   REQUIRE(report->files.size() == 1);
   CHECK(report->files[0].name.starts_with("OH"));
 }
+
+TEST_CASE("Media: a file too large to be read first goes whole to a core that can't read it by itself",
+          "[media][large]") {
+  const auto path = std::filesystem::temp_directory_path() / "vitrine-large-medium.tap";
+  const std::vector<std::uint8_t> bytes(5000, 0x5A);
+  {
+    std::ofstream file(path, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  }
+  const auto start_it = [] { return start(core("testcore"), emu::SettingsValues(core("testcore").sync_schema())); };
+  auto session = start_it();
+  REQUIRE(session);
+  session->insert_media_file(0, path, "large.tap");
+  const auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(bay->current(0) == 0);
+  const auto state = session->save_state();
+
+  auto again = start_it();
+  again->insert_media_file(0, path, "large.tap");
+  again->load_state(state);
+  CHECK(again->core().service<emu::MediaBay>()->current(0) == 0);
+  std::filesystem::remove(path);
+  CHECK_THROWS(again->insert_media_file(0, path, "large.tap"));
+}

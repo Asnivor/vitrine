@@ -123,6 +123,8 @@ std::uint8_t ThorBoard::peek_register(std::uint32_t address) const {
     return (address & kScsiControl) != 0 ? scsi_status() : hard_disk_.lines().data;
   case kPorts:
     return (address & kPairSelect) != 0 ? keyboard_.peek(kKeyboardRegister(address)) : pia_.peek(kPortRegister(address));
+  case kClockData:
+    return rtc_.peek();
   default:
     return 0;
   }
@@ -280,6 +282,21 @@ void ThorBoard::acknowledge(std::uint8_t data) {
   update_scsi();
   scsi_lines_.acknowledge = false;
   update_scsi();
+}
+
+// ---- emu::SaveRam: the clock chip's battery-backed memory, not its time ----
+
+std::vector<std::uint8_t> ThorBoard::save_ram() const {
+  const auto bytes = rtc_.ram();
+  return {bytes.begin(), bytes.end()};
+}
+
+void ThorBoard::load_save_ram(std::span<const std::uint8_t> data) {
+  if (data.size() == devices::Mc146818::kRamSize) {
+    rtc_.set_ram(data);
+  } else {
+    rtc_.set_ram({});
+  }
 }
 
 // ---- time ----

@@ -605,6 +605,9 @@ public:
     case 0x50:
       return status();
     case 0x60:
+      if (brno_) {
+        return brno_->read(p, t);
+      }
       if (p == 0x6C && setup_.expansion == Expansion::KBI64) {
         return ram_mode_;
       }
@@ -748,6 +751,9 @@ public:
     const auto t = now();
     ctc_.run_to(t);
     vdp_.run_to(dot_of(t));
+    if (brno_) {
+      brno_->catch_up(t);
+    }
     ctc_.set_trigger(3, !vdp_.interrupt(), t); // (the /INT pin: low while the chip interrupts)
     std::int64_t tape_next = Z80Ctc::kNever;
     if (deck_.playing()) {

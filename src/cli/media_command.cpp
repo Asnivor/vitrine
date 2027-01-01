@@ -11,6 +11,7 @@
 #include "host/media/sparse_file.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
+#include "media/edit/edit.h"
 #include "media/medium/medium.h"
 
 #include <nlohmann/json.hpp>
@@ -472,11 +473,20 @@ int change(const media::Medium& m, const Options& o) {
       }
     }
   }
-  const auto image = edit.image();
   if (o.to.empty()) {
-    host::save_over(to_path(o.file), *m.data, image);
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_over(to_path(o.file), *m.data, image);
+    } else {
+      host::save_over(to_path(o.file), m.sectors, edit.changed_units());
+    }
   } else {
-    host::save_new_file(to_path(o.to), image);
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_new_file(to_path(o.to), image);
+    } else {
+      host::save_new_over(to_path(o.to), to_path(o.file), m.sectors, edit.changed_units());
+    }
   }
   const auto& written = o.to.empty() ? o.file : o.to;
   const auto free = edit.medium().volumes[volume].files->free_bytes();
@@ -492,6 +502,44 @@ int change(const media::Medium& m, const Options& o) {
       std::printf(", %llu bytes free", static_cast<unsigned long long>(*free));
     }
     std::printf("\n");
+  }
+  return 0;
+}
+
+int partition(const media::Medium& m, const Options& o) {
+  media::ImageEdit edit(m);
+  if (o.action == "add-partition") {
+    const auto parts = media::parse_partitions(o.partitions);
+    if (parts.size() != 1) {
+      throw std::invalid_argument("add-partition needs one --partition value");
+    }
+    edit.add_partition(parts.front());
+  } else {
+    if (o.part == 0) {
+      throw std::invalid_argument("delete-partition needs --part: which of the partitions, from 1");
+    }
+    edit.remove_partition(static_cast<std::size_t>(o.part) - 1);
+  }
+  if (o.to.empty()) {
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_over(to_path(o.file), *m.data, image);
+    } else {
+      host::save_over(to_path(o.file), m.sectors, edit.changed_units());
+    }
+  } else {
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_new_file(to_path(o.to), image);
+    } else {
+      host::save_new_over(to_path(o.to), to_path(o.file), m.sectors, edit.changed_units());
+    }
+  }
+  const auto& written = o.to.empty() ? o.file : o.to;
+  if (o.json) {
+    std::printf("%s\n", json({{"file", written}, {"changed", true}}).dump(1).c_str());
+  } else {
+    std::printf("written: %s\n", written.c_str());
   }
   return 0;
 }
@@ -516,12 +564,12 @@ int convert(const media::Medium& m, const Options& o) {
     throw std::runtime_error(o.path + " is there already");
   }
   auto result = media::convert(m, *target);
-  const auto size = result.image.size();
   const auto losses = result.losses;
-  const bool write = !o.plan && size != 0 && (losses.empty() || o.allow_loss);
+  const bool possible = result.possible();
+  const bool write = !o.plan && possible && (losses.empty() || o.allow_loss);
   if (write) {
     for (const auto& file : media::output_files(std::move(result), out)) {
-      host::save_new_file(file.path, file.bytes);
+      host::save_new_file(file);
     }
   }
   if (o.json) {
@@ -537,8 +585,9 @@ int convert(const media::Medium& m, const Options& o) {
       }
     }
     if (write) {
-      std::printf("written: %s, %zu bytes\n", o.path.c_str(), size);
-    } else if (!o.plan && size != 0) {
+      std::printf("written: %s, %llu bytes\n", o.path.c_str(),
+                  static_cast<unsigned long long>(fs::file_size(host::long_path(out))));
+    } else if (!o.plan && possible) {
       std::printf("not written; --allow-loss writes it all the same\n");
     }
   }
@@ -622,13 +671,20 @@ int media_command(std::span<const std::string> args) {
     return format_partition(job);
   }
   const bool changes = o.action == "add" || o.action == "delete" || o.action == "rename" || o.action == "make-folder";
-  if (!changes && o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
-    throw std::invalid_argument(
-        "media can identify, list, extract, convert, create, add, delete, rename, make-folder, copy, blocks, delete-blocks, "
-        "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find, compare, sound, view, check, repair and format, not '" +
-        o.action + "'");
+  const bool partition_change = o.action == "add-partition" || o.action == "delete-partition";
+  if (!changes && !partition_change && o.action != "identify" && o.action != "list" && o.action != "extract" &&
+      o.action != "convert") {
+    throw std::invalid_argument("media can identify, list, extract, convert, create, add, delete, rename, make-folder, "
+                                "copy, blocks, delete-blocks, "
+                                "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find, "
+                                "compare, sound, view, check, repair, "
+                                "format, add-partition and delete-partition, not '" +
+                                o.action + "'");
   }
   const auto m = host::open_image(to_path(o.file));
+  if (partition_change) {
+    return partition(m, o);
+  }
   if (o.action == "convert") {
     return convert(m, o);
   }

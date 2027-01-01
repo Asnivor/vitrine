@@ -7,6 +7,8 @@ made with them; older cores have their own copies of the same code.
 
 | File | What it is |
 |---|---|
+| `serial_file.h/.cpp` | Another computer on the serial port: the slot "serial", whose text file is sent as the machine takes it |
+| `serial_file_slot.h` | The same for a machine whose slots are in a `SlotBay` |
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
 | `psx_card_file.h` | The files that a PlayStation's memory card comes from and goes back into, for the console and the PocketStation |
 | `image_file_slot.h` | A slot for a hard disk's or a memory card's image that stays in its file |
@@ -52,6 +54,7 @@ made with them; older cores have their own copies of the same code.
 | `x86_debug.h` | The same over a machine's 8086, 8088, V20 or V30 |
 | `hd6301_debug.h` | The same over a machine's HD6301 |
 | `pdp11_debug.h` | The same over a machine's 1801VM1 or 1801VM2 |
+| `zx_tape_loops.h` | The waiting loops of Sinclair's tape routine in the ZX80 and ZX81, for `z80_tape_skip.h` |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `cosmac_machine.h` | A CDP1802 machine: the CPU, its bus, a cassette recorder on a flag line and the debugger |
 | `cdp1802_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's CDP1802 |

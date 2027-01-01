@@ -22,6 +22,7 @@ x1 tape * : itself
 microtan snapshot * : itself
 microtan program * : itself
 microbee quickload * : itself
+nascom character * : itself
 super80 quickload * : itself
 orion128 program * : itself
 sorcerer snapshot * : itself
@@ -124,6 +125,7 @@ cassvisn cartridge * : itself
 lk3000 module * : itself
 vis cdrom * : itself
 vis card * : never, it holds saved games
+vmu flash vms vmi dci dcm vmu bin : itself
 threedo cdrom * : itself
 threedo memory * : never, it holds saved games
 psx cdrom * : itself
@@ -209,6 +211,8 @@ sc3000 cartridge * : itself
 segaai card * : itself
 # With its card, which plays it
 segaai tape * : itself
+compis tape * : never, the systems on its disks have no tape commands: a program asks for its own tape
+rc759 tape * : never, the system has no tape commands: a program asks for its own tape
 sorcerer rom * : itself
 svi cart * : itself
 thomson cartridge * : itself
@@ -289,6 +293,14 @@ mbc55x drive_a * : itself
 ibmpc hard_disk * : itself
 kaypro disk1 * : itself
 kaypro hard_disk * : itself
+kaypro serial asc bas hex txt : never, it is a document that PIP takes from TTY:
+zorba serial asc bas hex txt : never, it is a document that PIP takes from TTY:
+v1050 serial asc bas hex txt : never, it is a document that PIP takes from AUX:
+tiki100 serial asc bas hex txt : never, it is a document for the system's terminal program
+alphatronic serial asc bas hex txt : never, it is a document that PIP takes from TTY:
+z100 serial asc bas hex txt : never, it is a document that PIP takes from UR1:
+alphatronic disk1 dsk img td0 imd hfe : itself
+alphatronic disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 attache disk1 dsk hfe imd img scp td0 : itself, from a system disk in drive A
 attache disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 bondwell disk1 com : never, CP/M runs it from drive B with a system disk in drive A

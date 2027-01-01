@@ -130,7 +130,8 @@ that name already, nothing is done.
 - The changed image is read back before anything is written, and every file on it, changed or not, must be as it should be.
   If one isn't, nothing is written.
 - Saving over an image keeps the first version beside it as `<name>.bak`, and replaces the file whole.
-- An image that keeps a disk's recording (HFE, SCP, MFI, IPF, G64 and the like) has to be converted to a plain one first. So has
+- An HFE is changed as it is; a track with a sector that changes is laid out again, with standard gaps.
+- An image that keeps a disk's recording (SCP, MFI, IPF, G64 and the like) has to be converted to a plain one first. So has
   one in a zip or squeezed (ADZ): save it as a new image. D88, DMK, JV3, the Oric's own (MFM_DISK, ORICDISK), ImageDisk and
   FDI are changed as they are (`media/edit/recorded_sectors`): the sectors are written where the image has them, with their
   checksums, and gaps, marks and odd sectors stay. A disk whose tracks aren't all alike is refused.
@@ -234,7 +235,7 @@ to 64 MB. They have been tried so:
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
 | Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | yes for S, M, L and D old-map disks; E, F and hard disks are read-only |
-| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its Microdrive cartridges (MDV, MDI, Mdump) | QLAY's MDV cartridges and floppies, but not in folders |
+| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its Microdrive cartridges (MDV, MDI, Mdump) | QLAY's MDV cartridges and floppies |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | yes |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
 | UCSD p-System | the Apple II's in either sector order, and others with their words either way round | yes, while a file finds room in one piece |
@@ -249,13 +250,13 @@ to 64 MB. They have been tried so:
 | Sedoric | the Oric's, one or two sides, with the command the disk starts by itself; machine code keeps its address and whether it runs by itself | yes |
 | MDOS | the Didaktik 40 and 80's D40 and D80 | yes |
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | yes, but not TRSDOS 1.3 |
-| Sega Disk BASIC | the SF-7000's SF7 | no |
-| ExelDOS | the EXL 100's Exeldisk's (FD, TD0) | no |
+| Sega Disk BASIC | the SF-7000's SF7 | yes |
+| ExelDOS | the EXL 100's Exeldisk's (FD, TD0) | FD |
 | FD-5 DOS | the Sord M5's FD-5 (DSK, EDSK) | no |
 | NAS-DOS | the Nascom 2's (DSK), each side by itself | no |
-| System 88 | PolyMorphic's Poly-8813's (PM), with its directories | no |
+| System 88 | PolyMorphic's Poly-8813's (PM), with its directories | yes |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
-| VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ) | no |
+| VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ); a `.vz` program goes on as BASIC or machine code, by its header | yes |
 | PCOS | the Olivetti M20's own system | no |
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
@@ -460,8 +461,9 @@ recording of more than 64 MB (about 25 minutes) is too long to convert.
 
 ## Converting a hard disk or a CD
 
-A hard disk in a CHD or an RS-IDE file (HDF) is looked into like a plain one, and can be written as a plain one: every
-sector in its order. A CD, from a CHD, a cue sheet or an ISO, becomes an ISO (its first data track; the music is listed as
+A hard disk in a CHD or an RS-IDE file (HDF) is looked into like a plain one, and can be written as a plain one, every
+sector in its order, or as a CHD: compressed (zlib), or not, which is the kind that MAME can write to. The disk's size
+doesn't matter; it is written a piece at a time. A CD, from a CHD, a cue sheet or an ISO, becomes an ISO (its first data track; the music is listed as
 lost) or a cue sheet with one BIN beside it that holds every track. The subcode a few discs keep graphics in isn't kept.
 
 ## Not yet

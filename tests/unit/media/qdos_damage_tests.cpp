@@ -29,6 +29,22 @@ void put_be32(Bytes& data, std::size_t at, std::uint32_t value) {
   }
 }
 
+void put(Bytes& data, std::size_t at, std::string_view text) {
+  std::ranges::copy(text, data.begin() + static_cast<std::ptrdiff_t>(at));
+}
+
+std::size_t floppy_sector(const Bytes& image, std::size_t sector) {
+  constexpr std::size_t kSector = 512;
+  constexpr std::size_t kCylinder = 18;
+  constexpr std::size_t kTrack = 9;
+  constexpr std::size_t kSkew = 5;
+  const auto cylinder = sector / kCylinder;
+  const auto o = image.at(40 + sector % kCylinder);
+  const auto place =
+      (cylinder * kCylinder + ((o & 0x80) != 0 ? kTrack : 0) + ((o & 0x7F) + cylinder * kSkew) % kTrack) * kSector;
+  return place;
+}
+
 void exercise(const media::Medium& medium) {
   for (const auto& volume : medium.volumes) {
     if (!volume.files) {
@@ -185,4 +201,78 @@ TEST_CASE("QDOS control codes and empty names are skipped or shown safely", "[me
   put_be32(image, second + 20, 0x7F20207E);
   const auto medium = media::open_medium(image, "disk.img");
   exercise(medium);
+}
+
+TEST_CASE("QDOS edit: files in a folder grow and shrink its directory", "[media][qdos-edit]") {
+  Bytes image = blank();
+  put_be16(image, 34, 0);
+  put_be16(image, 36, 192);
+
+  const std::size_t directory = floppy_sector(image, 3);
+  put_be32(image, directory + 64, 128);
+  image.at(directory + 69) = 0xFF;
+  put_be16(image, directory + 78, 4);
+  put(image, directory + 80, "WORK");
+  put_be16(image, directory + 122, 1);
+
+  const std::size_t unit = 7;
+  const std::size_t map = 96 + unit * 3;
+  image.at(map) = 0x10;
+  image.at(map + 1) = 0;
+  image.at(map + 2) = 0;
+  image.at(map + 3) = 0x10;
+  image.at(map + 4) = 0;
+  image.at(map + 5) = 1;
+
+  const std::size_t folder = floppy_sector(image, 21);
+  put_be32(image, folder, 128);
+  image.at(folder + 5) = 0xFF;
+  put_be16(image, folder + 14, 4);
+  put(image, folder + 16, "WORK");
+  put_be16(image, folder + 58, 1);
+
+  media::ImageEdit edit(media::open_medium(image, "disk.img"));
+  REQUIRE(edit.medium().volumes[0].files);
+  CHECK(edit.medium().volumes[0].files->can_change());
+
+  const media::NewFile inside{"inside", {1, 2, 3}, {}, {}};
+  CHECK(edit.add(0, "WORK", inside) == "inside");
+  Bytes changed = edit.image();
+  const auto medium = media::open_medium(changed, "disk.img");
+  REQUIRE(medium.volumes[0].files);
+  const auto found = media::find_file(*medium.volumes[0].files, "WORK/inside");
+  REQUIRE(found);
+  const auto read = medium.volumes[0].files->read(*found);
+  REQUIRE(read.whole());
+  CHECK(read.bytes == Bytes{1, 2, 3});
+
+  CHECK(edit.rename(0, "WORK/inside", "renamed") == "renamed");
+  changed = edit.image();
+  const auto renamed_medium = media::open_medium(changed, "disk.img");
+  const auto renamed = media::find_file(*renamed_medium.volumes[0].files, "WORK/renamed");
+  REQUIRE(renamed);
+  const auto renamed_data = renamed_medium.volumes[0].files->read(*renamed);
+  REQUIRE(renamed_data.whole());
+  CHECK(renamed_data.bytes == Bytes{1, 2, 3});
+
+  edit.replace(0, "WORK/renamed", {4, 5, 6, 7});
+  changed = edit.image();
+  const auto replaced_medium = media::open_medium(changed, "disk.img");
+  const auto replaced = media::find_file(*replaced_medium.volumes[0].files, "WORK/renamed");
+  REQUIRE(replaced);
+  const auto replaced_data = replaced_medium.volumes[0].files->read(*replaced);
+  REQUIRE(replaced_data.whole());
+  CHECK(replaced_data.bytes == Bytes{4, 5, 6, 7});
+
+  edit.remove(0, "WORK/renamed");
+  changed = edit.image();
+  const auto removed_medium = media::open_medium(changed, "disk.img");
+  CHECK_FALSE(media::find_file(*removed_medium.volumes[0].files, "WORK/renamed"));
+
+  const auto folder_entry = removed_medium.volumes[0].files->list();
+  const auto shown = std::ranges::find_if(
+      folder_entry, [](const media::FileEntry& entry) { return entry.folder && entry.name == "WORK"; });
+  REQUIRE(shown != folder_entry.end());
+  CHECK(shown->size == 0);
+  CHECK(removed_medium.volumes[0].files->list(&*shown).empty());
 }

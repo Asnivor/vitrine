@@ -31,6 +31,7 @@ namespace vitrine::devices {
 //   void write(std::uint16_t address, std::uint8_t value);
 //   void instruction_start(std::uint16_t pc);          // before each instruction's opcode fetch
 //   void interrupt_taken(std::uint16_t vector);        // as a vector is fetched (reset, NMI, IRQ, SWI, IRQ2)
+//   int external_serial_divisor() const;                // optional: E cycles in a bit of the external serial clock
 //   std::uint8_t port_in(int port);                    // external pin levels on port 0..3 (P1..P4)
 //   void port_out(int port, std::uint8_t value, std::uint8_t ddr);  // the port's output pins changed
 //   void io_write(std::uint16_t reg, std::uint8_t value);  // a write to an internal I/O register (for tools)
@@ -1265,6 +1266,11 @@ private:
     }
     default:
       sci_divisor_ = 0;
+      if constexpr (requires { link_.external_serial_divisor(); }) {
+        if ((rmcr_ & 0x0C) == 0x0C) { // clocked from outside, eight pulses a bit
+          sci_divisor_ = link_.external_serial_divisor();
+        }
+      }
       break;
     }
     if constexpr (ExtendedIo) {

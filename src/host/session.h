@@ -116,8 +116,9 @@ public:
   // Appends to the slot's queue (going in if nothing is in); returns the new entry's index.
   std::size_t add_media(std::size_t slot, std::vector<std::uint8_t> image, std::string name, std::string path = {});
   // A medium too large to read into memory (host::kStreamedMediaBytes and up: an Amiga hard disk of gigabytes), which
-  // the core reads from its file as it goes (MediaBay::add_file). Its identity is host::sampled_sha1, recorded as
-  // "sampled:<hex>". Throws std::runtime_error if the slot takes only whole images, or the file can't be read.
+  // the core reads from its file as it goes (MediaBay::add_file), or gets whole if it can't. Its identity is
+  // host::sampled_sha1, recorded as "sampled:<hex>". Throws std::runtime_error if the file can't be read, or is of
+  // gigabytes and the core takes only whole images.
   std::size_t add_media_file(std::size_t slot, const std::filesystem::path& path, std::string name);
   void insert_media_file(std::size_t slot, const std::filesystem::path& path, std::string name);
   // A medium as read_media_files gives it: read into memory, or streamed (MediaFile::streamed).
@@ -186,6 +187,8 @@ public:
   void set_printer_dots_sink(std::function<void(int, std::span<const std::uint8_t>)> sink) {
     printer_dots_sink_ = std::move(sink);
   }
+  // Likewise for text recognised beside a ZX Printer's dots.
+  void set_printer_text_sink(std::function<void(std::span<const char>)> sink) { printer_text_sink_ = std::move(sink); }
   // And for one of whole pictures (the Loopy's stickers).
   void set_printer_picture_sink(std::function<void(const emu::Printer::PrintedPicture&)> sink) {
     printer_picture_sink_ = std::move(sink);
@@ -322,6 +325,7 @@ private:
   bool media_are_users_ = true; // false once a movie has put its own in
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;
   std::function<void(int, std::span<const std::uint8_t>)> printer_dots_sink_;
+  std::function<void(std::span<const char>)> printer_text_sink_;
   std::function<void(const emu::Printer::PrintedPicture&)> printer_picture_sink_;
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
   // the sound module on the MIDI out (emu/midi_module.h), made when the machine first plays a note

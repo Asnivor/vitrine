@@ -46,6 +46,7 @@
 #include <cmath>
 #include <exception>
 #include <format>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <vector>
@@ -731,6 +732,25 @@ std::string m100_file(std::string_view ext, std::string_view model, Bytes data) 
   const std::string room = "~120\n~60CLEAR 256," + std::to_string(load) + "\n~30";
   return start != 0 ? room + "RUNM\"CAS:\"\n{Play}"
                     : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
+}
+
+// A listing for the PC-1500: the question about its new memory, each line, and RUN in the other mode. The signs that
+// mean something to the typist are none of the machine's.
+std::string pc1500_listing(Bytes data) {
+  std::string script = "~250{Key CL}NEW{Key 0}\n";
+  for (const std::uint8_t byte : data) {
+    if (byte == '\r' || byte == '\n') {
+      if (script.back() != '\n') {
+        script += '\n';
+      }
+    } else if (byte >= ' ' && byte < 0x7F && byte != '{' && byte != '}' && byte != '~') {
+      script += static_cast<char>(byte);
+    }
+  }
+  if (script.back() != '\n') {
+    script += '\n';
+  }
+  return script + "{Key MODE}RUN\n";
 }
 
 // ---- what a disk holds ----
@@ -2565,7 +2585,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (model == "z80netb" || model == "z80neg" || (model == "z80netf" && boot != "EP382")) {
         return "";
       }
-      return "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}";
+      return "~80{Hex CTRL+Hex 6+}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4+}";
     }
     if (boot == "EP2390") {
       return "~300{Ctrl+Key Bracket Left}~80 "; // Escape for the bootstrap, then a key once the disk is in
@@ -2643,6 +2663,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
     return m100_file(ext, model, data);
+  }
+  if (core == "pc1500" && one_of(ext, "bas txt")) {
+    return pc1500_listing(data);
   }
   if (core == "hx20") {
     return hx20_file(data, name, ext, model, sync.get_string("country"));
@@ -2754,6 +2777,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "jupace" && tape) {
     return ace_tape_script(ace_tape_files(data));
+  }
+  if (core == "mtx" && sync.get_string("disk_system") == "FDX" && !tape) {
+    constexpr std::size_t kType07 = 160 * 16 * 256;
+    if (data.size() == kType07) { // ZMON boots a 80-track disk with the drive and disk type
+      return "~2500B007\n";
+    }
   }
   if (core == "mtx" && !tape && one_of(sync.get_string("disk_system"), "SDX")) {
     return "~150USER DIR\n"; // BASIC's own disk system: which to load is the user's to say. The others start CP/M

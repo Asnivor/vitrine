@@ -482,6 +482,7 @@ public:
         }
       }
     }
+    whdload_game_ = static_cast<std::size_t>(sync.get_int("whdload_game"));
     // The version in the ROM's header (word 6); WHDLoad needs 37 (2.04) or later.
     kickstart_version_ = kickstart_image.size() > 13 ? (kickstart_image[12] << 8) | kickstart_image[13] : 0;
     if (params.firmware) {
@@ -1028,7 +1029,18 @@ private:
     if (!pack) {
       throw std::runtime_error("The WHDLoad pack could not be unpacked");
     }
-    return amiga::whdload_disk(*pack, whdload_kit_).hdf;
+    if (whdload_game_ == 0) {
+      return amiga::whdload_disk(*pack, whdload_kit_).hdf;
+    }
+    const auto games = amiga::whdload_slaves(*pack);
+    if (whdload_game_ > games.size()) {
+      std::string held;
+      for (std::size_t game = 0; game < games.size(); ++game) {
+        held += (game == 0 ? "" : ", ") + std::to_string(game + 1) + " " + games[game].name;
+      }
+      throw std::runtime_error("The WHDLoad pack has no game " + std::to_string(whdload_game_) + "; it has " + held);
+    }
+    return amiga::whdload_disk(*pack, whdload_kit_, games[whdload_game_ - 1].slave).hdf;
   }
 
   // A gzipped image (.adz, .hdz) unpacked; a flux image (an IPF, an SCP...) converted to an
@@ -1245,6 +1257,7 @@ private:
   bool reset_down_ = false;
   bool power_down_ = false;
   std::vector<MediaSlot> slots_;
+  std::size_t whdload_game_ = 0;  // of a pack with several, counted from 1; 0: its icon's
   amiga::WhdloadKit whdload_kit_; // WHDLoad and the Kickstarts its packs may need, when the firmware has them
   int kickstart_version_ = 0;
   int hard_drive_count_ = 1;
@@ -1366,6 +1379,11 @@ public:
                     "Fast RAM on an expansion (autoconfig at 0x200000), as WHDLoad likes for "
                     "preloading a game.",
                     "0", {{"0", "None"}, {"1024", "1 MB"}, {"2048", "2 MB"}, {"4096", "4 MB"}, {"8192", "8 MB"}});
+      schema.add_int(
+          "whdload_game", "Game in a WHDLoad pack",
+          "Which game of a WHDLoad pack that holds several (its slaves, in the order of their names) starts; 0 "
+          "is the one that the pack's icon starts.",
+          0, 0, 32);
       schema.add_enum("cd_drive", "CD drive",
                       "A CD-ROM drive on the expansion port: the A570, which turns an A500 into a CDTV and plays its "
                       "discs (the CDTV's DMAC and single-speed drive, its own ROM, the CDTV's 2.30, at 0xF00000).",

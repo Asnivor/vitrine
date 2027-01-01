@@ -515,10 +515,10 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
     }
     return;
   }
-  if (is_one_of(f.id, {"woz", "nib"})) {
+  if (is_one_of(f.id, {"woz", "nib", "apple2a2r"})) {
     namespace apple = devices::apple_disk;
     const bool small = f.id == "woz" && data.size() > 21 && data[21] == 2; // a 3.5" disk
-    auto read = apple::Image::load(data, f.id, small ? apple::Medium::Inch35 : apple::Medium::Inch525).sectors();
+    auto read = apple::Image::load(data, f.id == "apple2a2r" ? "a2r" : f.id, small ? apple::Medium::Inch35 : apple::Medium::Inch525).sectors();
     m.sectors = std::make_shared<MemorySource>(std::move(read.bytes));
     if (!read.whole) {
       m.problem = kUnread;
@@ -795,7 +795,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
           }));
     } else if (is_one_of(f->id,
                          {"edsk", "dsk", "hfe", "hxcmfm", "scp", "mfi", "ipf", "ctraw", "udi", "fdi", "td0", "anadisk", "copyqm", "d88",    "pc98fdi", "nfd",
-                          "scl",  "trd", "g64", "g71", "p64", "oric",  "msa", "stx", "imd",    "woz",     "nib",
+                          "scl",  "trd", "g64", "g71", "p64", "oric",  "msa", "stx", "imd",    "woz",     "nib", "apple2a2r",
                           "dim",  "apd", "jfd", "dmk", "jv3", "jv1",   "sad", "sdf", "sbt", "c64nib", "nbz"})) {
       if (data != nullptr) {
         if (const auto disks = f->id == "d88" ? devices::joined_d88(*data) : decltype(devices::joined_d88({})){};

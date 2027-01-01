@@ -72,6 +72,28 @@ TEST_CASE("Per-model sync settings: a choice on one model leaves the others alon
   CHECK(!config.contains("cores/twomodels/sync/joystick"));
 }
 
+TEST_CASE("Per-model sync settings: only what differs from the model's defaults is kept", "[host][config]") {
+  const TwoModels f;
+  host::Config config;
+  auto b = host::load_sync_settings(config, f, nullptr, "B");
+  host::save_sync_settings(config, f, b);
+  CHECK(config.get_string("cores/twomodels/sync/machine", "") == "B");
+  CHECK_FALSE(config.contains("cores/twomodels/sync/turbo"));
+  CHECK_FALSE(config.contains("cores/twomodels/models/B/sync/joystick"));
+
+  b.set("joystick", std::string("Kempston")); // the core's default, but not this model's
+  host::save_sync_settings(config, f, b);
+  CHECK(host::load_sync_settings(config, f).get_string("joystick") == "Kempston");
+  b.set("joystick", std::string("NULL"));
+  host::save_sync_settings(config, f, b);
+  CHECK(host::load_sync_settings(config, f).get_string("joystick") == "NULL");
+  CHECK_FALSE(config.contains("cores/twomodels/models/B/sync/joystick"));
+
+  const auto a = host::load_sync_settings(config, f, nullptr, "A"); // the usual model is written as well
+  host::save_sync_settings(config, f, a);
+  CHECK(config.get_string("cores/twomodels/sync/machine", "") == "A");
+}
+
 TEST_CASE("Per-model sync settings: switching model on the settings page keeps the new model's own", "[host][config]") {
   const TwoModels f;
   host::Config config;

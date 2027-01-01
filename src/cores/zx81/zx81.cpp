@@ -4,6 +4,7 @@
 #include "cores/zx81/zx81.h"
 
 #include "common/hash.h"
+#include "cores/shared/zx_tape_loops.h"
 #include "cores/zx81/keyboard.h"
 #include "cores/zx81/lambda8300.h"
 #include "cores/zx81/zx81_disk.h"
@@ -113,7 +114,11 @@ const SettingsSchema& zx81_sync_schema() {
         .for_models({"zx81", "ts1000", "ts1500", "tk85", "ringo470"});
     s.add_bool("flash_load", "Flash load", "Pass program image bytes to the ROM loader without cassette delays.",
                false);
-    s.add_bool("accelerate", "Accelerate tape loader", "Shorten the ROM's wait for the next tape burst.", true);
+    s.add_bool(
+        "accelerate", "Accelerate tape loader",
+        "The waits between a tape's pulses are cut short; every bit is still read from the signal and the memory "
+        "loaded is identical. Off, tapes load in real time.",
+        true);
     return s;
   }();
   return schema;
@@ -340,8 +345,11 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("ZX81", 2, [&] {
+    ar.section("ZX81", 3, [&] {
       cpu_.sync_state(ar);
+      if (ar.section_version() >= 3) {
+        tape_skip_.sync_state(ar);
+      }
       ar.sync_array("RAM", std::span(ram_));
       ar.sync_array("Matrix", std::span(matrix_));
       ar.sync("Frame", counters_.frame);
@@ -652,7 +660,9 @@ private:
         polled_ = true;
       }
     }
-    if (!deck_.playing() || !deck_.ear_bit(now())) {
+    const bool level = deck_.playing() && deck_.ear_bit(now());
+    tape_skip_.seen(level);
+    if (!level) {
       result &= 0x7F;
     }
     return result;
@@ -1111,6 +1121,7 @@ private:
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return {}; }
   [[nodiscard]] int dot_width() const override { return devices::ZxPrinter::kWidth; }
   [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override { return printer_->printed(); }
+  [[nodiscard]] std::span<const char> printed_text() const override { return printer_->printed_text(); }
 
   // ---- DriveActivity and DiskInfo ----
 
@@ -1353,6 +1364,7 @@ private:
   MediaQueue<Tape> tapes_;
   std::vector<MediaSlot> media_slots_;
   bool flash_ = false, accelerate_ = true, loading_ = false;
+  Z80TapeSkip tape_skip_{zx_tape_loops::kLoops, kClock / 50};
   std::uint32_t flash_byte_ = 0;
 
   std::function<void(const TraceLine&)> trace_sink_;
@@ -1395,6 +1407,11 @@ void Link::OnExecFetch(std::uint16_t address) {
   if (address == rom.load || (machine->loading_ && (address == rom.read_byte || address == rom.wait_for_burst ||
                                                     address == rom.restore_display))) [[unlikely]] {
     machine->tape_fetch(address);
+  }
+  if (machine->loading_ && machine->accelerate_ && !machine->nmi_enabled_ && machine->deck_.playing() &&
+      !machine->deck_.recording()) [[unlikely]] {
+    machine->tape_skip_.at_instruction(machine->cpu_, machine->deck_, {.now = machine->now()}, address,
+                                       [this](std::uint16_t at) { return machine->read(at); });
   }
 }
 void Link::OnInstructionEnd() {

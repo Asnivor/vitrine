@@ -5,6 +5,7 @@
 // runs are deterministic and savestates replay; cartridges load; a TOSEC tape loads through the monitor's OLD in
 // real time and accelerated, to the same memory.
 
+#include "cores/m5/brno.h"
 #include "cores/m5/m5_tape.h"
 #include "cores/registry.h"
 #include "emu/services.h"
@@ -796,6 +797,26 @@ TEST_CASE("M5: the 64KRX module's menu starts its BASICs (local)", "[m5][m5modul
     press(*s, {"Key Return"});
     CHECK(shows(*s, "MSX BASIC version"));
   }
+}
+
+TEST_CASE("M5: the Brno board's serial and parallel ports", "[m5][brno][io]") {
+  cores::m5::BrnoBoard board(3'579'545);
+  board.reset(0);
+
+  CHECK(board.read(0x61, 0) == (vitrine::devices::I8251::kTransmitReady | vitrine::devices::I8251::kTransmitEmpty));
+
+  board.write(0x61, 0x4E, 0); // async, 8 data bits, even parity, one stop bit
+  board.write(0x61, vitrine::devices::I8251::kTransmitEnable, 0);
+  board.write(0x60, 0xA5, 0);
+  CHECK((board.read(0x61, 0) & vitrine::devices::I8251::kTransmitReady) != 0);
+
+  board.write(0x73, 0x80, 0); // mode 0: ports A, B and C outputs
+  board.write(0x70, 0x5A, 0);
+  board.write(0x71, 0xA5, 0);
+  board.write(0x72, 0x3C, 0);
+  CHECK(board.read(0x70, 0) == 0x5A);
+  CHECK(board.read(0x71, 0) == 0xA5);
+  CHECK(board.read(0x72, 0) == 0x3C);
 }
 
 TEST_CASE("M5: the Brno board starts CP/M from its disk (local)", "[m5][m5modules][local]") {

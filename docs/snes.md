@@ -72,7 +72,8 @@ fast.
 
 ## Controllers
 
-Each port takes a pad, the mouse or the Super Multitap (four more pads); the second one also takes the Super Scope and one or two Justifiers.
+Each port takes a pad, the mouse, the Super Multitap (four more pads) or the Twin Tap (two one-button units); the second one also takes the Super Scope
+and one or two Justifiers.
 
 Epoch's Barcode Battler II goes into either port with its interface box ("Barcode Battler II", mostly the second). About ten Japanese games hear it, such as
 Barcode Battler Senki and Doraemon 2 to 4. Type a card's digits with the number keys and press Insert to draw it through ("Barcode Swipe"). What the box

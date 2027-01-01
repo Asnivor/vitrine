@@ -92,13 +92,21 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     if1_ = std::make_unique<Interface1>(config.interface1_rom, config.printer, config.hc_interface);
   }
   if (!config.multiface_rom.empty()) {
-    mf_ = std::make_unique<Multiface>(config.multiface, config.multiface_rom);
+    mf_ = std::make_unique<Multiface>(config.multiface, config.multiface_rom, config.multiface_switch);
   }
   if (!config.currah_rom.empty() && !config.sp0256_rom.empty()) {
     speech_ = std::make_unique<CurrahSpeech>(config.currah_rom, config.sp0256_rom, ula_->clock_speed);
   }
   if (config.zx_printer) {
     zxp_ = std::make_unique<devices::ZxPrinter>(ula_->frame_length());
+    // The Spectrum's CHARS system variable at &5C36/&5C37; &3C00 is the ROM's character set if it is unset.
+    zxp_->set_character_source(
+        [this] {
+          const std::uint16_t chars =
+              static_cast<std::uint16_t>(peek_memory(0x5C36) | (static_cast<std::uint16_t>(peek_memory(0x5C37)) << 8));
+          return chars != 0 ? chars : static_cast<std::uint16_t>(0x3C00);
+        },
+        [this](std::uint16_t address) { return peek_memory(address); });
   }
   interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr || speech_ != nullptr;
   fitted_interfaces_ = interfaces_;

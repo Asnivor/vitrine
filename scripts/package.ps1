@@ -71,6 +71,7 @@ if (-not $NoZip) {
 
 if ($Output) {
   & (Join-Path $PSScriptRoot 'pack-firmware.ps1') -Preset $preset
+  & (Join-Path $PSScriptRoot 'pack-artwork.ps1') -Preset $preset
   $firmwareZip = Join-Path $repo 'dist/vitrine-firmware.zip'
 
   $out = Join-Path $repo 'build/output'
@@ -94,6 +95,13 @@ if ($Output) {
   $outFirmware = Join-Path $out 'userdata/firmware'
   New-Item -ItemType Directory -Force $outFirmware | Out-Null
   Expand-Archive -LiteralPath $firmwareZip -DestinationPath $outFirmware -Force
+
+  $artworkZip = Join-Path $repo 'dist/vitrine-artwork.zip'
+  if (Test-Path $artworkZip) {
+    $outArtwork = Join-Path $out 'userdata/screen-artwork'
+    New-Item -ItemType Directory -Force $outArtwork | Out-Null
+    Expand-Archive -LiteralPath $artworkZip -DestinationPath $outArtwork -Force
+  }
 
   # Every core's firmware should resolve there. The CLI has no default user firmware folder (the GUI uses
   # userdata/firmware beside vitrine.exe), so it is named.

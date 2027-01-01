@@ -17,7 +17,7 @@ Built (2026-12-11, overnight):
 - Tapes: .MTX files played as a stream (MEMU's way: each record with its leader as the motor starts), through
   the ROM's own CTC-timed loader; loader acceleration (on by default: a 30-second load in about 3 seconds of
   frames) and flash loading (off by default); WAV, CSW and TZX recordings on the deck; the motor (port &1F);
-  SAVE onto a blank tape (kept as a CSW), which LOADs back.
+  SAVE onto a blank tape; clean recordings in an `.mtx` slot write back as `.mtx`, and damaged recordings stay `.csw`.
 - .RUN programs (put in once BASIC has started, as MEMU does); a ROM board in ROM slot 2 (8K or subpaged).
 - The SDX disk system: the WD1793-family FDC at &10-&14 (the shared `Wd1772` as a WD1793, at the drive's own speed), two 5.25" 80-track drives,
   .mfloppy (type 07 and 03) and extended DSK images, written disks kept as .mfloppy; MTX BASIC's USER commands
@@ -26,9 +26,10 @@ Built (2026-12-11, overnight):
 - The CFX (Martin Allcorn's CompactFlash interface: an 82C55 at &6C-&6F onto the shared ATA device, its ROM in
   slots 4 and 5): `disk_system=CFX` with a card image (raw or HDF) in the CompactFlash slot; its USER commands
   list and load the card's files. One to four Silicon Discs (&50-&53, then &54, &58 and &5C; 512K or 8M each, empty at power-on).
-- The printer port (status and strobe) to a file.
+- The printer port (status and strobe) to the Printer service.
 - The RS128's RS232 board: a Z80 DART (new shared device `src/devices/io/z80dart`) at &0C-&0F, after the CTC on
-  the daisy chain, its channels clocked by CTC channels 1 and 2.
+  the daisy chain, its channels clocked by CTC channels 1 and 2. What either
+  sends is printed while the setting `printer` is on. Nothing comes in.
 - The jukebox rips an MTX game's music as a VGM log (`vitrine-cli jukebox rip game.mtx out.vgz`).
 - Debug services: memory domains (RAM, the system bus, VRAM, the three ROMs), registers (with the IOBYTE),
   disassembly, tracing, exec/step/port/RAM hooks; drive activity and disk information with the SDX.
@@ -204,11 +205,8 @@ The devices' own: `[z80ctc]` (10 cases), `[tms9918]` (11 cases), `[z80dart]` (3 
 
 ## 10. Notes
 
-- **The FDX: done, with these left.**
-  - **Booting a type 07 disk.** The FDX01-V03 PROM boots type 03 (40-track) disks ("Boot B03"). A type 07 disk
-    stops after the BIOS's sign-on, as it would on the machine, unless ZMON's `B<d>07` is typed. Two ways on:
-    the monitor reached from the GUI, or a type 07 PROM if one turns up.
-  - **The 80-column character PROMs: done.** primrosebank's `80char_0743.hex` holds both of the board's PROMs.
+- **The FDX.**
+  - **The 80-column character PROMs.** primrosebank's `80char_0743.hex` holds both of the board's PROMs.
     - Its first 4K is the graphics PROM (MAME: NO_DUMP). It matches the 2 x 4 blocks worked out from the code,
       to the bit, in every glyph's ten rows.
     - Its second 4K is the alpha PROM: 32 symbols, ASCII, line drawing, and an alternate set with £, ½, ¼ and

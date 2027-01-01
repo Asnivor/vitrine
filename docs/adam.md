@@ -42,9 +42,7 @@ Built in one session (2026-12-18). What works:
 
 Not done / open items (see §10): DDP **recording/write-back** (the DDP 6801's write path is not modelled; MAME's
 `adam_cas` is read-only too), the printer's mechanical model (only the 6801 firmware and status/lines), SPI
-(not fitted), and the 320K/720K/1.44M controller ROMs are declared and selectable but only the 160K board is
-exercised by tests. TOSEC files that are not one of MAME's four exact sizes (for example the 164352-byte `.dsk`
-files with a 512-byte header, such as Buck Rogers) are rejected as not Adam `.dsk` images, as MAME's format does.
+(not fitted).
 
 ## 2. The machine
 
@@ -123,6 +121,11 @@ T-states.
   NMI; P1 gives density/side/select/motor and P2 the network TXD. `disk1`/`disk2` take `.dsk` images: 160K (40 x 1
   x 8 x 512), 320K (40 x 2 x 8 x 512 side-major), 720K (80 x 2 x 9 x 512, 3.5" interleave) and 1.44M (80 x 2 x 18
   x 512), loaded into the shared `FluxDisk`/`FloppyDrive`; writes come back through `MediaBay::written` as `.dsk`.
+  Files of other sizes are made whole: some stop where the program does (Modem Chess), some have 512 bytes of E5 after
+  the disk (Buck Rogers, Super Zaxxon), and 2010 is a 320K disk without its end. A disk that doesn't fit the board's
+  drives is refused with a word about the setting.
+- **The 1.44M board** (MAME's `adam_fdc_mihddd`) runs its 6803 at 2 MHz and its WD2793 at 2 MHz, for 500 kbit/s. A 500 kHz
+  clock from outside, eight pulses a bit, keeps its serial port at the network's 62.5 kbit/s.
 - **Printer:** the daisy-wheel printer's 6801 firmware runs on the network; its sensor/status lines are stubbed
   ready and no print mechanism is attached. SPI (the optional serial card) is not fitted.
 
@@ -210,6 +213,8 @@ missing.
 - Disk: SmartBASIC boots from `.dsk` (about 660 frames), `10 PRINT 42` and `SAVE ZZZ` leave a modified 160K image
   that contains the new name in `written_media`; the disk services report geometry, steps and the light.
 - Disk game: Super Subroc boots to its skill screen.
+- The other boards: SmartBASIC's disk with nothing after it, as 320K, 720K (both boards) and 1.44M, starts, saves and loads;
+  T-DOS starts from its own 1.44 MB disk. `Evolution` (262,144 bytes) stays black on the 160K and the 320K board.
 - Sound: SN76489A sound-chip log records writes with `logged_frame_cycles == 59736`; 600 frames give 480618 stereo
   frames at 48 kHz (10.013 s), peak above silence.
 - Determinism: `verify_determinism` (90 frames, seeded input) passes; a state saved with a disk and cartridge in,

@@ -8,6 +8,9 @@ nine speeds. 80 tracks a side, 11 to 19 sectors of 512 bytes: 612 KB on one side
 `VictorDisk` holds the tracks as bits. `from_sectors()` lays an image's sectors out as the machine's own formatter
 does, and `sectors()` reads them back.
 
+`from_flux()` (`victor_flux.cpp`) makes one of an Applesauce flux image (`.a2r`): of each track the reading with the most
+sectors that are right, one turn of it, cut where the same data comes round again.
+
 An image is just the sectors in order, all of the first side and then all of the second: 626,688 or 1,224,192 bytes. The
 first sector is a label, with the size of a sector at byte 26, the motor's speeds at 38 and the zones at 56.
 
@@ -16,4 +19,5 @@ Ported from MAME's `src/lib/formats/victor9k_dsk.cpp` by Curt Coder (BSD-3-Claus
 
 ## Tests
 
-`tests/victor_disk_tests.cpp`: the zones, sectors laid out and read back, a write, a state.
+`tests/victor_disk_tests.cpp`: the zones, sectors laid out and read back, the same through a flux image, a write, a
+state.

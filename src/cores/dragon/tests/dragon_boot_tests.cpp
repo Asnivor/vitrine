@@ -5,6 +5,7 @@
 // deterministically. The ROMs are local only (tests/data/local/firmware/dragon); without them these skip.
 
 #include "cores/registry.h"
+#include "cores/dragon/machine.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
@@ -38,18 +39,21 @@ host::SessionOptions options() {
   return o;
 }
 
-emu::SettingsValues sync_for(const std::string& model, const std::string& dos) {
+emu::SettingsValues sync_for(const std::string& model, const std::string& dos, const std::string& disk_drives = "2") {
   const auto* f = cores::find_core("dragon");
   emu::SettingsValues sync(f->sync_schema());
   sync.set("model", model);
   sync.set("dos", dos);
+  sync.set("disk_drives", disk_drives);
   return sync;
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos = "None") {
+std::unique_ptr<host::Session> boot(const std::string& model, const std::string& dos = "None",
+                                    const std::string& disk_drives = "2") {
   const auto* f = cores::find_core("dragon");
   REQUIRE(f != nullptr);
-  return std::make_unique<host::Session>(*f, sync_for(model, dos), emu::SettingsValues(f->settings_schema()), options());
+  return std::make_unique<host::Session>(*f, sync_for(model, dos, disk_drives),
+                                         emu::SettingsValues(f->settings_schema()), options());
 }
 
 void run(host::Session& s, int frames, const emu::InputFrame* in = nullptr) {
@@ -158,6 +162,50 @@ TEST_CASE("Dragon: replays deterministically from a savestate (local)", "[dragon
     INFO(report.check << " at frame " << report.frame << ": " << report.detail);
     CHECK(report.passed);
   }
+}
+
+TEST_CASE("Dragon: RS-DOS select bits reach drives 2 and 3 only with four fitted", "[dragon]") {
+  cores::dragon::Config four_config;
+  four_config.model = cores::dragon::Model::CoCo;
+  four_config.ram_kb = 64;
+  four_config.cart = cores::dragon::CartKind::RsDos;
+  four_config.drives = 4;
+  cores::dragon::Machine four(four_config);
+  four.cpu_cycle(false, 0xFF40, 0x04);
+  CHECK(four.fdc.selected_drive() == 2);
+  four.cpu_cycle(false, 0xFF40, 0x40);
+  CHECK(four.fdc.selected_drive() == 3);
+
+  cores::dragon::Config two_config = four_config;
+  two_config.drives = 2;
+  cores::dragon::Machine two(two_config);
+  two.cpu_cycle(false, 0xFF40, 0x04);
+  CHECK(two.fdc.selected_drive() == -1);
+  two.cpu_cycle(false, 0xFF40, 0x40);
+  CHECK(two.fdc.selected_drive() == -1);
+}
+
+TEST_CASE("Dragon: four disk drives add drive 3 and 4 media slots and services (local)", "[dragon]") {
+  if (!std::filesystem::exists(firmware_dir() / "bas12.rom") ||
+      !std::filesystem::exists(firmware_dir() / "extbas11.rom") ||
+      !std::filesystem::exists(firmware_dir() / "disk11.rom")) {
+    SKIP("The CoCo ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto four = boot("CoCo", "RSDOS", "4");
+  auto* bay = four->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(bay->slots().size() == 6);
+  auto* info = four->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 4);
+
+  auto two = boot("CoCo", "RSDOS", "2");
+  bay = two->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(bay->slots().size() == 4);
+  info = two->core().service<emu::DiskInfo>();
+  REQUIRE(info != nullptr);
+  CHECK(info->disk_drives() == 2);
 }
 
 TEST_CASE("Dragon: DragonDOS turns its drive's motor off when idle (local)", "[dragon]") {

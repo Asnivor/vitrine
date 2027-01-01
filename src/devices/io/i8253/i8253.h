@@ -28,6 +28,8 @@ public:
   std::uint8_t read(int port);
   void gate(int channel, bool high);
   int clock(int channel, int edges = 1);
+  // The frequency of a periodic OUT pin from its input clock.
+  [[nodiscard]] std::int64_t output_hz(int channel, std::int64_t input_hz) const;
   // The CLK edges until OUT may next change, never too many; INT_MAX if nothing is counting.
   [[nodiscard]] int clocks_to_change(int channel) const;
   // How many of the clocks to come are sure to leave the channel's output as it is, and those clocks all at once: for a

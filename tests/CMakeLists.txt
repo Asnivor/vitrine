@@ -23,9 +23,12 @@ add_executable(vitrine_tests
   unit/frontend/cassette_tests.cpp
   unit/frontend/drive_sounds_tests.cpp
   unit/frontend/emulation_thread_tests.cpp
+  unit/frontend/machine_order_tests.cpp
+  unit/frontend/speed_meter_tests.cpp
   unit/frontend/viewer_frame_tests.cpp
   unit/frontend/window_layout_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/window_layout.cpp
+  ${PROJECT_SOURCE_DIR}/src/frontend/handheld_bezels.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/drive_sounds.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/emulation_thread.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/viewer_frame.cpp
@@ -55,6 +58,7 @@ add_executable(vitrine_tests
   unit/media/adam_eos_edit_tests.cpp
   unit/media/adfs_edit_tests.cpp
   unit/media/opus_dos_edit_tests.cpp
+  unit/media/exeldos_edit_tests.cpp
   unit/media/mega_cd_backup_media_tests.cpp
   unit/media/psx_card_media_tests.cpp
   unit/media/saturn_backup_media_tests.cpp
@@ -118,6 +122,7 @@ add_executable(vitrine_tests
   unit/media/sedoric_edit_tests.cpp
   unit/media/recorded_edit_tests.cpp
   unit/media/single_piece_edit_tests.cpp
+  unit/media/polymorphic_edit_tests.cpp
   unit/media/sega_dos_damage_tests.cpp
   unit/media/sparta_dos_damage_tests.cpp
   unit/media/ti99_dos_damage_tests.cpp
@@ -142,6 +147,7 @@ add_executable(vitrine_tests
   unit/jukebox/sid_ripper_tests.cpp
   unit/jukebox/song_lengths_tests.cpp
   unit/jukebox/vgm_recorder_tests.cpp
+  unit/host/artwork_files_tests.cpp
   unit/host/firmware_tests.cpp
   unit/host/image_changes_tests.cpp
   unit/host/default_bindings_tests.cpp
@@ -154,6 +160,7 @@ add_executable(vitrine_tests
   unit/host/media_set_tests.cpp
   unit/host/midi_file_tests.cpp
   unit/host/picture_crop_tests.cpp
+  unit/host/film_look_tests.cpp
   unit/host/recent_media_tests.cpp
   unit/host/movie_tests.cpp
   unit/host/save_ram_file_tests.cpp
@@ -525,6 +532,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cartridge_batteries_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/saved_games_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/serial_file_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/phc25/tests/phc25_tests.cpp

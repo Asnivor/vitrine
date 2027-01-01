@@ -29,12 +29,13 @@ Built in one session (2026-12-13). What works:
   boot from the written image lists) and **CP/M 2.24** (double-sided `cpm224ds.zip` and the `.imd`
   `cpm224dd.zip`). A test reads a sector, writes one and reads the image back. `zcpr3.zip` (ZCPR3 CP/M) needs the
   80-column card.
+- **Printer.** The optional SV-802 at ports &10 to &12, whose printer is always ready: `LPRINT` and `LLIST`
+  print into a file.
 - **Services.** Memory domains (RAM, System Bus, VRAM, BIOS, cartridge, VDP registers), disassembly, trace, exec and
   step hooks, port and RAM watchpoints, the tape panel, drive activity and disk info, the sound-chip log, savestates,
   and the determinism test.
 
-Not done: the SV-802 printer, the SV-805
-RS-232 and the SV-601/602/603 expander boxes (see §10).
+Not done: the SV-805 RS-232 and the SV-601/602/603 expander boxes (see §10).
 
 ## 2. The machines
 
@@ -94,7 +95,8 @@ rightly.
 
 | Port | Read | Write |
 |---|---|---|
-| &10, &11, &12 | printer status | printer data, strobe (SV-802, not modelled) |
+| &10, &11 | | the SV-802's printer data, and its strobe in bit 0 (low) |
+| &12 | the printer's BUSY in bit 0 | |
 | &30-&33 | WD1793 status, track, sector, data | WD1793 command, track, sector, data |
 | &34 | bit 6 DRQ, bit 7 INTRQ | drive select and motor |
 | &38 | | density and side |
@@ -205,7 +207,7 @@ the PC's, and Print is Page Up.
 ## 7. Settings
 
 - **Sync:** model, BIOS, RAM card, sound chip, auto tape, loader acceleration, disk drives, 80-column card (English or
-  Swedish letters).
+  Swedish letters), printer (none or SV-802).
 - **Cosmetic:** palette, signal (clean or composite), the set drawn (TV or monitor), which screen is shown with an 80-column card, the
   colour of that card's monitor, PSG and key-click volumes.
 
@@ -221,7 +223,7 @@ Tests that use the local firmware or media skip when they are absent and say "(l
 
 ## 9. Tests
 
-`src/cores/svi/tests/svi_tests.cpp`, tag `[svi]` (11 cases):
+`src/cores/svi/tests/svi_tests.cpp`, tag `[svi]` (16 cases):
 - the frame rate follows the video chip;
 - every model boots to SV extended BASIC (local);
 - BASIC answers `PRINT 6*7` with 42 on the SVI-328, and the SVI-318's keyboard types too (`PRINT 6+7`, local);
@@ -236,6 +238,7 @@ Tests that use the local firmware or media skip when they are absent and say "(l
   `TEST` in its directory (local);
 - ZCPR3 and CP/M 2.22 greet on the 80-column card (local);
 - CP/M 2.24 boots from the double-sided `.dsk` and the `.imd` image and lists `A:` (local).
+- BASIC's `LPRINT` prints through the SV-802 (local).
 
 `src/devices/storage/tape/formats/svi_cas/tests/svi_cas_tests.cpp`, tag `[svi_cas]` (3 cases): the markers and block
 names, the pulse train's bytes, and a foreign file refused.

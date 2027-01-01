@@ -107,7 +107,7 @@ functions below (the `vtech` style in `ui/theme.rcss`).
 ## Settings
 
 Sync: `model`, `memexp`, `rom` (the 310's BASIC), `joystick`, `disk`. There is no loader acceleration (see Open items).
-Cosmetic: `volume`.
+Cosmetic: `volume`, `signal` (`Clean` by default, or `Composite` for the MC6847 through a PAL television decoder).
 
 ## Media
 

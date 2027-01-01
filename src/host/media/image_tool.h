@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "media/convert/convert.h"
 #include "media/edit/edit.h"
 #include "media/edit/transfer.h"
 #include "media/medium/medium.h"
@@ -42,6 +43,7 @@ void save_files(const media::FilingSystem& files, const media::FileEntry* what, 
 
 // Writes a new file whole. Throws std::runtime_error if it exists or can't be written.
 void save_new_file(const std::filesystem::path& path, std::span<const std::uint8_t> data);
+void save_new_file(const media::OutputFile& file); // one that fails halfway is taken away again
 
 // A file of this computer's, or a folder and all in it, read to be copied onto a medium (media/edit/transfer.h). Throws
 // std::runtime_error.
@@ -55,6 +57,12 @@ int add_from_disk(media::ImageEdit& edit, std::size_t volume, const std::string&
 // "<name>.bak". The file is replaced whole or not at all. Throws std::runtime_error.
 void save_over(const std::filesystem::path& path, std::span<const std::uint8_t> before,
                std::span<const std::uint8_t> after);
+// Replaces a file-backed image by copying it beside itself and writing only its changed 128-byte units.
+void save_over(const std::filesystem::path& path, std::shared_ptr<const media::Source> before,
+               const media::EditSource::Units& changes);
+// Copies a file-backed image to a new name and writes only its changed units.
+void save_new_over(const std::filesystem::path& path, const std::filesystem::path& original,
+                   std::shared_ptr<const media::Source> before, const media::EditSource::Units& changes);
 
 // Up to `lines` lines of a file for the screen: its text, or its bytes in hexadecimal where it isn't text.
 struct Preview {

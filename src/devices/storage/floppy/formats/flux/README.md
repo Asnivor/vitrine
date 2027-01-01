@@ -13,3 +13,6 @@ transition's error over to the next interval. `with_flux_extensions` and `merge_
 needs to take these formats (`docs/flux-formats.md`). It is an original Vitrine implementation of the
 shared stream and data-separator operations; no third-party source is named in this
 folder.
+
+When an 80-cylinder flux capture repeats a 40-track disk in each pair of cylinders, and the
+sector headers support that pattern, the disk keeps every second cylinder.

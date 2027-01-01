@@ -10,7 +10,8 @@ Written 2026-12-25. The tests of the core are in `src/cores/bit90/tests/`, our o
 
 - **BASIC** 3.1 (the default) and 3.0. **Memory:** 2K, or with the 16K or 32K card (32K is the default).
 - **Media:** ColecoVision cartridges (`.col`, `.rom`, `.bin`, larger ones too: see `coleco.md`); cassettes as `.wav` and `.csw`, saving to a tape.
-- **Controls:** all 66 keys, RST among them; two ColecoVision controllers with their keypads.
+- **Controls:** all 66 keys, RST among them; hand or Super Action Controllers, the steering wheel and hand controller,
+  or the Roller Controller.
 - **Printer:** through its card, with BASIC 3.0's `COPY ON`.
 
 ## 2. Use
@@ -41,7 +42,8 @@ keys stand for the first controller's keypad.
 - **Sound:** SN76489A, written at &E4 to &FF where A2 is high; it holds the CPU for 32 cycles a byte.
 - **Keyboard:** the line in bits 4 to 7 of port &E0 (A2 low), its keys read at &C0, low when pressed.
 - **Controllers:** writing &80 chooses the keypads and second buttons, &C0 the sticks and first buttons; read at &E0 and
-  &E2. No code of a keypad's key is a bit to itself: two keys at once read as another.
+  &E2. No code of a keypad's key is a bit to itself: two keys at once read as another. A steering wheel or roller can
+  interrupt the Z80 at each step, like the ColecoVision controllers.
 - **Tape:** out on bits 0 and 1 of port &E0, which make four levels; in on bit 7 of &E2.
 - **Printer card:** data at &48, whose bit 0 reads busy; bit 0 of &4A is the strobe, low when active, and bit 1 the
   printer's reset. BASIC 3.0 leaves out the line feeds.

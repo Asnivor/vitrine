@@ -20,6 +20,12 @@ How the last automatic runs went:
 
 [![The tests](https://github.com/Asnivor/vitrine/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/Asnivor/vitrine/actions/workflows/tests.yml) [![The nightly build](https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml/badge.svg?branch=main)](https://github.com/Asnivor/vitrine/actions/workflows/dev-build.yml)
 
+## Updating
+
+Close Vitrine and copy everything inside the new version's folder over your old one. Your settings, keys, saved states, movies and firmware are in the `userdata` folder beside the program. No download contains that folder, so nothing in it is overwritten. Vitrine only keeps the settings you have changed, so anything new or improved in a version works from the start.
+
+If you would rather start with a clean folder, unpack the new version somewhere else and move `userdata` into it, beside the program.
+
 ## Versions, saved states and movies
 
 When only the last number changes (0.1.0 to 0.1.1), the release has fixes alone, and your saved states and movies should keep working.

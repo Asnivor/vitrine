@@ -475,9 +475,11 @@ TEST_CASE("HX-20: Disk BASIC from the TF-20 (local)", "[hx20][tf20][local]") {
     SKIP("the disk isn't in tests/data/local");
   }
   constexpr std::size_t kDiskSize = 40 * 2 * 16 * 256;
-  TestMachine machine("hx20", "HX20", {{"drives", std::string("tf20")}});
+  TestMachine machine("hx20", "HX20", {{"drives", std::string("two_tf20")}});
   machine.insert_file("disk1", disk);
   machine.insert("disk2", std::vector<std::uint8_t>(kDiskSize, 0), "blank.img");
+  machine.insert_file("disk3", disk); // the second unit starts from a system disk of its own
+  machine.insert("disk4", std::vector<std::uint8_t>(kDiskSize, 0), "blank-d.img");
   set_up(machine);
   machine.press({"Key 2"}, kHold, kHold);
   const bool disk_basic = machine.run_until([&] { return shows(machine, "DISK BASIC V-1.0"); }, 600);
@@ -510,6 +512,19 @@ TEST_CASE("HX-20: Disk BASIC from the TF-20 (local)", "[hx20][tf20][local]") {
   constexpr std::size_t kDirectory = 4 * 2 * 16 * 256;
   CHECK(std::string(written->image.begin() + kDirectory + 1, written->image.begin() + kDirectory + 12) ==
         "SUM        ");
+
+  type_line(machine, "FRMAT\"D:\"");
+  machine.run(120);
+  type_line(machine, "Y");
+  machine.run(3000);
+  type_line(machine, "SAVE\"D:SUM\"");
+  machine.run(600);
+  INFO(screen(machine));
+  CHECK_FALSE(shows(machine, "Error"));
+  const auto fourth = machine.session().core().service<emu::MediaBay>()->written(machine.slot("disk4"), 0);
+  REQUIRE(fourth);
+  REQUIRE(fourth->image.size() == kDiskSize);
+  CHECK(std::string(fourth->image.begin() + kDirectory + 1, fourth->image.begin() + kDirectory + 12) == "SUM        ");
 
   type_line(machine, "NEW");
   cores::testing::check_replay(machine, 400, [](int frame) -> std::vector<std::string> {

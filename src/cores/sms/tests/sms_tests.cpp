@@ -5,6 +5,7 @@
 // tests/roms/sms.
 
 #include "cores/shared/tests/test_machine.h"
+#include "cores/sms/controllers.h"
 #include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -30,6 +31,25 @@ const std::filesystem::path kGearCartridges = cores::testing::kLocalData / "cons
 const TestMachine::Sync kNoRom = {{"bios", std::string("None")}};
 
 } // namespace
+
+TEST_CASE("Sports Pad: export and Japanese movement", "[sms]") {
+  emu::ControllerDefinition controller("Test");
+  cores::sms::Port port(controller, 1, false);
+  emu::InputFrame input(controller);
+  input.set_pressed(*controller.find_button("P1 Left"), true);
+  port.plug(cores::sms::PortDevice::Ball);
+  port.sample(input);
+  port.set_th(false, 0);
+  port.set_th(true, 1);
+  CHECK((port.lines(1) & 0x0F) == 0x06);
+
+  port.plug(cores::sms::PortDevice::BallJapan);
+  CHECK(port.lines(179) == 0x16);
+  CHECK(port.lines(4 * 179) == 0x3F);
+  input.set_pressed(*controller.find_button("P1 B2"), true);
+  port.sample(input);
+  CHECK(port.lines(4 * 179) == 0x3D); // the buttons come on the lines of up and down
+}
 
 TEST_CASE("Master System: a cartridge of each board starts", "[sms]") {
   // Sega's own, without banks, with RAM; Codemasters'; the Korean ones; the collections

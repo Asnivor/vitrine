@@ -88,16 +88,18 @@ struct Link {
 };
 using Cpu = devices::M6502<Link>;
 
-class Apple3 final : public MachineBase, private OnScreenKeyboard {
+class Apple3 final : public MachineBase, private OnScreenKeyboard, private Printer {
   friend struct Link;
 
 public:
   explicit Apple3(const CoreCreateParams& params)
       : MachineBase("Apple III", kClockHz, kFrameCells), plus_(params.sync_settings.get_string("model") == kPlusModel),
-        clock_start_(params.sync_settings.get_string("rtc_start")), clock_fitted_(params.sync_settings.get_bool("clock")),
+        clock_start_(params.sync_settings.get_string("rtc_start")),
+        clock_fitted_(params.sync_settings.get_bool("clock")),
         memory_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * 1024),
         cpu_(link_, devices::M6502Variant::Nmos6502), keyboard_(controller_, plus_), game_port_(controller_),
         drives_(static_cast<unsigned>(std::stoi(params.sync_settings.get_string("drives")))),
+        printer_fitted_(params.sync_settings.get_bool("printer")),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { memory_.poke(address, value); }) {
@@ -126,6 +128,10 @@ public:
     offer<DiskInfo>(drives_);
     offer<DriveLight>(drives_);
     offer<OnScreenKeyboard>(*this);
+    if (printer_fitted_) {
+      printed_.reserve(devices::Mos6551::kSentRoom);
+      offer<Printer>(*this);
+    }
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -134,12 +140,21 @@ public:
 
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    printed_.clear();
     begin_frame(input);
     read_keyboard(input);
     game_port_.sample(input);
     while (frame_cycle_ < kFrameCells) {
       run_cell();
     }
+    if (printer_fitted_) {
+      for (const std::uint8_t character : serial_.sent) {
+        if (printed_.size() < printed_.capacity()) {
+          printed_.push_back(character);
+        }
+      }
+    }
+    serial_.sent.clear();
     if (flags.render_video) {
       video_.render();
     }
@@ -232,6 +247,9 @@ private:
     bank_via_.reset();
     environment_via_.a.c1 = environment_via_.a.old_c1 = 1; // no card pulls its interrupt line
     serial_.reset();
+    serial_.set_dcd(!printer_fitted_); // low when something answers
+    serial_.set_dsr(!printer_fitted_);
+    serial_.sent.clear();
     drives_.reset();
     game_port_.reset();
     held_ = false;
@@ -477,7 +495,6 @@ private:
     case 0xF:
       if (port < 0xF4) {
         serial_.write(static_cast<int>(port & 3), value);
-        serial_.sent.clear(); // nothing is plugged in
       }
       return;
     default:
@@ -533,6 +550,8 @@ private:
     speaker_.set_level(synth_, sound_time(), speaker_level_);
   }
 
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
+
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {plus_ ? "apple3plus" : "apple3"}; }
@@ -540,6 +559,7 @@ private:
   bool plus_;
   std::string clock_start_;
   bool clock_fitted_;
+  bool printer_fitted_;
   Memory memory_;
   Link link_{*this};
   Cpu cpu_;
@@ -563,6 +583,7 @@ private:
   int bell_halves_ = 0;
   int bell_cells_ = 0;
   int converter_ = 0;
+  std::vector<std::uint8_t> printed_;
 
   M6502Debug<Cpu> debug_;
   BusDomain bus_;
@@ -626,6 +647,8 @@ public:
       schema.add_bool("clock", "Clock chip",
                       "Apple left it out of most Apple IIIs, as few worked, and sold it later. SOS uses it when it is "
                       "there.",
+                      true);
+      schema.add_bool("printer", "Printer", "A serial printer on the 6551 ACIA. What it prints is kept in a file.",
                       true);
       schema.add_string("rtc_start", "Clock start", "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
                         "1984-01-24 10:00:00");

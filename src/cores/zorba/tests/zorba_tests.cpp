@@ -7,7 +7,9 @@
 #include "cores/cpm/tests/cpm_test_support.h"
 
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -106,16 +108,23 @@ TEST_CASE("Zorba: a program runs from drive B (local)", "[zorba][disk][local]") 
   CHECK(started);
 }
 
-TEST_CASE("Zorba: what CP/M prints goes to the serial printer (local)", "[zorba][local]") {
+TEST_CASE("Zorba: what CP/M prints goes to the serial printer, and to the parallel one after SETUP (local)", "[zorba][local]") {
   if (!ready()) {
     SKIP("the Zorba's ROM or its disks are not in tests/data/local");
   }
-  const auto session = start({{"printer", "serial"}});
+  const char* port = GENERATE("serial", "modem", "parallel");
+  CAPTURE(port);
+  const auto session = start({{"printer", std::string_view(port) == "modem" ? "serial" : port}});
   REQUIRE(prompts(*session));
   host::Typist typist(session->core(), kCore);
+  if (std::string_view(port) == "modem") { // what goes out on the modem's port is printed too
+    typist.type("STAT LST:=UL1:\n~200");
+  } else if (std::string_view(port) == "parallel") {
+    typist.type("SETUP\n~700B~150P~150C~200X~500"); // port B's protocol is "Centronics parallel"
+  }
   typist.type("{Ctrl+P}DIR A*.*\n~200");
   std::string printed;
-  for (int frame = 0; frame < 2000 && typist.busy(); ++frame) {
+  for (int frame = 0; frame < 4000 && typist.busy(); ++frame) {
     auto input = session->make_input();
     typist.fill(input);
     session->run_frame(input);
@@ -124,6 +133,27 @@ TEST_CASE("Zorba: what CP/M prints goes to the serial printer (local)", "[zorba]
   }
   INFO(printed);
   CHECK(printed.find("A: ASM      COM") != std::string::npos);
+}
+
+TEST_CASE("Zorba: PIP takes a file from a computer on the serial port (local)", "[zorba][serial][local]") {
+  if (!ready()) {
+    SKIP("the Zorba's ROM or its disks are not in tests/data/local");
+  }
+  const auto session = start();
+  REQUIRE(prompts(*session));
+  const auto slots = session->core().service<emu::MediaBay>()->slots();
+  const auto slot = static_cast<std::size_t>(std::ranges::find(slots, "serial", &emu::MediaSlot::id) - slots.begin());
+  REQUIRE(slot < slots.size());
+  std::string text;
+  for (int line = 1; line <= 20; ++line) {
+    text += "LINE " + std::to_string(line) + " CAME BY CABLE\n";
+  }
+  session->insert_media(slot, std::vector<std::uint8_t>(text.begin(), text.end()), "cable.txt");
+  type(*session, kCore, "PIP CABLE.TXT=TTY:\n", 1500); // onto the screen it would come twice: PIP echoes it
+  type(*session, kCore, "TYPE CABLE.TXT\n", 600);
+  INFO(screen(*session));
+  CHECK(shows(*session, "LINE 19 CAME BY CABLE"));
+  CHECK(shows(*session, "LINE 20 CAME BY CABLE"));
 }
 
 TEST_CASE("Zorba: a file saved on a disk of ours is still there (local)", "[zorba][disk][local]") {

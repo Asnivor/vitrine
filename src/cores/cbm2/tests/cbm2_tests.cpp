@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -499,4 +500,30 @@ TEST_CASE("CBM-II Burn-in finds nothing wrong with the B128 (local)", "[cbm2]") 
   CHECK(text.find("OK") != std::string::npos);
   CHECK(text.find("BAD") == std::string::npos);
   CHECK(text.find(" 0 A") == std::string::npos); // the line that tells where a byte was wrong
+}
+
+TEST_CASE("CBM-II serial ACIA prints direct writes", "[cbm2][printer]") {
+  auto sync = settings("B128");
+  sync.set("printer", true);
+  auto core = session(sync);
+  const std::vector<std::uint8_t> code{
+      0xA9, 0x48, 0x8D, 0x00, 0xDD, 0xA9, 0x69, 0x8D, 0x00, 0xDD, 0x60,
+  };
+  for (std::size_t i = 0; i < code.size(); ++i) {
+    bus(*core).poke(0x0800 + i, code[i]);
+  }
+  auto* debug = core->core().service<emu::Debuggable>();
+  REQUIRE(debug->set_register("PC", 0x0800));
+  const auto* printer = core->core().service<emu::Printer>();
+  REQUIRE(printer != nullptr);
+  std::string text;
+  for (int frame = 0; frame < 3; ++frame) {
+    run(*core, 1);
+    text.append(printer->printed().begin(), printer->printed().end());
+  }
+  CHECK(text == "Hi");
+
+  sync.set("printer", false);
+  auto without_printer = session(sync);
+  CHECK(without_printer->core().service<emu::Printer>() == nullptr);
 }

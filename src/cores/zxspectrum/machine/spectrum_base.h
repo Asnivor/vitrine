@@ -102,6 +102,7 @@ struct MachineConfig {
   // Romantic Robot's Multiface (One, 128 or 3), fitted when its ROM is given
   Multiface::Kind multiface = Multiface::Kind::One;
   std::vector<std::uint8_t> multiface_rom;
+  bool multiface_switch = true;
   // Currah's MicroSpeech, fitted when both ROMs are given: its own 2K and the SP0256-AL2's
   std::vector<std::uint8_t> currah_rom;
   std::vector<std::uint8_t> sp0256_rom;

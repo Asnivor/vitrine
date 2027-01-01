@@ -59,6 +59,7 @@ public:
   [[nodiscard]] int mode() const { return mode_; }
   // What the mode says of a character, for a machine that has the line's bits: clocks to a bit, data bits, and whether
   // a parity bit follows them.
+  [[nodiscard]] int character_clocks() const { return character_half_bits() * clocks_per_bit() / 2; }
   [[nodiscard]] int clocks_per_bit() const { return (mode_ & 3) == 3 ? 64 : (mode_ & 3) == 2 ? 16 : 1; }
   [[nodiscard]] int data_bits() const { return 5 + (mode_ >> 2 & 3); }
   [[nodiscard]] bool parity() const { return (mode_ & 0x10) != 0; }
@@ -72,7 +73,6 @@ private:
   void start_sending();
   // The stop bits may be one and a half.
   [[nodiscard]] int character_half_bits() const;
-  [[nodiscard]] int character_clocks() const { return character_half_bits() * clocks_per_bit() / 2; }
 
   Expecting expecting_ = Expecting::Mode;
   int mode_ = 0;

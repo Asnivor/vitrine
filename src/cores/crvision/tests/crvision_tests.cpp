@@ -14,9 +14,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <initializer_list>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -154,6 +156,44 @@ void basic(host::Session& session) {
 
 } // namespace
 
+TEST_CASE("CreatiVision and Laser printer port sends bytes (local)", "[crvision][local]") {
+  // The console has the printer's port at E800 and E801; the Laser prints through its PIA, with CB2 as the strobe while
+  // CA2 is an output.
+  const std::vector<std::uint8_t> console = {
+      0xA9, 0x10, 0x8D, 0x01, 0xE8, // LDA #$10; STA $E801: the strobe rests high
+      0xA9, 0x42, 0x8D, 0x00, 0xE8, // LDA #'B'; STA $E800
+      0xA9, 0x00, 0x8D, 0x01, 0xE8, // LDA #$00; STA $E801
+      0xA9, 0x10, 0x8D, 0x01, 0xE8, // LDA #$10; STA $E801
+      0x4C, 0x14, 0x02,             // JMP $0214
+  };
+  const std::vector<std::uint8_t> laser = {
+      0x78,                         // SEI
+      0xA9, 0x3C, 0x8D, 0x01, 0x10, // LDA #$3C; STA $1001: CA2 an output
+      0xA9, 0x3C, 0x8D, 0x03, 0x10, // LDA #$3C; STA $1003: CB2 high, port B chosen
+      0xA9, 0x42, 0x8D, 0x02, 0x10, // LDA #'B'; STA $1002
+      0xA9, 0x34, 0x8D, 0x03, 0x10, // LDA #$34; STA $1003: CB2 low
+      0xA9, 0x3C, 0x8D, 0x03, 0x10, // LDA #$3C; STA $1003
+      0x4C, 0x1A, 0x02,             // JMP $021A
+  };
+  for (const char* model : {"crvision", "laser2001"}) {
+    DYNAMIC_SECTION(model) {
+      const auto& program = std::string_view(model) == "crvision" ? console : laser;
+      auto session = boot(model);
+      run(*session, 60);
+      auto* memory = session->core().service<emu::MemoryDomains>()->main_memory();
+      constexpr std::uint16_t kProgram = 0x0200;
+      for (std::size_t index = 0; index < program.size(); ++index) {
+        memory->poke(kProgram + index, program[index]);
+      }
+      REQUIRE(session->core().service<emu::Debuggable>()->set_register("PC", kProgram));
+      auto* printer = session->core().service<emu::Printer>();
+      REQUIRE(printer != nullptr);
+      run(*session, 1);
+      CHECK(std::string(printer->printed().begin(), printer->printed().end()) == "B");
+    }
+  }
+}
+
 TEST_CASE("CreatiVision models replay a frame sequence", "[crvision]") {
   for (const auto* model : {"crvision", "japan", "funvision", "wizzard", "vz2000", "rameses", "mk2", "laser2001",
                             "manager"}) {
@@ -257,6 +297,48 @@ TEST_CASE("CreatiVision and Laser CSAVE recordings load on a fresh machine", "[c
   }
 }
 
+TEST_CASE("Laser DOS formats a disk, saves on it and loads it again (local)", "[crvision][laserdos][local]") {
+  const auto dos = kLocal / "crvision/mame-sl/laser2001_cart/laser2001_cart/disk.zip";
+  constexpr std::size_t kCartridge = 0, kDisk = 2, kDiskBytes = 40 * 14 * 256;
+  constexpr int kSecond = 50;
+  const auto wait = [](host::Session& session, std::string_view words, int seconds) {
+    for (int i = 0; i < seconds && screen_text(session).find(words) == std::string::npos; ++i) {
+      run(session, kSecond);
+    }
+    return screen_text(session).find(words) != std::string::npos;
+  };
+
+  auto writer = boot("laser2001");
+  insert(*writer, kCartridge, dos);
+  auto* bay = writer->core().service<emu::MediaBay>();
+  const std::vector<std::uint8_t> blank(kDiskBytes);
+  bay->insert(kDisk, blank, "blank.img");
+  REQUIRE(wait(*writer, "DISK I/O ERROR", 60)); // it looks for a program to start, and a new disk has no sectors
+  type(*writer, "NEW\n");
+  type(*writer, "10 PRINT \"HELLO\"\nFORMAT\n");
+  run(*writer, 60 * kSecond);
+  type(*writer, "SAVE \"TEST\"\n");
+  run(*writer, 20 * kSecond);
+  INFO(screen_text(*writer));
+  CHECK(screen_text(*writer).find("ERROR") == screen_text(*writer).rfind("ERROR")); // the first one only
+  CHECK(screen_text(*writer).find("FULL") == std::string::npos);
+  const auto written = bay->written(kDisk, 0);
+  REQUIRE(written.has_value());
+  const auto& file = written->image;
+  REQUIRE(file.size() == kDiskBytes);
+
+  auto reader = boot("laser2001");
+  insert(*reader, kCartridge, dos);
+  reader->core().service<emu::MediaBay>()->insert(kDisk, file, "saved.img");
+  run(*reader, 10 * kSecond);
+  type(*reader, "DIR\n");
+  CHECK(wait(*reader, "TEST", 20));
+  run(*reader, 10 * kSecond);
+  type(*reader, "LOAD \"TEST\"\n");
+  run(*reader, 20 * kSecond);
+  type(*reader, "LIST\n");
+  CHECK(wait(*reader, "HELLO", 5));
+}
 
 TEST_CASE("TOSEC Sonic Invader plays sound and replays with joystick input", "[crvision]") {
   auto session = boot();

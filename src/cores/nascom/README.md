@@ -8,7 +8,7 @@ layouts).
 
 - `nascom.cpp`, `nascom.h`: the machines, the Z80 bus and wait state, the
   48 x 16 memory-mapped character display through `CrtMonitor`, MediaBay
-  (cassette and `.nas` snapshot), debug services and savestates.
+  (cassette, `.nas` snapshot and `.chr` character set), debug services and savestates.
 - `keyboard.cpp`, `keyboard.h`: the 8 x 7 keyboard matrix, the printed rows
   and the PC default bindings.
 - `uart.cpp`, `uart.h`: the AY-3-1015 / HD-6402 UART as the Nascoms strap it.

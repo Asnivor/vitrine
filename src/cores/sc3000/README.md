@@ -9,7 +9,8 @@ The Sega SC-3000, SC-3000H, SG-1000 and SG-1000 II (core id `sc3000`). The desig
     RAM at &8000, the 4K/8K/32K RAM carts, Othello's RAM and Terebi Oekaki's tablet registers);
   - the SC-3000's I/O decoding, the SG-1000's fixed ranges, the SK-1100's 8255 PPI (keyboard rows, joysticks,
     cassette data in and out), 1K or 2K of system RAM;
-  - the SF-7000 Super Control Station (`sf7000.*`: 64K RAM, IPL ROM, PPI, uPD765A and 3" `.sf7` disks);
+  - the SF-7000 Super Control Station (`sf7000.*`: 64K RAM, IPL ROM, PPI, Centronics printer, uPD765A and 3"
+    `.sf7` disks);
   - the tape (`.bit`, WAV and CSW, with BASIC's timing loop accelerated, recording), the services.
 - `keyboard.*`: the SK-1100's 8 x 8 matrix (MAME's wiring), its Japanese and export legends, the on-screen
   keyboard rows and the default bindings.

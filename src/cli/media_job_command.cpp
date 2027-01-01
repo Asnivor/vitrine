@@ -120,11 +120,20 @@ int format_partition(const MediaJobOptions& o) {
   }
   media::ImageEdit edit(m);
   edit.format_volume(volume, o.label, static_cast<std::uint32_t>(std::random_device{}()));
-  const auto image = edit.image();
   if (o.to.empty()) {
-    host::save_over(host::to_path(o.file), *m.data, image);
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_over(host::to_path(o.file), *m.data, image);
+    } else {
+      host::save_over(host::to_path(o.file), m.sectors, edit.changed_units());
+    }
   } else {
-    host::save_new_file(host::to_path(o.to), image);
+    if (m.data != nullptr) {
+      const auto image = edit.image();
+      host::save_new_file(host::to_path(o.to), image);
+    } else {
+      host::save_new_over(host::to_path(o.to), host::to_path(o.file), m.sectors, edit.changed_units());
+    }
   }
   const auto& written = o.to.empty() ? o.file : o.to;
   if (o.json) {

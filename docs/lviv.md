@@ -15,7 +15,8 @@ Built (2026-12-22):
 - **Joystick.** As *Storm* draws its circuit before it starts.
 - **Tape.** `.lvt` and `.lvr` files as BASIC's own signal, WAV and CSW; recording. Loads are accelerated by default, with
   the memory the same as in real time.
-- **Services.** Memory domains, registers, 8080 disassembler, tracer and hooks, on-screen keyboard, tape panel.
+- **Services.** Memory domains, registers, 8080 disassembler, tracer and hooks, on-screen keyboard, tape panel,
+  printer.
 
 ## 2. The machines
 
@@ -36,8 +37,9 @@ Both have 48K of RAM, 16K for the picture and 16K of ROM.
 - **Picture.** A line is 320 dots and a frame 320 lines, so 64 us and 48.828 Hz. A byte is
   four dots, its halves the two bits of each. The seven low bits of port B set the four colours through the gates of the
   schematic.
-- **First PPI (&C0).** Port A the joystick's lines, B the palette and the sound's gate (bit 7), C the tape output and
-  speaker (bit 0), the memory page (1), the tape input (4) and the joystick (7).
+- **First PPI (&C0).** Port A the joystick's lines and printer data, B the palette and the sound's gate (bit 7),
+  C the tape output and speaker (bit 0), the memory page (1), the tape input (4), printer strobe (2) and the joystick
+  (7). The printer is always ready.
 - **Second PPI (&D0).** The keyboard: eight lines on port A read at B, four on the low half of C read at the high half.
 - **Joystick.** Right, up, left, down and fire join port A's bits 0 to 4 to one wire with a pull-up, through diodes. A
   line driven low pulls it down where its contact is closed. MAME has the levels the other way round and up, down, right

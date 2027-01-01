@@ -5,6 +5,7 @@
 
 #include "cores/mc10/model.h"
 #include "devices/cpu/m6801/m6801.h"
+#include "devices/printer/serial_printer/serial_printer.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/video/ef9345/ef9345.h"
@@ -27,6 +28,7 @@ struct Config {
   std::vector<std::uint8_t> charset;  // 8K EF9345 character generator ROM (Alice 32/90 only)
   int ram_kb = 4;                     // 4K/20K on the MC-10 and Alice, 8K/24K on the Alice 32, 32K on the Alice 90
   bool accelerate_loaders = true;     // the ROM's tape routines run outside the CPU (docs/mc10.md)
+  bool printer = false;               // a 600-baud serial printer on P2
 };
 
 class Machine;
@@ -126,6 +128,10 @@ public:
   devices::TapeDeck deck;
   [[nodiscard]] bool tape_motor() const { return deck.playing(); }
 
+  // the printer: the frame's received bytes (emu::Printer; output only, never state)
+  std::vector<std::uint8_t> printed;
+  static constexpr std::size_t kPrintedRoom = 32768;
+
   // ---- settings (cosmetic) ----
   void set_volume(int v);
 
@@ -206,6 +212,7 @@ private:
   std::uint8_t keyboard_strobe_ = 0;
   std::uint8_t latch_ = 0;
   bool cassette_out_ = false;
+  std::unique_ptr<devices::SerialPrinter> serial_printer_;
 
   // the picture
   std::vector<std::uint32_t> picture_;

@@ -22,7 +22,7 @@ start:  sei
         bra .begin
 .again: inc RESETS
 .begin: jsr begin
-        ldaa #$04               ; a sixteenth of the clock
+        ldaa #RATED             ; which clock the serial port has, by the file that includes this one
         staa RATE
         ldaa #$0A
         staa SERIAL

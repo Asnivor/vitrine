@@ -6,6 +6,7 @@
 // on a +3. Local: the ROMs (TOSEC's) in tests/data/local/firmware/zxspectrum/multiface; otherwise each skips.
 
 #include "cores/registry.h"
+#include "cores/zxspectrum/hardware/input.h"
 #include "cores/zxspectrum/hardware/multiface.h"
 #include "cores/zxspectrum/media/snapshot.h"
 #include "emu/services.h"
@@ -243,4 +244,27 @@ TEST_CASE("Multiface: its ports page it in and out", "[zx][multiface]") {
   CHECK(!m128.paged());
   m128.set_button(true);
   CHECK(m128.nmi());  // armed again by the OUT
+}
+
+TEST_CASE("Multiface One: the switch and Kempston port", "[zx][multiface]") {
+  std::vector<std::uint8_t> rom(cores::zx::Multiface::kSize, 0xAA);
+  cores::zx::Multiface on(cores::zx::Multiface::Kind::One, rom, true);
+  cores::zx::Keyboard keyboard;
+  cores::zx::Joystick joystick(cores::zx::JoystickType::Kempston, 1);
+  std::uint8_t v = 0;
+
+  CHECK(on.read_port(0x9F, 0, v));
+  CHECK(on.paged());
+  joystick.set(0, true, keyboard);
+  std::uint8_t mf_value = 0xFF;
+  CHECK(on.read_port(0x1F, 0, mf_value));
+  CHECK(!on.paged());
+  const std::uint8_t port_value = static_cast<std::uint8_t>(joystick.line() & mf_value);
+  CHECK(port_value == static_cast<std::uint8_t>(joystick.line()));
+
+  cores::zx::Multiface off(cores::zx::Multiface::Kind::One, rom, false);
+  CHECK(off.read_port(0x9F, 0, v));
+  CHECK(!off.paged());
+  off.set_button(true);
+  CHECK(!off.nmi());
 }

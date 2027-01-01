@@ -7,8 +7,8 @@ No emulation is here`, `and every feature can be reached without a window throug
 | Files | What it is |
 |---|---|
 | `app.*` | the program: the window, the frame, the menu's actions; `app_*.cpp` are its parts for the shelf, the jukebox, the media tool, the timeline and Re-shoot |
-| `emulation_thread.*` | the thread that the machine runs on |
-| `ui.*` | the RmlUi shell: the start screen, the menus, the overlay |
+| `emulation_thread.*`, `speed_meter.h` | the thread that the machine runs on, and how many frames a second it makes |
+| `ui.*`, `machine_order.h` | the RmlUi shell: the start screen with the orders of its list, the menus, the overlay |
 | `presenter.*`, `filmed_picture.*`, `fit.*` | the picture through the shaders onto the window, or into a video, and its place |
 | `monitors.*`, `bezel.*` | which monitor a machine is seen on, and the drawings of their cases |
 | `audio_output.*`, `drive_sounds.*` | the sound card, and the noises of disk drives |

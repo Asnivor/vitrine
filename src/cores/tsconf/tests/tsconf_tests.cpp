@@ -112,3 +112,15 @@ TEST_CASE("TS-Conf: states replay", "[tsconf][local]") {
     return frame > 200 && frame < 210 ? std::vector<std::string>{"Key 2"} : std::vector<std::string>{};
   });
 }
+
+TEST_CASE("TS-Conf: the mouse wheel axis is declared", "[tsconf][local]") {
+  TestMachine machine("tsconf", "evo");
+  const auto wheel = machine.session().controller().find_axis("Mouse Wheel");
+  REQUIRE(wheel.has_value());
+  auto input = machine.session().make_input();
+  input.set_axis(wheel.value(), 5);
+  machine.session().run_frame(input);
+  const auto state = machine.session().save_state();
+  machine.session().load_state(state);
+  CHECK((machine.session().save_state() == state));
+}

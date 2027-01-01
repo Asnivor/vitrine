@@ -32,6 +32,7 @@ well-behaved MS-DOS programs and those made for it run.
 | Sound | a loudspeaker on counter 0 of the 8253 (1 MHz) and a bit of port 0 |
 | Keyboard | the Tandy 1000's 90 keys. Its bytes arrive on the 8255's port B with the second 8259's interrupt 0 |
 | Disks | uPD765 at ports 30 and 32, its bytes moved by the 80186's DMA through port 80; two drives of 80 tracks, 9 sectors of 512 bytes, 720K |
+| Printer | the 8255 at ports 50-53 drives the parallel data and strobe; its status lines are busy, paper, select and acknowledge |
 | Clock, mouse | the board's 8042 at 2FC-2FF answers as MS-DOS expects, with a time of zeros; no mouse |
 
 ## Notes
@@ -75,4 +76,5 @@ the keys at the prompt, 896K found by CHKDSK, a second drive, a replay from a sa
 
 - MAME `src/mame/trs/tandy2k.cpp` and `src/devices/video/crt9007.cpp` (BSD-3-Clause, Curt Coder): ported, see
   `THIRD-PARTY-NOTICES.md`.
-- SMC's data sheets of the CRT9007 and the CRT9021, as far as MAME's sources quote them.
+- SMC's data sheet of the CRT9021 (1984): the display modes, the underline and the blinking, for the chip with SMC's standard mask.
+- SMC's data sheet of the CRT9007, as far as MAME's sources quote it.

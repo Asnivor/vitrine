@@ -191,8 +191,14 @@ TEST_CASE("Aquarius+ coprocessor keeps its own files apart and answers in time",
   CHECK(esp.name({0x19}, "esp:hello.txt") == error(-9));
   CHECK(esp.name({0x10, 0}, "http://example.com/") == error(-1));
   CHECK(esp.ask({0x0C}) == error(-1));
-  (*esp).move_mouse(40, 21, 2);
-  CHECK(esp.ask({0x0C}) == Bytes{0, 10, 0, 5, 2, 0});
+  (*esp).move_mouse(40, 21, 3, 2);
+  CHECK(esp.ask({0x0C}) == Bytes{0, 10, 0, 5, 2, 3});
+  Coprocessor::Pad pad;
+  pad.sticks = {-127, -64, 63, 127};
+  pad.triggers = {12, 250};
+  pad.buttons = 0x1234;
+  (*esp).set_pad(0, pad);
+  CHECK(esp.ask({0x0E, 0}) == Bytes{0, 0x81, 0xC0, 0x3F, 0x7F, 12, 250, 0x34, 0x12});
   CHECK(esp.ask({0x0E, 9}) == error(-1));
   CHECK(esp.ask({0x77}).empty());
 

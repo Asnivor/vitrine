@@ -193,6 +193,17 @@ void I8253::gate(int channel, bool high) {
   counter.gate_ = high;
 }
 
+std::int64_t I8253::output_hz(int channel, std::int64_t input_hz) const {
+  const auto& counter = counters_[channel];
+  if (!counter.running_) {
+    return 0;
+  }
+  if (counter.mode_ != kRate && counter.mode_ != kSquare) {
+    return 0;
+  }
+  return input_hz / counter.divisor();
+}
+
 void I8253::Counter::tick() {
   // Intel 8253 mode timing diagrams. The first CLK transfers CR into CE,
   // without subtracting. Hardware triggers are sampled at the same boundary.

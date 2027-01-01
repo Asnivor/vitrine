@@ -249,7 +249,8 @@ public:
                                                          : "tvc_hbf.vtdos11";
       hbf_->set_rom(require_firmware(params, rom_id, 0x4000));
     }
-    media_slots_.assign({{"tape", "Tape", {"cas", "wav", "csw", "tzx"}}, {"cart", "Cartridge", {"crt", "bin"}, false}});
+    media_slots_.assign(
+        {{"tape", "Tape", {"cas", "wav", "csw", "tzx"}}, {"cart", "Cartridge", {"crt", "bin", "rom"}, false}});
     if (hbf_) {
       media_slots_.push_back({"disk1", "Disk drive 1", devices::with_flux_extensions({"dsk", "img"})});
       media_slots_.push_back({"disk2", "Disk drive 2", devices::with_flux_extensions({"dsk", "img"})});

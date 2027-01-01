@@ -61,8 +61,9 @@ A KR2376 encoder (shared `devices/io/kr2376`) with a code table of its own, take
 and the keys in the Italian keyboard's rows (the article's photograph): `\` 1-0 ' ^ BS, LINE FEED, QWERTYUIOP
 `[` `]` RETURN, SHIFT LOCK, ASDFGHJKL `@` `+`, Shift `<` ZXCVBNM `,` `.` `-` Shift, Ctrl BREAK SPACE BREAK Ctrl. Port EA
 reads the code (bits 0-6) and the strobe (bit 7, high while a key is held). SHIFT and SHIFT LOCK (a latching key) and
-CTRL are the encoder's shift and control inputs; the BREAK keys pulse the NMI. Which contact each key is on isn't known
-and can't be seen by a program: the core gives each its own.
+CTRL are the encoder's shift and control inputs; the BREAK keys pulse the NMI. The on-screen keyboard follows those
+Italian rows, with its own cream, dark-key and red-BREAK look. Which contact each key is on isn't known and can't be seen
+by a program: the core gives each its own.
 
 ### The LX385 cassette interface
 
@@ -75,20 +76,23 @@ a 0, and a gap leaves a 1. On the tape a 1 bit is eight cycles of 2400 x baud/30
 (1200 baud: 9600 and 4800 Hz): the local WAVs are at those tones. Writing to the tape: the UART's serial output
 picks the half period of a square wave at the same rate. Two recorders' slots exist (`tape`, `tape2`); the tape deck
 is the shared `cores/shared/cassette` with its transport buttons and CSW write-back. The monitor's motor writes run
-the deck only while Play is down. There is no loader acceleration: the real UART and tape run in real time.
+the deck only while Play is down. `accelerate_loaders` (on)
+runs the tape and the UART on to the next byte while a program waits for it: the program and the memory are the same.
 
 ### The LX390 floppy controller
 
 A Western Digital FD1771 (FM, single density) at ports D0-D3 and D7 (command/status D0, track D1, sector D2, data D3
 and D7), built on the shared WD1772 in its FD1771 mode (`set_1771`), with the drive latch at D6: bits 0-3 choose up
-to four 5.25-inch drives, bit 5 the side; a write starts the selected drive's motor and deselects the others.
+to four 5.25-inch drives, bit 5 the side.
 Reading port D6 releases the boot EPROM's shadow over 0000-03FF (the ENH line). The bus is not inverted: MAME's
 driver complements every data byte to and from the controller, which the ROMs' plain FD1771 commands (0x07, 0x17,
 0x88, 0xA8, 0x1A) contradict; the listings and EP1390/EP2390 were followed instead. Disks are IMD, DMK, JV1/JV3
 (loaders shared with the TRS-80 formats, the FD1771 directory mark) and the flux images; four slots `disk1` to
 `disk4`; a written disk comes back in IMD (or as a captured flux image). Drive sounds and lights use the shared
-`DriveActivity`, `DiskInfo` and `DriveLight` services. The drives' motor spin-up is 1 ms (the extension's 3 s
-one-shot is not modelled: the ROMs read at once after starting a motor).
+`DriveActivity`, `DiskInfo` and `DriveLight` services. A command that loads the head starts
+the motors of all the drives, which share a line, and they run on for 4 seconds after the last operation, as Nuova
+Elettronica's article on the board (number 75) says. Their spin-up is 1 ms: the board's 75 ms wait for the head, and
+the 250 ms that the article gives for a Tandon to reach its speed, aren't there.
 
 NE-DOS (EP1390/EP2390) is TRS-80 compatible single density: 40 tracks, 10 sectors of 256 bytes numbered 0-9, the
 directory on track 17; SONE uses 10 sectors numbered 1-10 with the directory on track 3. z80ne.com's NE-DOS IMD
@@ -199,6 +203,9 @@ runs only in its own.
 - In English (`ENG`, `CLOAD`, `RUN`): bioritmb, buconero, cannibal, conto, delleran, disegni, flipper, legge373, lungheza,
   mastermi, missione, misto, nim, odissea, pronosti, randomiz.
 - In Italian (`CARICA`, `ESEGUI`): calcolo, codabue, dadotrat, estrazio, gestione, numlotto, omingial, partita, quadrati.
+
+- In machine code: bioritmi, three tapes of a kilobyte each, loaded one after the other with CTRL-6 and run from 0100. It
+  draws its curves and asks for a date. The monitor reads CTRL as the key's contact opens, so CTRL is let go last.
 
 ### Disks
 

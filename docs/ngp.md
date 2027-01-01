@@ -48,7 +48,8 @@ save into their cartridge's flash, of which we keep what they have changed.
 
 Without a cartridge the console shows its own menu, with a calendar, a horoscope and its settings.
 
-"Start-up picture" off leaves the console's name out at the start. "Panel's colours" and "Slow LCD" are how the picture looks. The paler colours are our
+"Start-up picture" off leaves the console's name out at the start. "Battery" sets a full or weak battery. "Panel's colours"
+and "Slow LCD" are how the picture looks. The paler colours are our
 own mixture and weren't measured.
 
 ## Notes

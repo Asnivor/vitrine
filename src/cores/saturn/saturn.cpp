@@ -21,10 +21,12 @@
 #include "cores/saturn/saturn.h"
 
 #include "common/least.h"
+#include "cores/saturn/bus_times.h"
 #include "cores/saturn/cartridge.h"
 #include "cores/saturn/controllers.h"
 #include "cores/saturn/follower.h"
 #include "cores/saturn/manager.h"
+#include "cores/saturn/sound_aside.h"
 #include "cores/saturn/sound_board.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
@@ -70,6 +72,7 @@ using saturn::Follower;
 using saturn::Held;
 using saturn::Manager;
 using saturn::Peripheral;
+using saturn::SoundAside;
 
 constexpr std::size_t kBiosSize = 0x80000, kWorkSize = 0x100000, kBackupSize = 0x8000;
 constexpr std::size_t kSmallestRom = 0x400; // our own test ROM's
@@ -272,6 +275,8 @@ public:
     manager_.set_reset_button(reset_held_);
     read_input(input);
     manager_.clear_polled();
+    meet_sound();        // a debugger may have begun to watch
+    vdp1_.take_memory(); // or have written there
     const unsigned before = vdp2_.finished();
     while (vdp2_.finished() == before) {
       constexpr int kMostAtOnce = 600; // about a sample of the sound
@@ -281,6 +286,7 @@ public:
       run_devices();
     }
     vdp2_.settle();
+    meet_sound();
     master_.wake();
     slave_.wake();
     polled_ = manager_.polled();
@@ -301,15 +307,21 @@ public:
   }
 
   void put_settings(const SettingsValues& settings) override {
-    use_recompiler(master_code_, master_, settings.get_bool("recompiler"));
-    use_recompiler(slave_code_, slave_, settings.get_bool("recompiler"));
+    use_recompiler(master_code_, master_, slave_code_.get(), settings.get_bool("recompiler"));
+    use_recompiler(slave_code_, slave_, master_code_.get(), settings.get_bool("recompiler"));
     sound_.chip().use_recompiler(settings.get_bool("recompiler"));
     vdp2_.draw_aside(settings.get_bool("picture_aside"));
+    vdp1_.draw_aside(settings.get_bool("sprites_aside"));
+    const bool aside = settings.get_bool("sound_aside") && SoundAside::worthwhile();
+    if (aside != (sound_aside_ != nullptr)) { // between pictures, when nothing is under way
+      aside_runs_ = false;
+      sound_aside_ = aside ? std::make_unique<SoundAside>(sound_) : nullptr;
+    }
   }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("saturn", 4, [&] {
+    archive.section("saturn", 5, [&] {
       disc_slot_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
       if (archive.section_version() >= 4) {
@@ -319,7 +331,12 @@ public:
       batteries_.sync_state(archive);
       archive.sync("fast", fast_);
       archive.sync("now", now_);
-      archive.sync("bus_free", bus_free_);
+      archive.sync("bus_free", bus_times_.free());
+      if (archive.section_version() >= 5) {
+        bus_times_.sync_state(archive);
+      } else {
+        bus_times_.forget_turns();
+      }
       archive.sync("chips_free", chips_free_);
       archive.sync("slave_on", slave_on_);
       archive.sync("vector", vector_);
@@ -345,6 +362,8 @@ public:
       cartridge_.sync_state(archive);
       drive_.sync_state(archive);
       sound_.sync_state(archive);
+      heeds_sound_ = sound_.chip().interrupts_wanted();
+      aside_runs_ = aside_runs_ && !heeds_sound_;
       vdp1_.sync_state(archive);
       vdp2_.sync_state(archive);
       archive.sync_array("high", std::span(high_));
@@ -372,7 +391,7 @@ public:
   void sh2_lock(Cpu& /*cpu*/) { asks_lock_ = true; }
   void sh2_read_line(Cpu& cpu, std::uint32_t address, std::span<std::uint32_t, 4> line, std::int64_t& time) {
     if ((address & kReach) >= kHighRam) { // the chips always give four long words
-      time = take_bus(time, clocks_for(address & kReach, 4));
+      time = take_bus(time, clocks_for(address & kReach, 4), kEarly);
       const std::uint32_t at = address & (kWorkSize - 1);
       for (std::uint32_t index = 0; index < line.size(); ++index) {
         line[index] = load(high_, at + index * 4, 4);
@@ -398,6 +417,21 @@ public:
     if (address >= 0x5C00000 && address < 0x5E00000) {
       hold_sprites(time, bytes, address < 0x5D00000 ? 25 : 22);
     }
+  }
+  // A write for which the other processor needn't catch up, to the memory where most go. If it isn't one, nothing is
+  // done.
+  bool sh2_write_soon(Cpu& cpu, std::uint32_t address, std::uint32_t value, int bytes, std::int64_t& time) {
+    if (address < kHighRam || asks_lock_ || locked_ ||
+        (leads_ ? other_of(first_leads_).time() + kEarly < std::min(time, limit_) : time >= wants_.time)) {
+      return false;
+    }
+    constexpr int kWrite = 4;
+    time = bus_times_.take(std::max(time, scu_.busy_until()), kWrite);
+    if (&cpu == &master_) {
+      debug_.ram_access(address & kReach, true);
+    }
+    store(high_, address & (kWorkSize - 1), value, bytes);
+    return true;
   }
   std::uint8_t sh2_vector(Cpu& cpu, int level) {
     if (&cpu != &master_) { // nobody tells it one
@@ -463,7 +497,8 @@ private:
   void power_on() override {
     fast_ = false;
     set_rates();
-    now_ = bus_free_ = chips_free_ = sprites_time_ = sprites_held_ = sounded_ = 0;
+    bus_times_.reset();
+    now_ = chips_free_ = sprites_time_ = sprites_held_ = sounded_ = 0;
     sound_time_.restart();
     disc_time_.restart();
     std::ranges::fill(high_, std::uint8_t{0});
@@ -479,6 +514,7 @@ private:
     vdp1_.power_on();
     vdp2_.power_on(now_);
     sound_.power_on();
+    meet_sound();
     drive_.reset(true, disc_time_.now());
     slave_on_ = false;
     slave_.power_on(now_);
@@ -505,7 +541,10 @@ private:
     }
     slave_on_ = on;
   }
-  void set_sound_processor(bool on) override { sound_.set_running(on); }
+  void set_sound_processor(bool on) override {
+    meet_sound();
+    sound_.set_running(on);
+  }
   void reset_console() override {
     manager_.reset();
     drive_.reset(false, disc_time_.now());
@@ -520,6 +559,7 @@ private:
   [[nodiscard]] bool faster_clock() const override { return fast_; }
   // Their memories stay.
   void reset_chips(bool fast) {
+    meet_sound();
     fast_ = fast;
     set_rates();
     slave_on_ = false;
@@ -530,6 +570,7 @@ private:
     vdp1_.reset();
     vdp2_.reset(now_);
     sound_.reset();
+    meet_sound();
   }
 
   // ---- what the picture does (SaturnVdp2::Console) ----
@@ -548,18 +589,18 @@ private:
 
   // ---- time ----
   [[nodiscard]] std::int64_t next_event() const {
-    return std::min(
-        {vdp2_.next_event(), scu_.next_event(), manager_.next_event(), disc_time_.moment(drive_.next_event())});
+    return least<std::int64_t>(vdp2_.next_event(), scu_.next_event(), manager_.next_event(),
+                               disc_time_.moment(drive_.next_event()));
   }
   // A chip has been told to do its work, which may be done before the others look up again.
   void plan() { limit_ = std::min(limit_, next_event()); }
 
   using Recompiler = devices::Sh7604Recompiler<Machine>;
-  void use_recompiler(std::unique_ptr<Recompiler>& code, Cpu& cpu, bool on) {
+  void use_recompiler(std::unique_ptr<Recompiler>& code, Cpu& cpu, const Recompiler* other, bool on) {
     if (!on) {
       code.reset();
     } else if (code == nullptr) {
-      if (auto made = std::make_unique<Recompiler>(cpu, *this); made->available()) {
+      if (auto made = std::make_unique<Recompiler>(cpu, *this, false, other); made->available()) {
         code = std::move(made);
       }
     }
@@ -671,10 +712,14 @@ private:
     sound_time_.run_to(time);
     while (sounded_ + kSlot <= sound_time_.now()) {
       sounded_ += kSlot;
-      if (sound_.step()) {
-        const std::array<std::int32_t, 2> levels{sound_.chip().left(), sound_.chip().right()};
-        synth_.add_delta(sound_time(), levels[0] - output_[0], levels[1] - output_[1]);
-        output_ = levels;
+      if (aside_runs_) {
+        if (sound_aside_->step()) {
+          sample_times_.push_back(sound_time());
+          const auto [left, right] = drive_.take_sample();
+          sound_aside_->set_music(left, right);
+        }
+      } else if (sound_.step()) {
+        hear(sound_time(), {sound_.chip().left(), sound_.chip().right()});
         const auto [left, right] = drive_.take_sample();
         sound_.chip().set_music(left, right);
       }
@@ -684,43 +729,82 @@ private:
         second_ -= Scsp::kClockHz;
         manager_.count_second();
       }
-      if (const bool calls = sound_.chip().interrupt(); calls != sound_calls_) {
-        sound_calls_ = calls;
-        if (calls) {
-          scu_.raise(Scu::kSound, now_);
-        }
+      if (heeds_sound_) {
+        look_at_sound_calls();
       }
+    }
+  }
+  void hear(std::uint32_t time, SoundAside::Levels levels) {
+    synth_.add_delta(time, levels[0] - output_[0], levels[1] - output_[1]);
+    output_ = levels;
+  }
+  void look_at_sound_calls() {
+    if (const bool calls = sound_.chip().interrupt(); calls != sound_calls_) {
+      sound_calls_ = calls;
+      if (calls) {
+        scu_.raise(Scu::kSound, now_);
+      }
+    }
+  }
+  // Before anything looks at the sound board or stops it, and at each picture's end. The board's interrupt needs to be
+  // looked at after every step, and the board stays in this thread, while it is on. Its own processor may switch it on,
+  // which is noticed here: so this happens at the same times with a second thread and without.
+  void meet_sound() {
+    if (aside_runs_) {
+      std::size_t index = 0;
+      sound_aside_->settle([&](const SoundAside::Levels& levels) { hear(sample_times_[index++], levels); });
+      sample_times_.clear();
+    }
+    look_at_sound_calls();
+    heeds_sound_ = sound_.chip().interrupts_wanted();
+    aside_runs_ = sound_aside_ != nullptr && !heeds_sound_ && !debug_.watching();
+  }
+  void write_sound_chip(std::uint32_t at, std::uint16_t value, std::uint16_t mask) {
+    constexpr std::uint32_t kControl = 0x400, kControlEnd = 0x440; // the interrupts are among these
+    if (at >= kControl && at < kControlEnd) {
+      meet_sound();
+      sound_.chip().write(at, value, mask);
+      meet_sound();
+    } else if (aside_runs_) {
+      sound_aside_->write_chip(at, value, mask);
+    } else {
+      sound_.chip().write(at, value, mask);
     }
   }
 
   // ---- the bus ----
   // The two processors have one, and the SCU takes it for its transfers.
-  std::int64_t take_bus(std::int64_t time, int clocks) {
+  // `early`: how far the other may be behind.
+  std::int64_t take_bus(std::int64_t time, int clocks, int early = 0) {
     const bool locks = std::exchange(asks_lock_, false);
     if (std::exchange(locked_, false)) { // nobody comes between
-      bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
-      return bus_free_;
+      return bus_times_.take_last(std::max(time, scu_.busy_until()), clocks);
     }
-    time = wait_for_bus(time, clocks);
+    time = wait_for_bus(time, clocks, early);
     locked_ = locks;
     return time;
   }
-  std::int64_t wait_for_bus(std::int64_t time, int clocks) {
-    if (leads_ && other_of(first_leads_).time() < std::min(time, limit_)) {
+  std::int64_t wait_for_bus(std::int64_t time, int clocks, int early) {
+    if (leads_ && other_of(first_leads_).time() + early < std::min(time, limit_)) {
       bring_up_other(time, clocks);
       if (std::exchange(wants_.time, kNoTime) == kNoTime) {
         return wants_.end;
       }
     } else if (time >= wants_.time) {
-      wants_.end = bus_free_ = greatest(wants_.time, bus_free_, scu_.busy_until()) + wants_.clocks;
+      wants_.end = bus_times_.take(std::max(wants_.time, scu_.busy_until()), wants_.clocks);
       wants_.time = kNoTime;
     }
-    bus_free_ = greatest(time, bus_free_, scu_.busy_until()) + clocks;
-    return bus_free_;
+    return bus_times_.take(std::max(time, scu_.busy_until()), clocks);
+  }
+  // In the work memory a processor may be as much before the other one: what comes of it is the same as if its program
+  // had begun so many clocks sooner. All else has to be in order.
+  [[nodiscard]] static int early_at(std::uint32_t address) {
+    return address >= kHighRam || address >> 20 == 0x02 ? kEarly : 0;
   }
   [[nodiscard]] static bool on_chips(std::uint32_t address) { return address >= 0x5A00000 && address < 0x5FC0000; }
   std::int64_t take_bus_to_read(std::int64_t time, std::uint32_t address, int bytes) {
-    return take_bus(on_chips(address) ? std::max(time, chips_free_) : time, clocks_for(address, bytes));
+    return take_bus(on_chips(address) ? std::max(time, chips_free_) : time, clocks_for(address, bytes),
+                    early_at(address));
   }
   // What goes to a video or sound chip is handed over in words, and the bus is free while the chip takes them in.
   std::int64_t take_bus_to_write(std::int64_t time, std::uint32_t address, int bytes) {
@@ -733,7 +817,7 @@ private:
       return time;
     }
     constexpr int kWrite = 4; // to the work memory, two of them until it is ready for the next, or to the SCU
-    return take_bus(time, address >= kScuFrom ? kWrite : clocks_for(address, bytes));
+    return take_bus(time, address >= kScuFrom ? kWrite : clocks_for(address, bytes), early_at(address));
   }
   // As the program "misctest" measured them on a console, by Ymir's source. A write is quicker: see above.
   [[nodiscard]] static int clocks_for(std::uint32_t address, int bytes) {
@@ -776,8 +860,16 @@ private:
     return bytes == 2 ? static_cast<std::uint32_t>(memory[at] << 8 | memory[at + 1]) : memory[at];
   }
   static void store(std::span<std::uint8_t> memory, std::size_t at, std::uint32_t value, int bytes) {
-    for (int index = 0; index < bytes; ++index) {
-      memory[at + static_cast<std::size_t>(index)] = static_cast<std::uint8_t>(value >> ((bytes - 1 - index) * 8));
+    if (bytes == 4) {
+      memory[at] = static_cast<std::uint8_t>(value >> 24);
+      memory[at + 1] = static_cast<std::uint8_t>(value >> 16);
+      memory[at + 2] = static_cast<std::uint8_t>(value >> 8);
+      memory[at + 3] = static_cast<std::uint8_t>(value);
+    } else if (bytes == 2) {
+      memory[at] = static_cast<std::uint8_t>(value >> 8);
+      memory[at + 1] = static_cast<std::uint8_t>(value);
+    } else {
+      memory[at] = static_cast<std::uint8_t>(value);
     }
   }
 
@@ -860,6 +952,7 @@ private:
     case 0x5A:
     case 0x5B:
       run_sound(time);
+      meet_sound();
       if (address >= 0x5B00000) {
         return sound_.chip().read(address & 0xFFE);
       }
@@ -915,12 +1008,16 @@ private:
       // with a count of a whole megabyte.
       if (address < 0x5A00000 + Scsp::kMemory) {
         run_sound(time);
-        write_sound(address & (Scsp::kMemory - 2), value, mask);
+        if (aside_runs_) {
+          sound_aside_->write_memory(address & (Scsp::kMemory - 2), value, mask);
+        } else {
+          sound_.write_memory(address & (Scsp::kMemory - 2), value, mask);
+        }
       }
       return;
     case 0x5B:
       run_sound(time);
-      sound_.chip().write(address & 0xFFE, value, mask);
+      write_sound_chip(address & 0xFFE, value, mask);
       return;
     case 0x5C:
       run_sprites(time);
@@ -946,15 +1043,6 @@ private:
       return;
     default:
       return;
-    }
-  }
-  void write_sound(std::uint32_t at, std::uint16_t value, std::uint16_t mask) {
-    const auto memory = sound_.chip().memory();
-    if ((mask & 0xFF00) != 0) {
-      memory[at] = static_cast<std::uint8_t>(value >> 8);
-    }
-    if ((mask & 0xFF) != 0) {
-      memory[at + 1] = static_cast<std::uint8_t>(value);
     }
   }
   void after_drive() {
@@ -1163,6 +1251,7 @@ private:
   SaturnVdp2 vdp2_;
   SaturnCd drive_;
   saturn::SoundBoard sound_;
+  std::unique_ptr<SoundAside> sound_aside_; // after the board, so that it ends first
   Cartridge cartridge_;
 
   std::vector<std::uint8_t> high_ = std::vector<std::uint8_t>(kWorkSize);
@@ -1173,6 +1262,7 @@ private:
   std::int64_t now_ = 0, limit_ = 0;
   std::int64_t turn_end_ = 0; // of the processor that runs
   static constexpr int kLead = 128, kWaitingLead = 16;
+  static constexpr int kEarly = 64; // clocks: see early_at()
   static constexpr std::int64_t kNoTime = std::numeric_limits<std::int64_t>::max();
   bool first_leads_ = false; // which one is ahead, while
   bool leads_ = false;       // it runs, and not the other to catch up
@@ -1182,7 +1272,7 @@ private:
     int clocks = 0;
   } wants_;                                 // of the one ahead, while the other catches up
   bool asks_lock_ = false, locked_ = false; // for TAS, which reads and writes; never from one instruction to the next
-  std::int64_t bus_free_ = 0;
+  saturn::BusTimes bus_times_;
   std::int64_t chips_free_ = 0;   // when the video and sound chips have taken in what was last written to them
   std::int64_t sprites_time_ = 0; // how far the VDP1 has come
   std::int64_t sprites_held_ = 0; // when a processor last had its memory
@@ -1195,6 +1285,9 @@ private:
   bool sound_calls_ = false;
   std::uint8_t vector_ = 0;
   std::array<std::int32_t, 2> output_{};
+  bool heeds_sound_ = false; // whether its interrupt is looked at after each step: see meet_sound()
+  bool aside_runs_ = false;  // whether the sound board is in the other thread's hands
+  std::vector<std::uint32_t> sample_times_;
 
   std::int64_t clock_start_ = 0;
   Manager::Kept first_kept_{};
@@ -1340,6 +1433,18 @@ public:
                       "faster. The picture and what the console does stay exactly the same. It needs a computer with "
                       "four processors or more.",
                       true);
+      schema.add_bool(
+          "sprites_aside", "Another processor for the sprites",
+          "Draws the console's sprites and polygons on one more of this computer's processors, which is faster. The "
+          "picture and what the console does stay exactly the same. It needs a computer with six processors or more; "
+          "with fewer, the setting changes nothing.",
+          true);
+      schema.add_bool(
+          "sound_aside", "Another processor for the sound",
+          "Runs the console's sound on one more of this computer's processors, which is faster. The sound and "
+          "what the console does stay exactly the same. It needs a computer with six processors or more; "
+          "with fewer, the setting changes nothing.",
+          true);
       return schema;
     }();
     return kSettings;

@@ -4,6 +4,7 @@
 #include "cores/victor9000/drive_slot.h"
 
 #include "common/hash.h"
+#include "devices/storage/floppy/formats/a2r/a2r.h"
 
 #include <span>
 #include <utility>
@@ -11,7 +12,7 @@
 namespace vitrine::cores::victor9000 {
 
 DriveSlot::DriveSlot(const char* id, const char* label, FloppyBoard::Drive& drive, int clock_hz)
-    : QueuedSlot({id, label, {"img"}}), drive_(drive), clock_hz_(clock_hz) {}
+    : QueuedSlot({id, label, {"img", "a2r"}}), drive_(drive), clock_hz_(clock_hz) {}
 
 void DriveSlot::run_to(std::int64_t now) {
   now_ = now;
@@ -22,7 +23,8 @@ void DriveSlot::run_to(std::int64_t now) {
 
 std::size_t DriveSlot::add(std::vector<std::uint8_t> image, std::string name) {
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
-  auto disk = std::make_shared<devices::VictorDisk>(devices::VictorDisk::from_sectors(image));
+  auto disk = std::make_shared<devices::VictorDisk>(devices::is_a2r(image) ? devices::VictorDisk::from_flux(image)
+                                                                           : devices::VictorDisk::from_sectors(image));
   return enqueue(std::move(name), hash, std::move(disk));
 }
 

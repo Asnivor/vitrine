@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <utility>
 
 namespace vitrine::devices {
@@ -61,7 +62,8 @@ TEST_CASE("The 93C46 writes a word only once writing is on", "[nmc93c46]") {
 
 TEST_CASE("The 93C46 reads a zero, its word and then the next", "[nmc93c46]") {
   Nmc93c46 chip;
-  auto words = chip.words();
+  std::array<std::uint16_t, Nmc93c46::kWords> words{};
+  words.fill(0xFFFF);
   words[62] = 0x8001;
   words[63] = 0x5A3C;
   words[0] = 0x0F0F;
@@ -92,6 +94,53 @@ TEST_CASE("The 93C46 wired as bytes has 128 of them", "[nmc93c46]") {
   send(chip, 6, 3);
   send(chip, 0x7F, 7);
   CHECK(read_word(chip) == 0x1234); // two bytes, one after the other
+}
+
+TEST_CASE("The 93C66 reads and writes 16-bit words", "[nmc93c46]") {
+  Nmc93c46 chip(Nmc93c46::Organisation::kWords, Nmc93c46::Kind::k93C66);
+  std::array<std::uint16_t, 256> words{};
+  words.fill(0xFFFF);
+  words[255] = 0x1234;
+  chip.set_words(words);
+
+  send(chip, 6, 3);
+  send(chip, 255, 8);
+  CHECK(read_word(chip) == 0x1234);
+  CHECK(chip.words().size() == 256);
+  deselect(chip);
+
+  send(chip, 4, 3);
+  send(chip, 0xC0, 8);
+  deselect(chip);
+  send(chip, 5, 3);
+  send(chip, 254, 8);
+  send(chip, 0x5678, 16);
+  deselect(chip);
+  CHECK(chip.words()[254] == 0x5678);
+}
+
+TEST_CASE("The 93C66 has 512 bytes in byte organisation", "[nmc93c46]") {
+  Nmc93c46 chip(Nmc93c46::Organisation::kBytes, Nmc93c46::Kind::k93C66);
+  send(chip, 4, 3);
+  send(chip, 0x180, 9);
+  deselect(chip);
+  send(chip, 5, 3);
+  send(chip, 511, 9);
+  send(chip, 0x12, 8);
+  deselect(chip);
+
+  CHECK(chip.words().size() == 256);
+  CHECK(chip.words()[255] == 0xFF12);
+}
+
+TEST_CASE("The 93C76 has an address bit more than it looks at", "[nmc93c46]") {
+  Nmc93c46 chip(Nmc93c46::Organisation::kWords, Nmc93c46::Kind::k93C76);
+  std::array<std::uint16_t, 512> words{};
+  words[3] = 0x1234;
+  chip.set_words(words);
+  send(chip, 6, 3);
+  send(chip, 0x203, 10);
+  CHECK(read_word(chip) == 0x1234);
 }
 
 } // namespace vitrine::devices

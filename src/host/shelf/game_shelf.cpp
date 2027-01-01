@@ -44,6 +44,15 @@ std::string lower(std::string text) {
   return text;
 }
 
+std::string recent_key(const std::filesystem::path& path) {
+  auto key = utf8(path.lexically_normal());
+#ifdef _WIN32
+  std::ranges::replace(key, '\\', '/');
+  std::ranges::transform(key, key.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+#endif
+  return key;
+}
+
 // A PlayStation disc's first sectors out of a compressed image or a cue sheet's track, where the file's own start says
 // nothing: those with the volume's name and the licence, the others empty. Empty if it is another disc.
 std::vector<std::uint8_t> playstation_header(const std::filesystem::path& path, std::span<const std::uint8_t> start) {
@@ -247,7 +256,9 @@ void GameShelf::set_games(std::vector<ShelfGame> games) {
   save();
 }
 
-std::vector<std::size_t> GameShelf::find(std::string_view search) const {
+std::vector<std::size_t> GameShelf::find(std::string_view search) const { return find(search, {}); }
+
+std::vector<std::size_t> GameShelf::find(std::string_view search, std::span<const RecentMedia::Entry> recent) const {
   std::vector<std::string> words;
   std::string word;
   for (const char c : lower(std::string(search)) + " ") {
@@ -268,6 +279,30 @@ std::vector<std::size_t> GameShelf::find(std::string_view search) const {
     }
   }
   found.insert(found.end(), inside.begin(), inside.end());
+  if (!recent.empty()) {
+    std::map<std::string, std::size_t> ranks;
+    for (std::size_t rank = 0; rank < recent.size(); ++rank) {
+      for (const auto& path : recent[rank]) {
+        ranks.try_emplace(recent_key(path), rank);
+      }
+    }
+    std::vector<std::pair<std::size_t, std::size_t>> ranked;
+    ranked.reserve(found.size());
+    for (const auto game : found) {
+      std::size_t rank = recent.size();
+      for (const auto& path : games_[game].files) {
+        if (const auto at = ranks.find(recent_key(path)); at != ranks.end()) {
+          rank = std::min(rank, at->second);
+        }
+      }
+      ranked.push_back({game, rank});
+    }
+    std::stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+    found.clear();
+    for (const auto& ranked_game : ranked) {
+      found.push_back(ranked_game.first);
+    }
+  }
   return found;
 }
 

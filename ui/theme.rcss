@@ -99,6 +99,8 @@ body {
 .machine-name { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .machine-year { flex: 0 0 auto; margin-left: 8dp; font-size: 13dp; color: #8b95a7; }
 .machine.selected { background-color: #3fa9f5; color: #04111d; font-weight: 600; }
+.machine-maker { color: #8b95a7; }
+.machine.selected .machine-maker { color: #04111d; font-weight: 400; }
 .machine.selected .machine-year { color: #04111d; font-weight: 400; }
 .no-match { flex: 100 1 0; font-size: 15dp; color: #a3adbf; }
 .start-foot { display: flex; flex-direction: row; margin-top: 10dp; font-size: 12dp; color: #717d93; }
@@ -339,6 +341,7 @@ body {
 .fw-reset { color: #83aaff; cursor: pointer; margin: 6dp 0 0 10dp; font-size: 12dp; }
 .fw-reset:hover { color: #ffffff; }
 .fw-dumps { margin-top: 8dp; padding: 8dp 10dp; background-color: #10151f; border-radius: 7dp; }
+.fw-section { font-size: 15dp; font-weight: bold; margin: 10dp 0 12dp 0; }
 .fw-dump-title { font-size: 11dp; color: #7d889c; margin-bottom: 4dp; }
 .fw-dump { font-size: 12dp; color: #a1acc0; padding: 3dp 0; }
 .fw-dump-info { font-size: 11dp; color: #7d889c; margin-top: 1dp; overflow-wrap: break-word; }
@@ -5716,3 +5719,22 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .about-row .group-heading { margin: 10dp 0 8dp 0; }
 .about-words { margin-top: 2dp; font-size: 13dp; line-height: 19dp; color: #a9b2c3; white-space: pre-wrap; word-break: break-word; }
 #about-text.licence .about-words { font-family: "JetBrains Mono"; font-size: 11dp; line-height: 16dp; }
+
+/* The order of the lists of machines and games. */
+.shelf-order { justify-content: flex-start; max-width: none; margin: -6dp 0 10dp 0; }
+.shelf-order .pill { margin: 2dp 6dp 2dp 0; }
+
+/* The LX387: a cream case and Italian rows, with dark alphanumeric keys, grey controls and red BREAK keys. */
+.osk.z80ne { background-color: #b9b3a3f2; border-color: #e0dac9; }
+.osk.z80ne .osk-row { height: 46dp; }
+.osk.z80ne .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f2efe5;
+  background-color: #34383c; border: 1dp #62666a; border-bottom-color: #1c1f22; border-right-color: #1c1f22;
+}
+.osk.z80ne .osk-key:hover { background-color: #464a4e; }
+.osk.z80ne .osk-key.modifier { background-color: #777b80; border-color: #9da1a5; border-bottom-color: #50545a; border-right-color: #50545a; }
+.osk.z80ne .osk-key.accent { background-color: #b84a3e; border-color: #d66b60; border-bottom-color: #7a2b23; border-right-color: #7a2b23; }
+.osk.z80ne .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.z80ne .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 14dp; text-align: center; }
+.osk.z80ne .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
+.osk.z80ne .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 9dp; color: #d9d6c8; text-align: center; }

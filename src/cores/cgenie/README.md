@@ -4,7 +4,7 @@ EACA's Colour Genie EG2000 (the European and New Zealand models). The machine, f
 settings, media and tests are in [`docs/cgenie.md`](../../../docs/cgenie.md).
 
 - `cgenie.cpp` — the machine: the clocks, the memory map, the control port, the AY and its joystick
-  ports, the cassette, the EG2013's memory map, the monitor feed, media and services.
+  and printer ports, the cassette, the EG2013's memory map, the monitor feed, media and services.
 - `video.cpp` — the 40-column text and 160 x 96 four-colour display from the 6845's registers, the
   16-colour palettes and the background/border.
 - `keyboard.cpp` — the scanned matrix and the on-screen keyboard.

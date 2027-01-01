@@ -311,6 +311,8 @@ in 52 bytes; it is accepted in the HOME ROM's place (`zx.romts2068home`). None o
   each bitmap byte; 6 the 512 by 192 one, with alternate columns from the two files. The picture is always drawn two
   pixels to a Spectrum pixel, so a program may change mode in mid-frame. The TS2068's pixels are 0.87 as wide as they
   are high on an NTSC set.
+- **ULAplus**: when fitted, the Spectrum and 8 by 1 modes use the 64-colour attribute palette, and the second screen
+  uses it too. The 512-pixel mode's colours are unchanged.
 - **Timing**: contention is the 48K's pattern over &4000-&7FFF, whichever bank is there. The first pixel comes at
   T-state 14,321 on the PAL machines and 9,169 on the TS2068 (Fuse's figures). There is no floating bus.
 
@@ -325,7 +327,7 @@ Horace, Androids, Crazy Bugs!, Penetrator and Shadow of the Unicorn (machine-cod
 `.szx` snapshots keep the machine and its two registers.
 
 **Not there**: the Timex FDD 3 and 3000 disk systems, the TS2040 printer beyond what the ZX Printer option covers, and
-the bus expansion unit. ULAplus, TurboSound and the Spectrum's disk interfaces are not offered on these machines. The
+the bus expansion unit. TurboSound and the Spectrum's disk interfaces are not offered on these machines. The
 contention figures are Fuse's and have not been checked against hardware here.
 
 Sources: the TS2068 Technical Manual, Fuse (GPL-2.0-or-later) and libspectrum's timings.

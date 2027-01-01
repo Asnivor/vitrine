@@ -617,6 +617,22 @@ file can also be chosen by hand for any id.
 | `sorcerer.exchr1` | Sorcerer character ROM (128 characters, &F800-&FBFF) | **required** | no | `EXCHR-1.20d`, 1024, `2bf07a59c506b6e0c01ec721fb7b747b20f5dced`, `4a7e1cdd`, ideal |
 | `sorcerer.exm011_1` | Sorcerer II monitor ROM, first half (&E000-&E7FF) | optional | no | `EXM011 1.1e (exm011-1.1e)`, 2048, `d7e0ada64d72d33e0790690be86a36020b41fd0d`, `af9394dc`, ideal |
 | `sorcerer.exm011_2` | Sorcerer II monitor ROM, second half (&E800-&EFFF) | optional | no | `EXM011 2.2e (exm011-2.2e)`, 2048, `b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0`, `49978d6c`, ideal |
+| `sorcerer.exmon12_1` | EXMON 1.2 monitor ROM, first half (&E000-&E7FF) | optional | no | `EXMON 1.2 ex1-2.1e (CRC 7f915d7b)`, 2048, `9b8cd779019bd736595af888dc86b1ec0e7066c2`, ideal |
+| `sorcerer.exmon12_2` | EXMON 1.2 monitor ROM, second half (&E800-&EFFF) | optional | no | `EXMON 1.2 ex1-2.2e (CRC dc859453)`, 2048, `c3130a34365a1a7c5ef63188ade90a17780d7b0a`, ideal |
+| `sorcerer.dwmon22a_1` | DWMON 2.2A monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2A dwmon22a.1e (CRC 82f78769)`, 2048, `6b999738c160557452fc25cbbe9339cfe651768b`, ideal |
+| `sorcerer.dwmon22a_2` | DWMON 2.2A monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2A dwmon22a.2e (CRC 6239871b)`, 2048, `e687bc9669c310a3d2debb87f79d168017f35f34`, ideal |
+| `sorcerer.dwmon22c_1` | DWMON 2.2C monitor ROM, first half (&E000-&E7FF) | optional | no | `DWMON 2.2C dwmon22c.1e (CRC a22db498)`, 2048, `ebedbce7454007f5a02fafe449fd09169173d7b3`, ideal |
+| `sorcerer.dwmon22c_2` | DWMON 2.2C monitor ROM, second half (&E800-&EFFF) | optional | no | `DWMON 2.2C dwmon22c.2e (CRC 7b22b65a)`, 2048, `7f23dd308f34b6d795d6df06f2387dfd17f69edd`, ideal |
+| `sorcerer.ddmon13_1` | DDMON 1.3 monitor ROM, first half (&E000-&E7FF) | optional | no | `DDMON 1.3 ddmon.1e (CRC 6ce481da)`, 2048, `c927762b29a281b7c13d59bb17ea56494c64569b`, ideal |
+| `sorcerer.ddmon13_2` | DDMON 1.3 monitor ROM, second half (&E800-&EFFF) | optional | no | `DDMON 1.3 ddmon.2e (CRC 50069b13)`, 2048, `0808018830fac15cceaed8ff2b19900f77447470`, ideal |
+| `sorcerer.adsmon_1` | ADSMON monitor ROM, first half (&E000-&E7FF) | optional | no | `ADSMON adsmon.1e (CRC 460f981a)`, 2048, `bdae1d87b9e8ae2cae11663acd349b9ed2387094`, ideal |
+| `sorcerer.adsmon_2` | ADSMON monitor ROM, second half (&E800-&EFFF) | optional | no | `ADSMON adsmon.2e (CRC cb3f1dda)`, 2048, `3fc14306e83d73b9b9afd9b543566e52ba3e008f`, ideal |
+| `sorcerer.tvimonc15_1` | TVI-MON C V1.5 monitor ROM, first half (&E000-&E7FF) | optional | no | `TVI-MON C V1.5 tvc-1.1e (CRC efc15a18)`, 2048, `3dee821270a0d83453b18baed88a024dfd0d7a6c`, ideal |
+| `sorcerer.tvimonc15_2` | TVI-MON C V1.5 monitor ROM, second half (&E800-&EFFF) | optional | no | `TVI-MON C V1.5 tvc-2.2e (CRC bc194487)`, 2048, `dcfd916558e3e3be22091c5558ea633c332cf6c7`, ideal |
+| `sorcerer.esag13b_right` | ESAG 1.3/B monitor ROM, first half (&E000-&E7FF) | optional | no | `ESAG 1.3/B right.1e (CRC 95586fea)`, 4096, `9263b0c5f059b70799e0704aa18437b04487e1b0`, ideal |
+| `sorcerer.esag13b_left` | ESAG 1.3/B monitor ROM, second half (&E800-&EFFF) | optional | no | `ESAG 1.3/B left.2e (CRC 153d1628)`, 4096, `e9421e8eeaa5945d0e1e5135058bfe9796db8458`, ideal |
+| `sorcerer.smn65813c_1` | Standard Monitor 658 ver 1.3/C, first half (&E000-&E7FF) | optional | no | `SM658 13c.1e (CRC c3c56505)`, 2048, `6b88f9911b897825b10f8184ddf27af5d8cbdc4d`, ideal |
+| `sorcerer.smn65813c_2` | Standard Monitor 658 ver 1.3/C, second half (&E800-&EFFF) | optional | no | `SM658 13c.2e (CRC e1ac92a8)`, 2048, `302096c500cc87f0441f000a01b5ddfa3c102662`, ideal |
 | `sorcerer.diskboot` | Sorcerer Micropolis disk boot ROM (&BC00-&BCFF) | optional | no | `DiskBoot (1979)(Exidy Inc.)`, 256, `cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b`, `d82a40d6`, ideal |
 | `sorcerer.videodisk` | Sorcerer video/disk unit boot ROM (&BF00-&BFFF) | optional | no | `boot.bin (video/disk unit)`, 256, `99678e3cc4f315a0cf7d52aae511e405dc314190`, `352e36bc`, ideal |
 | `sorcerer.basic` | Standard BASIC ROM-PAC (8K), put in for a BASIC tape that is started | optional | no | `exidy standard basic v1.rom`, 8192, `d9e6d50b97b6777720ca32c31760ed3d62dbe3fd`, `3468d561`, ideal |
@@ -2917,7 +2933,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `pcw16.system` | PcW16 flash memory with system 1.12 | **required** | yes | `pcw045.sys`, 524288, `8a5c05de92e7b2c5acdfb038217503ad363285b5`, `c642f498`, ideal |
+| `pcw16.system` | PcW16 flash memory with system 1.12 | **required** | no | `pcw045.sys`, 524288, `8a5c05de92e7b2c5acdfb038217503ad363285b5`, `c642f498`, ideal |
 
 ## LSI Octopus (`octopus`)
 

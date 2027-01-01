@@ -45,6 +45,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <sstream>
 #include <stdexcept>
@@ -780,6 +781,11 @@ App::App(Options options)
     }
   });
   wire_shelf();
+  ui_->list_machines_by(frontend::machine_order(config_.get_string("launcher/order", "name")),
+                        [this](frontend::MachineOrder order) {
+                          config_.set_string("launcher/order", std::string(frontend::to_string(order)));
+                          save_config();
+                        });
   if (state_ == State::Launcher) {
     select_machine(options_.choose_core.empty() ? config_.get_string("launcher/last_core", "zxspectrum")
                                                 : options_.choose_core);
@@ -880,7 +886,7 @@ void App::read_config() {
   host_settings_ = config_.get_settings("host", host_schema(), nullptr);
   dump_settings_ = config_.get_settings("recording", host::dump_schema(), nullptr);
   view_settings_ = config_.get_settings("view", view_schema(), nullptr); // older builds kept device options here
-  if (config_.get_int("devices/keyboard_zoom", -1) >= 0) {
+  if (config_.contains("devices")) {
     devices_settings_ = config_.get_settings("devices", devices_schema(), &problems);
   } else {
     // first run after the split: the options from where older builds kept them
@@ -1504,6 +1510,9 @@ host::FirmwareManager& App::firmware() {
     for (const auto& [id, path] : config_.get_string_map("firmware/overrides")) {
       firmware_->set_override(id, path_from_utf8(path.c_str()));
     }
+    for (const auto& [id, path] : config_.get_string_map("artwork/overrides")) {
+      firmware_->artwork().choose(id, path_from_utf8(path.c_str()));
+    }
   }
   return *firmware_;
 }
@@ -1619,6 +1628,7 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
       }
       system.rows.push_back(std::move(row));
     }
+    list_artwork(*factory, system.rows);
     if (!system.rows.empty() || !firmware_core_.empty()) {
       systems.push_back(std::move(system));
     }
@@ -1626,7 +1636,61 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
   ui_->show_firmware(std::move(systems), firmware_core_.empty());
 }
 
+// The artwork of a core's games, below its firmware: what was found for each, and by what.
+void App::list_artwork(const emu::CoreFactory& factory, std::vector<Ui::FirmwareRow>& rows) {
+  const auto games = factory.artwork();
+  const auto matches = firmware().artwork().find(games);
+  for (std::size_t at = 0; at < games.size(); ++at) {
+    using How = host::ArtworkMatch::How;
+    const auto& match = matches[at];
+    Ui::FirmwareRow row;
+    row.heading = at == 0 ? "Artwork" : "";
+    row.id = std::string(emu::kArtworkFile) + games[at].id;
+    row.description = games[at].title;
+    row.detail = games[at].adds + "  /  " +
+                 host::describe(match, (games[at].set.empty() ? games[at].id : games[at].set) + ".zip");
+    row.overridden = firmware().artwork().choices().contains(games[at].id);
+    row.status = match.found()                     ? "Found"
+                 : match.how == How::Ambiguous     ? "Which game?"
+                 : match.how == How::ChosenMissing ? "File missing"
+                                                   : "Not installed";
+    row.state = match.found() ? "ok" : match.how == How::None ? "optional" : "warn";
+    rows.push_back(std::move(row));
+  }
+}
+
+void App::choose_artwork(const std::string& id, bool clear) {
+  const auto apply = [this, id](const std::filesystem::path& path) {
+    if (!ui_->firmware_open() || state_ != State::Launcher) {
+      return;
+    }
+    if (const auto fault = path.empty() ? std::string{} : host::artwork_fault(path); !fault.empty()) {
+      notify("This file can't be used as artwork: " + fault);
+      return;
+    }
+    auto choices = config_.get_string_map("artwork/overrides");
+    if (path.empty()) {
+      choices.erase(id);
+    } else {
+      choices[id] = reinterpret_cast<const char*>(path.u8string().c_str());
+    }
+    firmware().artwork().choose(id, path);
+    config_.set_string_map("artwork/overrides", choices);
+    save_config();
+    show_firmware(firmware_core_);
+  };
+  if (clear) {
+    apply({});
+  } else {
+    dialogs_->open({{"Artwork", "zip;png"}, {"All files", "*"}}, firmware().artwork().folder(), apply);
+  }
+}
+
 void App::choose_firmware(const std::string& id, bool clear) {
+  if (id.starts_with(emu::kArtworkFile)) {
+    choose_artwork(id.substr(emu::kArtworkFile.size()), clear);
+    return;
+  }
   auto apply = [this, id](const std::filesystem::path& path) {
     if (!ui_->firmware_open() || state_ != State::Launcher) {
       return;
@@ -1830,7 +1894,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   input_chain_ = {};
   (void)firmware();
   host::SessionOptions session_options;
-  session_options.firmware = firmware_->provider(factory->firmware());
+  session_options.firmware = firmware_->provider(*factory);
   session_options.message = [this](std::string_view m) { notify(std::string(m)); };
   session_options.image_changes = image_changes_policy();
   debug_->attach(nullptr); // before the machine it may be tracing goes
@@ -1896,8 +1960,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   key_priority_ = key_priority(config_.get_string(core_path(core_id, "key_priority"), config_.get_string("key_priority", "")));
   ui_->set_key_priority(to_string(key_priority_), label(key_priority_));
 
-  // Write everything back, defaults included, so config.json shows every option. (A movie's own
-  // settings are used for its playback only, not saved as the user's.)
+  // A movie's own settings are used for its playback only, not saved as the user's.
   if (!sync_override && !playing_) {
     host::save_sync_settings(config_, *factory, sync);
   }
@@ -1981,17 +2044,7 @@ void App::update_info() {
   } else {
     ui_->set_input_display("");
   }
-  const Uint64 now = SDL_GetTicksNS();
-  const auto frame = session_->core().counters().frame;
-  if (fps_window_start_ == 0 || frame < fps_window_frame_) {  // first time, or rewound / loaded
-    fps_window_start_ = now;
-    fps_window_frame_ = frame;
-  } else if (now - fps_window_start_ >= 500'000'000) {
-    const double seconds = static_cast<double>(now - fps_window_start_) / 1e9;
-    fps_ = static_cast<double>(frame - fps_window_frame_) / seconds;
-    fps_window_start_ = now;
-    fps_window_frame_ = frame;
-  }
+  fps_ = speed_meter_.rate(SDL_GetTicksNS());
   update_rewind_racing();
   if (!fps && !counter && !lag) {
     ui_->set_info("");
@@ -4587,7 +4640,12 @@ void App::stop_core() {
   update_window_title(nullptr, nullptr);
   set_state(State::Launcher);
   if (selected_game() != nullptr) {
-    select_game(shelf_selected_);  // back where it was chosen
+    if (shelf_recent_ && shelf_selected_ >= 0) {
+      list_shelf(); // the game just played is the first now
+      select_game(0);
+    } else {
+      select_game(shelf_selected_); // back where it was chosen
+    }
   } else {
     select_machine(config_.get_string("launcher/last_core", "zxspectrum"));
   }
@@ -4697,6 +4755,9 @@ void App::look_ahead(const emu::InputFrame& input) {
 void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
   const int skip = std::stoi(speed_settings_.get_string("frame_skip"));
   const bool auto_minimize = speed_settings_.get_bool("auto_minimize_skipping");
+  if (count > 0) {
+    speed_meter_.begins(session_->core().counters().frame, SDL_GetTicksNS());
+  }
   for (int i = 0; i < count; ++i) {
     if (lua_) {
       lua_->before_frame();  // onframestart may call joypad.set for this very frame
@@ -5317,6 +5378,11 @@ void App::attach_printer() {
         save_printout(false);
       }
     });
+    session_->set_printer_text_sink([this](std::span<const char> text) {
+      if (printout_ != nullptr) {
+        printout_->add_text(text);
+      }
+    });
   }
 }
 
@@ -5335,6 +5401,12 @@ void App::save_printout(bool finished) {
     notify("Could not write " + printout_path_.string());
   } else if (finished) {
     notify(std::format("Printout saved: {} ({} rows)", printout_path_.filename().string(), printout_->rows()));
+  }
+  if (!printout_->text().empty()) {
+    auto text_path = printout_path_;
+    text_path.replace_extension(".txt");
+    std::ofstream text(text_path);
+    text.write(printout_->text().data(), static_cast<std::streamsize>(printout_->text().size()));
   }
   if (finished) {
     printout_.reset();

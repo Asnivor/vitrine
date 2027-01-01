@@ -205,6 +205,14 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(rca, "tmc600", "=") == "2:Key Shift 4:Key Shift,Key - 1:Key Shift 4:");
 }
 
+TEST_CASE("A PC-1500 text file is made into a BASIC typing script", "[typing][pc1500]") {
+  CHECK(loading("pc1500", "hello.bas", bytes("10 PRINT \"HELLO\"\r\n20 END\r\n")) ==
+        "~250{Key CL}NEW{Key 0}\n10 PRINT \"HELLO\"\n20 END\n{Key MODE}RUN\n");
+  CHECK(loading("pc1500", "hello.txt", bytes("10 PRINT 6*7\n20 END")) ==
+        "~250{Key CL}NEW{Key 0}\n10 PRINT 6*7\n20 END\n{Key MODE}RUN\n");
+  CHECK(loading("pc1500", "hello.bin", bytes("10 END")).empty());
+}
+
 TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
   const auto svi = [](std::string_view kind) { return bytes(std::string(16, 'U') + "\x7F" + std::string(kind)); };
   CHECK(loading("svi", "a.cas", svi("\xD3")) == "~200CLOAD\n{Play}{Tape}RUN\n");
@@ -398,6 +406,14 @@ TEST_CASE("An Elwro 800 Junior starts CP/J, or its BASIC loads a disk's first pr
   const std::vector<std::pair<std::string, std::string>> elwro{{"machine", "Elwro800Junior"}};
   const std::vector<std::uint8_t> blank(100);
   CHECK(loading("zxspectrum", "a.dsk", blank, elwro) == "~250{Control}~10{Symbol Shift+Dos}~10\n");
+}
+
+TEST_CASE("An MTX FDX boot types only for a type 07 disk", "[typing][mtx]") {
+  const std::vector<std::pair<std::string, std::string>> fdx{{"disk_system", "FDX"}};
+  const std::vector<std::uint8_t> type03(320 * 1024);
+  const std::vector<std::uint8_t> type07(640 * 1024);
+  CHECK(loading("mtx", "type03.mfloppy", type03, fdx).empty());
+  CHECK(loading("mtx", "type07.mfloppy", type07, fdx) == "~2500B007\n");
 }
 
 TEST_CASE("The Aleste starts MSX-DOS by itself, and a CPC's media with SHIFT held", "[typing]") {

@@ -2,10 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/floppy/media/amiga_format.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <new>
@@ -45,7 +49,138 @@ std::vector<std::uint8_t> make_scp_track(int start_track, int end_track, int hea
   return image;
 }
 
+std::vector<std::uint8_t> make_scp_revolutions(const std::vector<std::shared_ptr<const MfmTrack>>& tracks) {
+  std::vector<std::vector<std::uint8_t>> flux;
+  std::size_t flux_size = 0;
+  for (const auto& track : tracks) {
+    std::vector<std::uint8_t> intervals;
+    int prev = -1;
+    for (int i = 0; i < track->cell_count(); ++i) {
+      if (!track->cell(i)) {
+        continue;
+      }
+      const auto ticks = static_cast<std::uint32_t>((i - prev) * 2000 / 25);
+      prev = i;
+      intervals.push_back(static_cast<std::uint8_t>(ticks >> 8));
+      intervals.push_back(static_cast<std::uint8_t>(ticks));
+    }
+    flux_size += intervals.size();
+    flux.push_back(std::move(intervals));
+  }
+
+  constexpr std::size_t kTrackHeader = 16;
+  const std::size_t tdh = 0x10 + 168 * 4;
+  std::vector<std::uint8_t> image(tdh + kTrackHeader + flux_size, 0);
+  image[0] = 'S';
+  image[1] = 'C';
+  image[2] = 'P';
+  image[0x05] = static_cast<std::uint8_t>(tracks.size());
+  image[0x06] = 0;
+  image[0x07] = 0;
+  image[0x0A] = 1;
+  for (int k = 0; k < 4; ++k) {
+    image[0x10 + k] = static_cast<std::uint8_t>(tdh >> (8 * k));
+  }
+  image[tdh] = 'T';
+  image[tdh + 1] = 'R';
+  image[tdh + 2] = 'K';
+
+  std::size_t offset = kTrackHeader;
+  for (std::size_t rev = 0; rev < flux.size(); ++rev) {
+    const std::size_t triplet = tdh + 4 + rev * 12;
+    const auto count = static_cast<std::uint32_t>(flux[rev].size() / 2);
+    for (int k = 0; k < 4; ++k) {
+      image[triplet + 4 + k] = static_cast<std::uint8_t>(count >> (8 * k));
+      image[triplet + 8 + k] = static_cast<std::uint8_t>(offset >> (8 * k));
+    }
+    std::ranges::copy(flux[rev], image.begin() + static_cast<std::ptrdiff_t>(tdh + offset));
+    offset += flux[rev].size();
+  }
+  return image;
+}
+
+std::shared_ptr<const MfmTrack> corrupt_cell(const std::shared_ptr<const MfmTrack>& track, int cell) {
+  auto packed = track->packed_cells();
+  packed[static_cast<std::size_t>(cell >> 3)] ^= static_cast<std::uint8_t>(1 << (cell & 7));
+  return std::make_shared<const MfmTrack>(std::move(packed), track->cell_count());
+}
+
 } // namespace
+
+TEST_CASE("Flux revolution: FM sectors choose the better revolution", "[scp][revolution][fm]") {
+  std::vector<TrackSector> spoiled;
+  spoiled.push_back({0, 0, 1, 2, std::vector<std::uint8_t>(256, 1)});
+  spoiled.push_back({0, 0, 2, 2, std::vector<std::uint8_t>(256, 2)});
+  spoiled[0].data_crc_error = true;
+  const auto first = fm_format::build_standard_track(spoiled);
+
+  std::vector<TrackSector> clean;
+  clean.push_back({0, 0, 1, 2, std::vector<std::uint8_t>(256, 1)});
+  clean.push_back({0, 0, 2, 2, std::vector<std::uint8_t>(256, 2)});
+  const auto second = fm_format::build_standard_track(clean);
+
+  const std::vector<std::shared_ptr<const MfmTrack>> revolutions{first, second};
+  CHECK(best_revolution(revolutions) == 1);
+
+  const auto disk = load_disk_image(make_scp_revolutions(revolutions));
+  const auto track = disk.track(0, 0);
+  REQUIRE(track);
+  WeakBitRng rng;
+  int good = 0;
+  for (const auto& loc : fm_format::decode_sector_locations(*track, rng)) {
+    good += loc.sector.id_crc_ok && loc.sector.data_crc_ok ? 1 : 0;
+  }
+  CHECK(good == 2);
+}
+
+TEST_CASE("Flux revolution: Amiga sectors choose the better revolution", "[scp][revolution][amiga]") {
+  std::vector<std::uint8_t> data(amiga_format::kSectorBytes * 11);
+  const auto clean = amiga_format::build_track(0, 0, data);
+  const auto spoiled = corrupt_cell(clean, amiga_format::kHeaderCells + 17); // a data cell: a clock is ignored
+
+  const std::vector<std::shared_ptr<const MfmTrack>> revolutions{spoiled, clean};
+  CHECK(best_revolution(revolutions) == 1);
+
+  const auto disk = load_disk_image(make_scp_revolutions(revolutions));
+  const auto track = disk.track(0, 0);
+  REQUIRE(track);
+  int good = 0;
+  for (const auto& loc : amiga_format::decode_sector_locations(*track)) {
+    good += loc.sector.id_crc_ok && loc.sector.data_crc_ok ? 1 : 0;
+  }
+  CHECK(good == 11);
+}
+
+TEST_CASE("Flux revolution: MFM keeps equal-tie and no-sector behaviour", "[scp][revolution][mfm]") {
+  std::vector<TrackSector> sectors;
+  for (int i = 0; i < 9; ++i) {
+    TrackSector sector;
+    sector.c = 0;
+    sector.r = static_cast<std::uint8_t>(i + 1);
+    sector.n = 2;
+    sector.data.resize(512);
+    sectors.push_back(std::move(sector));
+  }
+  sectors[0].data_crc_error = true;
+  const auto first = mfm_format::build_standard_track(sectors);
+  sectors[0].data_crc_error = false;
+  const auto second = mfm_format::build_standard_track(sectors);
+
+  const std::vector<std::shared_ptr<const MfmTrack>> mfm_revolutions{first, second};
+  CHECK(best_revolution(mfm_revolutions) == 1);
+  CHECK(best_revolution(std::span<const std::shared_ptr<const MfmTrack>>{mfm_revolutions.data(), 1}) == 0);
+
+  sectors[0].data_crc_error = false;
+  const auto equal = mfm_format::build_standard_track(sectors);
+  const std::vector<std::shared_ptr<const MfmTrack>> equal_revolutions{equal, equal};
+  CHECK(best_revolution(equal_revolutions) == 0);
+
+  const std::vector<std::uint8_t> empty_cells(100);
+  const auto unknown_first = std::make_shared<const MfmTrack>(empty_cells, 800);
+  const auto unknown_second = std::make_shared<const MfmTrack>(empty_cells, 800);
+  const std::vector<std::shared_ptr<const MfmTrack>> unknown_revolutions{unknown_first, unknown_second};
+  CHECK(best_revolution(unknown_revolutions) == 0);
+}
 
 TEST_CASE("SCP: an enormous revolution count does not reserve the file", "[scp][malformed]") {
   std::vector<std::uint8_t> image(44, 0);

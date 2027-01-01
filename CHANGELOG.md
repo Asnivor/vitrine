@@ -3,6 +3,65 @@
 
 Changes that users will notice. For the technical details see the commit history.
 
+## 0.3.0 (2027-01-01)
+
+- Saturn games run at the speed they should. In 0.2.0 its recompiler, and its use of a second processor of your computer, stayed off until you changed one of its settings while it ran, which halved its speed. The Poisk forgot the volume you had set in the same way.
+- The Saturn is also faster in itself: its sound, and its sprites and polygons, now have a processor each. That needs a computer with six processors or more (counted as Windows does, with two for most cores), and can be switched off in the machine's settings. The timing has changed slightly, so Saturn movies recorded with an earlier version may no longer play back exactly.
+- *Silent Hill* on the PlayStation no longer freezes for a few seconds at a time. Other PlayStation games may have had the same fault.
+- Music and speech that PlayStation games play from the disc no longer crackle in games that keep asking the drive for its place. *Street Fighter Alpha 3* and *Mega Man X4* did.
+- The start screen lists the machines by name, by maker or by year, as you choose, and remembers it.
+- The speed shown by **Show FPS** is steady when the machine is. It used to jump between 58 and 62 in games that ran at exactly their own speed.
+- LCD games show their printed background and the Vectrex its coloured overlays, if you have the artwork. Put MAME's zip files or your own PNG pictures into the `screen-artwork` folder. The firmware page shows what was found.
+- The Vectrex has a bezel of its own case, and so do most of the LCD games: the Game & Watch series, and those of Konami, Tiger, Elektronika and Tronica.
+- The Kaypro, Zorba, Visual 1050, Tiki 100, alphaTronic PC and Zenith Z-100 can receive a text file through their serial
+  port, as if another computer were sending it.
+- The Victor 9000 takes disks as Applesauce's flux images (`.a2r`).
+- The Videoton TVC takes cartridges in `.rom` files.
+- The Commodore 128 starts CP/M from its system disk. It used to stop at "BOOTING ...".
+- The Vectrex looks more like the real one. Bright lines and dots have a glow, and come through the coloured overlay nearly white. The overlay's border and title are bright enough to read. New settings: **Glow**, **Overlay's printing** and **Overlay's tint**.
+- The Vectrex fills the window in the bezel's **Picture first** view. It used to stop at a whole multiple of its size.
+- The PC-98, IBM PC, Amiga, Macintosh, Archimedes and Sprinter take CD images of 256 MB and more in one file, which they refused.
+- The ZX80 with the 8K ROM draws whole characters. Their upper lines were shown twice and their lower ones left out.
+- Tapes on the Z80NE start by themselves, and load much faster. Those of the ZX80 and ZX81 load faster too, about seven times on the ZX81.
+- The Z80NE's disk drives run on for four seconds after they are used, as the real ones do.
+- Tape recorders on the RC759 and the Compis, and recording on the MZ-2500.
+- Printing on more machines: the Osborne 1 (serial and parallel), the serial printer port of the later Kaypros,
+  MS-DOS's `PRN` on the RM Nimbus, `AUX` on the LSI Octopus, and the serial ports of the Tiki 100, Zenith Z-100,
+  Visual 1050, Philips :YES, Olivetti M20, Zorba, Epson QX-10, alphaTronic PC, Memotech RS128, CBM-II, Apple III and
+  Dragon 64.
+- The Bit 90 takes the ColecoVision's other controllers: the Super Action Controllers, the steering wheel and the Roller Controller.
+- The Sega SC-3000 prints: BASIC's `LPRINT` and `LLIST`, and the printer of the SF-7000 disk unit.
+- Coleco Adam: the 1.44 MB disk controller reads its disks; before, nothing started from one. Disk files of odd sizes
+  work as well (Buck Rogers, Donkey Kong Jr, Jeopardy, Super Zaxxon, 2010, Modem Chess).
+- The configuration now keeps only the settings and hotkeys you have changed. When a later version comes with a better standard setting, you get it unless you chose your own.
+- The Laser 2001 and Salora Manager format disks and save programs on them, and the media tool makes new disks for them.
+- The Tandy 2000 shows underlined text and its block graphics, and the Game Master and Game Pocket Computer have a contrast setting.
+- More machines print, and what they print is kept in a file: the Acorn Atom, Colour Genie, CreatiVision, Einstein, Lviv, Tandy 2000, MC-10 and the Color Computers. The ZX Printer keeps its text as well as its picture.
+- The Epson HX-20 can have a second TF-20 disk unit, with drives C: and D:. The Super-80 also has drives C and D.
+- The ULAplus colours work on the Timex machines, and the Multiface One has its on/off switch.
+- The PV-2000, the VZ200 and the Aquarius can show their picture as a television does, with its colour fringes (the setting Signal or Picture).
+- Programs, disks and tapes of more kinds go in: Applesauce's flux images (`.a2r`) for the Apple II, IIGS and III, 80-track disks for the RC759, Microbee `.bin` programs, Nascom `.chr` character sets, Visual Memory `.vmi` files, and a CP/M `.com` by itself for the alphaTronic PC.
+- The Microbee records tapes. The MPF-II and TK2000 have a second recorder, which runs while MOTOR B is on.
+- The TRS-80 Model II can have four disk drives.
+- `vitrine-cli` can save the settings of a filmed screen under a name and use them again (`--film-save`, `--film-load`).
+- The list of games can show the ones you played last first.
+- The Dragon and the Color Computer can have four disk drives, and the Spectravideo SVI-318 and 328 have a printer.
+- Amiga: a setting chooses which game of a WHDLoad pack with several starts.
+- The media tool adds, renames and deletes files on VTech Laser and VZ disks, `.vz` programs among them.
+- The media tool adds, renames and deletes files on disks of the SF-7000, the EXL 100 and the Poly-8813.
+- The media tool changes files in folders on QL disks, and adds and removes partitions on a PC hard disk that has some already
+  (`vitrine-cli media add-partition` and `delete-partition`).
+- The media tool lists BASIC programs of the KC 85 and KC 87 (`.sss`).
+- The media tool writes hard disks as `.chd`, compressed or in the plain kind that MAME can write to; it converts hard
+  disks of more than 2 GB; and a file can be changed inside an `.hfe` disk image.
+- The Sharp PC-1500 takes BASIC listings (`.bas`, `.txt`): Vitrine types them in and runs them.
+- The EXL 100, the KC 85 and the Memotech MTX save tapes as `.k7`, `.kcc` and `.mtx`.
+- Saves are kept in more cartridges: Jaguar and Lynx games with larger memories, and the ColecoVision and Bit 90 cartridges that have one. The CC-40 and the QL's Thor keep their memory when you close them.
+- The Super Nintendo's Twin Tap, the Master System's Japanese Sports Pad and the Sord M5's Brno board ports are there. TS-Conf has the mouse's wheel, and the Aquarius's hand controllers use a gamepad's stick in all sixteen directions.
+- You can choose low batteries on the NC100 and NC200, the Manga-Juku, the Neo Geo Pocket and the Virtual Boy, to see what the machine does then.
+- You can hear the tape on the P2000T and the VG 5000, and choose the Sorcerer's monitor ROM.
+- The media tool changes disk images larger than 64 MB, and says when an archive has a password or is only one part of several.
+
 ## 0.2.0 (2026-12-31)
 
 - Every key of every machine now has a key on your keyboard, function keys included. Before, many computers had no function keys because Vitrine's hotkeys were in the way.

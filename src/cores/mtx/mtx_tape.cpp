@@ -3,6 +3,8 @@
 
 #include "cores/mtx/mtx_tape.h"
 
+#include "devices/storage/tape/formats/tape_formats.h"
+
 #include <algorithm>
 #include <stdexcept>
 
@@ -42,6 +44,61 @@ devices::TapeBlock mtx_record(std::span<const std::uint8_t> data, std::string ti
   b.add_info(devices::TapeInfo::DataLength, std::to_string(data.size()));
   b.add_info(devices::TapeInfo::PulseLength, std::to_string(kPeriodTstates));
   return b;
+}
+
+std::optional<std::vector<std::uint8_t>> write_mtx_tape(std::span<const devices::TapeBlock> blocks) {
+  std::vector<std::uint8_t> result;
+  for (const auto& block : blocks) {
+    if (!block.recorded && !block.data.empty()) {
+      result.insert(result.end(), block.data.begin(), block.data.end());
+      continue;
+    }
+    if (!block.recorded) {
+      return std::nullopt;
+    }
+
+    const auto runs = devices::tape_signal(std::vector<devices::TapeBlock>{block});
+    std::size_t sync = runs.size();
+    for (std::size_t i = 0; i + 1 < runs.size(); ++i) {
+      if (runs[i].level && runs[i + 1].level == false && runs[i].tstates >= 1200 && runs[i].tstates <= 1700 &&
+          runs[i + 1].tstates >= 2000 && runs[i + 1].tstates <= 2400) {
+        sync = i + 1;
+        break;
+      }
+    }
+    if (sync == runs.size()) {
+      return std::nullopt;
+    }
+
+    std::vector<std::uint8_t> decoded;
+    std::size_t at = sync + 1;
+    while (at + 15 < runs.size()) {
+      std::uint8_t byte = 0;
+      for (int bit = 0; bit < 8; ++bit) {
+        if (at + 1 >= runs.size() || runs[at].level == false || runs[at + 1].level == true) {
+          at = runs.size();
+          break;
+        }
+        const std::int64_t pair = runs[at].tstates + runs[at + 1].tstates;
+        if (pair >= 2600 && pair <= 3200) {
+          byte |= static_cast<std::uint8_t>(1 << bit);
+        } else if (pair < 1200 || pair > 1700) {
+          at = runs.size();
+          break;
+        }
+        at += 2;
+      }
+      if (at == runs.size()) {
+        break;
+      }
+      decoded.push_back(byte);
+    }
+    if (decoded.empty()) {
+      return std::nullopt;
+    }
+    result.insert(result.end(), decoded.begin(), decoded.end());
+  }
+  return result.empty() ? std::nullopt : std::optional<std::vector<std::uint8_t>>(std::move(result));
 }
 
 std::string mtx_tape_name(std::span<const std::uint8_t> data) {
