@@ -6,6 +6,7 @@
 
 #include "cores/registry.h"
 #include "cores/shared/tests/test_machine.h"
+#include "cores/z80ne/floppy.h"
 #include "host/typing/loading.h"
 #include "host/typing/typist.h"
 
@@ -262,4 +263,27 @@ TEST_CASE("Z80NE: a tape recorded on the LX385 comes back and loads again (local
   again.run(10);
   again.insert("tape", written->image, "recorded.csw");
   CHECK(again.session().core().service<emu::TapeDeckStatus>()->loaded());
+}
+
+TEST_CASE("Z80NE: the disk drives' motors run for four seconds after the last operation", "[z80ne]") {
+  constexpr std::int64_t kClock = 1'920'000;
+  cores::SlotBay bay;
+  cores::Lx390 board(bay, kClock);
+  board.write(1000, 6, 0x01);
+  CHECK(board.selected_drive() == 0);
+  CHECK_FALSE(board.motor_on()); // choosing a drive doesn't start it
+  board.write(1000, 0, 0x02);    // nor does a restore without the head
+  CHECK_FALSE(board.motor_on());
+  board.write(3 * kClock, 0, 0xD0);
+  board.write(3 * kClock, 0, 0x0A); // a restore with the head loaded
+  CHECK(board.motor_on());
+  std::int64_t now = 3 * kClock;
+  while ((board.read(now, 0) & 0x01) != 0 && now < 20 * kClock) {
+    now += 1000;
+  }
+  board.catch_up(now + 4 * kClock - 2000);
+  CHECK(board.motor_on());
+  board.catch_up(now + 4 * kClock + 2000);
+  CHECK_FALSE(board.motor_on());
+  CHECK(board.selected_drive() == 0);
 }

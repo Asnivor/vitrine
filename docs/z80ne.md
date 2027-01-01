@@ -81,14 +81,16 @@ the deck only while Play is down. There is no loader acceleration: the real UART
 
 A Western Digital FD1771 (FM, single density) at ports D0-D3 and D7 (command/status D0, track D1, sector D2, data D3
 and D7), built on the shared WD1772 in its FD1771 mode (`set_1771`), with the drive latch at D6: bits 0-3 choose up
-to four 5.25-inch drives, bit 5 the side; a write starts the selected drive's motor and deselects the others.
+to four 5.25-inch drives, bit 5 the side.
 Reading port D6 releases the boot EPROM's shadow over 0000-03FF (the ENH line). The bus is not inverted: MAME's
 driver complements every data byte to and from the controller, which the ROMs' plain FD1771 commands (0x07, 0x17,
 0x88, 0xA8, 0x1A) contradict; the listings and EP1390/EP2390 were followed instead. Disks are IMD, DMK, JV1/JV3
 (loaders shared with the TRS-80 formats, the FD1771 directory mark) and the flux images; four slots `disk1` to
 `disk4`; a written disk comes back in IMD (or as a captured flux image). Drive sounds and lights use the shared
-`DriveActivity`, `DiskInfo` and `DriveLight` services. The drives' motor spin-up is 1 ms (the extension's 3 s
-one-shot is not modelled: the ROMs read at once after starting a motor).
+`DriveActivity`, `DiskInfo` and `DriveLight` services. A command that loads the head starts
+the motors of all the drives, which share a line, and they run on for 4 seconds after the last operation, as Nuova
+Elettronica's article on the board (number 75) says. Their spin-up is 1 ms: the board's 75 ms wait for the head, and
+the 250 ms that the article gives for a Tandon to reach its speed, aren't there.
 
 NE-DOS (EP1390/EP2390) is TRS-80 compatible single density: 40 tracks, 10 sectors of 256 bytes numbered 0-9, the
 directory on track 17; SONE uses 10 sectors numbered 1-10 with the directory on track 3. z80ne.com's NE-DOS IMD

@@ -63,7 +63,10 @@ private:
     std::optional<Report> report;
   };
 
+  void command(std::uint8_t value);
   void select_drives(std::uint8_t value);
+  void advance_controller(std::int64_t now);
+  void set_motors(bool on);
   void point_controller();
   static devices::FloppyDriveProfile drive_profile() { return {40, 1, 300, 1, 12, 15}; }
 
@@ -72,6 +75,7 @@ private:
   std::array<devices::FloppyDrive, kDrives> drives_;
   std::array<FluxSlot, kDrives> slots_;
   std::int64_t caught_up_ = 0;
+  std::int64_t motor_until_ = 0; // when the motors' one-shot ends
   int selected_ = -1;
   int side_ = 0;
   mutable std::array<CachedReport, kDrives> reports_;

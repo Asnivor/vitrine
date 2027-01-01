@@ -47,6 +47,10 @@ devices::FluxDisk load_disk(std::span<const std::uint8_t> image, std::string_vie
   return devices::load_trs80_disk(image, name, true);
 }
 
+// One line runs all the drives' motors. The controller's head load output starts it, and a one-shot (half of IC17)
+// keeps it up for 4 seconds after the last operation: Nuova Elettronica's article on the LX390, in its number 75.
+constexpr std::int64_t kMotorSeconds = 4;
+
 } // namespace
 
 Lx390::Lx390(SlotBay& bay, std::int64_t clock_hz)
@@ -88,9 +92,39 @@ bool Lx390::motor_on() const {
 }
 
 void Lx390::catch_up(std::int64_t now) {
+  if (motor_on() && !controller_.busy() && now >= motor_until_) {
+    advance_controller(motor_until_);
+    set_motors(false);
+  }
+  const bool busy = controller_.busy();
+  advance_controller(now);
+  if (busy && motor_on()) {
+    motor_until_ = caught_up_ + setup_.clock_hz * kMotorSeconds;
+  }
+}
+
+void Lx390::set_motors(bool on) {
+  for (auto& drive : drives_) {
+    drive.motor_on = on;
+  }
+}
+
+void Lx390::command(std::uint8_t value) {
+  const bool moves_head = (value & 0x80) == 0;
+  const bool stops = (value & 0xF0) == 0xD0;
+  constexpr std::uint8_t kLoad = 0x08;
+  constexpr std::uint8_t kVerify = 0x04;
+  if (moves_head ? (value & (kLoad | kVerify)) != 0 : !stops) { // these load the head
+    set_motors(true);
+    motor_until_ = caught_up_ + setup_.clock_hz * kMotorSeconds;
+  }
+  controller_.write(0, value);
+}
+
+void Lx390::advance_controller(std::int64_t now) {
   constexpr std::int64_t kLongestClock = 100'000;
-  std::int64_t left = now - caught_up_;
-  caught_up_ = now;
+  std::int64_t left = std::max<std::int64_t>(now - caught_up_, 0);
+  caught_up_ = std::max(caught_up_, now);
   while (left > 0) {
     const std::int64_t step = std::min(left, kLongestClock);
     controller_.clock(static_cast<int>(step));
@@ -103,9 +137,7 @@ void Lx390::reset(std::int64_t now) {
   controller_.reset();
   selected_ = -1;
   side_ = 0;
-  for (auto& drive : drives_) {
-    drive.motor_on = false;
-  }
+  set_motors(false);
   point_controller();
   controller_.select(-1, 0, false);
 }
@@ -119,9 +151,6 @@ void Lx390::select_drives(std::uint8_t value) {
   }
   selected_ = selected;
   side_ = (value & 0x20) != 0 ? 1 : 0;
-  for (int drive = 0; drive < kDrives; ++drive) {
-    drives_[static_cast<std::size_t>(drive)].motor_on = drive == selected_;
-  }
   point_controller();
   if (selected >= 0) {
     controller_.select(0, side_, false);
@@ -154,7 +183,7 @@ void Lx390::write(std::int64_t now, int offset, std::uint8_t value) {
   catch_up(now);
   switch (offset & 7) {
   case 0:
-    controller_.write(0, value);
+    command(value);
     break;
   case 1:
     controller_.write(1, value);
@@ -211,8 +240,13 @@ std::optional<emu::DiskInfo::Report> Lx390::disk_report(int drive) const {
 }
 
 void Lx390::sync_state(emu::StateArchive& archive) {
-  archive.section("lx390", 1, [&] {
+  archive.section("lx390", 2, [&] {
     archive.sync("caught_up", caught_up_);
+    if (archive.section_version() >= 2) {
+      archive.sync("motor_until", motor_until_);
+    } else {
+      motor_until_ = caught_up_ + setup_.clock_hz * kMotorSeconds;
+    }
     archive.sync("selected", selected_);
     archive.sync("side", side_);
     for (FluxSlot& slot : slots_) {

@@ -12,6 +12,7 @@ Changes that users will notice. For the technical details see the commit history
 - The PC-98, IBM PC, Amiga, Macintosh, Archimedes and Sprinter take CD images of 256 MB and more in one file, which they refused.
 - The ZX80 with the 8K ROM draws whole characters. Their upper lines were shown twice and their lower ones left out.
 - Tapes on the Z80NE start by themselves.
+- The Z80NE's disk drives run on for four seconds after they are used, as the real ones do.
 - Tape recorders on the RC759 and the Compis, and recording on the MZ-2500.
 - Printing on more machines: the Osborne 1 (serial and parallel), the serial printer port of the later Kaypros,
   MS-DOS's `PRN` on the RM Nimbus, and `AUX` on the LSI Octopus.
