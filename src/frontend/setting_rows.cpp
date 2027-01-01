@@ -76,19 +76,6 @@ std::vector<SettingRowView> setting_rows(const emu::SettingsValues& values, cons
   return rows;
 }
 
-std::vector<SettingGroupView> setting_groups(std::vector<SettingRowView>& rows) {
-  std::vector<SettingGroupView> groups;
-  for (auto& row : rows) {
-    if (row.heading.empty()) {
-      continue;
-    }
-    const std::string id = "setting-group-" + std::to_string(groups.size());
-    row.heading_id = id;
-    groups.push_back({id, row.heading});
-  }
-  return groups;
-}
-
 void register_setting_rows(Rml::DataModelConstructor& ctor) {
   if (auto opt = ctor.RegisterStruct<SettingOptionView>()) {
     opt.RegisterMember("value", &SettingOptionView::value);
@@ -106,7 +93,6 @@ void register_setting_rows(Rml::DataModelConstructor& ctor) {
     row.RegisterMember("stacked", &SettingRowView::stacked);
     row.RegisterMember("options", &SettingRowView::options);
     row.RegisterMember("heading", &SettingRowView::heading);
-    row.RegisterMember("heading_id", &SettingRowView::heading_id);
   }
   ctor.RegisterArray<Rml::Vector<SettingRowView>>();
 }

@@ -56,8 +56,6 @@ struct SettingsScreen::Impl {
   bool is_binding_tab = false;
   Rml::String note;
   Rml::Vector<SettingRowView> rows;
-  Rml::Vector<SettingGroupView> groups;
-  bool show_groups = false;
   Rml::Vector<Rml::String> problems; // the machine's sheet: combinations its core refuses
   Rml::Vector<BindView> binds;
   bool restart_visible = false;
@@ -86,8 +84,6 @@ struct SettingsScreen::Impl {
   void rebuild() {
     is_binding_tab = current >= static_cast<int>(pages.size());
     rows.clear();
-    groups.clear();
-    show_groups = false;
     binds.clear();
     problems.clear();
     restart_visible = false;
@@ -127,15 +123,7 @@ struct SettingsScreen::Impl {
           problems.push_back(problem);
         }
       }
-      auto setting_rows_view = setting_rows(page->values, page->fields, model);
-      if (page->factory != nullptr) {
-        auto page_groups = setting_groups(setting_rows_view);
-        for (auto& group : page_groups) {
-          groups.push_back(std::move(group));
-        }
-        show_groups = groups.size() > 1;
-      }
-      for (auto& row : setting_rows_view) {
+      for (auto& row : setting_rows(page->values, page->fields, model)) {
         rows.push_back(std::move(row));
       }
       show_resets(page->resets);
@@ -212,11 +200,6 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
     tab.RegisterMember("title", &TabView::title);
   }
   ctor.RegisterArray<Rml::Vector<TabView>>();
-  if (auto group = ctor.RegisterStruct<SettingGroupView>()) {
-    group.RegisterMember("id", &SettingGroupView::id);
-    group.RegisterMember("title", &SettingGroupView::title);
-  }
-  ctor.RegisterArray<Rml::Vector<SettingGroupView>>();
 
   ctor.Bind("title", &s.title);
   ctor.Bind("tabs", &s.tabs);
@@ -224,8 +207,6 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   ctor.Bind("is_binding_tab", &s.is_binding_tab);
   ctor.Bind("note", &s.note);
   ctor.Bind("rows", &s.rows);
-  ctor.Bind("groups", &s.groups);
-  ctor.Bind("show_groups", &s.show_groups);
   ctor.RegisterArray<Rml::Vector<Rml::String>>();
   ctor.Bind("problems", &s.problems);
   ctor.Bind("binds", &s.binds);
@@ -243,15 +224,6 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
     if (!args.empty()) {
       s.current = args[0].Get<int>();
       s.rebuild();
-    }
-  });
-  ctor.BindEventCallback("group", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
-    if (args.empty()) {
-      return;
-    }
-    const Rml::String id = args[0].Get<Rml::String>();
-    if (Rml::Element* heading = s.document->GetElementById(id)) {
-      heading->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
     }
   });
   ctor.BindEventCallback("toggle", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {

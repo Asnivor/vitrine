@@ -701,17 +701,6 @@ body {
 .tab:hover, .tab:focus { background-color: #1d2535; color: #ffffff; }
 .tab.selected { background-color: #5b8cff; color: #ffffff; }
 .tab .hint { float: right; font-size: 12dp; color: #7f8aa0; }
-.group-list { margin-top: 10dp; overflow-y: auto; }
-.group-link {
-  padding: 7dp 12dp;
-  border-radius: 7dp;
-  font-size: 12dp;
-  color: #8b95a7;
-  tab-index: auto;
-  nav: vertical;
-  cursor: pointer;
-}
-.group-link:hover, .group-link:focus { background-color: #1d2535; color: #ffffff; }
 .side-spacer { flex: 1; }
 
 .sheet-main {

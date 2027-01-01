@@ -33,7 +33,6 @@ Changes that users will notice. For the technical details see the commit history
 - The Microbee records tapes. The MPF-II and TK2000 have a second recorder, which runs while MOTOR B is on.
 - The TRS-80 Model II can have four disk drives.
 - The list of games can show the ones you played last first.
-- A machine's settings page lists its groups at the side; click one to go straight to it.
 - The Dragon and the Color Computer can have four disk drives, and the Spectravideo SVI-318 and 328 have a printer.
 - Amiga: a setting chooses which game of a WHDLoad pack with several starts.
 - The media tool adds, renames and deletes files on VTech Laser and VZ disks, `.vz` programs among them.
