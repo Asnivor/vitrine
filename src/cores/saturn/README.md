@@ -7,6 +7,7 @@ Sega's Saturn of 1994.
 |---|---|
 | `saturn.*` | the console: the two SH-2s, the memory map, the time between the chips |
 | `sound_board.*` | the SCSP with its memory and the 68EC000 |
+| `sound_aside.h` | the same on a thread of its own |
 | `manager.*` | the SMPC: the console's switch-on, clock and pads |
 | `controllers.*` | the pads and what else goes into the ports |
 | `cartridge.h` | the cartridges: memory, ROM, saves |

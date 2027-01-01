@@ -68,9 +68,10 @@ in `frontend/`.
 
 Movies depend on this.
 - No wall clock, uninitialised memory or `std::random_device` in a core.
-- No threads in a core either, but for `common/ordered_worker.h` where the maintainer has agreed to it (so far the Saturn's picture). Such
-  a thread draws from its own copy of the memory, knows only the orders that it is given, and gives nothing back but the picture. It is
-  waited for at points that the emulation alone decides. The core runs without it too, and a test compares pictures and states of both.
+- No threads in a core either, but for `common/ordered_worker.h` where the maintainer has agreed to it (so far the Saturn's picture and its sound). Such
+  a thread has its own copy of the memory, or a device that nobody else touches meanwhile. It knows only the orders that it is given, and what
+  it gives back is taken when it has been waited for, at points that the emulation alone decides. The core runs without it too, by itself on a computer
+  with too few processors, and a test compares pictures, sound and states of both.
 - Power-on RAM is a fixed pattern or is seeded from SyncSettings.
 - Every RNG is seeded and saved in the state.
 - Frame, lag count and is-lag are part of the state. `reset_counters()` zeroes them.

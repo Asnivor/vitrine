@@ -26,6 +26,7 @@
 #include "cores/saturn/controllers.h"
 #include "cores/saturn/follower.h"
 #include "cores/saturn/manager.h"
+#include "cores/saturn/sound_aside.h"
 #include "cores/saturn/sound_board.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
@@ -71,6 +72,7 @@ using saturn::Follower;
 using saturn::Held;
 using saturn::Manager;
 using saturn::Peripheral;
+using saturn::SoundAside;
 
 constexpr std::size_t kBiosSize = 0x80000, kWorkSize = 0x100000, kBackupSize = 0x8000;
 constexpr std::size_t kSmallestRom = 0x400; // our own test ROM's
@@ -273,6 +275,7 @@ public:
     manager_.set_reset_button(reset_held_);
     read_input(input);
     manager_.clear_polled();
+    meet_sound(); // a debugger may have begun to watch
     const unsigned before = vdp2_.finished();
     while (vdp2_.finished() == before) {
       constexpr int kMostAtOnce = 600; // about a sample of the sound
@@ -282,6 +285,7 @@ public:
       run_devices();
     }
     vdp2_.settle();
+    meet_sound();
     master_.wake();
     slave_.wake();
     polled_ = manager_.polled();
@@ -306,6 +310,11 @@ public:
     use_recompiler(slave_code_, slave_, master_code_.get(), settings.get_bool("recompiler"));
     sound_.chip().use_recompiler(settings.get_bool("recompiler"));
     vdp2_.draw_aside(settings.get_bool("picture_aside"));
+    const bool aside = settings.get_bool("sound_aside") && SoundAside::worthwhile();
+    if (aside != (sound_aside_ != nullptr)) { // between pictures, when nothing is under way
+      aside_runs_ = false;
+      sound_aside_ = aside ? std::make_unique<SoundAside>(sound_) : nullptr;
+    }
   }
 
   void sync_state(StateArchive& archive) override {
@@ -351,6 +360,8 @@ public:
       cartridge_.sync_state(archive);
       drive_.sync_state(archive);
       sound_.sync_state(archive);
+      heeds_sound_ = sound_.chip().interrupts_wanted();
+      aside_runs_ = aside_runs_ && !heeds_sound_;
       vdp1_.sync_state(archive);
       vdp2_.sync_state(archive);
       archive.sync_array("high", std::span(high_));
@@ -501,6 +512,7 @@ private:
     vdp1_.power_on();
     vdp2_.power_on(now_);
     sound_.power_on();
+    meet_sound();
     drive_.reset(true, disc_time_.now());
     slave_on_ = false;
     slave_.power_on(now_);
@@ -527,7 +539,10 @@ private:
     }
     slave_on_ = on;
   }
-  void set_sound_processor(bool on) override { sound_.set_running(on); }
+  void set_sound_processor(bool on) override {
+    meet_sound();
+    sound_.set_running(on);
+  }
   void reset_console() override {
     manager_.reset();
     drive_.reset(false, disc_time_.now());
@@ -542,6 +557,7 @@ private:
   [[nodiscard]] bool faster_clock() const override { return fast_; }
   // Their memories stay.
   void reset_chips(bool fast) {
+    meet_sound();
     fast_ = fast;
     set_rates();
     slave_on_ = false;
@@ -552,6 +568,7 @@ private:
     vdp1_.reset();
     vdp2_.reset(now_);
     sound_.reset();
+    meet_sound();
   }
 
   // ---- what the picture does (SaturnVdp2::Console) ----
@@ -693,10 +710,14 @@ private:
     sound_time_.run_to(time);
     while (sounded_ + kSlot <= sound_time_.now()) {
       sounded_ += kSlot;
-      if (sound_.step()) {
-        const std::array<std::int32_t, 2> levels{sound_.chip().left(), sound_.chip().right()};
-        synth_.add_delta(sound_time(), levels[0] - output_[0], levels[1] - output_[1]);
-        output_ = levels;
+      if (aside_runs_) {
+        if (sound_aside_->step()) {
+          sample_times_.push_back(sound_time());
+          const auto [left, right] = drive_.take_sample();
+          sound_aside_->set_music(left, right);
+        }
+      } else if (sound_.step()) {
+        hear(sound_time(), {sound_.chip().left(), sound_.chip().right()});
         const auto [left, right] = drive_.take_sample();
         sound_.chip().set_music(left, right);
       }
@@ -706,12 +727,46 @@ private:
         second_ -= Scsp::kClockHz;
         manager_.count_second();
       }
-      if (const bool calls = sound_.chip().interrupt(); calls != sound_calls_) {
-        sound_calls_ = calls;
-        if (calls) {
-          scu_.raise(Scu::kSound, now_);
-        }
+      if (heeds_sound_) {
+        look_at_sound_calls();
       }
+    }
+  }
+  void hear(std::uint32_t time, SoundAside::Levels levels) {
+    synth_.add_delta(time, levels[0] - output_[0], levels[1] - output_[1]);
+    output_ = levels;
+  }
+  void look_at_sound_calls() {
+    if (const bool calls = sound_.chip().interrupt(); calls != sound_calls_) {
+      sound_calls_ = calls;
+      if (calls) {
+        scu_.raise(Scu::kSound, now_);
+      }
+    }
+  }
+  // Before anything looks at the sound board or stops it, and at each picture's end. The board's interrupt needs to be
+  // looked at after every step, and the board stays in this thread, while it is on. Its own processor may switch it on,
+  // which is noticed here: so this happens at the same times with a second thread and without.
+  void meet_sound() {
+    if (aside_runs_) {
+      std::size_t index = 0;
+      sound_aside_->settle([&](const SoundAside::Levels& levels) { hear(sample_times_[index++], levels); });
+      sample_times_.clear();
+    }
+    look_at_sound_calls();
+    heeds_sound_ = sound_.chip().interrupts_wanted();
+    aside_runs_ = sound_aside_ != nullptr && !heeds_sound_ && !debug_.watching();
+  }
+  void write_sound_chip(std::uint32_t at, std::uint16_t value, std::uint16_t mask) {
+    constexpr std::uint32_t kControl = 0x400, kControlEnd = 0x440; // the interrupts are among these
+    if (at >= kControl && at < kControlEnd) {
+      meet_sound();
+      sound_.chip().write(at, value, mask);
+      meet_sound();
+    } else if (aside_runs_) {
+      sound_aside_->write_chip(at, value, mask);
+    } else {
+      sound_.chip().write(at, value, mask);
     }
   }
 
@@ -895,6 +950,7 @@ private:
     case 0x5A:
     case 0x5B:
       run_sound(time);
+      meet_sound();
       if (address >= 0x5B00000) {
         return sound_.chip().read(address & 0xFFE);
       }
@@ -950,12 +1006,16 @@ private:
       // with a count of a whole megabyte.
       if (address < 0x5A00000 + Scsp::kMemory) {
         run_sound(time);
-        write_sound(address & (Scsp::kMemory - 2), value, mask);
+        if (aside_runs_) {
+          sound_aside_->write_memory(address & (Scsp::kMemory - 2), value, mask);
+        } else {
+          sound_.write_memory(address & (Scsp::kMemory - 2), value, mask);
+        }
       }
       return;
     case 0x5B:
       run_sound(time);
-      sound_.chip().write(address & 0xFFE, value, mask);
+      write_sound_chip(address & 0xFFE, value, mask);
       return;
     case 0x5C:
       run_sprites(time);
@@ -981,15 +1041,6 @@ private:
       return;
     default:
       return;
-    }
-  }
-  void write_sound(std::uint32_t at, std::uint16_t value, std::uint16_t mask) {
-    const auto memory = sound_.chip().memory();
-    if ((mask & 0xFF00) != 0) {
-      memory[at] = static_cast<std::uint8_t>(value >> 8);
-    }
-    if ((mask & 0xFF) != 0) {
-      memory[at + 1] = static_cast<std::uint8_t>(value);
     }
   }
   void after_drive() {
@@ -1198,6 +1249,7 @@ private:
   SaturnVdp2 vdp2_;
   SaturnCd drive_;
   saturn::SoundBoard sound_;
+  std::unique_ptr<SoundAside> sound_aside_; // after the board, so that it ends first
   Cartridge cartridge_;
 
   std::vector<std::uint8_t> high_ = std::vector<std::uint8_t>(kWorkSize);
@@ -1231,6 +1283,9 @@ private:
   bool sound_calls_ = false;
   std::uint8_t vector_ = 0;
   std::array<std::int32_t, 2> output_{};
+  bool heeds_sound_ = false; // whether its interrupt is looked at after each step: see meet_sound()
+  bool aside_runs_ = false;  // whether the sound board is in the other thread's hands
+  std::vector<std::uint32_t> sample_times_;
 
   std::int64_t clock_start_ = 0;
   Manager::Kept first_kept_{};
@@ -1376,6 +1431,12 @@ public:
                       "faster. The picture and what the console does stay exactly the same. It needs a computer with "
                       "four processors or more.",
                       true);
+      schema.add_bool(
+          "sound_aside", "Another processor for the sound",
+          "Runs the console's sound on one more of this computer's processors, which is faster. The sound and "
+          "what the console does stay exactly the same. It needs a computer with six processors or more; "
+          "with fewer, the setting changes nothing.",
+          true);
       return schema;
     }();
     return kSettings;

@@ -13,6 +13,12 @@
 #include <utility>
 #include <vector>
 
+#if defined(_M_X64) || defined(__x86_64__)
+#include <emmintrin.h>
+#elif defined(_M_ARM64)
+#include <intrin.h>
+#endif
+
 #ifdef _MSC_VER
 #pragma warning(push)
 #pragma warning(disable : 4324) // padded, as asked for
@@ -31,7 +37,10 @@ class OrderedWorker {
   static_assert(std::is_trivially_copyable_v<Order>);
 
 public:
-  explicit OrderedWorker(Handler handler) : handler_(std::move(handler)), orders_(kSize), thread_([this] { work(); }) {}
+  // `patience`: how many times the thread looks for orders before it sleeps. To wake it takes longer than many an
+  // order.
+  explicit OrderedWorker(Handler handler, int patience = kSpins)
+      : handler_(std::move(handler)), patience_(patience), orders_(kSize), thread_([this] { work(); }) {}
   OrderedWorker(const OrderedWorker&) = delete;
   OrderedWorker& operator=(const OrderedWorker&) = delete;
   ~OrderedWorker() {
@@ -44,10 +53,11 @@ public:
     thread_.join();
   }
 
-  // Whether this computer has processors to spare. It only decides how fast things go.
-  [[nodiscard]] static bool worthwhile() {
+  // Whether this computer has processors to spare: as many as there are busy threads, and some for everything else. It
+  // only decides how fast things go.
+  [[nodiscard]] static bool worthwhile(unsigned least = 4) {
     const unsigned processors = std::thread::hardware_concurrency();
-    return processors == 0 || processors >= 4;
+    return processors == 0 || processors >= least;
   }
 
   void push(const Order& order) {
@@ -88,7 +98,18 @@ private:
   static constexpr std::size_t kSize = std::size_t{1} << 15, kMostUntold = kSize / 8;
   static constexpr int kSpins = 4000;
 
+  // Two threads may share one core of the processor: one that only waits lets the other have most of it.
+  static void pause() {
+#if defined(_M_X64) || defined(__x86_64__)
+    _mm_pause();
+#elif defined(_M_ARM64)
+    __yield();
+#elif defined(__aarch64__)
+    __asm__ __volatile__("yield");
+#endif
+  }
   static void breathe(int& turns) {
+    pause();
     if (++turns > kSpins) {
       std::this_thread::yield();
     }
@@ -131,10 +152,11 @@ private:
   }
   // How many orders there are now, once there are more than `done`; `done` itself at the end.
   std::uint64_t next_orders(std::uint64_t done) {
-    for (int turns = 0; turns < kSpins; ++turns) {
+    for (int turns = 0; turns < patience_; ++turns) {
       if (const std::uint64_t now = published_.load(std::memory_order_acquire); now != done) {
         return now;
       }
+      pause();
     }
     std::unique_lock lock(mutex_);
     sleeps_.store(true);
@@ -146,6 +168,7 @@ private:
   static constexpr std::uint64_t kReport = 256;
 
   Handler handler_;
+  int patience_;
   std::vector<Order> orders_;
   // The giver's.
   std::uint64_t given_ = 0, told_ = 0, seen_done_ = 0;

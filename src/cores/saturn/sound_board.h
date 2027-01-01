@@ -6,6 +6,7 @@
 #include "devices/sound/scsp/scsp.h"
 #include "emu/state_archive.h"
 
+#include <cstdint>
 #include <memory>
 
 namespace vitrine::cores::saturn {
@@ -25,6 +26,16 @@ public:
 
   // The work of one slot of the SCSP, 16 of its clocks and 8 of the 68000's. True when there is a new sample.
   bool step();
+
+  void write_memory(std::uint32_t at, std::uint16_t value, std::uint16_t mask) {
+    const auto memory = chip_.memory();
+    if ((mask & 0xFF00) != 0) {
+      memory[at] = static_cast<std::uint8_t>(value >> 8);
+    }
+    if ((mask & 0xFF) != 0) {
+      memory[at + 1] = static_cast<std::uint8_t>(value);
+    }
+  }
 
   [[nodiscard]] devices::Scsp& chip() { return chip_; }
   void sync_state(emu::StateArchive& archive);

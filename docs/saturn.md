@@ -41,6 +41,13 @@ picture's end. So neither the picture nor a state depends on how the threads run
 faster and *Sega Rally* 14%. Of sixteen discs, pictures and sound stayed the same without the early bus; with it six differ for a picture or so, by a
 slightly different moment.
 
+The sound board, which is the SCSP with its memory and the 68EC000, has a thread of its own too (the setting "Another processor for the sound",
+on from the start, where the computer has six processors or more: the window, the emulation and the picture are busy already). What the
+console writes to it becomes an order in the queue (`sound_aside.h`). The console waits for the thread where it reads the sound memory, 25 to
+130 times a picture, where it touches the interrupts' registers, and at each picture's end. The board's interrupt has to be
+seen after every step, so while it is on, the board stays with the console. In *Virtua Fighter 2*, *Daytona USA* and *Virtua Cop* the sound program
+switches it on. That is noticed where the console would wait, with the thread or without, so a state depends on neither the setting nor the computer.
+
 **Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
 GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
 comes from Mednafen, so its settings for single games are missing here. Saturn_MiSTer has no licence and wasn't read.

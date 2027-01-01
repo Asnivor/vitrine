@@ -28,6 +28,9 @@ public:
   void reset();
   // Its work for one slot, 32 of which make a sample. True when a new sample is at its output.
   bool step();
+  // The slot that the next step() begins with, and whether that step ends a sample
+  [[nodiscard]] unsigned slot() const { return slot_; }
+  [[nodiscard]] static constexpr bool ends_sample(unsigned slot) { return slot == 5; }
   [[nodiscard]] std::int16_t left() const { return output_[0]; }
   [[nodiscard]] std::int16_t right() const { return output_[1]; }
   // The CD's music, once a sample.
@@ -40,6 +43,7 @@ public:
 
   // What the 68000 sees on its interrupt lines, and whether the console's side is asked for.
   [[nodiscard]] unsigned interrupt_level() const;
+  [[nodiscard]] bool interrupts_wanted() const { return host_enabled_ != 0; }
   [[nodiscard]] bool interrupt() const { return (host_pending_ & host_enabled_) != 0; }
 
   void sync_state(emu::StateArchive& archive);
