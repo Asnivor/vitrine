@@ -41,14 +41,15 @@ public:
   void sync_state(emu::StateArchive& archive) {
     std::array<std::int64_t, kMost * 2> times{};
     for (std::size_t index = 0; index < count_; ++index) {
-      times[index * 2] = turns_[index].from;
-      times[index * 2 + 1] = turns_[index].to;
+      times[index * 2] = turn(index).from;
+      times[index * 2 + 1] = turn(index).to;
     }
     archive.sync_array("bus_turns", std::span(times));
     archive.sync("bus_turn_count", count_);
     count_ = std::min(count_, static_cast<std::uint32_t>(kMost));
+    oldest_ = archive.is_reading() ? 0 : oldest_;
     for (std::size_t index = 0; index < count_; ++index) {
-      turns_[index] = {times[index * 2], times[index * 2 + 1]};
+      turn(index) = {times[index * 2], times[index * 2 + 1]};
     }
   }
   // The end of the last one, which states have had from the start
@@ -59,37 +60,42 @@ private:
   struct Turn {
     std::int64_t from = 0, to = 0;
   };
-  Turn& last() { return turns_[count_ - 1]; }
+  // In a ring, from the oldest on
+  Turn& turn(std::size_t index) { return turns_[(oldest_ + index) % kMost]; }
+  Turn& last() { return turn(count_ - 1); }
   // The oldest is forgotten when there is no more room.
-  void add(std::size_t at, Turn turn) {
+  void add(std::size_t at, Turn added) {
     if (count_ == kMost) {
       if (at == 0) {
         return;
       }
-      std::copy(turns_.begin() + 1, turns_.begin() + static_cast<std::ptrdiff_t>(at), turns_.begin());
-      turns_[at - 1] = turn;
-      return;
+      ++oldest_;
+      --at;
+    } else {
+      ++count_;
     }
-    std::copy_backward(turns_.begin() + static_cast<std::ptrdiff_t>(at),
-                       turns_.begin() + static_cast<std::ptrdiff_t>(count_),
-                       turns_.begin() + static_cast<std::ptrdiff_t>(count_) + 1);
-    turns_[at] = turn;
-    ++count_;
+    for (std::size_t index = count_ - 1; index > at; --index) {
+      turn(index) = turn(index - 1);
+    }
+    turn(at) = added;
   }
   std::int64_t take_between(std::int64_t time, int clocks) {
-    std::size_t at = 0;
+    std::size_t at = count_;
+    while (at != 0 && turn(at - 1).to > time) { // those before are over
+      --at;
+    }
     for (; at < count_; ++at) {
-      if (time + clocks <= turns_[at].from) {
+      if (time + clocks <= turn(at).from) {
         add(at, {time, time + clocks});
         return time + clocks;
       }
-      time = std::max(time, turns_[at].to);
+      time = std::max(time, turn(at).to);
     }
     return take(std::max(time, free_), clocks);
   }
 
   std::array<Turn, kMost> turns_{};
-  std::uint32_t count_ = 0;
+  std::uint32_t count_ = 0, oldest_ = 0;
   std::int64_t free_ = 0;
 };
 

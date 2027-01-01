@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "common/least.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 #include "emu/state_archive.h"
 
@@ -39,7 +40,7 @@ public:
   void write(std::uint32_t offset, std::uint16_t value, std::int64_t now);
 
   void run_to(std::int64_t now);
-  [[nodiscard]] std::int64_t next_event() const { return std::min({command_due_, drive_due_, selectors_due_, unread_due_}); }
+  [[nodiscard]] std::int64_t next_event() const { return least(command_due_, drive_due_, selectors_due_, unread_due_); }
 
   // Whether it has asked for the console's attention since the last question.
   bool take_interrupt() { return std::exchange(raised_, false); }

@@ -589,8 +589,8 @@ private:
 
   // ---- time ----
   [[nodiscard]] std::int64_t next_event() const {
-    return std::min(
-        {vdp2_.next_event(), scu_.next_event(), manager_.next_event(), disc_time_.moment(drive_.next_event())});
+    return least<std::int64_t>(vdp2_.next_event(), scu_.next_event(), manager_.next_event(),
+                               disc_time_.moment(drive_.next_event()));
   }
   // A chip has been told to do its work, which may be done before the others look up again.
   void plan() { limit_ = std::min(limit_, next_event()); }
