@@ -6,8 +6,12 @@
 #include "devices/storage/optical/cd_image/cd_bundle.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <set>
@@ -452,6 +456,79 @@ TEST_CASE("PlayStation CD routes selected real-time audio away from the data FIF
   CHECK(drive.sample()[1] < -14000);
   drive.advance(Cdrom::kSector);
   acknowledge(drive, 1);
+}
+
+// Street Fighter Alpha 3's first tune crackled: the game asks for the head's place all the time, and each answer that
+// waited when a sector was due put the whole disc behind.
+TEST_CASE("PlayStation CD keeps its pace while an answer waits to be taken", "[psx][psxcd]") {
+  const bool sound = GENERATE(true, false);
+  const auto disc = Cdrom::Disc::from_cue(
+      "FILE \"test.bin\" BINARY\n TRACK 01 MODE2/2352\n INDEX 01 00:00:00\n", [&](std::string_view) {
+        std::vector<std::uint8_t> bytes(2352 * 60);
+        for (std::size_t start = 0; start < bytes.size(); start += 2352) {
+          bytes[start + 15] = 2;
+          bytes[start + 18] = sound ? 0x64 : 8;
+          bytes[start + 19] = 1;
+          for (std::size_t group = 0; group < 18; ++group) {
+            std::fill_n(bytes.begin() + static_cast<std::ptrdiff_t>(start + 40 + group * 128), 112, std::uint8_t{0xc4});
+          }
+        }
+        // The licence text, without which the drive refuses to read, takes the place of some of the sound.
+        std::copy_n("America", 7, bytes.begin() + 2352 * 4 + 24);
+        return bytes;
+      });
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  constexpr unsigned kAnswer = 0xc4e1, kHeld = 5000;
+  drive.write(2, 0x40);
+  drive.write(1, 14);
+  drive.advance(kAnswer);
+  acknowledge(drive, 3);
+  drive.write(1, 6);
+  drive.advance(kAnswer);
+  acknowledge(drive, 3);
+  drive.advance(2 * Cdrom::kRestart + Cdrom::kLeastSeek + Cdrom::kSector);
+  const auto interrupt = [&] {
+    drive.write(0, 1);
+    const unsigned code = drive.read(3) & 7;
+    drive.write(0, 0);
+    return code;
+  };
+  const auto answered = [&] {
+    REQUIRE(interrupt() == 1);
+    acknowledge(drive, 1);
+  };
+  if (!sound) {
+    answered();
+  }
+  drive.advance(kHeld);
+  // Each time the head's place is asked for, so that the answer comes a little before a sector and is taken a little
+  // after.
+  for (int sector = 0; sector < 40; ++sector) {
+    INFO("sector " << sector);
+    drive.advance(Cdrom::kSector - kAnswer - 2 * kHeld);
+    drive.write(1, 0x11);
+    drive.advance(kAnswer);
+    REQUIRE(interrupt() == 3);
+    for (int i = 0; i < 4096; ++i) {
+      drive.sample();
+    }
+    drive.advance(kHeld - 1);
+    REQUIRE(drive.sample()[0] == 0);
+    drive.advance(1); // the sector is due
+    int loudest = 0;
+    for (int i = 0; i < 100; ++i) {
+      loudest = std::max(loudest, drive.sample()[0]);
+    }
+    CHECK((loudest > 10000) == sound);
+    drive.advance(kHeld - 1);
+    acknowledge(drive, 3);
+    REQUIRE(interrupt() == 0);
+    drive.advance(1);
+    if (!sound) {
+      answered();
+    }
+  }
 }
 
 TEST_CASE("PlayStation CD-DA read permission is independent of Play", "[psx][psxcd]") {
