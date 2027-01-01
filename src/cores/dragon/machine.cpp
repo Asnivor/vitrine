@@ -264,6 +264,12 @@ void Machine::reset_chips() {
   }
   cpu.reset();
   acia.reset();
+  if (has_acia()) {
+    const bool nobody = !config_.printer; // the lines are low when something answers
+    acia.set_cts(nobody);
+    acia.set_dsr(nobody);
+    acia.set_dcd(nobody);
+  }
   if (professional()) {
     psg.update(synth, psg_time());
     psg.reset();
@@ -370,6 +376,11 @@ void Machine::execute_frame(bool render) {
     const auto n = std::min(received.size(), kPrintedRoom - printed.size());
     printed.insert(printed.end(), received.begin(), received.begin() + static_cast<std::ptrdiff_t>(n));
   }
+  if (config_.printer && has_acia()) {
+    const auto n = std::min(acia.sent.size(), kPrintedRoom - printed.size());
+    printed.insert(printed.end(), acia.sent.begin(), acia.sent.begin() + static_cast<std::ptrdiff_t>(n));
+  }
+  acia.sent.clear();
   ++frame_count;
 }
 

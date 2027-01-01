@@ -23,7 +23,7 @@ Core id `dragon`, in `src/cores/dragon/`. Built overnight on 2026-12-11/12. Laun
 - **The PIAs** (`devices/io/mc6821/pia6821`, the full chip), the keyboard matrix with ghosting (the CoCo's own
   wiring), two joysticks through the DAC comparator (switched or analogue), the 6-bit DAC, the single-bit sound and
   the multiplexer at XRoar's measured levels, a Centronics printer (Dragons), a 600-baud serial printer (CoCos),
-  the Dragon 64's ACIA (registers).
+  the Dragon 64's ACIA, which a printer is on as well when the setting is on.
 - **Media:** CAS and WAV/CSW tapes with the motor relay; VDK and JVC/DSK disks through DragonDOS (WD2797) and RS-DOS
   (WD1793, DRQ halting the CPU); ROM cartridges (DGN/ROM/CCC, 4-16K) that start themselves.
 - **The picture:** clean (the Dragon 64's measured palette, or the data sheet's), or through the modulator to a TV

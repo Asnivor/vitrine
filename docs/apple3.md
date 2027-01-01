@@ -37,7 +37,7 @@ Apple's own Confidence Program. It runs at four to eight times real time.
 - **Bell.** Any access to `C040`: 1 kHz for a tenth of a second.
 - **Clock chip.** It has no year. SOS keeps the year's two digits in the chip's memory, at 0E and 0F, and finds there the
   year of `rtc_start`.
-- **Serial port.** The 6551 is there with nothing plugged in. The four slots are empty.
+- **Serial port.** A serial printer is on the 6551, and nothing comes in by it. The four slots are empty.
 - **Apple II emulation.** The disk's program clears bit 6 of the bank register, and the VIAs are gone until a reset. The
   picture is then the Apple II core's, with the Apple III's characters.
 
@@ -60,6 +60,7 @@ A disk that says `FILE 'SOS.KERNEL' NOT FOUND` holds data or programs only: star
 | `ram` | 128, **256**, 512 | |
 | `drives` | 1, **2**, 3, 4 | One is built in |
 | `clock` | **on**, off | The MM58167, which Apple left out of most Apple IIIs |
+| `printer` | **on**, off | A serial printer on the 6551 ACIA |
 | `rtc_start` | 1984-01-24 10:00:00 | The date and time at power-on |
 | `monitor` | **colour**, green, white, amber | One phosphor shows the colours as sixteen shades |
 

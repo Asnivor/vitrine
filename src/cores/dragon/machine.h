@@ -100,7 +100,7 @@ struct Config {
   bool auto_tape = true;               // the deck follows the cassette motor relay
   bool accelerate_loaders = true;      // the ROM's BITIN and CBIN run outside the CPU, the tape moved on to match
   int drives = 2;                      // on a DOS cartridge
-  bool printer = false;                // Centronics on Dragons, serial at 600 baud on CoCos
+  bool printer = false;                // Centronics on Dragons, serial at 600 baud on CoCos, or the Dragon 64's ACIA
 };
 
 class Machine;

@@ -16,7 +16,8 @@ Changes that users will notice. For the technical details see the commit history
 - Tape recorders on the RC759 and the Compis, and recording on the MZ-2500.
 - Printing on more machines: the Osborne 1 (serial and parallel), the serial printer port of the later Kaypros,
   MS-DOS's `PRN` on the RM Nimbus, `AUX` on the LSI Octopus, and the serial ports of the Tiki 100, Zenith Z-100,
-  Visual 1050, Philips :YES and Olivetti M20.
+  Visual 1050, Philips :YES, Olivetti M20, Zorba, Epson QX-10, alphaTronic PC, Memotech RS128, CBM-II, Apple III and
+  Dragon 64.
 - The Bit 90 takes the ColecoVision's other controllers: the Super Action Controllers, the steering wheel and the Roller Controller.
 - The Sega SC-3000 prints: BASIC's `LPRINT` and `LLIST`, and the printer of the SF-7000 disk unit.
 - Coleco Adam: the 1.44 MB disk controller reads its disks; before, nothing started from one. Disk files of odd sizes

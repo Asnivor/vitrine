@@ -225,6 +225,20 @@ TEST_CASE("Dragon: the printer prints what PRINT #-2 sends, acknowledging each b
   CHECK(text.find("OK", text.find("PRINT")) != std::string::npos);  // BASIC carried on: the printer answered
 }
 
+TEST_CASE("Dragon 64: a byte for the 6551 is printed (local)", "[dragon][printer]") {
+  if (!std::filesystem::exists(firmware_dir() / "d64_1.rom") ||
+      !std::filesystem::exists(firmware_dir() / "d64_2.rom")) {
+    SKIP("The Dragon 64 ROMs are not in tests/data/local/firmware/dragon");
+  }
+  auto s = boot("Dragon64", "None", true);
+  std::string out;
+  s->set_printer_sink([&](std::span<const std::uint8_t> bytes) { out.append(bytes.begin(), bytes.end()); });
+  run(*s, 150);
+  type_line(*s, "POKE 65284,72"); // $FF04, the 6551's data
+  run(*s, 60);
+  CHECK(out == "H");
+}
+
 TEST_CASE("CoCo: BASIC prints with PRINT #-2 through the serial printer (local)", "[dragon][printer]") {
   if (!std::filesystem::exists(firmware_dir() / "bas12.rom") ||
       !std::filesystem::exists(firmware_dir() / "extbas11.rom")) {
