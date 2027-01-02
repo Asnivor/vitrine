@@ -35,6 +35,7 @@
 #include <functional>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 namespace vitrine::cores::amiga {
 

@@ -18,6 +18,8 @@
 #include "MsgQueue.h"
 #include "SVMFile.h"
 #include "utl/io.h"
+#include <algorithm>
+#include <cstring>
 #include <format>
 
 namespace vamiga {
