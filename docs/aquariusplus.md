@@ -13,7 +13,7 @@ own ROM in `tests/roms/aquariusplus/`.
   (it can run at 28.6 MHz) and which has neither.
 - **Media:** SD cards (`.img`), read and written; loose programs (`.aqx`, `.baq`, `.bas`, `.bin`, `.caq`, `.rom`) or a
   zip, put on a card that starts them; cartridges (`.rom`, `.bin`); cassettes (`.caq`, `.wav`, `.csw`), saving too.
-- **Controls:** a USB keyboard, two hand controllers (which are gamepads 1 and 2 as well), the mouse and its wheel.
+- **Controls:** a USB keyboard (the right Alt with a key, then another, composes a character: `"` and `a` make ä), two hand controllers (which are gamepads 1 and 2 as well), the mouse and its wheel.
 - **Seen to work:** Tetris, AQcadia, JetPac, The Valley, Bomb Catcher II, Astro Convoy, Doomsday Defender, the Inufuto
   games' menu, the bitmap, sprite and book demos, the PT3 player, CP/M 2.2 in 80 columns.
 

@@ -23,4 +23,8 @@ struct KeyCharacters {
 };
 [[nodiscard]] std::span<const KeyCharacters> key_characters();
 
+// What two characters make, the first typed with the right Alt held: an accent and a letter, as " and a. The second
+// where they make nothing.
+[[nodiscard]] std::uint8_t compose(std::uint8_t first, std::uint8_t second);
+
 } // namespace vitrine::cores::aquariusplus

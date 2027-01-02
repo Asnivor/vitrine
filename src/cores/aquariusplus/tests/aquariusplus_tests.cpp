@@ -7,6 +7,7 @@
 
 #include "cores/aquariusplus/built_in_files.h"
 #include "cores/aquariusplus/coprocessor.h"
+#include "cores/aquariusplus/keyboard.h"
 #include "cores/aquariusplus/programs.h"
 #include "cores/aquariusplus/video.h"
 #include "cores/shared/tests/test_machine.h"
@@ -329,6 +330,23 @@ TEST_CASE("Aquarius+ starts BASIC on both models and has every control (local)",
   }
 }
 
+TEST_CASE("Aquarius+ composes two characters into one", "[aquariusplus]") {
+  CHECK(compose('"', 'a') == 0xE4);
+  CHECK(compose('a', '"') == 0xE4);
+  CHECK(compose('1', '2') == 0xBD);
+  CHECK(compose('q', 'z') == 'z'); // they make nothing
+}
+
+TEST_CASE("Aquarius+ right Alt composes the next two characters (local)", "[aquariusplus][local]") {
+  TestMachine machine("aquariusplus", "standard");
+  start_basic(machine);
+  type(machine, "print asc(\"");
+  machine.press({"Key Right Alt", "Key `"});
+  machine.press({"Key E"}); // e with a grave accent
+  type(machine, "\")\n");
+  CHECK(shows(machine, " 232"));
+}
+
 TEST_CASE("Aquarius+ keys give their characters (local)", "[aquariusplus][local]") {
   TestMachine machine("aquariusplus", "standard");
   start_basic(machine);
@@ -340,6 +358,11 @@ TEST_CASE("Aquarius+ keys give their characters (local)", "[aquariusplus][local]
     CHECK(shows(machine, line));
     type(machine, "\n");
   }
+  for (const char* pad : {"7", "8", "9", "/", "*", "-", "+", "."}) {
+    machine.press({std::string("Key Keypad ") + pad});
+  }
+  CHECK(shows(machine, "789/*-+."));
+  type(machine, "\n");
   machine.press({"Key Caps Lock"});
   type(machine, "xyzzy");
   CHECK(shows(machine, "XYZZY"));

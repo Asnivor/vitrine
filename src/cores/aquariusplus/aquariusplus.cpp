@@ -207,6 +207,8 @@ public:
     }
     shift_key_ = keyboard_.key_index("Key Shift");
     control_key_ = keyboard_.key_index("Key Ctrl");
+    compose_key_ = keyboard_.key_index("Key Right Alt");
+    tab_key_ = keyboard_.key_index("Key Tab");
     caps_key_ = keyboard_.key_index("Key Caps Lock");
     escape_key_ = keyboard_.key_index("Key Esc");
     for (std::size_t player = 0; player < controllers_.size(); ++player) {
@@ -311,7 +313,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("aquariusplus", 1, [&] {
+    archive.section("aquariusplus", 2, [&] {
       card_slot_.sync_state(archive);
       if (!mini_) {
         cartridge_slot_.sync_state(archive);
@@ -342,6 +344,7 @@ public:
       archive.sync("caps_down", caps_down_);
       archive.sync("repeating", repeating_);
       archive.sync("repeat_wait", repeat_wait_);
+      archive.sync("composing", composing_);
     });
     if (archive.is_reading()) {
       set_speed();
@@ -362,6 +365,7 @@ private:
     coprocessor_.power_on(start_time_);
     second_ = 0;
     caps_lock_ = false;
+    composing_ = 0;
     reset_line();
     warm_ = false;
   }
@@ -637,9 +641,25 @@ private:
           reset_line();
           return;
         }
-        repeating_ = character_of(key);
-        repeat_wait_ = kFirstRepeat;
-        type(repeating_);
+        repeating_ = 0;
+        if (key.key == tab_key_ && keyboard_.pressed(control_key_)) {
+          continue; // the coprocessor's own
+        }
+        const std::uint8_t character = character_of(key);
+        if (composing_ != 0) {
+          repeating_ = aquariusplus::compose(std::exchange(composing_, std::uint8_t{0}), character);
+        } else if (keyboard_.pressed(compose_key_)) {
+          composing_ = character;
+        } else {
+          repeating_ = character;
+        }
+        if (repeating_ == 0xFF) { // not passed on, though " and y make it
+          repeating_ = 0;
+        }
+        if (repeating_ != 0) {
+          repeat_wait_ = kFirstRepeat;
+          type(repeating_);
+        }
       } else if (before && !down) {
         repeating_ = 0;
       }
@@ -724,6 +744,8 @@ private:
   std::size_t shift_key_ = 0;
   std::size_t control_key_ = 0;
   std::size_t caps_key_ = 0;
+  std::size_t compose_key_ = 0;
+  std::size_t tab_key_ = 0;
   std::size_t escape_key_ = 0;
   std::array<Controller, Coprocessor::kPads> controllers_;
   std::array<std::size_t, 2> mouse_axes_{};
@@ -753,7 +775,8 @@ private:
 
   std::array<std::uint8_t, 16> typed_{};
   std::uint8_t typed_count_ = 0;
-  std::array<std::uint8_t, 96> keys_down_{};
+  std::array<std::uint8_t, 128> keys_down_{};
+  std::uint8_t composing_ = 0; // the first of two characters, typed with the right Alt
   bool caps_lock_ = false;
   bool caps_down_ = false;
   std::uint8_t repeating_ = 0;
