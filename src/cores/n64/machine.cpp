@@ -4,7 +4,7 @@
 #include "cores/n64/machine.h"
 
 #include <algorithm>
-#include <limits>
+#include <utility>
 
 namespace vitrine::cores::n64 {
 namespace {
@@ -27,6 +27,7 @@ void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const 
 void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const std::uint8_t> firmware, Region region) {
   cpu_.power_on();
   deadlines_.fill(kNever);
+  sync_at_ = kNever;
   ram_.assign(kChipSize * (expansion ? 4 : 2), 0);
   hidden_.assign(ram_.size() / 8, 0);
   configuring_ = false;
@@ -166,68 +167,140 @@ void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const 
 
 void Machine::schedule(Event event, std::uint64_t deadline) {
   deadlines_[event] = deadline;
+  if (event >= EventCount) {
+    deadline = sync_at_ = std::min(sync_at_, deadline + kAhead);
+  }
   cpu_.end_run(deadline);
 }
 
+// The RCP is brought up to the CPU at an event or at sync_at_, never because `until` is there. So it makes no
+// difference to the machine in what slices the host runs it.
 void Machine::run(std::uint64_t until) {
   for (;;) {
-    // Equal deadlines run in Event order. Scan the fixed slots directly
-    // since an active RSP can reach this point every RCP clock.
-    const auto* slots = deadlines_.data();
-    unsigned next = 0;
-    for (unsigned i = 1; i < EventCount; ++i) {
-      if (slots[i] < slots[next]) {
-        next = i;
-      }
-    }
-    const auto time = slots[next];
-    if (time <= cpu_.clocks()) {
-      deadlines_[next] = kNever;
-      switch (next) {
-      case PiDone:
-        finish_pi_block(time);
-        break;
-      case PiWrite:
-        finish_pi_write();
-        break;
-      case SiDone:
-        finish_si();
-        break;
-      case EepromDone:
-        std::copy(eeprom_latch_.begin(), eeprom_latch_.end(), eeprom_.begin() + eeprom_block_ * 8);
-        break;
-      case RtcTick:
-        tick_rtc();
-        deadlines_[RtcTick] = time + 93750000;
-        break;
-      case FlashDone:
-        finish_flash();
-        break;
-      case SpDone:
-        transfer_sp(time);
-        break;
-      case RspIssue:
-        issue_rsp(time);
-        break;
-      case DpFetch:
-        fetch_dp(time);
-        break;
-      case AiSample:
-        sample(time);
-        break;
-      case ViLine:
-        for (unsigned port = 0; port < game_boy_.size(); ++port) {
-          if (game_boy_[port].present()) {
-            clock_transfer(port);
-          }
-        }
-        next_line(time);
-        break;
-      }
+    const auto next = std::min(sync_at_, *std::min_element(deadlines_.begin(), deadlines_.begin() + EventCount));
+    if (cpu_.clocks() >= next) {
+      advance(cpu_.clocks());
+      sync_at_ = rcp_runs() ? cpu_.clocks() + kAhead : kNever;
     } else if (cpu_.clocks() >= until) {
       return;
     } else {
-      cpu_.run(std::min(until, time));
+      cpu_.run(std::min(until, next));
+    }
+  }
+}
+
+void Machine::catch_up() {
+  if (rcp_runs() || deadlines_[SpDone] <= cpu_.clocks()) {
+    advance(cpu_.clocks());
+  }
+  now_ = cpu_.clocks();
+}
+
+void Machine::advance(std::uint64_t until) {
+  for (;;) {
+    // Equal deadlines run in Event order.
+    const auto slot = std::min_element(deadlines_.begin(), deadlines_.begin() + EventCount);
+    const auto time = *slot;
+    // The RCP's processors first, as far as nothing else happens. Either can make an event before that one.
+    const auto limit = std::min(until, time - 1);
+    if (deadlines_[RspIssue] <= limit) {
+      run_rsp(limit);
+      continue;
+    }
+    if (deadlines_[DpFetch] <= limit) {
+      run_dp(limit);
+      continue;
+    }
+    if (time > until) {
+      now_ = until;
+      return;
+    }
+    now_ = time;
+    *slot = kNever;
+    switch (slot - deadlines_.begin()) {
+    case PiDone:
+      finish_pi_block(time);
+      break;
+    case PiWrite:
+      finish_pi_write();
+      break;
+    case SiDone:
+      finish_si();
+      break;
+    case EepromDone:
+      std::copy(eeprom_latch_.begin(), eeprom_latch_.end(), eeprom_.begin() + eeprom_block_ * 8);
+      break;
+    case RtcTick:
+      tick_rtc();
+      deadlines_[RtcTick] = time + 93750000;
+      break;
+    case FlashDone:
+      finish_flash();
+      break;
+    case SpDone:
+      transfer_sp(time);
+      break;
+    case AiSample:
+      sample(time);
+      break;
+    case ViLine:
+      for (unsigned port = 0; port < game_boy_.size(); ++port) {
+        if (game_boy_[port].present()) {
+          clock_transfer(port);
+        }
+      }
+      next_line(time);
+      break;
+    default:
+      break;
+    }
+  }
+}
+
+namespace {
+// Two clocks of the RCP are three of the CPU: a clock of the RCP begins at every third and at the second after it.
+constexpr std::uint64_t rcp_clock(std::uint64_t time) { return (2 * time + 1) / 3; }
+constexpr std::uint64_t cpu_time(std::uint64_t clock) { return (3 * clock + 1) / 2; }
+} // namespace
+
+// Up to and with `until`, or as far as the first control register that it writes.
+void Machine::run_rsp(std::uint64_t until) {
+  const auto first = rcp_clock(deadlines_[RspIssue]);
+  const auto last = 2 * until / 3;
+  if (last < first) {
+    deadlines_[RspIssue] = cpu_time(first);
+    return;
+  }
+  bool stepped = false;
+  const bool single = (sp_[4] & 0x20) != 0;
+  const auto budget = single ? 1 : static_cast<unsigned>(std::min<std::uint64_t>(last - first + 1, 4096));
+  rsp_start_ = first;
+  const auto ran = rsp_.run(*this, budget, single ? &stepped : nullptr);
+  deadlines_[RspIssue] = cpu_time(first + ran);
+  now_ = cpu_time(first + ran - 1);
+  if (rsp_target_ != kNoTarget) {
+    const auto index = std::exchange(rsp_target_, kNoTarget);
+    store((index < 8 ? kSp : kDp) + (index & 7) * 4, rsp_control_);
+  }
+  if (stepped) {
+    sp_[4] |= 1;
+  }
+  if ((sp_[4] & 1) != 0) {
+    deadlines_[RspIssue] = kNever;
+  }
+}
+
+void Machine::run_dp(std::uint64_t until) {
+  auto& next = deadlines_[DpFetch];
+  while (next <= until) {
+    const auto time = next;
+    const auto address = dp_.address() | (dp_.xbus() ? kSpMemory : 0);
+    const auto data = (std::uint64_t{word(address)} << 32) | word(address + 4);
+    const bool synced = dp_.accept(data, renderer_);
+    next = dp_.active() ? time + 3 : kNever;
+    if (synced) {
+      now_ = time;
+      interrupt(Dp, true);
     }
   }
 }
@@ -238,17 +311,6 @@ void Machine::interrupt(Interrupt source, bool high) {
   cpu_.set_interrupt(0, (mi_[2] & mi_[3]) != 0);
 }
 
-void Machine::fetch_dp(std::uint64_t now) {
-  const auto address = dp_.address() | (dp_.xbus() ? kSpMemory : 0);
-  const auto data = (std::uint64_t{word(address)} << 32) | word(address + 4);
-  if (dp_.accept(data, renderer_)) {
-    interrupt(Dp, true);
-  }
-  if (dp_.active()) {
-    schedule(DpFetch, now + 3);
-  }
-}
-
 void Machine::sync_state(emu::StateArchive& archive) {
   archive.section("N64", 17, [&] {
     if (has_vru_) {
@@ -256,6 +318,7 @@ void Machine::sync_state(emu::StateArchive& archive) {
     }
     cpu_.sync_state(archive);
     archive.sync_array("deadlines", std::span(deadlines_));
+    archive.sync("rcp_sync", sync_at_);
     archive.sync_array("ram", std::span(ram_));
     archive.sync_array("hidden", std::span(hidden_));
     archive.sync("configuring", configuring_);

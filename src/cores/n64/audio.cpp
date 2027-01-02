@@ -19,8 +19,7 @@ std::uint32_t Machine::read_ai(unsigned index) const {
     status |= 0x80000001;
   }
   if (ai_.bits) {
-    const auto ticks = (cpu_.clocks() / 93750000) * video_hz_ +
-                       (cpu_.clocks() % 93750000) * video_hz_ / 93750000;
+    const auto ticks = (now_ / 93750000) * video_hz_ + (now_ % 93750000) * video_hz_ / 93750000;
     const auto period = ai_.rate + 1;
     const auto phase = static_cast<unsigned>(ticks % period);
     const auto half = (period + 1) / 2;
@@ -65,7 +64,7 @@ void Machine::write_ai(unsigned index, std::uint32_t value) {
   if (!ai_.enabled || !ai_.bits) {
     deadlines_[AiSample] = UINT64_MAX;
   } else if (ai_.length && deadlines_[AiSample] == UINT64_MAX) {
-    schedule_sample(cpu_.clocks());
+    schedule_sample(now_);
   }
 }
 

@@ -164,7 +164,27 @@ void Machine::finish_pi_write() {
   store(pi_address_, pi_latch_);
 }
 
+// The SP's transfer: whole doublewords, within a bank of its memory.
+void Machine::copy_sp(unsigned count) {
+  for (unsigned i = 0; i < count * 8; i += 4) {
+    const auto local = kSpMemory + ((sp_[0] & 0x1000) | ((sp_[0] + i) & 0xfff));
+    const auto dram = (sp_[1] + i) & 0xffffff;
+    if (sp_to_ram_) {
+      store(dram, word(local));
+    } else {
+      const auto value = word(dram);
+      for (unsigned lane = 0; lane < 4; ++lane) {
+        rsp_.write_byte(local + lane, static_cast<std::uint8_t>(value >> (24 - 8 * lane)));
+      }
+    }
+  }
+}
+
 std::uint64_t Machine::read(std::uint32_t address, int size) {
+  if (address >= kSpMemory && address < kDisk) {
+    catch_up();
+  }
+  now_ = cpu_.clocks();
   // Approximate uncached latency in processor clocks. Cache fills already
   // charge the VR4300 line cost and must not pay per word here.
   const bool cartridge = address >= kDisk && address < kPif;
@@ -257,7 +277,11 @@ void Machine::write_line(std::uint32_t address, std::span<const std::uint32_t> w
 }
 
 void Machine::write(std::uint32_t address, int size, std::uint64_t value) {
+  if (address >= kSpMemory && address < kDisk) {
+    catch_up();
+  }
   cpu_.stall(address >= kPif ? 600 : 4);
+  now_ = cpu_.clocks();
   if (address >= kDisk && address < kPif) {
     // Only one posted word fits. Even a read-only cartridge occupies PI
     // for the entire external transfer. SD presents the upper word first.

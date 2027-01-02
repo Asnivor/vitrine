@@ -99,18 +99,38 @@ private:
     kPifRam = kPif + 0x7c0,
   };
   enum Event {
-    PiDone, SiDone, SpDone, ViLine, PiWrite, RspIssue, DpFetch, AiSample, EepromDone, FlashDone, RtcTick, EventCount
+    PiDone,
+    SiDone,
+    SpDone,
+    ViLine,
+    PiWrite,
+    AiSample,
+    EepromDone,
+    FlashDone,
+    RtcTick,
+    EventCount,
+    // The two processors of the RCP. They run behind the CPU and are brought up to a moment when something looks at
+    // them.
+    RspIssue = EventCount,
+    DpFetch,
+    SlotCount
   };
   void write_ai(unsigned index, std::uint32_t value);
   std::uint32_t read_ai(unsigned index) const;
   void schedule_sample(std::uint64_t now);
   void sample(std::uint64_t now);
-  void fetch_dp(std::uint64_t now);
+  // Everything but the CPU, up to and with this moment.
+  void advance(std::uint64_t until);
+  // Before the CPU touches what the RCP's processors can change.
+  void catch_up();
+  void run_rsp(std::uint64_t until);
+  void run_dp(std::uint64_t until);
+  bool rcp_runs() const { return deadlines_[RspIssue] != kNever || deadlines_[DpFetch] != kNever; }
+  static constexpr unsigned kNoTarget = 16;
   friend class devices::rsp::Processor;
   std::uint32_t rsp_read(unsigned index);
   void rsp_write(unsigned index, std::uint32_t value);
   void rsp_break();
-  void issue_rsp(std::uint64_t now);
   enum Interrupt { Sp = 1, Si = 2, Ai = 4, Vi = 8, Pi = 16, Dp = 32 };
   void schedule(Event event, std::uint64_t deadline);
   void interrupt(Interrupt source, bool high);
@@ -141,9 +161,18 @@ private:
   void store(std::uint32_t address, std::uint32_t value);
   void store_byte(std::uint32_t address, std::uint8_t value);
 
+  void copy_sp(unsigned count);
+
+  static constexpr std::uint64_t kNever = UINT64_MAX;
+  static constexpr std::uint64_t kAhead = 256; // how far the CPU may run ahead of the RCP's processors
   static constexpr std::uint32_t kChipSize = 2 * 1024 * 1024;
   devices::Vr4300<Machine> cpu_;
-  std::array<std::uint64_t, EventCount> deadlines_{};
+  std::array<std::uint64_t, SlotCount> deadlines_{};
+  std::uint64_t sync_at_ = kNever; // when the RCP's processors are brought up to the CPU at the latest
+  std::uint64_t now_ = 0;          // for whoever has the bus: the CPU, a processor of the RCP or an event
+  std::uint64_t rsp_start_ = 0;    // the RCP's clock at which the RSP's present run began
+  std::uint32_t rsp_control_ = 0;  // what the RSP wrote to a control register, and where: its run ends there
+  unsigned rsp_target_ = kNoTarget;
   std::vector<std::uint8_t> ram_, hidden_;
   std::array<std::uint8_t*, 32> pages_{};
   std::array<std::array<std::uint32_t, 16>, 4> chips_{};

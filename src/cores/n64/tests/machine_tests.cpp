@@ -1455,6 +1455,41 @@ TEST_CASE("Nintendo 64 VI counts half-lines and acknowledges the MI source", "[n
   CHECK(machine->read(kMi + 8, 4) == 0);
 }
 
+// The debugger runs single instructions and the host whole fields. The RCP works behind the CPU, and must not notice.
+void check_slices(const Cartridge& cartridge, std::uint64_t clocks) {
+  const auto after = [&](bool compile, bool sliced) {
+    auto machine = std::make_unique<Machine>();
+    machine->use_recompiler(compile);
+    machine->power(cartridge, true);
+    std::uint64_t slice = 1;
+    for (std::uint64_t at = sliced ? 0 : clocks; at < clocks; at += slice) {
+      machine->run(at);
+      slice = (slice * 75 + 74) % 3001 + 1;
+    }
+    machine->run(clocks);
+    return save(*machine);
+  };
+  const auto whole = after(true, false);
+  CHECK((after(true, true) == whole));
+  CHECK((after(false, true) == whole));
+}
+
+TEST_CASE("Nintendo 64 runs the same in slices of any length", "[n64][slices]") {
+  Cartridge cartridge;
+  REQUIRE(cartridge.load(testing::read_file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/n64/n64.z64")));
+  check_slices(cartridge, 6000000);
+}
+
+TEST_CASE("Nintendo 64 runs a game the same in slices of any length (local)", "[n64][local][slices]") {
+  const auto path = testing::kLocalData / "consoles/n64/games/Super Mario 64 (1996)(Nintendo)(US).bin";
+  if (!std::filesystem::exists(path)) {
+    SKIP(path.string());
+  }
+  Cartridge cartridge;
+  REQUIRE(cartridge.load(testing::read_file(path)));
+  check_slices(cartridge, 300000000);
+}
+
 TEST_CASE("Nintendo 64 6105 cartridge starts its RSP program without firmware", "[n64][local][bootrsp]") {
   const auto path = testing::kLocalData / "consoles/n64/games/Donkey Kong 64 (1999)(Nintendo)(US).bin";
   if (!std::filesystem::exists(path)) {

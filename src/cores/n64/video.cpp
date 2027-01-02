@@ -10,106 +10,74 @@
 namespace vitrine::cores::n64 {
 namespace {
 
-struct Pixel {
-  std::array<int, 3> rgb;
-  int coverage;
-};
+constexpr int kWhole = 7; // the coverage of a dot that no edge crosses
 
+// The frame buffer as the VI reads it.
 struct Source {
   std::span<const std::uint8_t> ram, hidden;
   unsigned origin, width, control;
 
-  Pixel fetch(int x, int y) const {
+  // `count` dots of a row, from `x`. Past the end of memory they are black.
+  void read(int x, int y, int count, Video::Dot* out) const {
     const unsigned index = static_cast<unsigned>(x) + static_cast<unsigned>(y) * width;
     const bool wide = (control & 3) == 3;
-    const unsigned address = (origin + index * (wide ? 4 : 2)) & 0xffffff;
-    if (address + (wide ? 3 : 1) >= ram.size()) {
-      return {};
-    }
-    const auto* p = ram.data() + address;
     const bool aa = (control & 512) == 0;
-    if (wide) {
-      return {{p[0], p[1], p[2]}, aa ? p[3] >> 5 : 7};
-    }
-    const int bits = (hidden[address >> 3] >> (address & 6)) & 3;
-    const int coverage = aa ? ((p[1] & 1) << 2) | bits : 7;
-    return {{p[0] & 248, ((p[0] << 5) | (p[1] >> 3)) & 248, (p[1] << 2) & 248}, coverage};
-  }
-
-  Pixel filter(int x, int y) const {
-    auto mid = fetch(x, y);
-    if (mid.coverage < 7) {
-      auto lo = mid.rgb, hi = mid.rgb, second_lo = lo, second_hi = hi;
-      const auto consider = [&](int dx, int dy) {
-        const auto pixel = fetch(x + dx, y + dy);
-        if (pixel.coverage == 7) {
-          for (unsigned i = 0; i < 3; ++i) {
-            const int v = pixel.rgb[i];
-            second_lo[i] = std::min(second_lo[i], std::max(lo[i], v));
-            second_hi[i] = std::max(second_hi[i], std::min(hi[i], v));
-            lo[i] = std::min(lo[i], v);
-            hi[i] = std::max(hi[i], v);
-          }
-        }
-      };
-      consider(-1, -1);
-      consider(1, -1);
-      consider(-2, 0);
-      consider(2, 0);
-      consider(-1, 1);
-      consider(1, 1);
-      for (unsigned i = 0; i < 3; ++i) {
-        const int diff = second_lo[i] + second_hi[i] - 2 * mid.rgb[i];
-        mid.rgb[i] += (diff * (7 - mid.coverage) + 4) >> 3;
+    const unsigned bytes = wide ? 4 : 2;
+    for (int n = 0; n < count; ++n) {
+      const unsigned address = (origin + (index + static_cast<unsigned>(n)) * bytes) & 0xffffff;
+      if (address + bytes > ram.size()) {
+        out[n] = {};
+        continue;
       }
-    } else if (control & 0x10000) {
-      auto sum = mid.rgb;
-      for (int dy = -1; dy <= 1; ++dy) {
-        for (int dx = -1; dx <= 1; ++dx) {
-          if (dx || dy) {
-            const auto other = fetch(x + dx, y + dy);
-            for (unsigned i = 0; i < 3; ++i) {
-              sum[i] += std::clamp((other.rgb[i] >> 3) - (mid.rgb[i] >> 3), -1, 1);
-            }
-          }
-        }
+      const auto* p = ram.data() + address;
+      if (wide) {
+        out[n] = {{p[0], p[1], p[2]}, static_cast<std::uint8_t>(aa ? p[3] >> 5 : kWhole)};
+        continue;
       }
-      mid.rgb = sum;
+      const int bits = (hidden[address >> 3] >> (address & 6)) & 3;
+      out[n] = {{static_cast<std::uint8_t>(p[0] & 248), static_cast<std::uint8_t>(((p[0] << 5) | (p[1] >> 3)) & 248),
+                 static_cast<std::uint8_t>((p[1] << 2) & 248)},
+                static_cast<std::uint8_t>(aa ? ((p[1] & 1) << 2) | bits : kWhole)};
     }
-    return mid;
   }
 };
 
-// Cache adjacent filtered samples as the fixed-point scaler moves
-// from left to right. Divot needs a three-pixel window on each row.
-struct Row {
-  const Source& source;
-  int y;
-  int last = -3;
-  Pixel left{}, mid{}, right{};
-
-  Pixel at(int x) {
-    if (last != x) {
-      if (x == last + 1) {
-        left = mid;
-        mid = right;
-      } else {
-        left = source.filter(x - 1, y);
-        mid = source.filter(x, y);
-      }
-      right = source.filter(x + 1, y);
-      last = x;
-    }
-    auto result = mid;
-    if ((source.control & 16) && (left.coverage & mid.coverage & right.coverage) != 7) {
-      for (unsigned n = 0; n < 3; ++n) {
-        result.rgb[n] = std::clamp(mid.rgb[n], std::min(left.rgb[n], right.rgb[n]),
-                                   std::max(left.rgb[n], right.rgb[n]));
+// A dot on an edge takes its missing part from the second nearest to it in brightness of six neighbours.
+Video::Dot smooth(const Video::Dot* above, const Video::Dot* here, const Video::Dot* below) {
+  auto dot = *here;
+  const std::array<const Video::Dot*, 6> around{above - 1, above + 1, here - 2, here + 2, below - 1, below + 1};
+  for (unsigned i = 0; i < 3; ++i) {
+    int lo = dot.rgb[i], hi = lo, second_lo = lo, second_hi = lo;
+    for (const auto* other : around) {
+      if (other->coverage == kWhole) {
+        const int v = other->rgb[i];
+        second_lo = std::min(second_lo, std::max(lo, v));
+        second_hi = std::max(second_hi, std::min(hi, v));
+        lo = std::min(lo, v);
+        hi = std::max(hi, v);
       }
     }
-    return result;
+    const int difference = second_lo + second_hi - 2 * dot.rgb[i];
+    dot.rgb[i] = static_cast<std::uint8_t>(dot.rgb[i] + ((difference * (kWhole - dot.coverage) + 4) >> 3));
   }
-};
+  return dot;
+}
+
+// Undoes the ordered dither of a frame buffer with five bits to a colour.
+Video::Dot restore(const Video::Dot* above, const Video::Dot* here, const Video::Dot* below) {
+  auto dot = *here;
+  for (unsigned i = 0; i < 3; ++i) {
+    const int mid = dot.rgb[i] >> 3;
+    int sum = dot.rgb[i];
+    for (const auto* row : {above, here, below}) {
+      for (int dx = -1; dx <= 1; ++dx) {
+        sum += std::clamp((row[dx].rgb[i] >> 3) - mid, -1, 1);
+      }
+    }
+    dot.rgb[i] = static_cast<std::uint8_t>(sum);
+  }
+  return dot;
+}
 
 int lerp(int a, int b, int fraction) {
   return a + (((b - a) * fraction + 16) >> 5);
@@ -128,6 +96,34 @@ const auto kGamma = [] {
 }();
 
 } // namespace
+
+// Row `row` of those read, its edges smoothed, into filtered_[row].
+void Video::filter(unsigned control, unsigned row, int count) {
+  const auto* const above = read_[row].data() + kMargin;
+  const auto* const here = read_[row + 1].data() + kMargin;
+  const auto* const below = read_[row + 2].data() + kMargin;
+  const bool dithered = (control & 0x10000) != 0;
+  auto* const edges = smoothed_.data() + 1;
+  for (int x = -1; x <= count; ++x) {
+    edges[x] = here[x].coverage < kWhole ? smooth(above + x, here + x, below + x)
+               : dithered                ? restore(above + x, here + x, below + x)
+                                         : here[x];
+  }
+  auto* const out = filtered_[row].data();
+  std::copy_n(edges, count, out);
+  if ((control & 16) != 0) { // the divot filter: no dot may stand out from both its neighbours at an edge
+    for (int x = 0; x < count; ++x) {
+      const auto& left = edges[x - 1];
+      const auto& right = edges[x + 1];
+      if ((left.coverage & edges[x].coverage & right.coverage) != kWhole) {
+        for (unsigned n = 0; n < 3; ++n) {
+          out[x].rgb[n] =
+              std::clamp(edges[x].rgb[n], std::min(left.rgb[n], right.rgb[n]), std::max(left.rgb[n], right.rgb[n]));
+        }
+      }
+    }
+  }
+}
 
 void Video::power(bool pal) {
   height_ = pal ? 288 : 240;
@@ -161,27 +157,32 @@ void Video::line(const std::array<std::uint32_t, 16>& vi, std::span<const std::u
     const bool scale = (control & 0x300) != 0x300;
     const int sy = static_cast<int>((vi[13] >> 16) & 4095) + (row - top) * static_cast<int>(vi[13] & 4095);
     const int fy = scale ? (sy >> 5) & 31 : 0;
-    Row first{source, sy >> 10}, second{source, (sy >> 10) + 1};
-    const auto vertical = [&](int x) {
-      auto colour = first.at(x).rgb;
-      if (fy) {
-        const auto below = second.at(x).rgb;
+    const int y = sy >> 10;
+    const int sx0 = static_cast<int>((vi[12] >> 16) & 4095);
+    const int step = static_cast<int>(vi[12] & 4095);
+    const int from = std::max(0, left), to = std::min(kWidth, right);
+    // The dots that are needed: from `start`, and one more for the last one's right neighbour.
+    const int start = (sx0 + (from - left) * step) >> 10;
+    const int dots = from < to ? ((sx0 + (to - 1 - left) * step) >> 10) - start + 2 : 0;
+    const unsigned rows_needed = fy != 0 ? 4 : 3;
+    for (unsigned n = 0; n < rows_needed; ++n) {
+      source.read(start - kMargin, y - 1 + static_cast<int>(n), dots + 2 * kMargin, read_[n].data());
+    }
+    filter(control, 0, dots);
+    if (fy != 0) {
+      filter(control, 1, dots);
+      for (int x = 0; x < dots; ++x) {
         for (unsigned n = 0; n < 3; ++n) {
-          colour[n] = lerp(colour[n], below[n], fy);
+          auto& value = filtered_[0][static_cast<std::size_t>(x)].rgb[n];
+          value = static_cast<std::uint8_t>(lerp(value, filtered_[1][static_cast<std::size_t>(x)].rgb[n], fy));
         }
       }
-      return colour;
-    };
-    int previous = -2;
-    std::array<int, 3> a{}, b{};
-    for (int x = std::max(0, left); x < std::min(kWidth, right); ++x) {
-      const int sx = static_cast<int>((vi[12] >> 16) & 4095) + (x - left) * static_cast<int>(vi[12] & 4095);
-      const int base = sx >> 10;
-      if (previous != base) {
-        a = base == previous + 1 ? b : vertical(base);
-        b = vertical(base + 1);
-        previous = base;
-      }
+    }
+    for (int x = from; x < to; ++x) {
+      const int sx = sx0 + (x - left) * step;
+      const auto* const dot = &filtered_[0][static_cast<std::size_t>((sx >> 10) - start)];
+      const auto& a = dot[0].rgb;
+      const auto& b = dot[1].rgb;
       const int fx = scale ? (sx >> 5) & 31 : 0;
       if (control & 4) {
         noise_ ^= noise_ << 13;

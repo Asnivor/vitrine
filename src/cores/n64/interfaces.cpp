@@ -7,6 +7,9 @@
 
 namespace vitrine::cores::n64 {
 namespace {
+constexpr std::uint32_t kSpBlock = 8; // doublewords
+constexpr std::uint64_t cpu_time(std::uint64_t rcp_clock) { return (3 * rcp_clock + 1) / 2; }
+
 // MI and SP use successive clear/set pairs. Writing both leaves a bit alone.
 void change_bits(std::uint32_t& field, std::uint32_t pairs, unsigned first, unsigned count) {
   for (unsigned bit = first; bit < first + count; ++bit) {
@@ -21,6 +24,21 @@ void change_bits(std::uint32_t& field, std::uint32_t pairs, unsigned first, unsi
 } // namespace
 
 void Machine::store(std::uint32_t address, std::uint32_t value) {
+  if (address < kRamConfig) {
+    if (auto* page = pages_[address / kChipSize]; page != nullptr) {
+      const auto offset = (address % kChipSize) & ~3u;
+      page[offset] = static_cast<std::uint8_t>(value >> 24);
+      page[offset + 1] = static_cast<std::uint8_t>(value >> 16);
+      page[offset + 2] = static_cast<std::uint8_t>(value >> 8);
+      page[offset + 3] = static_cast<std::uint8_t>(value);
+      // Two halfwords' hidden bits, as in store_byte().
+      auto& bits = hidden_[static_cast<std::size_t>(page - ram_.data() + offset) >> 3];
+      const auto shift = offset & 4;
+      const auto pair = ((value >> 16) & 1) * 3 + (value & 1) * 12;
+      bits = static_cast<std::uint8_t>((bits & ~(15u << shift)) | (pair << shift));
+    }
+    return;
+  }
   if (address >= kRamConfig && address < kSpMemory) {
     configure_ram(address, value);
     return;
@@ -68,7 +86,7 @@ void Machine::store(std::uint32_t address, std::uint32_t value) {
           sp_[4] |= 8; // DMA_FULL
           sp_[5] = 1;
         } else {
-          start_sp(cpu_.clocks());
+          start_sp(now_);
         }
       }
       break;
@@ -82,9 +100,9 @@ void Machine::store(std::uint32_t address, std::uint32_t value) {
       }
       change_bits(sp_[4], value >> 5, 5, 10); // SSTEP, INTR_BREAK, SIG0..7
       if ((sp_[4] & 1) != 0) {
-        deadlines_[RspIssue] = UINT64_MAX;
-      } else if (deadlines_[RspIssue] == UINT64_MAX) {
-        schedule(RspIssue, cpu_.clocks() + 1);
+        deadlines_[RspIssue] = kNever;
+      } else if (deadlines_[RspIssue] == kNever) {
+        schedule(RspIssue, now_ + 1);
       }
       break;
     case 7:
@@ -95,9 +113,9 @@ void Machine::store(std::uint32_t address, std::uint32_t value) {
   case kDp:
     dp_.write(index, value);
     if (!dp_.active()) {
-      deadlines_[DpFetch] = UINT64_MAX;
-    } else if (deadlines_[DpFetch] == UINT64_MAX) {
-      schedule(DpFetch, cpu_.clocks() + 3);
+      deadlines_[DpFetch] = kNever;
+    } else if (deadlines_[DpFetch] == kNever) {
+      schedule(DpFetch, now_ + 3);
     }
     break;
   case kMi:
@@ -124,7 +142,7 @@ void Machine::store(std::uint32_t address, std::uint32_t value) {
           0x0fff0fff, 0x03ff03ff, 0x03ff03ff, 0x03ff03ff, 0x0fff0fff, 0x0fff0fff, 0,          0};
       vi_[index] = value & kMasks[index];
       if (index == 7 && deadlines_[ViLine] == UINT64_MAX) {
-        schedule_line(cpu_.clocks());
+        schedule_line(now_);
       }
     }
     break;
@@ -156,7 +174,7 @@ void Machine::store(std::uint32_t address, std::uint32_t value) {
       pi_to_ram_ = index == 3;
       pi_[4] |= 1; // DMA_BUSY
       pi_[index] = 127 - (pi_remaining_ < 8 ? pi_[0] & 7 : 0);
-      start_pi_block(cpu_.clocks());
+      start_pi_block(now_);
     }
     break;
   case kRi:
@@ -168,7 +186,7 @@ void Machine::store(std::uint32_t address, std::uint32_t value) {
     } else if (index == 1 || index == 4) {
       si_to_ram_ = index == 1;
       si_[6] |= 1; // DMA_BUSY
-      schedule(SiDone, cpu_.clocks() + 6000);
+      schedule(SiDone, now_ + 6000);
     } else if (index == 6) {
       si_[6] &= ~0x1000u;
       interrupt(Si, false);
@@ -232,14 +250,14 @@ void Machine::flash_command(std::uint32_t value) {
       flash_status_ = word_flash_ ? 0x0e : 2;
       flash_mode_ = 0xd2;
       const unsigned clocks = word_flash_ ? 7968750 : flash_chip_erase_ ? 28125000 : 26250000;
-      schedule(FlashDone, cpu_.clocks() + clocks);
+      schedule(FlashDone, now_ + clocks);
     }
     break;
   case 0xa5:
     flash_page_ = value & 1023;
     flash_status_ = word_flash_ ? 0x0d : 1;
     flash_mode_ = 0xd2;
-    schedule(FlashDone, cpu_.clocks() + (word_flash_ ? 328125 : 28125));
+    schedule(FlashDone, now_ + (word_flash_ ? 328125 : 28125));
     break;
   case 0xb4:
   case 0xd2:
@@ -352,19 +370,28 @@ void Machine::start_sp(std::uint64_t now) {
   sp_[4] = (sp_[4] & ~8u) | 4; // clear FULL, set BUSY
   sp_[5] = 0;
   sp_[6] = 1;
-  schedule(SpDone, now + 15);
+  schedule(SpDone, now + 12 + 3 * std::min(sp_row_length_ / 8 + 1, kSpBlock));
 }
 
 std::uint32_t Machine::rsp_read(unsigned index) {
-  const auto value = index < 8 ? sp_[index] : dp_.read(index - 8);
+  if (index >= 8) {
+    run_dp(cpu_time(rsp_start_ + rsp_.elapsed()));
+    return dp_.read(index - 8);
+  }
+  const auto value = sp_[index];
   if (index == 7) {
     sp_[7] = 1;
   }
   return value;
 }
 
+// The RSP's run ends with this instruction, and run_rsp() carries it out.
 void Machine::rsp_write(unsigned index, std::uint32_t value) {
-  store((index < 8 ? kSp : kDp) + (index & 7) * 4, value);
+  if (index >= 8) {
+    run_dp(cpu_time(rsp_start_ + rsp_.elapsed()));
+  }
+  rsp_target_ = index;
+  rsp_control_ = value;
 }
 
 void Machine::rsp_break() {
@@ -374,45 +401,25 @@ void Machine::rsp_break() {
   }
 }
 
-void Machine::issue_rsp(std::uint64_t now) {
-  // One RCP clock spans three half CPU clocks. Until the next CPU
-  // access is known, stop after each issue so shared memory stays coherent.
-  bool stepped = false;
-  rsp_.run(*this, 1, (sp_[4] & 0x20) ? &stepped : nullptr);
-  if (stepped) {
-    sp_[4] |= 1;
-  }
-  if (sp_[4] & 1) {
-    deadlines_[RspIssue] = UINT64_MAX;
-  } else {
-    schedule(RspIssue, now + (now % 3 == 0 ? 2 : 1));
-  }
-}
-
 void Machine::transfer_sp(std::uint64_t now) {
-  // Transfer one doubleword. The SP pointer wraps within its original
-  // bank. The DRAM stride applies only between rows.
-  for (unsigned offset : {0u, 4u}) {
-    const auto local = kSpMemory + sp_[0] + offset;
-    const auto dram = sp_[1] + offset;
-    if (sp_to_ram_) {
-      store(dram, word(local));
-    } else {
-      store(local, word(dram));
-    }
-  }
-  sp_[0] = (sp_[0] & 0x1000) | ((sp_[0] + 8) & 0xfff);
-  sp_[1] = (sp_[1] + 8) & 0xfffff8;
-  if ((sp_[2] & 0xff8) != 0) {
-    sp_[2] -= 8;
+  // Up to eight doublewords at the time of the last. The SP pointer wraps within its original bank. The DRAM stride
+  // applies only between rows.
+  const auto count = std::min((sp_[2] & 0xff8) / 8 + 1, kSpBlock);
+  copy_sp(count);
+  sp_[0] = (sp_[0] & 0x1000) | ((sp_[0] + 8 * count) & 0xfff);
+  sp_[1] = (sp_[1] + 8 * count) & 0xfffff8;
+  const auto left = (sp_[2] & 0xff8) / 8 + 1 - count; // of this row
+  if (left != 0) {
+    sp_[2] -= 8 * count;
     sp_[3] = sp_[2];
-    schedule(SpDone, now + 3);
+    schedule(SpDone, now + 3 * std::min(left, kSpBlock));
     return;
   }
+  sp_[2] -= 8 * (count - 1); // the row's count is at nothing
   if ((sp_[2] & 0xff000) != 0) {
     sp_[1] = (sp_[1] + (sp_[2] >> 20)) & 0xfffff8;
     sp_[2] = sp_[3] = sp_[2] - 0x1000 + sp_row_length_;
-    schedule(SpDone, now + 3);
+    schedule(SpDone, now + 3 * std::min(sp_row_length_ / 8 + 1, kSpBlock));
     return;
   }
   if (sp_[5] != 0) {

@@ -14,11 +14,12 @@ inline std::uint16_t saturate(std::int64_t value) {
   return static_cast<std::uint16_t>(std::clamp<std::int64_t>(value, -32768, 32767));
 }
 
-inline std::uint16_t product(unsigned op, unsigned vs, std::uint16_t a, std::uint16_t b, std::int64_t& acc) {
+template <unsigned op>
+std::uint16_t product(unsigned vs, std::uint16_t a, std::uint16_t b, std::int64_t& acc) {
   const auto x = static_cast<std::int64_t>(static_cast<std::int16_t>(a));
   const auto y = static_cast<std::int64_t>(static_cast<std::int16_t>(b));
-  const bool add = op >= 8;
-  const auto kind = op & 7;
+  constexpr bool add = op >= 8;
+  constexpr unsigned kind = op & 7;
   if (kind <= 1) {
     acc = wrap48((add ? acc : 0x8000) + 2 * x * y);
     if (kind == 1) {
@@ -117,9 +118,17 @@ inline void Processor::single_lane(const Instruction& i, const Vector& selected)
   }
 }
 
+// One function for each operation, so that none is chosen anew for every lane.
 inline void Processor::compute(const Instruction& i) {
-  const auto op = i.immediate & 63;
-  if (op == 0x37 || op == 0x3f) {
+  static constexpr auto kOperations = []<std::size_t... op>(std::index_sequence<op...>) {
+    return std::array<void (Processor::*)(const Instruction&), 64>{&Processor::operate<op>...};
+  }(std::make_index_sequence<64>{});
+  (this->*kOperations[i.immediate & 63])(i);
+}
+
+template <unsigned op>
+void Processor::operate(const Instruction& i) {
+  if constexpr (op == 0x37 || op == 0x3f) {
     return;
   }
   const auto e = i.rs & 15;
@@ -128,7 +137,7 @@ inline void Processor::compute(const Instruction& i) {
   for (unsigned n = 0; n < 8; ++n) {
     selected[n] = state_.v[i.rt][(n & ~mask) | (e & mask)];
   }
-  if (op >= 0x30 && op <= 0x36) {
+  if constexpr (op >= 0x30 && op <= 0x36) {
     single_lane(i, selected);
     return;
   }
@@ -137,11 +146,11 @@ inline void Processor::compute(const Instruction& i) {
   for (unsigned n = 0; n < 8; ++n) {
     const auto a = state_.v[i.rd][n], b = selected[n];
     auto& acc = state_.accumulator[n];
-    if (op < 16) {
-      dest[n] = product(op, i.rd, a, b, acc);
+    if constexpr (op < 16) {
+      dest[n] = product<op>(i.rd, a, b, acc);
       continue;
     }
-    if (op == 0x1d) {
+    if constexpr (op == 0x1d) {
       dest[n] = e >= 8 && e <= 10 ? static_cast<std::uint16_t>(acc >> (16 * (10 - e))) : 0;
       continue;
     }

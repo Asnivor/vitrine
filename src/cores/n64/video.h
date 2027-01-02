@@ -21,11 +21,26 @@ public:
   emu::VideoView view() const { return {picture_.data(), kWidth, height_, kWidth, kWidth, 480}; }
   void sync_state(emu::StateArchive& archive);
 
+  struct Dot {
+    std::array<std::uint8_t, 3> rgb{};
+    std::uint8_t coverage = 0;
+  };
+
 private:
   static constexpr int kWidth = 640;
   static constexpr int kRows = 288;
+  static constexpr int kMargin = 3; // the filters look at so many dots on both sides
+  // The widest step is four dots to one of the picture.
+  using Dots = std::array<Dot, kWidth * 4 + 2 * kMargin + 8>;
   using Frame = std::array<std::uint32_t, kWidth * kRows * 2>;
   Frame picture_{}, scanning_{};
+  void filter(unsigned control, unsigned row, int count);
+
+  // While a line is made only
+  std::array<Dots, 4> read_;
+  std::array<Dots, 2> filtered_;
+  Dots smoothed_;
+
   int height_ = 240;
   std::uint32_t noise_ = 1;
 };

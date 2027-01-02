@@ -64,8 +64,8 @@ void Machine::change_game_boy(unsigned port, std::span<const std::uint8_t> image
 
 void Machine::clock_transfer(unsigned port) {
   auto& pak = transfers_[port];
-  const auto elapsed = cpu_.clocks() - pak.last;
-  pak.last = cpu_.clocks();
+  const auto elapsed = now_ - pak.last;
+  pak.last = now_;
   // Carry the remainder from VR4300 clocks to double-speed Game Boy ticks.
   pak.fraction += elapsed * 8388608;
   const auto ticks = static_cast<unsigned>(pak.fraction / 93750000);
@@ -164,7 +164,7 @@ unsigned Machine::pak_command(unsigned port, std::span<const std::uint8_t> reque
     }
   } else if (present && type == Pak::Bio && !write && address >= 0x8000) {
     // The Bio Sensor pulls the signal low for 200 ms per beat.
-    const bool pulse = cpu_.clocks() % beat_period_ < 18750000;
+    const bool pulse = now_ % beat_period_ < 18750000;
     std::fill_n(reply.begin(), 32, address < 0xc000 ? 0x81 : pulse ? 0 : 3);
   } else if (present && type == Pak::Rumble && address >= 0x8000) {
     // The OEM Rumble Pak decodes A14 separately from the unlock register.
@@ -361,7 +361,7 @@ void Machine::poll_joybus() {
     std::array<std::uint8_t, 37> reply{};
     unsigned length = 0;
     if (voice) {
-      length = vru_.command(ram.subspan(start, sent), reply, cpu_.clocks(), rom_[0x3e] == 'J');
+      length = vru_.command(ram.subspan(start, sent), reply, now_, rom_[0x3e] == 'J');
     } else if (serial && command >= 6 && command <= 8) {
       length = rtc_command(ram.subspan(start, sent), reply);
     } else if (serial && !eeprom_size_) {
@@ -383,7 +383,7 @@ void Machine::poll_joybus() {
           eeprom_block_ = static_cast<std::uint8_t>(ram[start + 1] & (eeprom_size_ / 8 - 1));
           std::copy_n(ram.begin() + start + 2, 8, eeprom_latch_.begin());
           // Use the six millisecond upper bound from N64brew.
-          schedule(EepromDone, cpu_.clocks() + 562500);
+          schedule(EepromDone, now_ + 562500);
         }
         length = 1;
       }

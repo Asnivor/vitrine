@@ -10,6 +10,7 @@
 #include <bit>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 namespace vitrine::devices::rsp {
 
@@ -65,7 +66,9 @@ public:
   void write_byte(std::uint32_t address, std::uint8_t value) {
     if (address & 4096) {
       state_.code[address & 4095] = value;
-      valid_[(address & 4095) >> 2] = false;
+      const auto slot = (address & 4095) >> 2;
+      valid_[slot] = false;
+      valid_[(slot - 1) & 1023] = false; // it knows whether this one pairs with it
     } else {
       state_.data[address & 4095] = value;
     }
@@ -102,12 +105,16 @@ public:
     }
   }
 
+  // How far into run() the instruction is that is asking the board for something.
+  [[nodiscard]] unsigned elapsed() const { return elapsed_; }
+
   // The board owns HALT, single stepping and the SP and DP registers.
   // Give control back on BREAK or a control write even with time left.
   template <class Bus>
   unsigned run(Bus& bus, unsigned cycles, bool* stepped = nullptr) {
     auto& pipeline = state_.pipeline;
     for (unsigned elapsed = 0; elapsed < cycles; ++elapsed) {
+      elapsed_ = elapsed;
       if (pipeline.redirect) {
         pipeline.redirect = false;
         pipeline.advance();
@@ -115,7 +122,9 @@ public:
       }
       const auto& first = fetch(state_.pc);
       const auto& second = fetch(state_.next);
-      const bool pair = !stepped && !pipeline.single && first.access.pairs(second.access);
+      const bool follows = state_.next == ((state_.pc + 4) & 0xffc);
+      const bool pair =
+          !stepped && !pipeline.single && (follows ? first.pairs_with_next : first.access.pairs(second.access));
       if (pipeline.blocked(first.access) || (pair && pipeline.blocked(second.access))) {
         pipeline.advance();
         continue;
@@ -153,13 +162,18 @@ private:
   struct Decoded {
     Instruction instruction;
     Access access;
+    bool pairs_with_next = false;
   };
 
   const Decoded& fetch(unsigned pc) {
     const unsigned slot = (pc & 0xffc) >> 2;
     if (!valid_[slot]) {
-      const auto i = decode(word(4096 + 4 * slot));
-      decoded_[slot] = {i, access(i.op, i.rs, i.rt, i.rd, i.shift, i.immediate & 63)};
+      const auto made = [this](unsigned at) {
+        const auto i = decode(word(4096 + 4 * (at & 1023)));
+        return Decoded{i, access(i.op, i.rs, i.rt, i.rd, i.shift, i.immediate & 63)};
+      };
+      decoded_[slot] = made(slot);
+      decoded_[slot].pairs_with_next = decoded_[slot].access.pairs(made(slot + 1).access);
       valid_[slot] = true;
     }
     return decoded_[slot];
@@ -186,9 +200,12 @@ private:
   void transfer(const Instruction& i);
   void cop2(const Instruction& i);
   void compute(const Instruction& i);
+  template <unsigned op>
+  void operate(const Instruction& i);
   void single_lane(const Instruction& i, const Vector& selected);
 
   State state_{};
+  unsigned elapsed_ = 0; // of the present run() only
   std::array<Decoded, 1024> decoded_{};
   std::array<bool, 1024> valid_{};
 };
