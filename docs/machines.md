@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 311 systems, 1395 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 311 systems, 1398 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -223,7 +223,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Sega | Sega SC-3000 | 1983 | SC-3000 / SC-3000H (NTSC), SC-3000 / SC-3000H (PAL), SG-1000, SG-1000 II, Othello Multivision FG-1000, Othello Multivision FG-2000 |
 | Sega | Master System | 1985 | Master System (America), Master System (Europe), Master System II (America), Master System II (Europe), Mark III (Japan), Master System (Japan), Samsung Gam*Boy (Korea), Samsung Gam*Boy II (Korea), Game Gear, Game Gear (Japan) |
 | Sega | AI Computer | 1986 | Sega AI Computer (1986) |
-| Sega | Mega Drive | 1988 | Genesis (America), Mega Drive (Europe), Mega Drive (Japan), Genesis, second model (America), Mega Drive II (Europe), Mega Drive 2 (Japan), Mega Jet (Japan), Nomad (America), Genesis 3 (America), Genesis with Sega CD (America), Mega Drive with Mega-CD (Europe), Mega Drive with Mega-CD (Japan), Genesis with Sega CD, second models (America), Mega Drive II with Mega-CD II (Europe), Mega Drive 2 with Mega-CD 2 (Japan), Wondermega (Japan), Wondermega M2 (Japan), JVC X'Eye (America), Genesis CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan), Pioneer LaserActive with Sega's module (America), Pioneer LaserActive with Sega's module (Japan), Genesis with 32X (America), Mega Drive with 32X (Europe), Mega Drive with Super 32X (Japan) |
+| Sega | Mega Drive | 1988 | Genesis (America), Mega Drive (Europe), Mega Drive (Japan), Genesis, second model (America), Mega Drive II (Europe), Mega Drive 2 (Japan), Mega Jet (Japan), Nomad (America), Genesis 3 (America), Genesis with Sega CD (America), Mega Drive with Mega-CD (Europe), Mega Drive with Mega-CD (Japan), Genesis with Sega CD, second models (America), Mega Drive II with Mega-CD II (Europe), Mega Drive 2 with Mega-CD 2 (Japan), Wondermega (Japan), Wondermega M2 (Japan), JVC X'Eye (America), Genesis CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan), Pioneer LaserActive with Sega's module (America), Pioneer LaserActive with Sega's module (Japan), Genesis with 32X (America), Mega Drive with 32X (Europe), Mega Drive with Super 32X (Japan), Genesis with Sega CD and 32X (America), Mega Drive with Mega-CD and 32X (Europe), Mega Drive with Mega-CD and Super 32X (Japan) |
 | Sega | Pico | 1993 | Pico (America), Pico (Europe), Kids Computer Pico (Japan), Mixt Book Player Copera |
 | Sega | Saturn | 1994 | Sega Saturn (America), Sega Saturn (Europe, PAL), Sega Saturn (Japan), Hitachi HiSaturn (Japan), Victor V-Saturn (Japan) |
 | Sega | Visual Memory | 1998 |  |

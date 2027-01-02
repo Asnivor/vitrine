@@ -121327,6 +121327,26 @@
      "name": "Sound volume",
      "about": "The game's loudspeaker.",
      "default": 40
+    },
+    {
+     "key": "side",
+     "name": "Seen from",
+     "about": "The side of the table that you sit at. The other player's buttons are at the top. Automatic takes the side that the cartridge is meant for: the home side for Space Invader 2, the visitors' for the others.",
+     "default": "auto",
+     "options": [
+      {
+       "id": "auto",
+       "name": "Automatic"
+      },
+      {
+       "id": "visitors",
+       "name": "The visitors' side"
+      },
+      {
+       "id": "home",
+       "name": "The home side"
+      }
+     ]
     }
    ],
    "firmware": [],
@@ -123135,8 +123155,8 @@
     {
      "key": "glasses",
      "name": "3-D Glasses",
-     "about": "What the 3-D games show: each eye's picture in turns as on the television, or as through the glasses.",
-     "default": "Off",
+     "about": "How the 3-D games look: one eye's picture without the flicker, both eyes' for red and cyan glasses, or each in turns as on the television. Other games look the same with all of them.",
+     "default": "Left",
      "options": [
       {
        "id": "Off",
@@ -124584,6 +124604,33 @@
      "sound": "Yamaha YM3438, SN76489 in the video chip, pulses of the 32X",
      "memory": "64K, 64K for the picture, 8K for the sound; the 32X's 256K, 256K for its picture",
      "media": "cartridge"
+    },
+    {
+     "id": "genesis_cd_32x",
+     "name": "Genesis with Sega CD and 32X (America)",
+     "processor": "Motorola 68000, 7.67 MHz; Motorola 68000, 12.5 MHz; two Hitachi SH7604 (SH-2), 23.0 MHz; Zilog Z80, 3.58 MHz",
+     "video": "Sega 315-5660; the 32X's own picture of 32,768 colours",
+     "sound": "Yamaha YM3438, SN76489 in the video chip, Ricoh RF5C164, CD, pulses of the 32X",
+     "memory": "64K, 64K for the picture, 8K for the sound; the CD's 512K, 256K, 64K for samples, 8K kept; the 32X's 256K, 256K for its picture",
+     "media": "CD, cartridge"
+    },
+    {
+     "id": "megadrive_cd_32x",
+     "name": "Mega Drive with Mega-CD and 32X (Europe)",
+     "processor": "Motorola 68000, 7.60 MHz; Motorola 68000, 12.5 MHz; two Hitachi SH7604 (SH-2), 22.8 MHz; Zilog Z80, 3.55 MHz",
+     "video": "Sega 315-5660; the 32X's own picture of 32,768 colours",
+     "sound": "Yamaha YM3438, SN76489 in the video chip, Ricoh RF5C164, CD, pulses of the 32X",
+     "memory": "64K, 64K for the picture, 8K for the sound; the CD's 512K, 256K, 64K for samples, 8K kept; the 32X's 256K, 256K for its picture",
+     "media": "CD, cartridge"
+    },
+    {
+     "id": "megadrive_cd_32x_jp",
+     "name": "Mega Drive with Mega-CD and Super 32X (Japan)",
+     "processor": "Motorola 68000, 7.67 MHz; Motorola 68000, 12.5 MHz; two Hitachi SH7604 (SH-2), 23.0 MHz; Zilog Z80, 3.58 MHz",
+     "video": "Sega 315-5660; the 32X's own picture of 32,768 colours",
+     "sound": "Yamaha YM3438, SN76489 in the video chip, Ricoh RF5C164, CD, pulses of the 32X",
+     "memory": "64K, 64K for the picture, 8K for the sound; the CD's 512K, 256K, 64K for samples, 8K kept; the 32X's 256K, 256K for its picture",
+     "media": "CD, cartridge"
     }
    ],
    "machine_settings": [
@@ -125264,7 +125311,10 @@
       "multimega",
       "csdg1m",
       "laseractive",
-      "laseractive_jp"
+      "laseractive_jp",
+      "genesis_cd_32x",
+      "megadrive_cd_32x",
+      "megadrive_cd_32x_jp"
      ]
     },
     {
@@ -125292,7 +125342,10 @@
       "multimega",
       "csdg1m",
       "laseractive",
-      "laseractive_jp"
+      "laseractive_jp",
+      "genesis_cd_32x",
+      "megadrive_cd_32x",
+      "megadrive_cd_32x_jp"
      ]
     }
    ]
@@ -126019,9 +126072,57 @@
    "machine_settings": [
     {
      "key": "pads",
-     "name": "Control pads",
+     "name": "Controllers",
      "about": "How many are plugged in, one into the next. A few games take more than two.",
      "default": 2
+    },
+    {
+     "key": "player1",
+     "name": "Player 1 holds",
+     "about": "The PC's mouse moves the mouse and aims the light gun. A joystick belongs here.",
+     "default": "Pad",
+     "options": [
+      {
+       "id": "Pad",
+       "name": "Control pad"
+      },
+      {
+       "id": "Mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "Gun",
+       "name": "Light gun (GameGun)"
+      },
+      {
+       "id": "Stick",
+       "name": "Joystick (FlightStick)"
+      }
+     ]
+    },
+    {
+     "key": "player2",
+     "name": "Player 2 holds",
+     "about": "Some games with a mouse or a light gun want the first player to keep a pad, and take it here.",
+     "default": "Pad",
+     "options": [
+      {
+       "id": "Pad",
+       "name": "Control pad"
+      },
+      {
+       "id": "Mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "Gun",
+       "name": "Light gun (GameGun)"
+      },
+      {
+       "id": "Stick",
+       "name": "Joystick (FlightStick)"
+      }
+     ]
     }
    ],
    "settings": [
@@ -126114,23 +126215,53 @@
     "P1 B": "X, Pad1 B",
     "P1 C": "C, Pad1 X",
     "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Gun Offscreen": "Mouse Right",
+    "P1 Gun Option": "Mouse Middle",
+    "P1 Gun Trigger": "Mouse Left",
+    "P1 Hat Down": "K, Pad1 Down",
+    "P1 Hat Left": "J, Pad1 Left",
+    "P1 Hat Right": "L, Pad1 Right",
+    "P1 Hat Up": "I, Pad1 Up",
     "P1 L": "A, Pad1 LB",
     "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Mouse Left": "Mouse Left",
+    "P1 Mouse Middle": "Mouse Middle",
+    "P1 Mouse Right": "Mouse Right",
+    "P1 Mouse Shift": "Left Shift",
     "P1 Play": "Return, Pad1 Start",
     "P1 R": "S, Pad1 RB",
     "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Stick X": "Left to Right, Pad1 LStickX",
+    "P1 Stick Y": "Up to Down, Pad1 LStickY",
     "P1 Stop": "Backspace, Pad1 Back",
+    "P1 Throttle": "Q to W, Pad1 RStickY",
+    "P1 Trigger": "Space, Pad1 RT",
     "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
     "P2 A": "Pad2 A",
     "P2 B": "Pad2 B",
     "P2 C": "Pad2 X",
     "P2 Down": "Pad2 Down, Pad2 LStickDown",
+    "P2 Gun Offscreen": "Mouse Right",
+    "P2 Gun Option": "Mouse Middle",
+    "P2 Gun Trigger": "Mouse Left",
+    "P2 Hat Down": "Pad2 Down",
+    "P2 Hat Left": "Pad2 Left",
+    "P2 Hat Right": "Pad2 Right",
+    "P2 Hat Up": "Pad2 Up",
     "P2 L": "Pad2 LB",
     "P2 Left": "Pad2 Left, Pad2 LStickLeft",
+    "P2 Mouse Left": "Mouse Left",
+    "P2 Mouse Middle": "Mouse Middle",
+    "P2 Mouse Right": "Mouse Right",
+    "P2 Mouse Shift": "Left Shift",
     "P2 Play": "Pad2 Start",
     "P2 R": "Pad2 RB",
     "P2 Right": "Pad2 Right, Pad2 LStickRight",
+    "P2 Stick X": "Pad2 LStickX",
+    "P2 Stick Y": "Pad2 LStickY",
     "P2 Stop": "Pad2 Back",
+    "P2 Throttle": "Pad2 RStickY",
+    "P2 Trigger": "Pad2 RT",
     "P2 Up": "Pad2 Up, Pad2 LStickUp"
    },
    "slots": [
