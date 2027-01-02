@@ -14,8 +14,11 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
 #include "host/session.h"
+#include "host/typing/loading.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <array>
@@ -622,6 +625,62 @@ TEST_CASE("Microbee: .bee and .com quickloads run (local)", "[microbee][local]")
     INFO(text);
     CHECK(frames > 0);
   }
+}
+
+TEST_CASE("Microbee: PAK and NET cartridges start from their files (local)", "[microbee][local]") {
+  const auto carts = kMameSl / "mbee_cart/mbee_cart";
+  if (!have_firmware("mbee") || !have_firmware("mbeeic") || !have_firmware("mbeepc85") ||
+      !std::filesystem::exists(carts / "chess.zip")) {
+    SKIP("the Microbee firmware or cartridges are not in tests/data/local");
+  }
+  struct Start {
+    const char* model;
+    const char* slot;
+    const char* file;
+    const char* words;
+  };
+  const Start start = GENERATE(
+      Start{"mbee", "pak", "chess.zip", "Welcome to CHESS!"}, Start{"mbeeic", "pak", "chess.zip", "Welcome to CHESS!"},
+      Start{"mbeepc85", "pak", "chess.zip", "Welcome to CHESS!"}, Start{"mbee", "net", "telcom12.zip", "TELCOM 1.2"},
+      Start{"mbeeic", "net", "telcom32.zip", "TELCOM 3.2 "}, Start{"mbeepc85", "net", "telcom32.zip", "TELCOM 3.2 "},
+      Start{"mbeepc85", "net", "dinmicro.zip", "DINAMICRO"});
+  INFO(start.model << " " << start.file);
+  auto session = boot(start.model);
+  auto* bay = session->core().service<emu::MediaBay>();
+  const auto slots = bay->slots();
+  const auto slot =
+      static_cast<std::size_t>(std::ranges::find(slots, std::string_view(start.slot),
+                                                 [](const emu::MediaSlot& s) { return std::string_view(s.id); }) -
+                               slots.begin());
+  const auto files = host::read_media_files(carts / start.file, *bay, slot);
+  REQUIRE(files.size() == 1);
+  session->insert_media(slot, files[0].data, files[0].name);
+  const auto* factory = cores::find_core("microbee");
+  const auto script = host::loading_script(*factory, session->sync_settings(), files[0].name, files[0].data);
+  REQUIRE_FALSE(script.empty());
+  host::Typist typist(session->core(), "microbee");
+  typist.type(script);
+  const auto run = [&](int frames) {
+    for (int frame = 0; frame < frames; ++frame) {
+      auto input = session->make_input();
+      typist.fill(input);
+      session->run_frame(input);
+    }
+  };
+  run(300);
+  const auto state = session->save_state();
+  run(200);
+  const auto text = screen_text(*session);
+  INFO(text);
+  CHECK(text.find(start.words) != std::string::npos);
+
+  // the state brings the cartridge back into a machine that it was taken out of
+  session->select_media(slot, std::nullopt);
+  CHECK_FALSE(bay->current(slot).has_value());
+  session->load_state(state);
+  CHECK(bay->current(slot).has_value());
+  idle(*session, 200);
+  CHECK(screen_text(*session).find(start.words) != std::string::npos);
 }
 
 TEST_CASE("Microbee: a .bin quickload loads at 0900 hex (local)", "[microbee][local]") {

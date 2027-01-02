@@ -627,6 +627,37 @@
       }
     },
     {
+      "name": "32K IC with cartridges",
+      "sync": {
+        "model": "mbeeic"
+      },
+      "media": {
+        "pak": "pak.mbp",
+        "net": "net.mbn"
+      },
+      "frames": 170,
+      "keys": [
+        {
+          "from": 152,
+          "to": 156,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "32K OF RAM GOOD, SCREEN, CHARACTERS AND COLOURS GOOD",
+          "DONE",
+          "ROMS 90 A0 B0 C1 FF C7 E7 E7"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
       "name": "PC85",
       "sync": {
         "model": "mbeepc85"

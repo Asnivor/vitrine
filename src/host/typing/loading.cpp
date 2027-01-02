@@ -1985,6 +1985,11 @@ constexpr Loading kLoading[] = {
     {"mtx", "", kTapes, "~150LOAD \"\"\n"},
     {"aquariusplus", "", "img", "~200\n"}, // the same prompt; then a card's own "autoexec"
     {"aquariusplus", "", "caq wav csw", "~200\n~60CLOAD\n~30\n"},
+    {"microbee", "mbee", "mbp", "~150EDASM\n"}, // its one PAK was the assembler
+    {"microbee", "mbeeic", "mbp", "~150PAK0\n"},
+    {"microbee", "mbeepc85", "mbp", "~150W"}, // the menu's "PAK 0"
+    {"microbee", "mbee mbeeic", "mbn", "~150NET\n"},
+    {"microbee", "mbeepc85", "mbn", "~150B~60NET\n"},                  // the menu has only Telcom's later ones
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
     {"kc85", "", "img dsk edsk td0 imd hfe scp mfi ipf a2r raw",

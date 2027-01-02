@@ -69,6 +69,10 @@ Left open: 256TC, Teleterm, Premium PC85, 128K Premium, Premium Plus and the Swe
   on port 0A bank bit), VRAM/PCG/colour at F000-FFFF. mbee56: 56K RAM, 4K DOS ROM E000-EFFF.
   mbee128: sixteen 4K pages through the U39 PAL (read/write per page, ROM/RAM/video, S5 bit,
   extra RAM bits), as MAME's `setup_banks`.
+- **Cartridges**: on the models that start in BASIC a PAK (`.mbp`; 4K, 8K or 16K) goes in PAK 0's socket and a NET
+  cartridge (`.mbn`; 4K, and 8K on all but the first model) in NET's, in place of the ROMs that the models come with.
+  The machine is switched off and on for it. The second half of a 16K PAK is at bank 8, as *Busy Calc*'s database is.
+  They are started with `EDASM` on the first model, `PAK0` on the 32K IC, W on the PC85's menu, and `NET`.
 - **Ports**: PIO 00-03, port 08 video control (`0x4E` mask; bit 6 colour RAM, bits 1-3 colourm),
   port 0A PAK/Telcom bank, port 0B (bit 0 stops the keyboard scan and selects PCG at F000),
   CRTC 0C/0D (SY6545 index/data), port 1C on the 128K (masked to 30), FDC 44-47 and 48-4F,

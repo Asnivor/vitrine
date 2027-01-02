@@ -16,6 +16,7 @@
 #include "cores/microbee/disk.h"
 #include "cores/microbee/keyboard.h"
 #include "cores/microbee/microbee_tape.h"
+#include "cores/shared/slot_bay.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/z80pio/z80pio.h"
@@ -274,6 +275,12 @@ private:
   void apply_quickload(const std::vector<std::uint8_t>& image, const std::string& name);
   void handle_quickload(std::vector<std::uint8_t> image, std::string name);
 
+  // ---- PAK and NET cartridges ----
+  [[nodiscard]] ImageSlot* cartridge_slot(std::size_t slot);
+  [[nodiscard]] const ImageSlot* cartridge_slot(std::size_t slot) const;
+  void fit_cartridge(std::vector<std::uint8_t>& socket, const std::vector<std::uint8_t>& built_in,
+                     std::span<const std::uint8_t> image, bool restored);
+
   // ---- disks ----
   void load_drive(std::size_t drive);
   void fdc_motor_write(std::uint8_t value);
@@ -449,6 +456,9 @@ private:
   // the RTC's microseconds
   int rtc_accumulator_ = 0;
 
+  // the cartridges' sockets
+  static constexpr std::size_t kPakSize = 0x2000, kPakBanks = 16, kNetSize = 0x1000;
+
   // the tape
   static constexpr std::size_t kTapeSlot = 0;
   MediaQueue<TapeMedia> tapes_;
@@ -461,6 +471,29 @@ private:
   std::string quick_pending_name_;
   bool quick_pending_ = false;
   std::size_t quick_slot_ = 0;
+
+  // the cartridges, of the models that start in BASIC, and the ROMs they come with in the same sockets
+  std::size_t pak_slot_ = 0, net_slot_ = 0;
+  std::vector<std::uint8_t> built_in_pak_, built_in_net_;
+  ImageSlot pak_{{"pak", "PAK cartridge", {"mbp"}, false},
+                 [](std::span<const std::uint8_t> image, const std::string&) {
+                   if (image.empty() || image.size() > 2 * kPakSize || image.size() % 0x1000 != 0) {
+                     throw std::runtime_error("Not a Microbee PAK cartridge: it has 4K, 8K or 16K");
+                   }
+                 },
+                 [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+                   fit_cartridge(pak_rom_, built_in_pak_, image, restored);
+                 }};
+  ImageSlot net_{{"net", "NET cartridge", {"mbn"}, false},
+                 [this](std::span<const std::uint8_t> image, const std::string&) {
+                   if (image.size() != kNetSize && (image.size() != 2 * kNetSize || model_ == Model::Mbee)) {
+                     throw std::runtime_error(model_ == Model::Mbee ? "This Microbee's NET cartridges have 4K"
+                                                                    : "Not a Microbee NET cartridge: it has 4K or 8K");
+                   }
+                 },
+                 [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+                   fit_cartridge(net_rom_, built_in_net_, image, restored);
+                 }};
 
   // the disks
   std::size_t disk_slot_ = 0;
@@ -594,6 +627,12 @@ Microbee::Microbee(const CoreCreateParams& params)
   } else {
     quick_slot_ = media_slots_.size();
     media_slots_.push_back({"quickload", "Quickload", {"bee", "com", "mwb", "bin"}, false});
+    pak_slot_ = media_slots_.size();
+    media_slots_.push_back(pak_.slot());
+    net_slot_ = media_slots_.size();
+    media_slots_.push_back(net_.slot());
+    built_in_pak_ = pak_rom_;
+    built_in_net_ = net_rom_;
   }
 
   put_settings(params.settings);
@@ -1497,6 +1536,35 @@ void Microbee::apply_quickload(const std::vector<std::uint8_t>& image, const std
   quick_name_ = name;
 }
 
+// ---- PAK and NET cartridges ----
+
+ImageSlot* Microbee::cartridge_slot(std::size_t slot) {
+  return info_.has_fdc ? nullptr : slot == pak_slot_ ? &pak_ : slot == net_slot_ ? &net_ : nullptr;
+}
+const ImageSlot* Microbee::cartridge_slot(std::size_t slot) const {
+  return info_.has_fdc ? nullptr : slot == pak_slot_ ? &pak_ : slot == net_slot_ ? &net_ : nullptr;
+}
+
+// The cartridge takes the place of the ROM in the first socket, PAK 0 or NET. The second half of a PAK of 16K is what
+// its socket gives with the bank's highest bit set.
+void Microbee::fit_cartridge(std::vector<std::uint8_t>& socket, const std::vector<std::uint8_t>& built_in,
+                             std::span<const std::uint8_t> image, bool restored) {
+  socket = built_in;
+  if (!image.empty()) {
+    const bool pak = &socket == &pak_rom_;
+    socket.resize(pak ? kPakBanks * kPakSize : image.size(), 0xFF);
+    const auto first = image.first(std::min(image.size(), pak ? kPakSize : image.size()));
+    if (pak) {
+      std::fill_n(socket.begin(), kPakSize, std::uint8_t{0xFF});
+      std::ranges::copy(image.subspan(first.size()), socket.begin() + kPakBanks / 2 * kPakSize);
+    }
+    std::ranges::copy(first, socket.begin());
+  }
+  if (!restored) {
+    power_on(); // they go in with the power off
+  }
+}
+
 // ---- MediaBay ----
 
 std::size_t Microbee::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
@@ -1514,6 +1582,9 @@ std::size_t Microbee::add(std::size_t slot, std::vector<std::uint8_t> image, std
       apply_quickload(image, name);
     }
     return 0;
+  }
+  if (ImageSlot* cartridge = cartridge_slot(slot)) {
+    return cartridge->add(std::move(image), std::move(name));
   }
   if (is_disk_slot(slot)) {
     devices::FluxDisk flux;
@@ -1563,6 +1634,10 @@ void Microbee::select(std::size_t slot, std::optional<std::size_t> index) {
     }
     return;
   }
+  if (ImageSlot* cartridge = cartridge_slot(slot)) {
+    cartridge->select(index);
+    return;
+  }
   if (is_disk_slot(slot)) {
     const auto drive_index = disk_index(slot);
     disks_[drive_index].set_current(index);
@@ -1584,6 +1659,10 @@ void Microbee::remove(std::size_t slot, std::size_t index) {
       quick_pending_image_.clear();
       quick_pending_name_.clear();
     }
+    return;
+  }
+  if (ImageSlot* cartridge = cartridge_slot(slot)) {
+    cartridge->remove(index);
     return;
   }
   if (is_disk_slot(slot)) {
@@ -1609,6 +1688,9 @@ std::vector<std::string> Microbee::queue(std::size_t slot) const {
   if (!info_.has_fdc && slot == quick_slot_) {
     return quick_name_.empty() ? std::vector<std::string>{} : std::vector<std::string>{quick_name_};
   }
+  if (const ImageSlot* cartridge = cartridge_slot(slot)) {
+    return cartridge->names();
+  }
   if (is_disk_slot(slot)) {
     return disks_[disk_index(slot)].names();
   }
@@ -1618,6 +1700,9 @@ std::vector<std::string> Microbee::queue(std::size_t slot) const {
 std::optional<std::size_t> Microbee::current(std::size_t slot) const {
   if (!info_.has_fdc && slot == quick_slot_) {
     return quick_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
+  }
+  if (const ImageSlot* cartridge = cartridge_slot(slot)) {
+    return cartridge->current();
   }
   if (is_disk_slot(slot)) {
     return disks_[disk_index(slot)].current();
@@ -2003,7 +2088,11 @@ void Microbee::sync_state(StateArchive& archive) {
       rtc_.sync_state(archive);
     }
     synth_.sync_state(archive);
-    archive.section("media", 1, [&] {
+    archive.section("media", 2, [&] {
+      if (!info_.has_fdc && archive.section_version() >= 2) {
+        pak_.sync_state(archive);
+        net_.sync_state(archive);
+      }
       tapes_.sync_state(archive, "microbee/tape");
       if (archive.is_reading() && tapes_.current() != in_deck_) {
         load_tape_media();

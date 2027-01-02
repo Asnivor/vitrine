@@ -2152,6 +2152,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
       {"mwb", {"microbee"}},
+      {"mbp", {"microbee"}},
+      {"mbn", {"microbee"}},
       {"bee", {"microbee"}},
       {"ds40", {"microbee"}},
       {"ds80", {"microbee"}},

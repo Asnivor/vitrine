@@ -994,6 +994,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"sgx", "SuperGrafx HuCard", Kind::Cartridge, "sgx", "pcengine", nullptr, ""},
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16 c65", probe<crt>, kHeader},
     Format{"ti256", "Cartridge (TI CC-40, TI-74, TI-95)", Kind::Cartridge, "256", "cc40 ti74", nullptr, ""},
+    Format{"microbeecart", "PAK or NET cartridge (Microbee)", Kind::Cartridge, "mbp mbn", "microbee", nullptr, ""},
     Format{"cram", "CRAM (Exelmemoire)", Kind::Cartridge, "cram", "exl100", nullptr, ""},
     Format{"exelbkp", "BKP (ExelDOS CRAMDISK)", Kind::Cartridge, "bkp", "exl100", sized<17408>, kBySize},
     Format{"svision", "Cartridge (Watara Supervision)", Kind::Cartridge, "sv bin", "svision", svision_cartridge,
