@@ -170,6 +170,11 @@ TEST_CASE("RgbTelevision: flat colours stay, and every other column blends", "[t
         CHECK(std::abs(channel(shown[8 * kWidth + 120], which) - channel(colour, which)) < 40);
       }
     }
+    // a strong colour stays strong
+    std::ranges::fill(picture, 0xFF2000A0u);
+    const auto blue = television.show(picture.data(), kWidth, kHeight, kWidth, signal)[8 * kWidth + 120];
+    CHECK(channel(blue, 2) > (signal.pal ? 120 : 140));
+    CHECK(channel(blue, 1) < 40);
     // white and black in turns, a dot of the console's each
     const int dot = signal.dots / signal.carrier > 3 ? 4 : 1;
     for (std::size_t at = 0; at < picture.size(); ++at) {

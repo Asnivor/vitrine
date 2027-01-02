@@ -49,6 +49,16 @@ public:
     bool green = false;
   };
 
+  // What B-Y and R-Y are multiplied by to be the u and v of decode(), where chroma_scale is 1: a flat colour then comes
+  // out as it went in. NTSC's matrix takes U and V, PAL's wants them over the largest that each can be.
+  struct Differences {
+    float u, v;
+  };
+  [[nodiscard]] static constexpr Differences differences(Standard standard) {
+    return standard == Standard::Pal ? Differences{0.493111f / 1.772f, 0.877283f / 1.402f}
+                                     : Differences{0.493111f, 0.877283f};
+  }
+
   TvDecoder();  // (out of line: a default argument of Params{} here is ill-formed while the class is incomplete)
   explicit TvDecoder(const Params& params) { set_params(params); }
   void set_params(const Params& params);

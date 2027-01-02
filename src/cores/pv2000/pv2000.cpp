@@ -317,12 +317,13 @@ public:
                                                                     {100, 47, 47}}};
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
     const auto size = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    const auto to = devices::TvDecoder::differences(decoder_.params().standard);
     const auto* idx = vdp_.colour_indices();
     for (std::size_t i = 0; i < size; ++i) {
       const auto& level = kLevels[idx[i] & 15];
       sig_y_[i] = static_cast<float>(level[0]) / 100.0f;
-      sig_u_[i] = static_cast<float>(level[2] - 47) / 100.0f * (0.493111f / 1.772f);
-      sig_v_[i] = static_cast<float>(level[1] - 47) / 100.0f * (0.877283f / 1.402f);
+      sig_u_[i] = static_cast<float>(level[2] - 47) / 100.0f * to.u;
+      sig_v_[i] = static_cast<float>(level[1] - 47) / 100.0f * to.v;
     }
     const double ratio = 2.0 / 3.0;
     const double per_line = std::fmod(Tms9918::kLineDots * ratio, 1.0);
