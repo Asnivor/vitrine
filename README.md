@@ -43,7 +43,7 @@ machines from NEC, Sharp and Fujitsu, and many from Czechoslovakia, Yugoslavia, 
 Union that were hardly seen elsewhere. There are also PCs up to the 486, CP/M machines, pocket computers, single-board
 trainers such as the KIM-1 and the MK14, and new designs such as the Commander X16 and the ZX Spectrum Next.
 
-Consoles run from the Odyssey and the Pong games to the Saturn, Jaguar and PlayStation. The handhelds include the Game
+Consoles run from the Odyssey and the Pong games to the Saturn, Jaguar, PlayStation and Nintendo 64. The handhelds include the Game
 Boy family, the Lynx, the WonderSwan, and electronic games with LED and LCD screens.
 
 [docs/machines.md](docs/machines.md) lists all of them by maker.

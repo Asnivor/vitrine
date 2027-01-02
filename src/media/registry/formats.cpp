@@ -13,6 +13,7 @@
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/game_boy_advance/gba_cartridge.h"
+#include "devices/storage/cartridge/n64/n64_header.h"
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
@@ -1073,6 +1074,9 @@ const auto kFormats = std::to_array<Format>({
              return devices::is_upd777_image(d, size) ? kContents : kNo; }, kRomMark},
     Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64", "jaguar", nullptr, ""},
     Format{"jagprogram", "Jaguar program", Kind::Cartridge, "jag cof abs", "jaguar", nullptr, ""},
+    Format{"mpk", "Nintendo 64 Controller Pak", Kind::Cartridge, "mpk", "n64", nullptr, ""},
+    Format{"z64", "Nintendo 64 Game Pak", Kind::Cartridge, "z64 v64 n64 bin", "n64", [](Data d, std::uint64_t) {
+             return devices::n64_header(d).valid() ? kContents : kNo; }, kHeader},
     Format{"sfc", "Super Nintendo cartridge ROM", Kind::Cartridge, "sfc smc swc fig", "snes", nullptr, ""},
     Format{"sufami", "Sufami Turbo cartridge", Kind::Cartridge, "st", "snes", [](Data d, std::uint64_t) {
              return starts(d, "BANDAI SFC-ADX") ? kSignature : kNo; }, kHeader},
@@ -1084,7 +1088,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"lyx", "Atari Lynx card (the bare ROM)", Kind::Cartridge, "lyx", "atarilynx", nullptr, ""},
     Format{"lynxo", "Atari Lynx program", Kind::Cartridge, "o", "atarilynx", [](Data d, std::uint64_t) {
              return starts(d, "BS93", 6) ? kSignature : kNo; }, kHeader},
-    Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy snes", [](Data d, std::uint64_t) {
+    Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy snes n64", [](Data d, std::uint64_t) {
              return starts(d, "\xCE\xED\x66\x66\xCC\x0D", 0x104) ? kSignature : kNo; }, kHeader},
     Format{"gba", "Game Boy Advance cartridge", Kind::Cartridge, "gba agb bin", "gba", [](Data d, std::uint64_t) {
              return devices::is_gba_cartridge(d) ? kContents : kNo; }, kHeader},

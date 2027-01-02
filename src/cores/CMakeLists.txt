@@ -1747,6 +1747,28 @@ add_library(vitrine_jaguar STATIC
 target_link_libraries(vitrine_jaguar PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_jaguar)
 vitrine_target_defaults(vitrine_jaguar)
 
+add_library(vitrine_n64 STATIC
+  n64/audio.cpp
+  n64/backup.h
+  n64/bus.cpp
+  n64/cartridge.cpp
+  n64/cartridge.h
+  n64/cic.cpp
+  n64/debug.h
+  n64/interfaces.cpp
+  n64/machine.cpp
+  n64/machine.h
+  n64/n64.cpp
+  n64/n64.h
+  n64/pif.cpp
+  n64/rdram.cpp
+  n64/video.cpp
+  n64/video.h
+  n64/vru.h
+)
+target_link_libraries(vitrine_n64 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_n64)
+
 add_library(vitrine_pico STATIC
   pico/pico.cpp
   pico/pico.h
@@ -3546,6 +3568,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_megadrive
                                             vitrine_pico
                                             vitrine_jaguar
+                                            vitrine_n64
                                             vitrine_cassvisn
                                             vitrine_lk3000
                                             vitrine_vis

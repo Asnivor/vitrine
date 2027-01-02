@@ -460,6 +460,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/mega_cd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pico/tests/pico_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jaguar/tests/jaguar_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/n64/tests/machine_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/n64/tests/processor_pictures.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cassvisn/tests/cassvisn_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lk3000/tests/lk3000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vis/tests/vis_tests.cpp

@@ -26,6 +26,11 @@ MODELS = pathlib.Path(__file__).resolve().parents[2] / "ui" / "models"
 LIMITS = {"holes": 12, "veil": 60, "stray": 8, "rough": 12.0, "halo": 12.0}
 # Seen by eye and right as they are: what the numbers would complain about, and why.
 ACCEPTED = {
+    "n64/us.png": "holes veil: the gaps inside the controller's lead",
+    "n64/jp.png": "holes veil: the gaps inside the controller's lead",
+    "n64/eu.png": "holes veil: the gaps inside the controller's lead",
+    "n64/au.png": "holes veil: the gaps inside the controller's lead",
+    "n64/br.png": "holes veil: the gaps inside the controller's lead",
     "acornsys/system2.png": "holes veil: the gap round the ribbon cable",
     "acornsys/system3.png": "holes veil: the gap round the ribbon cable",
     "megadrive/genesis_32x.png": "halo: the 32X's dark case on a white ground",

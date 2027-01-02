@@ -6,6 +6,7 @@
 #include "common/archive_reader.h"
 #include "devices/cpu/upd777/upd777.h"
 #include "devices/storage/cartridge/game_boy_advance/gba_cartridge.h"
+#include "devices/storage/cartridge/n64/n64_header.h"
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
@@ -353,6 +354,7 @@ constexpr FolderWord kFolders[] = {
     {"3do interactive multiplayer", "threedo"},
     {"panasonic 3do", "threedo"},
     {"jaguar", "jaguar"},
+    {"nintendo 64", "n64"},
     {"atari jaguar", "jaguar"},
     {"jaguar cd", "jaguar", "cd-ntsc"},
     {"jaguarcd", "jaguar", "cd-ntsc"},
@@ -1185,6 +1187,10 @@ FolderWord folder_core(const std::filesystem::path& path) {
     if (name.starts_with('[') || name.find("(19") != std::string::npos || name.find("(20") != std::string::npos) {
       continue;
     }
+    // A short N64 folder name can also occur in unrelated project names.
+    if (name == "n64") {
+      return {"n64", "n64"};
+    }
     FolderWord found; // the longest: "Super NES" isn't an NES
     for (const auto& entry : kFolders) {
       if (entry.word.size() > found.word.size() && has_word(name, entry.word)) {
@@ -1626,6 +1632,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     if (kind != devices::PsxCardFile::None && (kind != devices::PsxCardFile::Save || devices::is_pocketstation_program(d))) {
       return {"pockstat"};
     }
+  }
+  if ((ext == "z64" || ext == "v64" || ext == "n64" || ext == "bin") && devices::n64_header(d).valid()) {
+    return {"n64"};
   }
   if (ext == "bin" && devices::is_gba_cartridge(d)) {
     return {"gba"};
@@ -2133,6 +2142,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"32x", {"megadrive"}},
       {"smd", {"megadrive"}},
       {"j64", {"jaguar"}},
+      {"z64", {"n64"}},
       {"jag", {"jaguar"}},
       {"cof", {"jaguar"}},
       {"abs", {"jaguar"}},
@@ -2702,6 +2712,19 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "megadrive") {
     return megadrive_preset(n, ext, start);
   }
+  if (core == "n64") {
+    const auto header = devices::n64_header(start);
+    if (header.region_free) {
+      return {};
+    }
+    if (header.country == 'B') {
+      return "br";
+    }
+    if (header.pal()) {
+      return header.country == 'U' ? "au" : "eu";
+    }
+    return header.country == 'J' ? "jp" : "us";
+  }
   if (core == "snes") {
     return snes_preset(n, start);
   }
@@ -3083,10 +3106,10 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 64> kKeptAsBin = {
+  constexpr std::array<std::string_view, 65> kKeptAsBin = {
       "gba", "pockstat", "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
       "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
-      "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
+      "pcengine", "cassvisn", "lk3000", "jaguar", "n64", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
       "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",
       "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision",
       "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2",

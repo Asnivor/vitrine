@@ -130,6 +130,7 @@
 #include "cores/jr200/jr200.h"
 #include "cores/odyssey/odyssey.h"
 #include "cores/jukebox/jukebox.h"
+#include "cores/n64/n64.h"
 #include "cores/juku/juku.h"
 #include "cores/jupace/jupace.h"
 #include "cores/k28/k28.h"
@@ -480,6 +481,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &rc2014_factory(),
        &cerberus_factory(),
        &z80ne_factory(),
+       &n64_factory(),
        &jukebox_factory(),
       &testcore_factory(),
   });

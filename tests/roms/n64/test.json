@@ -1,0 +1,91 @@
+{
+  "core": "n64",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "USA processor and colour bars",
+      "sync": {
+        "model": "us",
+        "expansion_pak": "true"
+      },
+      "media": {
+        "cartridge": "n64.z64"
+      },
+      "frames": 3,
+      "digests": {
+        "video": "a943d21bb80ba120",
+        "audio": "67e3a6ee2ea99dad",
+        "memory": "4fd0982e24a0fb03",
+        "lag_frames": 3
+      }
+    },
+    {
+      "name": "Japan processor and colour bars",
+      "sync": {
+        "model": "jp",
+        "expansion_pak": "false"
+      },
+      "media": {
+        "cartridge": "n64.z64"
+      },
+      "frames": 3,
+      "digests": {
+        "video": "a943d21bb80ba120",
+        "audio": "67e3a6ee2ea99dad",
+        "memory": "0ea24d2e61a0fb03",
+        "lag_frames": 3
+      }
+    },
+    {
+      "name": "Europe processor and colour bars",
+      "sync": {
+        "model": "eu",
+        "expansion_pak": "true"
+      },
+      "media": {
+        "cartridge": "n64.z64"
+      },
+      "frames": 3,
+      "digests": {
+        "video": "bdd24b6d2d4b9710",
+        "audio": "11bdbc3e3545ddda",
+        "memory": "4fd0982e24a0fb03",
+        "lag_frames": 3
+      }
+    },
+    {
+      "name": "Australia processor and colour bars",
+      "sync": {
+        "model": "au",
+        "expansion_pak": "false"
+      },
+      "media": {
+        "cartridge": "n64.z64"
+      },
+      "frames": 3,
+      "digests": {
+        "video": "bdd24b6d2d4b9710",
+        "audio": "11bdbc3e3545ddda",
+        "memory": "0ea24d2e61a0fb03",
+        "lag_frames": 3
+      }
+    },
+    {
+      "name": "Brazil processor and colour bars",
+      "sync": {
+        "model": "br",
+        "expansion_pak": "true"
+      },
+      "media": {
+        "cartridge": "n64.z64"
+      },
+      "frames": 3,
+      "digests": {
+        "video": "a943d21bb80ba120",
+        "audio": "a8370c94e53bb29d",
+        "memory": "4fd0982e24a0fb03",
+        "lag_frames": 3
+      }
+    }
+  ]
+}

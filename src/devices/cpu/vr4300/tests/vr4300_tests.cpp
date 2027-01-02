@@ -107,6 +107,49 @@ constexpr std::uint64_t kPast = 0xFFFFFFFFA0000000u; // the same memory past the
 
 } // namespace
 
+TEST_CASE("VR4300: cold Cause bits survive MTC0 until an exception", "[vr4300]") {
+  for (bool compile : {false, true}) {
+    Board board;
+    auto& cpu = board.cpu;
+    cpu.use_recompiler(compile);
+    cpu.stall(123);
+    cpu.power_on();
+    CHECK(cpu.clocks() == 0);
+    CHECK(cpu.system(8) == UINT64_MAX);
+    CHECK(cpu.system(14) == UINT64_MAX);
+    CHECK(cpu.system(30) == UINT64_MAX);
+    CHECK(cpu.system(17) == 0xffffffff);
+    cpu.set_system(12, 0x34000000);
+    cpu.set_gpr(1, 0x300);
+    board.go({0x40026800, 0x40816800, 0x40036800}); // read Cause, set both software interrupts, read again
+    CHECK(cpu.gpr(2) == 0xffffffffb000007cull);
+    CHECK(cpu.gpr(3) == 0xffffffffb000037cull);
+    board.go({0x0000000c}); // syscall
+    CHECK(cpu.system(13) == 0x320);
+  }
+}
+
+TEST_CASE("VR4300: cold page zero takes refill until an invalid entry is installed", "[vr4300]") {
+  for (bool compile : {false, true}) {
+    for (bool store : {false, true}) {
+      Board board;
+      auto& cpu = board.cpu;
+      cpu.use_recompiler(compile);
+      cpu.power_on();
+      cpu.set_system(12, 0x34000000);
+      const auto access = i_form(store ? 0x2b : 0x23, 0, 2, 16);
+      board.go({access});
+      CAPTURE(compile, store);
+      CHECK(cpu.pc() == kRam);
+      CHECK(cpu.system(8) == 16);
+      CHECK(board.cause() == (store ? 3u : 2u));
+      cpu.set_system(12, 0x34000000);
+      board.go({0x42000002, access}); // TLBWI with both EntryLo fields invalid
+      CHECK(cpu.pc() == kRam + 0x180);
+    }
+  }
+}
+
 TEST_CASE("VR4300: words are extended to 64 bits", "[vr4300]") {
   Board board;
   auto& cpu = board.cpu;

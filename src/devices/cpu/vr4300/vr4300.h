@@ -44,6 +44,9 @@ class Vr4300 {
 public:
   explicit Vr4300(Link& link, Vr4300Timing timing = {}) : link_(link), timing_(timing) { reset(); }
 
+  // Cold console power starts a fresh clock and selects a deterministic
+  // pattern for registers which retain their values on the reset pin.
+  void power_on();
   void reset();
   // The NMI pin, which is the console's reset button.
   void nmi();

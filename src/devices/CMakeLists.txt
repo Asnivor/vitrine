@@ -366,6 +366,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/mangajuku/mangajuku_cartridge.h
   storage/cartridge/game_boy_advance/gba_cartridge.cpp
   storage/cartridge/game_boy_advance/gba_cartridge.h
+  storage/cartridge/n64/n64_header.cpp
+  storage/cartridge/n64/n64_header.h
   storage/cartridge/super_acan/super_acan_cartridge.cpp
   storage/cartridge/super_acan/super_acan_cartridge.h
   storage/cartridge/exelmemoire/exelmemoire_image.cpp
@@ -1071,6 +1073,16 @@ target_sources(vitrine_devices PRIVATE
   cpu/ppc603/ppc_disassembler.h
   cpu/ppc603/ppc_float.cpp
   cpu/ppc603/ppc_float.h
+  video/n64_rdp/combiner.h
+  video/n64_rdp/depth.h
+  video/n64_rdp/spans.h
+  video/n64_rdp/texture.h
+  video/n64_rdp/processor.h
+  video/n64_rdp/software.h
+  cpu/rsp/rsp.h
+  cpu/rsp/scalar.inl
+  cpu/rsp/transfers.inl
+  cpu/rsp/vector.inl
   cpu/vr4300/vr4300.h
   cpu/vr4300/vr4300.inl
   cpu/vr4300/vr4300_float.cpp
@@ -1719,7 +1731,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/vr4300/tests/vr4300_recompiler_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/n64_rdp/tests/rdp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/rsp/tests/rsp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/vr4300/tests/vr4300_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/n64/tests/n64_header_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/recompiler/tests/recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuda/tests/cuda_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/dbdma/tests/dbdma_tests.cpp

@@ -25,6 +25,10 @@ access past the caches costs is the machine's to say.
 **Different from ares:** the register "random" follows the clock, so that a movie plays back; the first segment can be set not
 to be cached; the exact address, not its word's, is noted when a part of a word can't be reached.
 
+**Power:** `power_on()` starts a new clock and applies a fixed cold pattern for the Nintendo 64,
+including Cause, LLAddr and the exception addresses. `reset()` retains the time base. Both discard
+the cache contents and the recompiler's line associations. The console's reset button uses `nmi()`.
+
 **Left out:** the watch exception, and the waits between an instruction and the one that needs its result.
 
 **The recompiler:** a block goes through known code from its first instruction to a jump that is always taken, 64

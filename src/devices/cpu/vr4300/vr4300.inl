@@ -35,6 +35,27 @@ namespace vr4300 {
 // Resets, interrupts and time
 
 template <class Link>
+void Vr4300<Link>::power_on() {
+  clocks_ = 0;
+  reset();
+  // n64-systemtest startup notes and the COP0Cause and LL_LLD_SC_SCD
+  // hardware captures. Some of these bits vary between power cycles.
+  system_[kCause] = 0xb000007c;
+  system_[kLinked] = 0xffffffff;
+  system_[kBadAddress] = UINT64_MAX;
+  system_[kEpc] = UINT64_MAX;
+  system_[kErrorEpc] = UINT64_MAX;
+  system_[kContext] = 0x007ffff0;
+  // The TLB contents at power-on are unspecified. Zeroing all tags
+  // spuriously matches page zero and takes the invalid-entry vector.
+  // Give each invalid pair a distinct tag in unmapped KSEG0 so the
+  // first unmapped user access takes refill (ExceptionTLBReadMiss).
+  for (std::size_t i = 0; i < table_.size(); ++i) {
+    table_[i].high = 0xc00000ff80000000ull + i * 0x2000;
+  }
+}
+
+template <class Link>
 void Vr4300<Link>::reset() {
   r_.fill(0);
   f_.fill(0);

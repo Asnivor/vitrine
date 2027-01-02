@@ -599,6 +599,30 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(recognise("g/x (Europe).smc", "x (Europe).smc", bytes(""), 0x8000).machines.front().preset == "snes-pal");
   CHECK(first("x.gbc", bytes("")) == "gameboy");
   CHECK(first("x.j64", bytes("")) == "jaguar");
+  CHECK(first("x.z64", bytes("")) == "n64");
+  CHECK(first("Nintendo 64/x.bin", bytes("")) == "n64");
+  CHECK(first("N64/x.bin", bytes("")) == "n64");
+  CHECK(first("other-n64/x.bin", bytes("")) == first("x.bin", bytes("")));
+  CHECK(first("x.bin", bytes("\x80\x37\x12\x40")) == "n64");
+  CHECK(first("x.v64", bytes("\x37\x80\x40\x12")) == "n64");
+  CHECK(first("x.n64", bytes("\x40\x12\x37\x80")) == "n64");
+  auto n64_image = bytes("\x37\x80\x40\x12", 64);
+  const auto n64_model = [&](std::uint8_t country) {
+    n64_image[0x3f] = country; // byte-swapped
+    const auto result = recognise("g/x.bin", "x.bin", n64_image, 0x800000);
+    return result.known() ? result.machines.front().preset : std::string{};
+  };
+  CHECK(n64_model('J') == "jp");
+  CHECK(n64_model('E') == "us");
+  CHECK(n64_model('B') == "br");
+  CHECK(n64_model('U') == "au");
+  CHECK(n64_model('P') == "eu");
+  CHECK(n64_model('Z') == "eu");
+  CHECK(n64_model('F') == "eu");
+  n64_image[0x3d] = 'E';
+  n64_image[0x3c] = 'D';
+  n64_image[0x3e] = 2;
+  CHECK(n64_model('P').empty());
   CHECK(first("lk3000/x.bin", bytes("")) == "lk3000");
   CHECK(first("x.bin", bytes("\x01\x02", 5072)) == "cassvisn");
   CHECK(first("Atari Jaguar/x.bin", bytes("")) == "jaguar");

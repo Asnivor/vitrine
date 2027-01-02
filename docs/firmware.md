@@ -4863,6 +4863,16 @@ Each model needs its own system ROM of 1M: `panafz1.bin` (Panasonic FZ-1), `pana
 
 The names are those in MAME's `jaguar` and `jaguarcd` sets. Not to be had freely: files of one's own go into `userdata/firmware/jaguar/`.
 
+## Nintendo 64 (`n64`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `n64.pif.ntsc` | Nintendo 64 NTSC PIF | optional | no | `pif.ntsc.rom`, 1984, `b7a0070cbe4b9bcaa08ec0b76b8c4955b2ae535a`, `0aa20b09`, ideal |
+| `n64.pif.pal` | Nintendo 64 PAL PIF | optional | no | `pif.pal.rom`, 1984, `15c23c3b671a8828302603f30c81d464b24a7fb1`, `d6650859`, ideal |
+
+Without the matching ROM the console starts at the cartridge's boot code.
+See [Nintendo 64](n64.md) for the differences at power on.
+
 ## Lexicon LK-3000 (`lk3000`)
 
 This core uses no firmware.

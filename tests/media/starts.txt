@@ -120,6 +120,15 @@ nes cartridge * : itself
 megadrive cartridge * : itself
 pico cartridge * : itself
 jaguar cartridge * : itself
+n64 cartridge * : itself
+n64 transfer1 * : never, read by a Nintendo 64 game through controller 1
+n64 transfer2 * : never, read by a Nintendo 64 game through controller 2
+n64 transfer3 * : never, read by a Nintendo 64 game through controller 3
+n64 transfer4 * : never, read by a Nintendo 64 game through controller 4
+n64 mpk1 * : never, save storage in controller 1
+n64 mpk2 * : never, save storage in controller 2
+n64 mpk3 * : never, save storage in controller 3
+n64 mpk4 * : never, save storage in controller 4
 jaguar cdrom * : itself
 cassvisn cartridge * : itself
 lk3000 module * : itself

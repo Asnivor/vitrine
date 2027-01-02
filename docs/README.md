@@ -272,6 +272,7 @@ The project's working documents. **When you add a document, add it to this index
 | [megacd.md](megacd.md) | Sega's Mega-CD, Sega CD and the consoles with it built in: what is modelled, what was measured, sources |
 | [pico.md](pico.md) | Sega's Pico and Yamaha's Copera: the pen, the pages, the voice, the Copera's sound chips and registers, what isn't known |
 | [jaguar.md](jaguar.md) | The Atari Jaguar: Tom, Jerry, who has the bus when, the sources of its times, what is open |
+| [n64.md](n64.md) | Nintendo 64 boot, hardware, timing and verification status |
 | [cassvisn.md](cassvisn.md) | the Cassette Vision, whose processor comes with each cartridge |
 | [lk3000.md](lk3000.md) | Lexicon's LK-3000: a pocket computer whose modules bring the processor, how they are joined, its keys |
 | [vis.md](vis.md) | Tandy's and Memorex's Video Information System: a PC with Modular Windows for the television, what is known of its chips, what isn't |
