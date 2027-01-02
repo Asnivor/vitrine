@@ -17,6 +17,7 @@ constexpr int kWhole = 7; // the coverage of a dot that no edge crosses
 // The frame buffer as the VI reads it.
 struct Source {
   std::span<const std::uint8_t> ram, hidden;
+  const devices::n64_rdp::Drawing* drawing;
   unsigned origin, width, control;
 
   // `count` dots of a row, from `x`. Past the end of memory they are black.
@@ -25,6 +26,13 @@ struct Source {
     const bool wide = (control & 3) == 3;
     const bool aa = (control & 512) == 0;
     const unsigned bytes = wide ? 4 : 2;
+    if (drawing != nullptr) {
+      constexpr int kStep = 1024; // dots, no more than a page
+      for (int n = 0; n < count; n += kStep) {
+        drawing->before_read((origin + (index + static_cast<unsigned>(n)) * bytes) & 0xffffff);
+      }
+      drawing->before_read((origin + (index + static_cast<unsigned>(std::max(count, 1) - 1)) * bytes) & 0xffffff);
+    }
     for (int n = 0; n < count; ++n) {
       const unsigned address = (origin + (index + static_cast<unsigned>(n)) * bytes) & 0xffffff;
       if (address + bytes > ram.size()) {
@@ -146,7 +154,7 @@ void Video::power(bool pal) {
 }
 
 void Video::line(const std::array<std::uint32_t, 16>& vi, std::span<const std::uint8_t> memory,
-                 std::span<const std::uint8_t> hidden) {
+                 std::span<const std::uint8_t> hidden, const devices::n64_rdp::Drawing* drawing) {
   const auto control = vi[0];
   const bool pal = (vi[6] & 1023) > 550;
   const int rows = pal ? 288 : 240;
@@ -165,7 +173,7 @@ void Video::line(const std::array<std::uint32_t, 16>& vi, std::span<const std::u
   const int right = static_cast<int>(vi[9] & 1023) - hbase;
   const int top = (static_cast<int>((vi[10] >> 16) & 1023) - vbase) / 2;
   const int count = (static_cast<int>(vi[10] & 1023) - static_cast<int>((vi[10] >> 16) & 1023)) >> 1;
-  const Source source{memory, hidden, vi[1] & 0xffffff, vi[2] & 4095, control};
+  const Source source{memory, hidden, drawing, vi[1] & 0xffffff, vi[2] & 4095, control};
   if (row >= top && row < top + count && left < right && (control & 3) >= 2 && source.width) {
     const bool scale = (control & 0x300) != 0x300;
     const int sy = static_cast<int>((vi[13] >> 16) & 4095) + (row - top) * static_cast<int>(vi[13] & 4095);

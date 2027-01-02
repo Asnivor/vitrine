@@ -25,6 +25,7 @@ void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const 
 }
 
 void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const std::uint8_t> firmware, Region region) {
+  renderer_.power(); // before the memory goes that it draws in
   cpu_.power_on();
   deadlines_.fill(kNever);
   sync_at_ = kNever;
@@ -84,7 +85,6 @@ void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const 
   ai_ = {};
   si_ = {};
   dp_ = {};
-  renderer_ = {};
   renderer_.bind(ram_, hidden_);
   sp_ = {};
   sp_pending_ = {};
@@ -343,6 +343,7 @@ void Machine::interrupt(Interrupt source, bool high) {
 }
 
 void Machine::sync_state(emu::StateArchive& archive) {
+  renderer_.settle();
   archive.section("N64", 17, [&] {
     if (has_vru_) {
       vru_.sync_state(archive);

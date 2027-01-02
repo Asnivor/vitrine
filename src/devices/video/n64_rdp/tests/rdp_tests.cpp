@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/video/n64_rdp/drawing.h"
 #include "devices/video/n64_rdp/software.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <random>
+#include <vector>
 
 namespace vitrine::devices::n64_rdp {
 
@@ -206,8 +214,8 @@ TEST_CASE("RDP shade coefficients interpolate along a span and store edge covera
 TEST_CASE("RDP textured rectangles preserve TMEM odd-row swaps and both combine cycles", "[n64][rdp]") {
   std::array<std::uint8_t, 128> ram{};
   std::array<std::uint8_t, 16> hidden{};
-  constexpr std::array<std::uint8_t, 16> kTexels{
-      0xf8, 1, 0x07, 0xc1, 0, 0x3f, 0xff, 0xff, 0, 1, 0xf8, 0x3f, 0xff, 0xc1, 0x07, 0xff};
+  constexpr std::array<std::uint8_t, 16> kTexels{0xf8, 1, 0x07, 0xc1, 0,    0x3f, 0xff, 0xff,
+                                                 0,    1, 0xf8, 0x3f, 0xff, 0xc1, 0x07, 0xff};
   std::copy(kTexels.begin(), kTexels.end(), ram.begin() + 64);
   Software renderer;
   renderer.bind(ram, hidden);
@@ -404,8 +412,8 @@ TEST_CASE("RDP right-major copy triangles step once per group from the clipped r
 
 TEST_CASE("RDP YUV16 separates UYVY pairs and filters chroma at half width", "[n64][rdp]") {
   TextureMemory textures;
-  constexpr std::array<std::uint8_t, 16> kPixels{
-      96, 80, 144, 120, 160, 160, 112, 200, 128, 16, 128, 32, 112, 48, 136, 64};
+  constexpr std::array<std::uint8_t, 16> kPixels{96,  80, 144, 120, 160, 160, 112, 200,
+                                                 128, 16, 128, 32,  112, 48,  136, 64};
   textures.command(0xf530020000000000, 0, kPixels);
   textures.command(0xf40000000000c004, 0xfd10000300000000, kPixels);
   CHECK(textures.bytes()[0] == 96);
@@ -435,8 +443,8 @@ TEST_CASE("RDP YUV16 separates UYVY pairs and filters chroma at half width", "[n
 }
 
 TEST_CASE("RDP SetConvert uses signed coefficients and feeds the second texture cycle", "[n64][rdp]") {
-  constexpr auto kConvert = 0xec00000000000000ULL | (128ULL << 45) | (384ULL << 36) | (128ULL << 18) |
-                            (12ULL << 9) | 128;
+  constexpr auto kConvert =
+      0xec00000000000000ULL | (128ULL << 45) | (384ULL << 36) | (128ULL << 18) | (12ULL << 9) | 128;
   Combiner combiner(0, 0, 0, kConvert);
   const Colour input{-32, 16, 80, 80}, expected{96, 112, 48, 80};
   CHECK(combiner.conversion.apply(input) == expected);
@@ -481,6 +489,208 @@ TEST_CASE("RDP RGBA32 banks, triangular filtering and reciprocal division", "[n6
   CHECK(perspective(16, 16384) == 32);
   CHECK(perspective(-16, 16384) == -32);
   CHECK(perspective(123, 0) == 32767);
+}
+
+// Made-up commands on little memory, so that pictures, depths and textures lie over one another, and a processor that
+// reads and writes among them. On threads of their own the renderers must come out as one does on the spot.
+TEST_CASE("RDP draws the same on threads of its own", "[n64][rdp][aside]") {
+  constexpr std::uint32_t kSize = 0x40000;
+  struct Side {
+    std::vector<std::uint8_t> ram = std::vector<std::uint8_t>(kSize), hidden = std::vector<std::uint8_t>(kSize / 8);
+    Drawing drawing;
+    std::vector<std::byte> state() {
+      std::vector<std::byte> bytes;
+      auto writer = emu::StateArchive::writer(bytes);
+      drawing.sync_state(writer);
+      return bytes;
+    }
+  };
+  for (std::uint32_t seed = 1; seed <= 16; ++seed) {
+    INFO("seed " << seed);
+    std::mt19937_64 random(seed);
+    const auto number = [&](std::uint64_t below) { return random() % below; };
+    std::array<Side, 2> sides;
+    for (auto& side : sides) {
+      std::mt19937 fill(seed);
+      for (auto& byte : side.ram) {
+        byte = static_cast<std::uint8_t>(fill());
+      }
+      side.drawing.bind(side.ram, side.hidden);
+    }
+    sides[1].drawing.draw_aside(true, 1 + seed % 4);
+    bool same = true;
+    for (int step = 0; step < 4000; ++step) {
+      Command command;
+      const auto set = [&](unsigned opcode, std::uint64_t rest) {
+        command.words[0] = std::uint64_t{opcode} << 56 | rest;
+      };
+      // Mostly as games have them: a few buffers with lines of usual lengths.
+      const auto wide = [&] { return number(4) != 0 ? std::array{319u, 255u, 159u}[number(3)] : number(330); };
+      const auto buffer = [&] {
+        return number(4) != 0 ? number(5) * 0x9600 : number(kSize + 0x2000) & ~std::uint64_t{number(4) == 0 ? 1u : 7u};
+      };
+      const auto corner = [&] { return number(360) << 12 | number(260); };
+      switch (number(14)) {
+      case 0: // where the picture goes, its size and width
+        set(0x3f, number(4) << 51 | wide() << 32 | buffer());
+        break;
+      case 1:
+        set(0x3e, buffer());
+        break;
+      case 2:
+        set(0x3d, number(4) << 51 | number(330) << 32 | number(kSize));
+        break;
+      case 3:
+        set(0x2d, number(200) << 44 | number(200) << 32 | number(4) << 24 |
+                      (200 + number(number(2) == 0 ? 1000 : 400)) << 12 | (100 + number(800)));
+        break;
+      case 4: // modes: any, but seldom all of the noise
+        set(0x2f, random() & 0xffffffffffffff);
+        break;
+      case 5:
+        set(0x35, random() & 0xffffffffffffff);
+        break;
+      case 6:
+        set(0x3c, random() & 0xffffffffffffff);
+        break;
+      case 7: { // texture loads, with the far corner behind the near one
+        const auto left = number(200), top = number(60);
+        set(std::array{0x30u, 0x33u, 0x34u}[number(3)],
+            left << 44 | top << 32 | number(8) << 24 | (left + number(300)) << 12 | (top + number(40)));
+        break;
+      }
+      case 8:
+      case 9: {
+        const auto near = corner();
+        set(0x36, (near + (number(100) << 12 | number(60))) << 32 | near);
+        break;
+      }
+      case 10: {
+        const auto near = corner();
+        set(0x24 + static_cast<unsigned>(number(2)),
+            (near + (number(100) << 12 | number(60))) << 32 | number(8) << 24 | near);
+        command.words[1] = random();
+        break;
+      }
+      default: { // triangles
+        const auto top = number(300), middle = top + number(80), bottom = middle + number(80);
+        set(8 + static_cast<unsigned>(number(8)),
+            number(2) << 55 | number(64) << 48 | bottom << 32 | middle << 16 | top);
+        for (unsigned word = 1; word < 4; ++word) {
+          command.words[word] = (number(300) << 16 | number(65536)) << 32 | (random() & 0xffff);
+        }
+        for (unsigned word = 4; word < 22; ++word) {
+          command.words[word] = random();
+        }
+      }
+      }
+      for (auto& side : sides) {
+        side.drawing.submit(command);
+      }
+      for (auto looks = number(4); looks != 0; --looks) {
+        const auto address = static_cast<std::uint32_t>(number(kSize));
+        if (number(2) == 0) {
+          for (auto& side : sides) {
+            side.drawing.before_read(address);
+          }
+          same = same && sides[0].ram[address] == sides[1].ram[address] &&
+                 sides[0].hidden[address / 8] == sides[1].hidden[address / 8];
+        } else {
+          const auto value = static_cast<std::uint8_t>(random());
+          for (auto& side : sides) {
+            side.drawing.before_write(address);
+            side.ram[address] = value;
+          }
+        }
+      }
+      if (step % 1000 == 999) {
+        REQUIRE((sides[0].state() == sides[1].state()));
+        REQUIRE((sides[0].ram == sides[1].ram));
+        REQUIRE((sides[0].hidden == sides[1].hidden));
+      }
+    }
+    REQUIRE(same);
+  }
+}
+
+// A picture becomes a texture, and is drawn over at once: no thread may be late for the one or early for the other.
+TEST_CASE("RDP threads wait for each other between a picture and its use as a texture", "[n64][rdp][aside]") {
+  constexpr std::uint32_t kSize = 0x40000;
+  std::array<std::vector<std::uint8_t>, 2> ram{std::vector<std::uint8_t>(kSize), std::vector<std::uint8_t>(kSize)};
+  std::array<std::vector<std::uint8_t>, 2> hidden{std::vector<std::uint8_t>(kSize / 8),
+                                                  std::vector<std::uint8_t>(kSize / 8)};
+  std::array<Drawing, 2> sides;
+  for (std::size_t side = 0; side < 2; ++side) {
+    sides[side].bind(ram[side], hidden[side]);
+  }
+  sides[1].draw_aside(true, Drawing::kMostThreads);
+  const auto give = [&](std::uint64_t word, std::uint64_t second = 0) {
+    Command command;
+    command.words[0] = word;
+    command.words[1] = second;
+    for (auto& side : sides) {
+      side.submit(command);
+    }
+  };
+  const auto at = [](std::uint64_t x, std::uint64_t y) { return x * 4 << 12 | y * 4; };
+  give(0xed00000000000000 | at(32, 64));              // scissor
+  give(0xf510100000000000);                           // tile 0: RGBA16, eight doublewords to a line
+  give(0xfd1000000000001f | std::uint64_t{31} << 32); // textures from address 0, as the picture lies there
+  for (std::uint64_t turn = 1; turn <= 1000; ++turn) {
+    // Work for one thread alone, in turns before the load and before the picture, so that it comes late.
+    const auto busy = [&](std::uint64_t line) {
+      give(0xff10000000000000 | std::uint64_t{31} << 32 | 0x30000);
+      give(0xef00000000000000); // one cycle
+      for (int again = 0; again < 30; ++again) {
+        give(0xf600000000000000 | at(31, line) << 32 | at(0, line));
+      }
+    };
+    busy(turn % 4);
+    give(0xfd10000000000000 | std::uint64_t{31} << 32);
+    give(0xf400000000000000 | at(31, 63)); // load it all
+    give(0xff10000000000000 | std::uint64_t{31} << 32);
+    give(0xef30000000000000); // fill
+    give(0xf700000000000000 | (turn * 0x01030507 & 0xffffffff));
+    give(0xf600000000000000 | at(31, 63) << 32);
+    give(0xff10000000000000 | std::uint64_t{31} << 32 | (0x2000 + turn % 32 * 0x1000));
+    give(0xef20000000000000);                                        // copy
+    give(0xe400000000000000 | at(31, 62) << 32, 0x0000002010000400); // a line higher, so from another thread's
+    if (turn % 32 == 0) {
+      for (auto& side : sides) {
+        side.settle();
+      }
+      REQUIRE((ram[0] == ram[1]));
+    }
+  }
+  for (auto& side : sides) {
+    side.settle();
+  }
+  CHECK((ram[0] == ram[1]));
+  CHECK(std::ranges::count(ram[0], std::uint8_t{0}) < kSize / 2); // something was drawn
+}
+
+// The commands come faster than they can be carried out, and the threads wait for each other at every one.
+TEST_CASE("RDP threads go on when their orders fill up", "[n64][rdp][aside]") {
+  constexpr std::uint32_t kSize = 0x10000;
+  std::vector<std::uint8_t> ram(kSize), hidden(kSize / 8);
+  Drawing drawing;
+  drawing.bind(ram, hidden);
+  drawing.draw_aside(true, 3);
+  const auto give = [&](std::uint64_t word) {
+    Command command;
+    command.words[0] = word;
+    drawing.submit(command);
+  };
+  give(0xed00000000000000 | std::uint64_t{32 * 4} << 12 | 8 * 4); // scissor
+  give(0xef30000000000000);                                       // fill
+  give(0xff10000000000000 | std::uint64_t{29} << 32);             // lines of 30 dots can't be shared out
+  for (int turn = 0; turn < 150000; ++turn) {
+    give(0xf600000000000000 | std::uint64_t{28 * 4 << 12 | 7 * 4} << 32);
+  }
+  give(0xf7000000abcdabcd);
+  give(0xf600000000000000 | std::uint64_t{28 * 4 << 12 | 7 * 4} << 32);
+  drawing.settle();
+  CHECK(ram[0] == 0xab);
 }
 
 } // namespace vitrine::devices::n64_rdp

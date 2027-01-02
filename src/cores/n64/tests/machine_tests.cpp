@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -1459,10 +1460,14 @@ TEST_CASE("Nintendo 64 VI counts half-lines and acknowledges the MI source", "[n
 }
 
 // The debugger runs single instructions and the host whole fields. The RCP works behind the CPU, and must not notice.
+// Nor does it matter whether the drawing has a thread of its own.
 void check_slices(const Cartridge& cartridge, std::uint64_t clocks) {
-  const auto after = [&](bool compile, bool sliced) {
+  const auto after = [&](bool compile, bool sliced, unsigned threads) {
     auto machine = std::make_unique<Machine>();
     machine->use_recompiler(compile);
+    machine->draw_aside(threads != 0, threads);
+    machine->power(cartridge, false);
+    machine->run(clocks / 3); // the power may go off and on while it draws
     machine->power(cartridge, true);
     std::uint64_t slice = 1;
     for (std::uint64_t at = sliced ? 0 : clocks; at < clocks; at += slice) {
@@ -1484,9 +1489,12 @@ void check_slices(const Cartridge& cartridge, std::uint64_t clocks) {
     state.push_back(static_cast<std::byte>(since & 0xff));
     return state;
   };
-  const auto whole = after(true, false);
-  CHECK((after(true, true) == whole));
-  CHECK((after(false, true) == whole));
+  const auto whole = after(true, false, 0);
+  CHECK((after(true, true, 0) == whole));
+  CHECK((after(false, true, 2) == whole));
+  for (const unsigned threads : {1u, 3u, 4u, 4u}) { // they never run twice alike
+    CHECK((after(true, false, threads) == whole));
+  }
 }
 
 TEST_CASE("Nintendo 64 runs the same in slices of any length", "[n64][slices]") {

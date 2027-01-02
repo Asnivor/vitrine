@@ -32,7 +32,8 @@ namespace vitrine {
 //  - nothing goes back to the giver but by `settle`, after which all is done and the thread touches nothing;
 //  - when the giver settles depends on the emulation alone, never on how far the thread has come.
 // `push`, `publish` and `settle` belong to the giver's thread. None of them allocates.
-template <class Order, class Handler>
+// The thread tells how far it is after every `kReport` orders, and when it has no more.
+template <class Order, class Handler, std::uint64_t kReport = 256>
 class OrderedWorker {
   static_assert(std::is_trivially_copyable_v<Order>);
 
@@ -88,10 +89,26 @@ public:
     seen_done_ = done_.load(std::memory_order_acquire);
     return seen_done_ == given_;
   }
+  // How many orders were carried out when the giver last looked. Only to save a `settle(order)` its work.
+  [[nodiscard]] std::uint64_t done() const { return seen_done_; }
+  // Until the first `order` orders are carried out. The thread may be busy with later ones, and with what belongs to
+  // them.
+  void settle(std::uint64_t order) {
+    publish();
+    wait_until([this, order] { return seen_done_ >= order; });
+  }
   // Until all orders are carried out.
   void settle() {
     publish();
     wait_until([this] { return seen_done_ == given_; });
+  }
+
+  // For a thread that waits for something short: lets another one have the processor after a while.
+  static void breathe(int& turns) {
+    pause();
+    if (++turns > kSpins) {
+      std::this_thread::yield();
+    }
   }
 
 private:
@@ -107,12 +124,6 @@ private:
 #elif defined(__aarch64__)
     __asm__ __volatile__("yield");
 #endif
-  }
-  static void breathe(int& turns) {
-    pause();
-    if (++turns > kSpins) {
-      std::this_thread::yield();
-    }
   }
   template <class Reached>
   void wait_until(Reached reached) {
@@ -164,8 +175,6 @@ private:
     sleeps_.store(false);
     return published_.load();
   }
-
-  static constexpr std::uint64_t kReport = 256;
 
   Handler handler_;
   int patience_;

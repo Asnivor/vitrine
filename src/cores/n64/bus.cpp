@@ -59,7 +59,12 @@ std::uint32_t Machine::flash_word(unsigned start, unsigned index) const {
 std::uint32_t Machine::word(std::uint32_t address) const {
   if (address < kRamConfig) {
     const auto* page = pages_[address / kChipSize];
-    return page ? big_word(page + address % kChipSize) : 0;
+    if (page == nullptr) {
+      return 0;
+    }
+    const auto* bytes = page + address % kChipSize;
+    renderer_.before_read(static_cast<std::uint32_t>(bytes - ram_.data()));
+    return big_word(bytes);
   }
   if (address < kSpMemory) {
     return ram_register(address);
@@ -122,6 +127,7 @@ bool Machine::peek_line(std::uint32_t address, std::span<std::uint32_t> words) c
       return false;
     }
     const auto* bytes = page + address % kChipSize;
+    renderer_.before_read(static_cast<std::uint32_t>(bytes - ram_.data()));
     for (auto& data : words) {
       data = big_word(bytes);
       bytes += 4;
@@ -237,6 +243,7 @@ void Machine::store_byte(std::uint32_t address, std::uint8_t value) {
     auto* page = pages_[address / kChipSize];
     if (page) {
       const auto offset = address % kChipSize;
+      renderer_.before_write(static_cast<std::uint32_t>(page - ram_.data() + offset));
       page[offset] = value;
       // CPU colour halfwords carry full coverage in the two hidden bits
       // when bit zero is set. Four pairs share one byte of backing store.

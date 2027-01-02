@@ -11,7 +11,7 @@
 #include "devices/cpu/vr4300/vr4300.h"
 #include "devices/soc/game_boy/cartridge.h"
 #include "devices/sound/synth/band_limited_synth.h"
-#include "devices/video/n64_rdp/software.h"
+#include "devices/video/n64_rdp/drawing.h"
 
 #include <array>
 #include <cstdint>
@@ -49,7 +49,11 @@ public:
   void power(const Cartridge& cartridge, bool expansion, std::span<const std::uint8_t> firmware = {});
   void power(const Cartridge& cartridge, bool expansion, std::span<const std::uint8_t> firmware, Region region);
   std::span<std::uint8_t> hidden() { return hidden_; }
+  // Look at these two after settle_drawing() only.
   std::span<std::uint8_t> tmem() { return renderer_.tmem(); }
+  void settle_drawing() const { renderer_.settle(); }
+  void drawing_changed() { renderer_.take_over(); } // the host wrote into the texture memory
+  void draw_aside(bool aside, unsigned threads = 0) { renderer_.draw_aside(aside, threads); }
   std::uint32_t peek(std::uint32_t address) const { return word(address & ~3u); }
   void poke(std::uint32_t address, std::uint8_t value) { store_byte(address, value); }
   void run(std::uint64_t until);
@@ -236,7 +240,7 @@ private:
   std::uint64_t cic_checksum_ = 0, cpu_checksum_ = 0;
   bool cic_6105_ = false;
   devices::n64_rdp::Processor dp_;
-  devices::n64_rdp::Software renderer_;
+  devices::n64_rdp::Drawing renderer_;
   std::array<std::uint32_t, 8> sp_{}, ri_{}, si_{};
   std::array<std::uint32_t, 3> sp_pending_{};
   bool pending_to_ram_ = false;

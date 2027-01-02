@@ -28,6 +28,7 @@ void Machine::store(std::uint32_t address, std::uint32_t value) {
   if (address < kRamConfig) {
     if (auto* page = pages_[address / kChipSize]; page != nullptr) {
       const auto offset = (address % kChipSize) & ~3u;
+      renderer_.before_write(static_cast<std::uint32_t>(page - ram_.data() + offset));
       page[offset] = static_cast<std::uint8_t>(value >> 24);
       page[offset + 1] = static_cast<std::uint8_t>(value >> 16);
       page[offset + 2] = static_cast<std::uint8_t>(value >> 8);
@@ -229,7 +230,7 @@ void Machine::next_line(std::uint64_t now) {
     interrupt(Vi, true);
   }
   if (video_) {
-    video_->line(vi_, ram_, hidden_);
+    video_->line(vi_, ram_, hidden_, &renderer_);
   }
   schedule_line(now);
 }

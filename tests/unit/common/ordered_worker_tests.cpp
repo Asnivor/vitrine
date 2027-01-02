@@ -59,3 +59,18 @@ TEST_CASE("An ordered worker carries out every order, once and in turn", "[order
   CHECK(count == given);
   CHECK(sum == expected);
 }
+
+TEST_CASE("An ordered worker can be waited for as far as one order", "[ordered_worker]") {
+  std::uint64_t sum = 0, count = 0;
+  vitrine::OrderedWorker<std::uint32_t, Sums, 1> worker(Sums{&sum, &count});
+  for (std::uint32_t order = 1; order <= 2000; ++order) {
+    worker.push(order);
+    if (order % 7 == 0) {
+      worker.settle(order - 3);
+      REQUIRE(worker.done() >= order - 3);
+    }
+  }
+  worker.settle();
+  CHECK(worker.done() == 2000);
+  CHECK(count == 2000);
+}

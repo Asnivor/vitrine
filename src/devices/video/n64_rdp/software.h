@@ -15,8 +15,7 @@
 
 namespace vitrine::devices::n64_rdp {
 
-// All work is synchronous. A later backend can collect whole commands
-// between submit and finish, keeping memory ownership on this side.
+// Every command is carried out at once. drawing.h puts it on another thread.
 class Software {
 public:
   void bind(std::span<std::uint8_t> ram, std::span<std::uint8_t> hidden) {
@@ -24,11 +23,21 @@ public:
     hidden_ = hidden;
   }
   std::span<std::uint8_t> tmem() { return textures_.bytes(); }
+  std::uint64_t state(unsigned index) const { return state_[index]; }
   void finish() {}
+
+  // Draws only every `of`th line of a picture, from `line` on, or none if that is 0. All else is done as always.
+  void share_lines(unsigned line, unsigned of) {
+    line_ = line;
+    of_ = of;
+  }
 
   void submit(const Command& command) {
     const auto opcode = command.opcode();
     const auto word = command.words[0];
+    if ((opcode >= 8 && opcode < 16) || opcode == 0x36 || opcode == 0x24 || opcode == 0x25) {
+      noise_ += 0x9e3779b9;
+    }
     if (opcode >= 8 && opcode < 16) {
       draw(Primitive::triangle(command));
     } else if (opcode == 0x36 || opcode == 0x24 || opcode == 0x25) {
@@ -54,6 +63,16 @@ public:
   }
 
 private:
+  bool draws_line(unsigned y) const { return of_ == 1 || (of_ != 0 && y % of_ == line_); }
+
+  // A deterministic substitute for the RDP's source of noise: by the drawing and the place, whatever was drawn before.
+  std::uint32_t noise_at(unsigned x, unsigned y) const {
+    std::uint32_t value = noise_ ^ (y << 16 | x);
+    value = (value ^ value >> 16) * 0x85ebca6b;
+    value = (value ^ value >> 13) * 0xc2b2ae35;
+    return value ^ value >> 16;
+  }
+
   void write_byte(unsigned address, unsigned value) {
     address &= 0xffffff;
     if (address >= ram_.size()) {
@@ -118,7 +137,11 @@ private:
     const bool second_texel = cycle == 1 && combiner.uses_second_texel();
     const bool aa = (modes & 8) != 0;
     const bool read = (modes & 64) != 0;
+    const bool noisy = (dither_mode >> 2) == 2 || (dither_mode & 3) == 2 || (modes & 3) == 3;
     for (int y = top; y < bottom; ++y) {
+      if (!draws_line(static_cast<unsigned>(y))) {
+        continue;
+      }
       if ((scissor & (1u << 25)) && (y & 1) != static_cast<int>((scissor >> 24) & 1)) {
         continue;
       }
@@ -228,15 +251,10 @@ private:
           }
         }
         auto pixel = combiner.combine(cycle == 1, shade, texel, next, lod.fraction);
-        if ((dither_mode >> 2) == 2 || (dither_mode & 3) == 2 || (modes & 3) == 3) {
-          // Deterministic substitute for the RDP noise source.
-          noise_ ^= noise_ << 13;
-          noise_ ^= noise_ >> 17;
-          noise_ ^= noise_ << 5;
-        }
-        const Dither dither(dither_mode, x, y, noise_);
+        const auto noise = noisy ? noise_at(static_cast<unsigned>(x), static_cast<unsigned>(y)) : 0;
+        const Dither dither(dither_mode, x, y, noise);
         pixel[3] = dither.modulate(pixel[3], coverage, blender.modes);
-        const int threshold = modes & 2 ? static_cast<int>(noise_ >> 24) : blender.blend[3];
+        const int threshold = modes & 2 ? static_cast<int>(noise >> 24) : blender.blend[3];
         if ((!coverage && aa) || ((modes & 1) && pixel[3] < threshold)) {
           continue;
         }
@@ -298,6 +316,9 @@ private:
     const unsigned bytes = 1u << (size - 1);
     const auto colour = static_cast<std::uint32_t>(state_[0x37]);
     for (unsigned y = top; y < bottom; ++y) {
+      if (!draws_line(y)) {
+        continue;
+      }
       if ((scissor & (1u << 25)) && (y & 1) != ((scissor >> 24) & 1)) {
         continue;
       }
@@ -310,7 +331,8 @@ private:
 
   std::span<std::uint8_t> ram_, hidden_;
   TextureMemory textures_;
-  std::uint32_t noise_ = 1;
+  std::uint32_t noise_ = 1; // another number for every command that draws
+  unsigned line_ = 0, of_ = 1;
   std::array<std::uint64_t, 64> state_{};
 };
 

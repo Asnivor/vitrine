@@ -48,6 +48,29 @@ void check_cartridge(std::span<const std::uint8_t> bytes, const std::string&) {
   }
 }
 
+// Memory that the drawing may be busy with, on its own thread.
+class DrawingDomain final : public MemoryDomain {
+public:
+  DrawingDomain(Machine& board, std::string name, std::span<std::uint8_t> bytes)
+      : board_(board), bytes_(std::move(name), bytes) {}
+  void rebind(std::span<std::uint8_t> bytes) { bytes_.rebind(bytes); }
+  std::string_view name() const override { return bytes_.name(); }
+  std::uint64_t size() const override { return bytes_.size(); }
+  std::uint8_t peek(std::uint64_t address) const override {
+    board_.settle_drawing();
+    return bytes_.peek(address);
+  }
+  void poke(std::uint64_t address, std::uint8_t value) override {
+    board_.settle_drawing();
+    bytes_.poke(address, value);
+    board_.drawing_changed();
+  }
+
+private:
+  Machine& board_;
+  ByteSpanDomain bytes_;
+};
+
 class Domain final : public MemoryDomain {
 public:
   Domain(Machine& board, std::string_view name, std::uint32_t base, std::uint32_t length, bool writable = true)
@@ -245,6 +268,7 @@ public:
   }
 
   void put_settings(const SettingsValues& settings) override {
+    board_.draw_aside(settings.get_bool("drawing_aside"));
     board_.use_recompiler(settings.get_bool("recompiler"));
   }
 
@@ -402,7 +426,7 @@ private:
   SlotBay bay_;
   Domain ram_{board_, "RDRAM", 0, expansion_ ? 0x800000u : 0x400000u};
   Domain bus_{board_, "System Bus", 0, 0x20000000};
-  ByteSpanDomain hidden_{"Hidden bits", {}};
+  DrawingDomain hidden_{board_, "Hidden bits", {}};
   ByteSpanDomain eeprom_{"EEPROM", {}};
   ByteSpanDomain sram_{"SRAM", {}};
   ByteSpanDomain flash_{"FlashRAM", {}};
@@ -412,7 +436,7 @@ private:
   ByteSpanDomain motors_{"Rumble motors", board_.motors(), false};
   std::array<ByteSpanDomain, 4> gb_domains_{{
       {"P1 Game Boy RAM", {}}, {"P2 Game Boy RAM", {}}, {"P3 Game Boy RAM", {}}, {"P4 Game Boy RAM", {}}}};
-  ByteSpanDomain tmem_{"TMEM", board_.tmem()};
+  DrawingDomain tmem_{board_, "TMEM", board_.tmem()};
   Domain dmem_{board_, "SP DMEM", 0x04000000, 4096};
   Domain imem_{board_, "SP IMEM", 0x04001000, 4096};
   Domain pif_{board_, "PIF RAM", 0x1fc007c0, 64};
@@ -486,7 +510,16 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
-      schema.add_bool("recompiler", "Recompiler", "Use the VR4300 recompiler for faster execution.", true);
+      schema.add_bool("recompiler", "Recompiler",
+                      "Translates the programs of the console's main processor into this computer's own instructions, "
+                      "which is faster. What the console does stays the same.",
+                      true);
+      schema.add_bool(
+          "drawing_aside", "More processors for the drawing",
+          "Draws the picture on up to four more of this computer's processors while the console runs on, which "
+          "is faster. The picture and what the console does stay exactly the same. It needs a computer with "
+          "four processors or more; with fewer, the setting changes nothing.",
+          true);
       return schema;
     }();
     return kSettings;
