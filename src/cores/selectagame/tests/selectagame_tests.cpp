@@ -10,6 +10,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -76,6 +77,36 @@ TEST_CASE("Select-A-Game: every cartridge shows something and answers its button
       CHECK(changed > 10);
     }
   }
+}
+
+TEST_CASE("Select-A-Game: the picture from either side, with its keys", "[selectagame]") {
+  TestMachine machine("selectagame", "");
+  const auto see_from = [&](const char* side) {
+    auto settings = machine.session().settings();
+    settings.set("side", std::string(side));
+    machine.session().put_settings(settings);
+    machine.run(1);
+    return machine.picture();
+  };
+  const auto* keyboard = machine.session().core().service<emu::OnScreenKeyboard>();
+  REQUIRE(keyboard != nullptr);
+  const auto visitors = see_from("visitors");
+  const auto below = keyboard->picture_keys();
+  const auto home = see_from("home");
+  const auto above = keyboard->picture_keys();
+  CHECK((home != visitors));
+  CHECK((see_from("home") == home));
+  CHECK((see_from("auto") == visitors)); // there is no cartridge
+  REQUIRE(below.size() == above.size());
+  REQUIRE(!below.empty());
+  for (std::size_t index = 0; index < below.size(); ++index) {
+    CHECK(below[index].control == above[index].control);
+    CHECK(std::abs(below[index].x + below[index].width + above[index].x - 1) < 0.001f);
+    CHECK(std::abs(below[index].y + below[index].height + above[index].y - 1) < 0.001f);
+  }
+
+  insert_zip(machine, "sinv2"); // local
+  CHECK(keyboard->picture_keys().front().y == above.front().y);
 }
 
 TEST_CASE("Select-A-Game: the same after going back to a state", "[selectagame][determinism]") {

@@ -72,6 +72,8 @@ protected:
   // Whether a button that switches the game on, or off, is down.
   [[nodiscard]] bool pressed(Button::Power power) const;
   void restart_handheld();
+  // Another picture of the same machine, of the same size: the wiring and the order of the buttons must be the same.
+  void show_as(const Game& face);
   void sync_handheld(emu::StateArchive& archive);
 
   const Game& game_;

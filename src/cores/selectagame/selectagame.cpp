@@ -20,6 +20,7 @@
 
 #include "cores/selectagame/case.h"
 #include "cores/selectagame/debug.h"
+#include "common/crc32.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/hmcs40/hmcs40.h"
 #include "devices/cpu/tms1000/tms1000.h"
@@ -51,6 +52,9 @@ constexpr std::size_t kTmsSize = 0x1000;
 constexpr std::array<std::size_t, 2> kOutputSizes = {557, 32}; // the array's terms, or what it gives for each value
 
 [[nodiscard]] bool is_hitachi(std::size_t size) { return size == kHitachiSize || size == kHitachiPadded; }
+// Space Invader 2's invaders come down towards the home side.
+constexpr std::uint32_t kInvaders = 0x10E39521;
+
 [[nodiscard]] bool is_tms(std::size_t size) {
   return std::ranges::any_of(kOutputSizes, [&](std::size_t outputs) { return size == kTmsSize + outputs; });
 }
@@ -132,6 +136,12 @@ public:
     put_settings(params.settings);
     plug_in({});
     power_on();
+  }
+
+  void put_settings(const SettingsValues& settings) override {
+    HandheldMachine::put_settings(settings);
+    side_ = settings.get_string("side");
+    choose_side();
   }
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
@@ -216,6 +226,8 @@ private:
     hitachi_.emplace(*this, devices::Hmcs40Model::Hmcs44, false,
                      hitachi_rom(tms ? std::span<const std::uint8_t>{} : image));
     debug_.choose(tms);
+    from_home_ = crc32(image) == kInvaders;
+    choose_side();
     listing_.clear();
     if (tms) {
       for (std::uint32_t at = 0; at < kTmsSize; ++at) { // in the order that it runs in
@@ -239,6 +251,14 @@ private:
   }
   void reset_line() override { power_on(); } // there is no such button: the switch, off and on
 
+  void choose_side() {
+    const bool home = side_ == "home" || (side_ == "auto" && from_home_);
+    if (home != shows_home_) {
+      shows_home_ = home;
+      show_as(home ? selectagame::machine_from_home() : selectagame::machine());
+    }
+  }
+
   // The pins that each grid is wired to, and the loudspeaker, which is on the first in both.
   void drive(std::uint32_t lines, std::span<const std::int8_t, kGrids> pins) {
     grids_ = 0;
@@ -253,6 +273,9 @@ private:
   void show() { put({grids_, plates_, grids_ >> 1 & 0x3F, speaker_ ? handhelds::Game::kSpeakerFull : 0}); }
 
   Chip chip_ = Chip::None; // the cartridge's (not state)
+  std::string side_ = "auto";   // whose side the picture is seen from (a setting)
+  bool from_home_ = false;      // the cartridge is meant for the home side
+  bool shows_home_ = false;
   std::uint32_t grids_ = 0;
   std::uint32_t plates_ = 0;
   bool speaker_ = false;
@@ -294,7 +317,19 @@ public:
     static const SettingsSchema kNone;
     return kNone;
   }
-  const SettingsSchema& settings_schema() const override { return handhelds::handheld_settings(); }
+  const SettingsSchema& settings_schema() const override {
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema = handhelds::handheld_settings();
+      schema.add_enum("side", "Seen from",
+                      "The side of the table that you sit at. The other player's buttons are at the top. "
+                      "Automatic takes the side that the cartridge is meant for: the home side for Space Invader 2, the "
+                      "visitors' for the others.",
+                      "auto",
+                      {{"auto", "Automatic"}, {"visitors", "The visitors' side"}, {"home", "The home side"}});
+      return schema;
+    }();
+    return kSettings;
+  }
 
   std::map<std::string, std::string> default_bindings() const override {
     static const std::array<const handhelds::Game*, 1> kMachines = {&selectagame::machine()};

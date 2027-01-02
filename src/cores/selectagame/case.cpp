@@ -8,6 +8,7 @@
 
 #include "cores/handhelds/shapes.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <string>
@@ -99,18 +100,24 @@ constexpr std::array<Contact, 7> kHome = {{{"I, Pad2 Up", 5, 1},
                                            {"M, Pad2 B", 0, 1},
                                            {"B, Pad2 A", 1, 4}}};
 
-void draw_case(Drawing& surface) {
+// As somebody at the other end sees it, save that the lettering stands upright for them as well.
+[[nodiscard]] Point across(const Point& at) { return {kWidth - at.x, kHeight - at.y}; }
+
+void draw_case(Drawing& surface, bool from_home) {
+  const auto place = [&](const Point& at) { return from_home ? across(at) : at; };
+  const double display = from_home ? kHeight - kTop - kDisplayHeight * kUnit : kTop;
+  const double left = from_home ? kWidth - kLeft - kDisplayWidth * kUnit : kLeft;
   surface.box(6, 4, kWidth - 12, kHeight - 8, 40, kBlack);
   surface.shaded_box(10, 8, kWidth - 20, kHeight - 16, 38, {60, 60, 64}, {38, 38, 42});
-  surface.box(kLeft - 22, kTop - 18, kDisplayWidth * kUnit + 44, kDisplayHeight * kUnit + 36, 10, {168, 168, 164});
-  surface.box(kLeft - 14, kTop - 10, kDisplayWidth * kUnit + 28, kDisplayHeight * kUnit + 20, 6, {10, 16, 18});
-  surface.line({kLeft + 5.8 * kUnit, kTop}, {kLeft + 5.8 * kUnit, kTop + kDisplayHeight * kUnit}, 2, {52, 60, 62});
-  surface.text("HOME", {170, 40}, 13, kWhite);
-  surface.text("VISITORS", {470, 1040}, 13, kWhite);
-  surface.text("ENTEX SELECT-A-GAME", {kWidth / 2.0, 778}, 15, kWhite, 0.15);
+  surface.box(left - 22, display - 18, kDisplayWidth * kUnit + 44, kDisplayHeight * kUnit + 36, 10, {168, 168, 164});
+  surface.box(left - 14, display - 10, kDisplayWidth * kUnit + 28, kDisplayHeight * kUnit + 20, 6, {10, 16, 18});
+  surface.line(place({kLeft + 5.8 * kUnit, kTop}), place({kLeft + 5.8 * kUnit, kTop + kDisplayHeight * kUnit}), 2, {52, 60, 62});
+  surface.text("HOME", place({170, 40}), 13, kWhite);
+  surface.text("VISITORS", place({470, 1040}), 13, kWhite);
+  surface.text("ENTEX SELECT-A-GAME", place({kWidth / 2.0, 778}), 15, kWhite, 0.15);
 }
 
-[[nodiscard]] Game make_machine() {
+[[nodiscard]] Game make_machine(bool from_home) {
   Game game;
   game.id = "selectagame";
   game.name = "Select-A-Game";
@@ -122,7 +129,7 @@ void draw_case(Drawing& surface) {
   game.width = kWidth;
   game.height = kHeight;
   game.behind = {96, 92, 86};
-  game.draw = draw_case;
+  game.draw = [from_home](Drawing& surface) { draw_case(surface, from_home); };
   add_field(game.lights);
   constexpr std::array<int, 9> kGridOf = {-1, 8, 9, -1, 10, 11, -1, 12, 13}; // three places have no wires
   for (std::size_t digit = 0; digit < kGridOf.size(); ++digit) {
@@ -153,13 +160,29 @@ void draw_case(Drawing& surface) {
       slide("Game Switch", "1, Pad1 RT", "Game", {{"1", 5, 4}, {"2", 0, 0}}, 470, 824, 60, 16),
   };
   game.switches.front().first = 1;
+  if (from_home) {
+    for (Light& light : game.lights) {
+      light.at = across(light.at);
+      light.to = across(light.to);
+    }
+    const auto turn = [](auto& item) {
+      item.x = kWidth - item.x - item.width;
+      item.y = kHeight - item.y - item.height;
+    };
+    std::ranges::for_each(game.buttons, turn);
+    std::ranges::for_each(game.switches, turn);
+  }
   return game;
 }
 
 } // namespace
 
 const Game& machine() {
-  static const Game kMachine = make_machine();
+  static const Game kMachine = make_machine(false);
+  return kMachine;
+}
+const Game& machine_from_home() {
+  static const Game kMachine = make_machine(true);
   return kMachine;
 }
 

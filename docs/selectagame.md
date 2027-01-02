@@ -30,6 +30,8 @@ These six are all that Entex sold; Battleship and Turtles were announced.
 
 - `P1 Button 1` to `7` are the visitors', at the bottom of the picture, and `P2 Button 1` to `7` the home side's. 1 to 4 point up,
   right, down and left as their player sees it. What each does is printed on the cartridge's overlay.
+- "Seen from" turns the machine round for the player at the home side, lettering upright. Automatic does so for Space Invader 2, whose
+  invaders come down towards that side and whose ship the home side's buttons steer.
 - `Players Switch`, `Skill Switch` and `Game Switch` move on by one position.
 - "Reset" switches the console off and on, which starts a new game.
 

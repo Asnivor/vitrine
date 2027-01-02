@@ -32,12 +32,17 @@ HandheldMachine::HandheldMachine(const Game& game, emu::MessageSink message)
   for (std::size_t index = 0; index < game.switches.size(); ++index) {
     stand_[index] = game.switches[index].first;
   }
-  if (game.draw) {
-    game.draw(panel_.surface());
-  }
-  panel_.finish(game.lights, game.buttons, game.switches);
+  show_as(game);
   close_contacts();
   offer<emu::OnScreenKeyboard>(*this);
+}
+
+void HandheldMachine::show_as(const Game& face) {
+  panel_ = Panel(face.width, face.height, face.behind);
+  if (face.draw) {
+    face.draw(panel_.surface());
+  }
+  panel_.finish(face.lights, face.buttons, face.switches);
 }
 
 void HandheldMachine::put_settings(const emu::SettingsValues& settings) {
