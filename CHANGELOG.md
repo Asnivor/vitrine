@@ -30,6 +30,7 @@ Changes that users will notice. For the technical details see the commit history
 - HP-85: the media tool lists the files on a tape cartridge and copies them out.
 - MicroBee: PAK and NET cartridges go in from files (`.mbp`, `.mbn`) and start by themselves: Chess, Forth, OZLOGO, Pascal and the rest.
 - The game shelf shows the selected game's box art, where the game has it while it runs.
+- The debugger's windows no longer cover each other: they are docked round the picture, can be dragged where you like and stay there. "Tidy" puts them back.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)

@@ -8,6 +8,7 @@
 #include "host/trace/trace_logger.h"
 
 #include <imgui.h>
+#include <imgui_internal.h> // DockBuilder
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlgpu3.h>
 
@@ -103,7 +104,7 @@ DebugTools::DebugTools(SDL_Window* window, SDL_GPUDevice* device, Callbacks call
   ImGui::CreateContext();
   auto& io = ImGui::GetIO();
   io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
-  io.IniFilename = nullptr;  // windows open where they were placed first
+  io.IniFilename = nullptr; // the places of the windows are kept in the config
   ImGui::StyleColorsDark();
   const float scale = std::max(SDL_GetWindowDisplayScale(window), 1.0f);
   auto& style = ImGui::GetStyle();
@@ -119,6 +120,57 @@ DebugTools::DebugTools(SDL_Window* window, SDL_GPUDevice* device, Callbacks call
   info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(device, window);
   info.MSAASamples = SDL_GPU_SAMPLECOUNT_1;
   ImGui_ImplSDLGPU3_Init(&info);
+
+  const auto layout = callbacks_.layout ? callbacks_.layout() : std::string{};
+  tidy_ = layout.empty();
+  ImGui::LoadIniSettingsFromMemory(layout.c_str(), layout.size());
+}
+
+// The windows lie round the picture, docked to the sides; each can be dragged out, or into another.
+void DebugTools::dock_windows() {
+  const float em = ImGui::GetFontSize();
+  const float below_menu = em * 3; // Vitrine's own menu bar is there
+  const auto* viewport = ImGui::GetMainViewport();
+  const ImVec2 size{viewport->WorkSize.x, viewport->WorkSize.y - below_menu};
+  ImGui::SetNextWindowPos({viewport->WorkPos.x, viewport->WorkPos.y + below_menu});
+  ImGui::SetNextWindowSize(size);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+  ImGui::Begin("##debug", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking |
+                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoBringToFrontOnFocus |
+                   ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoSavedSettings);
+  ImGui::PopStyleVar(2);
+  const ImGuiID space = ImGui::GetID("windows");
+  if (tidy_ && size.x > 0 && size.y > 0) {
+    tidy_ = false;
+    constexpr float kLeft = 0.3f, kRight = 0.5f, kUpperLeft = 0.72f, kUpperRight = 0.55f; // of what is left each time
+    ImGui::DockBuilderRemoveNode(space);
+    ImGui::DockBuilderAddNode(space, ImGuiDockNodeFlags_DockSpace);
+    ImGui::DockBuilderSetNodeSize(space, size);
+    ImGuiID middle = space;
+    ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, kLeft, nullptr, &middle);
+    ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, kRight, nullptr, &middle);
+    const ImGuiID upper_left = ImGui::DockBuilderSplitNode(left, ImGuiDir_Up, kUpperLeft, nullptr, &left);
+    const ImGuiID upper_right = ImGui::DockBuilderSplitNode(right, ImGuiDir_Up, kUpperRight, nullptr, &right);
+    ImGui::DockBuilderDockWindow("Debugger", upper_left);
+    ImGui::DockBuilderDockWindow("Breakpoints", left);
+    ImGui::DockBuilderDockWindow("Memory", upper_right);
+    ImGui::DockBuilderDockWindow("RAM Search", upper_right);
+    ImGui::DockBuilderDockWindow("RAM Watch", right);
+    ImGui::DockBuilderDockWindow("Trace logger", right);
+    ImGui::DockBuilderFinish(space);
+  }
+  ImGui::DockSpace(space, {0, 0}, ImGuiDockNodeFlags_PassthruCentralNode);
+  ImGui::End();
+}
+
+void DebugTools::keep_layout() {
+  auto& io = ImGui::GetIO();
+  if (io.WantSaveIniSettings && callbacks_.keep_layout) {
+    io.WantSaveIniSettings = false;
+    callbacks_.keep_layout(ImGui::SaveIniSettingsToMemory());
+  }
 }
 
 DebugTools::~DebugTools() {
@@ -221,6 +273,7 @@ void DebugTools::build(bool paused, const std::filesystem::path& trace_dir) {
     ImGui::TextUnformatted("Start a machine to debug it.");
     ImGui::End();
   } else {
+    dock_windows();
     cpu_window(paused);
     breakpoints_window();
     memory_window(paused);
@@ -229,6 +282,7 @@ void DebugTools::build(bool paused, const std::filesystem::path& trace_dir) {
     trace_window(trace_dir);
   }
   ImGui::Render();
+  keep_layout();
   built_ = true;
 }
 
@@ -324,6 +378,9 @@ void DebugTools::cpu_window(bool paused) {
     callbacks_.frame_advance();
   }
   ImGui::SetItemTooltip("Frame advance");
+  ImGui::SameLine();
+  tidy_ |= ImGui::Button("Tidy");
+  ImGui::SetItemTooltip("Puts these windows back round the picture");
 
   if (debugger_ && debugger_->position()) {
     const auto p = *debugger_->position();

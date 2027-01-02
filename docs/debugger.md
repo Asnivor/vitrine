@@ -17,6 +17,9 @@ GUI's debug tools (Shift+F12, or `--panel debug`). Tests: `tests/unit/host/debug
 | **RAM Search** | BizHawk's RAM Search: Start takes every address of a domain (bytes, words or double words, aligned or not, signed, unsigned or hex); each search keeps the candidates whose value compares (<, >, <=, >=, =, !=, differs by) with the previous value (at the last search), a number, an address, a change count or a difference; Undo steps back; Watch sends a candidate to RAM Watch. `host::RamSearch`. |
 | **Trace logger** | As before: BizHawk's trace format, per instruction, to a file. |
 
+The windows lie docked round the picture, those on the right as tabs. Drag one by its tab to have it float or to dock it
+elsewhere; the places are kept (`debug/windows` in the config), and **Tidy** in the Debugger window puts them back.
+
 ## How it stops mid-frame on any core
 
 A core runs a whole frame at a time (`Core::run_frame`), and none of them can stop half-way and carry on.

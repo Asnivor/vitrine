@@ -35,6 +35,8 @@ public:
   struct Callbacks {
     std::function<void(bool paused)> set_paused;
     std::function<void()> frame_advance;
+    std::function<std::string()> layout; // where the windows were, as keep_layout() had it; empty: tidy
+    std::function<void(const std::string&)> keep_layout;
   };
 
   DebugTools(SDL_Window* window, SDL_GPUDevice* device, Callbacks callbacks);
@@ -62,6 +64,8 @@ public:
   [[nodiscard]] std::optional<std::string> take_break();
 
 private:
+  void dock_windows();
+  void keep_layout();
   void cpu_window(bool paused);
   void breakpoints_window();
   void memory_window(bool paused);
@@ -76,6 +80,7 @@ private:
   Callbacks callbacks_;
   bool visible_ = false;
   bool built_ = false;
+  bool tidy_ = false; // the windows go back to their places
   host::Session* session_ = nullptr;
   host::Debugger* debugger_ = nullptr;  // the session's
   bool was_stopped_ = false;

@@ -462,6 +462,11 @@ App::App(Options options)
                                                 frame_advance_pending_ = true;
                                               }
                                             },
+                                            [this] { return config_.get_string("debug/windows", ""); },
+                                            [this](const std::string& layout) {
+                                              config_.set_string("debug/windows", layout);
+                                              save_config();
+                                            },
                                         });
   ui_ = std::make_unique<Ui>(
       window_, device_, find_ui_dir(),
