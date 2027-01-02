@@ -367,12 +367,22 @@ private:
     program_ = image.empty() ? ProgramFile{} : read_program_file(image, name);
     board_->memory().insert_cartridge(program_.cartridge);
     eeprom_.fill(0);
-    if (!image.empty())
+    board_->insert_memory_track(is_memory_track(program_.cartridge));
+    if (auto* chip = board_->memory_track(); chip != nullptr) {
+      batteries_.add(sha1_hex(std::as_bytes(image)), chip->charges());
+    } else if (!image.empty()) {
       batteries_.add(sha1_hex(std::as_bytes(image)), cartridge_eeprom());
+    }
     if (board_->cd_unit() != nullptr)
       batteries_.add(kCdSettings, std::span(cd_eeprom_).first(2 * board_->cd_unit()->eeprom().words().size()));
     if (!restored)
       power_on();
+  }
+
+  // Its header says with a 2 in the long word at 800408h that it goes back to what started it, a CD unit.
+  [[nodiscard]] static bool is_memory_track(std::span<const std::uint8_t> cartridge) {
+    constexpr std::size_t kSize = 0x20000;
+    return cartridge.size() == kSize && cartridge[0x40B] == 2;
   }
 
   using EepromBytes = std::array<std::uint8_t, 2 * devices::Nmc93c46::kMostWords>;

@@ -13,6 +13,6 @@ Games made by enthusiasts often come as `.rom`, `.cof`, `.abs` or `.jag` files. 
 
 ## Jaguar CD
 
-Choose one of the two models with the Jaguar CD and put in the disc's `.cue` file, with its tracks beside it, then reset the console. The unit needs its own ROM. A cartridge put in at the same time starts instead of the disc.
+Choose one of the two models with the Jaguar CD and put in the disc's `.cue` file, with its tracks beside it, then reset the console. The unit needs its own ROM. A cartridge put in at the same time starts instead of the disc, except the Memory Track.
 
-Games on CD kept their scores in a cartridge called the Memory Track, which Vitrine doesn't have yet. Save states work.
+Games on CD keep their saves in the Memory Track, a cartridge of Atari's. Put its file in the cartridge slot together with the disc, and the disc starts as before; *Baldies*, for instance, then has a Save to Memory Track button. To see or delete what is saved, hold Option while the console starts.

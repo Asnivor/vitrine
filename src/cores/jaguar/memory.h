@@ -54,6 +54,7 @@ public:
 
   void set_unit_rom(std::span<const std::uint8_t> rom) { unit_rom_.assign(rom.begin(), rom.end()); }
   void show_unit_rom(bool shown) { unit_rom_shown_ = shown; }
+  [[nodiscard]] bool unit_rom_shown() const { return unit_rom_shown_; }
 
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   [[nodiscard]] std::span<std::uint8_t> cartridge() { return cartridge_; }

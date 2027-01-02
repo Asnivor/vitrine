@@ -182,11 +182,12 @@ int Tom::row_change_ticks() const {
   return kTicks[reg(kMemory1) >> 5 & 3];
 }
 
+int Tom::rom_width() const { return 1 << (reg(kMemory1) >> 1 & 3); }
+
 int Tom::rom_ticks(int bytes) const {
   static constexpr std::array<int, 4> kTicks{10, 8, 6, 5};
   const int each = (reg(kMemory1) & 0x80) != 0 ? 2 : kTicks[reg(kMemory1) >> 3 & 3];
-  const int width = 1 << (reg(kMemory1) >> 1 & 3);
-  return each * std::max(1, bytes / width);
+  return each * std::max(1, bytes / rom_width());
 }
 
 // ---- timing ----

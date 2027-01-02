@@ -16,7 +16,7 @@ Atari's Jaguar of 1993, with the Jaguar CD of 1995.
 | `memory.h` | what is on Tom's 64-bit bus |
 
 It is built from these parts of `src/devices/`: [`cpu/jrisc`](../../devices/cpu/jrisc),
-[`nvram/nmc93c46`](../../devices/nvram/nmc93c46), [`storage/optical/cd_image`](../../devices/storage/optical/cd_image).
+[`nvram/at29c010`](../../devices/nvram/at29c010), [`nvram/nmc93c46`](../../devices/nvram/nmc93c46), [`storage/optical/cd_image`](../../devices/storage/optical/cd_image).
 
 Parts follow MAME (`db241df3f0`), Virtual Jaguar (`96f7edcc74`). The head of each file says what was taken and under
 which licence.

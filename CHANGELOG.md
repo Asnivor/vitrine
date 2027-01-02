@@ -36,6 +36,7 @@ Changes that users will notice. For the technical details see the commit history
 - Sharp X1: the FM sound board CZ-8BS1 is there, as a setting. *Crimsin*, *Hydlide 3* and other later games look for it and play their music on it.
 - Jaguar: the Team Tap, for up to eight players, and a rotary controller for *Tempest 2000*, which the mouse turns. Both are in the machine's settings.
 - PC Engine: the Memory Base 128, the box with 128K for saved games that some later CD games can use. It is a setting.
+- Jaguar CD: the Memory Track, the cartridge in which games on disc keep their saves.
 - Mega Drive: light guns. The Menacer and two Justifiers go into the second port by themselves for the games made for them, such as *T2: The Arcade Game* and *Lethal Enforcers*. Aim and shoot with the mouse.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 

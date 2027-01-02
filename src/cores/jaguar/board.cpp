@@ -49,6 +49,8 @@ void Board::reset() {
   jerry_.reset(end_);
   if (cd_unit_)
     cd_unit_->reset(end_);
+  if (memory_track_)
+    memory_track_->power_on();
   gpu_.reset();
   dsp_.reset();
   blitter_.reset();
@@ -62,7 +64,10 @@ void Board::reset() {
 // ---- who has the bus ----
 
 std::int64_t Board::begin_slice(std::int64_t now) {
-  const int owed = std::max(used_ - length(), 0);
+  int owed = std::max(used_ - length(), 0);
+  // A blit under way keeps the bus from one slice to the next: the 68000, which comes last, gets nothing of it.
+  if (blitter_.busy())
+    owed = std::max(owed, static_cast<int>(blitter_.time() - now));
   tom_.run_to(now);
   jerry_.run_to(now);
   std::int64_t next = least(now + kSlice, tom_.next_event(), jerry_.next_event());
@@ -112,8 +117,9 @@ void Board::run_blitter(std::int64_t end) {
   const std::int64_t from = std::max(blitter_.time(), start_ + used_);
   blitter_.set_time(from);
   blitting_ = true;
-  used_ += blitter_.run(end);
+  blitter_.run(end);
   blitting_ = false;
+  used_ += static_cast<int>(blitter_.time() - from); // with the ticks between two rows, too few for anyone else
 }
 
 int Board::row_ticks(std::uint32_t address) {
@@ -342,8 +348,35 @@ void Board::write_cd_unit(std::uint32_t address, std::uint32_t value, int bytes,
 
 // ---- the RISC processors' and the blitter's accesses ----
 
+void Board::insert_memory_track(bool inserted) {
+  constexpr std::int64_t kClock = 26'590'906;
+  memory_track_ = inserted ? std::make_unique<devices::At29c010>(kClock) : nullptr;
+}
+
+std::uint32_t Board::read_memory_track(std::uint32_t address, int bytes, std::int64_t time) {
+  constexpr std::uint32_t kNothing = 0xFF00FF00; // on the other lines
+  const std::uint32_t place = address - Memory::kCartridgeStart;
+  const auto shift = (4 - bytes - static_cast<int>(address & 3 & ~static_cast<std::uint32_t>(bytes - 1))) * 8;
+  std::uint32_t both = kNothing | memory_.cartridge()[place & ~3U];
+  // A half that the chip isn't on doesn't bother it.
+  if (bytes == 4 || (address & 2) == 0)
+    both |= std::uint32_t{memory_track_->read(place >> 2, time)} << 16;
+  return bytes == 4 ? both : both >> shift & ((1U << 8 * bytes) - 1);
+}
+
+void Board::write_memory_track(std::uint32_t address, std::uint32_t value, int bytes, std::int64_t time) {
+  const std::uint32_t place = (address - Memory::kCartridgeStart) >> 2;
+  if (bytes == 4) {
+    memory_track_->write(place, static_cast<std::uint8_t>(value >> 16 & 0xFF), time);
+  } else if ((address & 2) == 0) {
+    memory_track_->write(place, static_cast<std::uint8_t>(value & 0xFF), time);
+  }
+}
+
 std::uint32_t Board::read(std::uint32_t address, int bytes) {
   address &= 0xFFFFFF;
+  if (is_memory_track(address))
+    return read_memory_track(address, bytes, start_);
   if (is_cd_unit(address))
     return read_cd_unit(address, bytes);
   if (address < Memory::kChipsStart) {
@@ -363,6 +396,8 @@ void Board::write(std::uint32_t address, std::uint32_t value, int bytes) {
   address &= 0xFFFFFF;
   if (is_cd_unit(address)) {
     write_cd_unit(address, value, bytes, start_);
+  } else if (is_memory_track(address)) {
+    write_memory_track(address, value, bytes, start_);
   } else if (address < Memory::kChipsStart) {
     if (bytes == 4) {
       memory_.write<std::uint32_t>(address, value);
@@ -383,7 +418,7 @@ void Board::write(std::uint32_t address, std::uint32_t value, int bytes) {
 std::uint64_t Board::blit_read(std::uint32_t address, int bytes) {
   if (bytes < 8)
     return read(address, bytes);
-  if (address < Memory::kChipsStart && !is_cd_unit(address))
+  if (address < Memory::kChipsStart && !is_cd_unit(address) && !is_memory_track(address))
     return memory_.read<std::uint64_t>(address);
   const std::uint64_t high = read(address, 4);
   return high << 32 | read(address + 4, 4);
@@ -415,6 +450,8 @@ std::uint16_t Board::host_read(std::uint32_t address, std::int64_t time) {
     return memory_.read<std::uint16_t>(Memory::kBootStart | (address & (Memory::kBootSize - 1)));
   if (is_cd_unit(address))
     return cd_unit_->read(address - CdUnit::kRegisters);
+  if (is_memory_track(address))
+    return static_cast<std::uint16_t>(read_memory_track(address, 2, time));
   return memory_.read<std::uint16_t>(address);
 }
 
@@ -424,6 +461,8 @@ void Board::host_write(std::uint32_t address, std::uint16_t value, std::int64_t 
     write_chip(address, value, time);
   } else if (is_cd_unit(address)) {
     cd_unit_->write(address - CdUnit::kRegisters, value, time);
+  } else if (is_memory_track(address)) {
+    write_memory_track(address, value, 2, time);
   } else {
     memory_.write<std::uint16_t>(address, value);
   }
@@ -433,6 +472,10 @@ void Board::host_write_byte(std::uint32_t address, std::uint8_t value, std::int6
   address &= 0xFFFFFF;
   if (is_cd_unit(address)) {
     write_cd_unit(address, value, 1, time);
+    return;
+  }
+  if (is_memory_track(address)) {
+    write_memory_track(address, value, 1, time);
     return;
   }
   if (address < Memory::kChipsStart) {
@@ -496,6 +539,8 @@ void Board::sync_state(emu::StateArchive& archive) {
   jerry_.sync_state(archive);
   if (cd_unit_)
     cd_unit_->sync_state(archive);
+  if (memory_track_)
+    memory_track_->sync_state(archive);
   gpu_.sync_state(archive);
   dsp_.sync_state(archive);
   blitter_.sync_state(archive);

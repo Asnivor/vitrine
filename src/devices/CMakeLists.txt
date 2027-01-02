@@ -288,6 +288,8 @@ add_library(vitrine_devices STATIC
   sound/pcd3311/pcd3311.h
   nvram/am29f040/am29f040.cpp
   nvram/am29f040/am29f040.h
+  nvram/at29c010/at29c010.cpp
+  nvram/at29c010/at29c010.h
   nvram/i28f008sa/i28f008sa.cpp
   nvram/i28f008sa/i28f008sa.h
   nvram/x24c01/x24c01.cpp
@@ -306,6 +308,8 @@ add_library(vitrine_devices STATIC
   printer/cbm_serial_printer/cbm_serial_printer.h
   printer/epson_m160/epson_m160.cpp
   printer/epson_m160/epson_m160.h
+  printer/game_boy_printer/game_boy_printer.cpp
+  printer/game_boy_printer/game_boy_printer.h
   printer/serial_printer/serial_printer.cpp
   printer/serial_printer/serial_printer.h
   printer/zx_printer/zx_printer.cpp
@@ -1761,6 +1765,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/am29f040/tests/am29f040_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/at29c010/tests/at29c010_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/i28f008sa/tests/i28f008sa_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dac/tests/dac8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/pcd3311/tests/pcd3311_tests.cpp
@@ -1793,6 +1798,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1571/tests/cbm1571_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1581/tests/cbm1581_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/epson_m160/tests/epson_m160_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/printer/game_boy_printer/tests/game_boy_printer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/serial_printer/tests/serial_printer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/i2c_eeprom/tests/i2c_eeprom_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp

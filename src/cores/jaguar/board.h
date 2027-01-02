@@ -10,6 +10,7 @@
 #include "cores/jaguar/object_processor.h"
 #include "cores/jaguar/tom.h"
 #include "devices/cpu/jrisc/jrisc.h"
+#include "devices/nvram/at29c010/at29c010.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -112,6 +113,9 @@ public:
   [[nodiscard]] Tom& tom() { return tom_; }
   [[nodiscard]] Jerry& jerry() { return jerry_; }
   [[nodiscard]] CdUnit* cd_unit() { return cd_unit_.get(); } // null without one
+  // The Memory Track, a cartridge with flash memory for the discs' saves, is in, or not.
+  void insert_memory_track(bool inserted);
+  [[nodiscard]] devices::At29c010* memory_track() { return memory_track_.get(); }
   [[nodiscard]] Gpu& gpu() { return gpu_; }
   [[nodiscard]] Dsp& dsp() { return dsp_; }
   [[nodiscard]] std::array<std::uint32_t, 0x400>& wave_rom() { return wave_rom_; }
@@ -139,6 +143,15 @@ private:
   [[nodiscard]] std::uint32_t read_cd_unit(std::uint32_t address, int bytes);
   void write_cd_unit(std::uint32_t address, std::uint32_t value, int bytes, std::int64_t time);
 
+  // The Memory Track's ROM is on the lowest eight of the bus's 32 lines and its flash memory on those from D16 up: a
+  // cartridge bus of 8 bits has the ROM alone, one of 32 bits a byte of each in every long word.
+  [[nodiscard]] bool is_memory_track(std::uint32_t address) const {
+    return memory_track_ != nullptr && address >= Memory::kCartridgeStart && address < Memory::kBootStart &&
+           !memory_.unit_rom_shown() && tom_.rom_width() == 4 && !is_cd_unit(address);
+  }
+  [[nodiscard]] std::uint32_t read_memory_track(std::uint32_t address, int bytes, std::int64_t time);
+  void write_memory_track(std::uint32_t address, std::uint32_t value, int bytes, std::int64_t time);
+
   [[nodiscard]] int gpu_wait(std::uint32_t address, int bytes, bool write, std::int64_t time);
   [[nodiscard]] int dsp_wait(std::uint32_t address, int bytes, bool write, std::int64_t time);
   [[nodiscard]] int take_bus(int ticks, int held, std::int64_t time);
@@ -150,6 +163,7 @@ private:
   Tom tom_;
   Jerry jerry_;
   std::unique_ptr<CdUnit> cd_unit_;
+  std::unique_ptr<devices::At29c010> memory_track_;
   Gpu gpu_{*this};
   Dsp dsp_{*this};
   Blitter blitter_{*this};

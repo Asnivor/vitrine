@@ -63,6 +63,7 @@ public:
   [[nodiscard]] int refresh_period() const { return 64 * (1 + (reg(kMemory2) >> 8 & 15)); }
   // The boot ROM is at address 0 too, until the memory has been set up.
   [[nodiscard]] bool boot_everywhere() const { return boot_everywhere_; }
+  [[nodiscard]] int rom_width() const; // in bytes
 
   [[nodiscard]] const std::vector<std::uint32_t>& pixels() const { return pixels_; }
   [[nodiscard]] int width() const { return width_; }

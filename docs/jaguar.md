@@ -27,6 +27,11 @@ A cartridge runs in both, and can ask which it is in.
   "Cartridge EEPROM" gives a larger one, up to the 93C86.
 - **The Jaguar CD** takes discs as `.cue` files that name their sessions (`REM SESSION 02`), as Redump's do. A cartridge goes on top of the unit and then
   starts instead of the disc. The disc has to be in when the console is turned on. The unit's own settings are kept as a cartridge's saves are.
+- **The Memory Track** is a cartridge for the saves of the discs' games, and goes in the cartridge slot with a disc in the unit. Its ROM is Atari's. The unit's
+  ROM calls it, it puts its routines at 2400h, and the disc starts. With Option held it opens its manager instead. Its 128K of flash memory
+  ([at29c010](../src/devices/nvram/at29c010/README.md)) is on the bus's lines D16 to D23 and its ROM on D0 to D7, so that the ROM is read with the
+  cartridge's width at 8 bits and the flash with it at 32, a byte in each long word. This is from the cartridge's own program, which also knows an AMD
+  chip and a memory at 900000h; here it has the Atmel one. *Baldies* saves and loads with it.
 - **Programs without a cartridge's first 8K** (`.rom`, `.cof`, `.abs`, `.jag`) go in the same slot. The boot ROM can't check them, so they start at once,
   without its title, and the chips are as it leaves them (`program_file.h`, `be_booted` in `jaguar.cpp`). A whole cartridge that has one of these names
   is known by the address in its header.
@@ -40,6 +45,8 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
 - **Who has the bus** (`board.h`): time goes in slices of at most 64 ticks. In each the bus is given out in the order of the chip's priorities: refresh, the
   object processor, the DSP, the GPU, the blitter; the 68000 gets what is left. From an interrupt until the 68000 has served it, it goes before the GPU
   and the blitter. What an access costs, with a DRAM row to change or not, is from the almanac's measurements.
+- **A blit keeps the 68000 from the bus** until it is done, the ticks between its rows included. The Memory Track's manager sets up its next blit while the
+  one before still runs, and relies on it.
 - **The object processor** (`object_processor.h`) goes through its list on every line and draws into a line buffer: pictures of 1 to 24 bits a pixel, scaled
   ones, transparency, mirroring, adding to what is there, branches, and stops with an interrupt. It writes the list back as the chip does.
 - **Tom's picture** (`tom.h`): the four ways to make a colour (CRY, RGB16, 24 bits, direct), the borders, the background, fields that are interlaced or not,

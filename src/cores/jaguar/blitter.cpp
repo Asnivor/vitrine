@@ -301,14 +301,11 @@ void Blitter::start(std::uint32_t command) {
   time_ += kStartTicks;
 }
 
-int Blitter::run(std::int64_t end) {
-  int used = 0;
+void Blitter::run(std::int64_t end) {
   while (busy_ && !stopped_ && time_ < end) {
-    const int ticks = step();
+    const int ticks = step(); // which may move the time on by itself
     time_ += ticks;
-    used += ticks;
   }
-  return used;
 }
 
 // ---- addresses ----

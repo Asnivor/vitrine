@@ -28,8 +28,8 @@ public:
   [[nodiscard]] std::uint32_t read(std::uint32_t offset) const;
   void write(std::uint32_t offset, std::uint32_t value, std::int64_t time);
 
-  // Until its own time is at `end`; it may be a step past that. The return value is the time it took from the bus.
-  int run(std::int64_t end);
+  // Until its own time is at `end`; it may be a step past that.
+  void run(std::int64_t end);
   [[nodiscard]] bool busy() const { return busy_ && !stopped_; }
   [[nodiscard]] std::int64_t time() const { return time_; }
   void set_time(std::int64_t time) { time_ = time; }

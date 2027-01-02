@@ -150,6 +150,25 @@ TEST_CASE("Jaguar: a phrase at a time costs the bus less than pixels", "[jaguar]
   CHECK(slices[1] * 2 < slices[0]);
 }
 
+TEST_CASE("Jaguar: the 68000 gets nothing of the bus while the blitter works", "[jaguar]") {
+  Bench bench;
+  bench.target(kPhrases, 48, 200);
+  bench.blit(0x38, 1U << 16 | 1U << 9);
+  std::int64_t left = 0;
+  int slices = 0;
+  for (;;) {
+    const std::int64_t end = bench.board->begin_slice(bench.time);
+    bench.board->run_rest();
+    if (bench.idle())
+      break;
+    REQUIRE(++slices < 10'000);
+    left += end - bench.time - bench.board->taken();
+    bench.time = end;
+  }
+  CHECK(slices > 50);
+  CHECK(left < 64); // of the first slice
+}
+
 TEST_CASE("Jaguar: a long register is written with its second half", "[jaguar]") {
   Bench bench;
   bench.board->host_write(0xF03000, 0x1234, 0);
@@ -428,6 +447,62 @@ TEST_CASE("Jaguar CD: its ROM gives way to the cartridge on top of it", "[jaguar
   bench.board->reset();
   bench.board->host_write(0xF00000, 0x1861, bench.time); // the boot ROM is everywhere again
   CHECK(bench.board->host_read(kStart, bench.time) == 0x1212);
+}
+
+TEST_CASE("Jaguar CD: the Memory Track's two chips are on different lines of the bus", "[jaguar][jaguarcd]") {
+  UnitBench bench;
+  constexpr std::uint32_t kStart = Memory::kCartridgeStart;
+  std::vector<std::uint8_t> rom(0x20000, 0x12);
+  rom[0] = 0x34;
+  bench.board->memory().insert_cartridge(rom);
+  bench.board->insert_memory_track(true);
+  bench.put(0, 0);                                    // the unit's ROM gives way
+  CHECK(bench.board->host_read(kStart, 0) == 0x3412); // eight bits: the ROM alone
+  bench.board->host_write(0xF00000, 0x1865, 0);
+  const auto command = [&](std::uint16_t value) {
+    bench.board->host_write(0x815554, 0xAA, 0);
+    bench.board->host_write(0x80AAA8, 0x55, 0);
+    bench.board->host_write(0x815554, value, 0);
+  };
+  CHECK(bench.board->host_read(kStart, 0) == 0xFFFF);
+  CHECK(bench.board->host_read(kStart + 2, 0) == 0xFF34);
+  command(0x90);
+  CHECK(bench.board->host_read(kStart, 0) == 0xFF1F);
+  CHECK(bench.board->host_read(kStart + 4, 0) == 0xFFD5);
+  command(0xF0);
+  command(0xA0);
+  bench.board->host_write(kStart + 8, 0x00C3, 0);
+  CHECK(bench.board->host_read(kStart + 8, 1'000'000) == 0xFFC3);
+  CHECK(bench.board->memory_track()->charges()[2] == 0x3C);
+}
+
+TEST_CASE("Jaguar CD: Baldies saves to the Memory Track, whose manager then lists it (local)", "[jaguar][jaguarcd]") {
+  const auto disc = cores::testing::kLocalData / "consoles/jaguarcd/unpacked/baldies/Baldies (USA) (Rev 1).cue";
+  const auto cartridge = cores::testing::kLocalData / "consoles/jaguar/memorytrack/memory track.jag";
+  if (!std::filesystem::exists(disc) || !std::filesystem::exists(cartridge))
+    SKIP("the disc or the cartridge isn't there");
+  TestMachine machine("jaguar", "cd-ntsc");
+  machine.insert_file("cdrom", disc);
+  machine.insert_file("cartridge", cartridge);
+  machine.run(2700);
+  machine.press({"P1 B"}, 10, 400);
+  machine.press({"P1 A"}, 10, 400);
+  machine.press({"P1 Down"}, 45, 20); // to "Save to Memory Track"
+  machine.press({"P1 B"}, 10, 200);
+  const auto saved = machine.session().save_ram();
+  REQUIRE(saved.has_value());
+  CHECK(saved->size() > 1000);
+
+  std::array<std::vector<std::uint32_t>, 2> pictures;
+  for (std::size_t with = 0; with < pictures.size(); ++with) {
+    TestMachine manager("jaguar", "cd-ntsc");
+    if (with != 0)
+      manager.session().load_save_ram(*saved);
+    manager.insert_file("cartridge", cartridge);
+    manager.press({"P1 Option"}, 400, 200); // held, it opens the manager
+    pictures[with] = manager.picture();
+  }
+  CHECK((pictures[0] != pictures[1]));
 }
 
 TEST_CASE("Jaguar CD: a disc starts, and a state goes on as the console did (local)", "[jaguar][jaguarcd]") {
