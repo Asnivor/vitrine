@@ -17,6 +17,8 @@ Changes that users will notice. For the technical details see the commit history
 - `vitrine-cli firmware --find` says what firmware a checksum or a file is, and `vitrine-cli media checksums` gives a file's own.
 - Amstrad CPC: the CPC 472, the 464 that was sold in Spain with 8K more that nothing can reach, with its British or its Spanish keyboard, and the Spanish CPC 464.
 - Colour Genie: disks with 80 tracks or two sides are listed at the start. Vitrine tells the DOS their shape first (`CMD"<0=L"`).
+- Mega Drive and Master System: the new setting **Signal** shows the picture as a television did. Stripes that games use for see-through water and extra shades blend, as in the waterfalls of *Sonic the Hedgehog*.
+- Archimedes and Risc PC: more disks start by themselves. Vitrine opens the disk's folder and starts the game as a double click does. *Elite* and *2067BC* start now; games that wait on the icon bar, such as *Aldebaran* and *OddBall*, get there, and a click on their picture starts them.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)

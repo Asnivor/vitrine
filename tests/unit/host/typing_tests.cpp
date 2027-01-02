@@ -1244,15 +1244,21 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
 }
 
 TEST_CASE("A RISC OS disk starts the application that is its game's", "[typing][archimedes]") {
-  const auto start = [](std::string_view image, const std::vector<std::string>& folders) {
+  const auto start = [](std::string_view image, const std::vector<std::string>& folders,
+                        RiscOs system = RiscOs::Later) {
     std::vector<media::FileEntry> files;
     for (const auto& folder : folders) {
       files.push_back({.name = folder, .folder = true});
     }
-    return risc_os_script(files, image, false);
+    return risc_os_script(files, image, system);
   };
-  CHECK(start("Elite (1991).adf", {"!Help", "!Other", "!Elite"}) == "~900{F12}~30Run ADFS::0.$.!Elite\n");
-  CHECK(start("Chuck Rock.adf", {"!System", "!Game"}) == "~900{F12}~30Run ADFS::0.$.!Game\n");
+  const std::string open = "~900{F12}~30Filer_OpenDir ADFS::0.$\n";
+  CHECK(start("Elite (1991).adf", {"!Help", "!Other", "!Elite"}) == open + "Filer_Run ADFS::0.$.!Elite\n~30\n");
+  CHECK(start("Chuck Rock.adf", {"!System", "!Game"}) == open + "Filer_Run ADFS::0.$.!Game\n~30\n");
+  CHECK(start("Elite.adf", {"!System", "!\xC3\xA9lite"}) == open + "Filer_Run ADFS::0.$.!#lite\n~30\n");
+  CHECK(start("A.adf", {"!{9D}x~"}) == open + "Filer_Run ADFS::0.$.!#x#\n~30\n");
+  CHECK(start("Asylum.adf", {"!Asylum"}) == "~900{F12}~30Run ADFS::0.$.!Asylum\n");
+  CHECK(start("Gods.adf", {"!Gods"}, RiscOs::Early) == "~900{F12}~30Run ADFS::0.$.!Gods\n");
   CHECK(start("Data.adf", {"Levels"}) == "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n");
   CHECK(loading("riscpc", "a.adf", {}) == "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n"); // one that can't be read
 }

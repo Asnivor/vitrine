@@ -811,7 +811,7 @@ const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view b
   return file != nullptr ? file : first_of(files, code, kAny);
 }
 
-std::string risc_os_disk(Bytes data, std::string_view name, bool risc_pc) {
+std::string risc_os_disk(Bytes data, std::string_view name, RiscOs system) {
   std::vector<media::FileEntry> files; // none where the disk can't be read: its folder is opened
   try {
     const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
@@ -821,7 +821,7 @@ std::string risc_os_disk(Bytes data, std::string_view name, bool risc_pc) {
   } catch (const std::exception&) {
     files.clear();
   }
-  return risc_os_script(files, name, risc_pc);
+  return risc_os_script(files, name, system);
 }
 
 // A TI-74's cartridge: its programs are run by name. A list of them is under the name DIR, where there is one, and
@@ -2414,7 +2414,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (one_of(core, "archimedes riscpc") && (dump || one_of(ext, "adf jfd apd")) &&
       !one_of(sync.get_string("rom"), "120 030 test")) { // Arthur's desktop has no command line
-    return risc_os_disk(data, name, core == "riscpc");
+    return risc_os_disk(data, name,
+                        core == "riscpc"                                ? RiscOs::RiscPc
+                        : one_of(sync.get_string("rom"), "200 201 300") ? RiscOs::Early
+                                                                        : RiscOs::Later);
   }
   if (core == "amstradcpc" && one_of(ext, "bas bin") && devices::amsdos_has_header(data)) {
     return "~150RUN\"" + devices::amsdos_name(data) + "\n"; // on a disc that the core makes for it
