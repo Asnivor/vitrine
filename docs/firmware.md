@@ -105,6 +105,7 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `cpc.os464` | CPC 464 OS ROM | **required** | yes | `OS 464`, 16384, `475c8080065a7aa9984daca0415a3d70a5305be2`, `815752df`, ideal |
+| `cpc.os464_es` | Spanish CPC 464 OS ROM (also the CPC 472's) | optional | no | `OS 464, Spanish`, 16384, `6a0ca5ba328976d7e855a39ffb2aab293f1101dd`, `09f2ab2b`, ideal |
 | `cpc.basic10` | Locomotive BASIC 1.0 ROM | **required** | yes | `BASIC 1.0`, 16384, `0e414c79f7d4458c68ddc0fc2fec96b0045fda88`, `7d9a3bac`, ideal |
 | `cpc.os664` | CPC 664 OS ROM | **required** | yes | `OS 664`, 16384, `285cfd583b69b4a50cd1bf2d0ce2a2eb2e5863ec`, `3f5a6dc4`, ideal |
 | `cpc.basic664` | CPC 664 BASIC ROM | **required** | yes | `BASIC 1.1 (664)`, 16384, `471b8068f29e6e9c43723864e220c0b0387f5cbe`, `32fee492`, ideal |
