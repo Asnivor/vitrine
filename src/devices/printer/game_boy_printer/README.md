@@ -9,7 +9,11 @@ greys.
 | `game_boy_printer.*` | the packets, the memory and the paper |
 | `tests/` | a picture sent plain and packed, its answers, a wrong sum, pictures without a feed between them, a state |
 
-Vitrine's own code, from the Pan Docs' page on it (CC0); nothing is ported.
+Vitrine's own code, from the Pan Docs' page on it (CC0); nothing is ported. That page doesn't say how data is packed. Here it
+is as commonly described: a byte below 80h and so many plus one as they are, or one from 80h on and a byte that comes so many
+plus two times (less the 80h). No program that packs has been tried.
+
+*Super Mario Bros. Deluxe* prints its records with it.
 
 - **A packet** is 88 33, a command, whether it is packed, a length, the data and the sum of it all. Two more bytes bring the
   answer: 81 and the status. The commands are 1 (start afresh), 2 (print), 4 (data, up to 280h bytes of tiles), 8 (stop) and F

@@ -24,6 +24,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/slow_panel.h"
+#include "devices/printer/game_boy_printer/game_boy_printer.h"
 #include "devices/soc/game_boy/cartridge.h"
 #include "devices/soc/game_boy/game_boy_chip.h"
 
@@ -161,6 +162,41 @@ std::vector<std::uint32_t> panel_colors(bool as_on_panel) {
   return colors;
 }
 
+// The printer at the end of the cable: each picture that it finishes is given to the host in greys.
+class PrinterOnCable final : public Chip::Link, public emu::Printer {
+public:
+  PrinterOnCable() {
+    pixels_.reserve(std::size_t{devices::GameBoyPrinter::kWidth} * devices::GameBoyPrinter::kMostRows);
+  }
+
+  bool exchange(bool out) override { return device_.exchange(out); }
+
+  void begin_frame() { pixels_.clear(); }
+  void end_frame(int cycles) {
+    device_.begin_frame();
+    device_.run(cycles);
+    for (const std::uint8_t dot : device_.picture()) {
+      constexpr std::array<std::uint32_t, 4> kGreys{rgb(255, 255, 255), rgb(170, 170, 170), rgb(85, 85, 85),
+                                                    rgb(0, 0, 0)};
+      pixels_.push_back(kGreys[dot & 3]);
+    }
+  }
+  void sync_state(StateArchive& archive) { device_.sync_state(archive); }
+
+  // ---- emu::Printer ----
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return {}; }
+  [[nodiscard]] bool prints_pictures() const override { return true; }
+  [[nodiscard]] PrintedPicture printed_picture() const override {
+    constexpr int kWidth = devices::GameBoyPrinter::kWidth;
+    return pixels_.empty() ? PrintedPicture{}
+                           : PrintedPicture{pixels_.data(), kWidth, static_cast<int>(pixels_.size()) / kWidth};
+  }
+
+private:
+  devices::GameBoyPrinter device_{kClockHz};
+  std::vector<std::uint32_t> pixels_;
+};
+
 class Console final : public MachineBase, public Vibration {
 public:
   Console(const Model& model, const CoreCreateParams& params)
@@ -207,6 +243,11 @@ public:
     offer<Vibration>(*this);
     offer<SaveRam>(batteries_);
     offer_debugger(debug_);
+    if (params.sync_settings.get_string("link") == "printer") {
+      printer_ = std::make_unique<PrinterOnCable>();
+      chip_.set_link(printer_.get());
+      offer<emu::Printer>(*printer_);
+    }
     put_settings(params.settings);
     power_on();
   }
@@ -217,6 +258,9 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     chip_.begin_sound_frame(frame_cycle_ * kTicksPerCycle);
     begin_frame(input);
+    if (printer_) {
+      printer_->begin_frame();
+    }
     chip_.set_keys(keys(input));
     tilt(input);
     int motor_cycles = 0; // games switch it on and off within a frame for less than its full strength
@@ -234,6 +278,9 @@ public:
     }
     motors_[0].strong = std::min(1.0f, static_cast<float>(motor_cycles) / static_cast<float>(kFrameCycles));
     chip_.finish_sound();
+    if (printer_) {
+      printer_->end_frame(kFrameCycles);
+    }
     polled_ = chip_.take_polled();
     draw();
     return end_frame(flags);
@@ -261,6 +308,9 @@ public:
       archive.sync("half_cycles", half_cycles_);
       archive.sync_array("tilted", std::span(tilted_));
       archive.sync_array("pixels", std::span(pixels_));
+      if (printer_) {
+        printer_->sync_state(archive);
+      }
     });
   }
 
@@ -380,6 +430,7 @@ private:
   std::array<std::size_t, 2> tilt_{};
   std::array<std::size_t, kTiltButtons.size()> tilt_buttons_{};
   std::array<int, 2> tilted_{};
+  std::unique_ptr<PrinterOnCable> printer_; // or nothing at the end of the cable
   int half_cycles_ = 0;
   bool slow_ = true;
   std::array<Motors, 1> motors_{};
@@ -449,6 +500,10 @@ public:
                       "Start with the console's own program, which shows the logo. It needs that model's ROM file; "
                       "without it the game starts at once.",
                       true);
+      schema.add_enum("link", "Link cable",
+                      "The Game Boy Printer prints what a game sends it: each picture is saved as a PNG file in the "
+                      "folder userdata/printer.",
+                      "none", {{"none", "Nothing"}, {"printer", "Game Boy Printer"}});
       return schema;
     }();
     return kSync;

@@ -49,6 +49,9 @@ twelve sets that the Color offers under its logo. The background and both palett
 
 ## Notes
 
+- **The printer** (`link=printer`) is on the link cable ([device](../src/devices/printer/game_boy_printer/README.md)). Its pictures go to the host as the
+  Loopy's stickers do: `userdata/printer` in the GUI, `--printer <file>` headless, a PNG each. It gets its bits as the chip sends them, and its time once a
+  frame.
 - The Super Game Boy is a cartridge of the [Super Nintendo](snes.md), with this core's chip in it.
 
 ## Open items

@@ -5,6 +5,10 @@ The arrow keys are the cross, X is A, Z is B, Return is Start and Backspace is S
 
 *Kirby Tilt 'n' Tumble* and *Command Master* are played by tilting the console. Use J, L, I and K for that, or a gamepad's right stick.
 
+## Printing
+
+Some games can print on the Game Boy Printer. Choose it under "Link cable" in the machine's settings. Each printed picture is saved as a PNG file in the folder `userdata/printer`. *Super Mario Bros. Deluxe*, for one, prints its records.
+
 ## The screen
 
 Some games flicker an object to make it look transparent. Turn on the slow panel in the settings and they look as they did on the real screen. For the Color you can also choose the paler colours of its own panel.

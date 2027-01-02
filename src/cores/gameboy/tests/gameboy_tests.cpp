@@ -215,3 +215,27 @@ TEST_CASE("Game Boy: the Color's colours on the first one", "[gameboy]") {
   CHECK(red.contains(kBackgroundPink));
   CHECK(colors_with("game") == colors_with("dark_green")); // the ROM names no maker that the Color knows
 }
+
+TEST_CASE("Game Boy: Super Mario Bros. Deluxe prints its records (local)", "[gameboy][gbprinter]") {
+  const auto game = kColorGames / "smbdx.gbc";
+  if (!std::filesystem::exists(game)) {
+    SKIP("the cartridge isn't there");
+  }
+  TestMachine machine("gameboy", "color", {{"boot_rom", false}, {"link", std::string("printer")}});
+  machine.insert_file("cartridge", game);
+  std::vector<std::pair<int, int>> sizes;
+  machine.session().set_printer_picture_sink(
+      [&](const emu::Printer::PrintedPicture& picture) { sizes.emplace_back(picture.width, picture.height); });
+  machine.run(400);
+  for (int press = 0; press < 3; ++press) {
+    machine.press({"P1 Start"}, 5, 120);
+  }
+  for (int press = 0; press < 3; ++press) {
+    machine.press({"P1 Down"}, 5, 30);
+  }
+  machine.press({"P1 A"}, 5, 150); // the records
+  machine.press({"P1 Right"}, 5, 40);
+  machine.press({"P1 A"}, 5, 150); // "Print" comes up
+  machine.press({"P1 A"}, 5, 900);
+  CHECK(sizes == std::vector{std::pair{160, 144}});
+}
