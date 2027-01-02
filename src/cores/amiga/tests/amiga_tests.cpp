@@ -430,6 +430,21 @@ TEST_CASE("Amiga 500: Insanity Fight boots from its IPF to the language menu (lo
   CHECK(colours(*session).size() > 16);
 }
 
+TEST_CASE("Amiga 500: Datastorm's loader reads its tracks across their gaps (local)", "[amiga][amigaipf]") {
+  // It reads 12 sectors in one go and looks for the sync marks at whole words: those after the gap are there only when
+  // each mark begins a new word.
+  const auto path = kLocal / "amiga/ipf/Datastorm.ipf";
+  if (!std::filesystem::exists(path)) {
+    SKIP("Missing the local Datastorm IPF");
+  }
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(0, read_file(path), path.filename().string());
+  run(*session, 3400);
+  CHECK(colours(*session).size() > 16); // its title picture
+}
+
 TEST_CASE("Amiga: the exec hook and the trace see every instruction while set (local)", "[amiga]") {
   auto session = boot();
   auto* hooks = session->core().service<emu::ExecHooks>();

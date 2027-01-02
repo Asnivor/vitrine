@@ -322,6 +322,16 @@ DiskController::readBit(bool bit)
             dataRegCount = 0;
             clearFifo();
             setState(DriveDmaState::READ);
+
+        } else if (state == DriveDmaState::READ && GET_BIT(paula.adkcon, 10)) {
+
+          // Vitrine: with WORDSYNC, each sync mark begins a new word, and what there was of the last one is lost.
+          // Loaders that read a track across its gap count on it (Datastorm).
+          dataRegCount = 0;
+          if (fifoCount & 1) {
+            fifo >>= 8;
+            fifoCount--;
+          }
         }
 
         // Reset the watchdog counter

@@ -144,8 +144,8 @@ A3000 preset (ECS, Fat Gary, Ramsey, the RP5C01 clock) with what it lacked added
 - **Checked** (looked at, and tests `[amiga3000]`): the three Kickstarts; Workbench 2.04 and 3.1 from a floppy disk and
   from a SCSI disk, at 25 and 16 MHz; SuperKickstart from its floppy and from a hard disk; two hard disks written and
   read back, and a 700 MB image; files copied from a CD; Pinball Dreams and Datastorm by WHDLoad; Shadow of the Beast's
-  rolling demo and BugMine 2 from floppy. CD audio has unit tests only. Datastorm's and Boulder Dash Professional's
-  floppies don't run here, nor on the A1200 and A4000.
+  rolling demo and BugMine 2 from floppy. CD audio has unit tests only. Datastorm's floppy stops with an illegal
+  instruction here (it runs on the A500, A1200 and A4000), and Boulder Dash Professional's doesn't run.
 - **Speed:** SysInfo 4.4 gives 4584 Dhrystones and 4.78 MIPS, 1.00 times its own A3000/25, and 2.35 times an A600's
   chip RAM. It gives 0.30 MFLOPS; the only published range found for a 25 MHz 68882 is 0.33 to 0.50, method unstated,
   so that figure isn't confirmed. (Its loop is moves and additions with an FNOP after each.) The disassembler
@@ -330,7 +330,8 @@ whdload.de; WHDLoad 20.1's SHA-1 is known, another version can be chosen as an o
 
 The disk is the same bytes every time: files go on in path order and vAmiga's file system dates its blocks 1990-01-01
 (a Vitrine patch; it used the computer's clock). Tested: Lemmings (LHA), Datastorm and Pinball Dreams (zip) boot to the
-game on an A600 with 2 MB of Fast RAM (`[amigawhd]`). Datastorm, whose IPF hangs (below), runs this way.
+game on an A600 with 2 MB of Fast RAM (`[amigawhd]`). Datastorm's IPF runs from the floppy drive too, since a sync mark begins a new word
+in the middle of a read (WORDSYNC, a Vitrine patch).
 
 ### The 14 GB WHDLoad image and its WHD: volume (backlog 35)
 
