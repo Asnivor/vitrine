@@ -108163,6 +108163,30 @@
       {
        "id": "booster",
        "name": "Booster grip"
+      },
+      {
+       "id": "trakball",
+       "name": "Trak-ball"
+      },
+      {
+       "id": "stmouse",
+       "name": "Atari ST mouse"
+      },
+      {
+       "id": "amigamouse",
+       "name": "Amiga mouse"
+      },
+      {
+       "id": "mindlink",
+       "name": "MindLink headband"
+      },
+      {
+       "id": "quadtari",
+       "name": "QuadTari (two joysticks)"
+      },
+      {
+       "id": "savekey",
+       "name": "SaveKey or AtariVox (keeps scores)"
       }
      ]
     },
@@ -108199,6 +108223,30 @@
       {
        "id": "booster",
        "name": "Booster grip"
+      },
+      {
+       "id": "trakball",
+       "name": "Trak-ball"
+      },
+      {
+       "id": "stmouse",
+       "name": "Atari ST mouse"
+      },
+      {
+       "id": "amigamouse",
+       "name": "Amiga mouse"
+      },
+      {
+       "id": "mindlink",
+       "name": "MindLink headband"
+      },
+      {
+       "id": "quadtari",
+       "name": "QuadTari (two joysticks)"
+      },
+      {
+       "id": "savekey",
+       "name": "SaveKey or AtariVox (keeps scores)"
       }
      ]
     },
@@ -108385,6 +108433,12 @@
      ]
     },
     {
+     "key": "chance",
+     "name": "Memory at power-on",
+     "about": "0 clears it. Any other number fills it by chance, as on the console, and differently for each number. A few games take their chance from it.",
+     "default": 0
+    },
+    {
      "key": "tia",
      "name": "TIA",
      "about": "Makes of the picture chip with faults that a few games show, by the game known for each.",
@@ -108443,6 +108497,12 @@
      "name": "Sound volume",
      "about": "The television's.",
      "default": 75
+    },
+    {
+     "key": "trimmer",
+     "name": "Colour trimmer",
+     "about": "The screw in an American console that sets its colours, in tenths of a degree for each hue. 0 is as it left the factory.",
+     "default": 0
     }
    ],
    "firmware": [],
@@ -124051,12 +124111,12 @@
     {
      "key": "controllers",
      "name": "Controllers",
-     "about": "A game for the Zapper, a paddle or four players needs it plugged in. Only newer files (NES 2.0) say so.",
+     "about": "Vitrine plugs in what it knows a game to want, or what the cartridge's file (NES 2.0) says. Choose it yourself for a game that it doesn't know.",
      "default": "auto",
      "options": [
       {
        "id": "auto",
-       "name": "What the cartridge's file asks for"
+       "name": "What the game wants"
       },
       {
        "id": "pads",
@@ -124076,11 +124136,39 @@
       },
       {
        "id": "powerpad",
-       "name": "Controller and Power Pad (mat)"
+       "name": "Controller and Power Pad or Family Trainer (mat)"
       },
       {
        "id": "barcode",
        "name": "Barcode Battler II (Barcode World)"
+      },
+      {
+       "id": "hypershot",
+       "name": "Konami's Hyper Shot (Hyper Olympic, Hyper Sports)"
+      },
+      {
+       "id": "bandaigun",
+       "name": "Bandai's Hyper Shot (Space Shadow's gun)"
+      },
+      {
+       "id": "partytap",
+       "name": "Party Tap (six buttons for quizzes)"
+      },
+      {
+       "id": "mahjong",
+       "name": "Capcom's Mahjong controller"
+      },
+      {
+       "id": "pachinko",
+       "name": "Pachinko controller (with a dial)"
+      },
+      {
+       "id": "bag",
+       "name": "Exciting Boxing's punching bag"
+      },
+      {
+       "id": "tablet",
+       "name": "Oeka Kids tablet"
       }
      ]
     }
@@ -124166,6 +124254,14 @@
     }
    ],
    "keys": {
+    "Bag Body": "Keypad 5",
+    "Bag Left Hook": "Keypad 7",
+    "Bag Left Jab": "Keypad 4",
+    "Bag Move Left": "Keypad 1",
+    "Bag Move Right": "Keypad 3",
+    "Bag Right Hook": "Keypad 9",
+    "Bag Right Jab": "Keypad 6",
+    "Bag Straight": "Keypad 8",
     "Barcode 0": "0",
     "Barcode 1": "1",
     "Barcode 2": "2",
@@ -124178,8 +124274,39 @@
     "Barcode 9": "9",
     "Barcode Swipe": "Insert",
     "Disk Side": "Backspace",
+    "Hyper Shot 1 Jump": "X, Pad1 A",
+    "Hyper Shot 1 Run": "Z, Pad1 X",
+    "Hyper Shot 2 Jump": "M, Pad2 A",
+    "Hyper Shot 2 Run": "N, Pad2 X",
+    "Mahjong A": "A",
+    "Mahjong B": "B",
+    "Mahjong C": "C",
+    "Mahjong Chi": "R",
+    "Mahjong D": "D",
+    "Mahjong E": "E",
+    "Mahjong F": "F",
+    "Mahjong G": "G",
+    "Mahjong H": "H",
+    "Mahjong I": "I",
+    "Mahjong J": "J",
+    "Mahjong K": "K",
+    "Mahjong Kan": "P",
+    "Mahjong L": "L",
+    "Mahjong M": "M",
+    "Mahjong N": "N",
+    "Mahjong Pon": "Q",
+    "Mahjong Reach": "T",
+    "Mahjong Ron": "S",
+    "Mahjong Select": "Tab",
+    "Mahjong Start": "Return",
     "P2 Microphone": "M",
     "Paddle Fire": "Mouse Left",
+    "Party Tap 1": "1",
+    "Party Tap 2": "2",
+    "Party Tap 3": "3",
+    "Party Tap 4": "4",
+    "Party Tap 5": "5",
+    "Party Tap 6": "6",
     "Power Pad 1": "1",
     "Power Pad 10": "S",
     "Power Pad 11": "D",
@@ -124192,6 +124319,8 @@
     "Power Pad 7": "E",
     "Power Pad 8": "R",
     "Power Pad 9": "A",
+    "Tablet Button": "Mouse Right",
+    "Tablet Pen": "Mouse Left",
     "Zapper Trigger": "Mouse Left"
    },
    "slots": [
@@ -126076,6 +126205,22 @@
      "name": "Start-up",
      "about": "Start with the console's own program, which shows the logo. It needs that model's ROM file; without it the game starts at once.",
      "default": true
+    },
+    {
+     "key": "link",
+     "name": "Link cable",
+     "about": "The Game Boy Printer prints what a game sends it: each picture is saved as a PNG file in the folder userdata/printer.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "Nothing"
+      },
+      {
+       "id": "printer",
+       "name": "Game Boy Printer"
+      }
+     ]
     }
    ],
    "settings": [

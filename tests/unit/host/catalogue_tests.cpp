@@ -15,6 +15,7 @@
 #include <iterator>
 #include <map>
 #include <string>
+#include <vector>
 
 using namespace vitrine;
 using Json = nlohmann::ordered_json;
@@ -87,6 +88,38 @@ TEST_CASE("Every folder of sources has a README", "[catalogue]") {
   }
   INFO(without);
   CHECK(without.empty());
+}
+
+// A file that no CMakeLists.txt names is never compiled, and nothing else would tell. Names that begin with "zz_" are
+// somebody's own trials.
+TEST_CASE("Every file of tests is built", "[catalogue]") {
+  namespace fs = std::filesystem;
+  std::string lists;
+  std::vector<fs::path> files;
+  for (const char* const tree : {"src", "tests"}) {
+    const fs::path root = fs::path(VITRINE_SOURCE_DIR) / tree;
+    for (auto it = fs::recursive_directory_iterator(root); it != fs::recursive_directory_iterator(); ++it) {
+      const std::string name = it->path().filename().string();
+      if (it->is_directory() && (name == "data" || name == "roms")) {
+        it.disable_recursion_pending();
+      } else if (name == "CMakeLists.txt") {
+        std::ifstream list(it->path());
+        lists.append(std::istreambuf_iterator<char>(list), {});
+      } else if (name.ends_with("_tests.cpp") && !name.starts_with("zz_")) {
+        files.push_back(it->path());
+      }
+    }
+  }
+  std::string missing;
+  for (const fs::path& file : files) {
+    const std::string place = (file.parent_path().filename() / file.filename()).generic_string();
+    if (lists.find(place) == std::string::npos) {
+      missing += "\n" + file.generic_string();
+    }
+  }
+  INFO(missing);
+  CHECK(files.size() > 500);
+  CHECK(missing.empty());
 }
 
 TEST_CASE("docs/machines.md names every system and model", "[catalogue]") {

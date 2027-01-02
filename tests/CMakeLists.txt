@@ -475,6 +475,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pcfx/tests/pcfx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pippin/tests/pippin_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/saturn/tests/saturn_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/saturn/tests/bus_times_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/saturn/tests/manager_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/saturn/tests/sound_aside_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/wonderswan/tests/wonderswan_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ngp/tests/ngp_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gamecom/tests/gamecom_tests.cpp
