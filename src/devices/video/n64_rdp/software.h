@@ -10,8 +10,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 namespace vitrine::devices::n64_rdp {
 
@@ -106,13 +108,22 @@ private:
   }
 
   void draw(const Primitive& primitive) {
-    const auto image = state_[0x3f], scissor = state_[0x2d], modes = state_[0x2f];
-    const unsigned width = ((image >> 32) & 1023) + 1;
-    const unsigned size = (image >> 51) & 3;
-    const unsigned cycle = (modes >> 52) & 3;
+    const unsigned size = (state_[0x3f] >> 51) & 3;
+    const unsigned cycle = (state_[0x2f] >> 52) & 3;
     if (!size || (cycle == 2 && size == 3)) {
       return;
     }
+    // A function for each, as these two make the most difference to every dot.
+    static constexpr auto kDraw = []<std::size_t... n>(std::index_sequence<n...>) {
+      return std::array<void (Software::*)(const Primitive&), 12>{&Software::draw_dots<n / 3, n % 3 + 1>...};
+    }(std::make_index_sequence<12>{});
+    (this->*kDraw[cycle * 3 + size - 1])(primitive);
+  }
+
+  template <unsigned cycle, unsigned size>
+  void draw_dots(const Primitive& primitive) {
+    const auto image = state_[0x3f], scissor = state_[0x2d], modes = state_[0x2f];
+    const unsigned width = ((image >> 32) & 1023) + 1;
     const auto tile = [&](unsigned offset) { return textures_.tile(primitive.tile + offset); };
     const std::array tiles{tile(0), tile(1), tile(2), tile(3), tile(4), tile(5), tile(6), tile(7)};
     const bool project = (modes & (1ULL << 51)) != 0;
@@ -149,7 +160,7 @@ private:
       for (int x = span.left; x < span.right; ++x) {
         const unsigned index = static_cast<unsigned>(y) * width + static_cast<unsigned>(x);
         const unsigned address = start + (index << (size - 1));
-        if (cycle == 3) {
+        if constexpr (cycle == 3) {
           const auto fill = static_cast<std::uint32_t>(state_[0x37]);
           if (size == 1) {
             write_byte(address, fill >> (24 - (address & 3) * 8));
@@ -165,7 +176,7 @@ private:
           }
           continue;
         }
-        if (cycle == 2) {
+        if constexpr (cycle == 2) {
           // A copy gradient advances per doubleword, starting at the
           // clipped edge. Right-major triangles run their lanes backwards.
           const int distance = primitive.flip ? x - span.left : span.right - 1 - x;

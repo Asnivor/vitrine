@@ -61,6 +61,9 @@ public:
     for (unsigned index = 0; index < threads; ++index) {
       workers_[index] = std::make_unique<Worker>(Draw{&software_[index], &met_, index, threads});
     }
+    if (threads != 0) {
+      looks_ = std::make_unique<Looks>(LookAt{&workers_, threads});
+    }
   }
 
   void submit(const Command& command) {
@@ -87,21 +90,35 @@ public:
     for (unsigned index = 0; index < threads_; ++index) {
       workers_[index]->settle();
     }
+    if (looks_ != nullptr) {
+      looks_->settle();
+    }
   }
 
-  void settle(std::uint64_t order) const { wait_for(std::min(order, given_)); }
-
-  // Something else that looks at the memory as it is now, `size` bytes from `from` on, in turn with the commands. It
-  // gets `context` and `data`, and may touch nothing that others do before they settled it, by the number that this
-  // returns.
+  // Something else that looks at the memory as it is now, `size` bytes from `from` on. It has a thread of its own,
+  // which waits only for the commands that drew there. It gets `context` and `data`, and may touch nothing that others
+  // do before they settled it, by the number that this returns.
   using Look = void (*)(void* context, const Command& data);
   std::uint64_t look(std::uint32_t from, std::uint32_t size, Look look, void* context, const Command& data) {
     if (threads_ == 0) {
       look(context, data);
       return 0;
     }
-    read({from, std::uint64_t{from} + size}, {data, Order::kLook, look, context});
-    return given_;
+    ++looks_given_;
+    std::uint64_t after = 0;
+    each_page({from, std::uint64_t{from} + size}, [&](Page& page) {
+      after = std::max(after, page.written);
+      page.looked_at = looks_given_;
+    });
+    publish();
+    looks_->push({data, after, look, context});
+    looks_->publish();
+    return looks_given_;
+  }
+  void settle_look(std::uint64_t number) const {
+    if (looks_ != nullptr) {
+      looks_->settle(std::min(number, looks_given_));
+    }
   }
 
   // `address` counts from the memory's beginning. For as many bytes as lie within its page.
@@ -114,6 +131,7 @@ public:
     if (threads_ != 0) {
       const auto& page = pages_[address >> kPageShift & kPageMask];
       wait_for(std::max(page.written, page.read));
+      wait_for_look(page);
     }
   }
 
@@ -145,10 +163,13 @@ private:
       kCommand,
       kAlone, // the first thread draws all lines
       kMeet,  // wait for the others
-      kLook,  // the first thread calls `look`
     };
     Command command;
     Kind kind = kCommand;
+  };
+  struct LookOrder {
+    Command data;
+    std::uint64_t after = 0; // so many of the other orders
     Look look = nullptr;
     void* context = nullptr;
   };
@@ -165,10 +186,6 @@ private:
         for (int turns = 0; met->load() < meetings;) {
           Worker::breathe(turns);
         }
-      } else if (order.kind == Order::kLook) {
-        if (index == 0) {
-          order.look(order.context, order.command);
-        }
       } else if (order.kind == Order::kAlone) {
         software->share_lines(0, index == 0 ? 1 : 0);
         software->submit(order.command);
@@ -179,12 +196,27 @@ private:
     }
   };
   using Worker = OrderedWorker<Order, Draw, 1>;
+  using Workers = std::array<std::unique_ptr<Worker>, kMostThreads>;
+  struct LookAt {
+    const Workers* workers;
+    unsigned threads;
+    void operator()(const LookOrder& order) const {
+      for (unsigned index = 0; index < threads; ++index) {
+        for (int turns = 0; (*workers)[index]->reached() < order.after;) {
+          Worker::breathe(turns);
+        }
+      }
+      order.look(order.context, order.data);
+    }
+  };
+  using Looks = OrderedWorker<LookOrder, LookAt, 1>;
 
   static constexpr unsigned kPageShift = 12, kPages = 1U << (24 - kPageShift), kPageMask = kPages - 1;
 
   struct Page {
     std::uint64_t written = 0, read = 0; // the number of the last order that did, from 1
     std::uint64_t loaded = 0;            // the same for what went to the texture memory
+    std::uint64_t looked_at = 0;         // the number of the last look
   };
   static constexpr std::uint64_t kEnd = std::uint64_t{1} << 24;
   struct Range {
@@ -205,6 +237,11 @@ private:
         publish();
         workers_[index]->settle(order);
       }
+    }
+  }
+  void wait_for_look(const Page& page) const {
+    if (page.looked_at > looks_->done()) {
+      looks_->settle(page.looked_at);
     }
   }
   void publish() const {
@@ -228,12 +265,13 @@ private:
   }
   void end_threads() {
     settle(); // none may wait for one that has ended
+    looks_ = nullptr;
     for (auto& worker : workers_) {
       worker = nullptr;
     }
     threads_ = 0;
     met_ = 0;
-    given_ = met_at_ = 0;
+    given_ = met_at_ = looks_given_ = 0;
     pictures_count_ = 0;
     pages_.fill({});
   }
@@ -271,15 +309,11 @@ private:
       // Whole doublewords, and a palette's entries may begin at an odd address.
       range = {at(top, left), at(bottom, right + 1) + 16};
     }
-    read(range, {command, Order::kCommand});
-  }
-  // An order that takes what is in memory, drawn there or not.
-  void read(Range range, const Order& order) {
     if (range.wraps() || std::any_of(pictures_.begin(), pictures_.begin() + pictures_count_,
                                      [&](const Picture& picture) { return picture.range.meets(range); })) {
       meet();
     }
-    push(order);
+    push({command, Order::kCommand});
     each_page(range, [&](Page& page) { page.read = page.loaded = given_; });
     if (range.wraps()) {
       meet();
@@ -319,9 +353,19 @@ private:
     if (alone || !fits(colour_picture) || (tests && !fits(depth_picture))) {
       meet();
     }
+    const auto claim = [&](bool writes) {
+      return [this, writes](Page& page) {
+        if (writes) {
+          wait_for_look(page);
+          page.written = given_ + 1;
+        } else {
+          page.read = given_ + 1;
+        }
+      };
+    };
+    each_page(colours, claim(true));
+    each_page(depths, claim(deepens));
     push({command, alone ? Order::kAlone : Order::kCommand});
-    each_page(colours, [&](Page& page) { page.written = given_; });
-    each_page(depths, [&](Page& page) { (deepens ? page.written : page.read) = given_; });
     if (alone) {
       meet();
     } else {
@@ -356,14 +400,16 @@ private:
   std::array<Software, kMostThreads> software_; // the first does everything where there are no threads
   // The registers that say where a command draws, as the renderers will have them.
   std::array<std::uint64_t, 64> state_{};
-  std::uint64_t given_ = 0;  // orders
+  std::uint64_t given_ = 0; // orders
+  std::uint64_t looks_given_ = 0;
   std::uint64_t met_at_ = 0; // the last order after which the threads had met
   std::array<Page, kPages> pages_{};
   std::array<Picture, 8> pictures_{};
   unsigned pictures_count_ = 0;
   std::atomic<std::uint64_t> met_{0}; // threads at all meetings so far
   unsigned threads_ = 0;
-  std::array<std::unique_ptr<Worker>, kMostThreads> workers_; // last, so that they end first
+  Workers workers_;
+  std::unique_ptr<Looks> looks_;
 };
 
 } // namespace vitrine::devices::n64_rdp

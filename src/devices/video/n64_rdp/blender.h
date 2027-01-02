@@ -52,14 +52,12 @@ struct Blender {
   Colour blend, fog;
   unsigned modes;
 
-  Colour apply(Colour pixel, Colour memory, int shade, bool two, bool enabled, bool wrap) const {
-    const auto source = [&](unsigned mux) {
-      return mux == 0 ? pixel : mux == 1 ? memory : mux == 2 ? blend : fog;
-    };
+  Colour apply(Colour pixel, const Colour& memory, int shade, bool two, bool enabled, bool wrap) const {
+    const std::array<const Colour*, 4> sources{&pixel, &memory, &blend, &fog};
     for (unsigned pass = 0; pass <= static_cast<unsigned>(two); ++pass) {
       const auto fields = modes << (2 * pass);
-      const auto first = source(fields >> 30);
-      const auto second = source((fields >> 22) & 3);
+      const auto& first = *sources[fields >> 30];
+      const auto& second = *sources[(fields >> 22) & 3];
       const unsigned a = (fields >> 26) & 3, b = (fields >> 18) & 3;
       const bool last = pass == static_cast<unsigned>(two);
       if (last) {
@@ -79,9 +77,10 @@ struct Blender {
         g |= 3;
       }
       // Approximate the divider table for non-forced final passes.
-      const int divisor = !last || (modes & 0x4000) ? 32 : 4 * ((f >> 2) + (g >> 2) + 1);
+      const int divisor = !last || (modes & 0x4000) ? 8 : (f >> 2) + (g >> 2) + 1; // in fours
       for (unsigned n = 0; n < 3; ++n) {
-        pixel[n] = ((first[n] * f + second[n] * (g + 1)) / divisor) & 255;
+        const int sum = first[n] * f + second[n] * (g + 1);
+        pixel[n] = (divisor == 8 ? sum >> 5 : sum / (4 * divisor)) & 255;
       }
     }
     return pixel;

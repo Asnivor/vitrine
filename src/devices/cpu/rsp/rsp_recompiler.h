@@ -20,8 +20,9 @@ namespace vitrine::devices::rsp {
 // any number of cycles.
 //
 // Which instructions go together and how long each waits follows from the instructions and from what the pipeline holds
-// before them, so all of that is settled when a block is made: a block belongs to an address and a state of the pipeline,
-// and a Place is the number of the two. The code only counts the cycles, once for every stretch without a way out.
+// before them, so all of that is settled when a block is made: a block belongs to an address and a state of the
+// pipeline, and a Place is the number of the two. The code only counts the cycles, once for every stretch without a way
+// out.
 //
 // Games change the program many times in a picture, and come back to the same ones. So blocks are kept with the words
 // they were made from, and one is in use while these words are in IMEM.
@@ -48,9 +49,9 @@ private:
   static constexpr std::size_t kCodeBytes = std::size_t{16} << 20;
   static constexpr unsigned kWords = 1024, kPipelines = 1024;
   static constexpr std::size_t kMostWords = std::size_t{1} << 19, kMostInstructions = std::size_t{1} << 16;
-  static constexpr unsigned kLongest = 24;     // cycles of a stretch
+  static constexpr unsigned kLongest = 24;      // cycles of a stretch
   static constexpr unsigned kMostStretches = 6; // in a block
-  static constexpr unsigned kOften = 24;       // times that a run began there, before a block is made for it
+  static constexpr unsigned kOften = 24;        // times that a run began there, before a block is made for it
   static constexpr std::uint32_t kNone = UINT32_MAX;
 
   // With the place to go on from, in what the code returns.
@@ -75,8 +76,8 @@ private:
     std::size_t first = 0, count = 0;
     unsigned cycles = 0;
     End end = End::kGoesOn;
-    std::uint16_t branch = 0;                // the word
-    std::array<std::uint32_t, 2> taken{};    // the pipeline after the jump, by bit 2 of where it leads
+    std::uint16_t branch = 0;             // the word
+    std::array<std::uint32_t, 2> taken{}; // the pipeline after the jump, by bit 2 of where it leads
   };
   // Written after the block.
   struct WayOut {
@@ -140,12 +141,8 @@ private:
            (i.op == 5 && i.rs == i.rt) || (i.rs == 0 && (i.op == 7 || i.op == 128 || i.op == 144));
   }
 
-  [[nodiscard]] static Operand number(std::int64_t value) {
-    return Emitter::number(static_cast<std::intptr_t>(value));
-  }
-  [[nodiscard]] static Operand number(std::uint32_t value) {
-    return Emitter::number(static_cast<std::int32_t>(value));
-  }
+  [[nodiscard]] static Operand number(std::int64_t value) { return Emitter::number(static_cast<std::intptr_t>(value)); }
+  [[nodiscard]] static Operand number(std::uint32_t value) { return Emitter::number(static_cast<std::int32_t>(value)); }
   [[nodiscard]] static Operand pointer(const void* value) {
     return Emitter::number(reinterpret_cast<std::intptr_t>(value));
   }

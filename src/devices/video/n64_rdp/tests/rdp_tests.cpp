@@ -291,6 +291,7 @@ TEST_CASE("RDP texture gradients select adjacent mipmaps and feed both combiners
   Combiner combiner(0, 0, 0);
   combiner.rgb[1] = {1, 7, 13, 7};
   combiner.alpha[1] = {1, 7, 0, 7};
+  combiner.prepare();
   const Colour input{240, 64, 32, 255}, half{120, 32, 16, 128};
   CHECK(combiner.combine(false, {}, input, {}, middle.fraction) == half);
   CHECK(combiner.combine(false, {}, input, {}, rectangle.fraction)[3] == 254);
@@ -449,6 +450,7 @@ TEST_CASE("RDP SetConvert uses signed coefficients and feeds the second texture 
   const Colour input{-32, 16, 80, 80}, expected{96, 112, 48, 80};
   CHECK(combiner.conversion.apply(input) == expected);
   combiner.rgb[1] = {1, 7, 15, 7};
+  combiner.prepare();
   CHECK(combiner.combine(false, {}, expected, {}, 0)[0] == 42);
 
   Software renderer;
@@ -497,7 +499,22 @@ TEST_CASE("RDP draws the same on threads of its own", "[n64][rdp][aside]") {
   constexpr std::uint32_t kSize = 0x40000;
   struct Side {
     std::vector<std::uint8_t> ram = std::vector<std::uint8_t>(kSize), hidden = std::vector<std::uint8_t>(kSize / 8);
+    std::uint64_t seen = 0; // by looks at the memory
     Drawing drawing;
+    std::uint64_t look(std::uint32_t from, std::uint32_t size) {
+      Command what;
+      what.words[0] = from;
+      what.words[1] = size;
+      return drawing.look(
+          from, size,
+          [](void* context, const Command& data) {
+            auto& side = *static_cast<Side*>(context);
+            for (auto at = data.words[0]; at < data.words[0] + data.words[1]; ++at) {
+              side.seen = (side.seen ^ side.ram[at] ^ side.hidden[at / 8]) * 1099511628211u;
+            }
+          },
+          this, what);
+    }
     std::vector<std::byte> state() {
       std::vector<std::byte> bytes;
       auto writer = emu::StateArchive::writer(bytes);
@@ -587,6 +604,16 @@ TEST_CASE("RDP draws the same on threads of its own", "[n64][rdp][aside]") {
       for (auto& side : sides) {
         side.drawing.submit(command);
       }
+      if (number(8) == 0) { // as the television circuit does
+        const auto from = static_cast<std::uint32_t>(number(kSize - 0x2000)),
+                   size = static_cast<std::uint32_t>(number(0x2000));
+        const auto first = sides[0].look(from, size), second = sides[1].look(from, size);
+        if (number(8) == 0) {
+          sides[0].drawing.settle_look(first);
+          sides[1].drawing.settle_look(second);
+          same = same && sides[0].seen == sides[1].seen;
+        }
+      }
       for (auto looks = number(4); looks != 0; --looks) {
         const auto address = static_cast<std::uint32_t>(number(kSize));
         if (number(2) == 0) {
@@ -607,6 +634,7 @@ TEST_CASE("RDP draws the same on threads of its own", "[n64][rdp][aside]") {
         REQUIRE((sides[0].state() == sides[1].state()));
         REQUIRE((sides[0].ram == sides[1].ram));
         REQUIRE((sides[0].hidden == sides[1].hidden));
+        REQUIRE(sides[0].seen == sides[1].seen);
       }
     }
     REQUIRE(same);

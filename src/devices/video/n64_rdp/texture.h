@@ -121,6 +121,18 @@ struct Tile {
         size((word >> 51) & 3), format((word >> 53) & 7), palette((word >> 20) & 15) {}
 };
 
+// A colour in four lanes of 16 bits, red in the lowest, to work on all of them at once.
+using Packed = std::uint64_t;
+constexpr Packed kLanes = 0x0001000100010001;
+
+constexpr Packed pack(unsigned r, unsigned g, unsigned b, unsigned a) {
+  return r | Packed{g} << 16 | Packed{b} << 32 | Packed{a} << 48;
+}
+inline Colour unpack_lanes(Packed value) {
+  const auto lane = [value](unsigned n) { return static_cast<int>(value >> (16 * n) & 0xffff); };
+  return {lane(0), lane(1), lane(2), lane(3)};
+}
+
 class TextureMemory {
 public:
   std::span<std::uint8_t> bytes() { return bytes_; }
@@ -220,18 +232,19 @@ public:
     if (tile.format == 1 && !lut) {
       return yuv(tile, u, v, quad, filter, mid, dynamic ? &previous : nullptr);
     }
-    const auto fetch = [&](int x, int y) {
+    const auto pick = [&](int x, int y) {
       const unsigned bank = (x + 2 * y) ^ (upper ? 3 : 0);
       return texel(tile, tile.s.wrap((u >> 5) + (quad ? x : 0)),
                    tile.t.wrap((v >> 5) + (quad ? y : 0)), modes, bank);
     };
     if (!quad && !lut) {
-      return fetch(0, 0);
+      return unpack_lanes(pick(0, 0));
     }
     if (!filter) {
-      return upper ? fetch(1, 1) : fetch(0, 0);
+      return unpack_lanes(upper ? pick(1, 1) : pick(0, 0));
     }
     if (dynamic) {
+      const auto fetch = [&](int x, int y) { return unpack_lanes(pick(x, y)); };
       const auto origin = fetch(0, 0), right = fetch(1, 0), down = fetch(0, 1), corner = fetch(1, 1);
       Colour result{};
       for (unsigned n = 0; n < 4; ++n) {
@@ -239,21 +252,14 @@ public:
       }
       return result;
     }
-    auto base = upper ? fetch(1, 1) : fetch(0, 0);
-    const auto right = fetch(1, 0), down = fetch(0, 1);
+    const auto base = upper ? pick(1, 1) : pick(0, 0), right = pick(1, 0), down = pick(0, 1);
     if (a == 16 && b == 16 && mid) {
-      const auto corner = fetch(0, 0);
-      for (unsigned n = 0; n < 4; ++n) {
-        base[n] = (base[n] + right[n] + down[n] + corner[n] + 2) >> 2;
-      }
-    } else {
-      for (unsigned n = 0; n < 4; ++n) {
-        const int ds = (right[n] - base[n]) * (upper ? 32 - b : a);
-        const int dt = (down[n] - base[n]) * (upper ? 32 - a : b);
-        base[n] += (ds + dt + 16) >> 5;
-      }
+      return unpack_lanes((base + right + down + pick(0, 0) + 2 * kLanes) >> 2 & 255 * kLanes);
     }
-    return base;
+    // The three weights come to 32, so that no lane runs into the next.
+    const auto across = static_cast<unsigned>(upper ? 32 - b : a), along = static_cast<unsigned>(upper ? 32 - a : b);
+    return unpack_lanes((base * (32 - across - along) + right * across + down * along + 16 * kLanes) >> 5 &
+                        255 * kLanes);
   }
 
   template <class Archive>
@@ -345,9 +351,9 @@ private:
     }
   }
 
-  static Colour rgba16(int word) {
-    const auto expand = [](int c) { return (c & 31) * 8 + ((c & 31) >> 2); };
-    return {expand(word >> 11), expand(word >> 6), expand(word >> 1), (word & 1) ? 255 : 0};
+  static Packed rgba16(unsigned word) {
+    const auto expand = [](unsigned c) { return (c & 31) * 8 + ((c & 31) >> 2); };
+    return pack(expand(word >> 11), expand(word >> 6), expand(word >> 1), (word & 1) ? 255 : 0);
   }
 
   unsigned palette(const Tile& tile, unsigned address, unsigned s, unsigned bank) const {
@@ -360,26 +366,26 @@ private:
     return (bytes_[entry] << 8) | bytes_[entry + 1];
   }
 
-  Colour texel(const Tile& tile, unsigned s, unsigned t, std::uint64_t modes, unsigned bank) const {
+  Packed texel(const Tile& tile, unsigned s, unsigned t, std::uint64_t modes, unsigned bank) const {
     const auto base = (tile.origin + tile.stride * t) * 8;
     const auto offset = ((s << std::min(tile.size, 2u)) >> 1);
     const auto address = ((base + offset) ^ ((t & 1) * 4)) & 4095;
-    const auto half = [&](unsigned a) { return (bytes_[a] << 8) | bytes_[a + 1]; };
-    const auto ia = [](int i, int a) { return Colour{i, i, i, a}; };
+    const auto half = [&](unsigned a) { return static_cast<unsigned>((bytes_[a] << 8) | bytes_[a + 1]); };
+    const auto ia = [](unsigned i, unsigned a) { return pack(i, i, i, a); };
     if (modes & (1ULL << 47)) {
-      const int entry = static_cast<int>(palette(tile, address, s, bank));
+      const auto entry = palette(tile, address, s, bank);
       return modes & (1ULL << 46) ? ia(entry >> 8, entry & 255) : rgba16(entry);
     }
     if (tile.size == 3) {
-      return {bytes_[address & 2047], bytes_[(address & 2047) + 1],
-              bytes_[address | 2048], bytes_[(address | 2048) + 1]};
+      return pack(bytes_[address & 2047], bytes_[(address & 2047) + 1], bytes_[address | 2048],
+                  bytes_[(address | 2048) + 1]);
     }
     if (tile.size == 2) {
-      const int word = half(address);
+      const auto word = half(address);
       return tile.format == 3 ? ia(word >> 8, word & 255) : rgba16(word);
     }
-    const int value = bytes_[address];
-    const int nibble = (value >> ((s & 1) ? 0 : 4)) & 15;
+    const unsigned value = bytes_[address];
+    const unsigned nibble = (value >> ((s & 1) ? 0 : 4)) & 15;
     if (tile.format == 3) {
       if (tile.size) {
         return ia((value >> 4) * 17, (value & 15) * 17);
@@ -387,7 +393,7 @@ private:
       const auto i = nibble >> 1;
       return ia((i << 5) | (i << 2) | (i >> 1), (nibble & 1) ? 255 : 0);
     }
-    const int intensity = tile.size ? value : nibble * 17;
+    const unsigned intensity = tile.size ? value : nibble * 17;
     return ia(intensity, intensity);
   }
 

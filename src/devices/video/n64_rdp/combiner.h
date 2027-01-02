@@ -7,6 +7,8 @@
 
 #include "devices/video/n64_rdp/spans.h"
 
+#include <utility>
+
 namespace vitrine::devices::n64_rdp {
 
 using Colour = std::array<int, 4>;
@@ -48,14 +50,14 @@ struct Equation {
   unsigned a, b, c, d;
 };
 
+// What goes into the equations is laid out in one table for every dot, and each operand is a place in it, looked up
+// once.
 struct Combiner {
   std::array<Equation, 2> rgb{}, alpha{};
-  Colour primitive{}, environment{};
-  int fraction = 0;
   Conversion conversion;
 
   Combiner(std::uint64_t config, std::uint64_t prim, std::uint64_t env, std::uint64_t convert = 0)
-      : primitive(unpack(prim)), environment(unpack(env)), fraction((prim >> 32) & 255), conversion(convert) {
+      : conversion(convert) {
     const auto field = [config](unsigned shift, unsigned mask) {
       return static_cast<unsigned>(config >> shift) & mask;
     };
@@ -63,6 +65,41 @@ struct Combiner {
     rgb[1] = {field(37, 15), field(24, 15), field(32, 31), field(6, 7)};
     alpha[0] = {field(44, 7), field(12, 7), field(41, 7), field(9, 7)};
     alpha[1] = {field(21, 7), field(3, 7), field(18, 7), field(0, 7)};
+
+    const auto primitive = unpack(prim), environment = unpack(env);
+    for (unsigned n = 0; n < 4; ++n) {
+      constants_[kPrimitive + n] = expand_colour(primitive[n]);
+      constants_[kEnvironment + n] = expand_colour(environment[n]);
+      constants_[kOne + n] = 256;
+    }
+    constants_[kFraction] = static_cast<int>((prim >> 32) & 255);
+    constants_[kFour] = expand_colour(conversion.k4);
+    constants_[kFive] = conversion.k5;
+    prepare();
+  }
+
+  // After a change of the equations.
+  void prepare() {
+    for (unsigned cycle = 0; cycle < 2; ++cycle) {
+      for (unsigned n = 0; n < 4; ++n) {
+        const auto& eq = n == 3 ? alpha[cycle] : rgb[cycle];
+        auto& at = places_[cycle][n];
+        at.a = place(eq.a, n);
+        at.b = n < 3 && eq.b >= 6 ? (eq.b == 7 ? kFour : kZero) : place(eq.b, n);
+        at.d = place(eq.d, n);
+        if (n == 3) {
+          at.c = eq.c == 6 ? kFraction : eq.c == 0 ? kLod : place(eq.c, 3);
+        } else {
+          at.c = eq.c < 6     ? place(eq.c, n)
+                 : eq.c == 6  ? kZero
+                 : eq.c <= 12 ? place(eq.c - 7, 3)
+                 : eq.c == 13 ? kLod
+                 : eq.c == 14 ? kFraction
+                 : eq.c == 15 ? kFive
+                              : kZero;
+        }
+      }
+    }
   }
 
   bool uses_second_texel() const {
@@ -80,52 +117,61 @@ struct Combiner {
   }
 
   Colour combine(bool two_cycles, const Colour& shade, const Colour& texel, const Colour& next, int lod) const {
-    Colour previous{};
-    for (unsigned cycle = two_cycles ? 0 : 1; cycle < 2; ++cycle) {
-      const auto& t0 = cycle && two_cycles ? next : texel;
-      const auto& t1 = cycle && two_cycles ? texel : next;
-      const auto source = [&](unsigned s, unsigned channel) {
-        switch (s) {
-        case 0: return previous[channel];
-        case 1: return t0[channel];
-        case 2: return t1[channel];
-        case 3: return primitive[channel];
-        case 4: return shade[channel];
-        case 5: return environment[channel];
-        case 6: return 256;
-        default: return 0;
-        }
-      };
-      Colour result{};
-      for (unsigned n = 0; n < 4; ++n) {
-        const auto& eq = n == 3 ? alpha[cycle] : rgb[cycle];
-        const int a = expand_colour(source(eq.a, n));
-        const int b = n < 3 && eq.b >= 6 ? (eq.b == 7 ? expand_colour(conversion.k4) : 0)
-                                        : expand_colour(source(eq.b, n));
-        const int d = expand_colour(source(eq.d, n));
-        int c = 0;
-        if (n == 3) {
-          c = eq.c == 6 ? fraction : eq.c == 0 ? lod : source(eq.c, 3);
-        } else if (eq.c < 6) {
-          c = source(eq.c, n);
-        } else if (eq.c >= 7 && eq.c <= 12) {
-          c = source(eq.c - 7, 3);
-        } else if (eq.c == 13) {
-          c = lod;
-        } else if (eq.c == 14) {
-          c = fraction;
-        } else if (eq.c == 15) {
-          c = conversion.k5;
-        }
-        result[n] = (((a - b) * signed_field(static_cast<unsigned>(c), 9) + 128) >> 8) + d;
-      }
-      previous = result;
+    auto inputs = constants_;
+    for (unsigned n = 0; n < 4; ++n) {
+      inputs[kTexel + n] = expand_colour(texel[n]);
+      inputs[kNext + n] = expand_colour(next[n]);
+      inputs[kShade + n] = expand_colour(shade[n]);
     }
-    for (auto& component : previous) {
+    inputs[kLod] = lod;
+    const auto pass = [&](const std::array<Places, 4>& places) {
+      Colour result;
+      for (unsigned n = 0; n < 4; ++n) {
+        const auto& at = places[n];
+        const int c = signed_field(static_cast<unsigned>(inputs[at.c]), 9);
+        result[n] = (((inputs[at.a] - inputs[at.b]) * c + 128) >> 8) + inputs[at.d];
+      }
+      return result;
+    };
+    if (two_cycles) {
+      const auto previous = pass(places_[0]);
+      for (unsigned n = 0; n < 4; ++n) {
+        inputs[kPrevious + n] = expand_colour(previous[n]);
+        std::swap(inputs[kTexel + n], inputs[kNext + n]);
+      }
+    }
+    auto result = pass(places_[1]);
+    for (auto& component : result) {
       component = clip_colour(component);
     }
-    return previous;
+    return result;
   }
+
+private:
+  enum Place : std::uint8_t {
+    kPrevious = 0,
+    kTexel = 4,
+    kNext = 8,
+    kPrimitive = 12,
+    kShade = 16,
+    kEnvironment = 20,
+    kOne = 24,
+    kZero = 28,
+    kFraction = 29,
+    kLod = 30,
+    kFour = 31,
+    kFive = 32,
+    kPlaces = 36,
+  };
+  struct Places {
+    std::uint8_t a, b, c, d;
+  };
+  static std::uint8_t place(unsigned source, unsigned channel) {
+    return static_cast<std::uint8_t>(source < 7 ? 4 * source + channel : unsigned{kZero});
+  }
+
+  std::array<int, kPlaces> constants_{};
+  std::array<std::array<Places, 4>, 2> places_{};
 };
 
 } // namespace vitrine::devices::n64_rdp

@@ -144,7 +144,7 @@ Controllers::Controllers(emu::ControllerDefinition& controller, std::array<bool,
       continue;
     }
     const std::string name = "P" + std::to_string(port + 1) + " Mouse ";
-    Mouse& mouse = mice_[port].emplace();
+    Mouse& mouse = mice_[port].emplace(Mouse{}); // clang can't tell yet that it has a constructor without arguments
     mouse.axes = {controller.add_axis(name + "X", {-127, 127, 0}, "Mouse"),
                   controller.add_axis(name + "Y", {-127, 127, 0}, "Mouse")};
     mouse.buttons = {controller.add_button(name + "Left", "Mouse"), controller.add_button(name + "Right", "Mouse")};

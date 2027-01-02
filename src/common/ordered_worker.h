@@ -91,6 +91,8 @@ public:
   }
   // How many orders were carried out when the giver last looked. Only to save a `settle(order)` its work.
   [[nodiscard]] std::uint64_t done() const { return seen_done_; }
+  // How many are by now. For another worker whose orders say that they come after some of these.
+  [[nodiscard]] std::uint64_t reached() const { return done_.load(std::memory_order_acquire); }
   // Until the first `order` orders are carried out. The thread may be busy with later ones, and with what belongs to
   // them.
   void settle(std::uint64_t order) {

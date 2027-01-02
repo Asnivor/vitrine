@@ -45,15 +45,14 @@ std::string difference(const State& a, const State& b) {
       return "v" + std::to_string(n);
     }
   }
-  return a.pc != b.pc || a.next != b.next                            ? "pc"
-         : !(a.pipeline == b.pipeline)                               ? "pipeline"
-         : a.accumulator != b.accumulator                            ? "accumulator"
-         : a.vco != b.vco || a.vcc != b.vcc || a.vce != b.vce         ? "flags"
-         : a.input != b.input || a.output != b.output ||
-                   a.double_precision != b.double_precision          ? "division"
-         : a.data != b.data                                          ? "data"
-         : a.code != b.code                                          ? "code"
-                                                                     : "";
+  return a.pc != b.pc || a.next != b.next                                                         ? "pc"
+         : !(a.pipeline == b.pipeline)                                                            ? "pipeline"
+         : a.accumulator != b.accumulator                                                         ? "accumulator"
+         : a.vco != b.vco || a.vcc != b.vcc || a.vce != b.vce                                     ? "flags"
+         : a.input != b.input || a.output != b.output || a.double_precision != b.double_precision ? "division"
+         : a.data != b.data                                                                       ? "data"
+         : a.code != b.code                                                                       ? "code"
+                                                                                                  : "";
 }
 
 void put(Processor& cpu, unsigned address, std::uint32_t value) {
@@ -75,26 +74,33 @@ std::uint32_t some_instruction(std::mt19937& random) {
     return fields | number(32) << 6 | kFunctions[number(19)];
   }
   case 2:
-  case 3: return (8 + number(8)) << 26 | fields << 0 >> 16 << 16 | number(65536);
+  case 3:
+    return (8 + number(8)) << 26 | fields << 0 >> 16 << 16 | number(65536);
   case 4: { // jumps
     const auto offset = (number(24) - 12) & 0xffff;
     switch (number(8)) {
-    case 0: return (2 + number(2)) << 26 | number(1024);
-    case 1: return few() << 21 | few() << 11 | (8 + number(2));
-    case 2: return 1U << 26 | few() << 21 | std::array{0U, 1U, 16U, 17U, 5U}[number(5)] << 16 | offset;
-    default: return (4 + number(4)) << 26 | (fields & 0x3ff0000) | offset;
+    case 0:
+      return (2 + number(2)) << 26 | number(1024);
+    case 1:
+      return few() << 21 | few() << 11 | (8 + number(2));
+    case 2:
+      return 1U << 26 | few() << 21 | std::array{0U, 1U, 16U, 17U, 5U}[number(5)] << 16 | offset;
+    default:
+      return (4 + number(4)) << 26 | (fields & 0x3ff0000) | offset;
     }
   }
-  case 5: return std::array{32U, 33U, 35U, 36U, 37U, 39U}[number(6)] << 26 | (fields & 0x3ff0000) | number(65536);
-  case 6: return std::array{40U, 41U, 43U}[number(3)] << 26 | (fields & 0x3ff0000) | number(65536);
-  case 7: return (number(2) == 0 ? 50U : 58U) << 26 | (fields & 0x3ff0000) | number(13) << 11 | number(2048);
+  case 5:
+    return std::array{32U, 33U, 35U, 36U, 37U, 39U}[number(6)] << 26 | (fields & 0x3ff0000) | number(65536);
+  case 6:
+    return std::array{40U, 41U, 43U}[number(3)] << 26 | (fields & 0x3ff0000) | number(65536);
+  case 7:
+    return (number(2) == 0 ? 50U : 58U) << 26 | (fields & 0x3ff0000) | number(13) << 11 | number(2048);
   case 8: // moves between the units
     return 18U << 26 | std::array{0U, 2U, 4U, 6U}[number(4)] << 21 | (fields & 0x1ff800) | number(16) << 7;
   case 9:
-    return number(6) != 0 ? 0
-           : number(8) == 0 ? 13
-                            : 16U << 26 | number(2) << 23 | few() << 16 | number(16) << 11;
-  default: return 37U << 25 | number(16) << 21 | (fields & 0x1ff800) | few() << 6 | number(64);
+    return number(6) != 0 ? 0 : number(8) == 0 ? 13 : 16U << 26 | number(2) << 23 | few() << 16 | number(16) << 11;
+  default:
+    return 37U << 25 | number(16) << 21 | (fields & 0x1ff800) | few() << 6 | number(64);
   }
 }
 

@@ -53,7 +53,7 @@ public:
   std::span<std::uint8_t> tmem() { return renderer_.tmem(); }
   void settle_drawing() const { renderer_.settle(); }
   // Until the lines of the picture so far are in the Video.
-  void settle_picture() const { renderer_.settle(picture_order_); }
+  void settle_picture() const { renderer_.settle_look(picture_order_); }
   void drawing_changed() { renderer_.take_over(); } // the host wrote into the texture memory
   void draw_aside(bool aside, unsigned threads = 0) { renderer_.draw_aside(aside, threads); }
   std::uint32_t peek(std::uint32_t address) const { return word(address & ~3u); }

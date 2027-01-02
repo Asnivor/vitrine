@@ -222,8 +222,7 @@ unsigned Recompiler<Bus>::plan(Place place) {
         pipeline.advance();
         ++cycle;
       }
-      issues_.push_back(
-          {static_cast<std::uint16_t>(word), static_cast<std::uint16_t>(cycle), second != nullptr});
+      issues_.push_back({static_cast<std::uint16_t>(word), static_cast<std::uint16_t>(cycle), second != nullptr});
       auto writes = first.writes;
       pipeline.single = first.branch;
       if (second != nullptr) {
@@ -472,14 +471,28 @@ void Recompiler<Bus>::translate(unsigned word, unsigned behind) {
   case 128:
   case 129:
   case 144:
-  case 145: branch(i, word); break;
+  case 145:
+    branch(i, word);
+    break;
   case 8:
-  case 9: to_register(i.rt, Math::kAdd, source(i.rs), extended); break;
-  case 10: set(i.rt, When::kLess, source(i.rs), extended); break;
-  case 11: set(i.rt, When::kBelow, source(i.rs), extended); break;
-  case 12: to_register(i.rt, Math::kAnd, source(i.rs), plain); break;
-  case 13: to_register(i.rt, Math::kOr, source(i.rs), plain); break;
-  case 14: to_register(i.rt, Math::kXor, source(i.rs), plain); break;
+  case 9:
+    to_register(i.rt, Math::kAdd, source(i.rs), extended);
+    break;
+  case 10:
+    set(i.rt, When::kLess, source(i.rs), extended);
+    break;
+  case 11:
+    set(i.rt, When::kBelow, source(i.rs), extended);
+    break;
+  case 12:
+    to_register(i.rt, Math::kAnd, source(i.rs), plain);
+    break;
+  case 13:
+    to_register(i.rt, Math::kOr, source(i.rs), plain);
+    break;
+  case 14:
+    to_register(i.rt, Math::kXor, source(i.rs), plain);
+    break;
   case 15:
     if (i.rt != 0) {
       e.move(Size::k32, result(i.rt), number(i.immediate << 16));
@@ -505,42 +518,75 @@ void Recompiler<Bus>::translate(unsigned word, unsigned behind) {
     break;
   case 18:
   case 50:
-  case 58: vector(i); break;
+  case 58:
+    vector(i);
+    break;
   case 32:
   case 33:
   case 35:
   case 36:
   case 37:
-  case 39: load(i); break;
+  case 39:
+    load(i);
+    break;
   case 40:
   case 41:
-  case 43: store(i); break;
-  case 64: to_register(i.rd, Math::kShiftLeft, source(i.rt), number(i.shift)); break;
-  case 66: to_register(i.rd, Math::kShiftRight, source(i.rt), number(i.shift)); break;
-  case 67: to_register(i.rd, Math::kShiftRightSigned, source(i.rt), number(i.shift)); break;
-  case 68: shift(Math::kShiftLeft); break;
-  case 70: shift(Math::kShiftRight); break;
-  case 71: shift(Math::kShiftRightSigned); break;
+  case 43:
+    store(i);
+    break;
+  case 64:
+    to_register(i.rd, Math::kShiftLeft, source(i.rt), number(i.shift));
+    break;
+  case 66:
+    to_register(i.rd, Math::kShiftRight, source(i.rt), number(i.shift));
+    break;
+  case 67:
+    to_register(i.rd, Math::kShiftRightSigned, source(i.rt), number(i.shift));
+    break;
+  case 68:
+    shift(Math::kShiftLeft);
+    break;
+  case 70:
+    shift(Math::kShiftRight);
+    break;
+  case 71:
+    shift(Math::kShiftRightSigned);
+    break;
   case 77:
     e.move(Size::k64, t(0), pointer(this));
     call(reinterpret_cast<const void*>(&stop_now), 1);
     break;
   case 96:
-  case 97: to_register(i.rd, Math::kAdd, source(i.rs), source(i.rt)); break;
+  case 97:
+    to_register(i.rd, Math::kAdd, source(i.rs), source(i.rt));
+    break;
   case 98:
-  case 99: to_register(i.rd, Math::kSubtract, source(i.rs), source(i.rt)); break;
-  case 100: to_register(i.rd, Math::kAnd, source(i.rs), source(i.rt)); break;
-  case 101: to_register(i.rd, Math::kOr, source(i.rs), source(i.rt)); break;
-  case 102: to_register(i.rd, Math::kXor, source(i.rs), source(i.rt)); break;
+  case 99:
+    to_register(i.rd, Math::kSubtract, source(i.rs), source(i.rt));
+    break;
+  case 100:
+    to_register(i.rd, Math::kAnd, source(i.rs), source(i.rt));
+    break;
+  case 101:
+    to_register(i.rd, Math::kOr, source(i.rs), source(i.rt));
+    break;
+  case 102:
+    to_register(i.rd, Math::kXor, source(i.rs), source(i.rt));
+    break;
   case 103:
     if (i.rd != 0) {
       e.math(Math::kOr, Width::k32, t(0), source(i.rs), source(i.rt));
       e.math(Math::kXor, Width::k32, result(i.rd), t(0), number(UINT32_MAX));
     }
     break;
-  case 106: set(i.rd, When::kLess, source(i.rs), source(i.rt)); break;
-  case 107: set(i.rd, When::kBelow, source(i.rs), source(i.rt)); break;
-  default: break;
+  case 106:
+    set(i.rd, When::kLess, source(i.rs), source(i.rt));
+    break;
+  case 107:
+    set(i.rd, When::kBelow, source(i.rs), source(i.rt));
+    break;
+  default:
+    break;
   }
 }
 
@@ -660,8 +706,7 @@ void Recompiler<Bus>::vector(const Instruction& i) {
   }
   const unsigned element = (i.immediate >> 7) & 15;
   const auto& lane = cpu_.state_.v[i.rd][element / 2];
-  const auto& state_flags =
-      (i.rd & 3) == 0 ? cpu_.state_.vco : (i.rd & 3) == 1 ? cpu_.state_.vcc : cpu_.state_.vce;
+  const auto& state_flags = (i.rd & 3) == 0 ? cpu_.state_.vco : (i.rd & 3) == 1 ? cpu_.state_.vcc : cpu_.state_.vce;
   switch (i.rs) {
   case 0:
     if (i.rt == 0) {
@@ -688,7 +733,8 @@ void Recompiler<Bus>::vector(const Instruction& i) {
     e.math(Math::kAnd, Width::k32, t(0), source(i.rt), number((i.rd & 2) != 0 ? 255U : 65535U));
     e.move(Size::kU16, state(state_flags), t(0));
     return;
-  default: return;
+  default:
+    return;
   }
   // Half a lane and half the next.
   registers_.write_back();
