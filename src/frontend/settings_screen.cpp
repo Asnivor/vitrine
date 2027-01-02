@@ -38,6 +38,8 @@ struct TabView {
   Rml::String title;
 };
 
+constexpr std::size_t kFewestHeadings = 3; // a page with fewer sections needs no list of them
+
 } // namespace
 
 struct SettingsScreen::Impl {
@@ -56,6 +58,7 @@ struct SettingsScreen::Impl {
   bool is_binding_tab = false;
   Rml::String note;
   Rml::Vector<SettingRowView> rows;
+  Rml::Vector<Rml::String> headings; // of the rows' sections, to jump to; none on a page with only a few
   Rml::Vector<Rml::String> problems; // the machine's sheet: combinations its core refuses
   Rml::Vector<BindView> binds;
   bool restart_visible = false;
@@ -84,6 +87,7 @@ struct SettingsScreen::Impl {
   void rebuild() {
     is_binding_tab = current >= static_cast<int>(pages.size());
     rows.clear();
+    headings.clear();
     binds.clear();
     problems.clear();
     restart_visible = false;
@@ -126,6 +130,14 @@ struct SettingsScreen::Impl {
       for (auto& row : setting_rows(page->values, page->fields, model)) {
         rows.push_back(std::move(row));
       }
+      for (const auto& row : rows) {
+        if (!row.heading.empty()) {
+          headings.push_back(row.heading);
+        }
+      }
+      if (headings.size() < kFewestHeadings) {
+        headings.clear();
+      }
       show_resets(page->resets);
     } else if (BindingPage* bpage = current_binding_page()) {
       note = bpage->note;
@@ -141,6 +153,22 @@ struct SettingsScreen::Impl {
       }
     }
     model.DirtyAllVariables();
+  }
+
+  // Brings a section's heading to the top of the page.
+  void jump(int heading) {
+    auto* main = document != nullptr ? document->GetElementById("settings-main") : nullptr;
+    if (main == nullptr || heading < 0) {
+      return;
+    }
+    Rml::ElementList found;
+    main->GetElementsByClassName(found, "group-heading");
+    for (auto* element : found) {
+      if (element->IsVisible() && heading-- == 0) {
+        element->ScrollIntoView(true);
+        return;
+      }
+    }
   }
 
   void edited(const Rml::String& key, auto&& apply) {
@@ -209,6 +237,7 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   ctor.Bind("rows", &s.rows);
   ctor.RegisterArray<Rml::Vector<Rml::String>>();
   ctor.Bind("problems", &s.problems);
+  ctor.Bind("headings", &s.headings);
   ctor.Bind("binds", &s.binds);
   ctor.Bind("restart_visible", &s.restart_visible);
   if (auto reset = ctor.RegisterStruct<ResetView>()) {
@@ -224,6 +253,11 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
     if (!args.empty()) {
       s.current = args[0].Get<int>();
       s.rebuild();
+    }
+  });
+  ctor.BindEventCallback("jump", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (args.size() == 1) {
+      s.jump(args[0].Get<int>());
     }
   });
   ctor.BindEventCallback("toggle", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
@@ -361,6 +395,11 @@ void SettingsScreen::select_tab(int index) {
     s.current = index;
     s.rebuild();
   }
+}
+
+void SettingsScreen::jump(int section) {
+  impl_->context->Update(); // the page as it was just opened
+  impl_->jump(section);
 }
 
 bool SettingsScreen::is_open() const { return impl_->document->IsVisible(); }

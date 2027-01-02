@@ -4882,8 +4882,17 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
       } else if (options_.pause_screen == "view") {
         open_view();
       } else if (options_.pause_screen.starts_with("machine")) {
-        const auto colon = options_.pause_screen.find(':');
-        open_core_settings(colon != std::string::npos ? options_.pause_screen.substr(colon + 1) : std::string());
+        // "machine", "machine:<page>" or "machine:<page>:<section>"
+        std::istringstream parts(options_.pause_screen);
+        std::string page, section;
+        std::getline(parts, page, ':');
+        page.clear();
+        std::getline(parts, page, ':');
+        std::getline(parts, section, ':');
+        open_core_settings(page);
+        if (!section.empty()) {
+          ui_->settings().jump(std::atoi(section.c_str()));
+        }
       } else if (options_.pause_screen.starts_with("settings")) {
         open_settings();
         const auto colon = options_.pause_screen.find(':');

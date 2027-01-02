@@ -705,6 +705,7 @@ body {
   flex-shrink: 0;
   padding: 24dp 14dp 14dp 14dp;
   box-sizing: border-box;
+  overflow-y: auto;
   background-color: #10151f;
   border-right: 1dp #222a3b;
   border-radius: 17dp 0 0 17dp;  /* RmlUi does not clip children to the parent's radius */
@@ -733,6 +734,18 @@ body {
 .tab:hover, .tab:focus { background-color: #1d2535; color: #ffffff; }
 .tab:focus-visible { background-color: #33415f; }
 .tab.selected { background-color: #5b8cff; color: #ffffff; }
+/* the sections of the page that is open, to go to */
+.jump {
+  padding: 5dp 12dp 5dp 24dp;
+  border-radius: 7dp;
+  font-size: 13dp;
+  color: #8b95a7;
+  tab-index: auto;
+  nav: vertical;
+  cursor: pointer;
+}
+.jump:hover, .jump:focus { background-color: #1d2535; color: #ffffff; }
+.jump:focus-visible { background-color: #33415f; }
 .tab .hint { float: right; font-size: 12dp; color: #7f8aa0; }
 .side-spacer { flex: 1; }
 

@@ -77,6 +77,8 @@ public:
             const std::string& title = "Settings");
   void close();
   void select_tab(int index);
+  // Scrolls to a section of the page that is open.
+  void jump(int section);
   [[nodiscard]] bool is_open() const;
   // The document, for the menu bar to place it as a dropdown.
   [[nodiscard]] Rml::ElementDocument* document() const;

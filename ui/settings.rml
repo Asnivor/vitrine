@@ -10,14 +10,17 @@
   <div class="sheet dropdown-sheet" id="sheet">
     <div class="sheet-side">
       <div class="sheet-title">{{ title }}</div>
-      <div class="tab" data-for="tab, i : tabs"
-           data-class-selected="i == current"
-           data-event-click="tab(i)">{{ tab.title }}</div>
+      <div data-for="tab, i : tabs">
+        <div class="tab" data-class-selected="i == current" data-event-click="tab(i)">{{ tab.title }}</div>
+        <div data-if="i == current">
+          <div class="jump" data-for="heading, h : headings" data-event-click="jump(h)">{{ heading }}</div>
+        </div>
+      </div>
       <div class="side-spacer"/>
       <div class="tab back" data-event-click="back()">‹  Back<span class="hint">Esc</span></div>
     </div>
 
-    <div class="sheet-main">
+    <div class="sheet-main" id="settings-main">
       <div class="note" data-if="note != ''">{{ note }}</div>
 
       <div class="restart-bar" data-if="restart_visible">

@@ -24,6 +24,7 @@ Changes that users will notice. For the technical details see the commit history
 - MSX, SC-3000, Spectravideo and PV-2000: the colours of an American or Japanese machine's **Composite** picture are as strong as they should be. They were washed out.
 - Aquarius+: the numeric pad works, and the right Alt key composes accented letters and signs from two keys (`"` then `a` gives ä).
 - Camputers Lynx: **Display** can be a colour television, with its softer picture and blended colours.
+- A machine's settings list their sections at the side, so that you can go straight to one on a long page.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)
