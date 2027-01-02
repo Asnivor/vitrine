@@ -94,8 +94,12 @@ std::uint32_t Vr4300Recompiler<Link>::find_unit(std::uint64_t address, std::uint
 
 template <class Link>
 bool Vr4300Recompiler<Link>::enter_line() {
+  return know_line(cpu_.pc_, true) && cpu_.clocks_ < cpu_.limit_;
+}
+
+template <class Link>
+bool Vr4300Recompiler<Link>::know_line(std::uint64_t pc, bool fill) {
   Cpu& cpu = cpu_;
-  const std::uint64_t pc = cpu.pc_;
   const std::size_t line = pc >> 5 & 0x1FF;
   if (units_[lines_[line]].address == (pc & ~std::uint64_t{0x1C})) {
     return true;
@@ -113,6 +117,9 @@ bool Vr4300Recompiler<Link>::enter_line() {
     }
   }
   if (cpu.code_tags_[line] != Cpu::label(physical)) {
+    if (!fill) {
+      return false;
+    }
     ++cpu.clocks_; // the instruction's own, which the machine may see
     cpu.fill_code(pc, physical);
     --cpu.clocks_;
@@ -124,13 +131,23 @@ bool Vr4300Recompiler<Link>::enter_line() {
     unit = find_unit(pc & ~std::uint64_t{0x1F}, physical & ~0x1Fu, words);
   }
   lines_[line] = unit;
-  return cpu.clocks_ < cpu.limit_;
+  return true;
 }
 
 template <class Link>
 void Vr4300Recompiler<Link>::run() {
   Cpu& cpu = cpu_;
-  if (cpu.delay_ || !enter_line()) {
+  if (cpu.delay_) {
+    const std::uint64_t slot = cpu.pc_;
+    cpu.step();
+    // A line may be reached by its first word alone, in the delay slot of a branch at the end of the line before. The
+    // branch's block waits for the line to be known, and would be left here for ever.
+    if ((slot & 0x1C) == 0) {
+      know_line(slot, false);
+    }
+    return;
+  }
+  if (!enter_line()) {
     cpu.step();
     return;
   }
@@ -374,8 +391,19 @@ const void* Vr4300Recompiler<Link>::compile(std::uint32_t unit) {
   e.math(Math::kAdd, Width::k64, t(0), state(cpu_.clocks_), number(most));
   Jump near = e.jump_if(When::kNotBelow, Width::k64, t(0), state(cpu_.limit_));
 
-  std::size_t index = 0;
   pc_ = start_;
+  if (idles()) { // as often as it goes round before the next event, all at once
+    line_guard(1, kStep);
+    e.move(Size::k64, t(0), state(cpu_.limit_));
+    e.math(Math::kSubtract, Width::k64, t(0), t(0), state(cpu_.clocks_));
+    e.math(Math::kSubtract, Width::k64, t(0), t(0), number(1));
+    e.math(Math::kAnd, Width::k64, t(0), t(0), number(~std::uint64_t{1}));
+    e.math(Math::kAdd, Width::k64, t(0), t(0), state(cpu_.clocks_));
+    e.move(Size::k64, state(cpu_.clocks_), t(0));
+    open_ = false;
+    count_ = 0;
+  }
+  std::size_t index = 0;
   while (open_ && index < count_ && ways_out_.size() + 16 < kMostWaysOut) {
     registers_.next();
     line_guard(index, kNext);
@@ -414,6 +442,15 @@ const void* Vr4300Recompiler<Link>::compile(std::uint32_t unit) {
     write_way_out(ways_out_[way]);
   }
   return e.finish(memory_);
+}
+
+// A jump to itself with nothing in its delay slot: the program waits for an interrupt.
+template <class Link>
+bool Vr4300Recompiler<Link>::idles() const {
+  const std::uint32_t word = instructions_[0].word;
+  const auto here = static_cast<std::uint32_t>(start_ >> 2) & 0x3FFFFFF;
+  const bool again = word == 0x1000FFFF || (word == (2u << 26 | here) && (start_ & 0xFFFFFFC) != 0xFFFFFFC);
+  return count_ >= 2 && again && instructions_[1].word == 0;
 }
 
 template <class Link>

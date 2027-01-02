@@ -6,6 +6,8 @@
 #include "cores/n64/video.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <cstring>
 
 namespace vitrine::cores::n64 {
 namespace {
@@ -63,20 +65,26 @@ Video::Dot smooth(const Video::Dot* above, const Video::Dot* here, const Video::
   return dot;
 }
 
-// Undoes the ordered dither of a frame buffer with five bits to a colour.
-Video::Dot restore(const Video::Dot* above, const Video::Dot* here, const Video::Dot* below) {
-  auto dot = *here;
-  for (unsigned i = 0; i < 3; ++i) {
-    const int mid = dot.rgb[i] >> 3;
-    int sum = dot.rgb[i];
-    for (const auto* row : {above, here, below}) {
-      for (int dx = -1; dx <= 1; ++dx) {
-        sum += std::clamp((row[dx].rgb[i] >> 3) - mid, -1, 1);
-      }
+// Undoes the ordered dither of a frame buffer with five bits to a colour: a colour moves by one for every dot of the
+// nine round it that is brighter or darker. Two dots at once, each byte by itself. The coverage's byte stays as it is.
+void restore(const Video::Dot* above, const Video::Dot* here, const Video::Dot* below, Video::Dot* out) {
+  static_assert(sizeof(Video::Dot) == 4);
+  constexpr std::uint64_t kOnes = 0x0101010101010101;
+  const auto pair = [](const Video::Dot* dots) {
+    std::uint64_t value = 0;
+    std::memcpy(&value, dots, 8);
+    return value;
+  };
+  const auto fives = [&](const Video::Dot* dots) { return pair(dots) >> 3 & 31 * kOnes; };
+  const std::uint64_t middle = fives(here);
+  std::uint64_t sum = pair(here);
+  for (const auto* row : {above, here, below}) {
+    for (int dx = -1; dx <= 1; ++dx) {
+      const std::uint64_t difference = (fives(row + dx) | 64 * kOnes) - middle; // 64 where they are alike
+      sum += ((difference + 63 * kOnes) >> 7 & kOnes) + ((difference + 64 * kOnes) >> 7 & kOnes) - kOnes;
     }
-    dot.rgb[i] = static_cast<std::uint8_t>(sum);
   }
-  return dot;
+  std::memcpy(out, &sum, 8);
 }
 
 int lerp(int a, int b, int fraction) {
@@ -104,10 +112,15 @@ void Video::filter(unsigned control, unsigned row, int count) {
   const auto* const below = read_[row + 2].data() + kMargin;
   const bool dithered = (control & 0x10000) != 0;
   auto* const edges = smoothed_.data() + 1;
+  for (int x = -1; dithered && x <= count; x += 2) {
+    restore(above + x, here + x, below + x, edges + x);
+  }
   for (int x = -1; x <= count; ++x) {
-    edges[x] = here[x].coverage < kWhole ? smooth(above + x, here + x, below + x)
-               : dithered                ? restore(above + x, here + x, below + x)
-                                         : here[x];
+    if (here[x].coverage < kWhole) {
+      edges[x] = smooth(above + x, here + x, below + x);
+    } else if (!dithered) {
+      edges[x] = here[x];
+    }
   }
   auto* const out = filtered_[row].data();
   std::copy_n(edges, count, out);

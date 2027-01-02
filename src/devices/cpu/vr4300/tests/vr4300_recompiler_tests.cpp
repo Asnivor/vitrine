@@ -252,3 +252,44 @@ TEST_CASE("VR4300: the recompiler does what the interpreter does", "[vr4300][rec
     REQUIRE(same);
   }
 }
+
+TEST_CASE("VR4300: the recompiler waits for an interrupt as the interpreter does", "[vr4300][recompiler]") {
+  for (const std::uint32_t at : {0x1000u, 0x1004u, 0x101Cu}) { // the last has its delay slot in the next line
+    for (const bool jump : {false, true}) {
+      INFO("loop at " << at << ", jump " << jump);
+      std::array<std::unique_ptr<Board>, 2> boards{std::make_unique<Board>(), std::make_unique<Board>()};
+      boards[1]->cpu.use_recompiler(true);
+      if (!boards[1]->cpu.has_recompiler()) {
+        SKIP("no code generator for this machine");
+      }
+      for (auto& board : boards) {
+        board->memory[at / 4] = jump ? 2u << 26 | at / 4 : 0x1000FFFFu;
+        // The timer's interrupt sets itself up again, some clocks on.
+        static constexpr std::array<std::uint32_t, 6> kHandler{0x401A4800,  // MFC0 k0, Count
+                                                               0x275A0159,  // ADDIU k0, k0, 159h
+                                                               0x409A5800,  // MTC0 k0, Compare
+                                                               0x23BD0001,  // ADDI sp, sp, 1
+                                                               0x42000018}; // ERET
+        std::copy(kHandler.begin(), kHandler.end(), board->memory.begin() + 0x180 / 4);
+        board->cpu.set_gpr(29, 0);
+        board->cpu.set_system(12, 0x34008001);
+        board->cpu.set_system(11, 500);
+        board->cpu.set_pc(kCached + at);
+      }
+      for (std::uint64_t until = 1; until < 200000; until += 1 + until % 977) {
+        for (auto& board : boards) {
+          board->cpu.run(until);
+        }
+        REQUIRE(boards[1]->cpu.clocks() == boards[0]->cpu.clocks());
+        REQUIRE(boards[1]->cpu.pc() == boards[0]->cpu.pc());
+        REQUIRE((boards[1]->state() == boards[0]->state()));
+      }
+      CHECK(boards[0]->cpu.gpr(29) > 100);
+      // So many turns one by one would take minutes.
+      auto& cpu = boards[1]->cpu;
+      cpu.set_system(12, 0x34000000);
+      cpu.run(cpu.clocks() + 1'000'000'000'000);
+      CHECK(cpu.pc() - (kCached + at) <= 4);
+    }
+  }
+}

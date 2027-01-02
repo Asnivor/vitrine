@@ -115,7 +115,10 @@ private:
   // Makes the unit of the line that pc is in known; reads the line if it isn't in the cache. False if the interpreter
   // is to go on.
   bool enter_line();
+  // The same for the line of any address. Without `fill`, only if the line is in the cache.
+  bool know_line(std::uint64_t pc, bool fill);
   const void* compile(std::uint32_t unit);
+  [[nodiscard]] bool idles() const;
   void gather(std::uint32_t unit);
 
   // What an instruction is to the block.
