@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The recompiler: design
 
-Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026, and the Nintendo 64's VR4300 has its translation since 30 December, ahead of that core; see "What has been learned". The PlayStation's R3000A and the Saturn's two SH-2s have it too.
+Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026, and the Nintendo 64's VR4300 has its translation since 30 December, ahead of that core; see "What has been learned". The PlayStation's R3000A, the Saturn's two SH-2s and the Nintendo 64's RSP have it too.
 
 ## What it is for
 
@@ -11,7 +11,7 @@ Pippin too. All others stay with interpreters, which are simpler and fast enough
 | Processor | Machines | Guest |
 |---|---|---|
 | VR4300 | Nintendo 64 | MIPS III, 64 bits, FPU, TLB; done |
-| RSP | Nintendo 64 | MIPS I with vectors of eight halfwords |
+| RSP | Nintendo 64 | MIPS I with vectors of eight halfwords; done, the vector instructions as calls |
 | SH-4 | Dreamcast | 32 bits, FPU with vectors, store queues |
 | Allegrex | PlayStation Portable | MIPS II, FPU, matrix unit |
 | R3000A | PlayStation | MIPS I; done |
@@ -31,6 +31,7 @@ Pippin too. All others stay with interpreters, which are simpler and fast enough
 - **Blocks must be let in by their certain time, not their longest.** The Pippin has an event every 330 clocks. Counting every access as a miss, a block of 32 instructions seldom fitted, and the interpreter did nearly everything. Now only the time without misses counts at the start, and after a miss the block looks again.
 - **What a system does decides what must be quick.** The Pippin's spends its time in Apple's 68000 emulator: jumps through registers into other pages, additions that note an overflow, words at odd addresses. Each needed its own quick way.
 - **A processor with its cache's contents needs no marks on memory.** The VR4300's code is made from the lines of its emulated cache. A line's address and words name a unit, the unit has the entries of the blocks that begin in it, and each line of the cache knows its unit's number. A refill or a cache instruction only clears that number. A block that goes on into the next line checks that line's number there.
+- **Where the timing follows from the code and the pipeline alone, it can be worked out when the code is made.** The RSP has no cache. A block belongs to an address and a state of the pipeline, and its code only adds up cycles already known.
 - **The clocks of a cache's misses can't be known beforehand**, so a load or store is translated for the hit alone, and all else is the interpreter's.
 - **Floating point cost the most in the host's control register**, set and read around each operation. Rounding to the nearest, the lost part of a result can be worked out exactly instead (`vr4300_float.cpp`), which halves the time, in the interpreter as well.
 
@@ -125,7 +126,7 @@ nearest, may be done by the host in place, with a test that sends everything els
 3. The SH-2 of the Saturn: measured on 29 December 2026 and left. Virtua Fighter 2 runs at 85 to 105 frames a second on a Ryzen 7 5800X, where the console shows 60. The two processors take 58% of that time, the VDP2 21%, the sound 19%. They take turns about every 17 instructions, because they share a bus and each sees what the other writes, so that a translated stretch would hardly begin before it had to stop. One function for each instruction with its registers' fields known (instead of nested switches) gained nothing either.
    Looked at again on 30 December: nine tenths of what the two processors execute are loops of a few instructions that wait, for an interrupt, for the free timer's capture flag (how Sega's library calls the second processor) or for a delay to run out. A translation would run these faster; `Sh7604` doesn't run them at all (`look_for_waiting()`, `devices/cpu/sh2`), to the same clock. Virtua Fighter 2 went from 97 to 160 frames a second. A recompiler would work on the rest, which still takes turns.
    And once more the same evening, as the SH-2s still took 30 to 50% of the time: done (`devices/cpu/sh2/sh7604_recompiler.*`). With the waiting gone, one processor often has a long turn. The turns that are short are no obstacle after all, thanks to the *careful* blocks: each block exists in two forms, one that is entered only if all of it fits before the limit, and one that looks at the limit before each instruction.
-4. The VR4300 and the R3000A: done. Then the RSP, once the Nintendo 64's core is in.
+4. The VR4300, the R3000A and the RSP: done. Open: the RSP's vector instructions as the host's own.
 5. The SH-4 and the Allegrex with their cores.
 
 ## What the interpreters must do for it

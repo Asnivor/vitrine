@@ -24,6 +24,8 @@ RAM always reads as if every command had been carried out on the spot.
 * `blender.h` handles coverage modulation, blending and dither.
 * `software.h` applies depth tests and writes the framebuffer.
 * `drawing.h` shares the lines out to threads and waits for them where needed.
+  Whoever shows the picture hands it a job (`look`), which another thread does
+  once the commands that drew those pages are through.
 
 The arithmetic follows the MIT-licensed parallel-rdp shaders where indicated.
 See the [machine notes](../../../../docs/n64.md) for accuracy gaps and local results.
