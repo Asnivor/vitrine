@@ -200,7 +200,7 @@ std::vector<std::uint8_t> rom_of(const CoreCreateParams& params, const char* id,
 
 } // namespace
 
-class Ti74 final : public MachineBase, private OnScreenKeyboard {
+class Ti74 final : public MachineBase, private OnScreenKeyboard, private SaveRam {
   using Cpu = devices::Tms7000<Ti74>;
   friend Cpu;
 
@@ -221,6 +221,7 @@ public:
     add_domain(text_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<SaveRam>(*this);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -443,6 +444,18 @@ private:
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"cc40"}; }
+
+  // ---- emu::SaveRam: what the batteries keep ----
+  [[nodiscard]] std::string save_ram_name() const override { return ti95_ ? "TI-95" : "TI-74"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return {ram_.begin(), ram_.end()}; }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    if (data.size() != ram_.size()) {
+      power_on();
+      return;
+    }
+    std::ranges::copy(data, ram_.begin());
+    switch_on(); // the ROM looks whether the memory is as it left it
+  }
 
   const bool ti95_;
   std::vector<std::uint8_t> cpu_rom_;

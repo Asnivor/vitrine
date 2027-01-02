@@ -62,6 +62,37 @@ TEST_CASE("TI-95: the calculator", "[ti74][local]") {
   CHECK(shown(machine).find("42.") != std::string::npos);
 }
 
+TEST_CASE("TI-74: a BASIC program is there when the machine is next switched on", "[ti74][local]") {
+  TestMachine first("ti74", "ti74");
+  first.run(150);
+  type(first, "\n~60{Key 1}0 PRINT 6*7\n", 400);
+  type(first, "{Key OFF}", 60);
+  auto* battery = first.session().core().service<emu::SaveRam>();
+  REQUIRE(battery != nullptr);
+  CHECK(battery->save_ram_name() == "TI-74");
+
+  TestMachine later("ti74", "ti74");
+  later.session().load_save_ram(battery->save_ram());
+  later.run(150);
+  INFO(shown(later));
+  CHECK(shown(later).find("Initialized") == std::string::npos);
+  type(later, "LIST\n", 200);
+  INFO(shown(later));
+  CHECK(shown(later).find("10 PRINT 6*7") != std::string::npos);
+}
+
+TEST_CASE("TI-95: its memory is as it was left when it is next switched on", "[ti74][local]") {
+  TestMachine first("ti74", "ti95");
+  first.run(150);
+  type(first, "{Key OFF}", 60);
+  TestMachine later("ti74", "ti95");
+  later.session().load_save_ram(first.session().core().service<emu::SaveRam>()->save_ram());
+  later.run(150);
+  INFO(shown(later));
+  CHECK(shown(later).find("CLEARED") == std::string::npos);
+  CHECK(shown(later).find("PROCALC") != std::string::npos);
+}
+
 TEST_CASE("TI-74: debugger services, trace and disassembly", "[ti74][debugger][local]") {
   TestMachine machine("ti74", "ti74");
   auto& core = machine.session().core();
