@@ -10,9 +10,11 @@
 #include "cores/snes/cartridge.h"
 #include "cores/snes/controllers.h"
 #include "cores/snes/header.h"
+#include "cores/snes/msu1.h"
 #include "cores/snes/super_game_boy.h"
 #include "devices/soc/game_boy/cartridge.h"
 #include "devices/soc/game_boy/game_boy_chip.h"
+#include "host/media/media_files.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -21,7 +23,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <initializer_list>
+#include <random>
 #include <span>
 #include <string>
 #include <string_view>
@@ -117,6 +121,140 @@ TEST_CASE("Super Nintendo: the Barcode Battler's interface", "[snes][barcode]") 
   CHECK(bench.read(28) == 0x000E008);
   CHECK(bench.read(28) == 0x0000073);
   CHECK(bench.read(24) == 0x513537);
+}
+
+namespace {
+
+std::vector<std::uint8_t> msu_track(std::uint32_t loop, std::initializer_list<std::int16_t> samples) {
+  std::vector<std::uint8_t> out = {'M', 'S', 'U', '1'};
+  for (int i = 0; i < 4; ++i) {
+    out.push_back(static_cast<std::uint8_t>(loop >> (8 * i)));
+  }
+  for (const auto sample : samples) {
+    for (int side = 0; side < 2; ++side) {
+      out.push_back(static_cast<std::uint8_t>(sample));
+      out.push_back(static_cast<std::uint8_t>(sample >> 8));
+    }
+  }
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("Super Nintendo: the MSU-1 reads its data and plays its tracks", "[snes][msu1]") {
+  const std::vector<std::uint8_t> rom(0x8000, 0xEA);
+  const std::vector<std::uint8_t> data = {10, 11, 12, 13};
+  const auto once = msu_track(0, {1000, 2000});
+  const auto round = msu_track(1, {100, 200, 300});
+  const std::vector<emu::NamedFile> files = {
+      {"Game.sfc", rom}, {"Game.msu", data}, {"Game-1.pcm", once}, {"Game-12.pcm", round}, {"Game.txt", data}};
+  const auto image = Msu1Pack::bundle(files);
+  REQUIRE(image.has_value());
+  auto pack = Msu1Pack::open(*image);
+  REQUIRE(pack.has_value());
+  CHECK(std::ranges::equal(pack->rom, rom));
+  CHECK(pack->tracks.size() == 2);
+  CHECK_FALSE(Msu1Pack::open(rom).has_value());
+  CHECK_FALSE(Msu1Pack::bundle(std::span(files).first(1)).has_value());
+  for (const std::size_t size : {std::size_t{10}, std::size_t{30}, image->size() - 1}) {
+    CHECK_FALSE(Msu1Pack::open(std::span(*image).first(size)).has_value()); // cut short
+  }
+
+  Msu1 chip;
+  chip.insert(std::move(*pack));
+  chip.power_on(0);
+  std::string name;
+  for (unsigned i = 2; i < 8; ++i) {
+    name += static_cast<char>(chip.read(i));
+  }
+  CHECK(name == "S-MSU1");
+  const auto seek = [&](std::uint8_t to) {
+    chip.write(0, to);
+    for (unsigned i = 1; i < 4; ++i) {
+      chip.write(i, 0);
+    }
+  };
+  seek(2);
+  CHECK(chip.read(1) == 12);
+  CHECK(chip.read(1) == 13);
+  CHECK(chip.read(1) == 0); // after its end
+
+  const auto choose = [&](std::uint8_t track) {
+    chip.write(4, track);
+    chip.write(5, 0);
+  };
+  choose(5);
+  CHECK((chip.read(0) & 0x08) != 0); // isn't there
+  choose(1);
+  CHECK((chip.read(0) & 0x38) == 0);
+  chip.write(6, 255);
+  chip.write(7, 1);
+  CHECK((chip.read(0) & 0x10) != 0);
+  chip.steps().clear();
+  chip.run_to(10, false);
+  REQUIRE(chip.steps().size() == 3); // two samples, and silence
+  CHECK(chip.steps()[0].left == 1000);
+  CHECK(chip.steps()[1].right == 2000);
+  CHECK(chip.steps()[2].left == 0);
+  CHECK((chip.read(0) & 0x10) == 0);
+
+  // one that goes round from its second sample, left and taken up again
+  choose(12);
+  chip.write(7, 3);
+  chip.steps().clear();
+  chip.run_to(14, false);
+  REQUIRE(chip.steps().size() == 4);
+  CHECK(chip.steps()[2].left == 300);
+  CHECK(chip.steps()[3].left == 0);
+  chip.write(7, 4); // it stops, to go on later
+  choose(1);
+  choose(12);
+  chip.write(7, 1);
+  chip.steps().clear();
+  chip.run_to(15, false);
+  REQUIRE(chip.steps().size() == 1);
+  CHECK(chip.steps()[0].left == 200);
+}
+
+TEST_CASE("Super Nintendo: a game with the MSU-1's files beside it is one medium", "[snes][msu1]") {
+  const auto folder =
+      std::filesystem::temp_directory_path() / ("vitrine-msu-" + std::to_string(std::random_device{}()));
+  std::filesystem::create_directories(folder);
+  const auto write = [&](const char* name, std::span<const std::uint8_t> bytes) {
+    std::ofstream(folder / name, std::ios::binary)
+        .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  };
+  // It plays track 1 over and over, and keeps what the chip says.
+  auto rom = numbered(0x8000, 0x7FB0, 0x20, 0, 0);
+  const std::vector<std::uint8_t> program = {
+      0x78,                                     // SEI
+      0xA9, 0x01, 0x8D, 0x04, 0x20,             // LDA #1, STA 2004
+      0x9C, 0x05, 0x20,                         // STZ 2005
+      0xA9, 0xFF, 0x8D, 0x06, 0x20,             // LDA #FF, STA 2006
+      0xA9, 0x03, 0x8D, 0x07, 0x20,             // LDA #3, STA 2007
+      0xAD, 0x00, 0x20, 0x85, 0x10,             // LDA 2000, STA 10
+      0xAD, 0x02, 0x20, 0x85, 0x11, 0x80, 0xF4, // LDA 2002, STA 11, and again
+  };
+  std::ranges::copy(program, rom.begin() + 0x10);
+  write("Game.sfc", rom);
+  write("Game.msu", {});
+  write("Game-1.pcm", msu_track(0, {8000, 8000, -8000, -8000}));
+  write("Other-1.pcm", msu_track(0, {1}));
+  {
+    TestMachine machine("snes", "snes");
+    auto files = host::read_media_files(folder / "Game.sfc", *machine.session().core().service<emu::MediaBay>(), 0);
+    REQUIRE(files.size() == 1);
+    CHECK(files.front().path.ends_with("|+"));
+    machine.session().insert_media(0, std::move(files.front().data), files.front().name);
+    machine.run(4);
+    const auto domains = machine.session().core().service<emu::MemoryDomains>();
+    REQUIRE(domains != nullptr);
+    auto* ram = domains->find("System Bus");
+    REQUIRE(ram != nullptr);
+    CHECK(ram->peek(0x7E0010) == 0x32); // plays, repeats, and its revision
+    CHECK(ram->peek(0x7E0011) == 'S');
+  }
+  std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("Super Nintendo: a cartridge's header is found, and says what it is", "[snes]") {

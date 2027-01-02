@@ -1452,6 +1452,8 @@ add_library(vitrine_snes STATIC
   snes/controllers.cpp
   snes/controllers.h
   snes/divider.h
+  snes/msu1.cpp
+  snes/msu1.h
   snes/super_game_boy.cpp
   snes/super_game_boy.h
 )

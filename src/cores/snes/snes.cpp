@@ -23,6 +23,7 @@
 #include "cores/shared/w65816_debug.h"
 #include "cores/snes/cartridge.h"
 #include "cores/snes/controllers.h"
+#include "cores/snes/msu1.h"
 #include "devices/soc/s_cpu/s_cpu.h"
 #include "devices/soc/snes_sound/snes_sound.h"
 #include "devices/video/snes_ppu/snes_ppu.h"
@@ -161,11 +162,16 @@ public:
         model_(model), ppu_(model.pal), cpu_(*this, model.pal), hands_(controller_),
         barcodes_(controller_, params.message), chosen_{chosen_device(params.sync_settings.get_string("port1")),
                                                         chosen_device(params.sync_settings.get_string("port2"))},
-        cartridge_slot_({"cartridge", "Cartridge", {"sfc", "smc", "swc", "fig", "bin"}, false}, check_image,
-                        [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-                          image_.assign(image.begin(), image.end());
-                          insert(restored);
-                        }),
+        cartridge_slot_(
+            {"cartridge", "Cartridge", {"sfc", "smc", "swc", "fig", "bin"}, false}, check_image,
+            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+              auto pack = Msu1Pack::open(image);
+              const auto rom = pack ? pack->rom : image;
+              image_.assign(rom.begin(), rom.end());
+              msu_.insert(pack ? std::move(*pack) : Msu1Pack{});
+              insert(restored);
+            },
+            Msu1Pack::bundle),
         small_slot_({"small",
                      "Small cartridge (Super Game Boy, Sufami Turbo A, Satellaview)",
                      {"gb", "gbc", "sgb", "st", "bs"},
@@ -251,7 +257,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("snes", 1, [&] {
+    archive.section("snes", 2, [&] {
       cartridge_slot_.sync_state(archive);
       small_slot_.sync_state(archive);
       second_slot_.sync_state(archive);
@@ -275,6 +281,9 @@ public:
       ended_ = std::min<std::uint8_t>(ended_, static_cast<std::uint8_t>(ends_.size()));
       archive.sync_array("ends", std::span(ends_));
       archive.sync_array("levels", std::span(levels_));
+      archive.sync("levels_msu_left", msu_levels_[0]);
+      archive.sync("levels_msu_right", msu_levels_[1]);
+      msu_.sync_state(archive);
       sync_waiting(archive);
     });
   }
@@ -333,6 +342,9 @@ private:
 
   // ---- the cartridge ----
   static void check_image(std::span<const std::uint8_t> image, const std::string& /*name*/) {
+    if (const auto pack = Msu1Pack::open(image)) {
+      image = pack->rom;
+    }
     if (image.size() < Cartridge::kSmallest || image.size() > Cartridge::kLargest) {
       throw std::runtime_error("a Super Nintendo cartridge has 32K to 16M");
     }
@@ -479,6 +491,7 @@ private:
     }
     ppu_.power_on();
     sound_.power_on();
+    msu_.power_on(music_time(clock_));
     sound_start_ = clock_;
     cpu_.power_on();
     start();
@@ -489,6 +502,7 @@ private:
     ram_address_ = 0;
     ppu_.reset();
     sound_.reset();
+    msu_.power_on(music_time(clock_));
     cpu_.reset();
     start();
   }
@@ -519,7 +533,14 @@ private:
       debug_.ram_access(address, false);
       return ram_[*place];
     }
-    return is_console(address) ? read_console(address & 0xFF, open) : cartridge_.read(address, open);
+    if (is_console(address)) {
+      return read_console(address & 0xFF, open);
+    }
+    if (Msu1::answers(address) && msu_.is_there()) {
+      msu_.run_to(music_time(clock_), sound_.dsp().muted());
+      return msu_.read(address & 7);
+    }
+    return cartridge_.read(address, open);
   }
   void write(std::uint32_t address, std::uint8_t value) {
     if (const auto place = ram_place(address)) {
@@ -527,6 +548,9 @@ private:
       ram_[*place] = value;
     } else if (is_console(address)) {
       write_console(address & 0xFF, value);
+    } else if (Msu1::answers(address) && msu_.is_there()) {
+      msu_.run_to(music_time(clock_), sound_.dsp().muted());
+      msu_.write(address & 7, value);
     } else {
       cartridge_.write(address, value);
     }
@@ -639,6 +663,8 @@ private:
     return model_.pal ? std::pair<std::int64_t, std::int64_t>{68'352, 709'379}
                       : std::pair<std::int64_t, std::int64_t>{31'328, 328'125};
   }
+  // The MSU-1's samples that have begun by then.
+  [[nodiscard]] std::int64_t music_time(std::int64_t clock) const { return clock * Msu1::kRate / clock_hz_; }
   void follow_with_sound() { sound_.run_to(sound_time(clock_)); }
 
   void end_picture() {
@@ -680,6 +706,24 @@ private:
       }
       steps->erase(steps->begin(), later);
     }
+    if (msu_.is_there() || !msu_.steps().empty()) {
+      play_music(start, end);
+    }
+  }
+
+  void play_music(std::int64_t start, std::int64_t end) {
+    constexpr int kFull = 75;
+    msu_.run_to(music_time(end), sound_.dsp().muted());
+    auto& steps = msu_.steps();
+    const auto time = [&](const Msu1::Step& step) { return (step.sample * clock_hz_ + Msu1::kRate - 1) / Msu1::kRate; };
+    const auto later = std::ranges::find_if(steps, [&](const Msu1::Step& step) { return time(step) >= end; });
+    for (auto step = steps.begin(); step != later; ++step) {
+      const std::array<std::int32_t, 2> next = {step->left * volume_ / kFull, step->right * volume_ / kFull};
+      synth_.add_delta(static_cast<std::uint32_t>(std::max<std::int64_t>(time(*step) - start, 0)),
+                       next[0] - msu_levels_[0], next[1] - msu_levels_[1]);
+      msu_levels_ = next;
+    }
+    steps.erase(steps.begin(), later);
   }
 
   // The samples that belong to the next frame.
@@ -728,6 +772,8 @@ private:
 
   int volume_ = 75;
   std::array<std::int32_t, 2> levels_{};
+  Msu1 msu_;
+  std::array<std::int32_t, 2> msu_levels_{};
   bool renders_ = true;
   bool interrupted_ = false; // for the debugger
   VideoView view_{};

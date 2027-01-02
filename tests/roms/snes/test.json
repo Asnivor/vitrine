@@ -584,6 +584,16 @@
         "memory": "5ce6aaecef022a80",
         "lag_frames": 11
       }
+    },
+    {
+      "name": "The MSU-1's answers and its music",
+      "sync": {
+        "model": "snes"
+      },
+      "media": {
+        "cartridge": "msu1.bin"
+      },
+      "frames": 120
     }
   ]
 }

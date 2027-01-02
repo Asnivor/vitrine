@@ -31,6 +31,8 @@ public:
   // One step; true if it finished a sample.
   bool step();
   [[nodiscard]] std::array<int, 2> sample() const { return sample_; }
+  // The sound is switched off, that of a chip in the cartridge too.
+  [[nodiscard]] bool muted() const { return muted_; }
 
   void sync_state(emu::StateArchive& archive);
 

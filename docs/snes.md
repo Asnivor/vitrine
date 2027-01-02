@@ -46,6 +46,11 @@ The chips that some cartridges have:
 | MCC | the Satellaview's cartridge | the cartridge itself, see below |
 | Sharp's clock | Daikaijuu Monogatari II | none; both clocks begin on the first of January 1995 and go by the console's time |
 
+| MSU-1 | games changed by their players for CD-quality music or video | files beside the ROM: `<game>.msu` and the music, `<game>-<number>.pcm` |
+
+The MSU-1's files may also be in one zip with the ROM. They are held in memory, 1.5 GB at most, and a movie or a state needs them as they were. The
+chip answers at once: its two "busy" marks are never set.
+
 A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks.
 
 Two more slots take the small cartridges that go into others:
@@ -90,6 +95,8 @@ In the issue tracker, under [`core: snes`](https://github.com/Asnivor/vitrine/is
   turned layer, the sound unit with a program of its own, and every button of two pads.
 - Far East of Eden Zero's own check of its cartridge finds the SPC7110, the RAM and the clock all right.
 - `tests/roms/snes/sgb.asm` and `sgbgame.asm`: a Super Game Boy of our own and its game: the header's messages, the picture's rows, two players' buttons.
+- `tests/roms/snes/msu.asm`: a game of our own for the MSU-1: its name, its data, a missing track, and a tone of 441 Hz. No game that its players changed
+  for the MSU-1 has been tried yet.
 - `[super_game_boy]`: the ICD2 by itself, mooneye's programs on both chips and games in both (local).
 - `[snes]`: headers, maps and controllers by themselves; cartridges in every model (local). `[s_cpu]`, `[snes_ppu]`, `[snes_sound]`, `[spc700]`, `[s_dsp]`,
   `[upd7725]`, `[superfx]`, `[sa1]`, `[hg51b]`, `[sdd1]`, `[spc7110]`, `[rtc4513]`, `[bs_memory]`: the chips.

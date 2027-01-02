@@ -223,6 +223,10 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   const bool sheet = ext == ".cue";
   const bool program = ext == ".nex" && !dir.empty();
   const bool visual_memory = ext == ".vmi";
+  // A Super Nintendo game with the MSU-1's files, <game>.msu and its music, <game>-<number>.pcm
+  const bool msu = ext == ".sfc" || ext == ".smc" || ext == ".swc" || ext == ".fig";
+  constexpr std::uintmax_t kMaxMusic = 1536u << 20; // altogether: it is all held in memory
+  std::uintmax_t music = 0;
   auto set = sheet ? cue_sheet_files(file)
              : program
                  ? program_folder(file)
@@ -235,10 +239,28 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
     if (program) {
       break;
     }
-    if (!e.is_regular_file(ec) || e.file_size(ec) > kMaxBytes) {
+    if (!e.is_regular_file(ec)) {
       continue;
     }
     const auto& p = e.path();
+    if (msu) {
+      const auto other = lower(utf8(p.stem()));
+      const auto type = lower(utf8(p.extension()));
+      if ((type == ".msu" && other == stem) || (type == ".pcm" && other.starts_with(stem + "-"))) {
+        music += e.file_size(ec);
+        if (music > kMaxMusic) {
+          throw std::runtime_error(utf8(file.filename()) + " has more than 1.5 GB of MSU-1 files beside it");
+        }
+        set.push_back(p);
+        continue;
+      }
+      if (p.filename() != file.filename()) {
+        continue;
+      }
+    }
+    if (e.file_size(ec) > kMaxBytes) {
+      continue;
+    }
     if (visual_memory) {
       if (lower(utf8(p.extension())) == ".vms") {
         set.push_back(p);
