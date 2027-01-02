@@ -5,6 +5,7 @@
 
 #include "host/movie/movie_session.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 namespace vitrine::host {

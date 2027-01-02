@@ -19,6 +19,7 @@
 #include <format>
 #include <fstream>
 #include <stdexcept>
+#include <utility>
 
 #ifdef _WIN32
 #define VITRINE_POPEN _popen

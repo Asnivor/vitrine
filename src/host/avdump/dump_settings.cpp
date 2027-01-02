@@ -11,6 +11,7 @@
 #include <array>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 namespace vitrine::host {
 
