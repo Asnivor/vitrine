@@ -215,8 +215,8 @@ private:
     if (!dma_on_ || moving_) {
       return;
     }
-    for (int index = next_channel();
-         index >= 0 && channels_[static_cast<std::size_t>(index)].burst() && dma_time_ <= time_;
+    // One that has begun keeps the bus between its units as well.
+    for (int index = next_channel(); index >= 0 && channels_[static_cast<std::size_t>(index)].burst();
          index = next_channel()) {
       while (next_channel() == index) {
         transfer(index);

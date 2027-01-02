@@ -151,6 +151,7 @@ std::uint32_t Sh7604<Link>::read_inside(std::uint32_t address) {
     return 0;
   }
   if (offset >= 0x100) {
+    finish_burst(); // these units are on the bus that the DMA has
     const std::uint32_t value = read_long_register(offset & 0x1FC);
     if constexpr (kBytes == 4) {
       return value;
@@ -176,6 +177,7 @@ void Sh7604<Link>::write_inside(std::uint32_t address, std::uint32_t value) {
     return;
   }
   if (offset >= 0x100) {
+    finish_burst();
     if constexpr (kBytes == 4) {
       write_long_register(offset, value);
     } else {
@@ -728,14 +730,13 @@ void Sh7604<Link>::wake() {
 
 template <class Link>
 void Sh7604<Link>::jump_late(std::uint32_t target) {
-  const std::uint32_t branch = pc_ - 2;
   slot_ = true;
   const std::uint32_t op = fetch(pc_);
   here_ = target + 2;
   this->execute(op);
   slot_ = false;
   if (std::exchange(bad_slot_, false)) {
-    raise(kIllegalSlot, branch);
+    raise(kIllegalSlot, target); // what is saved is where the jump goes (the manual's 4.5.3)
     return;
   }
   ++time_;

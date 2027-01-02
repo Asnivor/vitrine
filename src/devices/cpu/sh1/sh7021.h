@@ -219,7 +219,6 @@ private:
   bool ready_ = false;
   std::uint16_t fetched_ = 0;
   int fetch_clocks_ = 1;
-  std::uint32_t jump_at_ = 0; // of the jump before a slot
   std::uint32_t target_ = 0;
   enum class Jump : std::uint8_t { None, Now, Late } jump_ = Jump::None;
 

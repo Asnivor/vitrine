@@ -23,6 +23,8 @@ Mega-CD games share 8K of memory in the console, which Vitrine saves for you. If
 
 A 32X game needs one of the three models with a 32X, of the same region as the game. The 32X also needs its three small boot ROMs in the firmware folder. Ordinary cartridges run on these models too.
 
+Six games on CD want a Mega-CD and a 32X together, such as *Corpse Killer* and *Surgical Strike*. Choose the model with both. It needs the boot ROM of the second Mega-CD besides the three of the 32X, and plays ordinary Mega-CD and 32X games as well.
+
 ## LaserActive
 
 Pioneer's LaserActive opens on its own player screen, from which you start a disc. It plays CDs, cartridges and the Mega LD games on LaserDisc.

@@ -54,6 +54,29 @@ TEST_CASE("32X: games start (local)", "[mega32x]") {
   }
 }
 
+TEST_CASE("32X: discs made for the Mega-CD and the 32X together start (local)", "[mega32x][megacd]") {
+  const auto folder = cores::testing::kLocalData / "consoles/megacd32x";
+  // Corpse Killer asks the DMA how far it is during a burst; Surgical Strike has a jump in another jump's slot.
+  for (const char* disc : {"Corpse Killer (USA) (Sega CD 32X).chd", "Surgical Strike (Brazil) (Sega CD 32X).chd"}) {
+    DYNAMIC_SECTION(disc) {
+      if (!std::filesystem::exists(folder / disc))
+        SKIP("tests/data/local/consoles/megacd32x isn't there");
+      TestMachine machine("megadrive", "genesis_cd_32x");
+      machine.insert_file("cdrom", folder / disc);
+      machine.run(600);
+      machine.press({"P1 Start"}, 10, 1400);
+      // Each picture of the film is another, down to its last lines.
+      int most = 0;
+      for (int count = 0; count < 100 && most <= 120; ++count) {
+        const auto before = machine.picture();
+        machine.run(15);
+        most = std::max(most, machine.rows_changed(before));
+      }
+      CHECK(most > 120);
+    }
+  }
+}
+
 TEST_CASE("32X: an ordinary cartridge runs through it (local)", "[mega32x]") {
   // Without the 32X switched on, the console sees the cartridge as ever.
   TestMachine machine("megadrive", "genesis_32x");

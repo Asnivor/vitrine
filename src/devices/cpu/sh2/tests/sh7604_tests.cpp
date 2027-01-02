@@ -106,7 +106,7 @@ TEST_CASE("SH-2: the instruction after a jump comes first, and must not be a jum
   CHECK(board.cpu.reg(1) == 15);
   CHECK(board.cpu.reg(3) == 15);
   CHECK(board.cpu.reg(15) == Board::kStack - 8);
-  CHECK(board.get(Board::kStack - 8) == Board::kStart + 0x0E); // the jump's own address
+  CHECK(board.get(Board::kStack - 8) == Board::kStart + 0x14); // where the jump goes
   CHECK(board.get(Board::kStack - 4) == board.cpu.status());
 }
 
@@ -174,6 +174,32 @@ TEST_CASE("SH-2: DMA in a burst, and its interrupt", "[sh2]") {
     board.cpu.step();
   }
   CHECK(board.cpu.reg(12) == 1);
+}
+
+TEST_CASE("SH-2: a burst keeps the program from the DMA's own registers, too", "[sh2]") {
+  // Corpse Killer (CD and 32X) counts while it asks whether the copy has ended, and stops it when it has counted
+  // enough.
+  Board board({0xDE08, 0xD109, 0x1E10, 0xD109, 0x1E11, 0xE140, 0x1E12, 0x910F, 0x1E13, 0xE101, 0x1E1C, 0x50E3, 0xE200,
+               0x1E2C, 0x51E2, 0xAFFE, 0x0009, 0x0009, 0xFFFF, 0xFF80, 0x0000, 0x1000, 0x0000, 0x2000, 0x5A11, 0x0009});
+  for (std::uint32_t index = 0; index < 0x40; ++index) {
+    board.put(0x1000 + index * 4, 0x01010101 * (index + 1));
+  }
+  board.access = 7;
+  board.run(0x1E);
+  CHECK(board.cpu.reg(0) == 0x5A13); // at the first look
+  CHECK(board.cpu.reg(1) == 0);
+  CHECK(board.get(0x2000 + 0x3F * 4) == 0x40404040);
+}
+
+TEST_CASE("SH-2: after a jump in another jump's slot the handler goes back to where the first one leads", "[sh2]") {
+  // Surgical Strike (CD and 32X) has one behind an RTS, and a handler that only returns.
+  Board board({0xB004, 0xE101, 0xE202, 0xAFFE, 0x0009, 0x0009, 0x000B, 0xB001, 0x0009, 0x0009, 0x002B, 0x7301});
+  constexpr std::uint32_t kVector = 6;
+  board.put(kVector * 4, Board::kStart + 0x14);
+  board.run(0x06);
+  CHECK(board.cpu.reg(1) == 1);
+  CHECK(board.cpu.reg(2) == 2);
+  CHECK(board.cpu.reg(15) == Board::kStack);
 }
 
 TEST_CASE("SH-2: the divider takes its time, and tells of an overflow", "[sh2]") {

@@ -44,6 +44,7 @@ Changes that users will notice. For the technical details see the commit history
 - Amiga: original disks whose loader reads a whole track in one go start, such as *Datastorm*'s.
 - Master System: the 3-D games no longer flicker. Vitrine puts the 3-D glasses on by itself when a game is in 3-D, and shows the left eye's picture. **3-D Glasses** in the settings has the other choices.
 - Mega Drive: light guns. The Menacer and two Justifiers go into the second port by themselves for the games made for them, such as *T2: The Arcade Game* and *Lethal Enforcers*. Aim and shoot with the mouse.
+- Mega Drive: models with the Mega-CD and the 32X together, for the six games on CD that want both, such as *Corpse Killer* and *Surgical Strike*.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 - 3DO: a mouse, a light gun and a joystick can be plugged in (**Player 1 holds**, **Player 2 holds**). *Mad Dog McCree*, which stayed black, starts.
 - Amiga: a saved state brings a hard disk of any size back as it was. Disks over 128 MB were lost. States and rewinding also need much less memory with a hard disk in, because they hold only what was written to it.

@@ -17,6 +17,7 @@ Sega's console of 1988 with a 68000, a Z80 for the sound, a YM2612 and its own v
 | Wondermega and Wondermega M2 (Japan), X'Eye and CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan) | either | both in one case |
 | Pioneer LaserActive with Sega's module (America, Japan) | 315-5313 | both in the player; LaserDiscs, CDs and cartridges ([`megacd.md`](megacd.md)) |
 | Genesis with 32X, Mega Drive with 32X, Mega Drive with Super 32X | 315-5660 | a second console with the 32X in its slot; needs its three boot ROMs |
+| Genesis with Sega CD and 32X, Mega Drive with Mega-CD and 32X, with Super 32X | 315-5660 | the second Mega-CD and the 32X together, for the six games on disc that want both |
 
 American and Japanese ones have 262 lines and a 68000 at 7.67 MHz, European ones 313 lines and 7.60 MHz. Many games look at the region and refuse
 another console.
@@ -87,7 +88,11 @@ between the console and the cartridge. `cores/megadrive/mega_32x`:
   by a palette, 32,768 colours, runs of one colour. Dots with bit 15 lie over the console's picture, the others show where the console has nothing.
 - With 256 dots on the console the picture is made on 1280, as the 32X always has 320.
 - An ordinary cartridge finds the console as if the 32X weren't there.
-- The CD with a 32X on it (six discs) isn't here: no disc was at hand.
+- The memory is refreshed every 356 clocks, for 7, as the boot program and the SH7604's manual have it.
+- Together with the Mega-CD (`genesis_cd_32x` and its two sisters) the 32X finds no cartridge, and says so in the SH-2s' register. The first
+  4M stay the CD's; 800000-9FFFFF are the 32X's, so a backup RAM cartridge has no place beside it. Its games load the SH-2s' program through the
+  frame buffer. Two needed something that no cartridge had: *Corpse Killer* asks the DMA how far it is during a burst, and must wait for the
+  answer; *Surgical Strike* has a jump in another jump's slot, and the exception must come back to where the first one leads.
 
 ## Notes
 

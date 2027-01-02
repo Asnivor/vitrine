@@ -171,6 +171,7 @@ public:
     queue_.clear();
     stalled_ = false;
     bus_free_ = now;
+    refresh_ = now;
     video_ = {};
     latched_ = {};
     raster_ = {};
@@ -575,7 +576,20 @@ private:
     locked_ = locks;
     return time;
   }
+  // The memory's refresh takes the bus from everybody. The boot program sets it up: MCR 0AB8h, RTCSR 8, RTCOR 59h. By
+  // the SH7604's manual (figure 7.25) that is every 4 * 89 clocks, one for the precharge, one for the command, and 3
+  // + 2.
+  void refresh(std::int64_t time) {
+    constexpr int kEvery = 4 * 89;
+    constexpr int kTakes = 1 + 1 + 3 + 2;
+    if (time >= refresh_) {
+      const std::int64_t last = refresh_ + (time - refresh_) / kEvery * kEvery;
+      bus_free_ = std::max(bus_free_, last) + kTakes;
+      refresh_ = last + kEvery;
+    }
+  }
   std::int64_t wait_for_bus(std::int64_t time, int clocks) {
+    refresh(time);
     if (leads_ && (second_ ? master_ : slave_).time() < time) {
       bring_up_other(time, clocks);
       if (wants_.time == kNever) {
@@ -746,6 +760,7 @@ private:
     if (held_ && !on) {
       master_.reset(reached_);
       slave_.reset(reached_);
+      refresh_ = reached_;
       set_levels();
       set_requests();
     }
@@ -1152,6 +1167,7 @@ private:
   std::int64_t reached_ = 0;
   std::int64_t frame_start_ = 0;
   std::int64_t bus_free_ = 0;
+  std::int64_t refresh_ = 0; // the next one
   bool stalled_ = false; // an SH-2 wants the cartridge while the console has it
 
   bool enabled_ = false;
@@ -1211,6 +1227,7 @@ void Mega32x::Unit::sync_state(emu::StateArchive& archive) {
     archive.sync("reached", reached_);
     archive.sync("frame_start", frame_start_);
     archive.sync("bus_free", bus_free_);
+    archive.sync("refresh", refresh_);
     archive.sync("stalled", stalled_);
     archive.sync("enabled", enabled_);
     archive.sync("held", held_);

@@ -27,7 +27,8 @@ memory. Beyond that:
 - A product is ready two or four clocks later; whoever reads it sooner waits, and so does the next but one product.
 - A write goes on beside the program until the next access outside.
 - The divider takes 39 clocks beside the program.
-- DMA has its own time on the bus. In a burst the program waits at its next access outside; otherwise they take turns.
+- DMA has its own time on the bus. In a burst the program waits at its next access outside, or to the DMA, the
+  divider or the bus control, which are on the same bus inside; otherwise they take turns.
 
 - `TAS` tells the Link, if it has `sh2_lock`, that the bus stays this processor's until it has written.
 

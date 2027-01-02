@@ -105,7 +105,7 @@ struct Model {
     return bios != nullptr && std::string_view(bios).starts_with("megadrive.laseractive");
   }
 };
-constexpr std::array<Model, 26> kModels = {
+constexpr std::array<Model, 29> kModels = {
     {{"genesis", "Genesis (America)", "Sega 315-5313", false, true, false, false, false},
      {"megadrive", "Mega Drive (Europe)", "Sega 315-5313", true, true, false, false, false},
      {"megadrive_jp", "Mega Drive (Japan)", "Sega 315-5313", false, false, false, false, false},
@@ -141,7 +141,13 @@ constexpr std::array<Model, 26> kModels = {
      {"genesis_32x", "Genesis with 32X (America)", "Sega 315-5660", false, true, true, false, false, nullptr, true},
      {"megadrive_32x", "Mega Drive with 32X (Europe)", "Sega 315-5660", true, true, true, false, false, nullptr, true},
      {"megadrive_32x_jp", "Mega Drive with Super 32X (Japan)", "Sega 315-5660", false, false, true, false, false,
-      nullptr, true}}};
+      nullptr, true},
+     {"genesis_cd_32x", "Genesis with Sega CD and 32X (America)", "Sega 315-5660", false, true, true, false, false,
+      "megadrive.segacd2", true},
+     {"megadrive_cd_32x", "Mega Drive with Mega-CD and 32X (Europe)", "Sega 315-5660", true, true, true, false, false,
+      "megadrive.megacd2", true},
+     {"megadrive_cd_32x_jp", "Mega Drive with Mega-CD and Super 32X (Japan)", "Sega 315-5660", false, false, true,
+      false, false, "megadrive.megacd2_jp", true}}};
 
 const Model& find_model(std::string_view value) {
   const auto found = std::ranges::find(kModels, value, &Model::value);
@@ -318,11 +324,11 @@ public:
       add_domain(*backup_domain_);
     }
     if (x32_) {
-      program_domain_.emplace("32X SDRAM", x32_->memory());
-      word_domain_.emplace("32X Frame buffers", x32_->frame_buffers());
+      x32_domain_.emplace("32X SDRAM", x32_->memory());
+      buffer_domain_.emplace("32X Frame buffers", x32_->frame_buffers());
       palette_domain_.emplace("32X Palette", x32_->colours());
-      add_domain(*program_domain_);
-      add_domain(*word_domain_);
+      add_domain(*x32_domain_);
+      add_domain(*buffer_domain_);
       add_domain(*palette_domain_);
     }
     put_settings(params.settings);
@@ -655,6 +661,9 @@ private:
   [[nodiscard]] bool in_mega_cd(std::uint32_t address) const {
     return (address & 0xC00000) == (cartridge_.present() ? 0x400000U : 0U);
   }
+  // The 32X's picture, and its two windows to the cartridge. Its vectors for the 68000 are seen with a cartridge only:
+  // with a CD's game the first 4M are the CD's.
+  [[nodiscard]] bool is_32x(std::uint32_t address) const { return x32_ && address >= 0x800000; }
   // Sega's cartridge with 128K for what the CD's games keep: its size at 400001h, the RAM from 600001h, a switch at
   // 700001h. It leaves the CD in its place.
   std::uint16_t read_extra_ram(std::uint32_t address, std::uint16_t open) const {
@@ -988,7 +997,7 @@ private:
       if (in_mega_cd(address)) {
         return cd_->read(address & 0x3FFFFE, open, clock_);
       }
-      if (!cartridge_.present()) {
+      if (!cartridge_.present() && !is_32x(address)) {
         return read_extra_ram(address, open);
       }
     }
@@ -1036,7 +1045,7 @@ private:
         cd_->write(address & 0x3FFFFE, value, lanes, clock_);
         return;
       }
-      if (cd_ && !cartridge_.present()) {
+      if (cd_ && !cartridge_.present() && !is_32x(address)) {
         write_extra_ram(address, static_cast<std::uint8_t>(value));
         return;
       }
@@ -1525,6 +1534,8 @@ private:
   ByteSpanDomain cartridge_ram_domain_{"Cartridge RAM", std::span<std::uint8_t>{}};
   std::optional<WordDomain> program_domain_;
   std::optional<WordDomain> word_domain_;
+  std::optional<WordDomain> x32_domain_;
+  std::optional<WordDomain> buffer_domain_;
   std::optional<ByteSpanDomain> sample_domain_;
   std::optional<ByteSpanDomain> backup_domain_;
   std::optional<WordDomain> palette_domain_;
@@ -1622,6 +1633,16 @@ public:
           part.video = "Sega 315-5660; the 32X's own picture of 32,768 colours";
           part.sound = "Yamaha YM3438, SN76489 in the video chip, pulses of the 32X";
           part.memory = "64K, 64K for the picture, 8K for the sound; the 32X's 256K, 256K for its picture";
+        }
+        if (cd && model.with_32x) {
+          part.processor = model.pal ? "Motorola 68000, 7.60 MHz; Motorola 68000, 12.5 MHz; two Hitachi SH7604 (SH-2), "
+                                       "22.8 MHz; Zilog Z80, 3.55 MHz"
+                                     : "Motorola 68000, 7.67 MHz; Motorola 68000, 12.5 MHz; two Hitachi SH7604 (SH-2), "
+                                       "23.0 MHz; Zilog Z80, 3.58 MHz";
+          part.sound = "Yamaha YM3438, SN76489 in the video chip, Ricoh RF5C164, CD, pulses of the 32X";
+          part.memory =
+              "64K, 64K for the picture, 8K for the sound; the CD's 512K, 256K, 64K for samples, 8K kept; the "
+              "32X's 256K, 256K for its picture";
         }
         parts.push_back(part);
       }

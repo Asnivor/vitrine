@@ -846,7 +846,7 @@ void Sh7021<Link>::step() {
     port_only_inside_ = false;
     if (std::exchange(bad_slot_, false)) {
       external_ = true;
-      raise(kIllegalSlot, jump_at_);
+      raise(kIllegalSlot, next); // what is saved is where the jump goes
     } else if (std::exchange(fault_, false)) {
       external_ = true;
       raise(kAddressError, here_);
@@ -861,7 +861,6 @@ void Sh7021<Link>::step() {
     ready_ = true;
     slot_ = jump_ == Jump::Late;
     pc_ = slot_ ? target_ : next + 2;
-    jump_at_ = at;
   }
   ++time_;
   if (dma_busy_) {
@@ -967,7 +966,6 @@ void Sh7021<Link>::sync_state(emu::StateArchive& archive) {
     archive.sync("op_at", op_at_);
     archive.sync("ready", ready_);
     archive.sync("fetch_clocks", fetch_clocks_);
-    archive.sync("jump_at", jump_at_);
     archive.sync("accessed", accessed_);
     archive.sync("loaded_dynamic", loaded_dynamic_);
     archive.sync("returned", returned_);
