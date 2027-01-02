@@ -15,6 +15,7 @@
 #include "utl/primitives/ByteView.h"
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -105,6 +106,9 @@ private:
     // Vitrine: writable views handed out since the buffer was made (see vitrineWrites)
     u64 vitrineWriteCount = 0;
 
+    // Vitrine: what the pages held before they were first modified (see vitrineKeepOriginals)
+    bool vitrineKeeps = false;
+    std::map<isize, std::vector<u8>> vitrineOriginals;
 
     //
     // Initializing
@@ -175,6 +179,13 @@ public:
 
     // Vitrine: goes up with each write, so a caller can tell that something new was written
     u64 vitrineWrites() const { return vitrineWriteCount; }
+
+    /* Vitrine: what the buffer holds now is the original. From here on, only what is written counts as modified, and
+     * vitrineRevert() takes it back. So a snapshot needs to hold no more of a disk in memory than what was written.
+     */
+    void vitrineKeepOriginals();
+    bool vitrineKeepsOriginals() const { return vitrineKeeps; }
+    void vitrineRevert();
 
     // Vitrine: calls f(offset, bytes, length) for each modified page, in order (for a snapshot of what was written)
     template <class F>

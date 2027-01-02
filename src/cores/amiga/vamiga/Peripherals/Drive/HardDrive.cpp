@@ -364,7 +364,10 @@ constexpr i64 diskIsOmitted = -2;
 bool
 HardDrive::snapshotable() const
 {
-    return image && config.snapshot && size() <= hdrSnapshotLimit * 1024 * 1024;
+  // Vitrine: of a disk that keeps its originals, Vitrine's state holds what was written
+  if (image && image->vitrineKeepsOriginals())
+    return false;
+  return image && config.snapshot && size() <= hdrSnapshotLimit * 1024 * 1024;
 }
 
 void
@@ -439,6 +442,23 @@ HardDrive::serializeDisk(SerReader &worker)
 {
     i64 len;
     worker << len;
+
+    // Vitrine: the disk stays, as it was when it went in. What a snapshot from before 0.4.0 held is written to it
+    if (image && image->vitrineKeepsOriginals() && image->getSize() >= geometry.numBytes()) {
+
+      constexpr isize page = utl::BackedBuffer::pageSize;
+      image->vitrineRevert();
+      for (isize at = 0; at < len; at += page) {
+
+        auto count = std::min(page, isize(len) - at);
+        if (std::memcmp(image->byteView(at, count).data(), worker.ptr + at, size_t(count)) != 0)
+          std::memcpy(image->mutableByteView(at, count).data(), worker.ptr + at, size_t(count));
+      }
+      if (len > 0)
+        worker.ptr += len;
+      if (len != diskIsPath)
+        return;
+    }
 
     image = nullptr;
 

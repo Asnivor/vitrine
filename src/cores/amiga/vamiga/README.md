@@ -67,6 +67,8 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   read (`malloc` committed the whole of a multi-gigabyte image up front); the pages written are listed
   (`vitrineForEachDirtyPage`) and the writes counted (`vitrineWrites`), and an image can be made read-only (`vitrineSetReadOnly`), reached through
   `HardDrive::vitrineImage`, so Vitrine keeps a file-backed disk's writes in its own state.
+  A disk in memory keeps what its pages held before their first write (`vitrineKeepOriginals`, `vitrineRevert`), and
+  `HardDrive.cpp` leaves it out of snapshots: its writes are in Vitrine's state as well.
 - `Components/Denise/{Denise.cpp,DeniseDebugger.*}`: the display window over the last frame's lines that showed
   bitplanes (`vitrineViewPort`), for cropping the borders.
 - `Components/Memory/Memory.h`, `.cpp`, `Components/CPU/CPU.cpp`, `Components/Paula/Paula.h`, `.cpp`, `PaulaEvents.cpp`: a

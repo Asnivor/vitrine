@@ -566,6 +566,24 @@ DOS_TRACK_PATCHES = [
      '        if (mfm[1] == 0x89) {\n\n            // Vitrine: a track with no others ends the search, after two turns\n            if (it.offset() - offset < 2 * track.size()) continue;\n            if (result.empty()) throw DeviceError(DeviceError::SEEK_ERR);\n            break;\n        }\n'),
 ]
 
+# A hard disk in memory keeps what its pages held before they were written, so that a state needs only the written ones.
+HDF_STATE_PATCHES = [
+    ('utlib/include/utl/storage/BackedBuffer.h', '#include <fstream>\n#include <vector>\n',
+     '#include <fstream>\n#include <map>\n#include <vector>\n'),
+    ('utlib/include/utl/storage/BackedBuffer.h', '    u64 vitrineWriteCount = 0;\n',
+     '    u64 vitrineWriteCount = 0;\n\n    // Vitrine: what the pages held before they were first modified (see vitrineKeepOriginals)\n    bool vitrineKeeps = false;\n    std::map<isize, std::vector<u8>> vitrineOriginals;\n'),
+    ('utlib/include/utl/storage/BackedBuffer.h', '    u64 vitrineWrites() const { return vitrineWriteCount; }\n',
+     '    u64 vitrineWrites() const { return vitrineWriteCount; }\n\n    /* Vitrine: what the buffer holds now is the original. From here on, only what is written counts as modified, and\n     * vitrineRevert() takes it back. So a snapshot needs to hold no more of a disk in memory than what was written.\n     */\n    void vitrineKeepOriginals();\n    bool vitrineKeepsOriginals() const { return vitrineKeeps; }\n    void vitrineRevert();\n'),
+    ('utlib/src/storage/BackedBuffer.cpp', '            if (pages[p] != Page::Dirty) { pages[p] = Page::Dirty; dirtyPages++; }\n        }\n    }\n    return MutableByteView(mem + offset, len);\n}\n',
+     '            if (pages[p] != Page::Dirty) {\n\n                if (vitrineKeeps) { // Vitrine\n                    auto begin = mem + p * pageSize;\n                    vitrineOriginals.try_emplace(p, begin, begin + std::min(pageSize, bytes - p * pageSize));\n                }\n                pages[p] = Page::Dirty; dirtyPages++;\n            }\n        }\n    }\n    return MutableByteView(mem + offset, len);\n}\n\n// Vitrine\nvoid\nBackedBuffer::vitrineKeepOriginals()\n{\n    for (auto &page : pages) if (page == Page::Dirty) page = Page::Clean;\n    dirtyPages = 0;\n    vitrineOriginals.clear();\n    vitrineKeeps = true;\n}\n\n// Vitrine\nvoid\nBackedBuffer::vitrineRevert()\n{\n    for (const auto &[page, original] : vitrineOriginals) {\n        std::copy(original.begin(), original.end(), mem + page * pageSize);\n        pages[page] = Page::Clean;\n    }\n    dirtyPages = 0;\n    vitrineOriginals.clear();\n}\n'),
+    ('rvlib/Images/BinaryImage.h', '    // Vitrine: never write the file back',
+     '    // Vitrine: see utl::BackedBuffer::vitrineKeepOriginals\n    void vitrineKeepOriginals() { data.vitrineKeepOriginals(); }\n    bool vitrineKeepsOriginals() const { return data.vitrineKeepsOriginals(); }\n    void vitrineRevert() { data.vitrineRevert(); }\n\n    // Vitrine: never write the file back'),
+    ('Peripherals/Drive/HardDrive.cpp', '    return image && config.snapshot && size()',
+     "    // Vitrine: of a disk that keeps its originals, Vitrine's state holds what was written\n    if (image && image->vitrineKeepsOriginals()) return false;\n    return image && config.snapshot && size()"),
+    ('Peripherals/Drive/HardDrive.cpp', '    worker << len;\n\n    image = nullptr;\n\n    if (len == diskIsOmitted) {\n',
+     '    worker << len;\n\n    // Vitrine: the disk stays, as it was when it went in. What a snapshot from before 0.4.0 held is written to it\n    if (image && image->vitrineKeepsOriginals() && image->getSize() >= geometry.numBytes()) {\n\n        constexpr isize page = utl::BackedBuffer::pageSize;\n        image->vitrineRevert();\n        for (isize at = 0; at < len; at += page) {\n\n            auto count = std::min(page, isize(len) - at);\n            if (std::memcmp(image->byteView(at, count).data(), worker.ptr + at, size_t(count)) != 0)\n                std::memcpy(image->mutableByteView(at, count).data(), worker.ptr + at, size_t(count));\n        }\n        if (len > 0) worker.ptr += len;\n        if (len != diskIsPath) return;\n    }\n\n    image = nullptr;\n\n    if (len == diskIsOmitted) {\n'),
+]
+
 PATCHES = MIDI_PATCHES + DOS_TRACK_PATCHES + [
     # The Amiga without RetroShell, the remote servers and the GDB server.
     ("Components/Amiga.h", '#include "GdbServer.h"\n', ''),
@@ -663,7 +681,7 @@ PATCHES = MIDI_PATCHES + DOS_TRACK_PATCHES + [
     # The real-time clock on emulated time from Vitrine's start setting, in UTC, never the host's clock or time zone.
     # An empty hard drive's description is the same before and after a snapshot is restored.
     ("Peripherals/Drive/HardDrive.cpp", 'HardDrive::_initialize()\n{\n\n}\n', 'HardDrive::_initialize()\n{\n    // Vitrine: an empty drive starts with the description a restored empty one gets (see _didLoad()), so the same\n    // machine gives the same snapshot before and after a restore\n    init();\n}\n'),
-] + RTC_PATCHES + INPUT_PATCHES + FS_TIME_PATCHES + STEP_PATCHES + AKIKO_PATCHES + CD32PAD_PATCHES + PARALLEL_PATCHES + CDTV_PATCHES + SAMPLER_LOAD_PATCHES + CD32_OVERLAY_PATCHES + VARBEAM_PATCHES + SNAPSHOT_SPEED_PATCHES + HDF_STREAM_PATCHES + WRITE_COUNT_PATCHES + VIEWPORT_PATCHES + SCSI_PATCHES + RESET_PATCHES + STEP_HOOK_PATCHES + IRQ_STEP_PATCHES + A3000_PATCHES + CARTRIDGE_PATCHES + WORDSYNC_PATCHES  # the input devices' state in the snapshot
+] + RTC_PATCHES + INPUT_PATCHES + FS_TIME_PATCHES + STEP_PATCHES + AKIKO_PATCHES + CD32PAD_PATCHES + PARALLEL_PATCHES + CDTV_PATCHES + SAMPLER_LOAD_PATCHES + CD32_OVERLAY_PATCHES + VARBEAM_PATCHES + SNAPSHOT_SPEED_PATCHES + HDF_STREAM_PATCHES + WRITE_COUNT_PATCHES + VIEWPORT_PATCHES + SCSI_PATCHES + RESET_PATCHES + STEP_HOOK_PATCHES + IRQ_STEP_PATCHES + A3000_PATCHES + CARTRIDGE_PATCHES + WORDSYNC_PATCHES + HDF_STATE_PATCHES  # the input devices' state in the snapshot
 
 
 def main():

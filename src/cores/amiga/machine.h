@@ -149,14 +149,14 @@ public:
   [[nodiscard]] std::optional<std::string> attach_hard_drive_file(int unit, const std::filesystem::path& path);
   // Whether the unit's disk is read from a file (attach_hard_drive_file).
   [[nodiscard]] bool hard_drive_file_backed(int unit) const;
-  // The pages written to a file-backed disk, in order: f(offset, bytes). vAmiga's snapshot holds only the file's path
+  // The pages written to a disk, in order: f(offset, bytes). vAmiga's snapshot holds no disk, or its file's path
   // (loading one opens the file afresh), so a state keeps these and write_hard_drive() puts them back.
   void hard_drive_pages(int unit, const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& f) const;
   // How often it has been written (from 0 when the file is opened, by a snapshot's loading too).
   [[nodiscard]] std::uint64_t hard_drive_writes(int unit) const;
   void write_hard_drive(int unit, std::uint64_t offset, std::span<const std::uint8_t> bytes);
 
-  // The whole machine as vAmiga's snapshot (uncompressed; a hard drive's disk is in it, up to 128 MB).
+  // The whole machine as vAmiga's snapshot (uncompressed; no hard drive's disk is in it, see hard_drive_pages).
   void save_state(std::vector<std::uint8_t>& out); // vAmiga's snapshot into out (its capacity reused)
   [[nodiscard]] bool load_state(std::span<const std::uint8_t> data);
 

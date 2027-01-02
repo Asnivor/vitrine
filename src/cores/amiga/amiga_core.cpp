@@ -701,12 +701,7 @@ public:
         if (machine_->has_scsi()) {
           // the A3000's SCSI bus isn't in vAmiga's snapshot: the state's own disks first, then what was written to them
           if (archive.is_reading()) {
-            for (int unit = 0; unit < hard_drive_count_; ++unit) {
-              if (disks_[hard_drive_slot_ + static_cast<std::size_t>(unit)].current() !=
-                  attached_[static_cast<std::size_t>(unit)]) {
-                load_slot(hard_drive_slot_ + static_cast<std::size_t>(unit));
-              }
-            }
+            attach_current_disks();
             if (cd_slot_ != SIZE_MAX && disks_[cd_slot_].current() != attached_cd_) {
               load_slot(cd_slot_);
             }
@@ -732,11 +727,15 @@ public:
       } else {
         archive.sync_vector("snapshot", snapshot);
       }
+      if (archive.is_reading() && !machine_->has_scsi()) {
+        attach_current_disks(); // the snapshot holds none
+      }
       if (archive.is_reading() && !machine_->load_state(snapshot)) {
         throw std::runtime_error("The Amiga state could not be restored");
       }
-      // What the machine wrote to a hard disk read from its file (version 6): vAmiga's snapshot holds only the file's
-      // path, and loading it opens the file afresh. Each page: its offset (8 bytes), length (4), then its bytes.
+      // What the machine wrote to its hard disks (version 6): vAmiga's snapshot holds only the path of one read from
+      // its file, and loading it opens the file afresh; of others nothing, and loading it takes the writes back. Each
+      // page: its offset (8 bytes), length (4), then its bytes.
       if (archive.section_version() >= 6 && !machine_->has_scsi()) {
         for (int unit = 0; unit < hard_drive_count_; ++unit) {
           std::vector<std::uint8_t> pages;
@@ -1064,6 +1063,15 @@ private:
       return whdload_hdf(data);
     }
     return data;
+  }
+
+  // The hard disks that a state says are in, where others are. They go in as they came; its writes follow.
+  void attach_current_disks() {
+    for (std::size_t unit = 0; unit < static_cast<std::size_t>(hard_drive_count_); ++unit) {
+      if (disks_[hard_drive_slot_ + unit].current() != attached_[unit]) {
+        load_slot(hard_drive_slot_ + unit);
+      }
+    }
   }
 
   void load_slot(std::size_t slot) {

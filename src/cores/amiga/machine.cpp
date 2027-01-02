@@ -900,6 +900,7 @@ std::optional<std::string> Machine::attach_hard_drive(int unit, std::span<const 
   try {
     auto hdf = std::make_unique<retro::vault::HDFFile>();
     hdf->init(image.data(), static_cast<vamiga::isize>(image.size()));
+    hdf->vitrineKeepOriginals(); // so a state needs only what was written
     hard_drive(impl_->amiga, unit).init(std::move(hdf));
     impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 1, {unit});
     hard_reset();
@@ -950,7 +951,8 @@ void Machine::hard_drive_pages(int unit,
     }
     return;
   }
-  if (const auto* image = hard_drive(impl_->amiga, unit).vitrineImage(); image != nullptr && image->fileBacked()) {
+  if (const auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
+      image != nullptr && (image->fileBacked() || image->vitrineKeepsOriginals())) {
     image->vitrineForEachDirtyPage([&](vamiga::isize offset, const vamiga::u8* bytes, vamiga::isize length) {
       f(static_cast<std::uint64_t>(offset), std::span<const std::uint8_t>(bytes, static_cast<std::size_t>(length)));
     });

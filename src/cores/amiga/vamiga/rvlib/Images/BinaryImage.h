@@ -109,6 +109,11 @@ public:
     // Vitrine: see utl::BackedBuffer::vitrineWrites
     u64 vitrineWrites() const { return data.vitrineWrites(); }
 
+    // Vitrine: see utl::BackedBuffer::vitrineKeepOriginals
+    void vitrineKeepOriginals() { data.vitrineKeepOriginals(); }
+    bool vitrineKeepsOriginals() const { return data.vitrineKeepsOriginals(); }
+    void vitrineRevert() { data.vitrineRevert(); }
+
     // Vitrine: never write the file back, whatever is asked (the user's own image stays as it was)
     void vitrineSetReadOnly() { data.readOnly = true; }
 

@@ -550,6 +550,38 @@ TEST_CASE("Amiga 500: Workbench 1.3 boots from an HDF in DH0, and the state carr
   CHECK(session->digest() == expected);
 }
 
+// A state holds what was written to a disk, however large the disk is.
+TEST_CASE("Amiga: a hard disk goes back with a state, whether it was written before it or after it (local)",
+          "[amiga][amigahdf]") {
+  if (!std::filesystem::exists(kWorkbench13)) {
+    SKIP("Missing the local Workbench 1.3 disk");
+  }
+  // Twice the size that vAmiga's own snapshot holds.
+  constexpr std::size_t kSize = std::size_t{200} * 1024 * 1024;
+  auto disk = read_file(kWorkbench13);
+  const auto other = disk;
+  disk.resize(kSize);
+  auto session = boot();
+  auto* bay = session->core().service<emu::MediaBay>();
+  const auto dh0 = slot(*bay, "dh0");
+  bay->add(dh0, std::move(disk), "large.hdf");
+  run(*session, 200);
+  const auto state = session->save_state();
+  CHECK(state.size() < kSize / 20);
+  run(*session, 400);
+  const auto expected = session->digest();
+  const auto later = session->save_state();
+  // Another disk in between: the state brings its own back.
+  bay->add(dh0, other, "small.hdf");
+  session->select_media(dh0, 1);
+  run(*session, 50);
+  session->load_state(state);
+  CHECK(bay->current(dh0) == 0);
+  run(*session, 400);
+  CHECK(session->digest() == expected);
+  CHECK((session->save_state().size() == later.size()));
+}
+
 TEST_CASE("Amiga 500: after a reset the hard disk boots again (its controller is found anew) (local)",
           "[amiga][amigahdf][.slow]") {
   if (!std::filesystem::exists(kWorkbench13)) {

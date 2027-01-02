@@ -265,10 +265,38 @@ BackedBuffer::mutableByteView(isize offset, isize len)
         vitrineWriteCount++; // Vitrine
         for (auto p = offset / pageSize; p <= (offset + len - 1) / pageSize; p++) {
 
-            if (pages[p] != Page::Dirty) { pages[p] = Page::Dirty; dirtyPages++; }
+          if (pages[p] != Page::Dirty) {
+
+            if (vitrineKeeps) { // Vitrine
+              auto begin = mem + p * pageSize;
+              vitrineOriginals.try_emplace(p, begin, begin + std::min(pageSize, bytes - p * pageSize));
+            }
+            pages[p] = Page::Dirty;
+            dirtyPages++;
+          }
         }
     }
     return MutableByteView(mem + offset, len);
+}
+
+// Vitrine
+void BackedBuffer::vitrineKeepOriginals() {
+  for (auto& page : pages)
+    if (page == Page::Dirty)
+      page = Page::Clean;
+  dirtyPages = 0;
+  vitrineOriginals.clear();
+  vitrineKeeps = true;
+}
+
+// Vitrine
+void BackedBuffer::vitrineRevert() {
+  for (const auto& [page, original] : vitrineOriginals) {
+    std::copy(original.begin(), original.end(), mem + page * pageSize);
+    pages[page] = Page::Clean;
+  }
+  dirtyPages = 0;
+  vitrineOriginals.clear();
 }
 
 void

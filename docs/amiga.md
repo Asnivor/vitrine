@@ -38,8 +38,10 @@ The extended ADF has no place for weak bits, so they read as stored.
 **Hard disk.** The media slot after the floppy drives, "Hard disk (DH0:)", takes an HDF (`.hdf`, gzipped `.hdz`):
 a bare partition (an ADF is one too) or a whole disk with its RDB. It goes on vAmiga's own autoconfig controller, which
 Kickstart 1.3 and later boot from (vAmiga patches 1.2). The controller is found only at power-on, so fitting or
-removing the disk restarts the machine. A disk under 256 MB lives in memory and is part of every savestate (vAmiga's
-snapshot holds it), so writes to it are saved with the state and a replay sees the same disk.
+removing the disk restarts the machine. A disk under 256 MB lives in memory. A state holds the 4 KB pages that
+the machine has written to it (`dhN_written`), not the disk: the image that was inserted is in the session, and each page keeps
+what it held before its first write (a Vitrine patch, `vitrineKeepOriginals`), so loading a state takes the later writes back and
+puts the state's own in. States from before 0.4.0, which hold disks of up to 128 MB whole, still load.
 
 **Large hard disks** (2026-12-21, backlog 27). From 256 MB up (`host::kStreamedMediaBytes`) an image is never read into
 memory: `read_media_files` hands it over as a streamed `MediaFile`, the Session adds it with `add_media_file`, and
@@ -389,7 +391,7 @@ Notes:
   marks where it takes an interrupt, and the next instruction, the handler's first, comes with `interrupt` set; the
   stack pointer is A7, the supervisor's in a handler).
 - **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A
-  pack's disk is built again whenever it goes in, and a savestate carries it whole like any hard disk.
+  pack's disk is built again whenever it goes in, and a savestate carries what was written to it, as of any hard disk.
 - **Borders** (2026-12-22): the core's cosmetic setting "Borders" (Show, the default, or Crop). With Crop the core
   reports the frame's display window beside its picture (`VideoView::used`, from vAmiga's
   `DeniseDebugger::vitrineViewPort`) and `host::PictureCrop` shows the smallest area of the picture's own shape round
