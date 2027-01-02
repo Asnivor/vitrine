@@ -339,6 +339,8 @@ Header read_header(std::span<const std::uint8_t> image) {
   if (image.size() < kHeaderEnd) {
     return header;
   }
+  constexpr std::size_t kTitle = 0x150;
+  header.title = text(image, kTitle, 48);
   for (const char letter : text(image, kDevices, 16)) {
     if (letter > ' ' && letter <= '~') {
       header.devices.push_back(letter);

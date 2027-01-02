@@ -62,6 +62,14 @@ Left on Automatic, a port has what the cartridge's header asks for.
 - **Pads** with three buttons or six. On the keyboard A, B and C are Z, X and C, and X, Y and Z are A, S and D.
 - **Sega's mouse**, by the host's.
 - **Team Player** with four pads, or Electronic Arts' **4-Way Play**.
+- **Light guns** (`cores/megadrive/light_gun`): Sega's Menacer, or Konami's two Justifiers, in the second port. The header of *Body
+  Count* asks for one (letter G); the Menacer's own cartridge, *T2* and *Lethal Enforcers* are known by their titles. A gun sees the
+  picture's own dots, line by line, as they are drawn. Its light lowers TH, which stops the video chip's counters and raises the
+  68000's interrupt 2. The Menacer's receiver counts eight lines first. The lines are from Eke-Eke's and Ben Ryves's notes; the delay of
+  each gun isn't measured, and was chosen so that a shot in the middle lands there. Away from the middle the three Menacer games are
+  up to 13 dots off, because they take a line as 290 dots long. *Lethal Enforcers* is
+  within 6 of its 256 dots (it finds the light by polling), but for the last 20 at the right, where the counter jumps and a shot
+  falls short. The border setting moves the aim.
 
 ## The 32X
 

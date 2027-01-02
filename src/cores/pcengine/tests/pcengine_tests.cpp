@@ -141,6 +141,47 @@ TEST_CASE("TurboTap scans five pads through SEL and CLR", "[pcengine]") {
   }
 }
 
+TEST_CASE("Memory Base 128: a program calls it, and its memory is kept", "[pcengine][memorybase]") {
+  // Sends the call, lowest bit first, then 0 and 1, and keeps the port after each of the last two.
+  std::vector<std::uint8_t> image = pad_rom();
+  int offset = 19;
+  const auto put = [&](std::initializer_list<std::uint8_t> bytes) {
+    std::ranges::copy(bytes, image.begin() + offset), offset += static_cast<int>(bytes.size());
+  };
+  const auto send = [&](std::uint8_t bit) {
+    put({0xa9, bit, 0x8d, 0, 0x10, 0xa9, static_cast<std::uint8_t>(bit | 2), 0x8d, 0, 0x10});
+  };
+  for (int i = 0; i < 8; ++i) {
+    send(0xa8 >> i & 1);
+  }
+  send(0);
+  put({0xad, 0, 0x10, 0x85, 0});
+  send(1);
+  put({0xad, 0, 0x10, 0x85, 1});
+  put({0x80, 0xfe});
+  TestMachine with("pcengine", "PCE", {{"memory_base", true}});
+  with.insert("cartridge", image, "base.pce");
+  with.run(2);
+  CHECK((with.peek(0, "Work RAM") & 15) == 0);
+  CHECK((with.peek(1, "Work RAM") & 15) == 4);
+  auto saved = with.session().save_ram().value();
+  saved[saved.size() - 128 * 1024 + 5] = 0x42;
+  with.session().load_save_ram(saved);
+  CHECK(with.peek(5, "Memory Base 128") == 0x42);
+
+  TestMachine without("pcengine", "PCE");
+  without.insert("cartridge", image, "base.pce");
+  without.run(2);
+  CHECK((without.peek(1, "Work RAM") & 15) != 4);
+  without.session().load_save_ram(saved);
+  CHECK((without.session().save_ram().value() == saved)); // its saves aren't lost while it is out
+
+  TestMachine again("pcengine", "PCE", {{"memory_base", true}});
+  again.session().load_save_ram(saved);
+  CHECK(again.peek(5, "Memory Base 128") == 0x42);
+  check_replay(with, 4, [](int) { return std::vector<std::string>{}; });
+}
+
 TEST_CASE("PC Engine mouse button and Avenue Pad signature", "[pcengine]") {
   TestMachine mouse("pcengine", "PCE", {{"pad", std::string("Mouse")}});
   mouse.insert("cartridge", pad_rom(), "mouse.pce");

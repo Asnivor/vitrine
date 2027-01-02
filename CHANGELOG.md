@@ -35,6 +35,8 @@ Changes that users will notice. For the technical details see the commit history
 - Movies can have chapters. Press Shift+F11 to mark one while recording, or add and name them in Re-shoot a movie. Videos made of the movie have them, and a list to paste into a description is saved beside the video.
 - Sharp X1: the FM sound board CZ-8BS1 is there, as a setting. *Crimsin*, *Hydlide 3* and other later games look for it and play their music on it.
 - Jaguar: the Team Tap, for up to eight players, and a rotary controller for *Tempest 2000*, which the mouse turns. Both are in the machine's settings.
+- PC Engine: the Memory Base 128, the box with 128K for saved games that some later CD games can use. It is a setting.
+- Mega Drive: light guns. The Menacer and two Justifiers go into the second port by themselves for the games made for them, such as *T2: The Arcade Game* and *Lethal Enforcers*. Aim and shoot with the mouse.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)

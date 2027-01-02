@@ -110,6 +110,19 @@ public:
   // The dot that is drawn now, from the picture's left edge.
   [[nodiscard]] int dot() const { return beam_.h * 2 - kLeftBorder * 2; }
   [[nodiscard]] bool wide() const { return beam_.wide; }
+  // The row of the picture (without its border) that the beam is in; below nought or beyond its height where there is
+  // none.
+  [[nodiscard]] int picture_row() const {
+    return beam_.row == kNoRow
+               ? kNoRow
+               : beam_.row / (interlaced() ? 2 : 1) - (pal_ ? kPalTopRow - (beam_.tall ? 8 : 0) : kNtscTopRow);
+  }
+  [[nodiscard]] int picture_height() const { return pal_ && beam_.tall ? 240 : 224; }
+  // Dots of that row, from its left edge.
+  [[nodiscard]] std::span<const std::uint32_t> picture_dots() const {
+    return {&picture_[static_cast<std::size_t>(beam_.row) * kRowDots + kLeftBorder],
+            static_cast<std::size_t>(beam_.wide ? kWideDots : kNarrowDots)};
+  }
 
   // ---- the ports ----
   // Reads are asked for first, and may be taken when the chip has fetched the word.

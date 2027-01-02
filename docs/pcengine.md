@@ -61,6 +61,12 @@ scan five pads. The six-button setting alternates the normal and extra
 button groups. The mouse setting uses relative Mouse X and Mouse Y and
 the left and right buttons. Hold a turbo control for repeated presses.
 
+The Memory Base 128 setting puts NEC's 128K box between port and pads
+([its protocol](../src/devices/storage/memory_card/memory_base/README.md)). It
+answers in the pads' place once the lines have carried the byte A8. Its
+memory follows the cards' and the drive's in the host save, and stays there
+while the box is out.
+
 ## Discs and firmware
 
 Insert a CHD, cue sheet with its BINARY or WAVE tracks, or a data-only ISO

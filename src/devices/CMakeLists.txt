@@ -85,6 +85,8 @@ add_library(vitrine_devices STATIC
   storage/memory_card/ds6417/ds6417.h
   storage/memory_card/mega_cd/mega_cd_backup.cpp
   storage/memory_card/mega_cd/mega_cd_backup.h
+  storage/memory_card/memory_base/memory_base.cpp
+  storage/memory_card/memory_base/memory_base.h
   storage/memory_card/psx/psx_card.cpp
   storage/memory_card/psx/psx_card.h
   storage/memory_card/saturn/saturn_backup.cpp
@@ -2000,6 +2002,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/mega_cd/tests/mega_cd_backup_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/memory_base/tests/memory_base_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/psx/tests/psx_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/saturn/tests/saturn_backup_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/vmu/tests/vmu_flash_tests.cpp

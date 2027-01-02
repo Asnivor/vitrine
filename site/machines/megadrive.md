@@ -11,6 +11,10 @@ Use a `.chd`, or a `.cue` with its files. An `.iso` alone leaves out the music t
 
 Many games draw see-through water and extra shades with fine stripes, which a television blended. Set **Signal** to **Composite** to see them that way. The waterfalls in *Sonic the Hedgehog* are the best-known case.
 
+## Light guns
+
+*T2: The Arcade Game*, *Body Count* and the Menacer's own six games take Sega's Menacer, and *Lethal Enforcers* takes Konami's Justifier. Vitrine plugs the right one into the second port when it knows the game; for any other, choose it under **Controller 2**. Aim with the mouse and shoot with its left button. Space is the gun's Start button, and the right and middle buttons are B and C. The games' own menus still want the gamepad or keyboard, and some let you choose between the gun and the pad there.
+
 ## Saved games
 
 Mega-CD games share 8K of memory in the console, which Vitrine saves for you. If a game says that it is full, delete old entries in the console's own menu, or turn on "Backup RAM cartridge" in the machine's settings for another 128K. To use saves from another emulator, see [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators).

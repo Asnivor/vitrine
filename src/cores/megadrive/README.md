@@ -10,6 +10,7 @@ consoles built from it.
 | `cartridge.*` | the boards in the cartridges: ROM banks, saves, protection |
 | `svp.*` | the cartridge with the SVP, a processor of its own |
 | `controllers.*` | the pads, the mouse, the multitaps |
+| `light_gun.*` | the Menacer and the Justifiers |
 | `mega_cd.*` | the Mega-CD: its 68000, its memory and registers, the sound chip |
 | `cd_drive.*` | the Mega-CD's drive |
 | `rotation.*` | the Mega-CD's chip that turns and scales pictures |

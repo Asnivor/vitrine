@@ -101,6 +101,7 @@ struct Header {
   static constexpr unsigned kAmerica = 4;
   static constexpr unsigned kEurope = 8;
 
+  std::string title;    // the one for other countries
   std::string devices;  // one letter for each kind of controller
   unsigned regions = 0; // the three above; nought if it doesn't say
 };

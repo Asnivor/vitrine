@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "cores/megadrive/light_gun.h"
 #include "emu/controller.h"
 #include "emu/state_archive.h"
 
@@ -127,6 +128,8 @@ enum class PortDevice : std::uint8_t {
   Team,
   FourWay,       // Electronic Arts' adapter, whose plugs are in both ports
   FourWaySelect, // and the second of them
+  Menacer,
+  Justifier,
 };
 
 // One of the console's three ports: its registers, and what is plugged in.
@@ -136,6 +139,10 @@ public:
   void plug(PortDevice device, std::array<Player*, 4> players, bool six);
   // For the Four-Way Play: the port whose lines choose the player.
   void set_selector(const Port* other) { selector_ = other; }
+  void set_hands(const std::array<GunHand, 2>* hands) { hands_ = hands; }
+  [[nodiscard]] PortDevice device() const { return device_; }
+  // A gun sees light. Whether the console hears of it: TH falls, and may interrupt.
+  bool light(int gun, std::int64_t clock);
   void power_on();
 
   [[nodiscard]] std::uint8_t read_data(std::int64_t clock);
@@ -163,6 +170,9 @@ private:
   std::array<Pad, 4> pads_{};
   Mouse mouse_;
   TeamPlayer team_;
+  Menacer menacer_;
+  Justifiers justifiers_;
+  const std::array<GunHand, 2>* hands_ = nullptr;
 };
 
 } // namespace vitrine::cores::megadrive

@@ -19,6 +19,7 @@
 #include <initializer_list>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -153,6 +154,84 @@ TEST_CASE("Mega Drive: the pads' lines", "[megadrive]") {
   CHECK((pad.lines(kHeld, clock) & 0x0F) == 0x0B); // mode X Y Z
   clock += 10'000'000;                             // it forgets how far it was
   CHECK((pad.lines(kHeld, clock) & 0x0F) == 0x0E);
+}
+
+TEST_CASE("Mega Drive: the Menacer counts lines with light, and its buttons", "[megadrive][lightgun]") {
+  using namespace vitrine::cores::megadrive;
+  Menacer gun;
+  CHECK((gun.lines() & 0x4F) == 0x40); // a program knows it by four low lines
+  gun.set_lines(false, true, GunHand::kTrigger | GunHand::kStart);
+  CHECK((gun.lines() & 0x4F) == 0x4A); // TL keeps TH up
+  gun.set_lines(true, false, 0);
+  gun.set_lines(false, false, 0);
+  for (int line = 0; line < 7; ++line) {
+    gun.light();
+  }
+  CHECK((gun.lines() & kTh) != 0);
+  gun.light();
+  gun.light();
+  CHECK((gun.lines() & kTh) == 0);
+  gun.set_lines(true, false, 0);
+  CHECK((gun.lines() & 0x4F) == 0x40);
+}
+
+TEST_CASE("Mega Drive: a Justifier is known by its lines, and answers when it is chosen", "[megadrive][lightgun]") {
+  using namespace vitrine::cores::megadrive;
+  Justifiers guns;
+  CHECK((guns.lines(0, 0, 0) & 0x0F) == 0);
+  guns.set_lines(false, true, true);
+  CHECK((guns.lines(0, 0, 0) & 0x0F) == 3);
+  guns.set_lines(true, false, false); // the first
+  CHECK((guns.lines(GunHand::kTrigger, GunHand::kStart, 0) & 0x0F) == 2);
+  guns.light(1, 100);
+  CHECK((guns.lines(0, 0, 101) & kTh) != 0);
+  guns.light(0, 100);
+  CHECK((guns.lines(0, 0, 101) & kTh) == 0);
+  CHECK((guns.lines(0, 0, 200) & kTh) != 0);
+  guns.set_lines(true, true, false); // the second
+  CHECK((guns.lines(GunHand::kTrigger, GunHand::kStart, 200) & 0x0F) == 1);
+}
+
+TEST_CASE("Mega Drive: Lethal Enforcers marks where the Justifier points (local)", "[megadrive][lightgun]") {
+  TestMachine machine("megadrive", "genesis");
+  machine.insert_file("cartridge", kCartridges / "lethalenu.md");
+  auto& session = machine.session();
+  const auto& controls = session.controller();
+  const auto play = [&](const char* button, int x, int y, int frames) {
+    auto input = session.make_input();
+    if (button != nullptr) {
+      input.set_pressed(controls.find_button(button).value(), true);
+    }
+    input.set_axis(controls.find_axis("Gun 1 X").value(), x * 1024 / 256);
+    input.set_axis(controls.find_axis("Gun 1 Y").value(), y * 1024 / 224);
+    for (int frame = 0; frame < frames; ++frame) {
+      session.run_frame(input);
+    }
+  };
+  const auto shoot = [&](int x, int y) {
+    play(nullptr, x, y, 40);
+    play("Gun 1 Trigger", x, y, 5);
+    play(nullptr, x, y, 20);
+  };
+  play(nullptr, 128, 112, 900);
+  for (const auto& [button, wait] : {std::pair{"P1 Start", 200}, {"P1 Start", 100}, {"P1 Up", 20}, {"P1 Start", 200}}) {
+    play(button, 128, 112, 10);
+    play(nullptr, 128, 112, wait);
+  }
+  shoot(128, 112); // the game adjusts itself by two
+  shoot(128, 112);
+  for (const auto& [x, y] : {std::pair{48, 60}, {192, 160}}) {
+    shoot(x, y);
+    const auto video = session.core().video();
+    int near = 0;
+    for (int row = y - 10; row <= y + 10; ++row) {
+      for (int column = x - 12; column <= x + 12; ++column) {
+        const std::uint32_t dot = video.pixels[row * video.pitch + column];
+        near += (dot >> 16 & 0xFF) > 150 && (dot >> 8 & 0xFF) < 100 ? 1 : 0;
+      }
+    }
+    CHECK(near > 15); // the whole of its ring, within the 6 dots that the game itself wavers by
+  }
 }
 
 TEST_CASE("SSP1601: moves, sums, products and jumps", "[ssp1601]") {

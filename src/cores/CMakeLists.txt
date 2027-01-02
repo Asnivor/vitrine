@@ -1774,6 +1774,8 @@ add_library(vitrine_megadrive STATIC
   megadrive/cartridge.h
   megadrive/controllers.cpp
   megadrive/controllers.h
+  megadrive/light_gun.cpp
+  megadrive/light_gun.h
   megadrive/mega_32x.cpp
   megadrive/mega_32x.h
   megadrive/svp.cpp

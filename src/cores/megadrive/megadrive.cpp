@@ -69,6 +69,11 @@ constexpr int kCpuClocks = 7; // of the crystal, one of the 68000
 constexpr int kZ80Clocks = 15;
 constexpr int kToneClocks = 16 * kZ80Clocks;
 constexpr int kLineClocks = 3420;
+// How long after its light the console hears of a gun, in the crystal's clocks. Not measured on the guns: with these
+// the games that were made for each place a shot in the middle of the picture there, before the player adjusts
+// anything.
+constexpr int kMenacerDelay = 1000;
+constexpr int kJustifierDelay = 600;
 
 constexpr std::uint32_t kAddressMask = 0xFFFFFF;
 constexpr std::size_t kRamWords = 0x8000;
@@ -150,14 +155,16 @@ struct DeviceChoice {
   PortDevice device;
   bool six;
 };
-constexpr std::array<DeviceChoice, 6> kDevices = {
+constexpr std::array<DeviceChoice, 8> kDevices = {
     {{"3", "Control pad with three buttons", PortDevice::Pad, false},
      {"6", "Control pad with six buttons", PortDevice::Pad, true},
      {"Mouse", "Mouse", PortDevice::Mouse, false},
+     {"Menacer", "Menacer (Sega's light gun)", PortDevice::Menacer, false},
+     {"Justifier", "Two Justifiers (Konami's light guns)", PortDevice::Justifier, false},
      {"Team", "Team Player, with four pads", PortDevice::Team, true},
      {"FourWay", "4-Way Play, with four pads, in both ports", PortDevice::FourWay, false},
      {"None", "Nothing", PortDevice::None, false}}};
-constexpr std::size_t kSecondPortDevices = 4; // the second port's, before "None"
+constexpr std::size_t kSecondPortDevices = 6; // the second port's, before "None"
 
 std::optional<DeviceChoice> chosen_device(std::string_view value) {
   const auto found = std::ranges::find(kDevices, value, &DeviceChoice::value);
@@ -225,6 +232,7 @@ public:
         players_{{megadrive::Player(controller_, 1), megadrive::Player(controller_, 2),
                   megadrive::Player(controller_, 3), megadrive::Player(controller_, 4),
                   megadrive::Player(controller_, 5)}},
+        hands_{{megadrive::GunHand(controller_, 1), megadrive::GunHand(controller_, 2)}},
         chosen_{chosen_device(params.sync_settings.get_string("port1")),
                 chosen_device(params.sync_settings.get_string("port2"))},
         cartridge_slot_({"cartridge", "Cartridge", {"md", "gen", "smd", "bin", "32x"}, false}, check_image,
@@ -342,6 +350,9 @@ public:
     for (megadrive::Player& player : players_) {
       player.sample(input);
     }
+    for (megadrive::GunHand& hand : hands_) {
+      hand.sample(input);
+    }
     cartridge_.restore_kept(); // if what the battery kept has just been loaded
     locked_.restore_kept();
     while (!vdp_.take_frame()) {
@@ -440,6 +451,15 @@ public:
       }
       for (megadrive::Port& port : ports_) {
         port.sync_state(archive);
+      }
+      if (gun_port_ != nullptr) {
+        for (std::size_t gun = 0; gun < hands_.size(); ++gun) {
+          archive.section("gun", 1, [&] {
+            hands_[gun].sync_state(archive);
+            archive.sync("last_row", sights_[gun].last_row);
+            archive.sync("due", sights_[gun].due);
+          });
+        }
       }
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("sound_ram", std::span(sound_ram_));
@@ -751,7 +771,11 @@ private:
     const DeviceChoice pad = {"", "", mouse ? PortDevice::Mouse : PortDevice::Pad, six};
     const DeviceChoice team = {"", "", PortDevice::Team, six};
     DeviceChoice first = chosen_[0].value_or(has('4') ? team : pad);
-    DeviceChoice second = chosen_[1].value_or(DeviceChoice{"", "", PortDevice::Pad, six});
+    // Of the games for guns only some say so.
+    const bool menacer = has('G') || header.title.starts_with("MENACER") || header.title.starts_with("T2 ; THE ARCADE");
+    const bool justifier = header.title.starts_with("LETHAL ENFORCERS");
+    const PortDevice usual = menacer ? PortDevice::Menacer : justifier ? PortDevice::Justifier : PortDevice::Pad;
+    DeviceChoice second = chosen_[1].value_or(DeviceChoice{"", "", usual, six});
     if (model_.pads_only) {
       first = {"", "", PortDevice::Pad, true};
     }
@@ -770,6 +794,14 @@ private:
                        : std::array<megadrive::Player*, 4>{&next, &next, &next, &next},
                    second.six);
     ports_[0].set_selector(&ports_[1]);
+    gun_port_ = nullptr;
+    for (megadrive::Port& port : ports_) {
+      port.set_hands(&hands_);
+      if (port.device() == PortDevice::Menacer || port.device() == PortDevice::Justifier) {
+        gun_port_ = &port;
+      }
+    }
+    sights_ = {};
     for (megadrive::Pad& each : cartridge_pads_) {
       each = {};
       each.set_six(six);
@@ -848,7 +880,59 @@ private:
       }
     }
   }
-  void step_video() { vdp_time_ += vdp_.step(); }
+  void step_video() {
+    vdp_time_ += vdp_.step();
+    if (gun_port_ != nullptr) {
+      look_with_guns();
+    }
+  }
+  // A gun's spot is a disc; on each of its lines the gun sees light some time after the beam has passed its middle.
+  void look_with_guns() {
+    constexpr int kLate = 24; // dots after the middle, when the line has been drawn there
+    constexpr int kLastDot = 312;
+    constexpr int kNarrow = 256; // such a picture has longer dots
+    const bool menacer = gun_port_->device() == PortDevice::Menacer;
+    // Where the lines of the spot are, from the one aimed at. A Menacer is heard at the eighth.
+    const int first = menacer ? -8 : -1;
+    const int end = menacer ? 8 : 2;
+    const int row = vdp_.picture_row();
+    for (std::size_t gun = 0; gun < (menacer ? 1U : 2U); ++gun) {
+      Sight& sight = sights_[gun];
+      if (sight.due >= 0 && vdp_time_ >= sight.due) {
+        sight.due = -1;
+        if (gun_port_->light(static_cast<int>(gun), vdp_time_ / kCpuClocks)) {
+          vdp_.external_latch();
+        }
+      }
+      const int away = row - hands_[gun].aim_y() * vdp_.picture_height() / (megadrive::GunHand::kAimMost + 1);
+      if (row == sight.last_row || away < first || away >= end || row < 0 || row >= vdp_.picture_height()) {
+        continue;
+      }
+      const auto dots = vdp_.picture_dots();
+      const int dot_clocks = dots.size() > kNarrow ? 8 : 10;
+      const int x = hands_[gun].aim_x() * static_cast<int>(dots.size()) / (megadrive::GunHand::kAimMost + 1);
+      if (vdp_.dot() < std::min(x + kLate, kLastDot)) {
+        continue;
+      }
+      sight.last_row = row;
+      if (sees_light(dots, x)) {
+        sight.due = vdp_time_ + (x - vdp_.dot()) * dot_clocks + (menacer ? kMenacerDelay : kJustifierDelay);
+      }
+    }
+  }
+  [[nodiscard]] static bool sees_light(std::span<const std::uint32_t> dots, int x) {
+    constexpr int kReach = 6;
+    constexpr unsigned kBright = 8; // of 255: T2 is played on a dark blue ground
+    const int last = std::min(x + kReach, static_cast<int>(dots.size()) - 1);
+    for (int at = std::max(x - kReach, 0); at <= last; ++at) {
+      const std::uint32_t colour = dots[static_cast<std::size_t>(at)];
+      const unsigned light = (colour >> 16 & 0xFF) * 299 + (colour >> 8 & 0xFF) * 587 + (colour & 0xFF) * 114;
+      if (light >= kBright * 1000) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   void set_level() {
     if (const int level = vdp_.interrupt_level(); level != level_) {
@@ -1381,6 +1465,14 @@ private:
   bool extra_open_ = false;
   CartridgeBatteries batteries_{"MegaDrive-cartridges"};
   std::array<megadrive::Player, 5> players_;
+  std::array<megadrive::GunHand, 2> hands_;
+  // What a gun looks at: the next line of its spot, and when the console hears of the one before.
+  struct Sight {
+    int last_row = -1;
+    std::int64_t due = -1;
+  };
+  std::array<Sight, 2> sights_{};
+  megadrive::Port* gun_port_ = nullptr; // the one with a light gun
   std::array<megadrive::Port, 3> ports_{};
   std::array<megadrive::Pad, 2> cartridge_pads_{};
   std::array<std::optional<DeviceChoice>, 2> chosen_;
@@ -1727,6 +1819,10 @@ public:
         keys["P" + std::to_string(player) + " " + kPad[index][0]] = binding;
       }
     }
+    keys["Gun 1 Trigger"] = "Mouse Left";
+    keys["Gun 1 B"] = "Mouse Right";
+    keys["Gun 1 C"] = "Mouse Middle";
+    keys["Gun 1 Start"] = "Space";
     return keys;
   }
 

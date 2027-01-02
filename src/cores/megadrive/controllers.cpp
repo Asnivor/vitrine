@@ -238,6 +238,8 @@ void Port::plug(PortDevice device, std::array<Player*, 4> players, bool six) {
   }
   mouse_.reset();
   team_.reset();
+  menacer_.reset();
+  justifiers_.reset();
 }
 
 void Port::power_on() {
@@ -255,6 +257,10 @@ std::uint8_t Port::device_lines(std::int64_t clock) {
     return static_cast<std::uint8_t>(kTh | mouse_.lines(*players_[0], clock));
   case PortDevice::Team:
     return static_cast<std::uint8_t>(kTh | team_.lines());
+  case PortDevice::Menacer:
+    return menacer_.lines();
+  case PortDevice::Justifier:
+    return justifiers_.lines((*hands_)[0].held(), (*hands_)[1].held(), clock);
   case PortDevice::FourWay: {
     const std::size_t player = selector_ == nullptr ? 0U : selector_->lines_ >> 4 & 7U;
     if (player >= players_.size()) { // this is how a program finds it
@@ -294,10 +300,29 @@ void Port::update(std::int64_t clock) {
       pad.set_th(th, clock);
     }
     break;
+  case PortDevice::Menacer:
+    menacer_.set_lines(tr, (lines_ & kTl) != 0, (*hands_)[0].held());
+    break;
+  case PortDevice::Justifier:
+    justifiers_.set_lines(th, tr, (lines_ & kTl) != 0);
+    break;
   default:
     break;
   }
   lines_ = static_cast<std::uint8_t>((latch_ & outputs) | (device_lines(clock) & ~outputs));
+}
+
+bool Port::light(int gun, std::int64_t clock) {
+  constexpr std::uint8_t kInterrupts = 0x80;
+  update(clock);
+  const bool before = (lines_ & kTh) != 0;
+  if (device_ == PortDevice::Menacer && gun == 0) {
+    menacer_.light();
+  } else if (device_ == PortDevice::Justifier) {
+    justifiers_.light(gun, clock);
+  }
+  update(clock);
+  return before && (lines_ & kTh) == 0 && (control_ & kInterrupts) != 0;
 }
 
 std::uint8_t Port::read_data(std::int64_t clock) {
@@ -325,6 +350,11 @@ void Port::sync_state(emu::StateArchive& archive) {
     }
     archive.section("mouse", 1, [&] { mouse_.sync_state(archive); });
     archive.section("team", 1, [&] { team_.sync_state(archive); });
+    if (device_ == PortDevice::Menacer) {
+      archive.section("menacer", 1, [&] { menacer_.sync_state(archive); });
+    } else if (device_ == PortDevice::Justifier) {
+      archive.section("justifiers", 1, [&] { justifiers_.sync_state(archive); });
+    }
   });
 }
 

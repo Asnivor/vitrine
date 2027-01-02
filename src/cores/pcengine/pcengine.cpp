@@ -16,6 +16,7 @@
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/huc6280/huc6280.h"
 #include "devices/sound/huc6280_psg/huc6280_psg.h"
+#include "devices/storage/memory_card/memory_base/memory_base.h"
 #include "devices/storage/optical/cd_image/cd_bundle.h"
 #include "devices/video/huc6260/huc6260.h"
 #include "devices/video/huc6270/huc6270.h"
@@ -181,6 +182,7 @@ public:
         six_(params.sync_settings.get_string("pad") == "Six"), tap_(params.sync_settings.get_bool("tap")),
         mouse_(params.sync_settings.get_string("pad") == "Mouse"),
         detect_region_(params.sync_settings.get_bool("detect_region")),
+        has_memory_base_(params.sync_settings.get_bool("memory_base")),
         slot_(
             {"cartridge", "HuCard", {"pce", "sgx", "bin"}, false},
             [](std::span<const std::uint8_t> image, const std::string&) {
@@ -198,7 +200,8 @@ public:
             }),
         laser_slot_("cd", "LaserDisc or CD",
                     [this](const LaserMedium* medium, bool restored) { insert_laser(medium, restored); }),
-        message_(params.message), cd_(model_.laser != nullptr), bus_([this](std::uint16_t address) { return peek(cpu_.physical(address)); },
+        message_(params.message), cd_(model_.laser != nullptr),
+        bus_([this](std::uint16_t address) { return peek(cpu_.physical(address)); },
              [this](std::uint16_t address, std::uint8_t data) {
                auto mapped = cpu_.physical(address);
                if (is_ram(mapped)) {
@@ -250,6 +253,9 @@ public:
     add_domain(palette_domain_);
     add_domain(sat_domain_);
     add_domain(rom_domain_);
+    if (has_memory_base_) {
+      add_domain(memory_base_domain_);
+    }
     if (model_.drive != Drive::None) {
       enable_cd(); // after the console's memories: the first is the main one
     }
@@ -725,11 +731,17 @@ private:
       player_ = std::min(5, player_ + 1);
     }
     lines_ = data;
+    if (has_memory_base_) {
+      memory_base_.write((data & 2) != 0, (data & 1) != 0);
+    }
   }
   std::uint8_t pad() const {
     int region = model_.usa || (detect_region_ && card_.usa_) ? 0xb0 : 0xf0;
     if (cd_active_) {
       region &= 127;
+    }
+    if (has_memory_base_ && memory_base_.answers()) {
+      return static_cast<std::uint8_t>(region | memory_base_.lines());
     }
     if (mouse_ && player_ == 0) {
       int nibble = (lines_ & 2) != 0 ? 15 : (lines_ & 1) != 0 ? packet_ >> 12 : ~pads_[0] & 15;
@@ -770,6 +782,7 @@ private:
     mouse_time_ = clock_;
     latch_ = 0;
     extra_ = false;
+    memory_base_.reset();
     divider_ = 4;
     synth_.clear();
     if (cd_active_) {
@@ -792,6 +805,9 @@ private:
     sync_base(archive);
     archive.section("pcengine", 1, [&] {
       slot_.sync_state(archive);
+      if (has_memory_base_) {
+        memory_base_.sync_state(archive);
+      }
       archive.section("CD", 1, [&] {
         if (model_.laser != nullptr) {
           laser_slot_.sync_state(archive);
@@ -911,11 +927,24 @@ private:
   std::vector<std::uint8_t> save_ram() const override {
     std::vector<std::uint8_t> result(card_.ram_.begin(), card_.ram_.end());
     result.insert(result.end(), cd_.backup_.begin(), cd_.backup_.end());
+    // The Memory Base's saves stay in the file while it isn't plugged in.
+    const auto base = memory_base_.memory();
+    if (has_memory_base_ || std::ranges::any_of(base, [](std::uint8_t byte) { return byte != 0; })) {
+      result.insert(result.end(), base.begin(), base.end());
+    }
     return result;
   }
   void load_save_ram(std::span<const std::uint8_t> data) override {
     card_.ram_.fill(255);
-    if (data.size() == card_.ram_.size() + cd_.backup_.size()) {
+    const std::size_t own = card_.ram_.size() + cd_.backup_.size();
+    const auto base = memory_base_.memory();
+    if (data.size() == own + base.size()) {
+      std::ranges::copy(data.subspan(own), base.begin());
+      data = data.first(own);
+    } else {
+      std::ranges::fill(base, std::uint8_t{0});
+    }
+    if (data.size() == own) {
       std::copy(data.begin() + card_.ram_.size(), data.end(), cd_.backup_.begin());
       data = data.first(card_.ram_.size());
     }
@@ -1011,7 +1040,7 @@ private:
   bool observe_ = false;
 
   const Model& model_;
-  bool six_, tap_, mouse_, detect_region_;
+  bool six_, tap_, mouse_, detect_region_, has_memory_base_;
   std::array<std::size_t, 2> mouse_buttons_{}, mouse_axes_{};
   std::array<int, 2> movement_{};
   std::int64_t mouse_time_ = 0;
@@ -1054,6 +1083,8 @@ private:
   ByteSpanDomain cd_ram_{"CD RAM", cd_.ram_};
   ByteSpanDomain adpcm_ram_{"ADPCM RAM", cd_.adpcm_};
   ByteSpanDomain bram_{"BRAM", cd_.backup_};
+  devices::MemoryBase memory_base_;
+  ByteSpanDomain memory_base_domain_{"Memory Base 128", memory_base_.memory()};
   ByteSpanDomain super_ram_{"Super CD RAM", extended_};
   SlotBay bay_;
   BusDomain bus_;
@@ -1124,6 +1155,9 @@ public:
                        {"Six", "Avenue Pad 6"},
                        {"Mouse", "Mouse on port 1"}});
       schema.add_bool("tap", "TurboTap", "Connect five controllers.", false);
+      schema.add_bool("memory_base", "Memory Base 128",
+                      "128K for saved games between the console and the controller. Some later CD games use it.",
+                      false);
       schema.add_bool("detect_region", "Detect US HuCards", "Set the US port bit for recognised TurboGrafx-16 games.",
                       true);
       return schema;

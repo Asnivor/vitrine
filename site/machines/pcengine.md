@@ -11,6 +11,8 @@ Discs need NEC's System Card, which you have to supply (see the firmware list be
 
 For the discs that ask for an Arcade Card, turn it on in the settings: "Duo" for the Super CD-ROM² and the Duos, "Pro" for the first CD-ROM² drive.
 
+Some later discs save to NEC's Memory Base 128, a box with room for far more than the drive's own 2K. Turn it on in the settings for those, for instance *Brandish* or *Private Eye dol*.
+
 ## LaserActive
 
 Pioneer's LaserActive is a LaserDisc player that takes a console as a module. These two models have NEC's module, for LD-ROM² games on LaserDisc. They also play the PC Engine's CDs and cards. Choose the model of the same country as the disc, and put its boot ROM in the firmware folder.
