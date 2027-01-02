@@ -964,6 +964,8 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = sorcerer(data);
   } else if (format == "svt") {
     files = sol20(data);
+  } else if (format == "hti") {
+    files = open_hp80_tape(data);
   } else {
     files = open_machine_tape(format, data);
     if (files == nullptr) {

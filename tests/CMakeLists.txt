@@ -104,6 +104,7 @@ add_executable(vitrine_tests
   unit/media/fat_damage_tests.cpp
   unit/media/flex_damage_tests.cpp
   unit/media/hdos_damage_tests.cpp
+  unit/media/hp80_tape_tests.cpp
   unit/media/hp_lif_damage_tests.cpp
   unit/media/iso9660_damage_tests.cpp
   unit/media/lynx_dos_damage_tests.cpp

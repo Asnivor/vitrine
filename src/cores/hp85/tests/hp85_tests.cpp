@@ -7,6 +7,8 @@
 #include "cores/shared/tests/test_machine.h"
 #include "devices/storage/tape/formats/hti/hti_tape.h"
 #include "host/typing/typist.h"
+#include "media/filesystems/filing_system.h"
+#include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -192,6 +194,12 @@ TEST_CASE("HP-85: a program stored on a blank cartridge and loaded back", "[hp85
   const auto tape = devices::HtiTape::read(written->image);
   REQUIRE(tape.has_value());
   CHECK(tape->words(0) > 100);
+  const auto medium = media::open_medium(written->image, "stored.hti");
+  REQUIRE(medium.volumes.size() == 1);
+  const auto files = medium.volumes[0].files->list();
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "T");
+  CHECK(medium.volumes[0].files->read(files[0]).whole());
 
   type(machine, "SCRATCH\n");
   CHECK_FALSE(answers(machine, "RUN\n", " 42 FROM TAPE", 120));

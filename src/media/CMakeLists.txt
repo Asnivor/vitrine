@@ -108,6 +108,7 @@ add_library(vitrine_media STATIC
   filesystems/prodos/prodos.cpp
   filesystems/ucsd_pascal/ucsd_pascal.cpp
   filesystems/sparta_dos/sparta_dos.cpp
+  filesystems/tape/hp80_tape.cpp
   filesystems/tape/machine_tapes.cpp
   filesystems/tape/small_tapes.cpp
   filesystems/tape/tape_files.cpp
