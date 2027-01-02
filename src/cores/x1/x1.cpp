@@ -16,6 +16,7 @@
 #include "devices/io/z80sio/z80sio.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/sound/ym2151/ym2151.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -46,7 +47,11 @@ constexpr int kRamSelected = 0x10;
 constexpr std::size_t kBankSize = 0x8000;
 constexpr int kReplyEmpty = 0x20;
 constexpr int kTapeIn = 2;
+constexpr int kFmGain = 128;
 enum Port {
+  kFmAddress = 0x700, // the FM board, CZ-8BS1
+  kFmData,
+  kFmCtc = 0x704,
   kBank = 0xB00,
   kRomHigh = 0xE00,
   kRomMiddle,
@@ -133,6 +138,15 @@ public:
           }
         },
         this);
+    fm_board_ = params.sync_settings.get_bool("fm_board");
+    fm_.set_gain(kFmGain);
+    fm_ctc_.set_zero_count_listener(
+        [](void* context, int channel, std::int64_t cycle) {
+          if (channel == 0) {
+            static_cast<X1*>(context)->fm_ctc_.pulse_trigger(3, cycle);
+          }
+        },
+        this);
     bus_.machine_ = this;
     tape_link_.machine_ = this;
     synth_.set_rates(kCpuHz, kAudioSampleRate);
@@ -202,7 +216,12 @@ public:
           next_ctc_ = ctc_.next_event();
           timer_irq_ = ctc_.interrupt_request();
         }
-        cpu_.FlagI = keyboard_.interrupt() || timer_irq_ || dma_.interrupt();
+        if (fm_board_ && now() >= next_fm_ctc_) {
+          fm_ctc_.run_to(now());
+          next_fm_ctc_ = fm_ctc_.next_event();
+          fm_irq_ = fm_ctc_.interrupt_request();
+        }
+        cpu_.FlagI = keyboard_.interrupt() || timer_irq_ || (fm_irq_ && ctc_.ieo(true)) || dma_.interrupt();
         if (reset_held_ || (turbo_ && dma_cycle())) {
           ++cpu_.TotalExecutedCycles;
         } else {
@@ -220,6 +239,9 @@ public:
     video_.end_frame();
     const auto cycles = static_cast<std::uint32_t>(now() - start);
     psg_.end_frame(synth_, static_cast<int>(cycles));
+    if (fm_board_) {
+      fm_.run_to(now(), synth_, start_);
+    }
     audio_ = synth_.end_frame(cycles);
     if (!flags.render_audio) {
       audio_ = {};
@@ -249,6 +271,13 @@ private:
     dma_.reset();
     timer_irq_ = false;
     next_ctc_ = now();
+    if (fm_board_) {
+      fm_.run_to(now(), synth_, start_);
+      fm_.reset();
+      fm_ctc_.reset();
+      fm_irq_ = false;
+      next_fm_ctc_ = now();
+    }
     last_fetch_ = 0;
     dma_wait_ = 0;
     ppi_.reset();
@@ -399,6 +428,13 @@ private:
     if ((port & 0xFFF4) == kCtc) {
       return ctc_.read(port & 3, now());
     }
+    if (fm_board_ && (port & 0xFFF8) == kFmAddress) {
+      if (port >= kFmCtc) {
+        return fm_ctc_.read(port & 3, now());
+      }
+      fm_.run_to(now(), synth_, start_);
+      return port == kFmData ? fm_.status() : std::uint8_t{0xFF};
+    }
     if (turbo_ && (port & 0xFFF0) == kDma) {
       return dma_.read();
     }
@@ -450,6 +486,20 @@ private:
     if ((port & 0xFFF4) == kCtc) {
       ctc_.write(port & 3, value, now());
       next_ctc_ = now();
+      return;
+    }
+    if (fm_board_ && (port & 0xFFF8) == kFmAddress) {
+      if (port >= kFmCtc) {
+        fm_ctc_.write(port & 3, value, now());
+        next_fm_ctc_ = now();
+        return;
+      }
+      fm_.run_to(now(), synth_, start_);
+      if (port == kFmAddress) {
+        fm_.write_address(value);
+      } else if (port == kFmData) {
+        fm_.write_data(value);
+      }
       return;
     }
     if (turbo_ && (port & 0xFFF0) == kDma) {
@@ -548,6 +598,12 @@ private:
       sio_.sync_state(archive);
       archive.sync("next_ctc", next_ctc_);
       archive.sync("timer_irq", timer_irq_);
+      if (fm_board_) {
+        fm_.sync_state(archive);
+        fm_ctc_.sync_state(archive);
+        archive.sync("next_fm_ctc", next_fm_ctc_);
+        archive.sync("fm_irq", fm_irq_);
+      }
       archive.sync("last_fetch", last_fetch_);
       archive.sync("dma_wait", dma_wait_);
       ppi_.sync_state(archive);
@@ -1027,6 +1083,10 @@ private:
   devices::Z80Sio sio_;
   devices::Z80Dma dma_;
   std::int64_t next_ctc_ = 0;
+  bool fm_board_ = false, fm_irq_ = false;
+  devices::Ym2151 fm_;
+  devices::Z80Ctc fm_ctc_;
+  std::int64_t next_fm_ctc_ = 0;
   int dma_wait_ = 0;
   bool timer_irq_ = false, accelerate_ = true;
   std::uint8_t last_fetch_ = 0;
@@ -1096,13 +1156,22 @@ std::uint8_t Link::FetchDB() {
     machine_->timer_irq_ = false;
     return machine_->ctc_.acknowledge();
   }
+  if (machine_->fm_irq_) {
+    machine_->fm_irq_ = false;
+    return machine_->fm_ctc_.acknowledge();
+  }
   return machine_->keyboard_.acknowledge();
 }
 std::uint8_t Link::FetchMemory(std::uint16_t address) {
   const auto value = machine_->peek_bus(address);
   if (machine_->last_fetch_ == 0xED && value == 0x4D) { // RETI releases the daisy chain
+    const bool served = machine_->ctc_.ieo(true);       // what interrupted hangs behind the turbo's own timers
     machine_->ctc_.reti();
     machine_->next_ctc_ = machine_->now();
+    if (served && machine_->fm_board_) {
+      machine_->fm_ctc_.reti();
+      machine_->next_fm_ctc_ = machine_->now();
+    }
   }
   machine_->last_fetch_ = value;
   return value;
@@ -1161,6 +1230,10 @@ public:
                        {"x1turbo", "X1 turbo model 10 (CZ-850C)"}});
       schema.add_bool("accelerate", "Accelerate cassette loading",
                       "Skip cassette polling delays in the X1 IPL and Hu-BASIC.", true);
+      schema.add_bool("fm_board", "FM sound board (CZ-8BS1)",
+                      "Sharp's board with a YM2151, in stereo, and timers of its own. Many games from 1986 on play "
+                      "their music on it when it is there.",
+                      false);
       return schema;
     }();
     return kSync;

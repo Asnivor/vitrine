@@ -252,7 +252,7 @@ TEST_CASE("X1 boots D88 and HFE software (local)", "[x1][x1games]") {
 }
 
 // A synthetic IPL exercises the real Z80 bus without needing any local dumps.
-std::unique_ptr<host::Session> machine(std::vector<std::uint8_t> program, bool turbo = false) {
+std::unique_ptr<host::Session> machine(std::vector<std::uint8_t> program, bool turbo = false, bool fm_board = false) {
   program.resize(turbo ? 32768 : 4096);
   host::SessionOptions options;
   options.firmware = [program](std::string_view id) {
@@ -264,6 +264,7 @@ std::unique_ptr<host::Session> machine(std::vector<std::uint8_t> program, bool t
   const auto& factory = cores::x1_factory();
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("model", std::string(turbo ? "x1turbo40" : "x1"));
+  sync.set("fm_board", fm_board);
   return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
 }
 
@@ -375,6 +376,60 @@ TEST_CASE("X1 turbo: the display blanks while it switches to 24 kHz; a 15 kHz mo
     run(*session, 55);
     CHECK(shows(session->core().video()) == dual);
   }
+}
+
+TEST_CASE("X1 FM board: a note on the left, and its timers' interrupts", "[x1][x1bus][x1fm]") {
+  std::vector<std::uint8_t> program{
+      0x31, 0x00, 0x90, 0x21, 0x80, 0x00, 0x16, 0x00,             // SP 9000, the registers at 0080, their number
+      0x01, 0x00, 0x07, 0x7E, 0xED, 0x79, 0x23, 0x0C,             // the address to 0700
+      0x7E, 0xED, 0x79, 0x23, 0x15, 0x20, 0xF1,                   // the value to 0701
+      0xED, 0x78, 0x32, 0x01, 0x80,                               // the status to 8001
+      0x0E, 0x04, 0x3E, 0x40, 0xED, 0x79,                         // the timers' vector
+      0x3E, 0x27, 0xED, 0x79, 0xAF, 0xED, 0x79,                   // channel 0: 4 MHz / 65,536
+      0x0E, 0x07, 0x3E, 0xC7, 0xED, 0x79, 0x3E, 0x02, 0xED, 0x79, // channel 3 counts two of those
+      0xED, 0x5E, 0xFB, 0x76, 0x18, 0xFD};                        // IM 2, EI, HALT for ever
+  REQUIRE(program.size() <= 0x46);
+  program.resize(0x100);
+  program[0x46] = 0x50; // channel 3's routine: one more in 8000
+  constexpr std::array<std::uint8_t, 11> kRoutine{0xF5, 0x21, 0x00, 0x80, 0x34, 0xF1, 0xFB, 0xED, 0x4D, 0x00, 0x00};
+  std::copy(kRoutine.begin(), kRoutine.end(), program.begin() + 0x50);
+  std::vector<std::uint8_t> notes{0x20, 0x47, 0x28, 0x4A}; // the left side alone, four carriers
+  for (int op = 0; op < 4; ++op) {
+    const auto at = static_cast<std::uint8_t>(op * 8);
+    for (const auto& [reg, value] : {std::pair{0x40, 1}, {0x60, 0x10}, {0x80, 0x1F}, {0xE0, 0x0F}}) {
+      notes.push_back(static_cast<std::uint8_t>(reg + at));
+      notes.push_back(static_cast<std::uint8_t>(value));
+    }
+  }
+  notes.insert(notes.end(), {0x08, 0x78}); // key on
+  program[7] = static_cast<std::uint8_t>(notes.size() / 2);
+  std::copy(notes.begin(), notes.end(), program.begin() + 0x80);
+
+  const auto peaks = [](host::Session& session) {
+    std::array<int, 2> peak{};
+    const auto input = session.make_input();
+    for (int frame = 0; frame < 60; ++frame) {
+      session.run_frame(input, {false, true});
+      const auto samples = session.core().audio().samples;
+      for (std::size_t i = 0; i < samples.size(); ++i) {
+        peak[i % 2] = std::max(peak[i % 2], std::abs(static_cast<int>(samples[i])));
+      }
+    }
+    return peak;
+  };
+  auto with = machine(program, false, true);
+  const auto loud = peaks(*with);
+  CHECK(loud[0] > 1000);
+  CHECK(loud[1] < loud[0] / 50);
+  const auto* memory = with->core().service<emu::MemoryDomains>()->main_memory();
+  const int interrupts = memory->peek(0x8000);
+  CHECK(interrupts >= 29);
+  CHECK(interrupts <= 31);
+  CHECK((memory->peek(0x8001) & 0x80) != 0); // busy just after a write
+
+  auto without = machine(program);
+  CHECK(peaks(*without)[0] < 50);
+  CHECK(without->core().service<emu::MemoryDomains>()->main_memory()->peek(0x8000) == 0);
 }
 
 TEST_CASE("X1 PSG reads both active-low joysticks", "[x1][x1bus]") {

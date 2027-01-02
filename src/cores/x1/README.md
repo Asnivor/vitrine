@@ -17,7 +17,7 @@ GPL-3.0-or-later. The core's remaining declarations and wrappers name no origin.
 | `video.cpp/.h` | MAME-derived PCG addressing and display mixing. |
 | `tests/` | Catch2 boot, disk/tape and determinism tests. |
 
-The core uses Z80, 8255 PPI, Z80 CTC/DMA/SIO, AY-3-8910, WD1793, floppy media/formats, tape deck/formats and
+The core uses Z80, 8255 PPI, Z80 CTC/DMA/SIO, AY-3-8910, YM2151 (the FM board), WD1793, floppy media/formats, tape deck/formats and
 CRT monitor devices from `src/devices/`.
 
 The display is a cosmetic setting: the turbo's dual-scan one, which blanks for 800 ms while it switches between
