@@ -18,6 +18,12 @@ The colour clock (3.579545 MHz; 3.546894 on PAL and SECAM) is a dot; 228 make a 
 of it. In each cycle the core looks at RDY, gives the TIA three clocks and the 6532 one, and then makes the CPU's access. After WSYNC
 the CPU's next read therefore ends three clocks into the line, as on the console.
 
+The colours are Stella's. An NTSC console makes each hue by one more step of a delay, and a trimmer inside sets how long a step is:
+the setting "Colour trimmer" turns hue *n* by *n* - 1 times as many tenths of a degree from them. It is for the NTSC consoles only.
+
+The memory is cleared at power-on, or filled by chance from the number in "Memory at power-on", which a movie keeps. Turning the
+console off and on goes on with the same row of numbers.
+
 The game makes the vertical sync itself, so the frame ends where it does. The set shows 240 lines from the 17th after the sync on
 NTSC, and 288 from the 21st on PAL. A picture without a sync is cut after 320 or 370 lines. Movies hold frames of whatever length
 the game made.

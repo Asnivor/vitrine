@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/atari2600/cartridge.h"
+#include "cores/atari2600/palettes.h"
 #include "cores/atari2600/recognise.h"
 #include "cores/atari2600/supercharger_tape.h"
 #include "cores/shared/tests/test_machine.h"
@@ -13,6 +14,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <initializer_list>
 #include <numbers>
@@ -175,6 +177,45 @@ TEST_CASE("Atari 2600: the switches", "[atari2600]") {
   TestMachine secam("atari2600", "vcssecam");
   secam.run(1);
   CHECK(secam.peek(kSwitches) == 0x37); // always black and white
+}
+
+TEST_CASE("Atari 2600: the memory at power-on", "[atari2600]") {
+  constexpr std::uint32_t kRam = 0x80;
+  const auto memory = [&](TestMachine& machine) {
+    std::vector<std::uint8_t> bytes;
+    for (std::uint32_t at = 0; at < 128; ++at) {
+      bytes.push_back(machine.peek(kRam + at));
+    }
+    return bytes;
+  };
+  TestMachine cleared("atari2600", "vcs");
+  const auto nothing = memory(cleared);
+  CHECK(std::ranges::count(nothing, 0) == 128);
+  TestMachine seven("atari2600", "vcs", {{"chance", std::int64_t{7}}});
+  TestMachine again("atari2600", "vcs", {{"chance", std::int64_t{7}}});
+  TestMachine eight("atari2600", "vcs", {{"chance", std::int64_t{8}}});
+  const auto first = memory(seven);
+  CHECK(std::ranges::count(first, 0) < 10);
+  CHECK((first == memory(again)));
+  CHECK_FALSE((first == memory(eight)));
+}
+
+TEST_CASE("Atari 2600: the trimmer turns the later hues further", "[atari2600]") {
+  using cores::atari2600::kNtscPalette;
+  CHECK((cores::atari2600::trimmed(kNtscPalette, 0.0) == kNtscPalette));
+  const auto turned = cores::atari2600::trimmed(kNtscPalette, 2.0);
+  const auto distance = [&](std::size_t hue) {
+    int sum = 0;
+    for (const int shift : {0, 8, 16}) {
+      sum += std::abs(static_cast<int>(turned[hue * 8 + 3] >> shift & 0xFF) -
+                      static_cast<int>(kNtscPalette[hue * 8 + 3] >> shift & 0xFF));
+    }
+    return sum;
+  };
+  CHECK(distance(0) == 0); // grey
+  CHECK(distance(1) == 0); // the burst's own
+  CHECK(distance(3) > 0);
+  CHECK(distance(14) > 2 * distance(3));
 }
 
 TEST_CASE("Atari 2600: games are recognised and show something (local)", "[atari2600]") {

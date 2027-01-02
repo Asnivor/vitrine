@@ -180,12 +180,17 @@ public:
   void put_settings(const SettingsValues& settings) override {
     constexpr int kLoudest = 16'000;
     amplitude_ = static_cast<int>(settings.get_int("volume")) * kLoudest / 100;
+    constexpr double kTenths = 10.0;
+    colours_ = television_.palette == &kNtscPalette
+                   ? trimmed(kNtscPalette, static_cast<double>(settings.get_int("trimmer")) / kTenths)
+                   : *television_.palette;
   }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
     cartridge_slot_.sync_state(archive); // first: what is in it is no part of the cartridge's own state
-    archive.section("atari2600", 1, [&] {
+    archive.section("atari2600", 2, [&] {
+      archive.sync("chance", chance_);
       archive.sync_array("ram", std::span(ram_));
       archive.sync("bus", bus_);
       archive.sync("line", line_);
@@ -292,6 +297,8 @@ private:
     }
     switches_.expert = {settings.get_bool("left_expert"), settings.get_bool("right_expert")};
     switches_.colour = settings.get_bool("colour");
+    constexpr std::uint32_t kSpread = 0x9E3779B1; // odd, so that no number gives 0 but 0
+    chance_ = static_cast<std::uint32_t>(settings.get_int("chance")) * kSpread;
     plug({});
   }
 
@@ -331,6 +338,14 @@ private:
   // ---- power and the switches ----
   void power_on() override {
     ram_.fill(0);
+    if (chance_ != 0) {
+      for (std::uint8_t& byte : ram_) { // xorshift, which goes on from one power-on to the next
+        chance_ ^= chance_ << 13;
+        chance_ ^= chance_ >> 17;
+        chance_ ^= chance_ << 5;
+        byte = static_cast<std::uint8_t>(chance_ >> 24);
+      }
+    }
     bus_ = 0xFF;
     cpu_.power_on();
     tia_.reset();
@@ -413,7 +428,7 @@ private:
       if (row >= 0 && row < television_.shown) {
         std::uint32_t* pixels = picture_.data() + static_cast<std::ptrdiff_t>(row) * kWidth;
         for (const std::uint8_t colour : tia_.line()) {
-          *pixels++ = (*television_.palette)[colour >> 1];
+          *pixels++ = colours_[colour >> 1];
         }
       }
       ++line_;
@@ -473,6 +488,7 @@ private:
   }
 
   const Television& television_;
+  Palette colours_{};
   const bool secam_;
   MessageSink message_;
   std::optional<Kind> wanted_kind_;
@@ -485,6 +501,7 @@ private:
   devices::Mos6530 riot_{devices::Mos6530::Part::Riot6532};
   Cartridge cartridge_;
   std::array<std::uint8_t, 128> ram_{};
+  std::uint32_t chance_ = 0; // what fills it at power-on; 0: it is cleared
   std::array<std::uint8_t, 4096> no_cartridge_{};
   std::uint8_t bus_ = 0xFF; // what the data lines had last
 
@@ -562,6 +579,10 @@ public:
       }
       schema.add_enum("cartridge", "Cartridge type",
                       "How the cartridge switches its banks. Choose one when a game doesn't run.", "auto", cartridges);
+      schema.add_int("chance", "Memory at power-on",
+                     "0 clears it. Any other number fills it by chance, as on the console, and differently for each "
+                     "number. A few games take their chance from it.",
+                     0, 0, 65'535);
       std::vector<SettingOption> revisions;
       for (const RevisionName& revision : kRevisions) {
         revisions.push_back({revision.value, revision.label});
@@ -578,6 +599,10 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_int("volume", "Sound volume", "The television's.", 75, 0, 100);
+      schema.add_int("trimmer", "Colour trimmer",
+                     "The screw in an American console that sets its colours, in tenths of a degree for each hue. 0 is "
+                     "as it left the factory.",
+                     0, -50, 50);
       return schema;
     }();
     return kSettings;

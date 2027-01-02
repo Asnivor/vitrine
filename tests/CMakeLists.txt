@@ -437,6 +437,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/studio2/tests/studio2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sv8000/tests/sv8000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari2600/tests/atari2600_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari2600/tests/controllers_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vc4000/tests/vc4000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/arcadia/tests/arcadia_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/coleco/tests/coleco_tests.cpp

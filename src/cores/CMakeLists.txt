@@ -1382,6 +1382,7 @@ add_library(vitrine_atari2600 STATIC
   atari2600/cartridge.h
   atari2600/controllers.cpp
   atari2600/controllers.h
+  atari2600/palettes.cpp
   atari2600/palettes.h
   atari2600/recognise.cpp
   atari2600/recognise.h

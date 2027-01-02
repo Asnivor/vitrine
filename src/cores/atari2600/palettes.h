@@ -30,6 +30,10 @@ inline constexpr Palette kNtscPalette = {
     0xFFB7C25F, 0xFFCCD86E, 0xFFE0EC7C, 0xFF482C00, 0xFF694D14, 0xFF866A26, 0xFFA28638, 0xFFBB9F47, 0xFFD2B656,
     0xFFE8CC63, 0xFFFCE070,
 };
+// The same colours on a console whose trimmer stands elsewhere. NTSC's hues are delays of the colour signal, each the
+// trimmer's one longer than the last, from the first, which is the burst's own: so hue n turns n - 1 times as far.
+[[nodiscard]] Palette trimmed(const Palette& palette, double degrees);
+
 inline constexpr Palette kPalPalette = {
     0xFF0B0B0B, 0xFF333333, 0xFF595959, 0xFF7B7B7B, 0xFF999999, 0xFFB6B6B6, 0xFFCFCFCF, 0xFFE6E6E6, 0xFF0B0B0B,
     0xFF333333, 0xFF595959, 0xFF7B7B7B, 0xFF999999, 0xFFB6B6B6, 0xFFCFCFCF, 0xFFE6E6E6, 0xFF3B2400, 0xFF664700,
