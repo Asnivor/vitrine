@@ -97,17 +97,37 @@ struct ControllerName {
   const char* label;
 };
 constexpr ControllerName kControllers[] = {
-    {Controller::Joystick, "joystick", "Joystick"},  {Controller::Paddles, "paddles", "Paddles"},
-    {Controller::Keypad, "keypad", "Keypad"},        {Controller::Driving, "driving", "Driving controller"},
-    {Controller::Genesis, "genesis", "Genesis pad"}, {Controller::BoosterGrip, "booster", "Booster grip"},
+    {Controller::Joystick, "joystick", "Joystick"},
+    {Controller::Paddles, "paddles", "Paddles"},
+    {Controller::Keypad, "keypad", "Keypad"},
+    {Controller::Driving, "driving", "Driving controller"},
+    {Controller::Genesis, "genesis", "Genesis pad"},
+    {Controller::BoosterGrip, "booster", "Booster grip"},
+    {Controller::TrakBall, "trakball", "Trak-ball"},
+    {Controller::AtariMouse, "stmouse", "Atari ST mouse"},
+    {Controller::AmigaMouse, "amigamouse", "Amiga mouse"},
+    {Controller::MindLink, "mindlink", "MindLink headband"},
+    {Controller::QuadTari, "quadtari", "QuadTari (two joysticks)"},
+    {Controller::SaveKey, "savekey", "SaveKey or AtariVox (keeps scores)"},
 };
+constexpr std::array<const char*, 2> kPortKeys = {"left", "right"};
 
-class Atari2600 final : public MachineBase, private OnScreenKeyboard {
+// A ball or a mouse that is chosen gets the host's mouse; one that a game is known by is moved by the stick, as a
+// click on the picture would else take the pointer from every game.
+std::array<bool, 2> chosen_mice(const SettingsValues& settings) {
+  const auto chosen = [&](const char* port) {
+    const std::string value = settings.get_string(port);
+    return value == "trakball" || value == "stmouse" || value == "amigamouse";
+  };
+  return {chosen(kPortKeys[0]), chosen(kPortKeys[1])};
+}
+
+class Atari2600 final : public MachineBase, private OnScreenKeyboard, private SaveRam {
 public:
   Atari2600(const CoreCreateParams& params, const Model& model)
       : MachineBase(std::string(model.name), model.television->clock_hz, Tia::kLineClocks * model.television->lines),
         television_(*model.television), secam_(model.television == &kSecam), message_(params.message),
-        controllers_(controller_), cpu_(*this, devices::M6502Variant::Nmos6502),
+        controllers_(controller_, chosen_mice(params.sync_settings)), cpu_(*this, devices::M6502Variant::Nmos6502),
         cartridge_slot_(
             {"cartridge", "Cartridge", {"a26", "bin", "rom", "wav", "flac"}, false},
             [this](std::span<const std::uint8_t> file, const std::string&) {
@@ -131,6 +151,7 @@ public:
     add_domain(cartridge_ram_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<SaveRam>(*this);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -148,6 +169,7 @@ public:
     while (!frame_over_) {
       run_cycle();
     }
+    controllers_.end_frame(frame_cycle_);
     return end_frame(flags, frame_cycle_);
   }
 
@@ -202,6 +224,9 @@ public:
       bus_ = ram_[address & kRamMask];
     } else {
       polled_ = polled_ || (address & 0x05) == 0; // the ports, not their directions or the timer
+      if (controllers_.turning()) {
+        update_inputs();
+      }
       bus_ = riot_.read(static_cast<std::uint8_t>(address & 0x1F));
     }
     cartridge_.watch(address, bus_, false);
@@ -217,11 +242,17 @@ public:
     }
     if ((address & kNotTia) == 0) {
       tia_.write(static_cast<std::uint8_t>(address & 0x3F), value);
+      if ((address & 0x3F) == kVblank) {
+        update_inputs(); // a QuadTari shows its other joysticks
+      }
     } else if ((address & kNotRam) == 0) {
       debug_.ram_access(address, true);
       ram_[address & kRamMask] = value;
     } else {
       riot_.write(static_cast<std::uint8_t>(address & 0x1F), value);
+      if ((address & kNotPortA) == 0) {
+        controllers_.drive(riot_.port_a(), (address & 1) == 0);
+      }
       update_inputs(); // a keypad's rows hang on the outputs
     }
     cartridge_.watch(address, value, true);
@@ -235,7 +266,9 @@ private:
   static constexpr std::uint16_t kNotTia = 0x0080;
   static constexpr std::uint16_t kNotRam = 0x0200;
   static constexpr std::uint16_t kRamMask = 0x7F;
-  static constexpr std::uint8_t kOpenBits = 0x3F; // which the TIA doesn't drive
+  static constexpr std::uint16_t kVblank = 0x01;
+  static constexpr std::uint16_t kNotPortA = 0x06; // of the 6532's registers: port B, or the timer
+  static constexpr std::uint8_t kOpenBits = 0x3F;  // which the TIA doesn't drive
   static constexpr std::uint32_t kBlackPixel = 0xFF000000u;
 
   void choose(const SettingsValues& settings) {
@@ -250,7 +283,6 @@ private:
         wanted_kind_ = info.kind;
       }
     }
-    constexpr std::array<const char*, 2> kPortKeys = {"left", "right"};
     for (std::size_t port = 0; port < kPortKeys.size(); ++port) {
       for (const ControllerName& controller : kControllers) {
         if (pick(kPortKeys[port]) == controller.value) {
@@ -325,6 +357,7 @@ private:
   // The pins of both ports, and the console's switches.
   void update_inputs() {
     const std::uint8_t driven = riot_.port_a();
+    controllers_.follow(frame_cycle_, tia_.dumped());
     riot_.set_port_a(controllers_.port_a(driven));
     for (std::size_t port = 0; port < Controllers::kPorts; ++port) {
       tia_.set_trigger(port, controllers_.trigger(port, driven));
@@ -416,6 +449,11 @@ private:
       ram_[address & kRamMask] = value;
     }
   }
+
+  // ---- emu::SaveRam: the SaveKey's ----
+  [[nodiscard]] std::string save_ram_name() const override { return "Atari2600-savekey"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return controllers_.save_ram(); }
+  void load_save_ram(std::span<const std::uint8_t> data) override { controllers_.load_save_ram(data); }
 
   // ---- emu::OnScreenKeyboard: the console's switches and the keypads ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return controllers_.layout(); }

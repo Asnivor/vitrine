@@ -63,6 +63,25 @@ what is plugged in by turns: a joystick has one, a pair of paddles two.
 | Driving controller | Left and Right turn it, or the axis |
 | Genesis pad | Button 2 is C |
 | Booster grip | Button 2 is the booster, Button 3 the trigger |
+| Trak-ball (CX22, CX80), ST mouse, Amiga mouse | the host's mouse where it is chosen by hand, or the stick; Button |
+| MindLink | Left and Right, or the axis, for the brows' place; Button raises them |
+| QuadTari | two joysticks. The first ones of both ports are given out before the second |
+| SaveKey, AtariVox | none: 32K of memory (a 24LC256) in the right port |
+
+**Balls and mice** turn evenly through a frame, and their pins are worked out anew for each read, as the programs count every step.
+A definition has the host's mouse only where the setting names a ball or a mouse: with it there, a click on the picture takes the
+pointer, which would be wrong for every other game.
+
+**The MindLink** was never sold; *Telepathy* and *Bionic Breakthrough* are prototypes for it. Pin 3 is low when it has a message, and
+pin 4 gives the sixteen bits of it, lowest first, one for each time that the program lets pin 1 go high. Places run from 0C00h to
+6000h here; *Telepathy* takes 6500h and more for raised brows. The first pulse on pin 2 after a message asks for the next, which
+comes here with each frame.
+
+**The QuadTari** shows its second joysticks while VBLANK holds the paddle inputs low. A program knows it by the port's two paddle
+inputs, of which one is low and one high. The switch is taken as instant; on the real one it takes up to a line.
+
+**The SaveKey** keeps one memory for each game here, as battery memory is kept everywhere in Vitrine. The AtariVox's voice isn't
+there, and neither are the CompuMate's keyboard and the Kid Vid's tapes.
 
 The console's switches: Reset (Return, Start), Select (Tab, Back), the difficulties (F and V, LB and RB; B at the start) and
 Colour (B, LT).
@@ -74,5 +93,6 @@ In the issue tracker, under [`core: atari2600`](https://github.com/Asnivor/vitri
 ## Checked
 
 - `[tia]`: the line, the objects' places, HMOVE, collisions, paddles, triggers, tones.
-- `[atari2600]`: the bank switching of each family; real cartridges (local).
+- `[atari2600]`: the bank switching of each family; the pins of the balls, mice, MindLink, QuadTari and SaveKey; real cartridges
+  (local). *Telepathy* follows the MindLink. No program for a trak-ball, a mouse or the QuadTari has been tried.
 - `tests/roms/atari2600`: our own cartridges.

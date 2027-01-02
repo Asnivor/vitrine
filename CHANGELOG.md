@@ -39,6 +39,7 @@ Changes that users will notice. For the technical details see the commit history
 - Jaguar CD: the Memory Track, the cartridge in which games on disc keep their saves.
 - Game Boy: the Game Boy Printer, which you choose under "Link cable" in the machine's settings. What a game prints is saved as a PNG picture.
 - Famicom: eight more things to plug in, among them the Family Trainer's mat, Konami's Hyper Shot, the Party Tap for quizzes, a Mahjong controller and the Oeka Kids tablet. Vitrine now also knows which controller about 130 NES and Famicom games want, such as the Zapper for *Duck Hunt*, and plugs it in by itself.
+- Atari 2600: the trak-ball, the Atari ST's and the Amiga's mouse, Atari's MindLink headband, the QuadTari for four joysticks, and the SaveKey, which keeps high scores. Games that Vitrine knows to want one get it by themselves. Choose a trak-ball or a mouse in the machine's settings to move it with yours.
 - Mega Drive: light guns. The Menacer and two Justifiers go into the second port by themselves for the games made for them, such as *T2: The Arcade Game* and *Lethal Enforcers*. Aim and shoot with the mouse.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 

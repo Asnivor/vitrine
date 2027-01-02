@@ -290,6 +290,11 @@ private:
       const atari2600::Recognised found = atari2600::recognise(image);
       cartridge_2600_.insert(image, found.kind, found.games);
       needed = found.controllers;
+      for (Controller& controller : needed) {
+        if (std::ranges::find(kControllers, controller, &ControllerName::controller) == kControllers.end()) {
+          controller = Controller::Joystick; // only the 2600 core has these
+        }
+      }
       swap_ports = found.swap_ports;
       swap_paddles = found.swap_paddles;
     }

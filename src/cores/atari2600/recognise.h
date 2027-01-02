@@ -15,8 +15,22 @@
 namespace vitrine::cores::atari2600 {
 
 // What is plugged into a port.
-// The last two are the 7800's: its joystick with two buttons, and its light gun.
-enum class Controller : std::uint8_t { Joystick, Paddles, Keypad, Driving, Genesis, BoosterGrip, ProLine, LightGun };
+enum class Controller : std::uint8_t {
+  Joystick,
+  Paddles,
+  Keypad,
+  Driving,
+  Genesis,
+  BoosterGrip,
+  ProLine,    // the 7800's joystick with two buttons
+  LightGun,   // the 7800's
+  TrakBall,   // Atari's CX22 and CX80
+  AtariMouse, // the ST's, which the CX80 is too when it is switched to it
+  AmigaMouse,
+  MindLink, // Atari's headband, which was never sold
+  QuadTari, // two joysticks in one port
+  SaveKey,  // 32K that keep the scores, as the AtariVox has beside its voice
+};
 
 // What a cartridge is and wants, as its image tells it: nothing in a dump says so itself.
 struct Recognised {

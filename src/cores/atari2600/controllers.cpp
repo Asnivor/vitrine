@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 1995-2026 Bradford W. Mott, Stephen Anthony and the Stella Team (GPL-2.0-or-later)
-// Derived from: Stella @ c0541eba79 src/emucore/{Joystick,Paddles,Keyboard,Driving,Genesis,BoosterGrip}.cxx (what each
-// does to its pins) Modifications: Copyright (C) 2026 Vitrine contributors.
+// Derived from: Stella @ c0541eba79 src/emucore/{Joystick,Paddles,Keyboard,Driving,Genesis,BoosterGrip,PointingDevice,
+// MindLink,QuadTari,SaveKey}.cxx and {TrakBall,AtariMouse,AmigaMouse}.hxx (what each does to its pins) Modifications:
+// Copyright (C) 2026 Vitrine contributors.
 
 #include "cores/atari2600/controllers.h"
 
@@ -24,6 +25,23 @@ constexpr std::int32_t kTurnPerFrame = 4; // a paddle, by a stick
 constexpr std::int32_t kWheelPerStep = 64;
 constexpr std::int32_t kWheelPerFrame = 24; // a driving controller, which has 16 steps a turn
 constexpr std::int32_t kWheelPerTurn = 4;   // by the axis, for each of its places
+
+// A ball or a mouse makes so many steps for one of the host's counts, in fifths.
+constexpr std::int32_t kFifths = 5;
+constexpr std::int32_t kBallSteps = 2;
+constexpr std::int32_t kMouseSteps = 4;
+constexpr std::int32_t kMostSteps = 256;
+constexpr std::int32_t kStickCounts = 4; // of a stick held over, a frame
+
+// The places that the MindLink tells: inside those that its games take for raised brows or for a headband that wants
+// setting anew. A button here stands for raised brows, by the highest bit.
+constexpr std::int32_t kThoughtFirst = 0x0C00;
+constexpr std::int32_t kThoughtLast = 0x6000;
+constexpr std::uint32_t kThoughtRaised = 0x8000;
+
+bool is_ball(Controller kind) {
+  return kind == Controller::TrakBall || kind == Controller::AtariMouse || kind == Controller::AmigaMouse;
+}
 
 constexpr Pot kReleased = {Pot::Pull::Up, 0};
 constexpr Pot kGrounded = {Pot::Pull::Down, 0};
@@ -98,7 +116,7 @@ std::vector<MatrixRow> key_rows() {
 
 } // namespace
 
-Controllers::Controllers(emu::ControllerDefinition& controller)
+Controllers::Controllers(emu::ControllerDefinition& controller, std::array<bool, kPorts> mice)
     : controls_([&] {
         std::array<Controls, kPlayers> controls;
         for (std::size_t i = 0; i < kPlayers; ++i) {
@@ -121,6 +139,16 @@ Controllers::Controllers(emu::ControllerDefinition& controller)
   for (Player& who : players_) {
     who.position = who.axis_at = kMostTurn / 2 + 1;
   }
+  for (std::size_t port = 0; port < kPorts; ++port) {
+    if (!mice[port]) {
+      continue;
+    }
+    const std::string name = "P" + std::to_string(port + 1) + " Mouse ";
+    Mouse& mouse = mice_[port].emplace();
+    mouse.axes = {controller.add_axis(name + "X", {-127, 127, 0}, "Mouse"),
+                  controller.add_axis(name + "Y", {-127, 127, 0}, "Mouse")};
+    mouse.buttons = {controller.add_button(name + "Left", "Mouse"), controller.add_button(name + "Right", "Mouse")};
+  }
   plug({Controller::Joystick, Controller::Joystick}, false, false);
 }
 
@@ -134,10 +162,89 @@ void Controllers::plug(std::array<Controller, kPorts> kinds, bool swap_ports, bo
       next += 2;
     } else {
       owners_[port] = {next, next};
-      ++next;
+      next += kinds_[port] == Controller::SaveKey ? 0 : 1; // which nobody holds
+    }
+  }
+  for (std::size_t turn = 0; turn < kPorts; ++turn) {
+    const std::size_t port = swap_ports ? kPorts - 1 - turn : turn;
+    if (kinds_[port] == Controller::QuadTari) {
+      owners_[port][1] = std::min(next++, kPlayers - 1);
+    }
+  }
+  turning_ = std::any_of(kinds_.begin(), kinds_.end(), is_ball);
+  memory_used_ = memory_used_ || std::ranges::find(kinds_, Controller::SaveKey) != kinds_.end();
+}
+
+void Controllers::turn(std::size_t port, const emu::InputFrame& input) {
+  Ball& ball = balls_[port];
+  const Player& who = player(port);
+  std::array<std::int32_t, 2> counts = {((who.right ? 1 : 0) - (who.left ? 1 : 0)) * kStickCounts,
+                                        ((who.up ? 1 : 0) - (who.down ? 1 : 0)) * kStickCounts};
+  ball.pressed = who.buttons[0];
+  if (const auto& mouse = mice_[port]) {
+    counts[0] += input.axis(mouse->axes[0]);
+    counts[1] -= input.axis(mouse->axes[1]);
+    ball.pressed = ball.pressed || input.pressed(mouse->buttons[0]) || input.pressed(mouse->buttons[1]);
+  }
+  const std::int32_t each = kinds_[port] == Controller::TrakBall ? kBallSteps : kMouseSteps;
+  for (std::size_t way = 0; way < counts.size(); ++way) {
+    Wheel& wheel = ball.wheels[way];
+    wheel.count = (wheel.count + wheel.steps) & 3;
+    const std::int32_t fifths = counts[way] * each + wheel.part;
+    wheel.steps = fifths / kFifths;
+    wheel.part = fifths % kFifths;
+    if (wheel.steps != 0) {
+      wheel.forward = wheel.steps > 0;
     }
   }
 }
+
+// The steps are spread evenly over the frame, whose length is taken to be the last one's.
+std::uint32_t Controllers::count(const Wheel& wheel) const {
+  const std::int64_t at = std::clamp(cycle_, std::int32_t{0}, frame_cycles_);
+  return static_cast<std::uint32_t>(wheel.count + wheel.steps * at / frame_cycles_) & 3;
+}
+
+// The pins as they are, and not those held low.
+unsigned Controllers::ball_pins(std::size_t port) const {
+  const auto& [across, up] = balls_[port].wheels;
+  // Across the count goes down as the ball goes right
+  const std::uint32_t x = (4 - count(across)) & 3;
+  const std::uint32_t y = count(up);
+  switch (kinds_[port]) {
+  case Controller::AtariMouse: {
+    constexpr std::array<unsigned, 4> kAcross = {0, kUp, kUp | kDown, kDown};
+    constexpr std::array<unsigned, 4> kUpwards = {0, kLeft, kLeft | kRight, kRight};
+    return kAcross[x] | kUpwards[y];
+  }
+  case Controller::AmigaMouse: {
+    constexpr std::array<unsigned, 4> kAcross = {0, kRight, kRight | kDown, kDown};
+    constexpr std::array<unsigned, 4> kUpwards = {0, kLeft, kLeft | kUp, kUp};
+    return kAcross[x] | kUpwards[y];
+  }
+  default: // the trak-ball: a pin for the way and one that changes with each step
+    return (across.forward ? kUp : 0) | ((x & 1) != 0 ? kDown : 0) | (up.forward ? 0 : kLeft) |
+           ((y & 1) != 0 ? kRight : 0);
+  }
+}
+
+void Controllers::drive(std::uint8_t driven, bool written) {
+  for (std::size_t port = 0; port < kPorts; ++port) {
+    const unsigned pins = port == 0 ? driven >> 4 : driven & 0x0Fu;
+    if (kinds_[port] == Controller::SaveKey) {
+      memory_.update((pins & kRight) != 0, (pins & kLeft) != 0);
+    } else if (kinds_[port] == Controller::MindLink && written && (pins & kUp) != 0) {
+      thought_bit_[port] = (thought_[port] & 1) != 0;
+      thought_[port] >>= 1;
+    }
+  }
+}
+
+std::vector<std::uint8_t> Controllers::save_ram() const {
+  return memory_used_ ? memory_.contents() : std::vector<std::uint8_t>();
+}
+
+void Controllers::load_save_ram(std::span<const std::uint8_t> data) { memory_.set_contents(data); }
 
 void Controllers::sample(const emu::InputFrame& input) {
   keys_.sample(input);
@@ -165,6 +272,18 @@ void Controllers::sample(const emu::InputFrame& input) {
     const std::int32_t way = (who.right ? 1 : 0) - (who.left ? 1 : 0);
     who.position = std::clamp(who.position + way * kTurnPerFrame, std::int32_t{0}, kMostTurn);
     who.wheel = (who.wheel + way * kWheelPerFrame) & (4 * kWheelPerStep - 1);
+  }
+  for (std::size_t port = 0; port < kPorts; ++port) {
+    if (is_ball(kinds_[port])) {
+      turn(port, input);
+    } else if (kinds_[port] == Controller::MindLink) {
+      // A new message each frame, its lowest bit first and already there
+      const Player& who = player(port);
+      const std::int32_t place = kThoughtFirst + who.position * (kThoughtLast - kThoughtFirst) / kMostTurn;
+      const std::uint32_t all = static_cast<std::uint32_t>(place) | (who.buttons[0] ? kThoughtRaised : 0);
+      thought_bit_[port] = (all & 1) != 0;
+      thought_[port] = all >> 1;
+    }
   }
 }
 
@@ -210,6 +329,22 @@ std::uint8_t Controllers::port_a(std::uint8_t driven) const {
     case Controller::LightGun:
       low = one.buttons[0] ? 0 : kUp; // the trigger lets it go
       break;
+    case Controller::TrakBall:
+    case Controller::AtariMouse:
+    case Controller::AmigaMouse:
+      low = ~ball_pins(port);
+      break;
+    case Controller::MindLink:
+      low = kLeft | (thought_bit_[port] ? 0 : kRight);
+      break;
+    case Controller::SaveKey:
+      low = memory_.data() ? 0 : kLeft;
+      break;
+    case Controller::QuadTari: {
+      const Player& held = player(port, second_ ? 1 : 0);
+      low = (held.up ? kUp : 0) | (held.down ? kDown : 0) | (held.left ? kLeft : 0) | (held.right ? kRight : 0);
+      break;
+    }
     default:
       low = (one.up ? kUp : 0) | (one.down ? kDown : 0) | (one.left ? kLeft : 0) | (one.right ? kRight : 0);
       break;
@@ -225,7 +360,15 @@ bool Controllers::trigger(std::size_t port, std::uint8_t driven) const {
     return (columns(port, driven) & 4) != 0;
   case Controller::Paddles:
   case Controller::LightGun: // the pin has its light, which is the machine's to tell
+  case Controller::MindLink:
+  case Controller::SaveKey:
     return false;
+  case Controller::TrakBall:
+  case Controller::AtariMouse:
+  case Controller::AmigaMouse:
+    return balls_[port].pressed;
+  case Controller::QuadTari:
+    return player(port, second_ ? 1 : 0).buttons[0];
   case Controller::ProLine:
     return player(port).buttons[0] || player(port).buttons[1];
   default:
@@ -247,6 +390,8 @@ Pot Controllers::pot(std::size_t index, std::uint8_t driven) const {
     return player(port).buttons[which == 0 ? 1 : 0] ? kReleased : kGrounded;
   case Controller::BoosterGrip:
     return player(port).buttons[which + 1] ? kReleased : kOpen;
+  case Controller::QuadTari: // by which a program knows it
+    return which == 0 ? kGrounded : kReleased;
   default:
     return kOpen;
   }
@@ -287,7 +432,7 @@ std::map<std::string, std::string> Controllers::bindings() {
 }
 
 void Controllers::sync_state(emu::StateArchive& archive) {
-  archive.section("controllers", 1, [&] {
+  archive.section("controllers", 2, [&] {
     for (std::size_t i = 0; i < kPlayers; ++i) {
       Player& who = players_[i];
       const std::string number = std::to_string(i + 1);
@@ -299,6 +444,29 @@ void Controllers::sync_state(emu::StateArchive& archive) {
       who.wheel &= 4 * kWheelPerStep - 1;
     }
     archive.sync("switches_before", switches_before_);
+    for (std::size_t port = 0; port < kPorts; ++port) {
+      const std::string number = std::to_string(port + 1);
+      Ball& ball = balls_[port];
+      for (std::size_t way = 0; way < ball.wheels.size(); ++way) {
+        Wheel& wheel = ball.wheels[way];
+        const std::string name = (way == 0 ? "across" : "up") + number;
+        archive.sync(name, wheel.count);
+        archive.sync(name + "_steps", wheel.steps);
+        archive.sync(name + "_part", wheel.part);
+        archive.sync(name + "_forward", wheel.forward);
+        wheel.steps = std::clamp(wheel.steps, -kMostSteps, kMostSteps);
+      }
+      archive.sync("ball_pressed" + number, ball.pressed);
+      archive.sync("thought" + number, thought_[port]);
+      archive.sync("thought_bit" + number, thought_bit_[port]);
+    }
+    archive.sync("window", frame_cycles_);
+    archive.sync("second", second_);
+    archive.sync("memory_used", memory_used_);
+    if (memory_used_) {
+      memory_.sync_state(archive);
+    }
+    frame_cycles_ = std::max(frame_cycles_, std::int32_t{1});
   });
 }
 

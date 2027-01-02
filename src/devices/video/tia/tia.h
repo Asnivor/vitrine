@@ -76,6 +76,8 @@ public:
 
   void set_trigger(std::size_t index, bool pressed) { triggers_[index] = pressed; }
   void set_pot(std::size_t index, Pot pot);
+  // Whether VBLANK holds the four paddle inputs low.
+  [[nodiscard]] bool dumped() const { return dumped_; }
 
   void sync_state(emu::StateArchive& archive);
 

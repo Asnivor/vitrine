@@ -496,8 +496,55 @@ bool reads_paddles(Image image, std::size_t port) {
                          {0xA5, 0x3B, 0x30}});
 }
 
+bool keeps_scores(Image image) {
+  return has_any(image, {// The start of a talk with the memory, as the libraries for it write it
+                         {0xA9, 0x08, 0x8D, 0x80, 0x02, 0xA9, 0x0C, 0x8D, 0x81},
+                         {0xA9, 0x18, 0x8D, 0x80, 0x02, 0x4A, 0x8D, 0x81, 0x02},
+                         {0xA2, 0x08, 0x8E, 0x80, 0x02, 0xA2, 0x0C, 0x8E, 0x81},
+                         {0xA9, 0x08, 0x8D, 0x80, 0x02, 0xEA, 0xA9, 0x0C, 0x8D},
+                         // A byte on its way to the AtariVox's voice
+                         {0xAD, 0x81, 0x02, 0x29, 0xFE, 0x69, 0x00, 0x8D, 0x81, 0x02}});
+}
+
+bool wants_quadtari(Image image, std::size_t port) {
+  return has_any(image, {{0x1B, 0x1F, 0x0B, 0x0E, 0x1E, 0x0B, 0x1C, 0x13},
+                         {0x1C, 0x20, 0x0C, 0x0F, 0x1F, 0x0C, 0x1D, 0x14},
+                         {'Q', 'U', 'A', 'D', 'T', 'A', 'R', 'I'}}) ||
+         (port == 0 ? has(image, {'Q', 'U', 'A', 'D', 'L'}) : has(image, {'Q', 'U', 'A', 'D', 'R'}));
+}
+
+// The tables by which a program follows a ball or a mouse.
+std::optional<Controller> ball_of(Image image) {
+  if (has_any(image, {{0x0A, 0x08, 0x08, 0x0A, 0x02, 0x00},
+                      {0x00, 0x07, 0x87, 0x07, 0x88, 0x01},
+                      {0x00, 0x01, 0x81, 0x01, 0x82, 0x03}})) {
+    return Controller::TrakBall;
+  }
+  if (has_any(image, {{0x05, 0x07, 0x04, 0x06, 0x0D, 0x0F},
+                      {0x00, 0x87, 0x07, 0x00, 0x08, 0x81},
+                      {0x00, 0x81, 0x01, 0x00, 0x02, 0x83}})) {
+    return Controller::AtariMouse;
+  }
+  if (has_any(image, {{0x0C, 0x08, 0x04, 0x00, 0x0D, 0x09},
+                      {0x00, 0x88, 0x07, 0x01, 0x08, 0x00},
+                      {0x00, 0x82, 0x01, 0x03, 0x02, 0x00},
+                      {0x04, 0x00, 0x00, 0x00, 0x05, 0x01}})) {
+    return Controller::AmigaMouse;
+  }
+  return std::nullopt;
+}
+
 Controller controller_of(Image image, std::size_t port) {
+  if (port == 1 && keeps_scores(image)) {
+    return Controller::SaveKey;
+  }
+  if (wants_quadtari(image, port)) {
+    return Controller::QuadTari;
+  }
   if (reads_trigger(image, port)) {
+    if (const auto ball = ball_of(image)) {
+      return *ball;
+    }
     if (reads_keypad(image, port)) {
       return reads_directions(image) ? Controller::Joystick : Controller::Keypad;
     }
@@ -510,7 +557,7 @@ Controller controller_of(Image image, std::size_t port) {
 
 // ---- the cartridges that it can't be told for, by their MD5 ----
 
-enum class Wants : std::uint8_t { Detect, Joystick, Paddles, Keypad, Driving, Genesis, BoosterGrip };
+enum class Wants : std::uint8_t { Detect, Joystick, Paddles, Keypad, Driving, Genesis, BoosterGrip, TrakBall, AtariMouse, MindLink };
 constexpr auto kDetect = Wants::Detect;
 constexpr auto kJoystick = Wants::Joystick;
 constexpr auto kPaddles = Wants::Paddles;
@@ -518,6 +565,9 @@ constexpr auto kKeypad = Wants::Keypad;
 constexpr auto kDriving = Wants::Driving;
 constexpr auto kGenesis = Wants::Genesis;
 constexpr auto kBoosterGrip = Wants::BoosterGrip;
+constexpr auto kTrakBall = Wants::TrakBall;
+constexpr auto kAtariMouse = Wants::AtariMouse;
+constexpr auto kMindLink = Wants::MindLink;
 constexpr std::optional<Kind> kDetectKind = std::nullopt;
 constexpr unsigned kSwapPorts = 1;
 constexpr unsigned kSwapPaddles = 2;
@@ -548,6 +598,7 @@ constexpr Known kKnown[] = {
     {"0e7e73421606873b544e858c59dc283e", Kind::F8, 1, kDetect, kDetect, 0}, // Super Soccer (Digivision)
     {"0e86470791b26292abe1c64545c47985", kDetectKind, 1, kPaddles, kDetect, 0}, // Party Mix - Down on the Line (3 of 3) (1983) (Arcadia) (PAL)
     {"104468e44898b8e9fa4a1500fde8d4cb", kDetectKind, 1, kJoystick, kDetect, 0}, // Princess Rescue (2013) (Sprybug)
+    {"10f0ecaf962aef1fc28abed870b01b65", kDetectKind, 1, kMindLink, kMindLink, 0}, // Bionic Breakthrough (06-22-1984) (Atari) (Prototype)
     {"11ad7b3e15c8cb3223d5349795bef4ad", kDetectKind, 1, kDriving, kDriving, 0}, // Indy 500 Menu (Omegamatrix)
     {"1228c01cd3c4b9c477540c5adb306d2a", kDetectKind, 1, kDetect, kDetect, kSwapPorts}, // Basketball (32 in 1) (1988) (Atari) (PAL)
     {"137373599e9b7bf2cf162a102eb5927f", kDetectKind, 1, kPaddles, kDetect, 0}, // Ultra SCSIcide (SCSIcide 2.0)
@@ -565,6 +616,7 @@ constexpr Known kKnown[] = {
     {"2162266b906c939b35c84ff9a0f50ad1", kDetectKind, 1, kKeypad, kKeypad, 0}, // Brain Games (1978) (Atari) (PAL) (4K)
     {"218c0fe53dfaaa37f3c823f66eafd3fc", kDetectKind, 1, kDetect, kDetect, kSwapPorts}, // Basketball (1978) (Atari) (PAL)
     {"2353725ec98e0f0073462109e886efd7", kDetectKind, 1, kJoystick, kDetect, 0}, // Scramble (PAL-60)
+    {"2365e1534d67f94d8670394ab99150ce", kDetectKind, 1, kAtariMouse, kAtariMouse, 0}, // Missile Command (Atari Mouse) (2002) (Thomas Jentzsch)
     {"23fad5a125bcd4463701c8ad8a0043a9", kDetectKind, 1, kDetect, kDetect, kSwapPorts}, // Stone Age (1983) (CCE)
     {"24b5f4bbdb853eca38ea0cae2dfe73a1", kDetectKind, 1, kDetect, kDetect, kSwapPorts}, // Home Run (Unknown) (PAL) (4K)
     {"257bc3b72a6b5db3fd0d47619125b387", kDetectKind, 1, kBoosterGrip, kBoosterGrip, 0}, // Omega Race (1983) (CBS Electronics)
@@ -583,6 +635,7 @@ constexpr Known kKnown[] = {
     {"37e828675d556775ae8285c0caf7d11c", kDetectKind, 1, kGenesis, kDetect, 0}, // Gingerbread Man (Fred Quimby) (Genesis)
     {"396f7bc90ab4fa4975f8c74abe4e81f0", kDetectKind, 1, kDetect, kDetect, kSwapPaddles}, // Street Racer (1977) (Atari)
     {"3974e2d1f614fbd3a092533ecae2e84d", kDetectKind, 1, kKeypad, kKeypad, 0}, // MagiCard+ (alex_79) WIP_20150118
+    {"3d7aad37c55692814211c8b590a0334c", kDetectKind, 1, kJoystick, kMindLink, 0}, // Telepathy (1983) (Atari) (Prototype)
     {"4427f06085bb4c22ff047027f7acecc2", kDetectKind, 1, kDetect, kDetect, kSwapPaddles}, // Star Wars - Jedi Arena (1983) (Parker Bros) (Prototype)
     {"46e9428848c9ea71a4d8f91ff81ac9cc", kDetectKind, 1, kPaddles, kDetect, kSwapPaddles}, // Astroblast (1988) (Telegames) (PAL)
     {"47911752bf113a2496dbb66c70c9e70c", kDetectKind, 1, kKeypad, kKeypad, 0}, // Oscar's Trash Race (1984) (Atari) (PAL)
@@ -639,8 +692,11 @@ constexpr Known kKnown[] = {
     {"85b1bca93e69f13905107cc802a02470", kDetectKind, 1, kPaddles, kDetect, 0}, // Backgammon (1979) (Atari) (PAL)
     {"8619da7f6796cedff59e5aa20712fb4e", kDetectKind, 1, kDetect, kDriving, 0}, // Sadistroids (v1.2) (2003) (Thomas Jentzsch)
     {"8a6c84f481acf42abcb78ba5064ad755", kDetectKind, 1, kDetect, kDetect, kSwapPaddles}, // Street Racer (128 in 1 Junior Console) (PAL) (4K)
+    {"8bebac614571135933116045204f0f00", kDetectKind, 1, kTrakBall, kTrakBall, 0}, // Missile Command (Trakball) (2002) (Thomas Jentzsch) (PAL)
+    {"8ce9126066f2ddd5173e9f1f9ce1494e", kDetectKind, 1, kTrakBall, kTrakBall, 0}, // Missile Command (Trakball) (2002) (Thomas Jentzsch)
     {"943798452ceba9357e2c56303cadb4f7", kDetectKind, 1, kJoystick, kDriving, 0}, // Thrust+ Platinum (v1.28)
     {"94e3fbc19107a169909e274187247a9d", kDetectKind, 2, kDetect, kDetect, 0}, // 2 in 1 Freeway and Tennis (Unknown)
+    {"96eccc2277043508a6c481ea432d7dd9", kDetectKind, 1, kAtariMouse, kAtariMouse, 0}, // Missile Command (Atari Mouse) (2002) (Thomas Jentzsch) (PAL)
     {"9bb136b62521c67ac893213e01dd338f", kDetectKind, 1, kJoystick, kDetect, 0}, // Spike's Peak (1983) (Xonox) (PAL)
     {"9c40bf810f761ffc9c1b69c4647a8b84", kDetectKind, 2, kDetect, kDetect, 0}, // 2 in 1 - Frostbite, River Raid (Unknown)
     {"9efa877a98dd5a075e058214da428abb", kDetectKind, 1, kPaddles, kDetect, 0}, // SCSIcide (1.32) (Hozer Video Games)
@@ -693,6 +749,7 @@ constexpr Known kKnown[] = {
     {"ed637054c93e82e436618bcc687e8777", kDetectKind, 2, kDetect, kDetect, 0}, // 2 in 1 (Motocross, Pole Position)
     {"eee7695ae3eea7818321df0b790b31f3", kDetectKind, 1, kDetect, kDetect, kSwapPorts}, // Sound Paddle V2 (Dennis Caswell & Jim Nitchals) (PD)
     {"efffafc17b7cb01b9ca35324aa767364", kDetectKind, 1, kJoystick, kJoystick, 0}, // Circus Atari (Unknown)
+    {"f0541d2f7cda5ec7bab6d62b6128b823", kDetectKind, 1, kMindLink, kMindLink, 0}, // Bionic Breakthrough (1984) (Atari) (Prototype)
     {"f280976d69d6e27a48506bd6bad11dcd", kDetectKind, 1, kKeypad, kKeypad, 0}, // Brain Games (1978) (Atari) (PAL)
     {"f283cc294ece520c2badf9da20cfc025", kDetectKind, 1, kKeypad, kKeypad, 0}, // Big Bird's Egg Catch (1983) (Atari) (PAL)
     {"f3dfae774f3bd005a026e29894db40d3", kDetectKind, 1, kJoystick, kJoystick, 0}, // See Saw (Double-Game Package) (1983) (Otto Versand) (PAL)
@@ -726,6 +783,12 @@ Controller wanted(Wants wants, Image image, std::size_t port) {
     return Controller::Genesis;
   case Wants::BoosterGrip:
     return Controller::BoosterGrip;
+  case Wants::TrakBall:
+    return Controller::TrakBall;
+  case Wants::AtariMouse:
+    return Controller::AtariMouse;
+  case Wants::MindLink:
+    return Controller::MindLink;
   default:
     return controller_of(image, port);
   }
