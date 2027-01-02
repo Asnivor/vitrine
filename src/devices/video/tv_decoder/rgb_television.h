@@ -13,8 +13,8 @@ namespace vitrine::devices {
 // The picture of a machine that makes red, green and blue and has an encoder to composite behind them (most consoles),
 // as a television shows it. Cosmetic, as the decoder is.
 //
-// It is for machines whose colour carrier and dots come from one crystal, with a whole number of the carrier's cycles
-// in a line: the carrier then meets each dot of a column in the same way on every line, and nothing crawls.
+// The carrier starts every frame alike, so nothing crawls. Where the carrier and the dots come from one crystal, with a
+// whole number of the carrier's cycles in a line, that is as it was.
 class RgbTelevision {
 public:
   struct Signal {
@@ -22,6 +22,7 @@ public:
     // the colour carrier's cycles in a dot, as a fraction
     int carrier = 2;
     int dots = 3;
+    double line = 0.0; // and the part of a cycle by which it is further on at each line
     bool operator==(const Signal&) const = default;
   };
 

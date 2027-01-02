@@ -35,6 +35,7 @@
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crtc6845/crtc6845.h"
+#include "devices/video/tv_decoder/rgb_television.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
@@ -103,8 +104,8 @@ const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_int("volume", "Volume", "The speaker's volume.", 75, 0, 100);
-    s.add_enum("display", "Display", "The colour monitor the Lynx was usually sold with, or a green-screen one.",
-               "Colour", {{"Colour", "Colour"}, {"Green", "Green screen"}});
+    s.add_enum("display", "Display", "What is connected: a colour monitor, a green-screen one, or a colour television.",
+               "Colour", {{"Colour", "Colour monitor"}, {"Green", "Green screen"}, {"Television", "Television"}});
     return s;
   }();
   return schema;
@@ -338,7 +339,8 @@ public:
     const int width = raster * 13 / 16;
     const int top = lines > kTopLine + kVisibleLines / 2 ? kTopLine : 0;
     const int height = std::min(kVisibleLines, lines - top);
-    const auto* pixels = display_.data() + static_cast<std::ptrdiff_t>(top) * kMaxRasterWidth + left;
+    const auto* shown = on_television_ != nullptr ? on_television_ : display_.data();
+    const auto* pixels = shown + static_cast<std::ptrdiff_t>(top) * kMaxRasterWidth + left;
     return {pixels, width, height, kMaxRasterWidth, width, width * 3 / 4};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
@@ -352,6 +354,8 @@ public:
     volume_ = static_cast<int>(s.get_int("volume"));
     dac_.set_volume(volume_);
     green_screen_ = s.get_string("display") == "Green";
+    on_television_wanted_ = s.get_string("display") == "Television";
+    show_on_television();
     if (green_screen_) {
       // a green phosphor: the planes' mix as brightness, in green
       for (int i = 0; i < 8; ++i) {
@@ -464,6 +468,7 @@ public:
         // the picture buffers are not state: begin the next field from a blank one
         std::fill(picture_.begin(), picture_.end(), 0xFF000000u);
         std::fill(display_.begin(), display_.end(), 0xFF000000u);
+        show_on_television();
       }
     });
   }
@@ -833,10 +838,22 @@ public:
     return std::clamp(lines, 1, kMaxRasterHeight);
   }
 
+  void show_on_television() {
+    if (!on_television_wanted_) {
+      on_television_ = nullptr;
+      return;
+    }
+    // a line of 64 us, of 384 or 768 dots, has 283.75 cycles of PAL's carrier, as a broadcast one
+    const int dots = raster_width() > 384 ? 768 : 384;
+    const devices::RgbTelevision::Signal signal{.pal = true, .carrier = 1135, .dots = dots * 4, .line = 0.75};
+    on_television_ = television_.show(display_.data(), kMaxRasterWidth, kMaxRasterHeight, kMaxRasterWidth, signal);
+  }
+
   void on_vsync() {
     // The field is complete: show it and begin the next (swapped in, so nothing is allocated).
     if (render_) {
       std::swap(picture_, display_);
+      show_on_television();
       const auto width = static_cast<std::size_t>(raster_width());
       const auto height = static_cast<std::size_t>(raster_height());
       for (std::size_t y = 0; y < height && y < static_cast<std::size_t>(kMaxRasterHeight); ++y) {
@@ -1368,6 +1385,7 @@ public:
     raster_line_ = 0;
     load_banking();
     std::fill(display_.begin(), display_.end(), 0xFF000000u);
+    show_on_television();
     std::fill(picture_.begin(), picture_.end(), 0xFF000000u);
     cpu_.FlagI = false;
   }
@@ -1424,6 +1442,9 @@ public:
 
   // video
   std::vector<std::uint32_t> picture_ = std::vector<std::uint32_t>(std::size_t(kMaxRasterWidth) * kMaxRasterHeight);
+  devices::RgbTelevision television_;
+  const std::uint32_t* on_television_ = nullptr; // the picture there, or none
+  bool on_television_wanted_ = false;
   std::vector<std::uint32_t> display_ = std::vector<std::uint32_t>(std::size_t(kMaxRasterWidth) * kMaxRasterHeight);
   std::array<std::uint32_t, 8> palette_{};
   bool green_screen_ = false;

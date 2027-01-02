@@ -57,7 +57,7 @@ const std::uint32_t* RgbTelevision::show(const std::uint32_t* picture, int width
       v_[at] = (red - luma) * to.v;
     }
   }
-  decoder_.decode(y_.data(), u_.data(), v_.data(), width, height, width, 0.0, 0.0, false, shown_.data(), width);
+  decoder_.decode(y_.data(), u_.data(), v_.data(), width, height, width, 0.0, signal.line, false, shown_.data(), width);
   return shown_.data();
 }
 

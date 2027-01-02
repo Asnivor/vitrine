@@ -45,9 +45,9 @@ same picture to the bit as a line at a time, in about a quarter of the time.
 ## RGB machines
 
 `rgb_television.*` is the decoder for a machine that makes red, green and blue and has an encoder to composite behind
-them: it takes the finished picture, and how much of the colour carrier's cycle goes into a dot. It is for those whose
-carrier and dots come from one crystal, with whole cycles in a line (the Master System, the Mega Drive): what the carrier
-does to a pattern is then the same on every line and in every picture.
+them: it takes the finished picture, and how much of the colour carrier's cycle goes into a dot. Every picture starts
+with the carrier alike. The Master System's and the Mega Drive's carrier and dots come from one crystal, with whole cycles in a line, so
+that is right for them; the Camputers Lynx's carrier is its own and would crawl slowly.
 
 ## Tests
 

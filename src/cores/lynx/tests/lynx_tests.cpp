@@ -20,6 +20,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -206,6 +207,36 @@ TEST_CASE("Lynx: the frame rate is the machine's field rate", "[lynx]") {
   const double hz = static_cast<double>(r.num) / static_cast<double>(r.den);
   CHECK(hz > 49.0);
   CHECK(hz < 51.0);
+}
+
+TEST_CASE("Lynx: a television softens the picture and keeps its colours (local)", "[lynx][local]") {
+  const std::vector<std::pair<std::string, std::vector<const char*>>> models = {
+      {"48K", {"lynx.lynx48_1", "lynx.lynx48_2"}}, {"128K", {"lynx.lynx128_1", "lynx.dosrom"}}};
+  for (const auto& [model, ids] : models) {
+    INFO(model);
+    if (!have_firmware(ids)) {
+      SKIP("The local Lynx firmware is absent");
+    }
+    auto s = boot(model);
+    run(*s, 250);
+    const auto colours = [&] {
+      std::set<std::uint32_t> found;
+      const auto video = s->core().video();
+      for (int line = 0; line < video.height; ++line) {
+        const auto* row = video.pixels + static_cast<std::ptrdiff_t>(line) * video.pitch;
+        found.insert(row, row + video.width);
+      }
+      return found.size();
+    };
+    const auto drawn = drawn_pixels(*s);
+    CHECK(colours() <= 8);
+    auto settings = s->settings();
+    settings.set("display", "Television");
+    s->put_settings(settings);
+    run(*s, 2);
+    CHECK(colours() > 8);
+    CHECK(drawn_pixels(*s) >= drawn / 2);
+  }
 }
 
 TEST_CASE("Lynx: BASIC answers a typed line on every model (local)", "[lynx][local]") {

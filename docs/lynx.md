@@ -127,7 +127,7 @@ Sync settings (fixed per instance): `model` (48K, 96K, 128K), `rom_set` (the 48K
 (the 96K's extension ROM: Original, Scorpion, Danish), `accelerate_loaders` (on), `auto_tape` (on), `tap_speed` (the speed of `.tap` files: the model's own, the 48K's
 or the 128K's).
 
-Settings (cosmetic): `volume`, `display` (Colour, or a green-screen monitor).
+Settings (cosmetic): `volume`, `display` (a colour monitor, a green-screen one or a television).
 
 ## Media
 
@@ -197,7 +197,7 @@ In the issue tracker, under [`core: lynx`](https://github.com/Asnivor/vitrine/is
 - **The picture is the whole raster (384 x 314 or 768 x 312), shown 4:3**, with the active window where the
   machine puts it; the `crt_monitor` PLL model is not used because the machine's sync is stable and the
   raster already carries the border.
-- **No composite-TV option**: the Lynx's colour is the monitor's RGB; a composite decode would need the
-  modulator's filtering, which no source describes for this machine.
+- **The television is any PAL one** (`devices/video/tv_decoder/rgb_television.h`): no source describes this machine's own
+  encoder, so the carrier has a broadcast's 283.75 cycles in a line and starts every field alike, without the real one's slow crawl.
 - **The 48K's RAM is 256K and the 128K's 320K internally** (as MAME's driver allocates), because the
   banking reaches beyond the fitted memory; only the fitted pages are meaningful.
