@@ -18,6 +18,7 @@ Machine::Machine() : cpu_(*this), messages_(1024 * 1024) {
 
 void Machine::use_recompiler(bool enabled) {
   cpu_.use_recompiler(enabled);
+  recompile_ = enabled && rsp_recompiler_.available();
 }
 
 void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const std::uint8_t> firmware) {
@@ -306,7 +307,8 @@ void Machine::run_rsp(std::uint64_t until) {
   const bool single = (sp_[4] & 0x20) != 0;
   const auto budget = single ? 1 : static_cast<unsigned>(std::min<std::uint64_t>(last - first + 1, 4096));
   rsp_start_ = first;
-  const auto ran = rsp_.run(*this, budget, single ? &stepped : nullptr);
+  const auto ran = recompile_ && !single ? rsp_recompiler_.run(budget)
+                                         : rsp_.run(*this, budget, single ? &stepped : nullptr);
   deadlines_[RspIssue] = cpu_time(first + ran);
   now_ = cpu_time(first + ran - 1);
   if (rsp_target_ != kNoTarget) {

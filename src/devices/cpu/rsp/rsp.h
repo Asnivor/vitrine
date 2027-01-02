@@ -44,11 +44,17 @@ constexpr Instruction decode(std::uint32_t word) {
   return {op, (word >> 21) & 31, rt, (word >> 11) & 31, (word >> 6) & 31, word & 0xffff};
 }
 
+// What a transfer adds to its register.
+constexpr std::uint32_t transfer_offset(const Instruction& i) {
+  const unsigned scale = i.rd < 4 ? i.rd : (i.rd == 6 || i.rd == 7) ? 3 : 4;
+  return (((i.immediate & 127) ^ 64) - 64) << scale;
+}
+
 class Processor {
 public:
   void power() {
     state_ = {};
-    valid_.fill(false);
+    all_changed();
   }
   const State& state() const { return state_; }
   void set_pc(std::uint32_t pc) {
@@ -65,8 +71,13 @@ public:
   }
   void write_byte(std::uint32_t address, std::uint8_t value) {
     if (address & 4096) {
+      if (state_.code[address & 4095] == value) {
+        return;
+      }
       state_.code[address & 4095] = value;
       const auto slot = (address & 4095) >> 2;
+      changed_from_ = std::min(changed_from_, slot);
+      changed_to_ = std::max(changed_to_, slot);
       valid_[slot] = false;
       valid_[(slot - 1) & 1023] = false; // it knows whether this one pairs with it
     } else {
@@ -101,7 +112,7 @@ public:
     archive.sync_array("dmem", std::span(state_.data));
     archive.sync_array("imem", std::span(state_.code));
     if (archive.is_reading()) {
-      valid_.fill(false);
+      all_changed();
     }
   }
 
@@ -112,9 +123,23 @@ public:
   // Give control back on BREAK or a control write even with time left.
   template <class Bus>
   unsigned run(Bus& bus, unsigned cycles, bool* stepped = nullptr) {
+    return interpret(bus, cycles, 0, stepped, false).cycles;
+  }
+
+private:
+  template <class Bus>
+  friend class Recompiler;
+
+  struct Ran {
+    unsigned cycles;
+    bool stopped;
+  };
+  // `before`: the cycles of this run() that are over already. With `pause` it also comes back where a jump has led.
+  template <class Bus>
+  Ran interpret(Bus& bus, unsigned cycles, unsigned before, bool* stepped, bool pause) {
     auto& pipeline = state_.pipeline;
     for (unsigned elapsed = 0; elapsed < cycles; ++elapsed) {
-      elapsed_ = elapsed;
+      elapsed_ = before + elapsed;
       if (pipeline.redirect) {
         pipeline.redirect = false;
         pipeline.advance();
@@ -151,20 +176,24 @@ public:
       if (stepped) {
         *stepped = true;
       }
-      if (stop || stepped) {
-        return elapsed + 1;
+      if (stop || stepped || (pause && redirect)) {
+        return {elapsed + 1, stop};
       }
     }
-    return cycles;
+    return {cycles, false};
   }
 
-private:
   struct Decoded {
     Instruction instruction;
     Access access;
     bool pairs_with_next = false;
   };
 
+  void all_changed() {
+    valid_.fill(false);
+    changed_from_ = 0;
+    changed_to_ = 1023;
+  }
   const Decoded& fetch(unsigned pc) {
     const unsigned slot = (pc & 0xffc) >> 2;
     if (!valid_[slot]) {
@@ -197,7 +226,9 @@ private:
   }
   template <class Bus>
   bool execute(Bus& bus, const Instruction& i);
-  void transfer(const Instruction& i);
+  void transfer(const Instruction& i, std::uint32_t address);
+  template <unsigned kind, bool writing>
+  void move_bytes(const Instruction& i, std::uint32_t address);
   void cop2(const Instruction& i);
   void compute(const Instruction& i);
   template <unsigned op>
@@ -208,6 +239,11 @@ private:
   unsigned elapsed_ = 0; // of the present run() only
   std::array<Decoded, 1024> decoded_{};
   std::array<bool, 1024> valid_{};
+
+  // For the recompiler: the words of IMEM that were written since it looked, the cycles that run() was given and those
+  // that are left of them.
+  std::uint32_t changed_from_ = 0, changed_to_ = 1023;
+  std::uint32_t budget_ = 0, left_ = 0;
 };
 
 } // namespace vitrine::devices::rsp

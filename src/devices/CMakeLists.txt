@@ -1080,6 +1080,8 @@ target_sources(vitrine_devices PRIVATE
   video/n64_rdp/processor.h
   video/n64_rdp/software.h
   cpu/rsp/rsp.h
+  cpu/rsp/rsp_recompiler.h
+  cpu/rsp/rsp_recompiler.inl
   cpu/rsp/scalar.inl
   cpu/rsp/transfers.inl
   cpu/rsp/vector.inl
@@ -1732,6 +1734,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/vr4300/tests/vr4300_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/n64_rdp/tests/rdp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/rsp/tests/rsp_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/rsp/tests/rsp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/vr4300/tests/vr4300_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/n64/tests/n64_header_tests.cpp

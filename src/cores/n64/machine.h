@@ -7,7 +7,7 @@
 #include "cores/n64/cartridge.h"
 #include "cores/n64/video.h"
 #include "cores/n64/vru.h"
-#include "devices/cpu/rsp/rsp.h"
+#include "devices/cpu/rsp/rsp_recompiler.h"
 #include "devices/cpu/vr4300/vr4300.h"
 #include "devices/soc/game_boy/cartridge.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -143,6 +143,8 @@ private:
   bool rcp_runs() const { return deadlines_[RspIssue] != kNever || deadlines_[DpFetch] != kNever; }
   static constexpr unsigned kNoTarget = 16;
   friend class devices::rsp::Processor;
+  template <class Bus>
+  friend class devices::rsp::Recompiler;
   std::uint32_t rsp_read(unsigned index);
   void rsp_write(unsigned index, std::uint32_t value);
   void rsp_break();
@@ -198,6 +200,8 @@ private:
   bool configuring_ = false;
   std::span<const std::uint8_t> rom_;
   devices::rsp::Processor rsp_;
+  devices::rsp::Recompiler<Machine> rsp_recompiler_{rsp_, *this};
+  bool recompile_ = true;
   std::array<std::uint8_t, 2048> pif_{};
   std::array<std::uint8_t, 5> joybus_offsets_{};
   std::array<std::uint32_t, 4> pads_{};

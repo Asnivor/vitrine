@@ -50,7 +50,7 @@ bool Processor::execute(Bus& bus, const Instruction& i) {
     break;
   case 18: cop2(i); break;
   case 50:
-  case 58: transfer(i); break;
+  case 58: transfer(i, a + transfer_offset(i)); break;
   case 32: r[i.rt] = extend(load(address, 1), 0x80); break;
   case 33: r[i.rt] = extend(load(address, 2), 0x8000); break;
   case 35:

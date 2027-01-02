@@ -43,22 +43,39 @@ inline void Processor::cop2(const Instruction& i) {
   }
 }
 
-inline void Processor::transfer(const Instruction& i) {
-  const bool writing = i.op == 58;
-  const unsigned kind = i.rd;
+inline void Processor::transfer(const Instruction& i, std::uint32_t address) {
+  static constexpr auto kTransfers = []<std::size_t... n>(std::index_sequence<n...>) {
+    return std::array<void (Processor::*)(const Instruction&, std::uint32_t), 64>{
+        &Processor::move_bytes<n / 2, (n & 1) != 0>...};
+  }(std::make_index_sequence<64>{});
+  (this->*kTransfers[2 * i.rd + (i.op == 58)])(i, address);
+}
+
+template <unsigned kind, bool writing>
+void Processor::move_bytes(const Instruction& i, std::uint32_t address) {
   const unsigned e = (i.immediate >> 7) & 15;
-  const unsigned scale = kind < 4 ? kind : (kind == 6 || kind == 7) ? 3 : 4;
-  const auto address = state_.r[i.rs] + (extend(i.immediate & 127, 64) << scale);
   auto& v = state_.v[i.rt];
   const auto read = [&](unsigned a) { return state_.data[a & 4095]; };
   const auto write = [&](unsigned a, unsigned value) { state_.data[a & 4095] = static_cast<std::uint8_t>(value); };
-  if (kind <= 5) {
+  if constexpr (kind <= 5) {
     // Byte through doubleword, quad to next boundary and reverse quad.
     // Stores wrap around the vector. Loads stop at its last byte.
     const unsigned tail = address & 15;
     const auto count = kind < 4 ? 1u << kind : kind == 4 ? 16 - tail : tail;
     const auto start = kind == 5 ? address - tail : address;
     const auto element = kind == 5 ? e + 16 - tail : e;
+    if (((element | count) & 1) == 0 && element + count <= 16 && (start & 4095) + count <= 4096) { // whole lanes
+      auto* bytes = state_.data.data() + (start & 4095);
+      for (unsigned lane = element / 2; lane < (element + count) / 2; ++lane, bytes += 2) {
+        if constexpr (writing) {
+          bytes[0] = static_cast<std::uint8_t>(v[lane] >> 8);
+          bytes[1] = static_cast<std::uint8_t>(v[lane]);
+        } else {
+          v[lane] = static_cast<std::uint16_t>(bytes[0] << 8 | bytes[1]);
+        }
+      }
+      return;
+    }
     for (unsigned j = 0; j < count; ++j) {
       if (writing) {
         write(start + j, byte_at(v, element + j));
@@ -73,7 +90,7 @@ inline void Processor::transfer(const Instruction& i) {
   // beginning at an eight-byte boundary.
   const auto window = [&](unsigned offset) { return (address & ~7u) + (offset & 15); };
   const unsigned base = address & 7;
-  if (kind == 6 || kind == 7) {
+  if constexpr (kind == 6 || kind == 7) {
     for (unsigned j = 0; j < 8; ++j) {
       if (writing) {
         const unsigned shift = ((e + j) & 8) == 0 ? 14 - kind : kind + 1;
@@ -82,7 +99,7 @@ inline void Processor::transfer(const Instruction& i) {
         v[j] = static_cast<std::uint16_t>(read(window(base + j - e)) << (14 - kind));
       }
     }
-  } else if (kind == 8) {
+  } else if constexpr (kind == 8) {
     for (unsigned j = 0; j < 16; j += 2) {
       if (writing) {
         write(window(base + j), (byte_at(v, e + j) << 1) | (byte_at(v, e + j + 1) >> 7));
@@ -90,8 +107,8 @@ inline void Processor::transfer(const Instruction& i) {
         v[j / 2] = static_cast<std::uint16_t>(read(window(base + j - e)) << 7);
       }
     }
-  } else if (kind == 9) {
-    if (writing) {
+  } else if constexpr (kind == 9) {
+    if constexpr (writing) {
       constexpr unsigned kFirst[] = {0, 6, 8, 8, 1, 7, 8, 8, 4, 8, 8, 3, 5, 8, 8, 0};
       const unsigned first = kFirst[e];
       for (unsigned j = 0; j < 4; ++j) {
@@ -107,11 +124,11 @@ inline void Processor::transfer(const Instruction& i) {
         put_byte(v, j, byte_at(temp, j));
       }
     }
-  } else if (kind == 10 && writing) {
+  } else if constexpr (kind == 10 && writing) {
     for (unsigned j = 0; j < 16; ++j) {
       write(window(base + j), byte_at(v, e + j));
     }
-  } else if (kind == 11) {
+  } else if constexpr (kind == 11) {
     const auto group = i.rt & 24;
     for (unsigned j = 0; j < 16; ++j) {
       if (writing) {

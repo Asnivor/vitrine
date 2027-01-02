@@ -13,6 +13,7 @@ namespace vitrine::devices::rsp {
 struct Pending {
   std::uint32_t scalar = 0, vector = 0;
   bool load = false;
+  bool operator==(const Pending&) const = default;
 };
 
 struct Access {
@@ -109,6 +110,7 @@ constexpr Access access(unsigned op, unsigned rs, unsigned rt, unsigned rd, unsi
 struct Pipeline {
   std::array<Pending, 3> history{};
   bool single = false, taken = false, redirect = false;
+  bool operator==(const Pipeline&) const = default;
 
   bool blocked(const Access& op) const {
     const auto scalar = history[0].scalar | history[1].scalar;
