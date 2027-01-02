@@ -3693,7 +3693,10 @@
       {
        "name": "OS 464, Spanish",
        "size": 16384,
-       "sha1": "6a0ca5ba328976d7e855a39ffb2aab293f1101dd"
+       "sha1": "6a0ca5ba328976d7e855a39ffb2aab293f1101dd",
+       "crc32": "09f2ab2b",
+       "md5": "2fd8d319e6c8a393fbe0dd74acbac798",
+       "sha256": "5a3ae9cb46d60debfeee093e6ccf234563d015754130ce248393789278ba3a3d"
       }
      ]
     },
@@ -123037,6 +123040,22 @@
      ]
     },
     {
+     "key": "signal",
+     "name": "Signal",
+     "about": "The picture as the console makes it, or as a television shows it by the aerial or video lead: colours smear a little, and fine patterns blend into the shades that some games draw with them.",
+     "default": "Clean",
+     "options": [
+      {
+       "id": "Clean",
+       "name": "Clean"
+      },
+      {
+       "id": "Composite",
+       "name": "Composite (a TV)"
+      }
+     ]
+    },
+    {
      "key": "slow_lcd",
      "name": "Slow LCD",
      "about": "The Game Gear's screen is slow: each picture is seen together with the one before it. Games that show things in every other picture have them flicker without this.",
@@ -124469,6 +124488,22 @@
      "name": "Border",
      "about": "The picture with its border, in the colour that the game chose.",
      "default": false
+    },
+    {
+     "key": "signal",
+     "name": "Signal",
+     "about": "The picture as the console makes it, or as a television shows it by the aerial or video lead: colours smear a little, and fine patterns blend into the shades and the see-through water that many games draw with them.",
+     "default": "Clean",
+     "options": [
+      {
+       "id": "Clean",
+       "name": "Clean"
+      },
+      {
+       "id": "Composite",
+       "name": "Composite (a TV)"
+      }
+     ]
     },
     {
      "key": "filter",

@@ -52,6 +52,7 @@ add_executable(vitrine_tests
   unit/host/startup_screen_tests.cpp
   unit/host/beam_tests.cpp
   unit/host/roland_module_tests.cpp
+  unit/host/last_played_tests.cpp
   unit/host/shelf_tests.cpp
   unit/host/typing_tests.cpp
   unit/media/adfs_tests.cpp

@@ -7,6 +7,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <charconv>
+#include <cstdlib>
 #include <exception>
 #include <stdexcept>
 #include <string>
@@ -19,12 +20,14 @@ namespace {
 //   --pause-at <N>    open the pause overlay once the machine reaches frame N
 //   --lua <script.lua>   run a Lua script alongside the machine (client.exit() closes Vitrine)
 //   --pause-screen settings[:<tab>] | machine[:<page id>] | view | media | states:save | states:load | menu:<name>
-//   --drag-window <id>:<dx>,<dy>  at the --pause-at frame, instead of pausing: drags that floating window (tape, disk, keyboard, art) by
+//   --drag-window <id>:<dx>,<dy>  at the --pause-at frame, instead of pausing: drags that floating window (tape, disk,
+//   keyboard, art) by
 //                     its bar, through the UI's own input (never the system's), as a test of dragging
 //                     ...and open that screen over the pause menu
 //   --choose-core <id>   select that machine on the start screen
 //   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
-//   --panel firmware[:end|:missing]  open firmware, at the bottom of both lists or with only what is missing (also accepts --search)
+//   --panel firmware[:end|:missing]  open firmware, at the bottom of both lists or with only what is missing (also
+//   accepts --search)
 //   --game <file>        start this game on the machine it is for (repeatable: a game's disks)
 //   --media-tool <file>  open the media tool with this image ("": with none; repeatable), and
 //   --media-tool-do "row:3,convert,format:1"  do these there (docs/media-library.md)
@@ -34,6 +37,7 @@ namespace {
 //   --show-bar 1         keep the menu bar showing while running (as a mouse move does), for screenshots
 //   --capture <file.png> save the window's own rendering (no screen grab needed), then exit
 //   --capture-at <ms>    ...this long after start (default 3000)
+//   --tab <N>            ...with Tab pressed so often just before, through the UI's own input
 vitrine::frontend::App::Options parse_options(int argc, char** argv) {
   vitrine::frontend::App::Options options;
   for (int i = 1; i < argc; ++i) {
@@ -93,6 +97,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.capture_at_ms = n;
     } else if (arg == "--pause-screen") {
       options.pause_screen = value;
+    } else if (arg == "--tab") {
+      options.tab = std::atoi(std::string(value).c_str());
     } else if (arg == "--drag-window") {
       options.drag_window = value;
     } else if (arg == "--click-keys") {

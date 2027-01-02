@@ -12,6 +12,9 @@ three drafts (decision 56); it replaces the makers' panels of decision 25.
 - **The search box.** It has the keyboard from the start: typing narrows the list by maker, system, year, description
   and models. A search that leaves out the selected machine selects the first it finds. Up and Down
   move the selection, Left and Right change column (while the box is empty), Enter starts, Esc clears.
+- **Continue.** A card under the search box with what was played last and its machine. A click starts that machine as it was set up
+  then, with the same files in. It is kept as media go in and as the machine is left (`host/shelf/last_played.h`, `launcher/continue`
+  in the configuration), and it isn't shown while one of its files is missing or a search is on.
 - **The machine.** Its screen with its photograph in front (`ui/models/<core>/<model>.png`, else another of the core's),
   the maker, the year, when it was last played, its description, its models and Start. Double-clicking a machine starts
   it too. Choosing a model changes the photograph and the screen; it is remembered once the machine is started.

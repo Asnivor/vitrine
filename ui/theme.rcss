@@ -76,6 +76,22 @@ body {
 .find-field:focus { border-color: #3fa9f5; }
 /* RmlUi has no placeholder: a hint behind the empty field (it lets clicks through to it) */
 .find-hint { position: absolute; left: 1dp; top: 9dp; font-size: 20dp; color: #717d93; white-space: nowrap; pointer-events: none; }
+.continue {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: -2dp 0 12dp 0;
+  padding: 9dp 13dp;
+  border-radius: 8dp;
+  border: 1dp #39445a;
+  font-size: 14dp;
+  cursor: pointer;
+  tab-index: auto;
+}
+.continue:hover, .continue:focus-visible { border-color: #7fc4ff; }
+.continue-label { flex: 0 0 auto; color: #7fc4ff; font-weight: 600; }
+.continue-title { flex: 1 1 0; min-width: 0; margin: 0 12dp; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffffff; }
+.continue-machine { flex: 0 0 auto; color: #8b95a7; }
 .machine-list {
   display: flex;
   flex-direction: row;
@@ -209,6 +225,7 @@ body {
   .start-icon { width: 34dp; height: 34dp; }
   .start-wordmark { font-size: 22dp; letter-spacing: 4dp; }
   .find { margin: 6dp 0 8dp 0; }
+  .continue { margin: 0 0 8dp 0; padding: 5dp 11dp; font-size: 13dp; }
   .find-field, .find-hint { font-size: 17dp; }
   .machine { height: 25.5dp; font-size: 13.5dp; }
   .start-foot { margin-top: 4dp; }
@@ -714,6 +731,7 @@ body {
   transition: background-color color 0.12s linear-in-out;
 }
 .tab:hover, .tab:focus { background-color: #1d2535; color: #ffffff; }
+.tab:focus-visible { background-color: #33415f; }
 .tab.selected { background-color: #5b8cff; color: #ffffff; }
 .tab .hint { float: right; font-size: 12dp; color: #7f8aa0; }
 .side-spacer { flex: 1; }
@@ -793,7 +811,9 @@ body {
   position: relative;
   width: 42dp;
   height: 24dp;
-  border-radius: 12dp;
+  margin: -2dp; /* for the border, which only the focus shows */
+  border: 2dp transparent;
+  border-radius: 14dp;
   background-color: #2b3449;
   tab-index: auto;
   cursor: pointer;
@@ -853,6 +873,12 @@ input.field {
   cursor: text;
 }
 input.field:focus { border-color: #5b8cff; }
+/* what the keyboard or a gamepad is on: its row lighter, and it ringed in white */
+.row:focus { background-color: #172033; border-radius: 6dp; }
+.switch:focus-visible, .pill:focus-visible, .pill.selected:focus-visible, input.field:focus-visible { border-color: #ffffff; }
+.pill:focus-visible { background-color: #33415f; }
+.pill.selected:focus-visible { background-color: #5b8cff; }
+.button:focus-visible { background-color: #ffffff; color: #10182a; }
 input.field.invalid { border-color: #ff6b6b; }
 
 .bind, .bind-head {
@@ -881,6 +907,7 @@ input.field.invalid { border-color: #ff6b6b; }
   cursor: pointer;
 }
 .bind-value:hover, .bind-value:focus { background-color: #2a3650; }
+.bind-value:focus-visible { background-color: #ffffff; color: #10182a; }
 .bind-value.capturing { background-color: #2a3a66; color: #ffffff; }
 
 scrollbarvertical { width: 8dp; margin-left: 4dp; }

@@ -132,6 +132,8 @@ add_library(vitrine_host STATIC
   program/single_instance.h
   shelf/game_shelf.cpp
   shelf/game_shelf.h
+  shelf/last_played.cpp
+  shelf/last_played.h
   shelf/recognise.cpp
   shelf/recognise.h
   shelf/start_game.cpp

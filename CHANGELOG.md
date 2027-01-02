@@ -19,6 +19,9 @@ Changes that users will notice. For the technical details see the commit history
 - Colour Genie: disks with 80 tracks or two sides are listed at the start. Vitrine tells the DOS their shape first (`CMD"<0=L"`).
 - Mega Drive and Master System: the new setting **Signal** shows the picture as a television did. Stripes that games use for see-through water and extra shades blend, as in the waterfalls of *Sonic the Hedgehog*.
 - Archimedes and Risc PC: more disks start by themselves. Vitrine opens the disk's folder and starts the game as a double click does. *Elite* and *2067BC* start now; games that wait on the icon bar, such as *Aldebaran* and *OddBall*, get there, and a click on their picture starts them.
+- The start screen has a **Continue** card: a click goes back to the game you played last, on the same machine with the same disks or tapes in.
+- The menus show more clearly what the keyboard or gamepad is on.
+- MSX, SC-3000, Spectravideo and PV-2000: the colours of an American or Japanese machine's **Composite** picture are as strong as they should be. They were washed out.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)

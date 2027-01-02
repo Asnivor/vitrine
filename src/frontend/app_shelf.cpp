@@ -8,6 +8,7 @@
 #include "frontend/app.h"
 #include "host/core_settings.h"
 #include "host/media/recent_media.h"
+#include "host/shelf/last_played.h"
 #include "host/shelf/start_game.h"
 #include "jukebox/track.h"
 
@@ -257,6 +258,68 @@ void App::play_game() {
   start_game(game, *selected_factory_, *selected_sync_);
 }
 
+void App::keep_continue() {
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  if (bay == nullptr || session_->movie() != nullptr || session_->factory().info().id == "jukebox") {
+    return;
+  }
+  const auto& factory = session_->factory();
+  host::LastPlayed last{.core = factory.info().id,
+                        .title = {},
+                        .sync_settings = session_->sync_settings().to_json(),
+                        .game = playing_ && playing_->core == factory.info().id,
+                        .media = {}};
+  if (last.game) {
+    last.title = playing_->game.title;
+    last.media.emplace_back("", playing_->game.files);
+  } else {
+    for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
+      if (auto files = slot_files(slot); !files.empty()) {
+        last.title = game_of(files).title; // (the last slot's: those before it have cartridges and system disks)
+        last.media.emplace_back(bay->slots()[slot].id, std::move(files));
+      }
+    }
+  }
+  if (!last.media.empty()) { // a machine without any leaves the game before it to go on with
+    host::keep_last_played(config_, last);
+  }
+}
+
+void App::show_continue() {
+  const auto last = host::last_played(config_, cores::find_core);
+  const auto* factory = last ? cores::find_core(last->core) : nullptr;
+  if (factory == nullptr) {
+    ui_->show_continue("", "", {});
+    return;
+  }
+  ui_->show_continue(last->title, host::machine_label(*factory, host::settings_of(*last, *factory)),
+                     [this] { continue_last(); });
+}
+
+void App::continue_last() {
+  const auto last = host::last_played(config_, cores::find_core);
+  const auto* factory = last ? cores::find_core(last->core) : nullptr;
+  if (factory == nullptr) {
+    notify("The files that were played last aren't there any more");
+    show_continue();
+    return;
+  }
+  auto sync = host::settings_of(*last, *factory);
+  if (last->game) {
+    start_game(game_of(last->media.front().second), *factory, std::move(sync));
+    return;
+  }
+  start_core(last->core, std::move(sync));
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  for (std::size_t slot = 0; bay != nullptr && slot < bay->slots().size(); ++slot) {
+    const auto& id = bay->slots()[slot].id;
+    const auto in = std::ranges::find(last->media, id, [](const auto& medium) { return medium.first; });
+    if (in != last->media.end()) {
+      insert_media_files(slot, in->second);
+    }
+  }
+}
+
 void App::run_files(const std::vector<std::filesystem::path>& files) {
   if (session_ && !files.empty()) {
     const auto& factory = session_->factory();
@@ -436,6 +499,8 @@ void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factor
   } catch (const std::exception& e) {
     notify(std::string("Could not insert: ") + e.what());
   }
+  keep_continue();
+  save_config();
   set_state(State::Running);
 }
 

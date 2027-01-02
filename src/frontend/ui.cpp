@@ -509,6 +509,8 @@ struct Ui::Impl {
   std::vector<ShelfChip> shelf_folders;
   std::vector<ShelfChip> game_machines;
   Rml::String shelf_note, game_title, game_about;
+  Rml::String continue_title, continue_machine;
+  std::function<void()> continue_last;
   int game_row = -1;
   bool game_playable = false;
 
@@ -1005,6 +1007,13 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("shelf_rows", &s.shelf_rows);
     ctor.Bind("shelf_folders", &s.shelf_folders);
     ctor.Bind("shelf_note", &s.shelf_note);
+    ctor.Bind("continue_title", &s.continue_title);
+    ctor.Bind("continue_machine", &s.continue_machine);
+    ctor.BindEventCallback("continue_last", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+      if (const auto chosen = s.continue_last) { // (a copy: the card changes meanwhile)
+        chosen();
+      }
+    });
     ctor.Bind("game_title", &s.game_title);
     ctor.Bind("game_about", &s.game_about);
     ctor.Bind("game_machines", &s.game_machines);
@@ -1715,6 +1724,14 @@ bool Ui::simulate_drag(const std::string& id, float dx, float dy) {
   return true;
 }
 
+void Ui::simulate_tab(int times) {
+  for (int i = 0; i < times; ++i) {
+    impl_->context->ProcessKeyDown(Rml::Input::KI_TAB, 0);
+    impl_->context->ProcessKeyUp(Rml::Input::KI_TAB, 0);
+    impl_->context->Update();
+  }
+}
+
 void Ui::on_keyboard_zoom(std::function<void(int step)> zoom) { impl_->keyboard_zoom = std::move(zoom); }
 
 void Ui::set_keyboard_zoom(int percent) {
@@ -2182,6 +2199,14 @@ void Ui::list_machines_by(MachineOrder order, std::function<void(MachineOrder)> 
 void Ui::show_shelf_order(bool recent) {
   impl_->shelf_recent = recent;
   impl_->launcher_model.DirtyVariable("shelf_recent");
+}
+
+void Ui::show_continue(const std::string& title, const std::string& machine, std::function<void()> chosen) {
+  impl_->continue_title = title;
+  impl_->continue_machine = machine;
+  impl_->continue_last = std::move(chosen);
+  impl_->launcher_model.DirtyVariable("continue_title");
+  impl_->launcher_model.DirtyVariable("continue_machine");
 }
 
 void Ui::show_shelf_note(const std::string& note) {

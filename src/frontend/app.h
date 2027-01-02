@@ -93,6 +93,7 @@ public:
     std::vector<std::filesystem::path> drop;  // treat these as dropped onto the window at start
     std::filesystem::path capture;          // save the window's picture here, then exit
     std::uint64_t capture_at_ms = 3000;     // ...this long after start
+    int tab = 0;                            // ...after so many presses of Tab, half a second before
     std::string drag_window;                // at pause_at, not pausing: "tape:200,100" drags that window
     std::string click_keys;                 // "<frame>:<control>|<control>...": on-screen key clicks, one each 12 frames
     bool show_bar = false;                  // the menu bar shown while running, as after a mouse move
@@ -391,6 +392,10 @@ private:
   // `type`: with what its user would type, whatever the setting says.
   void start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync,
                   bool type = false);
+  // What is in the machine that is on, to be gone on with from the start screen; that screen's card; and the going on.
+  void keep_continue();
+  void show_continue();
+  void continue_last();
   // The machine that is on restarts, set up as it is, with these files in, and starts them.
   void run_files(const std::vector<std::filesystem::path>& files);
   // The same for what is in a slot already.

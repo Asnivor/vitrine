@@ -51,6 +51,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace vitrine::frontend {
@@ -782,6 +783,7 @@ App::App(Options options)
     }
   });
   wire_shelf();
+  show_continue();
   ui_->list_machines_by(frontend::machine_order(config_.get_string("launcher/order", "name")),
                         [this](frontend::MachineOrder order) {
                           config_.set_string("launcher/order", std::string(frontend::to_string(order)));
@@ -4011,6 +4013,7 @@ void App::insert_media_files(std::size_t slot, std::vector<std::filesystem::path
     const auto r = host::load_media_set(*session_, slot, paths, add_only);
     const auto& info = session_->core().service<emu::MediaBay>()->slots()[slot];
     host::RecentMedia(config_).add(session_->factory().info().id, info.id, paths);
+    keep_continue();
     const auto more = r.added + r.already > 1 ? r.added + r.already - 1 : 0;
     std::string text = (add_only ? "Queued " : "Inserted ") + r.first;
     if (more > 0) {
@@ -4638,6 +4641,7 @@ void App::stop_core() {
   stop_video();
   finish_midi();
   save_printout(true);
+  keep_continue();
   save_config();
   keep_session();
   keep_screen();
@@ -4698,7 +4702,10 @@ void App::set_state(State state) {
     update_present_mode();
   }
   switch (state) {
-  case State::Launcher: ui_->show(Ui::Screen::Launcher); break;
+  case State::Launcher:
+    show_continue();
+    ui_->show(Ui::Screen::Launcher);
+    break;
   case State::Running:
     time_debt_ = 0;
     last_ticks_ns_ = SDL_GetTicksNS();
@@ -5132,6 +5139,11 @@ void App::render() {
   debug_->render(cmd, swapchain);
   SDL_SubmitGPUCommandBuffer(cmd);
 
+  constexpr std::uint64_t kTabEarlier = 500; // for the marks' transitions
+  if (options_.tab > 0 &&
+      SDL_GetTicksNS() - start_ns_ + kTabEarlier * 1'000'000 >= options_.capture_at_ms * 1'000'000) {
+    ui_->simulate_tab(std::exchange(options_.tab, 0));
+  }
   if (!options_.capture.empty() && !captured_ && SDL_GetTicksNS() - start_ns_ >= options_.capture_at_ms * 1'000'000) {
     captured_ = true;
     capture_window(swapchain, w, h);

@@ -25,7 +25,7 @@ What works:
   the desktop learns the disc's pictures and its `!System` from the open folder, without which *Elite* doesn't start, and an
   application for the icon bar says "Wimp is currently active" from the command line (*Aldebaran*, *OddBall*, *Ixion*, *Hamsters*). Those
   put their picture on the icon bar: click it. RISC OS 3.00 and older have `Run ADFS::0.$.!Game`, as `Filer_Run` did nothing there.
-  Of 34 games tried on 3.11, 5 that failed from the command line start so, and the others as before.
+  Of 34 games tried on 3.11, 4 that failed from the command line get there, and the others start or fail as before.
   The shelf takes an A420/1 with 2 MB for a game, and an A5000 for a high density disc.
 - **Hard disks** (2026-12-27): ST-506 drives of 256-byte sectors on the HD63463 (A440, A410/1, A420/1, A440/1), and IDE (A5000,
   A3020, A4000). `vitrine-cli media create adfs-st506 new.hdf --size 40` (10 to 64 MB) and `adfs-hard-disk` (IDE, 10 to 500 MB)

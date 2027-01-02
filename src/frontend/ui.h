@@ -155,6 +155,8 @@ public:
   // The order of the machines' list, and what to call when the user chooses another.
   void list_machines_by(MachineOrder order, std::function<void(MachineOrder)> changed);
   void show_shelf_note(const std::string& note);
+  // The card of what was played last, and what a click on it does; an empty title hides it.
+  void show_continue(const std::string& title, const std::string& machine, std::function<void()> chosen);
   void show_game(const Game& game);
   void open_shelf(bool games);
   // The launcher's search box set to `text`, as if typed (a dev option, for screenshots).
@@ -276,6 +278,8 @@ public:
   // Drags a floating window ("tape", "disk", "keyboard", "art") by its bar, as a mouse would: a dev
   // option's test of dragging, fed to the UI's own input, never the system's. False if it isn't there.
   bool simulate_drag(const std::string& id, float dx, float dy);
+  // Presses Tab so often, in the same way: what has the focus then, for screenshots of its mark.
+  void simulate_tab(int times);
   // A click on that on-screen key through RmlUi's own input (never the system's), for the --click-keys test.
   // Returns what the click landed on (empty: no such key).
   std::string simulate_key_click(const std::string& control);

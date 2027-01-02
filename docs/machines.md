@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 311 systems, 1392 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 311 systems, 1395 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -18,7 +18,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | ACT | Apricot PC | 1983 | Apricot PC, Apricot Xi, Apricot F1, Apricot F2, Apricot Portable |
 | Alec Bourque | Uzebox | 2008 |  |
 | Ampro | Little Board | 1984 | Little Board/Plus (with a SCSI port), Little Board |
-| Amstrad | Amstrad CPC | 1984 | CPC 464, CPC 664, CPC 6128, 464 Plus, 6128 Plus, GX4000, KC compact, Aleste 520EX |
+| Amstrad | Amstrad CPC | 1984 | CPC 464, CPC 464 (Spanish), CPC 472, CPC 472 (Spanish keyboard), CPC 664, CPC 6128, 464 Plus, 6128 Plus, GX4000, KC compact, Aleste 520EX |
 | Amstrad | Amstrad PCW | 1985 | PCW8256, PCW8512, PCW9512, PCW9256, PCW9512+ |
 | Amstrad | NC100, NC200 | 1992 | Amstrad NC100 (1992), Amstrad NC150 (1992), Amstrad NC200 (1993) |
 | Amstrad | PcW16 | 1995 |  |

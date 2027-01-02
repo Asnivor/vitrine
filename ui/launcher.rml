@@ -26,6 +26,11 @@
         <div class="find-hint" data-if="query == '' && shelf_open">Start typing: a game, publisher or year</div>
         <div class="search-clear" data-if="query != ''" data-event-click="clear_search()">×</div>
       </div>
+      <div class="continue" data-if="continue_title != '' && query == ''" data-event-click="continue_last()">
+        <div class="continue-label">Continue</div>
+        <div class="continue-title">{{ continue_title }}</div>
+        <div class="continue-machine">{{ continue_machine }}</div>
+      </div>
       <div class="pills shelf-order" data-if="shelf_open">
         <div class="pill" data-class-selected="!shelf_recent" data-event-click="shelf_order(false)">By name</div>
         <div class="pill" data-class-selected="shelf_recent" data-event-click="shelf_order(true)">Recent first</div>
