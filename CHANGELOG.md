@@ -26,6 +26,7 @@ Changes that users will notice. For the technical details see the commit history
 - Camputers Lynx: **Display** can be a colour television, with its softer picture and blended colours.
 - A machine's settings list their sections at the side, so that you can go straight to one on a long page.
 - TI-74 and TI-95: programs and memories are still there the next time you start the machine. Press OFF before you leave, as on the real ones.
+- Poly-88: programs save to tape. In BASIC, `SAVE,NAME,P` saves one quickly and `SAVE,NAME` at the slower speed; the media tool makes blank tapes.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)

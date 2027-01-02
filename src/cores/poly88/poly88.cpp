@@ -38,6 +38,7 @@
 #include "cores/poly88/poly88.h"
 
 #include "cores/shared/ascii_keyboard.h"
+#include "cores/poly88/character_tape.h"
 #include "cores/shared/automatic_tape.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/i8080_debug.h"
@@ -167,7 +168,7 @@ public:
       offer<DriveActivity>(*this);
       offer<DiskInfo>(*this);
     }
-    bay_.attach(tape_slot_);
+    bay_.attach(tape_);
 
     ram_domain_.rebind(std::span<std::uint8_t>(ram_));
     add_domain(ram_domain_);
@@ -217,7 +218,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("poly88", 2, [&] {
+    archive.section("poly88", 3, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("board_ram", std::span(board_ram_));
       archive.sync_array("video", std::span(video_));
@@ -228,8 +229,7 @@ public:
       archive.sync("vector", vector_);
       archive.sync("key", key_);
       archive.sync("key_waits", key_waits_);
-      tape_slot_.sync_state(archive);
-      archive.sync("tape_at", tape_at_);
+      tape_.sync_state(archive, archive.section_version() >= 3);
       archive.sync("next_character", next_character_);
       archive.sync("mode_wanted", mode_wanted_);
       archive.sync("syncs_wanted", syncs_wanted_);
@@ -244,6 +244,9 @@ public:
       archive.sync("send_full", send_full_);
       if (archive.section_version() >= 2) {
         archive.sync("step_in", step_in_);
+      }
+      if (archive.section_version() >= 3) {
+        archive.sync("sending", sending_);
       }
     });
     if (disk_machine_) {
@@ -344,17 +347,18 @@ private:
   // ---- the ports ----
   // ---- the cassette's 8251 ----
   // A tape here is its characters, as the 8251 would have had them from the interface (.cas): it turns while the
-  // receiver is on, and gives one in each character's time. Nothing is sent: a save goes nowhere.
+  // receiver is on, and gives one in each character's time. What is sent is recorded, a character in the same time.
   [[nodiscard]] bool synchronous() const { return (mode_ & kSynchronous) == 0; }
   void turn_tape() {
     next_character_ = clock_ + (synchronous() ? kPolyphaseClocks : kByteClocks);
-    // What was written to send has gone in a character's time, if sending is on: nothing records it. A program that
+    // What was written to send has gone in a character's time, if sending is on. A program that
     // wants no interrupts for sending leaves a character there with sending off, and the status says "not ready".
     if (send_full_ && (command_ & kSendOn) != 0 && !mode_wanted_) {
       send_full_ = false;
+      tape_.record(sending_);
       interrupt(kRestart4);
     }
-    if (mode_wanted_ || (command_ & kReceiveOn) == 0 || tape_at_ >= tape_.size()) {
+    if (mode_wanted_ || (command_ & kReceiveOn) == 0 || tape_.at_end()) {
       return;
     }
     if (have_received_) { // the tape waits for a character that wasn't taken: a real one would have lost it
@@ -363,7 +367,7 @@ private:
       interrupt(kRestart4);
       return;
     }
-    const std::uint8_t character = tape_[tape_at_++];
+    const std::uint8_t character = tape_.next();
     if (synchronous() && hunting_) { // nothing is taken until the sync characters have gone by
       const std::size_t wanted = (mode_ & kOneSync) != 0 ? 1 : 2;
       matched_ = character == sync_[matched_] ? matched_ + 1 : character == sync_[0] ? 1 : 0;
@@ -390,6 +394,7 @@ private:
   void write_usart(bool control, std::uint8_t value) {
     if (!control) {
       send_full_ = !mode_wanted_;
+      sending_ = value;
       return;
     }
     if (mode_wanted_) {
@@ -420,11 +425,6 @@ private:
       }
     }
   }
-  void set_tape(std::span<const std::uint8_t> image) {
-    tape_.assign(image.begin(), image.end());
-    tape_at_ = 0;
-  }
-
   [[nodiscard]] std::uint8_t read_port(std::uint8_t port) {
     if (port < 0x04) {
       return read_usart((port & 1) != 0);
@@ -572,8 +572,7 @@ private:
   std::uint8_t key_ = 0;
   bool key_waits_ = false;
 
-  std::vector<std::uint8_t> tape_;
-  std::size_t tape_at_ = 0;
+  poly88::CharacterTape tape_;
   std::int64_t next_character_ = 0;
   bool mode_wanted_ = true; // the 8251 takes its mode first, then its sync characters, then commands
   int syncs_wanted_ = 0;
@@ -586,28 +585,15 @@ private:
   bool have_received_ = false;
   bool sync_found_ = false;
   bool send_full_ = false;
-  ImageSlot tape_slot_{{"tape", "Cassette", {"cas"}, false},
-                       [](std::span<const std::uint8_t> image, const std::string&) {
-                         if (image.empty()) {
-                           throw std::runtime_error("The tape is empty.");
-                         }
-                       },
-                       [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-                         if (!restored) {
-                           set_tape(image);
-                         } else {
-                           tape_.assign(image.begin(), image.end());
-                         }
-                       }};
-
-  AutomaticTape deck_{0, [this] {
+  std::uint8_t sending_ = 0;
+  AutomaticTape deck_{disk_machine_ ? devices::PolyMiniDisk::kDrives : 0, [this] {
                         const double character =
                             static_cast<double>(synchronous() ? kPolyphaseClocks : kByteClocks) / kClockHz;
-                        const bool in = !tape_.empty();
+                        const bool in = tape_.loaded();
                         const bool turning = in && !mode_wanted_ && (command_ & kReceiveOn) != 0;
-                        return AutomaticTape::Now{in, turning && tape_at_ < tape_.size(), false,
-                                                  static_cast<double>(tape_at_) * character,
-                                                  static_cast<double>(tape_.size()) * character};
+                        return AutomaticTape::Now{
+                            in, turning && !tape_.at_end(), in && send_full_ && (command_ & kSendOn) != 0,
+                            static_cast<double>(tape_.at()) * character, static_cast<double>(tape_.size()) * character};
                       }};
 
   I8080Debug<Cpu> debug_;

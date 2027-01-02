@@ -76,6 +76,7 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"cdt", "cdt", "Amstrad CPC tape", "CDT"},
     {"uef", "uef", "BBC Micro or Electron tape", "UEF"},
     {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
+    {"poly88-tape", "cas", "Poly-88 tape", "CAS"},
     {"psx-card", "mcr", "PlayStation memory card", "15 blocks; 128K"},
     {"mega-cd-memory", "brm", "Mega-CD backup RAM", "the unit's own; 8K"},
     {"mega-cd-cartridge", "brm", "Mega-CD Backup RAM cartridge", "128K"},
@@ -1301,6 +1302,9 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "c64-tape") {
     return bytes("C64-TAPE-RAW\x01\0\0\0\0\0\0\0"sv);
+  }
+  if (id == "poly88-tape") {
+    return std::vector<std::uint8_t>(16, 0xE6); // the sync characters that every record begins with
   }
   if (id == "psx-card") {
     return devices::blank_psx_card();

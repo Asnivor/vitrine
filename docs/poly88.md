@@ -3,7 +3,7 @@
 
 **Status:** the monitor with its front panel, Tiny BASIC from the ROM sockets, tapes in both of the machine's modes,
 PolyMorphic's BASIC from its tape and BASIC programs from theirs. The Poly-8813 with its three disk drives: Exec, BASIC,
-games and PolyMorphic's own Confidence Disk, which finds nothing wrong with the machine. Not there: saving to tape, a
+games and PolyMorphic's own Confidence Disk, which finds nothing wrong with the machine. Not there: a
 printer, the later controllers for larger disks, CP/M (not tried).
 
 PolyMorphic Systems' computer of 1976: an 8080A at 1.8432 MHz in a small orange S-100 box, sold round the company's
@@ -40,7 +40,8 @@ character in each character's time: eleven bits at 300 baud in "byte" mode, eigh
 loads in either mode, since the two differ in how the bits are recorded and not in what they say. If the program hasn't
 taken a character when the next is due, the tape waits (a real one would have lost it). The 8251 is modelled as far as
 the tape needs: its mode and sync characters, hunting, the receiver, and the send buffer's "ready" bit, which
-PolyMorphic's BASIC keeps busy so as to get no interrupts for sending. What is sent goes nowhere.
+PolyMorphic's BASIC keeps busy so as to get no interrupts for sending. What is sent while sending is on is recorded, a
+character in the same time, after what the tape holds already.
 
 ## The Poly-8813
 
@@ -75,6 +76,8 @@ Found with the disks:
 - **P** or **B**, a tape's name and Return loads it in Polyphase or byte mode and runs it; with no name the monitor only
   lists the records that pass. Starting a tape from the shelf types `P` and the name in the tape's first record.
 - PolyMorphic's BASIC (`BASIC.CAS`) loads its programs with `LOAD name` (in byte mode: a few minutes), `RUN` runs them.
+- `SAVE,NAME,P` saves a program to the tape in Polyphase and `SAVE,NAME` in byte mode; `LOAD,NAME,P` loads it in
+  Polyphase. Put a blank tape in first (the media tool makes one), and wind it back before loading from it.
 
 ## Firmware
 

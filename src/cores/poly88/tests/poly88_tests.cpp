@@ -4,8 +4,10 @@
 // The Poly-88 with its own ROMs and tapes: the monitor's front panel, Tiny BASIC, a tape listed and loaded by the
 // monitor, and PolyMorphic's BASIC from its tape.
 
+#include "cores/poly88/character_tape.h"
 #include "cores/registry.h"
 #include "cores/shared/tests/test_machine.h"
+#include "emu/state_archive.h"
 #include "host/typing/loading.h"
 #include "host/typing/typist.h"
 
@@ -100,6 +102,56 @@ TEST_CASE("Poly-88: BASIC from its tape, started as a game shelf would", "[poly8
   REQUIRE(answers(machine, script, "Poly 88 BASIC version A00", 3200));
   CHECK(answers(machine, "PRINT 6*7\n", " 42", 300));
   INFO(screen(machine));
+}
+
+TEST_CASE("Poly-88: a tape keeps what is recorded on it, in its file and in a state", "[poly88]") {
+  using Bytes = std::vector<std::uint8_t>;
+  cores::poly88::CharacterTape tape;
+  tape.record(1); // no tape is in
+  CHECK_FALSE(tape.loaded());
+  const Bytes blank{0xE6, 0xE6};
+  const auto index = tape.add(blank, "blank.cas");
+  CHECK_FALSE(tape.written(index).has_value());
+  tape.record(0x41);
+  std::vector<std::byte> state;
+  auto save = emu::StateArchive::writer(state);
+  tape.sync_state(save, true);
+  tape.record(0x42);
+  REQUIRE(tape.written(index).has_value());
+  CHECK(tape.written(index)->image == Bytes{0xE6, 0xE6, 0x41, 0x42});
+  CHECK(tape.at_end());
+
+  auto load = emu::StateArchive::reader(state);
+  tape.sync_state(load, true);
+  CHECK(tape.written(index)->image == Bytes{0xE6, 0xE6, 0x41});
+  CHECK(tape.at_end());
+  CHECK(tape.seek(0));
+  CHECK(tape.next() == 0xE6);
+  CHECK_FALSE(tape.at_end());
+}
+
+TEST_CASE("Poly-88: BASIC saves a program to a blank tape and another machine loads it", "[poly88][local]") {
+  const auto basic = [](TestMachine& machine, std::vector<std::uint8_t> next_tape) {
+    machine.insert("tape", cores::testing::read_file(kTapes / "BASIC.CAS"), "BASIC.CAS");
+    machine.run(60);
+    REQUIRE(answers(machine, "PBASIC\n", "Poly 88 BASIC version A00", 3200));
+    machine.insert("tape", std::move(next_tape), "program.cas");
+  };
+  TestMachine first("poly88", "");
+  basic(first, std::vector<std::uint8_t>(16, 0xE6));
+  REQUIRE(answers(first, "10 PRINT 6*7\nSAVE,ANSWER,P\n", "001", 600));
+  cores::testing::check_replay(first, 200, [](int) { return std::vector<std::string>{}; });
+  const auto& bay = *first.session().core().service<emu::MediaBay>();
+  const auto saved = bay.written(0, bay.current(0).value());
+  REQUIRE(saved.has_value());
+  CHECK(saved->extension == "cas");
+
+  TestMachine second("poly88", "");
+  basic(second, saved->image);
+  REQUIRE(answers(second, "LOAD,ANSWER,P\n", "ANSWER  000", 900));
+  second.run(120);
+  CHECK(answers(second, "RUN\n", " 42 ", 300));
+  INFO(screen(second));
 }
 
 TEST_CASE("Poly-8813: Exec from its disk, BASIC, and a program saved and found again", "[poly88][local]") {
