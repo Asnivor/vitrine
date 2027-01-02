@@ -224,6 +224,19 @@ std::unique_ptr<host::Session> boot_disk(const std::string& model, const std::ve
   return s;
 }
 
+// The pixels lit inside the picture's edges.
+int lit_pixels(host::Session& s) {
+  const auto v = s.core().video();
+  int lit = 0;
+  for (int y = 16; y < v.height - 16; ++y) {
+    const auto line = v.row(y);
+    for (int x = 16; x < v.width - 16; ++x) {
+      lit += (line[static_cast<std::size_t>(x)] & 0x00FF00u) > 0x008000u ? 1 : 0;
+    }
+  }
+  return lit;
+}
+
 bool contains(const std::string& text, const std::string& what) { return text.find(what) != std::string::npos; }
 
 } // namespace
@@ -402,6 +415,41 @@ TEST_CASE("PCW: the keyboard's controller shows a key in &3FFx (local)", "[pcw]"
   CHECK(kb->peek(4) == 0);
 }
 
+TEST_CASE("PCW: a game runs from a disc put in after CP/M's (local)", "[pcw]") {
+  if (!have_firmware()) {
+    SKIP("no PCW firmware in tests/data/local/firmware");
+  }
+  const auto system = without_profile(from_zip(kGames / "Draughts.zip"));
+  const auto games = from_zip(kGames / "Blagger.zip"); // no system disc: it can't start the machine
+  if (system.empty() || games.empty()) {
+    SKIP("no Draughts.zip and Blagger.zip in tests/data/local/pcw (local)");
+  }
+  for (const char* game : {"blagger", "guardian"}) {
+    INFO(game);
+    auto s = boot_disk("PCW8256", system);
+    run(*s, 900);
+    const auto font = cpm_font(*s);
+    REQUIRE(!font.empty());
+    auto* bay = s->core().service<emu::MediaBay>();
+    bay->eject(0);
+    run(*s, 50);
+    bay->insert(0, games, "games.dsk");
+    run(*s, 50);
+    type(*s, "dir\n");
+    run(*s, 250);
+    const auto text = screen_text(*s, font);
+    INFO(text);
+    CHECK(contains(text, "BLAGGER"));
+    CHECK_FALSE(contains(text, "DRAUGHTS"));
+    type(*s, std::string(game) + "\n");
+    run(*s, 1500);
+    save_png(*s, std::string("swapped-") + game);
+    // the game's own picture is there, and CP/M's text isn't
+    CHECK_FALSE(contains(screen_text(*s, font), "A>"));
+    CHECK(lit_pixels(*s) > 20000);
+  }
+}
+
 TEST_CASE("PCW: games boot from their disks (local)", "[pcw]") {
   if (!have_firmware()) {
     SKIP("no PCW firmware in tests/data/local/firmware");
@@ -422,15 +470,7 @@ TEST_CASE("PCW: games boot from their disks (local)", "[pcw]") {
     auto s = boot_disk("PCW8256", disk);
     run(*s, g.frames);
     save_png(*s, std::string("game-") + g.zip);
-    const auto v = s->core().video();
-    int lit = 0;
-    for (int y = 16; y < v.height - 16; ++y) {
-      const auto line = v.row(y);
-      for (int x = 16; x < v.width - 16; ++x) {
-        lit += (line[static_cast<std::size_t>(x)] & 0x00FF00u) > 0x008000u ? 1 : 0;
-      }
-    }
-    CHECK(lit > g.lit);
+    CHECK(lit_pixels(*s) > g.lit);
   }
 }
 
