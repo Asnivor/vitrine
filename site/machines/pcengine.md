@@ -11,7 +11,7 @@ Discs need NEC's System Card, which you have to supply (see the firmware list be
 
 For the discs that ask for an Arcade Card, turn it on in the settings: "Duo" for the Super CD-ROM² and the Duos, "Pro" for the first CD-ROM² drive.
 
-Some later discs save to NEC's Memory Base 128, a box with room for far more than the drive's own 2K. Turn it on in the settings for those, for instance *Brandish* or *Private Eye dol*.
+Some later discs save to NEC's Memory Base 128, a box with room for far more than the drive's own 2K. Turn it on in the settings for those, for instance *Nobunaga no Yabou: Bushou Fuuunroku* or *Tadaima Yuusha Boshuu-chuu*. A new one is empty, and the game says that its contents are damaged: choose 初期化 (initialise) in the game's own menu once.
 
 ## LaserActive
 

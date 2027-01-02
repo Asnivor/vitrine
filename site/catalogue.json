@@ -124481,6 +124481,14 @@
        "name": "Mouse"
       },
       {
+       "id": "Menacer",
+       "name": "Menacer (Sega's light gun)"
+      },
+      {
+       "id": "Justifier",
+       "name": "Two Justifiers (Konami's light guns)"
+      },
+      {
        "id": "Team",
        "name": "Team Player, with four pads"
       },
@@ -124515,6 +124523,14 @@
       {
        "id": "Mouse",
        "name": "Mouse"
+      },
+      {
+       "id": "Menacer",
+       "name": "Menacer (Sega's light gun)"
+      },
+      {
+       "id": "Justifier",
+       "name": "Two Justifiers (Konami's light guns)"
       },
       {
        "id": "Team",
@@ -125015,6 +125031,10 @@
    ],
    "keys": {
     "Disc Side": "Backspace",
+    "Gun 1 B": "Mouse Right",
+    "Gun 1 C": "Mouse Middle",
+    "Gun 1 Start": "Space",
+    "Gun 1 Trigger": "Mouse Left",
     "P1 A": "Z, Mouse Left, Pad1 X",
     "P1 B": "X, Mouse Middle, Pad1 A",
     "P1 C": "C, Mouse Right, Pad1 B",
@@ -125356,6 +125376,46 @@
        "name": "93C86 (2 KB)"
       }
      ]
+    },
+    {
+     "key": "port1",
+     "name": "Port 1",
+     "about": "What is plugged in. A Team Tap has four controllers, for games such as NBA Jam and White Men Can't Jump. A rotary controller has a knob, turned with the mouse or Left and Right: for Tempest 2000, where Pause on both controllers in the game options lets you choose it.",
+     "default": "pad",
+     "options": [
+      {
+       "id": "pad",
+       "name": "Controller"
+      },
+      {
+       "id": "rotary",
+       "name": "Rotary controller"
+      },
+      {
+       "id": "teamtap",
+       "name": "Team Tap"
+      }
+     ]
+    },
+    {
+     "key": "port2",
+     "name": "Port 2",
+     "about": "What is plugged in. A Team Tap has four controllers, for games such as NBA Jam and White Men Can't Jump. A rotary controller has a knob, turned with the mouse or Left and Right: for Tempest 2000, where Pause on both controllers in the game options lets you choose it.",
+     "default": "pad",
+     "options": [
+      {
+       "id": "pad",
+       "name": "Controller"
+      },
+      {
+       "id": "rotary",
+       "name": "Rotary controller"
+      },
+      {
+       "id": "teamtap",
+       "name": "Team Tap"
+      }
+     ]
     }
    ],
    "settings": [
@@ -125454,7 +125514,79 @@
     "P2 Pause": "Pad2 Back",
     "P2 Right": "Pad2 Right, Pad2 LStickRight",
     "P2 Star": "Pad2 LB",
-    "P2 Up": "Pad2 Up, Pad2 LStickUp"
+    "P2 Up": "Pad2 Up, Pad2 LStickUp",
+    "P3 0": "Pad3 Y",
+    "P3 A": "Pad3 A",
+    "P3 B": "Pad3 B",
+    "P3 C": "Pad3 X",
+    "P3 Down": "Pad3 Down, Pad3 LStickDown",
+    "P3 Hash": "Pad3 RB",
+    "P3 Left": "Pad3 Left, Pad3 LStickLeft",
+    "P3 Option": "Pad3 Start",
+    "P3 Pause": "Pad3 Back",
+    "P3 Right": "Pad3 Right, Pad3 LStickRight",
+    "P3 Star": "Pad3 LB",
+    "P3 Up": "Pad3 Up, Pad3 LStickUp",
+    "P4 0": "Pad4 Y",
+    "P4 A": "Pad4 A",
+    "P4 B": "Pad4 B",
+    "P4 C": "Pad4 X",
+    "P4 Down": "Pad4 Down, Pad4 LStickDown",
+    "P4 Hash": "Pad4 RB",
+    "P4 Left": "Pad4 Left, Pad4 LStickLeft",
+    "P4 Option": "Pad4 Start",
+    "P4 Pause": "Pad4 Back",
+    "P4 Right": "Pad4 Right, Pad4 LStickRight",
+    "P4 Star": "Pad4 LB",
+    "P4 Up": "Pad4 Up, Pad4 LStickUp",
+    "P5 0": "Pad5 Y",
+    "P5 A": "Pad5 A",
+    "P5 B": "Pad5 B",
+    "P5 C": "Pad5 X",
+    "P5 Down": "Pad5 Down, Pad5 LStickDown",
+    "P5 Hash": "Pad5 RB",
+    "P5 Left": "Pad5 Left, Pad5 LStickLeft",
+    "P5 Option": "Pad5 Start",
+    "P5 Pause": "Pad5 Back",
+    "P5 Right": "Pad5 Right, Pad5 LStickRight",
+    "P5 Star": "Pad5 LB",
+    "P5 Up": "Pad5 Up, Pad5 LStickUp",
+    "P6 0": "Pad6 Y",
+    "P6 A": "Pad6 A",
+    "P6 B": "Pad6 B",
+    "P6 C": "Pad6 X",
+    "P6 Down": "Pad6 Down, Pad6 LStickDown",
+    "P6 Hash": "Pad6 RB",
+    "P6 Left": "Pad6 Left, Pad6 LStickLeft",
+    "P6 Option": "Pad6 Start",
+    "P6 Pause": "Pad6 Back",
+    "P6 Right": "Pad6 Right, Pad6 LStickRight",
+    "P6 Star": "Pad6 LB",
+    "P6 Up": "Pad6 Up, Pad6 LStickUp",
+    "P7 0": "Pad7 Y",
+    "P7 A": "Pad7 A",
+    "P7 B": "Pad7 B",
+    "P7 C": "Pad7 X",
+    "P7 Down": "Pad7 Down, Pad7 LStickDown",
+    "P7 Hash": "Pad7 RB",
+    "P7 Left": "Pad7 Left, Pad7 LStickLeft",
+    "P7 Option": "Pad7 Start",
+    "P7 Pause": "Pad7 Back",
+    "P7 Right": "Pad7 Right, Pad7 LStickRight",
+    "P7 Star": "Pad7 LB",
+    "P7 Up": "Pad7 Up, Pad7 LStickUp",
+    "P8 0": "Pad8 Y",
+    "P8 A": "Pad8 A",
+    "P8 B": "Pad8 B",
+    "P8 C": "Pad8 X",
+    "P8 Down": "Pad8 Down, Pad8 LStickDown",
+    "P8 Hash": "Pad8 RB",
+    "P8 Left": "Pad8 Left, Pad8 LStickLeft",
+    "P8 Option": "Pad8 Start",
+    "P8 Pause": "Pad8 Back",
+    "P8 Right": "Pad8 Right, Pad8 LStickRight",
+    "P8 Star": "Pad8 LB",
+    "P8 Up": "Pad8 Up, Pad8 LStickUp"
    },
    "slots": [
     {
@@ -131083,6 +131215,12 @@
      "key": "tap",
      "name": "TurboTap",
      "about": "Connect five controllers.",
+     "default": false
+    },
+    {
+     "key": "memory_base",
+     "name": "Memory Base 128",
+     "about": "128K for saved games between the console and the controller. Some later CD games use it.",
      "default": false
     },
     {

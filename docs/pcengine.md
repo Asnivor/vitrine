@@ -65,7 +65,8 @@ The Memory Base 128 setting puts NEC's 128K box between port and pads
 ([its protocol](../src/devices/storage/memory_card/memory_base/README.md)). It
 answers in the pads' place once the lines have carried the byte A8. Its
 memory follows the cards' and the drive's in the host save, and stays there
-while the box is out.
+while the box is out. *Nobunaga no Yabou: Bushou Fuuunroku* formats it and then
+counts 11 places in it; *Tadaima Yuusha Boshuu-chuu* recognises it.
 
 ## Discs and firmware
 
