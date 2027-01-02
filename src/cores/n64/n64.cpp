@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <span>
@@ -153,8 +154,8 @@ private:
 class Console final : public MachineBase {
 public:
   Console(const Model& model, const CoreCreateParams& params)
-      : MachineBase(model.name, 93'750'000, model.region == Region::Pal ? 1'875'000 : 1'562'500),
-        region_(model.region), expansion_(params.sync_settings.get_bool("expansion_pak")),
+      : MachineBase(model.name, 93'750'000, model.region == Region::Pal ? 1'877'990 : 1'567'043), region_(model.region),
+        expansion_(params.sync_settings.get_bool("expansion_pak")),
         slot_({"cartridge", "Cartridge", {"z64", "v64", "n64", "bin"}, false}, check_cartridge,
               [this](std::span<const std::uint8_t> bytes, const std::string&, bool restored) {
                 batteries_.remove();
@@ -266,17 +267,22 @@ public:
       board_.set_pad(port, pad.connected, buttons, input.axis(pad.x), input.axis(pad.y));
     }
     board_.begin_audio(synth_, deadline_);
-    deadline_ += frame_cycles_;
     auto& cpu = board_.cpu();
-    while (debug_.watching() && cpu.clocks() < deadline_ && !cartridge_.bytes().empty()) {
-      debug_.instruction(static_cast<std::uint32_t>(cpu.pc()), false);
-      board_.run(cpu.clocks() + 1);
+    std::uint64_t end = 0;
+    while (end == 0) {
+      const bool watching = debug_.watching() && !cartridge_.bytes().empty();
+      if (watching) {
+        debug_.instruction(static_cast<std::uint32_t>(cpu.pc()), false);
+      }
+      end = board_.run_field(deadline_, watching ? cpu.clocks() + 1 : UINT64_MAX);
     }
-    board_.run(deadline_);
-    advance_clock(frame_cycles_);
-    return end_frame(flags);
+    const auto cycles = static_cast<int>(end - deadline_);
+    deadline_ = end;
+    advance_clock(cycles);
+    return end_frame(flags, cycles);
   }
 
+  Rational refresh_rate() const override { return board_.field_rate(); }
   VideoView video() const override { return video_.view(); }
 
   void sync_state(StateArchive& archive) override {

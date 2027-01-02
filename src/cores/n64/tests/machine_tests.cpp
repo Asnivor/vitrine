@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -190,8 +191,10 @@ TEST_CASE("Nintendo 64 cartridge replays across CPU settings without firmware", 
   // history and fractional AI clock must produce the same next field.
   session.run_frame(input);
   const auto audio = session.core().audio();
-  REQUIRE(audio.frames() >= 799);
-  REQUIRE(audio.frames() <= 801);
+  // 48,000 samples a second, and 59.83 fields
+  CHECK(std::abs(session.core().refresh_rate().to_double() - 59.826) < 0.01);
+  REQUIRE(audio.frames() >= 801);
+  REQUIRE(audio.frames() <= 803);
   const std::vector<std::int16_t> samples(audio.samples.begin(), audio.samples.end());
   CHECK(*std::max_element(samples.begin(), samples.end()) > 4096);
   CHECK(*std::min_element(samples.begin(), samples.end()) < -4096);
@@ -1467,7 +1470,19 @@ void check_slices(const Cartridge& cartridge, std::uint64_t clocks) {
       slice = (slice * 75 + 74) % 3001 + 1;
     }
     machine->run(clocks);
-    return save(*machine);
+    // The same with what ends a frame, by fields.
+    std::uint64_t since = clocks;
+    for (int field = 0; field < 4; ++field) {
+      std::uint64_t end = 0;
+      while (end == 0) {
+        slice = (slice * 75 + 74) % 3001 + 1;
+        end = machine->run_field(since, sliced ? machine->cpu().clocks() + slice : UINT64_MAX);
+      }
+      since = end;
+    }
+    auto state = save(*machine);
+    state.push_back(static_cast<std::byte>(since & 0xff));
+    return state;
   };
   const auto whole = after(true, false);
   CHECK((after(true, true) == whole));

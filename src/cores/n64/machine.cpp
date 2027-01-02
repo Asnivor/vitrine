@@ -28,6 +28,7 @@ void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const 
   cpu_.power_on();
   deadlines_.fill(kNever);
   sync_at_ = kNever;
+  field_open_ = false;
   ram_.assign(kChipSize * (expansion ? 4 : 2), 0);
   hidden_.assign(ram_.size() / 8, 0);
   configuring_ = false;
@@ -78,7 +79,7 @@ void Machine::power(const Cartridge& cartridge, bool expansion, std::span<const 
   mi_ = {0, 0x02020102, 0, 0}; // RCP 2.0
   ri_ = {};
   vi_ = {};
-  video_hz_ = region == Region::Pal ? 49656530 : region == Region::Mpal ? 48628322 : 48681818;
+  video_hz_ = region == Region::Pal ? kPalHz : region == Region::Mpal ? 48628322 : 48681818;
   video_remainder_ = 0;
   ai_ = {};
   si_ = {};
@@ -175,8 +176,13 @@ void Machine::schedule(Event event, std::uint64_t deadline) {
 
 // The RCP is brought up to the CPU at an event or at sync_at_, never because `until` is there. So it makes no
 // difference to the machine in what slices the host runs it.
-void Machine::run(std::uint64_t until) {
+void Machine::run(std::uint64_t until) { run(until, false); }
+
+void Machine::run(std::uint64_t until, bool to_field) {
   for (;;) {
+    if (to_field && field_end_ != 0) {
+      return;
+    }
     const auto next = std::min(sync_at_, *std::min_element(deadlines_.begin(), deadlines_.begin() + EventCount));
     if (cpu_.clocks() >= next) {
       advance(cpu_.clocks());
@@ -187,6 +193,31 @@ void Machine::run(std::uint64_t until) {
       cpu_.run(std::min(until, next));
     }
   }
+}
+
+std::uint64_t Machine::run_field(std::uint64_t since, std::uint64_t until) {
+  if (!field_open_) {
+    field_open_ = true;
+    field_end_ = 0;
+    field_from_ = since + usual_field() / 2;
+    field_last_ = since + ((vi_[7] & 0xfff) != 0 ? 2 : 1) * usual_field();
+  }
+  run(std::min(until, field_last_), true);
+  if (field_end_ == 0 && cpu_.clocks() < field_last_) {
+    return 0;
+  }
+  field_open_ = false;
+  return field_end_ != 0 ? field_end_ : field_last_;
+}
+
+Rational Machine::field_rate() const {
+  // The fields of an interlaced picture have a half-line more and less than this by turns.
+  const std::uint64_t clocks = std::uint64_t{(vi_[7] & 0xfff) + 1} * ((vi_[6] & 0x3ff) + 1);
+  const std::uint64_t twice = 2 * video_hz_;
+  if (clocks > twice / 40 || clocks < twice / 75) { // off, or nothing that a television shows
+    return {93750000, usual_field()};
+  }
+  return {twice, clocks};
 }
 
 void Machine::catch_up() {
@@ -319,6 +350,10 @@ void Machine::sync_state(emu::StateArchive& archive) {
     cpu_.sync_state(archive);
     archive.sync_array("deadlines", std::span(deadlines_));
     archive.sync("rcp_sync", sync_at_);
+    archive.sync("field_open", field_open_);
+    archive.sync("field_from", field_from_);
+    archive.sync("field_last", field_last_);
+    archive.sync("field_end", field_end_);
     archive.sync_array("ram", std::span(ram_));
     archive.sync_array("hidden", std::span(hidden_));
     archive.sync("configuring", configuring_);

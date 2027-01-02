@@ -5,6 +5,7 @@ Changes that users will notice. For the technical details see the commit history
 
 ## 0.4.0 (in work)
 
+- Nintendo 64: a new machine, with the American, Japanese, European, Australian and Brazilian models. It needs no ROM of its own. Games save, and the Controller Pak, the Transfer Pak and the mouse can be plugged in. It is young: some games run below full speed on slower computers, a few details of the picture are not exact, and *Jet Force Gemini* stops.
 - **Show FPS** shows the speed again when a machine runs unthrottled, in turbo or while a tape loads fast. In 0.3.0 it said 0. It is right while you rewind, too.
 - The Jaguar shades its 3D objects as it should. The silver "ATARI" that tumbles in when a game starts was mostly missing, and games with smoothly shaded 3D objects had wrong shades as well.
 - The Jaguar takes `.rom`, `.cof` and `.abs` files, and its `.jag` programs start. Most of the newer games made by enthusiasts come as one of these. They start at once, without the console's own title.

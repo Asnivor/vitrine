@@ -135735,6 +135735,414 @@
    ]
   },
   {
+   "id": "n64",
+   "system": "Nintendo 64",
+   "maker": "Nintendo",
+   "year": 1996,
+   "about": "Nintendo's 1996 cartridge console with the Reality Coprocessor.",
+   "models": [
+    {
+     "id": "us",
+     "name": "NUS-001 (USA)",
+     "processor": "NEC VR4300, 93.75 MHz",
+     "video": "Reality Coprocessor, 62.5 MHz",
+     "sound": "16-bit stereo",
+     "memory": "4M, 8M with Expansion Pak",
+     "media": "Game Pak"
+    },
+    {
+     "id": "jp",
+     "name": "NUS-001 (Japan)",
+     "processor": "NEC VR4300, 93.75 MHz",
+     "video": "Reality Coprocessor, 62.5 MHz",
+     "sound": "16-bit stereo",
+     "memory": "4M, 8M with Expansion Pak",
+     "media": "Game Pak"
+    },
+    {
+     "id": "eu",
+     "name": "NUS-001 (Europe)",
+     "processor": "NEC VR4300, 93.75 MHz",
+     "video": "Reality Coprocessor, 62.5 MHz",
+     "sound": "16-bit stereo",
+     "memory": "4M, 8M with Expansion Pak",
+     "media": "Game Pak"
+    },
+    {
+     "id": "au",
+     "name": "NUS-001 (Australia)",
+     "processor": "NEC VR4300, 93.75 MHz",
+     "video": "Reality Coprocessor, 62.5 MHz",
+     "sound": "16-bit stereo",
+     "memory": "4M, 8M with Expansion Pak",
+     "media": "Game Pak"
+    },
+    {
+     "id": "br",
+     "name": "NUS-001 (Brazil)",
+     "processor": "NEC VR4300, 93.75 MHz",
+     "video": "Reality Coprocessor, 62.5 MHz",
+     "sound": "16-bit stereo",
+     "memory": "4M, 8M with Expansion Pak",
+     "media": "Game Pak"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "expansion_pak",
+     "name": "Expansion Pak",
+     "about": "Add 4 MiB of RDRAM to the console.",
+     "default": true
+    },
+    {
+     "key": "mouse",
+     "name": "Mouse",
+     "about": "Replace the controller in this port with a two-button mouse.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "1",
+       "name": "Port 1"
+      },
+      {
+       "id": "2",
+       "name": "Port 2"
+      },
+      {
+       "id": "3",
+       "name": "Port 3"
+      },
+      {
+       "id": "4",
+       "name": "Port 4"
+      }
+     ]
+    },
+    {
+     "key": "bio_bpm",
+     "name": "Bio Sensor heart rate",
+     "about": "Simulated beats per minute.",
+     "default": 60
+    },
+    {
+     "key": "pad1",
+     "name": "Controller 1",
+     "about": "Connect a gamepad to port 1.",
+     "default": true
+    },
+    {
+     "key": "pak1",
+     "name": "P1 accessory",
+     "about": "Accessory inserted in controller 1.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "memory",
+       "name": "Controller Pak"
+      },
+      {
+       "id": "rumble",
+       "name": "Rumble Pak"
+      },
+      {
+       "id": "transfer",
+       "name": "Transfer Pak"
+      },
+      {
+       "id": "bio",
+       "name": "Bio Sensor"
+      }
+     ]
+    },
+    {
+     "key": "pad2",
+     "name": "Controller 2",
+     "about": "Connect a gamepad to port 2.",
+     "default": false
+    },
+    {
+     "key": "pak2",
+     "name": "P2 accessory",
+     "about": "Accessory inserted in controller 2.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "memory",
+       "name": "Controller Pak"
+      },
+      {
+       "id": "rumble",
+       "name": "Rumble Pak"
+      },
+      {
+       "id": "transfer",
+       "name": "Transfer Pak"
+      },
+      {
+       "id": "bio",
+       "name": "Bio Sensor"
+      }
+     ]
+    },
+    {
+     "key": "pad3",
+     "name": "Controller 3",
+     "about": "Connect a gamepad to port 3.",
+     "default": false
+    },
+    {
+     "key": "pak3",
+     "name": "P3 accessory",
+     "about": "Accessory inserted in controller 3.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "memory",
+       "name": "Controller Pak"
+      },
+      {
+       "id": "rumble",
+       "name": "Rumble Pak"
+      },
+      {
+       "id": "transfer",
+       "name": "Transfer Pak"
+      },
+      {
+       "id": "bio",
+       "name": "Bio Sensor"
+      }
+     ]
+    },
+    {
+     "key": "pad4",
+     "name": "Controller 4",
+     "about": "Connect a gamepad to port 4.",
+     "default": false
+    },
+    {
+     "key": "pak4",
+     "name": "P4 accessory",
+     "about": "Accessory inserted in controller 4.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "memory",
+       "name": "Controller Pak"
+      },
+      {
+       "id": "rumble",
+       "name": "Rumble Pak"
+      },
+      {
+       "id": "transfer",
+       "name": "Transfer Pak"
+      },
+      {
+       "id": "bio",
+       "name": "Bio Sensor"
+      }
+     ]
+    }
+   ],
+   "settings": [
+    {
+     "key": "recompiler",
+     "name": "Recompiler",
+     "about": "Use the VR4300 recompiler for faster execution.",
+     "default": true
+    }
+   ],
+   "firmware": [
+    {
+     "id": "n64.pif.ntsc",
+     "about": "Nintendo 64 NTSC PIF",
+     "required": false,
+     "files": [
+      {
+       "name": "pif.ntsc.rom",
+       "size": 1984,
+       "sha1": "b7a0070cbe4b9bcaa08ec0b76b8c4955b2ae535a"
+      }
+     ]
+    },
+    {
+     "id": "n64.pif.pal",
+     "about": "Nintendo 64 PAL PIF",
+     "required": false,
+     "files": [
+      {
+       "name": "pif.pal.rom",
+       "size": 1984,
+       "sha1": "15c23c3b671a8828302603f30c81d464b24a7fb1"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "X, Pad1 A",
+    "P1 B": "Z, Pad1 X",
+    "P1 C Down": "K, Pad1 RStickDown",
+    "P1 C Left": "J, Pad1 RStickLeft",
+    "P1 C Right": "L, Pad1 RStickRight",
+    "P1 C Up": "I, Pad1 RStickUp",
+    "P1 DPad Down": "S, Pad1 Down",
+    "P1 DPad Left": "A, Pad1 Left",
+    "P1 DPad Right": "D, Pad1 Right",
+    "P1 DPad Up": "W, Pad1 Up",
+    "P1 L": "Q, Pad1 LB",
+    "P1 R": "E, Pad1 RB",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 X Axis": "Pad1 LStickX, Left to Right",
+    "P1 Y Axis": "-Pad1 LStickY, Down to Up",
+    "P1 Z": "C, Pad1 B",
+    "P2 A": "M, Pad2 A",
+    "P2 B": "N, Pad2 X",
+    "P2 C Down": "Keypad 5, Pad2 RStickDown",
+    "P2 C Left": "Keypad 4, Pad2 RStickLeft",
+    "P2 C Right": "Keypad 6, Pad2 RStickRight",
+    "P2 C Up": "Keypad 8, Pad2 RStickUp",
+    "P2 DPad Down": "3, Pad2 Down",
+    "P2 DPad Left": "1, Pad2 Left",
+    "P2 DPad Right": "4, Pad2 Right",
+    "P2 DPad Up": "2, Pad2 Up",
+    "P2 L": "R, Pad2 LB",
+    "P2 R": "Y, Pad2 RB",
+    "P2 Start": "Space, Pad2 Start",
+    "P2 X Axis": "Pad2 LStickX, F to H",
+    "P2 Y Axis": "-Pad2 LStickY, G to T",
+    "P2 Z": "B, Pad2 B",
+    "P3 A": "Pad3 A",
+    "P3 B": "Pad3 X",
+    "P3 C Down": "Pad3 RStickDown",
+    "P3 C Left": "Pad3 RStickLeft",
+    "P3 C Right": "Pad3 RStickRight",
+    "P3 C Up": "Pad3 RStickUp",
+    "P3 DPad Down": "Pad3 Down",
+    "P3 DPad Left": "Pad3 Left",
+    "P3 DPad Right": "Pad3 Right",
+    "P3 DPad Up": "Pad3 Up",
+    "P3 L": "Pad3 LB",
+    "P3 R": "Pad3 RB",
+    "P3 Start": "Pad3 Start",
+    "P3 X Axis": "Pad3 LStickX",
+    "P3 Y Axis": "-Pad3 LStickY",
+    "P3 Z": "Pad3 B",
+    "P4 A": "Pad4 A",
+    "P4 B": "Pad4 X",
+    "P4 C Down": "Pad4 RStickDown",
+    "P4 C Left": "Pad4 RStickLeft",
+    "P4 C Right": "Pad4 RStickRight",
+    "P4 C Up": "Pad4 RStickUp",
+    "P4 DPad Down": "Pad4 Down",
+    "P4 DPad Left": "Pad4 Left",
+    "P4 DPad Right": "Pad4 Right",
+    "P4 DPad Up": "Pad4 Up",
+    "P4 L": "Pad4 LB",
+    "P4 R": "Pad4 RB",
+    "P4 Start": "Pad4 Start",
+    "P4 X Axis": "Pad4 LStickX",
+    "P4 Y Axis": "-Pad4 LStickY",
+    "P4 Z": "Pad4 B"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "z64",
+      "v64",
+      "n64",
+      "bin"
+     ]
+    },
+    {
+     "id": "transfer1",
+     "name": "P1 Transfer Pak",
+     "extensions": [
+      "gb",
+      "gbc",
+      "sgb"
+     ]
+    },
+    {
+     "id": "transfer2",
+     "name": "P2 Transfer Pak",
+     "extensions": [
+      "gb",
+      "gbc",
+      "sgb"
+     ]
+    },
+    {
+     "id": "transfer3",
+     "name": "P3 Transfer Pak",
+     "extensions": [
+      "gb",
+      "gbc",
+      "sgb"
+     ]
+    },
+    {
+     "id": "transfer4",
+     "name": "P4 Transfer Pak",
+     "extensions": [
+      "gb",
+      "gbc",
+      "sgb"
+     ]
+    },
+    {
+     "id": "mpk1",
+     "name": "P1 Controller Pak",
+     "extensions": [
+      "mpk"
+     ]
+    },
+    {
+     "id": "mpk2",
+     "name": "P2 Controller Pak",
+     "extensions": [
+      "mpk"
+     ]
+    },
+    {
+     "id": "mpk3",
+     "name": "P3 Controller Pak",
+     "extensions": [
+      "mpk"
+     ]
+    },
+    {
+     "id": "mpk4",
+     "name": "P4 Controller Pak",
+     "extensions": [
+      "mpk"
+     ]
+    }
+   ]
+  },
+  {
    "id": "jukebox",
    "system": "Jukebox",
    "maker": "Vitrine",
@@ -139058,6 +139466,29 @@
    ]
   },
   {
+   "id": "mpk",
+   "name": "Nintendo 64 Controller Pak",
+   "extensions": [
+    "mpk"
+   ],
+   "machines": [
+    "n64"
+   ]
+  },
+  {
+   "id": "z64",
+   "name": "Nintendo 64 Game Pak",
+   "extensions": [
+    "z64",
+    "v64",
+    "n64",
+    "bin"
+   ],
+   "machines": [
+    "n64"
+   ]
+  },
+  {
    "id": "sfc",
    "name": "Super Nintendo cartridge ROM",
    "extensions": [
@@ -139150,7 +139581,8 @@
    ],
    "machines": [
     "gameboy",
-    "snes"
+    "snes",
+    "n64"
    ]
   },
   {

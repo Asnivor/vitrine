@@ -4,6 +4,7 @@
 #include "cores/n64/machine.h"
 
 #include <algorithm>
+#include <algorithm>
 
 namespace vitrine::cores::n64 {
 namespace {
@@ -215,6 +216,9 @@ void Machine::next_line(std::uint64_t now) {
   current += 2;
   if (current > total) {
     current = (current & 1) ^ static_cast<unsigned>(interlace);
+    if (now >= field_from_ && field_end_ == 0) {
+      field_end_ = now;
+    }
   }
   const auto target = vi_[3] & 0x3ff;
   bool match = (current >> 1) == (target >> 1);

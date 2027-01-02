@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "common/rational.h"
 #include "cores/n64/cartridge.h"
 #include "cores/n64/video.h"
 #include "cores/n64/vru.h"
@@ -52,6 +53,11 @@ public:
   std::uint32_t peek(std::uint32_t address) const { return word(address & ~3u); }
   void poke(std::uint32_t address, std::uint8_t value) { store_byte(address, value); }
   void run(std::uint64_t until);
+  // To the end of the picture's field that began at `since`, or as far as `until`. Where it ended, or 0 if it goes on.
+  // While there is no picture it ends after the usual time.
+  std::uint64_t run_field(std::uint64_t since, std::uint64_t until);
+  // Fields in a second, by the picture's registers.
+  Rational field_rate() const;
   void connect_video(Video& video) { video_ = &video; }
   void begin_audio(devices::StereoSynth& synth, std::uint64_t start) {
     synth_ = &synth;
@@ -119,6 +125,9 @@ private:
   std::uint32_t read_ai(unsigned index) const;
   void schedule_sample(std::uint64_t now);
   void sample(std::uint64_t now);
+  void run(std::uint64_t until, bool to_field);
+  // A field of most games: 263 lines of 3,094 clocks of the picture's, or in Europe 313 of 3,178.
+  std::uint64_t usual_field() const { return video_hz_ == kPalHz ? 1877990 : 1567043; }
   // Everything but the CPU, up to and with this moment.
   void advance(std::uint64_t until);
   // Before the CPU touches what the RCP's processors can change.
@@ -169,6 +178,10 @@ private:
   devices::Vr4300<Machine> cpu_;
   std::array<std::uint64_t, SlotCount> deadlines_{};
   std::uint64_t sync_at_ = kNever; // when the RCP's processors are brought up to the CPU at the latest
+  bool field_open_ = false;        // run_field() has begun one
+  std::uint64_t field_from_ = 0;   // no field ends before
+  std::uint64_t field_last_ = 0;   // and none goes on after
+  std::uint64_t field_end_ = 0;    // where it ended, or 0
   std::uint64_t now_ = 0;          // for whoever has the bus: the CPU, a processor of the RCP or an event
   std::uint64_t rsp_start_ = 0;    // the RCP's clock at which the RSP's present run began
   std::uint32_t rsp_control_ = 0;  // what the RSP wrote to a control register, and where: its run ends there
@@ -240,6 +253,7 @@ private:
   } ai_;
   devices::StereoSynth* synth_ = nullptr;
   std::uint64_t audio_start_ = 0;
+  static constexpr std::uint32_t kPalHz = 49656530;
   std::uint32_t video_hz_ = 48681818;
   Video* video_ = nullptr;
   std::uint64_t video_remainder_ = 0;

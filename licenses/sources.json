@@ -369,6 +369,17 @@
    ]
   },
   {
+   "name": "gopher64",
+   "address": "https://github.com/gopher64/gopher64",
+   "licence": "GPL-3.0-only",
+   "commits": [
+    {
+     "commit": "b8f9a70ad2183b376195e77ada582f18cca1844c",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
    "name": "Hatari",
    "address": "https://github.com/hatari/hatari",
    "licence": "GPL-2.0-or-later",
@@ -621,6 +632,17 @@
     {
      "commit": "b1e04c738cb48a1dae0574b8877f6a116d270ca1",
      "date": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "name": "parallel-rdp",
+   "address": "https://github.com/Themaister/parallel-rdp",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "1cecd042b2619bc505c12bfdc713808386f2b54d",
+     "date": "2024-11-09"
     }
    ]
   },
