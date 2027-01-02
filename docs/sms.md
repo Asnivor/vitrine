@@ -64,7 +64,9 @@ What a cartridge's battery kept is saved for each cartridge by itself. All have 
 - **Sports Pad**: rolled with the arrows or the pad. The export way changes at TH. The "Sports Pad (Japan)" choice uses
   the Japanese pad's timed five-step read, from MAME's `sportsjp.cpp`.
 - **Game Gear**: the same keys; Return or Start is its Start button. A second pad works with Master System cartridges.
-- **3-D glasses**: a setting shows one eye's picture without the flicker, or both for red and cyan glasses.
+- **3-D glasses**: they are worn while a game opens one eye after the other (eight turns at FFF8h, at most four frames
+  apart, start it; thirty frames without one end it), so no table of games is needed. The left eye's picture shows,
+  without the flicker; a setting chooses the right one's, both for red and cyan glasses, or both in turns.
 - **Signal**: the picture as the console makes it, or as a television shows it (`devices/video/tv_decoder`, "RGB machines"). Three
   dots last two cycles of the colour carrier, on a PAL console six dots five. The Game Gear has no such lead.
 

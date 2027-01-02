@@ -7,7 +7,7 @@ Games for the Light Phaser get it by themselves: aim with the mouse and fire wit
 
 ## 3-D glasses
 
-A setting shows one eye's picture without the flicker, or both for a pair of red and cyan glasses.
+The 3-D games show a picture for each eye in turns, which flickers without the glasses. Vitrine shows the left eye's only, so they don't flicker. **3-D Glasses** in the settings chooses the right eye's picture, both for a pair of red and cyan glasses, or both in turns as on the television.
 
 ## The picture of a television
 

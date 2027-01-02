@@ -42,6 +42,7 @@ Changes that users will notice. For the technical details see the commit history
 - Atari 2600: the trak-ball, the Atari ST's and the Amiga's mouse, Atari's MindLink headband, the QuadTari for four joysticks, and the SaveKey, which keeps high scores. Games that Vitrine knows to want one get it by themselves. Choose a trak-ball or a mouse in the machine's settings to move it with yours.
 - Atari 2600: **Memory at power-on** can be filled by chance, as on the console, and **Colour trimmer** turns an American console's colours.
 - Amiga: original disks whose loader reads a whole track in one go start, such as *Datastorm*'s.
+- Master System: the 3-D games no longer flicker. Vitrine puts the 3-D glasses on by itself when a game is in 3-D, and shows the left eye's picture. **3-D Glasses** in the settings has the other choices.
 - Mega Drive: light guns. The Menacer and two Justifiers go into the second port by themselves for the games made for them, such as *T2: The Arcade Game* and *Lethal Enforcers*. Aim and shoot with the mouse.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 

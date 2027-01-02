@@ -280,11 +280,7 @@ public:
                : glasses == "Right" ? Glasses::Right
                : glasses == "Red"   ? Glasses::RedCyan
                                     : Glasses::Off;
-    const std::size_t size =
-        glasses_ == Glasses::Off ? 0 : static_cast<std::size_t>(Sega315Vdp::kVisibleWidth * vdp_.visible_lines());
-    eyes_[0].resize(size, 0xFF000000U);
-    eyes_[1].resize(size, 0xFF000000U);
-    seen_.resize(size, 0xFF000000U);
+    look_through_glasses();
     composite_ = !model_.gear && settings.get_string("signal") == "Composite";
     show_on_television();
     set_volumes();
@@ -292,7 +288,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("sms", 1, [&] {
+    archive.section("sms", 2, [&] {
       cartridge_slot_.sync_state(archive);
       batteries_.sync_state(archive);
       cartridge_.sync_state(archive);
@@ -309,6 +305,13 @@ public:
       archive.sync("pin_control", pin_control_);
       archive.sync("sound_control", sound_control_);
       archive.sync("eye", eye_);
+      archive.sync("eye_before", eye_before_);
+      archive.sync("eye_turns", eye_turns_);
+      archive.sync("eye_rests", eye_rests_);
+      if (eye_turns_ > 0) {
+        archive.sync_array("left_eye", std::span(eyes_[0]));
+        archive.sync_array("right_eye", std::span(eyes_[1]));
+      }
       archive.sync("tones_at", tones_at_);
       archive.sync_array("light_seen", std::span(light_seen_));
       archive.sync_array("gun_lines", std::span(gun_lines_));
@@ -323,6 +326,7 @@ public:
     if (archive.is_reading()) {
       set_volumes();
       picture_changed();
+      look_through_glasses();
     }
   }
 
@@ -397,7 +401,11 @@ private:
     pin_control_ = 0xFF;
     sound_control_ = 0;
     socket_.reset();
-    eye_ = 0;
+    eye_ = eye_before_ = 0;
+    eye_turns_ = eye_rests_ = 0;
+    for (auto& eye : eyes_) {
+      eye.assign(static_cast<std::size_t>(Sega315Vdp::kVisibleWidth * vdp_.visible_lines()), 0xFF000000U);
+    }
     light_seen_.fill(false);
     rapid_ = rapid_seen_ = 0;
     for (sms::Port& port : ports_) {
@@ -759,24 +767,45 @@ private:
   }
 
   // ---- the 3-D glasses: a shutter over each eye, and the picture in turns for one and the other ----
+  // They are worn while a game opens one eye after the other, whatever the setting says for other games.
+  static constexpr std::uint8_t kTurns = 8; // so many make a 3-D game
+  static constexpr int kRest = 4;           // frames for which one eye may stay open at the start
+  static constexpr int kLongRest = 30;      // and later, when a game is late with its picture
+
   void keep_eyes() {
-    if (glasses_ == Glasses::Off) {
+    if (eye_ != eye_before_) {
+      eye_before_ = eye_;
+      eye_turns_ = std::min<std::uint8_t>(eye_turns_ + 1, kTurns);
+      eye_rests_ = 0;
+    } else if (eye_turns_ > 0 && ++eye_rests_ > (in_3d() ? kLongRest : kRest)) {
+      eye_turns_ = 0;
+    }
+    if (eye_turns_ > 0) {
+      // Nought covers the left eye.
+      auto& eye = eyes_[eye_ == 0 ? 1 : 0];
+      std::copy_n(vdp_.pixels(), eye.size(), eye.begin());
+    }
+    look_through_glasses();
+  }
+
+  [[nodiscard]] bool in_3d() const { return eye_turns_ == kTurns; }
+
+  void look_through_glasses() {
+    if (!in_3d() || glasses_ != Glasses::RedCyan) {
       return;
     }
-    // Nought covers the left eye.
-    std::copy_n(vdp_.pixels(), seen_.size(), eyes_[eye_ == 0 ? 1 : 0].begin());
-    if (glasses_ != Glasses::RedCyan) {
-      seen_ = eyes_[glasses_ == Glasses::Left ? 0 : 1];
-      return;
-    }
+    both_.resize(eyes_[0].size());
     constexpr std::uint32_t kRed = 0xFFFF0000;
-    for (std::size_t dot = 0; dot < seen_.size(); ++dot) {
-      seen_[dot] = (eyes_[0][dot] & kRed) | (eyes_[1][dot] & ~kRed) | 0xFF000000;
+    for (std::size_t dot = 0; dot < both_.size(); ++dot) {
+      both_[dot] = (eyes_[0][dot] & kRed) | (eyes_[1][dot] & ~kRed) | 0xFF000000;
     }
   }
 
   [[nodiscard]] const std::uint32_t* clean_picture() const {
-    return glasses_ == Glasses::Off ? vdp_.pixels() : seen_.data();
+    if (!in_3d() || glasses_ == Glasses::Off) {
+      return vdp_.pixels();
+    }
+    return glasses_ == Glasses::RedCyan ? both_.data() : eyes_[glasses_ == Glasses::Left ? 0 : 1].data();
   }
 
   // The dots and the colour carrier come from one crystal: two dots to three cycles, or in PAL five to six.
@@ -806,6 +835,9 @@ private:
   std::uint8_t pin_control_ = 0;   // 3Fh
   std::uint8_t sound_control_ = 0; // F2h
   std::uint8_t eye_ = 0;           // FFF8h
+  std::uint8_t eye_before_ = 0;    // in the last frame
+  std::uint8_t eye_turns_ = 0;     // how often one eye has followed the other, up to kTurns
+  std::uint8_t eye_rests_ = 0;     // frames since
   int tones_at_ = 0;               // in the frame, up to where they have been played
   std::array<bool, 2> light_seen_{};
   std::array<int, 2> gun_lines_{}; // which of its lines each gun looks at next
@@ -822,9 +854,9 @@ private:
   int fm_volume_ = 75;
   sms::GearSocket socket_;
   sms::GearScreen screen_;
-  Glasses glasses_ = Glasses::Off;
+  Glasses glasses_ = Glasses::Left;
   std::array<std::vector<std::uint32_t>, 2> eyes_; // the last picture for each
-  std::vector<std::uint32_t> seen_;
+  std::vector<std::uint32_t> both_;                // for red and cyan glasses
   bool composite_ = false;
   devices::RgbTelevision television_;
   const std::uint32_t* on_television_ = nullptr; // the picture there, or none
@@ -948,9 +980,9 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_enum("glasses", "3-D Glasses",
-                      "What the 3-D games show: each eye's picture in turns as on the television, or as through the "
-                      "glasses.",
-                      "Off",
+                      "How the 3-D games look: one eye's picture without the flicker, both eyes' for red and cyan "
+                      "glasses, or each in turns as on the television. Other games look the same with all of them.",
+                      "Left",
                       {{"Off", "Not worn"},
                        {"Left", "The left eye's picture"},
                        {"Right", "The right eye's picture"},

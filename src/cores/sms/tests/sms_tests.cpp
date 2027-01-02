@@ -212,3 +212,31 @@ TEST_CASE("Master System: the picture of a television", "[sms]") {
   machine.run(2);
   CHECK(machine.lit_pixels() > 1000);
 }
+
+TEST_CASE("Master System: the 3-D glasses are worn for the 3-D games only", "[sms]") {
+  const auto fill = [](TestMachine& machine, const char* glasses) {
+    auto settings = machine.session().settings();
+    settings.set("glasses", std::string(glasses));
+    machine.session().put_settings(settings);
+    return machine.picture();
+  };
+  TestMachine flat("sms", "sms", kNoRom);
+  flat.insert_file("cartridge", kCartridges / "sonic.ic1");
+  flat.run(900);
+  const auto unworn = fill(flat, "Off");
+  for (const char* glasses : {"Left", "Right", "Red"}) {
+    CAPTURE(glasses);
+    CHECK((fill(flat, glasses) == unworn));
+  }
+  TestMachine deep("sms", "sms", kNoRom);
+  deep.insert_file("cartridge", kCartridges / "sharr3d.ic1");
+  CHECK(deep.session().settings().get_string("glasses") == "Left");
+  deep.run(900);
+  const auto left = fill(deep, "Left");
+  const auto right = fill(deep, "Right");
+  const auto both = fill(deep, "Red");
+  CHECK((left != right));
+  CHECK((both != left));
+  CHECK((both != right));
+  cores::testing::check_replay(deep, 300, [](int) { return std::vector<std::string>{}; });
+}
