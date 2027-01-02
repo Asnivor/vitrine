@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/cpu/cop400/cop400.h"
+#include "devices/cpu/cop400/cop400_disassembler.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <initializer_list>
 #include <vector>
 
@@ -201,4 +204,29 @@ TEST_CASE("COP444: 2 KB and 128 nibbles", "[cop400]") {
   Bench registers{{0x57, 0x12}, Cop400Model::Cop444};
   registers.run(2);
   CHECK(registers.cpu.b() == 0x70);
+}
+
+TEST_CASE("COP420: a host's byte on the MICROBUS lands in Q and clears G0", "[cop400]") {
+  Bench bench{0x33, 0x5f}; // OGI 15
+  bench.run(2);
+  CHECK(bench.cpu.g() == 15);
+  bench.cpu.host_write(0x9c);
+  CHECK(bench.cpu.l_out() == 0x9c);
+  CHECK(bench.cpu.host_read() == 0x9c);
+  CHECK(bench.cpu.g() == 14);
+  CHECK(bench.pins.g_out == 14);
+}
+
+TEST_CASE("COP420 disassembly", "[cop400]") {
+  const std::array<std::uint8_t, 12> rom = {0x69, 0x23, 0x33, 0x3C, 0x0E, 0xC5, 0x85, 0xFF, 0x23, 0x9A, 0x37, 0x5F};
+  CHECK(vitrine::devices::disassemble_cop420(rom, 0).text == "JSR &123");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 2).text == "CAMQ");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 2).length == 2);
+  CHECK(vitrine::devices::disassemble_cop420(rom, 4).text == "LBI 0,15");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 5).text == "JP &005");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 6).text == "JSRP &085");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 7).text == "JID");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 8).text == "XAD 1,10");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 10).text == "XDS 3");
+  CHECK(vitrine::devices::disassemble_cop420(rom, 11).text == "AISC 15");
 }

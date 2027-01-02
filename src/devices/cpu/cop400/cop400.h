@@ -55,6 +55,11 @@ public:
 
   void set_rom(std::span<const std::uint8_t> rom) { rom_ = rom; }
 
+  void power_on() {
+    ram_.fill(0);
+    reset();
+  }
+
   // The RESET line. RAM keeps what it had.
   void reset() {
     pc_ = 0;
@@ -124,11 +129,20 @@ public:
   // As a shift clock (EN0 clear, SKL set) it pulses once a cycle, and this is its level at the end of one.
   [[nodiscard]] bool sk() const { return sk_; }
 
+  // ---- the MICROBUS option: a host writes and reads Q as it would a peripheral's register ----
+  void host_write(std::uint8_t value) {
+    q_ = value;
+    write_g(static_cast<std::uint8_t>(g_ & ~1)); // G0 tells the host that the byte hasn't been taken yet
+  }
+  [[nodiscard]] std::uint8_t host_read() const { return q_; }
+
   // ---- inspection ----
   [[nodiscard]] std::uint16_t pc() const { return pc_; }
   [[nodiscard]] std::uint8_t a() const { return a_; }
   [[nodiscard]] std::uint8_t b() const { return b_; }
   [[nodiscard]] bool carry() const { return carry_; }
+  [[nodiscard]] std::uint8_t g() const { return g_; }
+  [[nodiscard]] std::uint8_t enable() const { return enable_; }
   [[nodiscard]] std::span<std::uint8_t> ram() { return std::span(ram_).first(ram_nibbles(model_)); }
   [[nodiscard]] std::span<const std::uint8_t> rom() const { return rom_; }
   void set_pc(std::uint16_t value) { pc_ = value & pc_mask_; }

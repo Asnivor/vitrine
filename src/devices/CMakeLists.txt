@@ -899,9 +899,12 @@ target_sources(vitrine_devices PRIVATE
   cpu/melps4/melps4_disassembler.cpp
   cpu/melps4/melps4_disassembler.h)
 
-# National's COP420 and COP421 (the Lisa's keyboard, mouse and clock controller).
+# National's COP400 family (the Lisa's keyboard, mouse and clock, the NewBrain's keyboard, tape and display, handheld
+# games) and its disassembler.
 target_sources(vitrine_devices PRIVATE
-  cpu/cop400/cop400.h)
+  cpu/cop400/cop400.h
+  cpu/cop400/cop400_disassembler.cpp
+  cpu/cop400/cop400_disassembler.h)
 
 # The Motorola MC6801 family (the MC-10's MC6803, with its timer, ports and serial port).
 target_sources(vitrine_devices PRIVATE
@@ -1328,11 +1331,6 @@ target_sources(vitrine_devices PRIVATE
   video/cdp1861/cdp1862.h
   video/cdp1869/cdp1869.h
   video/cdp1869/cdp1869_sound.h)
-# National Semiconductor's COP420 (the Grundy NewBrain's keyboard, tape and display) and its disassembler.
-target_sources(vitrine_devices PRIVATE
-  cpu/cop400/cop400_disassembler.cpp
-  cpu/cop400/cop400_disassembler.h
-  cpu/cop400/cop420.h)
 
 # The Grundy NewBrain's cassette files.
 target_sources(vitrine_devices PRIVATE
@@ -1880,7 +1878,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/comx/tests/comx_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/comx/tests/comx_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8085_tests.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop420_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_factory_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm2/tests/k1801vm2_tests.cpp

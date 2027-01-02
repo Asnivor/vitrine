@@ -26,7 +26,7 @@
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/z80_debug.h"
-#include "devices/cpu/cop400/cop420.h"
+#include "devices/cpu/cop400/cop400.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 
@@ -136,7 +136,7 @@ struct RomPart {
 };
 constexpr RomPart kCharacters{"newbrain.characters", "NewBrain character ROM", Picture::kCharacterRomSize,
                               "29f3e672fc41792ac2f2b405e571d79235193561"};
-constexpr RomPart kController{"newbrain.cop420", "NewBrain COP420 controller", Controller::kRomSize,
+constexpr RomPart kController{"newbrain.cop420", "NewBrain COP420 controller", 0x400,
                               "5822e16aa794545600bf7a9dbee2ef467ca2a3e0"};
 constexpr RomPart kCd{"newbrain.cd1", "NewBrain ROM CD, issue 1", kBlockSize,
                       "ef688be4e75aced61f487c928258c8932a0ae00a"};
@@ -260,14 +260,12 @@ struct DiskProcessorLink {
 
 struct ControllerLink {
   NewBrain* machine_;
-  std::uint8_t read_g();
-  std::uint8_t read_in();
-  std::uint8_t read_l() { return 0xFF; }
-  bool read_si();
-  void write_g(std::uint8_t value);
-  void write_d(std::uint8_t value);
-  void clock_out(bool so);
-  void instruction(std::uint16_t /*pc*/) {}
+  std::uint8_t g_in();
+  std::uint8_t in_in();
+  std::uint8_t l_in() { return 0xFF; }
+  bool si();
+  void g_out(std::uint8_t value);
+  void d_out(std::uint8_t value);
 };
 
 class NewBrain final : public MachineBase, private OnScreenKeyboard, private Printer {
@@ -282,15 +280,15 @@ public:
       : MachineBase("Grundy NewBrain", kClockHz, kFrameClocks),
         has_display_(params.sync_settings.get_string("model") == kModelAd),
         character_rom_(read_rom(params, kCharacters)), controller_rom_(read_controller_rom(params)),
-        cpu_(ProcessorLink{this}), controller_link_{this},
-        cop_(controller_link_, std::span<const std::uint8_t, Controller::kRomSize>(controller_rom_)),
-        picture_(character_rom_), keyboard_(controller_, newbrain::keyboard_rows()),
+        cpu_(ProcessorLink{this}), cop_(ControllerLink{this}), picture_(character_rom_),
+        keyboard_(controller_, newbrain::keyboard_rows()),
         cassettes_{{Cassette({"bas", "dat", "nbb"}, read_tape, clock_, kClockHz, 1),
                     Cassette({"bas", "dat", "nbb"}, read_tape, clock_, kClockHz, 2)}},
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto& sync = params.sync_settings;
+    cop_.set_rom(controller_rom_);
     const std::string rom = sync.get_string("rom");
     later_board_ = rom == "series2" || rom == "2.0";
     for (const RomPart& part : rom_set(rom).parts) {
@@ -534,6 +532,9 @@ private:
     --controller_wait_;
     if (controller_wait_ == 0) {
       controller_wait_ = kControllerClocks;
+      if (!cop_.counting() && cop_.sk()) { // a pulse on SK takes the display's next bit
+        segments_ = static_cast<std::uint16_t>((segments_ << 1) | (cop_.so() ? 1 : 0));
+      }
       cop_.step();
     }
   }
@@ -866,7 +867,6 @@ private:
   int disk_wait_ = 0; // clocks its processor is held for
   std::vector<std::uint8_t> ram_ = std::vector<std::uint8_t>(kRamSize);
   Cpu cpu_;
-  ControllerLink controller_link_;
   Controller cop_;
   Picture picture_;
   LineDisplay display_;
@@ -935,15 +935,12 @@ void DiskProcessorLink::WriteHardware(std::uint16_t port, std::uint8_t value) {
   machine_->disks_->write_port(port, value, machine_->clock_);
 }
 
-std::uint8_t ControllerLink::read_g() { return machine_->read_g(); }
-std::uint8_t ControllerLink::read_in() { return machine_->read_in(); }
+std::uint8_t ControllerLink::g_in() { return machine_->read_g(); }
+std::uint8_t ControllerLink::in_in() { return machine_->read_in(); }
 // What is being written comes back with what is read.
-bool ControllerLink::read_si() { return machine_->tape_level() != machine_->tape_out_; }
-void ControllerLink::write_g(std::uint8_t value) { machine_->write_g(value); }
-void ControllerLink::write_d(std::uint8_t value) { machine_->write_d(value); }
-void ControllerLink::clock_out(bool so) {
-  machine_->segments_ = static_cast<std::uint16_t>((machine_->segments_ << 1) | (so ? 1 : 0));
-}
+bool ControllerLink::si() { return machine_->tape_level() != machine_->tape_out_; }
+void ControllerLink::g_out(std::uint8_t value) { machine_->write_g(value); }
+void ControllerLink::d_out(std::uint8_t value) { machine_->write_d(value); }
 
 class NewBrainFactory final : public CoreFactory {
 public:
