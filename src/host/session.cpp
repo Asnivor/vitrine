@@ -709,6 +709,16 @@ void Session::start_recording(std::string author) {
   movie_ended_ = false;
 }
 
+std::optional<std::string> Session::mark_chapter() {
+  if (!movie_ || movie_->mode() != MovieMode::Record) {
+    return std::nullopt;
+  }
+  auto& chapters = movie_->movie().chapters;
+  const auto frame = core().counters().frame;
+  std::erase_if(chapters, [&](const Chapter& c) { return c.frame > frame; }); // wound back: what follows is gone
+  return chapters[add_chapter(chapters, frame)].title;
+}
+
 void Session::start_playback(Movie movie, const MediaResolver& resolver) {
   settle_debugger();
   if (movie.header("Core") != "Vitrine." + factory_->info().id) {

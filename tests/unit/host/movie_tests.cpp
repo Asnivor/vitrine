@@ -6,6 +6,7 @@
 #include "host/avdump/av_dump.h"
 #include "host/avdump/movie_video.h"
 #include "host/input_generator.h"
+#include "host/movie/chapters.h"
 #include "host/movie/input_log.h"
 #include "host/movie/movie.h"
 #include "host/session.h"
@@ -286,4 +287,57 @@ TEST_CASE("A video is made of a stretch of a movie", "[host][movie][movievideo]"
   CHECK(part.back() == whole[24]);
   CHECK(made(30, 0).size() == 10);
   CHECK(made(0, 1000).size() == 40);
+}
+
+TEST_CASE("A movie's chapters are in order, and its videos have those of their stretch", "[host][movie][chapters]") {
+  constexpr Rational kRate{50, 1};
+  std::vector<host::Chapter> chapters;
+  CHECK(host::add_chapter(chapters, 500, "The cave") == 0);
+  CHECK(host::add_chapter(chapters, 100) == 0);
+  CHECK(chapters[0].title == "Chapter 2");
+  host::add_chapter(chapters, 100, "Level\t1");
+  REQUIRE(chapters.size() == 2);
+  CHECK(chapters[0].title == "Level 1");
+  CHECK(host::parse_chapters_text(host::chapters_text(chapters)) == chapters);
+
+  using Chapters = std::vector<host::VideoChapter>;
+  CHECK(host::video_chapters(chapters, 0, 1000, kRate) ==
+        Chapters{{0, 2000, "Start"}, {2000, 10000, "Level 1"}, {10000, 20000, "The cave"}});
+  CHECK(host::video_chapters(chapters, 200, 400, kRate) == Chapters{{0, 4000, "Level 1"}});
+  CHECK(host::video_chapters(chapters, 500, 550, kRate) == Chapters{{0, 1000, "The cave"}});
+  CHECK(host::video_chapters({}, 0, 1000, kRate).empty());
+  CHECK(host::chapter_list(Chapters{{0, 65'000, "Start"}, {65'000, 3'700'000, "A"}, {3'700'000, 0, "B"}}) ==
+        "0:00 Start\n1:05 A\n1:01:40 B\n");
+  CHECK(host::ffmpeg_metadata(Chapters{{0, 10, "gone"}, {10, 30, "a=b"}}, 15) ==
+        ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=15\ntitle=a\\=b\n");
+
+  CHECK(host::chapter_frame("123", kRate) == 123);
+  CHECK(host::chapter_frame("1:02", kRate) == 3100);
+  CHECK(host::chapter_frame("1:00:01", kRate) == 180'050);
+  for (const char* wrong : {"", "x", "1:60", "1:", ":1", "1:2:3:4", "-1"}) {
+    CHECK_FALSE(host::chapter_frame(wrong, kRate).has_value());
+  }
+}
+
+TEST_CASE("Chapters are marked while a movie is recorded, and winding back takes them away", "[host][movie][chapters]") {
+  auto s = make_session();
+  CHECK_FALSE(s.mark_chapter().has_value());
+  s.start_recording("tester");
+  play(s, 20);
+  CHECK(s.mark_chapter() == "Chapter 1");
+  const auto state = host::write_savestate(s);
+  play(s, 20);
+  CHECK(s.mark_chapter() == "Chapter 2");
+  play(s, 5);
+  const auto kept = host::Movie::from_bytes(s.movie()->movie().to_bytes());
+  CHECK(kept.chapters == std::vector<host::Chapter>{{20, "Chapter 1"}, {40, "Chapter 2"}});
+
+  host::read_savestate(s, state);
+  play(s, 5);
+  CHECK(s.movie()->movie().chapters == std::vector<host::Chapter>{{20, "Chapter 1"}});
+
+  auto playing = make_session();
+  playing.start_playback(kept, {});
+  play(playing, 3);
+  CHECK_FALSE(playing.mark_chapter().has_value());
 }

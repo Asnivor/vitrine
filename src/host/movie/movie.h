@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "host/movie/chapters.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -37,7 +39,8 @@ struct MediaEvent {
 
 // A Vitrine movie (.vtm, plan §8.3). Structured like a BizHawk .bk2 - a zip of Header.txt,
 // Input Log.txt, SyncSettings.json, Comments.txt, Subtitles.txt and an optional anchor state - plus
-// Media.txt. It deliberately has its own extension: it is not a BizHawk movie and never plays there.
+// Media.txt and, with chapters, Chapters.txt. It deliberately has its own extension: it is not a BizHawk movie and
+// never plays there.
 class Movie {
 public:
   static constexpr std::string_view kExtension = ".vtm";
@@ -53,6 +56,7 @@ public:
   std::vector<std::string> frames; // input log lines; index = frame number
   std::vector<std::string> comments;
   std::vector<MediaEvent> media;
+  std::vector<Chapter> chapters;                       // in order; no part of the play itself
   std::optional<std::vector<std::byte>> anchor_state;  // Session state; absent = from power-on
 
   [[nodiscard]] std::uint64_t rerecords() const;

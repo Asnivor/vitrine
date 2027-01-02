@@ -32,6 +32,7 @@ Changes that users will notice. For the technical details see the commit history
 - The game shelf shows the selected game's box art, where the game has it while it runs.
 - The debugger's windows no longer cover each other: they are docked round the picture, can be dragged where you like and stay there. "Tidy" puts them back.
 - Super Nintendo: games changed for the MSU-1 play their CD-quality music. Put `<game>.msu` and the `<game>-<number>.pcm` files beside the ROM, or all of them in one zip.
+- Movies can have chapters. Press Shift+F11 to mark one while recording, or add and name them in Re-shoot a movie. Videos made of the movie have them, and a list to paste into a description is saved beside the video.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)

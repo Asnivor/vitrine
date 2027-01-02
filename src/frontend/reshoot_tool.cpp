@@ -6,6 +6,7 @@
 #include "frontend/setting_rows.h"
 
 #include <RmlUi/Core.h>
+#include <RmlUi/Core/Elements/ElementFormControl.h>
 
 #include <stdexcept>
 #include <utility>
@@ -18,6 +19,12 @@ struct LookView {
   Rml::String name, description, size, picture;
   bool chosen = false;
   bool shown = false;
+};
+
+struct ChapterView {
+  Rml::String time, title;
+
+  friend bool operator==(const ChapterView&, const ChapterView&) = default;
 };
 
 struct PageTab {
@@ -49,6 +56,7 @@ struct ReshootTool::Impl {
   bool seeking = false, tall = false, can_make = false, making = false;
   Rml::Vector<LookView> looks;
   Rml::Vector<JobView> jobs;
+  Rml::Vector<ChapterView> chapters;
   Rml::String range;
   bool whole = true;
 
@@ -135,6 +143,11 @@ ReshootTool::ReshootTool(Rml::Context* context, const std::filesystem::path& ui_
     j.RegisterMember("width", &JobView::width);
   }
   ctor.RegisterArray<Rml::Vector<JobView>>();
+  if (auto c = ctor.RegisterStruct<ChapterView>()) {
+    c.RegisterMember("time", &ChapterView::time);
+    c.RegisterMember("title", &ChapterView::title);
+  }
+  ctor.RegisterArray<Rml::Vector<ChapterView>>();
   if (auto t = ctor.RegisterStruct<PageTab>()) {
     t.RegisterMember("title", &PageTab::title);
   }
@@ -157,6 +170,7 @@ ReshootTool::ReshootTool(Rml::Context* context, const std::filesystem::path& ui_
   ctor.Bind("making", &s.making);
   ctor.Bind("looks", &s.looks);
   ctor.Bind("jobs", &s.jobs);
+  ctor.Bind("chapters", &s.chapters);
   using Args = const Rml::VariantList&;
   const auto plain = [&ctor](const char* name, const std::function<void()>& callback) {
     ctor.BindEventCallback(name, [&callback](Rml::DataModelHandle, Rml::Event&, Args) {
@@ -167,6 +181,25 @@ ReshootTool::ReshootTool(Rml::Context* context, const std::filesystem::path& ui_
   };
   plain("choose_movie", s.callbacks.choose_movie);
   plain("make", s.callbacks.make);
+  plain("add_chapter", s.callbacks.add_chapter);
+  const auto numbered = [&ctor](const char* name, const std::function<void(std::size_t)>& callback) {
+    ctor.BindEventCallback(name, [&callback](Rml::DataModelHandle, Rml::Event&, Args args) {
+      if (callback && !args.empty()) {
+        callback(static_cast<std::size_t>(args[0].Get<int>()));
+      }
+    });
+  };
+  numbered("remove_chapter", s.callbacks.remove_chapter);
+  numbered("show_chapter", s.callbacks.show_chapter);
+  ctor.BindEventCallback("name_chapter", [&s](Rml::DataModelHandle, Rml::Event& event, Args args) {
+    // when Return is pressed or the field is left, rather than at every letter
+    const auto at = args.empty() ? s.chapters.size() : static_cast<std::size_t>(args[0].Get<int>());
+    auto* field = rmlui_dynamic_cast<Rml::ElementFormControl*>(event.GetCurrentElement());
+    if (s.callbacks.name_chapter && at < s.chapters.size() && field != nullptr &&
+        (event.GetType() != "change" || event.GetParameter<bool>("linebreak", false))) {
+      s.callbacks.name_chapter(at, field->GetValue());
+    }
+  });
   plain("cancel", s.callbacks.cancel);
   plain("open_folder", s.callbacks.open_folder);
   ctor.BindEventCallback("toggle", [&s](Rml::DataModelHandle, Rml::Event& event, Args args) {
@@ -272,6 +305,14 @@ void ReshootTool::set_view(const View& view) {
   s.looks.clear();
   for (const auto& l : view.looks) {
     s.looks.push_back({l.name, l.description, l.size, image_path(l.picture), l.chosen, l.shown});
+  }
+  Rml::Vector<ChapterView> chapters;
+  for (const auto& c : view.chapters) {
+    chapters.push_back({c.time, c.title});
+  }
+  if (chapters != s.chapters) { // (otherwise a title being typed in stays as it is)
+    s.chapters = std::move(chapters);
+    s.model.DirtyVariable("chapters");
   }
   s.jobs.clear();
   for (const auto& j : view.jobs) {

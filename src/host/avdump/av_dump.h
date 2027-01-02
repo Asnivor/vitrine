@@ -7,6 +7,7 @@
 
 #include "common/rational.h"
 #include "emu/types.h"
+#include "host/movie/chapters.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -67,9 +68,10 @@ inline constexpr const char* kHighQualityVideo =
     "-vf \"pad=ceil(iw/2)*2:ceil(ih/2)*2\" -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p";
 inline constexpr const char* kLosslessSound = "-c:a flac";
 // Encodes with an external ffmpeg, given picture and sound together down one pipe. `command` is ffmpeg's output
-// options. A change of picture size starts a new file ("name_1.mkv"...).
+// options. A change of picture size starts a new file ("name_1.mkv"...), which has the chapters from there on.
 [[nodiscard]] std::unique_ptr<AvWriter> make_ffmpeg_writer(const std::filesystem::path& path, const std::string& ffmpeg,
-                                                           const std::string& command);
+                                                           const std::string& command,
+                                                           std::vector<VideoChapter> chapters = {});
 // Finds ffmpeg on the PATH (or returns empty).
 [[nodiscard]] std::string find_ffmpeg();
 

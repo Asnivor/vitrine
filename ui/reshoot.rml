@@ -37,6 +37,18 @@
           <div class="button secondary" data-if="!whole" data-event-click="mark(2)">Whole movie</div>
           <div class="rs-range">{{ range }}</div>
         </div>
+        <div class="rs-time">
+          <div class="button secondary" data-event-click="add_chapter()">Chapter here</div>
+          <div class="rs-range" data-if="chapters.size == 0">The videos have the movie's chapters</div>
+        </div>
+        <div class="rs-chapters" data-if="chapters.size > 0">
+          <div class="rs-chapter" data-for="c : chapters">
+            <div class="rs-chapter-time" title="Show it" data-event-click="show_chapter(it_index)">{{ c.time }}</div>
+            <input type="text" class="field" data-attr-value="c.title" data-event-change="name_chapter(it_index)"
+                   data-event-blur="name_chapter(it_index)"/>
+            <div class="rs-chapter-remove" title="Remove it" data-event-click="remove_chapter(it_index)">×</div>
+          </div>
+        </div>
       </div>
       <div class="rs-side">
       <div class="pills rs-tabs">

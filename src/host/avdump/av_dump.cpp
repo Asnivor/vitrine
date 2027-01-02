@@ -134,8 +134,9 @@ std::string last_lines(const std::filesystem::path& log) {
 
 class FfmpegWriter final : public AvWriter {
 public:
-  FfmpegWriter(std::filesystem::path path, std::string ffmpeg, std::string command)
-      : path_(std::move(path)), ffmpeg_(std::move(ffmpeg)), command_(std::move(command)) {}
+  FfmpegWriter(std::filesystem::path path, std::string ffmpeg, std::string command, std::vector<VideoChapter> chapters)
+      : path_(std::move(path)), ffmpeg_(std::move(ffmpeg)), command_(std::move(command)),
+        chapters_(std::move(chapters)) {}
   ~FfmpegWriter() override {
     if (pipe_ != nullptr) {
       VITRINE_PCLOSE(pipe_);
@@ -150,7 +151,10 @@ public:
     ++segment_;
     start(format);
   }
-  void frame(std::span<const std::uint32_t> pixels) override { muxer_->video(pixels); }
+  void frame(std::span<const std::uint32_t> pixels) override {
+    muxer_->video(pixels);
+    ++frames_;
+  }
   void audio(std::span<const std::int16_t> samples) override { muxer_->audio(samples); }
   void finish() override { end(); }
 
@@ -159,8 +163,9 @@ private:
     const auto file = numbered_file(path_, segment_);
     log_ = file;
     log_ += ".ffmpeg.log";
-    const std::string command = quote(ffmpeg_) + " -hide_banner -loglevel error -y -f nut -i - " + command_ + " " +
-                                quote(file.string()) + " 2>" + quote(log_.string());
+    const std::string command = quote(ffmpeg_) + " -hide_banner -loglevel error -y -f nut -i - " +
+                                chapter_options(file, format) + command_ + " " + quote(file.string()) + " 2>" +
+                                quote(log_.string());
 #ifdef _WIN32
     pipe_ = VITRINE_POPEN(("\"" + command + "\"").c_str(), "wb");
 #else
@@ -174,6 +179,17 @@ private:
         fail("ffmpeg stopped");
       }
     });
+  }
+  // ffmpeg reads the chapters from a file beside the video, which goes when the video is finished.
+  [[nodiscard]] std::string chapter_options(const std::filesystem::path& file, const AvFormat& format) {
+    if (chapters_.empty()) {
+      return {};
+    }
+    const auto before = format.fps.num > 0 ? frames_ * 1000 * format.fps.den / format.fps.num : 0;
+    metadata_ = file;
+    metadata_ += ".ffmpeg.txt";
+    std::ofstream(metadata_, std::ios::binary | std::ios::trunc) << ffmpeg_metadata(chapters_, before);
+    return "-f ffmetadata -i " + quote(metadata_.string()) + " -map_chapters 1 ";
   }
   void end() {
     muxer_->finish();
@@ -197,10 +213,15 @@ private:
   void remove_log() {
     std::error_code error;
     std::filesystem::remove(log_, error);
+    if (!metadata_.empty()) {
+      std::filesystem::remove(metadata_, error);
+    }
   }
 
-  std::filesystem::path path_, log_;
+  std::filesystem::path path_, log_, metadata_;
   std::string ffmpeg_, command_;
+  std::vector<VideoChapter> chapters_;
+  std::uint64_t frames_ = 0;
   std::FILE* pipe_ = nullptr;
   std::unique_ptr<NutMuxer> muxer_;
   int segment_ = 0;
@@ -302,8 +323,8 @@ std::vector<std::uint32_t> scale_png_rows(std::span<const std::uint32_t> pixels,
 }
 
 std::unique_ptr<AvWriter> make_ffmpeg_writer(const std::filesystem::path& path, const std::string& ffmpeg,
-                                             const std::string& command) {
-  return std::make_unique<FfmpegWriter>(path, ffmpeg, command);
+                                             const std::string& command, std::vector<VideoChapter> chapters) {
+  return std::make_unique<FfmpegWriter>(path, ffmpeg, command, std::move(chapters));
 }
 
 std::string find_ffmpeg() {

@@ -57,6 +57,7 @@ public:
     std::function<void(bool from_power_on)> record_movie;
     std::function<void()> play_movie;
     std::function<void()> stop_movie;
+    std::function<void()> mark_chapter;
     std::function<void()> record_video;
     std::function<void()> stop_video;  // (a VGM recording too)
     std::function<void()> record_vgm;

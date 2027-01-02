@@ -115,6 +115,8 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli verify-determinism --core <id> [options]
   vitrine-cli serve --core <id> [options]      remote control; frames run only on request
   vitrine-cli play <movie.vtm> [options]        play a movie to its end (with --dump: render it)
+  vitrine-cli chapters <movie.vtm> [add <h:mm:ss or frame> [<title>] | remove <number>]
+                                                its chapters, which the videos made of it have
   vitrine-cli jukebox list <file|folder>...     the tracks in music files (.ay)
   vitrine-cli jukebox render <file> [--track N] [--seconds S] --dump out.wav
                                                play a music file's tracks (or one) into a WAV, or
@@ -541,7 +543,7 @@ Args parse_args(int argc, char** argv) {
       }
       (opt == "--from" ? args.from : args.to) = v;
     } else if ((args.command == "jukebox" || args.command == "shelf" || args.command == "test-rom" ||
-                args.command == "catalogue") &&
+                args.command == "catalogue" || args.command == "chapters") &&
                !opt.starts_with("--")) {
       args.positional.emplace_back(opt);
     } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
@@ -1874,6 +1876,52 @@ int cmd_run(const Args& args) {
   return kExitOk;
 }
 
+// A movie's chapters: `chapters <movie.vtm> [add <time> <title> | remove <number>]`, then the list.
+int cmd_chapters(const Args& args) {
+  const auto& words = args.positional;
+  if (words.empty()) {
+    throw UsageError{"chapters <movie.vtm> [add <h:mm:ss or frame> [<title>] | remove <number>]"};
+  }
+  const std::filesystem::path path(std::u8string(words[0].begin(), words[0].end()));
+  auto movie = host::Movie::load(path);
+  const std::string core = movie.header("Core");
+  const auto* factory = cores::find_core(core.starts_with("Vitrine.") ? core.substr(8) : core);
+  if (factory == nullptr) {
+    throw std::runtime_error("this movie is for a machine Vitrine doesn't have (" + core + ")");
+  }
+  auto fw = make_firmware(args);
+  const host::Session session(*factory, emu::SettingsValues::from_json(factory->sync_schema(), movie.sync_settings),
+                              make_values(factory->settings_schema(), args.settings), session_options(*factory, fw));
+  const auto rate = session.core().refresh_rate();
+  if (words.size() > 1) {
+    const bool add = words[1] == "add" && (words.size() == 3 || words.size() == 4);
+    if (!add && !(words[1] == "remove" && words.size() == 3)) {
+      throw UsageError{"chapters expects add <h:mm:ss or frame> [<title>], or remove <number>"};
+    }
+    if (add) {
+      const auto frame = host::chapter_frame(words[2], rate);
+      if (!frame || *frame >= movie.frames.size()) {
+        throw UsageError{"'" + words[2] + "' isn't a time in this movie"};
+      }
+      host::add_chapter(movie.chapters, *frame, words.size() == 4 ? words[3] : std::string{});
+    } else {
+      const auto number = host::chapter_frame(words[2], rate);
+      if (!number || *number == 0 || *number > movie.chapters.size()) {
+        throw UsageError{"this movie has no chapter " + words[2]};
+      }
+      movie.chapters.erase(movie.chapters.begin() + static_cast<std::ptrdiff_t>(*number - 1));
+    }
+    movie.save(path);
+  }
+  for (std::size_t i = 0; i < movie.chapters.size(); ++i) {
+    const auto& chapter = movie.chapters[i];
+    std::printf("%3zu  %8s  frame %llu  %s\n", i + 1,
+                host::chapter_time(rate.num > 0 ? chapter.frame * 1000 * rate.den / rate.num : 0).c_str(),
+                static_cast<unsigned long long>(chapter.frame), chapter.title.c_str());
+  }
+  return kExitOk;
+}
+
 int cmd_play(const Args& args) {
   if (args.movie.empty()) {
     throw UsageError{"play needs a movie file"};
@@ -1893,6 +1941,8 @@ int cmd_play(const Args& args) {
   host::DumpMovie details{movie.header("GameName"), movie.header("Author"), 0, movie.rerecords()};
   if (const auto rate = session.core().refresh_rate(); rate.num > 0) {
     details.length_ms = static_cast<std::uint64_t>(length) * 1000 * rate.den / rate.num;
+    const auto shown = args.frames_given ? std::min<std::uint64_t>(args.frames, length) : length;
+    details.chapters = host::video_chapters(movie.chapters, 0, shown, rate);
   }
   session.start_playback(std::move(movie), host::file_media_resolver(path.parent_path()));
   const auto trace = make_trace(args, session);
@@ -1914,6 +1964,9 @@ int cmd_play(const Args& args) {
     }
   }
   finish_dump(dumper.get(), args, crop);
+  if (dumper) {
+    host::save_chapter_list(args.dump, details.chapters);
+  }
   std::printf("played      %llu of %llu frames\n", static_cast<unsigned long long>(frames),
               static_cast<unsigned long long>(length));
   std::printf("final       %s\n", to_hex(session.digest().video).c_str());
@@ -2521,6 +2574,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "serve") {
       return cmd_serve(args);
+    }
+    if (args.command == "chapters") {
+      return cmd_chapters(args);
     }
     if (args.command == "play") {
       return cmd_play(args);

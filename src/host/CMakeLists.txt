@@ -59,6 +59,8 @@ add_library(vitrine_host STATIC
   midi/roland_module.h
   movie/input_log.cpp
   movie/input_log.h
+  movie/chapters.cpp
+  movie/chapters.h
   movie/movie.cpp
   movie/movie.h
   movie/movie_session.cpp

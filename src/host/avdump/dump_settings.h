@@ -14,6 +14,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace vitrine::host {
 
@@ -49,6 +50,7 @@ struct DumpMovie {
   std::string game, authors;
   std::uint64_t length_ms = 0;
   std::uint64_t rerecords = 0;
+  std::vector<VideoChapter> chapters = {}; // for the kinds of file that have them: ffmpeg's Matroska and MP4
 };
 
 struct VideoWriterInfo {

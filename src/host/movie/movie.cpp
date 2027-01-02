@@ -165,6 +165,9 @@ std::vector<std::byte> Movie::to_bytes() const {
   zip.add_text("SyncSettings.json", sync_settings);
   zip.add_text("Input Log.txt", input_log_text());
   zip.add_text("Media.txt", media_text());
+  if (!chapters.empty()) {
+    zip.add_text("Chapters.txt", chapters_text(chapters));
+  }
   if (anchor_state) {
     zip.add("Core.bin.zst", zstd_compress(*anchor_state, 3), false);
   }
@@ -217,6 +220,9 @@ Movie Movie::from_bytes(std::span<const std::byte> data) {
   }
   if (const auto media = zip->read("Media.txt")) {
     m.media = parse_media_text(to_string(*media));
+  }
+  if (const auto chapters = zip->read("Chapters.txt")) {
+    m.chapters = parse_chapters_text(to_string(*chapters));
   }
   if (const auto anchor = zip->read("Core.bin.zst")) {
     m.anchor_state = zstd_decompress(*anchor);

@@ -43,6 +43,7 @@ Machines whose function keys are on a combination such as `Alt+1` or on the nume
 | `F11`, `Alt+Enter` | Full screen |
 | `Shift+F1` | Swap the joystick ports |
 | `Shift+F2` | Play the joystick with the cursor keys, or stop |
+| `Shift+F11` | Mark a chapter in the movie being recorded |
 | `Shift+Scroll Lock` | Change who gets a shared key |
 
 On a gamepad the button in the middle (Xbox, PS or Home) opens the menu. If the machine has no use for the two triggers, hold the left one to rewind and the right one to fast forward.

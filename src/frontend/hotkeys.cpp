@@ -36,6 +36,7 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"swap_ports", "Swap the joystick ports (remembered for the game)", "Shift+F1"},
     {"keyboard_joystick", "Play the joystick with the cursor keys and Right Ctrl (remembered for the game)",
      "Shift+F2"},
+    {"mark_chapter", "Movie: mark a chapter while recording", "Shift+F11"},
 }};
 
 } // namespace

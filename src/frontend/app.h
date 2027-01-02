@@ -167,6 +167,8 @@ private:
   void record_movie(bool from_power_on);
   void play_movie(const std::filesystem::path& path);
   void stop_movie();
+  void mark_chapter();
+  void change_chapters(const std::function<void(std::vector<host::Chapter>&)>& change);
   void save_movie();
   void update_movie();
   void update_needed_media();
@@ -206,6 +208,7 @@ private:
   void load_reshoot(const std::filesystem::path& path);
   void restart_reshoot_preview();
   void move_reshoot_preview(int seconds);
+  void go_reshoot_preview(std::uint64_t frame);
   [[nodiscard]] std::filesystem::path reshoot_picture(host::FilmLook look, int width);
   void make_reshoot_videos();
   void start_reshoot_job(std::size_t index);

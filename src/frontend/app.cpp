@@ -506,6 +506,7 @@ App::App(Options options)
                            [this](const std::filesystem::path& p) { play_movie(p); });
           },
           [this] { stop_movie(); },
+          [this] { mark_chapter(); },
           [this] { record_video(); },
           [this] { stop_video(); },
           [this] { record_vgm(); },
@@ -1348,6 +1349,9 @@ void App::handle_hotkeys() {
     auto* movie = session_->movie();
     movie->set_read_only(!movie->read_only());
     notify(movie->read_only() ? "Movie read-only" : "Movie read-write");
+  }
+  if (hotkeys_.pressed(Hotkey::MarkChapter) && session_ != nullptr) {
+    mark_chapter();
   }
   if (hotkeys_.pressed(Hotkey::ToggleRewind) && session_ != nullptr) {
     if (session_->rewinder() == nullptr) {
@@ -4290,6 +4294,9 @@ void App::start_video(std::filesystem::path path, host::DumpSettings settings) {
       const auto rate = session_->core().refresh_rate();
       movie = host::DumpMovie{m.header("GameName"), m.header("Author"),
                               static_cast<std::uint64_t>(m.frames.size()) * 1000 * rate.den / rate.num, m.rerecords()};
+      if (playing->mode() == host::MovieMode::Play) {
+        movie->chapters = host::video_chapters(m.chapters, session_->core().counters().frame, m.frames.size(), rate);
+      }
     }
     dumper_ = std::make_unique<host::AvDumper>(host::make_dump_writer(settings, path, ffmpeg_path(), movie),
                                                settings.dumper_options());
@@ -4439,6 +4446,12 @@ void App::stop_video() {
   } catch (const std::exception& e) {
     notify(std::string("Could not finish the video: ") + e.what());
   }
+}
+
+void App::mark_chapter() {
+  const auto title = session_ ? session_->mark_chapter() : std::nullopt;
+  notify(title ? *title + " begins here"
+               : "Chapters are marked while a movie is recorded, or later in Re-shoot a movie");
 }
 
 void App::stop_movie() {

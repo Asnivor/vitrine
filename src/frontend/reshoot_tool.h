@@ -31,6 +31,10 @@ public:
     std::function<void(const std::string& page, const emu::SettingsValues& values)> changed;
     std::function<void(const std::string& page, const std::string& preset)> start_from;
     std::function<void(int end)> mark; // the video begins (0) or ends (1) where the preview is; 2: the whole movie
+    std::function<void()> add_chapter; // where the preview is
+    std::function<void(std::size_t chapter, const std::string& title)> name_chapter;
+    std::function<void(std::size_t chapter)> remove_chapter;
+    std::function<void(std::size_t chapter)> show_chapter;
     std::function<void()> make;
     std::function<void()> cancel; // the videos still to be made
     std::function<void()> open_folder;
@@ -41,6 +45,9 @@ public:
     std::filesystem::path picture; // a PNG, or empty while there is none yet
     bool chosen = false;
     bool shown = false;
+  };
+  struct Chapter {
+    std::string time, title;
   };
   struct Job {
     std::string name, state; // "Waiting", "43%", "Done", or what went wrong
@@ -62,6 +69,7 @@ public:
     bool seeking = false;
     std::string range; // the stretch of the movie that goes into the videos
     bool whole = true;
+    std::vector<Chapter> chapters;
     std::filesystem::path picture; // the look shown, large
     bool tall = false;             // it is higher than it is wide
     std::vector<Look> looks;

@@ -132,3 +132,31 @@ TEST_CASE("ffmpeg writer encodes an odd-sized frame (the C64's 385 x 541) with x
   CHECK(std::filesystem::file_size(path) > 0);
   std::filesystem::remove(path);
 }
+
+TEST_CASE("ffmpeg writer puts the chapters into the video", "[avdump][chapters]") {
+  const auto ffmpeg = host::find_ffmpeg();
+  if (ffmpeg.empty()) {
+    SKIP("ffmpeg not found");
+  }
+  const auto path = vitrine::test::temp_path("vitrine_av_dump_chapters.mkv");
+  std::filesystem::remove(path);
+  {
+    host::AvDumper dumper(
+        host::make_ffmpeg_writer(path, ffmpeg, std::string(host::kHighQualityVideo) + " " + host::kLosslessSound,
+                                 {{0, 1000, "Start"}, {1000, 2000, "The cave; level=2"}}));
+    std::vector<std::uint32_t> pixels(16 * 16, 0xFF336699u);
+    std::vector<std::int16_t> audio(960 * 2, 0);
+    for (int i = 0; i < 100; ++i) {
+      dumper.add({pixels.data(), 16, 16, 16, 16, 16}, emu::AudioView{audio}, Rational{50, 1});
+    }
+    dumper.finish();
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::string bytes((std::istreambuf_iterator<char>(in)), {});
+  in.close();
+  CHECK(bytes.find("The cave; level=2") != std::string::npos);
+  auto metadata = path;
+  metadata += ".ffmpeg.txt";
+  CHECK_FALSE(std::filesystem::exists(metadata));
+  std::filesystem::remove(path);
+}

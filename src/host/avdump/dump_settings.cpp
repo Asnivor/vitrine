@@ -215,7 +215,8 @@ std::unique_ptr<AvWriter> make_dump_writer(const DumpSettings& settings, const s
     if (ffmpeg.empty()) {
       throw std::runtime_error("ffmpeg was not found: the FFmpeg writer needs it");
     }
-    return make_ffmpeg_writer(path, ffmpeg, ffmpeg_command(settings));
+    return make_ffmpeg_writer(path, ffmpeg, ffmpeg_command(settings),
+                              movie ? movie->chapters : std::vector<VideoChapter>{});
   }
 #ifdef _WIN32
   if (writer == "vfwavi") {

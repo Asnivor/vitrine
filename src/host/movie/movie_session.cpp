@@ -43,6 +43,7 @@ const emu::InputFrame& MovieSession::input_for_frame(std::uint64_t frame, const 
     if (movie_.frames.size() > frame) {
       movie_.frames.resize(static_cast<std::size_t>(frame));  // carrying on from an earlier point
       std::erase_if(movie_.media, [&](const MediaEvent& e) { return e.frame > frame; });
+      std::erase_if(movie_.chapters, [&](const Chapter& c) { return c.frame > frame; });
     }
     if (movie_.frames.size() < frame) {  // never expected; keeps the index = frame invariant
       emu::InputFrame neutral = playback_;
@@ -125,6 +126,7 @@ void MovieSession::on_state_loaded(std::uint64_t state_frame, std::vector<std::s
   }
   movie_.frames = std::move(state_frames);
   std::erase_if(state_media, [&](const MediaEvent& e) { return e.frame > state_frame; });
+  std::erase_if(movie_.chapters, [&](const Chapter& c) { return c.frame > state_frame; });
   movie_.media = std::move(state_media);
   mode_ = MovieMode::Record;
   count_rerecord();

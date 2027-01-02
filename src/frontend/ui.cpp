@@ -1221,6 +1221,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     bind("open_media_tool", nullptr, [&s] { s.callbacks.open_media_tool(); });
     bind("open_about", nullptr, [&s] { s.about->open(); });
     bind("stop_movie", nullptr, [&s] { s.callbacks.stop_movie(); });
+    bind("mark_chapter", nullptr, [&s] { s.callbacks.mark_chapter(); });
     bind("reset", nullptr, [&s] { s.callbacks.reset(); });
     bind("power_cycle", nullptr, [&s] { s.callbacks.power_cycle(); });
     bind("launcher", nullptr, [&s] { s.callbacks.quit_to_launcher(); });

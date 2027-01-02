@@ -12,6 +12,7 @@
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/movie_video.h"
 #include "host/core_settings.h"
+#include "host/movie/chapters.h"
 #include "host/movie/movie.h"
 #include "host/state/codec.h"
 #include "host/video/film_look.h"
@@ -20,6 +21,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <exception>
 #include <format>
 #include <fstream>
@@ -85,6 +87,8 @@ struct App::Reshoot {
   emu::InputFrame input;
   std::uint64_t frame = 0, target = 0;
   std::uint64_t from = 0, to = 0; // the stretch for the videos (`to` 0: to the end)
+  Rational exact_rate{50, 1};
+  std::vector<host::Chapter> chapters;
   std::vector<Look> looks;
   std::size_t shown = 1;
   std::filesystem::path large;
@@ -153,6 +157,7 @@ void App::load_reshoot(const std::filesystem::path& path) {
     r.settings = std::make_unique<emu::SettingsValues>(
         config_.get_settings("cores/" + factory.info().id + "/settings", factory.settings_schema(), nullptr));
     r.length = movie.frames.size();
+    r.chapters = movie.chapters;
     r.from = r.to = 0;
     r.note.clear();
     restart_reshoot_preview();
@@ -175,6 +180,7 @@ void App::restart_reshoot_preview() {
   r.input = r.preview->make_input();
   r.frame = 0;
   const auto rate = r.preview->core().refresh_rate();
+  r.exact_rate = rate;
   r.rate = static_cast<double>(rate.num) / static_cast<double>(rate.den);
   for (auto& look : r.looks) {
     look.fresh = false;
@@ -188,9 +194,15 @@ void App::move_reshoot_preview(int seconds) {
     return;
   }
   const auto step = static_cast<std::int64_t>(seconds * r.rate);
-  const auto to =
-      std::clamp<std::int64_t>(static_cast<std::int64_t>(r.target) + step, 1, static_cast<std::int64_t>(r.length));
-  r.target = static_cast<std::uint64_t>(to);
+  go_reshoot_preview(static_cast<std::uint64_t>(std::max<std::int64_t>(static_cast<std::int64_t>(r.target) + step, 1)));
+}
+
+void App::go_reshoot_preview(std::uint64_t frame) {
+  auto& r = *reshoot_;
+  if (!r.preview) {
+    return;
+  }
+  r.target = std::clamp<std::uint64_t>(frame, 1, std::max<std::uint64_t>(r.length, 1));
   r.dirty = true;
   try {
     if (r.target < r.frame) {
@@ -296,9 +308,11 @@ void App::start_reshoot_job(std::size_t index) {
     };
   }
   const auto frames = (job.to != 0 ? job.to : movie.frames.size()) - job.from;
+  auto chapters = host::video_chapters(movie.chapters, job.from, job.from + frames, r.exact_rate);
+  host::save_chapter_list(job.output, chapters);
   const host::DumpMovie details{movie.header("GameName"), movie.header("Author"),
                                 static_cast<std::uint64_t>(static_cast<double>(frames) * 1000 / std::max(r.rate, 1.0)),
-                                movie.rerecords()};
+                                movie.rerecords(), std::move(chapters)};
   auto dumper = std::make_unique<host::AvDumper>(host::make_dump_writer(dump, job.output, ffmpeg_path(), details),
                                                  dump.dumper_options());
   host::SessionOptions options;
@@ -417,6 +431,9 @@ void App::show_reshoot() {
     view.range = view.whole ? "The whole movie"
                             : clock(static_cast<double>(r.from) / r.rate) + " to " +
                                   clock(static_cast<double>(r.to != 0 ? r.to : r.length) / r.rate);
+    for (const auto& chapter : r.chapters) {
+      view.chapters.push_back({clock(static_cast<double>(chapter.frame) / r.rate), chapter.title});
+    }
     const auto& large = r.looks[r.shown].look;
     view.tall = large.filmed && large.height > large.width;
     for (std::size_t i = 0; i < r.looks.size(); ++i) {
@@ -506,6 +523,24 @@ void App::change_reshoot(const std::string& page, const emu::SettingsValues& val
   }
 }
 
+// The chapters are the movie's: a change is saved in its file at once.
+void App::change_chapters(const std::function<void(std::vector<host::Chapter>&)>& change) {
+  auto& r = *reshoot_;
+  if (r.path.empty()) {
+    return;
+  }
+  r.dirty = true;
+  try {
+    auto movie = host::Movie::load(r.path);
+    change(movie.chapters);
+    movie.save(r.path);
+    r.chapters = std::move(movie.chapters);
+    r.note.clear();
+  } catch (const std::exception& e) {
+    r.note = std::string("Could not save the chapters: ") + e.what();
+  }
+}
+
 void App::mark_reshoot(int end) {
   auto& r = *reshoot_;
   if (end == 2) {
@@ -552,6 +587,36 @@ ReshootTool::Callbacks App::reshoot_callbacks() {
             }
           },
       .mark = [this](int end) { mark_reshoot(end); },
+      .add_chapter =
+          [this] {
+            change_chapters([this](auto& chapters) {
+              host::add_chapter(chapters, std::min(reshoot_->target, reshoot_->length - 1));
+            });
+          },
+      .name_chapter =
+          [this](std::size_t i, const std::string& title) {
+            if (i < reshoot_->chapters.size() && reshoot_->chapters[i].title != title) {
+              change_chapters([&](auto& chapters) {
+                if (i < chapters.size()) {
+                  host::add_chapter(chapters, chapters[i].frame, title);
+                }
+              });
+            }
+          },
+      .remove_chapter =
+          [this](std::size_t i) {
+            change_chapters([&](auto& chapters) {
+              if (i < chapters.size()) {
+                chapters.erase(chapters.begin() + static_cast<std::ptrdiff_t>(i));
+              }
+            });
+          },
+      .show_chapter =
+          [this](std::size_t i) {
+            if (i < reshoot_->chapters.size()) {
+              go_reshoot_preview(reshoot_->chapters[i].frame);
+            }
+          },
       .make = [this] { make_reshoot_videos(); },
       .cancel = [this] { cancel_reshoot(); },
       .open_folder =

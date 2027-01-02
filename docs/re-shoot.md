@@ -49,6 +49,25 @@ the button was pressed, whatever is changed after that.
 
 `vitrine --core X --pause-at N --pause-screen reshoot:<movie.vtm>` opens it with that movie.
 
+## Chapters
+
+A movie can have chapters: places with a name (`host/movie/chapters.h`, kept in the movie as `Chapters.txt`). Mark one while
+recording with Shift+F11 or **Movie > Mark a chapter**, or afterwards in Re-shoot with **Chapter here**, where they are named
+and removed too; such a change is saved in the movie's file at once. Winding back while recording takes away those after that
+moment.
+
+- Every video made of the movie has those of its stretch, where ffmpeg's container can hold them (Matroska, MP4). What comes
+  before the first one is called "Start".
+- The list goes beside the video as `<video>.chapters.txt`, one line for each ("1:05 The cave"), to paste into a description.
+- Where the machine changes the size of its picture and the video is the machine's own picture, a new file begins; it has
+  the chapters from there on, and the first file's list still goes to the end.
+
+```
+vitrine-cli chapters game.vtm add 1:05 "The cave"
+vitrine-cli chapters game.vtm remove 2
+vitrine-cli chapters game.vtm
+```
+
 ## Without the window
 
 ```
@@ -72,5 +91,5 @@ vitrine-cli play game.vtm --film-load cinema=looks.json --film-set width=2560 --
 
 - Another machine's monitor.
 - CRT-like motion, which needs a video of more pictures a second than the machine makes.
-- Title cards and chapter marks.
+- Title cards.
 - A CD-based movie's discs are looked for beside the movie, as in playback.

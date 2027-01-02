@@ -178,6 +178,8 @@ public:
   // resolved and verified first. Throws with a user-facing message.
   void start_playback(Movie movie, const MediaResolver& resolver);
   void stop_movie() { movie_.reset(); }
+  // A chapter at this moment of the movie being recorded; its title, or nothing when none is.
+  std::optional<std::string> mark_chapter();
 
   // ---- a printer (emu::Printer) ----
   // Called after each frame in which the machine printed, with the bytes (the CLI's --printer, the GUI's print
