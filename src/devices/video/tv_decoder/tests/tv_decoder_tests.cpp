@@ -4,6 +4,7 @@
 // The TV decoder: greys stay grey, chroma is band-limited while luma stays sharp, composite decodes a flat
 // colour as luma/chroma does, and PAL's delay line averages a line's chroma with the last.
 
+#include "devices/video/tv_decoder/rgb_television.h"
 #include "devices/video/tv_decoder/tv_decoder.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -149,5 +150,38 @@ TEST_CASE("TvDecoder: a line decodes the same whichever lines are done with it",
     many.decode(d);
     few.decode(d);
     CHECK(std::equal(few.out.begin(), few.out.begin() + 3 * 97, many.out.begin()));
+  }
+}
+
+TEST_CASE("RgbTelevision: flat colours stay, and every other column blends", "[tv-decoder]") {
+  using Signal = RgbTelevision::Signal;
+  constexpr int kWidth = 240, kHeight = 16;
+  const auto channel = [](std::uint32_t dot, int which) { return static_cast<int>(dot >> (16 - 8 * which) & 0xFF); };
+  for (const Signal signal : {Signal{false, 2, 3}, Signal{false, 8, 15}, Signal{false, 2, 15}, Signal{true, 5, 6},
+                              Signal{true, 2, 3}, Signal{true, 1, 6}}) {
+    CAPTURE(signal.pal, signal.carrier, signal.dots);
+    RgbTelevision television;
+    std::vector<std::uint32_t> picture(static_cast<std::size_t>(kWidth * kHeight));
+    for (const std::uint32_t colour : {0xFFFFFFFFu, 0xFF000000u, 0xFF808080u, 0xFFA06040u, 0xFF4060A0u}) {
+      std::ranges::fill(picture, colour);
+      const auto* shown = television.show(picture.data(), kWidth, kHeight, kWidth, signal);
+      for (int which = 0; which < 3; ++which) {
+        // (a PAL tube is darker in the middle of its range, and a television's NTSC colours aren't quite the same)
+        CHECK(std::abs(channel(shown[8 * kWidth + 120], which) - channel(colour, which)) < 40);
+      }
+    }
+    // white and black in turns, a dot of the console's each
+    const int dot = signal.dots / signal.carrier > 3 ? 4 : 1;
+    for (std::size_t at = 0; at < picture.size(); ++at) {
+      picture[at] = static_cast<int>(at) % kWidth / dot % 2 == 0 ? 0xFFFFFFFFu : 0xFF000000u;
+    }
+    const auto* shown = television.show(picture.data(), kWidth, kHeight, kWidth, signal);
+    // (the pattern is near the colour carrier: what it makes is a colour that changes slowly along the line)
+    int step = 0;
+    for (int x = 100; x < 140; ++x) {
+      step = std::max(step, std::abs(channel(shown[8 * kWidth + x], 1) - channel(shown[8 * kWidth + x + dot], 1)));
+    }
+    const bool near_carrier = !signal.pal && signal.dots == 15;
+    CHECK(step < (near_carrier ? 40 : 245));
   }
 }

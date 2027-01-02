@@ -37,6 +37,7 @@
 #include "devices/sound/ym2612/ym2612.h"
 #include "devices/storage/memory_card/mega_cd/mega_cd_backup.h"
 #include "devices/video/sega315_5313/sega315_5313.h"
+#include "devices/video/tv_decoder/rgb_television.h"
 
 #include <algorithm>
 #include <array>
@@ -396,6 +397,7 @@ public:
     }
     filters_ = settings.get_bool("filter");
     border_ = settings.get_bool("border");
+    composite_ = settings.get_string("signal") == "Composite";
     paint();
   }
 
@@ -1328,6 +1330,23 @@ private:
     view_ = x32_ ? megadrive::arrange_picture(vdp_, model_.pal, border_, picture_,
                                               [this](int line) { return std::as_const(*x32_).line(line); })
                  : megadrive::arrange_picture(vdp_, model_.pal, border_, picture_);
+    show_on_television();
+  }
+
+  // One crystal makes the colour carrier and the dots: with 320 of them on a line eight cycles to fifteen, in PAL two
+  // to three; with 256 two to three, in PAL five to six. Where a picture has lines of both, its finer dots are a
+  // quarter of the one and a fifth of the other, and come to the same.
+  void show_on_television() {
+    if (!composite_) {
+      return;
+    }
+    using Signal = devices::RgbTelevision::Signal;
+    const Signal signal = view_.width >= megadrive::kFineWidth
+                              ? (model_.pal ? Signal{true, 1, 6} : Signal{false, 2, 15})
+                          : view_.width >= Vdp::kWideDots ? (model_.pal ? Signal{true, 2, 3} : Signal{false, 8, 15})
+                                                          : (model_.pal ? Signal{true, 5, 6} : Signal{false, 2, 3});
+    view_.pixels = television_.show(view_.pixels, view_.width, view_.height, view_.pitch, signal);
+    view_.pitch = view_.width;
   }
 
   void paint_before_laser() {
@@ -1340,6 +1359,7 @@ private:
     for (std::uint32_t& dot : picture_) {
       dot |= 0xFF000000U; // the chip marks its backdrop
     }
+    show_on_television();
   }
 
   const Model& model_;
@@ -1390,6 +1410,8 @@ private:
   std::vector<std::int16_t> heard_;
   std::vector<std::uint32_t> picture_;
   VideoView view_{};
+  bool composite_ = false;
+  devices::RgbTelevision television_;
 
   ImageSlot cartridge_slot_;
   ImageSlot locked_slot_;
@@ -1561,6 +1583,11 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_bool("border", "Border", "The picture with its border, in the colour that the game chose.", false);
+      schema.add_enum("signal", "Signal",
+                      "The picture as the console makes it, or as a television shows it by the aerial or video lead: "
+                      "colours smear a little, and fine patterns blend into the shades and the see-through water that "
+                      "many games draw with them.",
+                      "Clean", {{"Clean", "Clean"}, {"Composite", "Composite (a TV)"}});
       schema.add_bool("filter", "Low-pass filter", "The consoles take the edge off their sound.", true);
       schema.add_int("volume", "Volume", "", 75, 0, 100);
       schema.add_int("fm", "FM level", "The YM2612's part, in percent.", 100, 0, 100);

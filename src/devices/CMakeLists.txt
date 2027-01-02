@@ -829,6 +829,8 @@ add_library(vitrine_devices STATIC
   video/saa5050/saa5050.h
   video/saa5050/saa5050_font.inl
   video/tv_decoder/four.h
+  video/tv_decoder/rgb_television.cpp
+  video/tv_decoder/rgb_television.h
   video/tv_decoder/tv_decoder.cpp
   video/tv_decoder/tv_decoder.h
   video/vic2/vic2.cpp

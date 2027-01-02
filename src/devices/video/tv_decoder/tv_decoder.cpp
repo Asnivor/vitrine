@@ -160,7 +160,7 @@ void TvDecoder::decode(const float* y, const float* u, const float* v, int width
       });
       // the chroma band-pass before the demodulator: the signal less its low frequencies (a Gaussian of two
       // pixels passes about 98% at the subcarrier; the luma's DC and low detail go)
-      gauss(hp_, n, 2.0f * kOver, tmp_);
+      gauss(hp_, n, p_.chroma_band_pixels * kOver, tmp_);
       each([&](std::size_t at, std::size_t wave, std::size_t part) {
         const Four band = Four::load(&comp_[at]) - Four::load(&hp_[at]);
         // synchronous demodulation

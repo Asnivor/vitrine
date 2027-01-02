@@ -194,3 +194,21 @@ TEST_CASE("Master System: the file of saved games, when a state is loaded", "[sm
   REQUIRE(older.size() == 1);
   CHECK(cores::testing::read_file(older[0]) == newest);
 }
+
+TEST_CASE("Master System: the picture of a television", "[sms]") {
+  TestMachine machine("sms", "gamboy", kNoRom);
+  machine.insert_file("cartridge", kCartridges / "sonic.ic1");
+  machine.run(900);
+  const auto clean = machine.picture();
+  const auto before = machine.session().core().video();
+  auto settings = machine.session().settings();
+  CHECK(settings.get_string("signal") == "Clean");
+  settings.set("signal", "Composite");
+  machine.session().put_settings(settings); // changes what is on the screen at once
+  const auto after = machine.session().core().video();
+  CHECK(after.width == before.width);
+  CHECK(after.height == before.height);
+  CHECK(machine.rows_changed(clean) > 100);
+  machine.run(2);
+  CHECK(machine.lit_pixels() > 1000);
+}

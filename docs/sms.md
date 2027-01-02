@@ -65,6 +65,8 @@ What a cartridge's battery kept is saved for each cartridge by itself. All have 
   the Japanese pad's timed five-step read, from MAME's `sportsjp.cpp`.
 - **Game Gear**: the same keys; Return or Start is its Start button. A second pad works with Master System cartridges.
 - **3-D glasses**: a setting shows one eye's picture without the flicker, or both for red and cyan glasses.
+- **Signal**: the picture as the console makes it, or as a television shows it (`devices/video/tv_decoder`, "RGB machines"). Three
+  dots last two cycles of the colour carrier, on a PAL console six dots five. The Game Gear has no such lead.
 
 A setting for each port overrules what the game's entry says.
 

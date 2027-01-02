@@ -33,6 +33,13 @@ don't. It is a setting, off at first, and needs `tmss_usa.bin`.
   clocks to the RAM's refresh.
 - Copies by the video chip take the bus from the 68000.
 
+## The picture on a television
+
+The setting **Signal** shows the picture as the console makes it, or as a television does (`devices/video/tv_decoder`, "RGB machines"). The
+colour carrier comes from the console's own crystal: fifteen dots last eight of its cycles with 320 dots on a line and three last two with
+256; in PAL three last two, and six five. Columns of dots in turns at 320 are so near to the American carrier that they blend, with a slow
+change of colour along the line: the waterfalls of *Sonic the Hedgehog*.
+
 ## Cartridges
 
 Files are plain (`.md`, `.gen`, `.bin`, and `.32x` for the 32X), or a Super Magic Drive's (`.smd`), which are put in order. The header tells of RAM; a table by the image's

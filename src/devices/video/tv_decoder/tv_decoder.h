@@ -37,6 +37,7 @@ public:
     double pixel_hz = 8'181'816.0;
     double luma_hz = 5'000'000.0;    // the luma path's bandwidth (-3 dB)
     double chroma_hz = 1'000'000.0;  // the chroma's
+    float chroma_band_pixels = 2.0f; // the Gaussian that parts the chroma from what is below it
     bool delay_line = true;          // PAL: average each line's chroma with the line before
     float aperture = 0.0f;           // edge peaking: 0 none, ~0.3 the 1702's
     float brightness = 0.0f, contrast = 1.0f, saturation = 1.0f, tint_degrees = 0.0f;

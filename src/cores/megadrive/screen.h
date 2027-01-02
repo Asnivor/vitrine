@@ -27,6 +27,8 @@ struct NothingOver {
   return 0xFF000000U | level(0) << 16 | level(5) << 8 | level(10);
 }
 
+inline constexpr int kFineWidth = 1280; // of a picture with both widths of rows
+
 // The picture of a console with the 315-5313, out of the chip's rows into `picture`, with its border or without. Most
 // programs keep one width; where a picture has rows of both, all are drawn on 1280 dots.
 //
@@ -35,7 +37,6 @@ struct NothingOver {
 template <class Vdp, class Over = NothingOver>
 [[nodiscard]] emu::VideoView arrange_picture(const Vdp& vdp, bool pal, bool border, std::vector<std::uint32_t>& picture,
                                              const Over& line_over = {}) {
-  constexpr int kFineWidth = 1280;
   constexpr int kSide = Vdp::kLeftBorder + Vdp::kRightBorder;
   const typename Vdp::Rows rows = vdp.picture(border);
   const int lines = rows.woven ? rows.height : rows.height * 2;
@@ -107,7 +108,6 @@ template <class Vdp, class Over = NothingOver>
 template <class Vdp>
 [[nodiscard]] emu::VideoView arrange_before_laser(const Vdp& vdp, bool border, std::vector<std::uint32_t>& picture,
                                                   const devices::optical::LaserPicture& laser) {
-  constexpr int kFineWidth = 1280;
   constexpr int kShown = 585; // as above
   constexpr int kSide = Vdp::kLeftBorder + Vdp::kRightBorder;
   constexpr int kFieldLines = 263;

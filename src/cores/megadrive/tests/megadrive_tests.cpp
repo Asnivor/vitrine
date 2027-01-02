@@ -228,3 +228,21 @@ TEST_CASE("Mega Drive: the same after going back to a state", "[megadrive][deter
     }
   }
 }
+
+TEST_CASE("Mega Drive: the picture of a television", "[megadrive]") {
+  TestMachine machine("megadrive", "genesis");
+  machine.insert_file("cartridge", kCartridges / "sonic.md");
+  machine.run(900);
+  const auto clean = machine.picture();
+  const auto before = machine.session().core().video();
+  auto settings = machine.session().settings();
+  CHECK(settings.get_string("signal") == "Clean");
+  settings.set("signal", "Composite");
+  machine.session().put_settings(settings); // changes what is on the screen at once
+  const auto after = machine.session().core().video();
+  CHECK(after.width == before.width);
+  CHECK(after.height == before.height);
+  CHECK(machine.rows_changed(clean) > 100);
+  machine.run(2);
+  CHECK(machine.lit_pixels() > 1000);
+}

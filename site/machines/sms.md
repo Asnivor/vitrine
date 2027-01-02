@@ -9,6 +9,10 @@ Games for the Light Phaser get it by themselves: aim with the mouse and fire wit
 
 A setting shows one eye's picture without the flicker, or both for a pair of red and cyan glasses.
 
+## The picture of a television
+
+Set **Signal** to **Composite** to see the picture as a television showed it. Fine patterns blend into the shades that some games draw with them.
+
 ## FM sound
 
 The Japanese Master System has a second sound chip, and many games from elsewhere use it as well. Choose that model, or the Mark III, to hear them.

@@ -31,6 +31,7 @@
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/ym2413/ym2413.h"
 #include "devices/video/sega315_5124/sega315_5124.h"
+#include "devices/video/tv_decoder/rgb_television.h"
 
 #include <algorithm>
 #include <array>
@@ -247,6 +248,9 @@ public:
       show_gear();
     } else {
       keep_eyes();
+      if (flags.render_video) {
+        show_on_television();
+      }
     }
     return end_frame(flags);
   }
@@ -262,7 +266,7 @@ public:
     const int height = vdp_.visible_lines();
     // A dot's shape against a square one at 6.136 MHz and at 7.375 MHz, with the lines doubled
     const int width = model_.pal ? kWidth * 11 / 4 : kWidth * 16 / 7;
-    return {glasses_ == Glasses::Off ? vdp_.pixels() : seen_.data(), kWidth, height, kWidth, width, height * 2};
+    return {on_television_ != nullptr ? on_television_ : clean_picture(), kWidth, height, kWidth, width, height * 2};
   }
 
   void put_settings(const SettingsValues& settings) override {
@@ -281,6 +285,8 @@ public:
     eyes_[0].resize(size, 0xFF000000U);
     eyes_[1].resize(size, 0xFF000000U);
     seen_.resize(size, 0xFF000000U);
+    composite_ = !model_.gear && settings.get_string("signal") == "Composite";
+    show_on_television();
     set_volumes();
   }
 
@@ -769,6 +775,18 @@ private:
     }
   }
 
+  [[nodiscard]] const std::uint32_t* clean_picture() const {
+    return glasses_ == Glasses::Off ? vdp_.pixels() : seen_.data();
+  }
+
+  // The dots and the colour carrier come from one crystal: two dots to three cycles, or in PAL five to six.
+  void show_on_television() {
+    constexpr int kWidth = Sega315Vdp::kVisibleWidth;
+    on_television_ = composite_ ? television_.show(clean_picture(), kWidth, vdp_.visible_lines(), kWidth,
+                                                   {model_.pal, model_.pal ? 5 : 2, model_.pal ? 6 : 3})
+                                : nullptr;
+  }
+
   const Model& model_;
   std::vector<std::uint8_t> bios_; // empty without one
   Cpu cpu_;
@@ -807,6 +825,9 @@ private:
   Glasses glasses_ = Glasses::Off;
   std::array<std::vector<std::uint32_t>, 2> eyes_; // the last picture for each
   std::vector<std::uint32_t> seen_;
+  bool composite_ = false;
+  devices::RgbTelevision television_;
+  const std::uint32_t* on_television_ = nullptr; // the picture there, or none
 
   ImageSlot cartridge_slot_;
   SlotBay bay_;
@@ -934,6 +955,10 @@ public:
                        {"Left", "The left eye's picture"},
                        {"Right", "The right eye's picture"},
                        {"Red", "Both, for red and cyan glasses"}});
+      schema.add_enum("signal", "Signal",
+                      "The picture as the console makes it, or as a television shows it by the aerial or video lead: "
+                      "colours smear a little, and fine patterns blend into the shades that some games draw with them.",
+                      "Clean", {{"Clean", "Clean"}, {"Composite", "Composite (a TV)"}});
       schema.add_bool(
           "slow_lcd", "Slow LCD",
           "The Game Gear's screen is slow: each picture is seen together with the one before it. Games that "

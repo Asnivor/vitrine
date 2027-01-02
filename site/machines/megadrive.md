@@ -7,6 +7,10 @@ The disc and the console have to come from the same region. An American disc nee
 
 Use a `.chd`, or a `.cue` with its files. An `.iso` alone leaves out the music tracks.
 
+## The picture of a television
+
+Many games draw see-through water and extra shades with fine stripes, which a television blended. Set **Signal** to **Composite** to see them that way. The waterfalls in *Sonic the Hedgehog* are the best-known case.
+
 ## Saved games
 
 Mega-CD games share 8K of memory in the console, which Vitrine saves for you. If a game says that it is full, delete old entries in the console's own menu, or turn on "Backup RAM cartridge" in the machine's settings for another 128K. To use saves from another emulator, see [Saved games from other emulators](../guide/media.html#saved-games-from-other-emulators).

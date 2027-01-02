@@ -42,10 +42,19 @@ third order). A Gaussian is 3 dB down at 0.1325 / sigma.
 **Cost.** The filters work on eight lines at once (`four.h`: SSE, or the compiler's vectors on other machines), which gives the
 same picture to the bit as a line at a time, in about a quarter of the time.
 
+## RGB machines
+
+`rgb_television.*` is the decoder for a machine that makes red, green and blue and has an encoder to composite behind
+them: it takes the finished picture, and how much of the colour carrier's cycle goes into a dot. It is for those whose
+carrier and dots come from one crystal, with whole cycles in a line (the Master System, the Mega Drive): what the carrier
+does to a pattern is then the same on every line and in every picture.
+
 ## Tests
 
 `tests/tv_decoder_tests.cpp`:
 - a grey stays grey, and white is white, on both inputs;
 - a colour edge smears while a luma edge stays sharp;
 - composite decodes a flat colour as luma and chroma do;
-- PAL's delay line evens out alternating hue errors (and without it, they stay).
+- PAL's delay line evens out alternating hue errors (and without it, they stay);
+- an RGB picture's flat colours keep their colours, and every other column dark blends with its neighbours where the
+  pattern is near the carrier (320 dots a line in NTSC).
