@@ -11,6 +11,8 @@ Far East of Eden Zero tests its cartridge the first time. Press A, choose Power 
 
 ## Small cartridges
 
+Some games have been changed by fans to play CD-quality music through a chip called the MSU-1. Keep the files together: `Game.sfc`, `Game.msu` and `Game-1.pcm`, `Game-2.pcm` and so on, all with the same name, or put them all in one zip. Then open the `.sfc` or the zip as usual.
+
 Small cartridges for the Sufami Turbo (`.st`) and memory packs for the Satellaview (`.bs`) have slots of their own. The adapter goes in by itself if you have `sufami.sfc` or `bsx.sfc`.
 
 ## Game Boy games

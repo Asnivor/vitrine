@@ -32,4 +32,6 @@ The tabs beside the styles hold everything else you can choose:
 
 To make a video of only part of the movie, go to the right moment with the buttons under the picture and press **Begin here** or **End here**.
 
+A movie can have chapters. Press `Shift+F11` while you record it, or use **Chapter here** in this window, where you can also name them. Players show them in MKV and MP4 files. Vitrine saves a list of their times beside the video as well, which you can paste into a description on YouTube.
+
 Without a monitor, the video shows everything the machine sends to its screen. With one, the edges are hidden as they are in the window.
