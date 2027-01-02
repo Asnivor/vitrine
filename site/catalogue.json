@@ -135988,7 +135988,10 @@
       {
        "name": "pif.ntsc.rom",
        "size": 1984,
-       "sha1": "b7a0070cbe4b9bcaa08ec0b76b8c4955b2ae535a"
+       "sha1": "b7a0070cbe4b9bcaa08ec0b76b8c4955b2ae535a",
+       "crc32": "0aa20b09",
+       "md5": "5c124e7948ada85da603a522782940d0",
+       "sha256": "fa7b09795ef1e54461e59f6f2d902368133e3f1cd980e34383e6a780d74beffd"
       }
      ]
     },
@@ -136000,7 +136003,10 @@
       {
        "name": "pif.pal.rom",
        "size": 1984,
-       "sha1": "15c23c3b671a8828302603f30c81d464b24a7fb1"
+       "sha1": "15c23c3b671a8828302603f30c81d464b24a7fb1",
+       "crc32": "d6650859",
+       "md5": "d4232dc935cad0650ac2664d52281f3a",
+       "sha256": "79c81fffae934b6df251da6c3a394f52c6a0eaa07115a3b9677743e3c1335f4a"
       }
      ]
     }
