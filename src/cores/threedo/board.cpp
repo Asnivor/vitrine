@@ -9,6 +9,8 @@
 #include "devices/cpu/arm/arm32.inl"
 
 #include <algorithm>
+#include <initializer_list>
+#include <string_view>
 
 namespace vitrine::cores::threedo {
 
@@ -51,8 +53,30 @@ Board::Board(std::span<const std::uint8_t> rom, std::span<const std::uint8_t> ka
   rom_ = turn_words(rom, kRomSize);
   const auto second = turn_words(kanji, kRomSize);
   rom_.insert(rom_.end(), second.begin(), second.end());
-  nvram_.fill(0xFF);
+  std::ranges::copy(empty_nvram(), nvram_.begin());
   power_on();
+}
+
+std::vector<std::uint8_t> Board::empty_nvram() {
+  std::vector<std::uint8_t> memory(kNvramSize);
+  std::size_t at = 0;
+  const auto put = [&](std::initializer_list<std::uint32_t> words) {
+    for (const std::uint32_t word : words) {
+      for (const int shift : {24, 16, 8, 0})
+        memory[at++] = static_cast<std::uint8_t>(word >> shift);
+    }
+  };
+  // The label: what it is, its name, its size, and where the files begin.
+  constexpr std::uint32_t kAnchor = 0x84, kFree = 0x98, kHead = 0x14, kNone = 0xFFFFFFFF;
+  put({0x015A5A5A, 0x5A5A0200});
+  at = 0x28;
+  std::ranges::copy(std::string_view("nvram"), memory.begin() + static_cast<std::ptrdiff_t>(at));
+  at = 0x48;
+  put({kNone, 1, kNvramSize, kNone - 1, 0, 1, 0, kAnchor, kNone, kNone, kNone, kNone, kNone, kNone, kNone});
+  // A ring of blocks: kind, next, previous, size, size of its head. The first is fixed; the other is all that is free.
+  put({0x855A02B6, kFree, kFree, kHead, kHead});
+  put({0x7AA565BD, kAnchor, kAnchor, kNvramSize - kFree, kHead});
+  return memory;
 }
 
 void Board::power_on() {
@@ -468,7 +492,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync("transfer_ticks", transfer_ticks_);
     archive.sync("line", line_);
     archive.sync("field", field_);
-    archive.sync_array("players", std::span(players_));
+    archive.sync_array("players", std::span(players_).first(4)); // given anew before each frame
   });
   if (archive.is_reading()) {
     ram.configure(madam.memory_setting());

@@ -12,6 +12,7 @@
 #include "cores/shared/kept_memory.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/threedo/board.h"
+#include "cores/threedo/controllers.h"
 
 #include <algorithm>
 #include <array>
@@ -76,27 +77,22 @@ std::vector<std::uint8_t> load_kanji(const Model& model, const CoreCreateParams&
 }
 
 constexpr int kMostPads = 4;
-constexpr std::size_t kPadButtons = 11;
-constexpr std::array<const char*, kPadButtons> kButtonNames = {"Down", "Up",   "Right", "Left", "A", "B",
-                                                               "C",    "Play", "Stop",  "R",    "L"};
-// Bit 15 says that it is a pad; the buttons follow, in the order above, from this one down.
-constexpr unsigned kFirstButton = 12;
-constexpr std::uint32_t kPad = 0x8000;
+constexpr std::array<const char*, 2> kHeldSettings = {"player1", "player2"}; // the others have pads
 
 class Machine final : public MachineBase {
 public:
   Machine(const Model& model, const CoreCreateParams& params)
       : MachineBase("3DO", Board::kClock, Board::kFrameTicks),
-        pads_(static_cast<int>(params.sync_settings.get_int("pads"))),
         board_(std::make_unique<Board>(load_rom(model, params), load_kanji(model, params))),
         disc_slot_("cdrom", "Disc", [this](const devices::optical::CdImage* disc, bool restored) {
           board_->clio.drive.insert(disc, restored);
         }) {
-    for (int pad = 0; pad < pads_; ++pad) {
-      for (std::size_t index = 0; index < kPadButtons; ++index) {
-        buttons_[static_cast<std::size_t>(pad)][index] =
-            controller_.add_button("P" + std::to_string(pad + 1) + " " + kButtonNames[index], "Controls");
-      }
+    const auto players = static_cast<std::size_t>(params.sync_settings.get_int("pads"));
+    for (std::size_t index = 0; index < players; ++index) {
+      const auto kind = index < kHeldSettings.size()
+                            ? Hand::kind_of(params.sync_settings.get_string(kHeldSettings[index]))
+                            : Hand::Kind::Pad;
+      hands_.emplace_back(controller_, static_cast<int>(index) + 1, kind);
     }
     add_power_buttons();
     bay_.attach(disc_slot_);
@@ -115,7 +111,7 @@ public:
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
-    read_pads(input);
+    read_hands(input);
     const int ticks = board_->run_field();
     constexpr int kLoudest = 100;
     for (const Board::Sample& sample : board_->samples()) {
@@ -124,7 +120,7 @@ public:
                        levels[1] - output_[1]);
       output_ = levels;
     }
-    polled_ = board_->take_polled();
+    polled_ = was_read_ = board_->take_polled();
     advance_clock(ticks);
     return end_frame(flags, ticks);
   }
@@ -138,7 +134,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("threedo", 2, [&] {
+    archive.section("threedo", 3, [&] {
       disc_slot_.sync_state(archive);
       if (archive.section_version() >= 2) {
         memory_.slot().sync_state(archive);
@@ -146,6 +142,12 @@ public:
       battery_.sync_state(archive);
       board_->sync_state(archive);
       archive.sync_array("output", std::span(output_));
+      if (archive.section_version() >= 3) {
+        for (Hand& hand : hands_) {
+          hand.sync_state(archive);
+        }
+        archive.sync("was_read", was_read_);
+      }
     });
   }
 
@@ -153,18 +155,19 @@ private:
   void power_on() override { board_->power_on(); }
   void reset_line() override { board_->power_on(); } // no model has a reset button that keeps the memory
 
-  void read_pads(const InputFrame& input) {
-    std::array<std::uint32_t, kMostPads / 2> words{};
+  // The controllers' bytes, one behind the other, as the words that Madam takes in. After the last come ones.
+  void read_hands(const InputFrame& input) {
+    std::array<std::uint32_t, (kMostPads * Hand::kMostBytes + 3) / 4> words{};
     words.fill(0xFFFFFFFF);
-    for (int pad = 0; pad < pads_; ++pad) {
-      const auto index = static_cast<std::size_t>(pad);
-      std::uint32_t state = kPad;
-      for (std::size_t button = 0; button < kPadButtons; ++button) {
-        if (input.pressed(buttons_[index][button]))
-          state |= 1U << (kFirstButton - button);
-      }
-      const int shift = pad % 2 == 0 ? 16 : 0;
-      words[index / 2] = (words[index / 2] & ~(0xFFFFU << shift)) | state << shift;
+    sent_.clear();
+    for (Hand& hand : hands_) {
+      hand.sample(input, was_read_);
+      hand.send(sent_);
+    }
+    for (std::size_t at = 0; at < sent_.size(); ++at) {
+      const unsigned shift = 24 - 8 * (at % 4);
+      std::uint32_t& word = words[at / 4];
+      word = (word & ~(0xFFU << shift)) | std::uint32_t{sent_[at]} << shift;
     }
     board_->set_players(words);
   }
@@ -214,9 +217,10 @@ private:
     return word;
   }
 
-  const int pads_;
   std::unique_ptr<Board> board_;
-  std::array<std::array<std::size_t, kPadButtons>, kMostPads> buttons_{};
+  std::vector<Hand> hands_;
+  std::vector<std::uint8_t> sent_;
+  bool was_read_ = true; // the controllers, in the last frame
   std::array<std::int32_t, 2> output_{};
   int volume_ = 0;
   CartridgeBatteries battery_{"3DO-nvram"};
@@ -225,7 +229,7 @@ private:
                      battery_,
                      "nvram",
                      board_->nvram(),
-                     std::vector<std::uint8_t>(Board::kNvramSize, 0xFF),
+                     Board::empty_nvram(),
                      plain_memory(Board::kNvramSize, "srm")};
   SlotBay bay_;
   Arm32Debug<Board::Processor> debug_{board_->cpu, "ARM60", [this](std::uint32_t at) { return peek_word(at); }};
@@ -271,8 +275,17 @@ public:
       schema.add_enum("model", "Model",
                       "Who made it. They differ in their system ROM; the Japanese one has Japanese characters.",
                       kModels.front().value, std::move(models));
-      schema.add_int("pads", "Control pads",
+      schema.add_int("pads", "Controllers",
                      "How many are plugged in, one into the next. A few games take more than two.", 2, 1, kMostPads);
+      const std::vector<SettingOption> kinds = {{"Pad", "Control pad"},
+                                                {"Mouse", "Mouse"},
+                                                {"Gun", "Light gun (GameGun)"},
+                                                {"Stick", "Joystick (FlightStick)"}};
+      schema.add_enum("player1", "Player 1 holds",
+                      "The PC's mouse moves the mouse and aims the light gun. A joystick belongs here.", "Pad", kinds);
+      schema.add_enum("player2", "Player 2 holds",
+                      "Some games with a mouse or a light gun want the first player to keep a pad, and take it here.",
+                      "Pad", kinds);
       return schema;
     }();
     return kSync;
@@ -327,7 +340,37 @@ public:
             {"P2 L", "Pad2 LB"},
             {"P2 R", "Pad2 RB"},
             {"P2 Play", "Pad2 Start"},
-            {"P2 Stop", "Pad2 Back"}};
+            {"P2 Stop", "Pad2 Back"},
+            {"P1 Mouse Left", "Mouse Left"},
+            {"P1 Mouse Middle", "Mouse Middle"},
+            {"P1 Mouse Right", "Mouse Right"},
+            {"P1 Mouse Shift", "Left Shift"},
+            {"P1 Gun Trigger", "Mouse Left"},
+            {"P1 Gun Option", "Mouse Middle"},
+            {"P1 Gun Offscreen", "Mouse Right"},
+            {"P2 Mouse Left", "Mouse Left"},
+            {"P2 Mouse Middle", "Mouse Middle"},
+            {"P2 Mouse Right", "Mouse Right"},
+            {"P2 Mouse Shift", "Left Shift"},
+            {"P2 Gun Trigger", "Mouse Left"},
+            {"P2 Gun Option", "Mouse Middle"},
+            {"P2 Gun Offscreen", "Mouse Right"},
+            {"P1 Stick X", "Left to Right, Pad1 LStickX"},
+            {"P1 Stick Y", "Up to Down, Pad1 LStickY"},
+            {"P1 Throttle", "Q to W, Pad1 RStickY"},
+            {"P1 Trigger", "Space, Pad1 RT"},
+            {"P1 Hat Up", "I, Pad1 Up"},
+            {"P1 Hat Down", "K, Pad1 Down"},
+            {"P1 Hat Left", "J, Pad1 Left"},
+            {"P1 Hat Right", "L, Pad1 Right"},
+            {"P2 Stick X", "Pad2 LStickX"},
+            {"P2 Stick Y", "Pad2 LStickY"},
+            {"P2 Throttle", "Pad2 RStickY"},
+            {"P2 Trigger", "Pad2 RT"},
+            {"P2 Hat Up", "Pad2 Up"},
+            {"P2 Hat Down", "Pad2 Down"},
+            {"P2 Hat Left", "Pad2 Left"},
+            {"P2 Hat Right", "Pad2 Right"}};
   }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {

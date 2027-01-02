@@ -7,6 +7,7 @@
 #include "cores/shared/tests/test_machine.h"
 #include "cores/threedo/cel_engine.h"
 #include "cores/threedo/clio.h"
+#include "cores/threedo/controllers.h"
 #include "cores/threedo/display.h"
 #include "cores/threedo/madam.h"
 #include "cores/threedo/memory.h"
@@ -19,6 +20,7 @@
 #include <filesystem>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -220,6 +222,48 @@ TEST_CASE("3DO: a timer counts the one before it", "[threedo]") {
   CHECK(interrupts == std::vector<int>{4, 8});
 }
 
+TEST_CASE("3DO: what each controller sends", "[threedo]") {
+  using cores::threedo::Hand;
+  using Bytes = std::vector<std::uint8_t>;
+  emu::ControllerDefinition definition{"test"};
+  Hand pad(definition, 1, Hand::Kind::Pad);
+  Hand mouse(definition, 2, Hand::Kind::Mouse);
+  Hand gun(definition, 3, Hand::Kind::Gun);
+  Hand stick(definition, 4, Hand::Kind::Stick);
+  const auto sent = [&](Hand& hand, std::vector<std::pair<const char*, int>> places, std::vector<const char*> buttons,
+                        bool was_read = true) {
+    emu::InputFrame input(definition);
+    for (const auto& [name, place] : places) {
+      input.set_axis(*definition.find_axis(name), place);
+    }
+    for (const char* name : buttons) {
+      input.set_pressed(*definition.find_button(name), true);
+    }
+    hand.sample(input, was_read);
+    Bytes bytes;
+    hand.send(bytes);
+    return bytes;
+  };
+  CHECK(sent(pad, {}, {"P1 Down", "P1 A", "P1 L"}) == Bytes{0x91, 0x04});
+  // down first, then to the right; what hasn't been read is added to
+  CHECK(sent(mouse, {{"P2 Mouse X", 3}, {"P2 Mouse Y", -1}}, {"P2 Mouse Left"}) == Bytes{0x49, 0x8F, 0xFC, 0x03});
+  CHECK(sent(mouse, {{"P2 Mouse X", 2}}, {}, false) == Bytes{0x49, 0x0F, 0xFC, 0x05});
+  CHECK(sent(mouse, {}, {}) == Bytes{0x49, 0, 0, 0});
+  // The system's example turns the gun's count into a place.
+  const auto place = [](const Bytes& bytes) {
+    const int count = ((bytes[1] << 19 | bytes[2] << 11 | bytes[3] << 3 | bytes[4] >> 5) & 0xFFFFF) - 12835;
+    return std::pair(10 * count % 12707 * 320 / 10300, 10 * count / 12707);
+  };
+  const auto corner = sent(gun, {{"P3 Gun X", 0}, {"P3 Gun Y", 0}}, {"P3 Gun Trigger"});
+  CHECK(corner[0] == 0x4D);
+  CHECK((corner[1] & 0xF8) == 0x80);
+  CHECK(place(corner) == std::pair(0, 0));
+  CHECK(place(sent(gun, {{"P3 Gun X", 1023}, {"P3 Gun Y", 1023}}, {})) == std::pair(319, 239));
+  CHECK(sent(gun, {}, {"P3 Gun Offscreen"}) == Bytes{0x4D, 0x80, 0, 0, 0}); // the trigger, and no light
+  CHECK(sent(stick, {{"P4 Stick X", 1023}, {"P4 Stick Y", 0}, {"P4 Throttle", 512}}, {"P4 Trigger", "P4 R"}) ==
+        Bytes{0x01, 0x7B, 0x08, 0xFF, 0xC0, 0x08, 0x02, 0x80, 0x10});
+}
+
 TEST_CASE("3DO: discs start", "[threedo]") {
   for (const char* disc :
        {"Doom (USA).chd", "Icebreaker (USA).chd", "Slam 'N Jam '95 (USA, Europe).chd", "Wolfenstein 3D (USA).chd"}) {
@@ -240,6 +284,14 @@ TEST_CASE("3DO: discs start", "[threedo]") {
       CHECK(pictures >= 3);
     }
   }
+}
+
+// It loops for ever where the console's memory has no file system.
+TEST_CASE("3DO: a game that needs the saved games' memory to be formatted", "[threedo]") {
+  TestMachine machine("threedo", "", {{"player2", std::string("Gun")}});
+  CHECK(machine.session().save_ram().value().empty()); // nothing of the user's in it yet
+  machine.insert_file("cdrom", kDiscs / "Mad Dog McCree (US).chd");
+  CHECK(machine.run_until([&] { return machine.lit_pixels() > 100'000; }, 1600));
 }
 
 TEST_CASE("3DO: the same after going back to a state", "[threedo][determinism]") {

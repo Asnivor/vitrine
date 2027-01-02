@@ -5,7 +5,8 @@ The 3DO Company's Interactive Multiplayer of 1993, as Panasonic, Goldstar and Sa
 
 | File | What it is |
 |---|---|
-| `threedo.*` | the core: models, ROMs, the disc, the pads |
+| `threedo.*` | the core: models, ROMs, the disc, the settings |
+| `controllers.*` | what is plugged in: pad, mouse, light gun, joystick |
 | `board.*` | the memory map, the video memory's own commands, the ports |
 | `madam.*` | Madam: the memory controller, the transfers, the matrix unit |
 | `cel_engine.*` | Madam's cel engine, which draws |

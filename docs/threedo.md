@@ -65,8 +65,14 @@ Not read: Opera and FreeDO (no commercial use), 3DO_MiSTer and portfolio_os (no 
 - **Memory**: 1M, 1M and 1M of video RAM from address 0, as Madam is told that they are. The ROM is over it after a reset, until the first write there.
 - **The picture** is 640 by 480 in every field, both rows of each line made from the same frame buffer. A television shows one field's rows at a time;
   here they stand still together.
-- **The pads** hang one behind the other and are read by a transfer that Madam does. The first word that comes in is what went out; then two pads a word.
-- **The kept memory** (32K) starts blank, as FFh; the system formats it.
+- **The controllers** hang one behind the other and are read by a transfer that Madam does. The first word that comes in is what went out; then the bytes
+  of each: two for a pad, four for a mouse, five for a light gun and nine for a joystick. What the bytes hold follows the system's own drivers
+  and its examples for programmers. *Flying Nightmares* takes the joystick only as the first of the chain, and calibrates it. *Mad Dog McCree*
+  takes the gun as either.
+- **The light gun** sends how far the beam had come when it saw light, in ticks of its own clock, and how many lines it saw. Ours counts from
+  where it is aimed and does not look at the picture, so a dark picture is no hindrance.
+- **The kept memory** (32K) starts with its file system and nothing in it, as consoles were sold. The system in ROM does not make one. Some games do it
+  themselves (*Flying Nightmares*), but *Mad Dog McCree* stays black for ever without one.
 
 ## Notes
 

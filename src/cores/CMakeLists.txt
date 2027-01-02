@@ -1689,6 +1689,7 @@ add_library(vitrine_threedo STATIC
   threedo/board.cpp
   threedo/cel_engine.cpp
   threedo/clio.cpp
+  threedo/controllers.cpp
   threedo/display.cpp
   threedo/madam.cpp
   threedo/threedo.cpp

@@ -45,6 +45,7 @@ Changes that users will notice. For the technical details see the commit history
 - Master System: the 3-D games no longer flicker. Vitrine puts the 3-D glasses on by itself when a game is in 3-D, and shows the left eye's picture. **3-D Glasses** in the settings has the other choices.
 - Mega Drive: light guns. The Menacer and two Justifiers go into the second port by themselves for the games made for them, such as *T2: The Arcade Game* and *Lethal Enforcers*. Aim and shoot with the mouse.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
+- 3DO: a mouse, a light gun and a joystick can be plugged in (**Player 1 holds**, **Player 2 holds**). *Mad Dog McCree*, which stayed black, starts.
 
 ## 0.3.0 (2027-01-01)
 

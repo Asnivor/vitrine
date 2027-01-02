@@ -56,6 +56,9 @@ public:
 
   [[nodiscard]] std::span<const Sample> samples() const { return std::span(samples_).first(sample_count_); }
   [[nodiscard]] std::span<std::uint8_t> nvram() { return nvram_; }
+  // The saved games' memory with its file system and nothing in it. Consoles were sold so, and *Mad Dog McCree* waits
+  // for ever where there is none.
+  [[nodiscard]] static std::vector<std::uint8_t> empty_nvram();
   [[nodiscard]] std::span<std::uint8_t> rom() { return rom_; }
 
   // Without effects, for the tools.
@@ -120,7 +123,7 @@ private:
   bool field_ = false;
   bool field_over_ = false;
 
-  std::array<std::uint32_t, 4> players_{};
+  std::array<std::uint32_t, 10> players_{};
   bool polled_ = false;
   std::array<Sample, 1024> samples_{};
   std::size_t sample_count_ = 0;
