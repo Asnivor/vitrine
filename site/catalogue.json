@@ -23493,16 +23493,20 @@
     {
      "key": "display",
      "name": "Display",
-     "about": "The colour monitor the Lynx was usually sold with, or a green-screen one.",
+     "about": "What is connected: a colour monitor, a green-screen one, or a colour television.",
      "default": "Colour",
      "options": [
       {
        "id": "Colour",
-       "name": "Colour"
+       "name": "Colour monitor"
       },
       {
        "id": "Green",
        "name": "Green screen"
+      },
+      {
+       "id": "Television",
+       "name": "Television"
       }
      ]
     }
@@ -27464,6 +27468,36 @@
      ]
     },
     {
+     "id": "pak",
+     "name": "PAK cartridge",
+     "extensions": [
+      "mbp"
+     ],
+     "typed": {
+      "mbp": "~150EDASM\n"
+     },
+     "models": [
+      "mbee",
+      "mbeeic",
+      "mbeepc85"
+     ]
+    },
+    {
+     "id": "net",
+     "name": "NET cartridge",
+     "extensions": [
+      "mbn"
+     ],
+     "typed": {
+      "mbn": "~150NET\n"
+     },
+     "models": [
+      "mbee",
+      "mbeeic",
+      "mbeepc85"
+     ]
+    },
+    {
      "id": "disk1",
      "name": "Drive A",
      "extensions": [
@@ -30333,6 +30367,12 @@
      "name": "Accelerate cassette loading",
      "about": "Skip cassette polling delays in the X1 IPL and Hu-BASIC.",
      "default": true
+    },
+    {
+     "key": "fm_board",
+     "name": "FM sound board (CZ-8BS1)",
+     "about": "Sharp's board with a YM2151, in stereo, and timers of its own. Many games from 1986 on play their music on it when it is there.",
+     "default": false
     }
    ],
    "settings": [
@@ -66566,7 +66606,7 @@
     "Key ;": ";",
     "Key =": "=",
     "Key A": "A",
-    "Key Alt": "Left Alt, Right Alt",
+    "Key Alt": "Left Alt",
     "Key B": "B",
     "Key Backspace": "Backspace",
     "Key C": "C",
@@ -66599,6 +66639,22 @@
     "Key Insert": "Insert",
     "Key J": "J",
     "Key K": "K",
+    "Key Keypad *": "Keypad *",
+    "Key Keypad +": "Keypad +",
+    "Key Keypad -": "Keypad -",
+    "Key Keypad .": "Keypad .",
+    "Key Keypad /": "Keypad /",
+    "Key Keypad 0": "Keypad 0",
+    "Key Keypad 1": "Keypad 1",
+    "Key Keypad 2": "Keypad 2",
+    "Key Keypad 3": "Keypad 3",
+    "Key Keypad 4": "Keypad 4",
+    "Key Keypad 5": "Keypad 5",
+    "Key Keypad 6": "Keypad 6",
+    "Key Keypad 7": "Keypad 7",
+    "Key Keypad 8": "Keypad 8",
+    "Key Keypad 9": "Keypad 9",
+    "Key Keypad Enter": "Keypad Enter",
     "Key L": "L",
     "Key Left": "Left",
     "Key M": "M",
@@ -66614,6 +66670,7 @@
     "Key R": "R",
     "Key Return": "Return",
     "Key Right": "Right",
+    "Key Right Alt": "Right Alt",
     "Key S": "S",
     "Key Shift": "Left Shift, Right Shift",
     "Key Space": "Space",
@@ -138203,6 +138260,17 @@
    "machines": [
     "cc40",
     "ti74"
+   ]
+  },
+  {
+   "id": "microbeecart",
+   "name": "PAK or NET cartridge (Microbee)",
+   "extensions": [
+    "mbp",
+    "mbn"
+   ],
+   "machines": [
+    "microbee"
    ]
   },
   {

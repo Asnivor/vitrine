@@ -593,7 +593,13 @@
       "media": {
         "cartridge": "msu1.bin"
       },
-      "frames": 120
+      "frames": 120,
+      "digests": {
+        "video": "6ddfa4728823c80f",
+        "audio": "fb778260b6fddf9a",
+        "memory": "fb407667aa10a680",
+        "lag_frames": 120
+      }
     }
   ]
 }

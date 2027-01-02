@@ -18,6 +18,10 @@ A cartridge runs in both, and can ask which it is in.
 
 - **The controller**: the cross, A, B and C, Option and Pause, and a pad of twelve keys. A gamepad has the cross, the three buttons, Option on Start, Pause
   on Back, 0 on Y, and Star and Hash on the shoulders. On the keyboard the digits are the digits. There are two controllers.
+  The settings `port1` and `port2` plug in something else. A Team Tap has four controllers, each at four of the sixteen codes of the port's lines, and the
+  players count on from the first port's sockets to the second's. A rotary controller is an ordinary one with a knob on the lines of Left and Right, in
+  a Gray code; it tells what it is in row 3. The mouse turns it, or Left and Right. The steps are spread over the frame, since *Tempest 2000* looks six
+  to eight times in each.
 - **Star and Hash together** go back to the title in most games.
 - **Saves** are in the cartridge's EEPROM. Nearly all have a 93C46 of 128 bytes; the setting
   "Cartridge EEPROM" gives a larger one, up to the 93C86.

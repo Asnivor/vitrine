@@ -34,6 +34,7 @@ Changes that users will notice. For the technical details see the commit history
 - Super Nintendo: games changed for the MSU-1 play their CD-quality music. Put `<game>.msu` and the `<game>-<number>.pcm` files beside the ROM, or all of them in one zip.
 - Movies can have chapters. Press Shift+F11 to mark one while recording, or add and name them in Re-shoot a movie. Videos made of the movie have them, and a list to paste into a description is saved beside the video.
 - Sharp X1: the FM sound board CZ-8BS1 is there, as a setting. *Crimsin*, *Hydlide 3* and other later games look for it and play their music on it.
+- Jaguar: the Team Tap, for up to eight players, and a rotary controller for *Tempest 2000*, which the mouse turns. Both are in the machine's settings.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 
 ## 0.3.0 (2027-01-01)

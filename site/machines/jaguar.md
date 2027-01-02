@@ -3,6 +3,10 @@
 
 The cross, A, B and C are on a gamepad or the keyboard. Return is Option and the digits are the keypad, which some games use for weapons or views. Star and hash together, the two shoulder buttons of a gamepad, take most games back to the title.
 
+For three players or more, set **Port 1** or **Port 2** to **Team Tap** in the machine's settings.
+
+*Tempest 2000* can be played with a knob. Set **Port 1** to **Rotary controller**, and turn it with the mouse or with Left and Right. Then tell the game: on its menu press Option, press Pause on both controllers at once, and choose Controller type.
+
 The console's boot ROM is needed. Scores and settings are kept in the cartridge, and Vitrine saves them.
 
 Games made by enthusiasts often come as `.rom`, `.cof`, `.abs` or `.jag` files. Put them in like a cartridge. They start at once, without the console's own title.

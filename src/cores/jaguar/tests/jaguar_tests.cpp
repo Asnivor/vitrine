@@ -172,6 +172,72 @@ TEST_CASE("Jaguar: the DRAM is there twice, and the boot ROM leaves address 0", 
   CHECK(board->host_read(4, 0) == 0x7777);
 }
 
+namespace {
+// What the six lines of both ports say for a code on the four of each: the first port's in bits 0 to 5 (J8 to J11, B1,
+// B0 as bits 1 to 4, 0 and 5), the second's from bit 6 on; 1 where a line is low.
+unsigned read_ports(Bench& bench, unsigned code) {
+  const auto mirrored = (code & 1) << 3 | (code & 2) << 1 | (code & 4) >> 1 | code >> 3;
+  bench.board->host_write(0xF14000, static_cast<std::uint16_t>(0x8100 | mirrored << 4 | code), bench.time);
+  const unsigned sticks = ~unsigned{bench.board->host_read(0xF14000, bench.time)};
+  const unsigned buttons = ~unsigned{bench.board->host_read(0xF14002, bench.time)};
+  const auto port = [&](int shift) {
+    return (sticks >> (8 + 2 * shift) & 15) << 1 | (buttons >> (shift + 1) & 1) | (buttons >> shift & 1) << 5;
+  };
+  return port(0) | port(2) << 6;
+}
+} // namespace
+
+TEST_CASE("Jaguar: a Team Tap has four controllers, each at its own codes", "[jaguar][jaguarpads]") {
+  using cores::jaguar::Jerry;
+  Bench bench;
+  Jerry& jerry = bench.board->jerry();
+  constexpr std::array<std::array<unsigned, 4>, 4> kCodes = {
+      {{0b1110, 0b1101, 0b1011, 0b0111}, {0, 1, 2, 3}, {4, 5, 6, 8}, {9, 10, 12, 15}}};
+  constexpr std::array<std::uint32_t, 4> kHeld = {Jerry::kPause | Jerry::kLeft, Jerry::kB | Jerry::k1,
+                                                  Jerry::kC | Jerry::k0, Jerry::kOption | Jerry::k3};
+  for (const int port : {0, 1}) {
+    INFO("port " << port + 1);
+    jerry.plug(port, Jerry::Plugged::TeamTap);
+    for (int socket = 0; socket < 4; ++socket)
+      jerry.set_pad(port, socket, kHeld[static_cast<std::size_t>((socket + port) % 4)]);
+    for (std::size_t socket = 0; socket < 4; ++socket) {
+      for (unsigned row = 0; row < 4; ++row) {
+        INFO("socket " << socket << " row " << row);
+        const unsigned tap = socket == 3 && row == 1 ? 0x20 : 0; // what tells that a tap is there
+        const unsigned held = kHeld[(socket + static_cast<std::size_t>(port)) % 4] >> 6 * row & 0x3F;
+        CHECK((read_ports(bench, kCodes[socket][row]) >> 6 * port & 0x3F) == (held | tap));
+      }
+    }
+  }
+  jerry.plug(0, Jerry::Plugged::Pad);
+  jerry.set_pad(0, 0, 0);
+  CHECK((read_ports(bench, 10) & 0x20) == 0);
+}
+
+TEST_CASE("Jaguar: a rotary controller's knob goes through its four places", "[jaguar][jaguarpads]") {
+  using cores::jaguar::Jerry;
+  Bench bench;
+  Jerry& jerry = bench.board->jerry();
+  jerry.plug(0, Jerry::Plugged::Rotary);
+  jerry.set_pad(0, 0, Jerry::kPause | Jerry::kOption);
+  CHECK((read_ports(bench, 0b0111) & 0x3F) == 0x21); // Option, and the bit that tells what it is
+  CHECK((read_ports(bench, 0b1011) & 0x3F) == 0);
+  const auto phases = [&](int from, int to) {
+    std::vector<unsigned> seen;
+    jerry.set_turn(0, {from, to, bench.time, 400});
+    for (int part = 0; part < 4; ++part, bench.time += 100) {
+      const unsigned lines = read_ports(bench, 0b1110);
+      CHECK((lines & 0x20) != 0);                                 // Pause
+      seen.push_back((~lines >> 3 & 1) << 1 | (~lines >> 4 & 1)); // J10 and J11
+    }
+    return seen;
+  };
+  // Each way in its Gray code, one line at a time.
+  CHECK(phases(0, 4) == std::vector<unsigned>{3, 2, 0, 1});
+  CHECK(phases(4, 0) == std::vector<unsigned>{3, 1, 0, 2});
+  CHECK(phases(1, 1) == std::vector<unsigned>{2, 2, 2, 2});
+}
+
 TEST_CASE("Jaguar: cartridge EEPROM kinds keep their 16-bit words", "[jaguar]") {
   for (const auto& [kind, words] : {std::pair{devices::Nmc93c46::Kind::k93C56, 128U},
                                     {devices::Nmc93c46::Kind::k93C66, 256U},
@@ -506,6 +572,18 @@ TEST_CASE("Jaguar: a state goes on as the console did", "[jaguar]") {
     machine.insert_file("cartridge", file);
   cores::testing::check_replay(machine, 400, [](int frame) -> std::vector<std::string> {
     return frame % 50 < 5 ? std::vector<std::string>{"P1 B"} : std::vector<std::string>{};
+  });
+}
+
+TEST_CASE("Jaguar: a state goes on with a knob and a Team Tap", "[jaguar][jaguarpads]") {
+  TestMachine machine("jaguar", "ntsc", {{"port1", "rotary"}, {"port2", "teamtap"}});
+  CHECK(machine.session().controller().find_axis("P1 Knob X"));
+  CHECK(machine.session().controller().find_button("P5 Hash"));
+  CHECK(!machine.session().controller().find_button("P6 Hash"));
+  if (const auto file = kCartridges / "tempst2k/tempest 2000 (world).j64"; std::filesystem::exists(file))
+    machine.insert_file("cartridge", file);
+  cores::testing::check_replay(machine, 200, [](int frame) -> std::vector<std::string> {
+    return frame % 50 < 15 ? std::vector<std::string>{"P1 Right", "P4 B"} : std::vector<std::string>{};
   });
 }
 

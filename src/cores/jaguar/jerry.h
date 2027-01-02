@@ -18,7 +18,16 @@ class Board;
 // cartridge's EEPROM on the same port. See docs/jaguar.md.
 class Jerry {
 public:
-  static constexpr int kPads = 2;
+  static constexpr int kPorts = 2;
+  static constexpr int kSockets = 4; // of a Team Tap; without one a port is its first
+  enum class Plugged : std::uint8_t { Pad, Rotary, TeamTap };
+  // A rotary controller's knob in a frame: its place at both ends, and when.
+  struct Turn {
+    std::int32_t from = 0;
+    std::int32_t to = 0;
+    std::int64_t begins = 0;
+    std::int64_t lasts = 1;
+  };
   // The controller's rows from the lowest line; in each the button on B1, then those on J8 to J11, then Pause on B0.
   enum Button : std::uint32_t {
     kA = 1U << 0,
@@ -65,7 +74,11 @@ public:
   [[nodiscard]] std::int64_t next_event() const;
   void run_to(std::int64_t time);
 
-  void set_pad(int pad, std::uint32_t buttons) { pads_[static_cast<std::size_t>(pad)] = buttons; }
+  void plug(int port, Plugged what) { plugged_[static_cast<std::size_t>(port)] = what; }
+  void set_pad(int port, int socket, std::uint32_t buttons) {
+    pads_[static_cast<std::size_t>(port * kSockets + socket)] = buttons;
+  }
+  void set_turn(int port, const Turn& turn) { turns_[static_cast<std::size_t>(port)] = turn; }
   [[nodiscard]] bool take_polled() {
     const bool polled = polled_;
     polled_ = false;
@@ -89,16 +102,19 @@ private:
   [[nodiscard]] bool serial_on() const { return (serial_mode_ & 1) != 0; }
   [[nodiscard]] std::int64_t word_pair_ticks() const { return std::int64_t{64} * (serial_clock_ + 1); }
   void write_timer(Timer& timer, bool divider, std::uint16_t value, std::int64_t time);
-  [[nodiscard]] std::uint16_t read_sticks();
-  [[nodiscard]] std::uint16_t read_buttons();
-  [[nodiscard]] unsigned pad_lines(int pad) const;
+  [[nodiscard]] std::uint16_t read_sticks(std::int64_t time);
+  [[nodiscard]] std::uint16_t read_buttons(std::int64_t time);
+  [[nodiscard]] unsigned port_lines(int port, std::int64_t time) const;
+  [[nodiscard]] unsigned pad_row(int port, int socket, int row) const;
   void eeprom_clock(bool data);
   void send_pair(std::int64_t time);
 
   Board& board_;
   const bool ntsc_;
   std::array<Timer, 2> timers_{};
-  std::array<std::uint32_t, kPads> pads_{};
+  std::array<std::uint32_t, kPorts * kSockets> pads_{};
+  std::array<Plugged, kPorts> plugged_{};
+  std::array<Turn, kPorts> turns_{};
   std::int64_t next_pair_ = 0;
   devices::Nmc93c46 eeprom_;
   std::uint16_t left_ = 0;

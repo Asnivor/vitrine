@@ -139,6 +139,15 @@ constexpr std::array<ButtonName, 21> kButtons = {{{"Up", Jerry::kUp, "Up", "Up"}
                                                   {"0", Jerry::k0, "0", "Y"},
                                                   {"Hash", Jerry::kHash, "W", "RB"}}};
 
+constexpr std::size_t kMostPlayers = Jerry::kPorts * Jerry::kSockets;
+constexpr std::size_t kCross = 4; // the first of kButtons
+constexpr std::size_t kLeftButton = 2, kRightButton = 3;
+// A rotary controller's knob: the movement of a mouse that is one of its steps, a held key's steps in a frame, and the
+// most in a frame (Tempest 2000 looks six to eight times).
+constexpr int kMouseStep = 4;
+constexpr int kHeldSteps = 1;
+constexpr int kMostSteps = 5;
+
 void check_cartridge(std::span<const std::uint8_t> image, const std::string& name) {
   static_cast<void>(read_program_file(image, name));
 }
@@ -160,7 +169,7 @@ constexpr std::array<TomValue, 20> kTomBooted = {
 class Machine final : public MachineBase {
 public:
   Machine(const Model& model, const CoreCreateParams& params)
-      : MachineBase(model.name, model.clock_hz, field_ticks(model)), pal_(!model.ntsc),
+      : MachineBase(model.name, model.clock_hz, field_ticks(model)), pal_(!model.ntsc), field_(field_ticks(model)),
         board_(std::make_unique<Board>(model.ntsc, model.cd ? model.clock_hz : 0)),
         cartridge_slot_({"cartridge", "Cartridge", {"j64", "jag", "rom", "cof", "abs"}, false}, check_cartridge,
                         [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
@@ -180,10 +189,14 @@ public:
     } else if (eeprom == "93c86") {
       board_->jerry().set_eeprom_kind(devices::Nmc93c46::Kind::k93C86);
     }
-    for (std::size_t player = 0; player < buttons_.size(); ++player) {
-      for (std::size_t index = 0; index < kButtons.size(); ++index)
-        buttons_[player][index] =
-            controller_.add_button("P" + std::to_string(player + 1) + " " + kButtons[index].name, "Controls");
+    for (int port = 0; port < Jerry::kPorts; ++port) {
+      const std::string& plugged = params.sync_settings.get_string("port" + std::to_string(port + 1));
+      const auto kind = plugged == "teamtap"  ? Jerry::Plugged::TeamTap
+                        : plugged == "rotary" ? Jerry::Plugged::Rotary
+                                              : Jerry::Plugged::Pad;
+      board_->jerry().plug(port, kind);
+      for (int socket = 0; socket < (kind == Jerry::Plugged::TeamTap ? Jerry::kSockets : 1); ++socket)
+        add_player(port, socket, kind == Jerry::Plugged::Rotary);
     }
     add_power_buttons();
     bay_.attach(cartridge_slot_);
@@ -204,7 +217,7 @@ public:
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
-    read_pads(input);
+    read_pads(input, clock_);
     put_eeproms();
     // With its picture turned off the console makes no fields.
     constexpr int kLongest = 1'000'000;
@@ -227,7 +240,13 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("jaguar", 1, [&] {
+    archive.section("jaguar", 2, [&] {
+      if (archive.section_version() >= 2) {
+        for (Knob& knob : knobs_) {
+          archive.sync("knob", knob.place);
+          archive.sync("knob_moved", knob.moved);
+        }
+      }
       cartridge_slot_.sync_state(archive);
       if (board_->cd_unit() != nullptr)
         disc_slot_.sync_state(archive);
@@ -437,13 +456,47 @@ private:
     write_long(4, *program_.start);
   }
 
-  void read_pads(const InputFrame& input) {
-    for (std::size_t player = 0; player < buttons_.size(); ++player) {
+  struct Player {
+    int port = 0;
+    int socket = 0;
+    bool rotary = false;
+    std::array<std::size_t, kButtons.size()> buttons{};
+    std::size_t knob = 0;
+  };
+
+  // The sockets of the first port come first, so the players count on through both.
+  void add_player(int port, int socket, bool rotary) {
+    Player player{port, socket, rotary};
+    const std::string name = "P" + std::to_string(players_.size() + 1) + " ";
+    for (std::size_t index = 0; index < kButtons.size(); ++index)
+      player.buttons[index] = controller_.add_button(name + kButtons[index].name, "Controls");
+    if (rotary)
+      player.knob = controller_.add_axis(name + "Knob X", {-127, 127, 0}, "Mouse");
+    players_.push_back(player);
+  }
+
+  void read_pads(const InputFrame& input, std::int64_t time) {
+    for (const Player& player : players_) {
       std::uint32_t held = 0;
       for (std::size_t index = 0; index < kButtons.size(); ++index)
-        held |= input.pressed(buttons_[player][index]) ? kButtons[index].bit : 0U;
-      board_->jerry().set_pad(static_cast<int>(player), held);
+        held |= input.pressed(player.buttons[index]) ? kButtons[index].bit : 0U;
+      if (player.rotary)
+        held &= ~(Jerry::kLeft | Jerry::kRight); // the knob has their lines
+      board_->jerry().set_pad(player.port, player.socket, held);
+      if (player.rotary)
+        turn_knob(player, input, time);
     }
+  }
+
+  void turn_knob(const Player& player, const InputFrame& input, std::int64_t time) {
+    Knob& knob = knobs_[static_cast<std::size_t>(player.port)];
+    knob.moved += input.axis(player.knob);
+    const int held =
+        (input.pressed(player.buttons[kRightButton]) ? 1 : 0) - (input.pressed(player.buttons[kLeftButton]) ? 1 : 0);
+    const int steps = std::clamp(knob.moved / kMouseStep + held * kHeldSteps, -kMostSteps, kMostSteps);
+    knob.moved %= kMouseStep;
+    board_->jerry().set_turn(player.port, {knob.place, knob.place + steps, time, field_});
+    knob.place = (knob.place + steps) & 3;
   }
 
   class SystemBus final : public MemoryDomain {
@@ -464,9 +517,15 @@ private:
   };
 
   const bool pal_;
+  const int field_; // in ticks
   std::unique_ptr<Board> board_;
   Processor cpu_{*this};
-  std::array<std::array<std::size_t, kButtons.size()>, Jerry::kPads> buttons_{};
+  struct Knob {
+    std::int32_t place = 0;
+    std::int32_t moved = 0; // of a mouse, less than a step
+  };
+  std::vector<Player> players_;
+  std::array<Knob, Jerry::kPorts> knobs_{};
   EepromBytes eeprom_{};
   EepromBytes cd_eeprom_{};
   std::array<std::int32_t, 2> output_{};
@@ -572,6 +631,13 @@ public:
                        {"93c66", "93C66 (512 bytes)"},
                        {"93c76", "93C76 (1 KB)"},
                        {"93c86", "93C86 (2 KB)"}});
+      for (const auto& [port, name] : {std::pair{"port1", "Port 1"}, {"port2", "Port 2"}}) {
+        schema.add_enum(port, name,
+                        "What is plugged in. A Team Tap has four controllers, for games such as NBA Jam and White Men "
+                        "Can't Jump. A rotary controller has a knob, turned with the mouse or Left and Right: for "
+                        "Tempest 2000, where Pause on both controllers in the game options lets you choose it.",
+                        "pad", {{"pad", "Controller"}, {"rotary", "Rotary controller"}, {"teamtap", "Team Tap"}});
+      }
       return schema;
     }();
     return kSync;
@@ -606,8 +672,7 @@ public:
 
   std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> keys;
-    constexpr std::size_t kCross = 4;
-    for (std::size_t player = 0; player < Jerry::kPads; ++player) {
+    for (std::size_t player = 0; player < kMostPlayers; ++player) {
       const std::string number = std::to_string(player + 1);
       const std::string pad = "Pad" + number + " ";
       for (std::size_t index = 0; index < kButtons.size(); ++index) {

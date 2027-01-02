@@ -50,9 +50,9 @@ std::uint16_t Jerry::read(std::uint32_t offset, std::int64_t time) {
     return static_cast<std::uint16_t>(((offset & 2) != 0 ? left % period : left / period) & 0xFFFF);
   }
   case 0x4000:
-    return read_sticks();
+    return read_sticks(time);
   case 0x4002:
-    return read_buttons();
+    return read_buttons(time);
   default:
     break;
   }
@@ -197,31 +197,75 @@ void Jerry::write_serial(std::uint32_t offset, std::uint32_t value, std::int64_t
 
 // ---- the controllers ----
 
+unsigned Jerry::pad_row(int port, int socket, int row) const {
+  return pads_[static_cast<std::size_t>(port * kSockets + socket)] >> kRowBits * row & 0x3F;
+}
+
 // A low line puts its row on the six that come back; several at once give all that is pressed in any of them. The
-// second port has its lines the other way round.
-unsigned Jerry::pad_lines(int pad) const {
-  if ((sticks_ & 0x8000) == 0)
-    return 0;
+// second port has its lines the other way round. A Team Tap takes the four lines as a number instead.
+unsigned Jerry::port_lines(int port, std::int64_t time) const {
+  constexpr unsigned kIdentity = 1U << 5; // on B0 in the rows other than the first
+  unsigned code = 15;                     // the lines are pulled up where Jerry doesn't drive them
+  if ((sticks_ & 0x8000) != 0) {
+    code = 0;
+    for (int line = 0; line < 4; ++line)
+      code |= (sticks_ >> (port == 0 ? line : 7 - line) & 1U) << line;
+  }
+  const Plugged plugged = plugged_[static_cast<std::size_t>(port)];
+  if (plugged == Plugged::TeamTap) {
+    struct Place {
+      std::uint8_t socket, row;
+    };
+    constexpr std::array<Place, 16> kPlaces = {{{1, 0},
+                                                {1, 1},
+                                                {1, 2},
+                                                {1, 3},
+                                                {2, 0},
+                                                {2, 1},
+                                                {2, 2},
+                                                {0, 3},
+                                                {2, 3},
+                                                {3, 0},
+                                                {3, 1},
+                                                {0, 2},
+                                                {3, 2},
+                                                {0, 1},
+                                                {0, 0},
+                                                {3, 3}}};
+    const Place place = kPlaces[code];
+    // The tap is known by this bit of its last socket.
+    return pad_row(port, place.socket, place.row) | (place.socket == 3 && place.row == 1 ? kIdentity : 0U);
+  }
   unsigned result = 0;
   for (int row = 0; row < 4; ++row) {
-    const int line = pad == 0 ? row : 7 - row;
-    if ((sticks_ >> line & 1) == 0)
-      result |= pads_[static_cast<std::size_t>(pad)] >> kRowBits * row & 0x3F;
+    if ((code >> row & 1) == 0)
+      result |= pad_row(port, 0, row);
+  }
+  if (plugged == Plugged::Rotary) {
+    if ((code & 1) == 0) {
+      const Turn& turn = turns_[static_cast<std::size_t>(port)];
+      const std::int64_t since = std::clamp<std::int64_t>(time - turn.begins, 0, turn.lasts);
+      const auto place = static_cast<unsigned>(turn.from + (turn.to - turn.from) * since / turn.lasts) & 3;
+      const unsigned phases = place ^ place >> 1; // clockwise: J11 changes first
+      result |= (phases & 1) * kRight | (phases >> 1) * kLeft;
+    }
+    if ((code & 8) == 0)
+      result |= kIdentity;
   }
   return result;
 }
 
-std::uint16_t Jerry::read_sticks() {
+std::uint16_t Jerry::read_sticks(std::int64_t time) {
   polled_ = true;
-  const unsigned pressed = (pad_lines(0) >> 1 & 15) << 8 | (pad_lines(1) >> 1 & 15) << 12;
+  const unsigned pressed = (port_lines(0, time) >> 1 & 15) << 8 | (port_lines(1, time) >> 1 & 15) << 12;
   const unsigned rows = (sticks_ & 0x8000) != 0 ? sticks_ & 0xFEU : 0xFEU;
   return static_cast<std::uint16_t>((0xFF00U & ~pressed) | rows | (eeprom_.output() ? 1U : 0U));
 }
 
-std::uint16_t Jerry::read_buttons() {
+std::uint16_t Jerry::read_buttons(std::int64_t time) {
   polled_ = true;
   const auto pair = [](unsigned lines) { return (lines & 1) << 1 | (lines >> 5 & 1); };
-  const unsigned pressed = pair(pad_lines(0)) | pair(pad_lines(1)) << 2;
+  const unsigned pressed = pair(port_lines(0, time)) | pair(port_lines(1, time)) << 2;
   return static_cast<std::uint16_t>((0xFF6FU & ~pressed & ~0x10U) | (ntsc_ ? 0x10U : 0U));
 }
 
