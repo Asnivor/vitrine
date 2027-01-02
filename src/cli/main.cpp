@@ -1332,7 +1332,8 @@ std::unique_ptr<host::AvDumper> make_dumper(const Args& args, const std::optiona
   return std::make_unique<host::AvDumper>(host::make_ffmpeg_writer(
       path, ffmpeg,
       (args.video_args.empty() ? std::string(host::kHighQualityVideo) : args.video_args) + " " +
-          (args.audio_args.empty() ? std::string(host::kLosslessSound) : args.audio_args)));
+          (args.audio_args.empty() ? std::string(host::kLosslessSound) : args.audio_args),
+      movie ? movie->chapters : std::vector<host::VideoChapter>{}));
 }
 
 // The machine's picture filmed again, if --film asks for it.

@@ -49,7 +49,7 @@ struct VideoChapter {
 [[nodiscard]] std::string ffmpeg_metadata(std::span<const VideoChapter> chapters, std::uint64_t skip_ms = 0);
 // "0:00 Start" and so on, a line for each: what a video site makes chapters of when it is in the description.
 [[nodiscard]] std::string chapter_list(std::span<const VideoChapter> chapters);
-// Puts that list beside a video, as <video>.chapters.txt; nothing without chapters.
+// Puts that list beside a video, as <name>.chapters.txt; nothing without chapters.
 void save_chapter_list(const std::filesystem::path& video, std::span<const VideoChapter> chapters);
 
 // "1:02:03" or "2:03" as a frame, or a frame's number by itself. Nothing when it is neither.

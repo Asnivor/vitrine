@@ -58,7 +58,7 @@ moment.
 
 - Every video made of the movie has those of its stretch, where ffmpeg's container can hold them (Matroska, MP4). What comes
   before the first one is called "Start".
-- The list goes beside the video as `<video>.chapters.txt`, one line for each ("1:05 The cave"), to paste into a description.
+- The list goes beside the video as `<name>.chapters.txt`, one line for each ("1:05 The cave"), to paste into a description.
 - Where the machine changes the size of its picture and the video is the machine's own picture, a new file begins; it has
   the chapters from there on, and the first file's list still goes to the end.
 

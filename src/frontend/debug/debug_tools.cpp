@@ -163,6 +163,14 @@ void DebugTools::dock_windows() {
   }
   ImGui::DockSpace(space, {0, 0}, ImGuiDockNodeFlags_PassthruCentralNode);
   ImGui::End();
+  covered_ = {};
+  constexpr float kLeast = 0.2f; // of the window: in less the picture would be too small to be of use
+  if (const auto* free = ImGui::DockBuilderGetCentralNode(space);
+      free != nullptr && free->Windows.empty() && free->Size.x > size.x * kLeast) {
+    const float scale = ImGui::GetIO().DisplayFramebufferScale.x;
+    const float left = free->Pos.x - viewport->WorkPos.x;
+    covered_ = {static_cast<int>(left * scale), static_cast<int>((size.x - left - free->Size.x) * scale)};
+  }
 }
 
 void DebugTools::keep_layout() {

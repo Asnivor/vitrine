@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vitrine::host {
@@ -45,6 +46,8 @@ public:
   DebugTools& operator=(const DebugTools&) = delete;
 
   [[nodiscard]] bool visible() const { return visible_; }
+  // How much of the window's left and right the docked windows take, in its pixels.
+  [[nodiscard]] std::pair<int, int> covered() const { return visible_ ? covered_ : std::pair<int, int>{}; }
   // The machine's debugger has stopped it (a breakpoint, a step): no frames until it goes on.
   [[nodiscard]] bool stopped() const;
   void set_visible(bool visible);
@@ -80,6 +83,7 @@ private:
   Callbacks callbacks_;
   bool visible_ = false;
   bool built_ = false;
+  std::pair<int, int> covered_{};
   bool tidy_ = false; // the windows go back to their places
   host::Session* session_ = nullptr;
   host::Debugger* debugger_ = nullptr;  // the session's

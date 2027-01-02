@@ -1050,6 +1050,7 @@ int App::run() {
     update_sums();
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
+    presenter_->set_covered(debug_->covered());
     render();
     frame_lock_ = nullptr;
   }

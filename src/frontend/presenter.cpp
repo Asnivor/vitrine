@@ -465,12 +465,12 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   }
   bezel_layout_.reset();
   if (mode == Mode::Picture) {
-    const int room = std::max(static_cast<int>(target_w) - reserved_left_ - reserved_right_, 1);
+    const int room = std::max(static_cast<int>(target_w) - left_edge() - right_edge(), 1);
     Rect r = fit_picture(virtual_w_, virtual_h_, room, static_cast<int>(target_h), whole_multiples());
-    r.x += reserved_left_;
+    r.x += left_edge();
     if (bezel_ != nullptr) {
       const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_,
-                                    bezel_room(reserved_left_, room, static_cast<int>(target_h), bezel_fit_),
+                                    bezel_room(left_edge(), room, static_cast<int>(target_h), bezel_fit_),
                                     whole_multiples(), bezel_fit_);
       if (layout.screen.w > 0) {
         r = layout.screen;
@@ -607,11 +607,10 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
 }
 
 Rect Presenter::content_rect(int target_w, int target_h) const {
-  const int room = std::max(target_w - reserved_left_ - reserved_right_, 1);
+  const int room = std::max(target_w - left_edge() - right_edge(), 1);
   if (bezel_ != nullptr) {
-    const auto layout =
-        fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(reserved_left_, room, target_h, bezel_fit_),
-                  whole_multiples(), bezel_fit_);
+    const auto layout = fit_bezel(*bezel_, virtual_w_, virtual_h_, bezel_room(left_edge(), room, target_h, bezel_fit_),
+                                  whole_multiples(), bezel_fit_);
     if (layout.screen.w > 0) {
       // the part of the case inside the window
       const int x0 = std::max(layout.device.x, 0);
@@ -622,7 +621,7 @@ Rect Presenter::content_rect(int target_w, int target_h) const {
     }
   }
   Rect r = fit_picture(virtual_w_, virtual_h_, room, target_h, whole_multiples());
-  r.x += reserved_left_;
+  r.x += left_edge();
   return r;
 }
 

@@ -9,9 +9,11 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace vitrine::frontend {
@@ -82,6 +84,8 @@ public:
     reserved_left_ = left;
     reserved_right_ = right;
   }
+  // The same for what the debugger's windows cover.
+  void set_covered(std::pair<int, int> edges) { covered_ = edges; }
 
 private:
   struct QuadUniforms {
@@ -155,6 +159,9 @@ private:
   Style style_ = Style::Sharp;
   int reserved_left_ = 0;
   int reserved_right_ = 0;
+  std::pair<int, int> covered_{};
+  [[nodiscard]] int left_edge() const { return std::max(reserved_left_, covered_.first); }
+  [[nodiscard]] int right_edge() const { return std::max(reserved_right_, covered_.second); }
 
   // The last three frames, for the beam; picture_ is the newest, and shown_ what is drawn: it, or the beam's light.
   SDL_GPUTexture* frames_[3] = {};

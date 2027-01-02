@@ -5522,7 +5522,7 @@ timelinepicture { display: block; }
 .rs-chapters { max-height: 96dp; margin-top: 8dp; overflow: hidden auto; }
 .rs-chapter { display: flex; align-items: center; margin-bottom: 4dp; font-size: 12dp; }
 .rs-chapter-time { width: 62dp; flex: 0 0 62dp; padding-right: 10dp; text-align: right; color: #9db8ff; cursor: pointer; }
-.rs-chapter .field { flex: 1; padding: 3dp 8dp; font-size: 12dp; }
+.rs-chapter .field { flex: 1; text-align: left; padding: 3dp 8dp; font-size: 12dp; }
 .rs-chapter-remove { width: 26dp; text-align: center; font-size: 16dp; color: #9aa3b5; cursor: pointer; }
 .rs-chapter-remove:hover { color: #ffffff; }
 .rs-options { max-height: 370dp; overflow: hidden auto; padding-right: 6dp; }
