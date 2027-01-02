@@ -38,6 +38,13 @@ struct ShelfChoice {
 // read.
 [[nodiscard]] std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool chosen = false);
 
+// The medium a game's file holds: itself, or what tells for an archive. Nothing when it isn't a game's. Throws when it
+// can't be read.
+struct FirstMedium {
+  std::string name;
+  std::vector<std::uint8_t> data;
+};
+[[nodiscard]] std::optional<FirstMedium> first_medium(const std::filesystem::path& path);
 // The preset that a file wants of a machine which the user has named for it, or empty: a tape that is no game's by itself
 // may still tell which model. An archive's first file that fits tells for it. Throws when it can't be read.
 [[nodiscard]] std::string preset_of_file(const std::filesystem::path& path, std::string_view core);

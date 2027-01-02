@@ -95,6 +95,18 @@ TEST_CASE("Tapes and disks each get the scan of their own shape", "[host][artwor
   CHECK(pick_media_scan({{"Square.jpg", {}, 900, 900}}, "x.dsk", MediaShape::Disk) == 0u);  // a 3.5" disk
 }
 
+TEST_CASE("Box art is looked up where a machine's is", "[host][artwork]") {
+  const auto spectrum = artwork_query("zxspectrum", "abc", "Game.tap");
+  REQUIRE(spectrum.has_value());
+  CHECK(spectrum->source == ArtworkQuery::Source::ZxInfo);
+  CHECK(spectrum->md5 == "abc");
+  CHECK(artwork_query("c64", "abc", "Game.d64")->system == "Commodore - 64");
+  CHECK(artwork_query("amstradcpc", "abc", "Game.dsk")->system == "Amstrad - CPC");
+  CHECK(artwork_query("amstradcpc", "abc", "Game.CPR")->system == "Amstrad - GX4000");
+  CHECK(artwork_query("amstradcpc", "abc", "Game.CPR")->name == "Game.CPR");
+  CHECK_FALSE(artwork_query("bbcmicro", "abc", "Game.ssd").has_value());
+}
+
 TEST_CASE("Picture sizes come from JPEG and PNG headers", "[host][artwork]") {
   // a PNG's signature and IHDR: 640 x 480
   const std::vector<std::uint8_t> png{0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R',

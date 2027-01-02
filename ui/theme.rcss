@@ -121,6 +121,9 @@ body {
 .no-match { flex: 100 1 0; font-size: 15dp; color: #a3adbf; }
 .start-foot { display: flex; flex-direction: row; margin-top: 10dp; font-size: 12dp; color: #717d93; }
 /* the game shelf, in the machines' place */
+.game { display: flex; flex-direction: row; align-items: flex-start; }
+.game-words { flex: 1 1 0; min-width: 0; }
+.game-art { flex: 0 0 auto; max-width: 130dp; max-height: 130dp; margin: 16dp 0 0 16dp; border-radius: 4dp; }
 .shelf-year { width: 36dp; text-align: right; }
 .shelf-empty { width: 100%; max-width: 420dp; margin-top: 12dp; font-size: 15dp; line-height: 23dp; color: #b4bdcc; }
 .shelf-add {

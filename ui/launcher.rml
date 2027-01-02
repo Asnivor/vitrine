@@ -88,12 +88,15 @@
         </div>
         <div class="photo"><img data-if="machine_photo != ''" data-attr-src="machine_photo"/></div>
         <div class="game" data-if="shelf_open && game_title != ''">
-          <div class="chosen-name">{{ game_title }}</div>
-          <div class="chosen-made">{{ game_about }}</div>
-          <div class="chosen-models" data-if="game_machines.size > 0">
-            <div class="chosen-model" data-for="m : game_machines" data-class-selected="m.selected"
-                 data-event-click="game_machine(m.index)">{{ m.label }}</div>
+          <div class="game-words">
+            <div class="chosen-name">{{ game_title }}</div>
+            <div class="chosen-made">{{ game_about }}</div>
+            <div class="chosen-models" data-if="game_machines.size > 0">
+              <div class="chosen-model" data-for="m : game_machines" data-class-selected="m.selected"
+                   data-event-click="game_machine(m.index)">{{ m.label }}</div>
+            </div>
           </div>
+          <img class="game-art" data-if="game_art != ''" data-attr-src="game_art"/>
         </div>
         <div class="chosen-name" data-class-under="shelf_open && game_title != ''">{{ machine_name }}</div>
         <div class="chosen-made">{{ machine_made }}</div>

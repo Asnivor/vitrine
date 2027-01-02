@@ -99,6 +99,32 @@ std::vector<std::uint8_t> first_bytes(const std::filesystem::path& path, std::ui
 
 } // namespace
 
+std::optional<FirstMedium> first_medium(const std::filesystem::path& path) {
+  const auto name = utf8(path.filename());
+  const auto bytes_of = [](std::span<const std::byte> data) {
+    const auto* bytes = reinterpret_cast<const std::uint8_t*>(data.data());
+    return std::vector<std::uint8_t>(bytes, bytes + data.size());
+  };
+  if (!is_archive(path)) {
+    return may_be_game(name) ? std::optional(FirstMedium{name, bytes_of(read_file(path))}) : std::nullopt;
+  }
+  ArchiveReader zip(read_file(path), name);
+  if (!std::ranges::any_of(zip.names(), may_be_game)) {
+    zip.open_inner();
+  }
+  auto names = zip.names();
+  std::erase_if(names, is_macintosh_extra);
+  for (const auto& entry : names) {
+    if (!may_be_game(entry)) {
+      continue;
+    }
+    if (const auto data = zip.read(entry)) {
+      return FirstMedium{entry.substr(entry.find_last_of('/') + 1), bytes_of(std::as_bytes(std::span(*data)))};
+    }
+  }
+  return std::nullopt;
+}
+
 std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool chosen) {
   const auto size = std::filesystem::file_size(path);
   const auto name = utf8(path.filename());

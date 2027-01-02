@@ -3638,6 +3638,13 @@ void App::drive_sound_frame(std::span<std::int16_t> audio) {
                        devices_settings_.get_bool("drive_motor_sound"));
 }
 
+void App::open_artwork() {
+  if (!artwork_) {
+    artwork_ = std::make_unique<host::ArtworkService>(data_dir("paths/artwork", "artwork"),
+                                                      std::string("Vitrine/") + version::kString);
+  }
+}
+
 void App::update_artwork() {
   std::filesystem::path art;
   box_art_md5_.clear();
@@ -3648,10 +3655,7 @@ void App::update_artwork() {
     ui_->set_box_art({});
     return;
   }
-  if (!artwork_) {
-    artwork_ = std::make_unique<host::ArtworkService>(data_dir("paths/artwork", "artwork"),
-                                                      std::string("Vitrine/") + version::kString);
-  }
+  open_artwork();
   const auto* deck = session_->core().service<emu::TapeDeckStatus>();
   for (std::size_t slot = 0; slot < bay->slots().size(); ++slot) {
     const auto* media = session_->current_media(slot);
@@ -3659,27 +3663,14 @@ void App::update_artwork() {
       continue;
     }
     const auto& md5 = media_md5(*media);
-    // the Spectrum's from ZXInfo by the file's MD5; the CPC's (and the GX4000's cartridges), the C64's and the
-    // Atari 8-bit's from libretro's thumbnails by the game's name; no source for the SAM Coupé or the BBC Micro yet
-    const auto& core = session_->factory().info().id;
-    if (core == "zxspectrum") {
-      artwork_->request(md5);
-    } else if (core == "amstradcpc" || core == "c64" || core == "atari800" || core == "c16" || core == "vic20" ||
-               core == "msx" || core == "amiga") {
-      const char* set = core == "c64"                              ? "Commodore - 64"
-                        : core == "amiga"                          ? "Commodore - Amiga"
-                        : core == "msx"                            ? "Microsoft - MSX"
-                        : core == "c16"                            ? "Commodore - Plus-4"
-                        : core == "vic20"                          ? "Commodore - VIC-20"
-                        : core == "atari800"                       ? "Atari - 8-bit Family"
-                        : bay->slots()[slot].id == "cartridge" ? "Amstrad - GX4000"
-                                                                 : "Amstrad - CPC";
-      host::ArtworkQuery query{md5, host::ArtworkQuery::Source::Libretro, set,
-                               bay->inserted(slot).value_or(media->name)};
-      artwork_->request(query);
-    } else {
+    // the Spectrum's from ZXInfo by the file's MD5; the others' from libretro's thumbnails by the game's name; no
+    // source for the SAM Coupé or the BBC Micro yet
+    const auto query =
+        host::artwork_query(session_->factory().info().id, md5, bay->inserted(slot).value_or(media->name));
+    if (!query) {
       continue;
     }
+    artwork_->request(*query);
     const auto found = artwork_->artwork(md5);
     if (!found) {
       continue;

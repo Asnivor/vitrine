@@ -50,6 +50,9 @@ struct ArtworkQuery {
   std::string name;    // the medium's name: "Manic Miner (1992)(Revelation Software).dsk"
 };
 
+// Where a core's media are looked up; nullopt if nowhere. `name` is the medium's, with its extension.
+[[nodiscard]] std::optional<ArtworkQuery> artwork_query(std::string_view core, std::string md5, std::string name);
+
 // The names to try in a libretro set for a medium's name, best first: the TOSEC name with its flags
 // ([a], [cr]...), side and disc numbering, and extension taken off ("Title (Year)(Publisher)"), then the
 // title alone; each with libretro's substitutes for the characters a file name can't hold (as _).

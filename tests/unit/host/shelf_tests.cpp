@@ -14,6 +14,7 @@
 #include <fstream>
 #include <functional>
 #include <numeric>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -1193,6 +1194,28 @@ TEST_CASE("The shelf finds games in folders, keeps sets together and remembers w
   CHECK(shelf.find("firebird 1985") == std::vector<std::size_t>{0});
   shelf.forget(shelf.games()[0]);
   CHECK_FALSE(GameShelf(file).choice(shelf.games()[0]).has_value());
+  std::filesystem::remove_all(root);
+}
+
+TEST_CASE("The shelf's game gives the medium that its box art is found by", "[shelf][artwork]") {
+  const auto root =
+      std::filesystem::temp_directory_path() / ("vitrine-shelf-art-" + std::to_string(std::random_device{}()));
+  std::filesystem::create_directories(root);
+  ZipWriter zip;
+  zip.add_text("notes.txt", "words");
+  zip.add_text("disk/Game (1985)(Someone).tap", "the tape");
+  write(root / "Game.zip", zip.finish());
+  write(root / "Other (1986)(Someone).tap", as_bytes("another"));
+  write(root / "words.txt", as_bytes("words"));
+
+  const auto inside = first_medium(root / "Game.zip");
+  REQUIRE(inside.has_value());
+  CHECK(inside->name == "Game (1985)(Someone).tap");
+  CHECK(inside->data.size() == 8);
+  const auto alone = first_medium(root / "Other (1986)(Someone).tap");
+  REQUIRE(alone.has_value());
+  CHECK(alone->name == "Other (1986)(Someone).tap");
+  CHECK_FALSE(first_medium(root / "words.txt").has_value());
   std::filesystem::remove_all(root);
 }
 

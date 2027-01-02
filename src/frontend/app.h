@@ -172,6 +172,7 @@ private:
   void update_needed_media();
   void update_drive_status();
   void update_artwork();
+  void open_artwork();
   [[nodiscard]] const BezelModel* bezel_model() const;
   [[nodiscard]] const BezelModel* machine_monitor() const;
   // its tube for the CRT picture style: none when the view's "Phosphor mask" is off
@@ -384,6 +385,7 @@ private:
   void scan_shelf();
   void stop_shelf_scan();
   void update_shelf();
+  void update_shelf_art();
   void list_shelf();
   [[nodiscard]] const host::ShelfGame* selected_game();
   void select_game(int row);
@@ -567,6 +569,9 @@ private:
   std::vector<std::size_t> shelf_found_;                     // the games listed, by their index on the shelf
   std::vector<host::Recognised::Machine> shelf_machines_;    // the selected game's
   int shelf_selected_ = -1;                                  // its row
+  // Its box art, looked for once it has been selected for a moment.
+  Uint64 shelf_art_due_ = 0;
+  std::string shelf_art_core_, shelf_art_md5_;
   std::unique_ptr<host::GameShelf::Progress> shelf_progress_;
   std::future<std::vector<host::ShelfGame>> shelf_scan_;     // (after the progress it writes)
   Uint64 shelf_note_due_ = 0;

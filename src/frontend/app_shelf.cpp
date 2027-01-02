@@ -139,6 +139,7 @@ void App::stop_shelf_scan() {
 
 // Once a loop: the scan's count, then its games.
 void App::update_shelf() {
+  update_shelf_art();
   if (!shelf_scan_.valid()) {
     return;
   }
@@ -151,6 +152,38 @@ void App::update_shelf() {
   }
   shelf().set_games(shelf_scan_.get());
   list_shelf();
+}
+
+// The selected game's box art, from the same places as that of a game that runs, and kept with it.
+void App::update_shelf_art() {
+  constexpr std::uintmax_t kLargest = 8u << 20; // what is read at once without the list halting
+  if (shelf_art_due_ != 0 && SDL_GetTicks() >= shelf_art_due_) {
+    shelf_art_due_ = 0;
+    const auto* game = selected_game();
+    std::error_code error;
+    if (game == nullptr || std::filesystem::file_size(game->files.front(), error) > kLargest || error) {
+      return;
+    }
+    try {
+      const auto medium = host::first_medium(game->files.front());
+      const auto query =
+          medium ? host::artwork_query(shelf_art_core_, md5_hex(std::as_bytes(std::span(medium->data))), medium->name)
+                 : std::nullopt;
+      if (query) {
+        open_artwork();
+        artwork_->request(*query);
+        shelf_art_md5_ = query->md5;
+      }
+    } catch (const std::exception&) { // it can't be read, which starting it will say
+    }
+  }
+  if (!shelf_art_md5_.empty() && artwork_->status(shelf_art_md5_) != host::ArtworkService::Status::Pending) {
+    const auto art = artwork_->artwork(shelf_art_md5_);
+    shelf_art_md5_.clear();
+    if (art) {
+      ui_->show_game_art(art->inlay);
+    }
+  }
 }
 
 void App::list_shelf() {
@@ -185,6 +218,7 @@ void App::list_shelf() {
   ui_->show_shelf(std::move(rows), std::move(folders));
   ui_->show_shelf_note(note);
   shelf_selected_ = -1;
+  ui_->show_game_art({});
   if (any) {
     select_game(0);
   } else {
@@ -200,7 +234,13 @@ const host::ShelfGame* App::selected_game() {
 
 // The right-hand side: the game, over the machine it starts on.
 void App::select_game(int row) {
+  constexpr Uint64 kArtAfter = 300; // ms, so that nothing is looked up for the games that the list runs past
+  if (shelf_selected_ != row || row < 0) {
+    ui_->show_game_art({});
+  }
   shelf_selected_ = row;
+  shelf_art_due_ = 0;
+  shelf_art_md5_.clear();
   const auto* game = selected_game();
   if (game == nullptr) {
     return;
@@ -238,6 +278,10 @@ void App::select_game(int row) {
   const auto sync = host::game_settings(config_, factory, shelf_machines_[at], choice);
   select_machine(factory.info().id, {}, &sync);
   ui_->show_game(shown);
+  if (devices_settings_.get_bool("artwork") && devices_settings_.get_string("box_art") != "off") {
+    shelf_art_core_ = factory.info().id;
+    shelf_art_due_ = SDL_GetTicks() + kArtAfter;
+  }
 }
 
 // A model picked for the selected game: kept for it.

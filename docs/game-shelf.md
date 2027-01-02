@@ -79,6 +79,10 @@ that game, and leaves the machine's own settings as they were. The list and thes
 the states and movies; the folders are in `config.json` (`shelf/folders`). The Games list can be ordered by name or with
 recently played games first. The choice is in `launcher/shelf_order`, the games played in `launcher/played`.
 
+The selected game's box art shows beside its title where the game would have it while it runs: on a Spectrum by the file's
+MD5, on the CPC, C64, C16, VIC-20, MSX, Amiga and Atari 8-bit by its name. It is looked up when a game has been selected for
+a moment, and not at all with "Box art and media scans" off. Files over 8 MB are left out.
+
 ## Without the GUI
 
 - `vitrine-cli shelf <folder>...` lists the games with their machines and set-ups; a "?" marks a guess.

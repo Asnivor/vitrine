@@ -247,6 +247,8 @@ public:
   void set_disk(const std::filesystem::path& scan, float aspect, bool busy);
   // The lettering on the TV or monitor drawn around the picture (Presenter's bezel), in window pixels.
   void set_bezel_text(const std::vector<BezelText>& text);
+  // The box art beside the game shelf's selected game (empty hides it).
+  void show_game_art(const std::filesystem::path& image);
   // Box art over the on-screen keyboard (empty hides it).
   void set_box_art(const std::filesystem::path& image);
   // Where the box art goes: "keyboard" (over the keys), "floating" (a window of its own) or "off".

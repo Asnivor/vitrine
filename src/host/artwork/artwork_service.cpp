@@ -10,6 +10,8 @@
 #include <cctype>
 #include <fstream>
 #include <iterator>
+#include <string_view>
+#include <utility>
 
 namespace vitrine::host {
 
@@ -449,6 +451,27 @@ void ArtworkService::lookup(const ArtworkQuery& query) {
   if (!load_cached(md5)) {
     fail(Status::Failed);
   }
+}
+
+std::optional<ArtworkQuery> artwork_query(std::string_view core, std::string md5, std::string name) {
+  if (core == "zxspectrum") {
+    return ArtworkQuery{std::move(md5)};
+  }
+  constexpr std::pair<std::string_view, std::string_view> kSets[] = {
+      {"amstradcpc", "Amstrad - CPC"},      {"c64", "Commodore - 64"},     {"amiga", "Commodore - Amiga"},
+      {"msx", "Microsoft - MSX"},           {"c16", "Commodore - Plus-4"}, {"vic20", "Commodore - VIC-20"},
+      {"atari800", "Atari - 8-bit Family"},
+  };
+  const auto found = std::ranges::find(kSets, core, &std::pair<std::string_view, std::string_view>::first);
+  if (found == std::end(kSets)) {
+    return std::nullopt;
+  }
+  std::string set(found->second);
+  const auto file = lower(name);
+  if (core == "amstradcpc" && (file.ends_with(".cpr") || file.ends_with(".bin"))) { // a cartridge
+    set = "Amstrad - GX4000";
+  }
+  return ArtworkQuery{std::move(md5), ArtworkQuery::Source::Libretro, std::move(set), std::move(name)};
 }
 
 std::vector<std::string> libretro_names(std::string_view medium_name) {

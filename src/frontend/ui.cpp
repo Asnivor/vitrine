@@ -508,7 +508,7 @@ struct Ui::Impl {
   std::vector<ShelfRowView> shelf_rows;
   std::vector<ShelfChip> shelf_folders;
   std::vector<ShelfChip> game_machines;
-  Rml::String shelf_note, game_title, game_about;
+  Rml::String shelf_note, game_title, game_about, game_art;
   Rml::String continue_title, continue_machine;
   std::function<void()> continue_last;
   int game_row = -1;
@@ -1015,6 +1015,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       }
     });
     ctor.Bind("game_title", &s.game_title);
+    ctor.Bind("game_art", &s.game_art);
     ctor.Bind("game_about", &s.game_about);
     ctor.Bind("game_machines", &s.game_machines);
     ctor.Bind("game_playable", &s.game_playable);
@@ -1790,6 +1791,15 @@ Rml::String rml_image_path(const std::filesystem::path& path) {
   const auto u = path.generic_u8string();
   Rml::String s(u.begin(), u.end());
   return s.starts_with('/') ? "/" + s : s;
+}
+
+void Ui::show_game_art(const std::filesystem::path& image) {
+  auto& s = *impl_;
+  const auto src = rml_image_path(image);
+  if (s.game_art != src) {
+    s.game_art = src;
+    s.launcher_model.DirtyVariable("game_art");
+  }
 }
 
 void Ui::set_box_art(const std::filesystem::path& image) {
