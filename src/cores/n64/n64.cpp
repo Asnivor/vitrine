@@ -300,6 +300,7 @@ public:
       }
       end = board_.run_field(deadline_, watching ? cpu.clocks() + 1 : UINT64_MAX);
     }
+    board_.settle_picture();
     const auto cycles = static_cast<int>(end - deadline_);
     deadline_ = end;
     advance_clock(cycles);

@@ -17,7 +17,6 @@ constexpr int kWhole = 7; // the coverage of a dot that no edge crosses
 // The frame buffer as the VI reads it.
 struct Source {
   std::span<const std::uint8_t> ram, hidden;
-  const devices::n64_rdp::Drawing* drawing;
   unsigned origin, width, control;
 
   // `count` dots of a row, from `x`. Past the end of memory they are black.
@@ -26,13 +25,6 @@ struct Source {
     const bool wide = (control & 3) == 3;
     const bool aa = (control & 512) == 0;
     const unsigned bytes = wide ? 4 : 2;
-    if (drawing != nullptr) {
-      constexpr int kStep = 1024; // dots, no more than a page
-      for (int n = 0; n < count; n += kStep) {
-        drawing->before_read((origin + (index + static_cast<unsigned>(n)) * bytes) & 0xffffff);
-      }
-      drawing->before_read((origin + (index + static_cast<unsigned>(std::max(count, 1) - 1)) * bytes) & 0xffffff);
-    }
     for (int n = 0; n < count; ++n) {
       const unsigned address = (origin + (index + static_cast<unsigned>(n)) * bytes) & 0xffffff;
       if (address + bytes > ram.size()) {
@@ -111,7 +103,61 @@ const auto kGamma = [] {
   return table;
 }();
 
+// Where a line of the picture comes from.
+struct Layout {
+  bool visible = false, interlace = false; // has a line at all
+  int rows = 0, row = 0, output = 0;
+  bool read = false; // from memory
+  int left = 0, from = 0, to = 0;
+  int y = 0, fy = 0, sx = 0, step = 0;
+  int start = 0, dots = 0; // those needed: from `start`, and one more for the last one's right neighbour
+  int rows_needed = 0;
+
+  explicit Layout(const std::array<std::uint32_t, 16>& vi, int width) {
+    const auto control = vi[0];
+    const bool pal = (vi[6] & 1023) > 550;
+    rows = pal ? 288 : 240;
+    const int hbase = pal ? 128 : 108;
+    const int vbase = pal ? 44 : 34;
+    const int half_line = vi[4] & 1023;
+    row = (half_line - vbase) >> 1;
+    visible = row >= 0 && row < rows;
+    interlace = (control & 64) != 0;
+    output = interlace ? row * 2 + (half_line & 1) : row;
+    left = static_cast<int>((vi[9] >> 16) & 1023) - hbase;
+    const int right = static_cast<int>(vi[9] & 1023) - hbase;
+    const int top = (static_cast<int>((vi[10] >> 16) & 1023) - vbase) / 2;
+    const int count = (static_cast<int>(vi[10] & 1023) - static_cast<int>((vi[10] >> 16) & 1023)) >> 1;
+    read = visible && row >= top && row < top + count && left < right && (control & 3) >= 2 && (vi[2] & 4095) != 0;
+    if (!read) {
+      return;
+    }
+    const bool scale = (control & 0x300) != 0x300;
+    const int sy = static_cast<int>((vi[13] >> 16) & 4095) + (row - top) * static_cast<int>(vi[13] & 4095);
+    fy = scale ? (sy >> 5) & 31 : 0;
+    y = sy >> 10;
+    sx = static_cast<int>((vi[12] >> 16) & 4095);
+    step = static_cast<int>(vi[12] & 4095);
+    from = std::max(0, left);
+    to = std::min(width, right);
+    start = (sx + (from - left) * step) >> 10;
+    dots = from < to ? ((sx + (to - 1 - left) * step) >> 10) - start + 2 : 0;
+    rows_needed = fy != 0 ? 4 : 3;
+  }
+};
+
 } // namespace
+
+Video::Bytes Video::reads(const std::array<std::uint32_t, 16>& vi) {
+  const Layout at(vi, kWidth);
+  if (!at.read) {
+    return {};
+  }
+  const int width = static_cast<int>(vi[2] & 4095), bytes = (vi[0] & 3) == 3 ? 4 : 2;
+  const int first = at.start - kMargin + (at.y - 1) * width;
+  const int count = (at.rows_needed - 1) * width + at.dots + 2 * kMargin;
+  return {(vi[1] + static_cast<std::uint32_t>(first * bytes)) & 0xffffff, static_cast<std::uint32_t>(count * bytes)};
+}
 
 // Row `row` of those read, its edges smoothed, into filtered_[row].
 void Video::filter(unsigned control, unsigned row, int count) {
@@ -154,40 +200,20 @@ void Video::power(bool pal) {
 }
 
 void Video::line(const std::array<std::uint32_t, 16>& vi, std::span<const std::uint8_t> memory,
-                 std::span<const std::uint8_t> hidden, const devices::n64_rdp::Drawing* drawing) {
+                 std::span<const std::uint8_t> hidden) {
   const auto control = vi[0];
-  const bool pal = (vi[6] & 1023) > 550;
-  const int rows = pal ? 288 : 240;
-  const int hbase = pal ? 128 : 108;
-  const int vbase = pal ? 44 : 34;
-  const int half_line = vi[4] & 1023;
-  const int row = (half_line - vbase) >> 1;
-  if (row < 0 || row >= rows) {
+  const Layout at(vi, kWidth);
+  if (!at.visible) {
     return;
   }
-  const bool interlace = (control & 64) != 0;
-  const int output = interlace ? row * 2 + (half_line & 1) : row;
-  auto* target = scanning_.data() + output * kWidth;
+  auto* target = scanning_.data() + at.output * kWidth;
   std::fill_n(target, kWidth, 0xff000000);
-  const int left = static_cast<int>((vi[9] >> 16) & 1023) - hbase;
-  const int right = static_cast<int>(vi[9] & 1023) - hbase;
-  const int top = (static_cast<int>((vi[10] >> 16) & 1023) - vbase) / 2;
-  const int count = (static_cast<int>(vi[10] & 1023) - static_cast<int>((vi[10] >> 16) & 1023)) >> 1;
-  const Source source{memory, hidden, drawing, vi[1] & 0xffffff, vi[2] & 4095, control};
-  if (row >= top && row < top + count && left < right && (control & 3) >= 2 && source.width) {
+  if (at.read) {
+    const Source source{memory, hidden, vi[1] & 0xffffff, vi[2] & 4095, control};
+    const int start = at.start, dots = at.dots, fy = at.fy;
     const bool scale = (control & 0x300) != 0x300;
-    const int sy = static_cast<int>((vi[13] >> 16) & 4095) + (row - top) * static_cast<int>(vi[13] & 4095);
-    const int fy = scale ? (sy >> 5) & 31 : 0;
-    const int y = sy >> 10;
-    const int sx0 = static_cast<int>((vi[12] >> 16) & 4095);
-    const int step = static_cast<int>(vi[12] & 4095);
-    const int from = std::max(0, left), to = std::min(kWidth, right);
-    // The dots that are needed: from `start`, and one more for the last one's right neighbour.
-    const int start = (sx0 + (from - left) * step) >> 10;
-    const int dots = from < to ? ((sx0 + (to - 1 - left) * step) >> 10) - start + 2 : 0;
-    const unsigned rows_needed = fy != 0 ? 4 : 3;
-    for (unsigned n = 0; n < rows_needed; ++n) {
-      source.read(start - kMargin, y - 1 + static_cast<int>(n), dots + 2 * kMargin, read_[n].data());
+    for (unsigned n = 0; n < static_cast<unsigned>(at.rows_needed); ++n) {
+      source.read(start - kMargin, at.y - 1 + static_cast<int>(n), dots + 2 * kMargin, read_[n].data());
     }
     filter(control, 0, dots);
     if (fy != 0) {
@@ -199,8 +225,8 @@ void Video::line(const std::array<std::uint32_t, 16>& vi, std::span<const std::u
         }
       }
     }
-    for (int x = from; x < to; ++x) {
-      const int sx = sx0 + (x - left) * step;
+    for (int x = at.from; x < at.to; ++x) {
+      const int sx = at.sx + (x - at.left) * at.step;
       const auto* const dot = &filtered_[0][static_cast<std::size_t>((sx >> 10) - start)];
       const auto& a = dot[0].rgb;
       const auto& b = dot[1].rgb;
@@ -220,8 +246,8 @@ void Video::line(const std::array<std::uint32_t, 16>& vi, std::span<const std::u
       target[x] = packed;
     }
   }
-  if (row + 1 == rows) {
-    height_ = interlace ? rows * 2 : rows;
+  if (at.row + 1 == at.rows) {
+    height_ = at.interlace ? at.rows * 2 : at.rows;
     std::copy_n(scanning_.data(), kWidth * height_, picture_.data());
   }
 }

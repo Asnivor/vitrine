@@ -5,7 +5,6 @@
 
 #pragma once
 
-#include "devices/video/n64_rdp/drawing.h"
 #include "emu/core.h"
 
 #include <array>
@@ -17,9 +16,13 @@ namespace vitrine::cores::n64 {
 class Video {
 public:
   void power(bool pal);
-  // Waits for `drawing`, if there is one, to be done with the rows that it reads.
+  // The memory that line() reads: where it begins, and how many bytes.
+  struct Bytes {
+    std::uint32_t from = 0, size = 0;
+  };
+  static Bytes reads(const std::array<std::uint32_t, 16>& vi);
   void line(const std::array<std::uint32_t, 16>& vi, std::span<const std::uint8_t> memory,
-            std::span<const std::uint8_t> hidden, const devices::n64_rdp::Drawing* drawing = nullptr);
+            std::span<const std::uint8_t> hidden);
   emu::VideoView view() const { return {picture_.data(), kWidth, height_, kWidth, kWidth, 480}; }
   void sync_state(emu::StateArchive& archive);
 

@@ -89,6 +89,21 @@ public:
     }
   }
 
+  void settle(std::uint64_t order) const { wait_for(std::min(order, given_)); }
+
+  // Something else that looks at the memory as it is now, `size` bytes from `from` on, in turn with the commands. It
+  // gets `context` and `data`, and may touch nothing that others do before they settled it, by the number that this
+  // returns.
+  using Look = void (*)(void* context, const Command& data);
+  std::uint64_t look(std::uint32_t from, std::uint32_t size, Look look, void* context, const Command& data) {
+    if (threads_ == 0) {
+      look(context, data);
+      return 0;
+    }
+    read({from, std::uint64_t{from} + size}, {data, Order::kLook, look, context});
+    return given_;
+  }
+
   // `address` counts from the memory's beginning. For as many bytes as lie within its page.
   void before_read(std::uint32_t address) const {
     if (threads_ != 0) {
@@ -130,9 +145,12 @@ private:
       kCommand,
       kAlone, // the first thread draws all lines
       kMeet,  // wait for the others
+      kLook,  // the first thread calls `look`
     };
     Command command;
     Kind kind = kCommand;
+    Look look = nullptr;
+    void* context = nullptr;
   };
   struct Draw {
     Software* software;
@@ -146,6 +164,10 @@ private:
         met->fetch_add(1);
         for (int turns = 0; met->load() < meetings;) {
           Worker::breathe(turns);
+        }
+      } else if (order.kind == Order::kLook) {
+        if (index == 0) {
+          order.look(order.context, order.command);
         }
       } else if (order.kind == Order::kAlone) {
         software->share_lines(0, index == 0 ? 1 : 0);
@@ -249,11 +271,15 @@ private:
       // Whole doublewords, and a palette's entries may begin at an odd address.
       range = {at(top, left), at(bottom, right + 1) + 16};
     }
+    read(range, {command, Order::kCommand});
+  }
+  // An order that takes what is in memory, drawn there or not.
+  void read(Range range, const Order& order) {
     if (range.wraps() || std::any_of(pictures_.begin(), pictures_.begin() + pictures_count_,
                                      [&](const Picture& picture) { return picture.range.meets(range); })) {
       meet();
     }
-    push({command, Order::kCommand});
+    push(order);
     each_page(range, [&](Page& page) { page.read = page.loaded = given_; });
     if (range.wraps()) {
       meet();

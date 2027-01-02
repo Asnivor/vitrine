@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace vitrine::cores::n64 {
@@ -1495,6 +1496,52 @@ void check_slices(const Cartridge& cartridge, std::uint64_t clocks) {
   for (const unsigned threads : {1u, 3u, 4u, 4u}) { // they never run twice alike
     CHECK((after(true, false, threads) == whole));
   }
+}
+
+// The whole core with and without the drawing's own threads, over states loaded in between: every frame's picture and
+// sound, and the state at the end.
+void check_aside(const std::filesystem::path& game, int frames) {
+  const auto play = [&](bool aside) {
+    cores::testing::TestMachine machine("n64", "us", {});
+    auto settings = machine.session().settings();
+    settings.set("drawing_aside", aside);
+    machine.session().put_settings(settings);
+    machine.insert_file("cartridge", game);
+    std::uint64_t sum = 1469598103934665603u;
+    const auto add = [&](std::uint64_t value) { sum = (sum ^ value) * 1099511628211u; };
+    std::vector<std::byte> middle;
+    for (int frame = 0; frame < frames * 3 / 2; ++frame) {
+      if (frame == frames / 2) {
+        middle = machine.session().save_state();
+      } else if (frame == frames) {
+        machine.session().load_state(middle);
+      }
+      machine.run(1);
+      std::ranges::for_each(machine.picture(), add);
+      for (const auto sample : machine.session().core().audio().samples) {
+        add(static_cast<std::uint16_t>(sample));
+      }
+    }
+    std::vector<std::byte> state;
+    auto writer = emu::StateArchive::writer(state);
+    machine.session().core().sync_state(writer);
+    return std::pair{sum, state};
+  };
+  const auto there = play(true), here = play(false);
+  CHECK(there.first == here.first);
+  CHECK((there.second == here.second));
+}
+
+TEST_CASE("Nintendo 64 draws the same on other processors", "[n64][slices][aside]") {
+  check_aside(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/n64/n64.z64", 90);
+}
+
+TEST_CASE("Nintendo 64 draws a game the same on other processors (local)", "[n64][local][slices][aside]") {
+  const auto path = testing::kLocalData / "consoles/n64/games/Super Mario 64 (1996)(Nintendo)(US).bin";
+  if (!std::filesystem::exists(path)) {
+    SKIP(path.string());
+  }
+  check_aside(path, 400);
 }
 
 TEST_CASE("Nintendo 64 runs the same in slices of any length", "[n64][slices]") {

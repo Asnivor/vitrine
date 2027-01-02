@@ -52,6 +52,8 @@ public:
   // Look at these two after settle_drawing() only.
   std::span<std::uint8_t> tmem() { return renderer_.tmem(); }
   void settle_drawing() const { renderer_.settle(); }
+  // Until the lines of the picture so far are in the Video.
+  void settle_picture() const { renderer_.settle(picture_order_); }
   void drawing_changed() { renderer_.take_over(); } // the host wrote into the texture memory
   void draw_aside(bool aside, unsigned threads = 0) { renderer_.draw_aside(aside, threads); }
   std::uint32_t peek(std::uint32_t address) const { return word(address & ~3u); }
@@ -241,6 +243,8 @@ private:
   bool cic_6105_ = false;
   devices::n64_rdp::Processor dp_;
   devices::n64_rdp::Drawing renderer_;
+  std::uint64_t picture_order_ =
+      0; // the renderer's number for the last line of the picture; the host's, not in the state
   std::array<std::uint32_t, 8> sp_{}, ri_{}, si_{};
   std::array<std::uint32_t, 3> sp_pending_{};
   bool pending_to_ram_ = false;

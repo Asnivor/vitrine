@@ -4,7 +4,8 @@
 #include "cores/n64/machine.h"
 
 #include <algorithm>
-#include <algorithm>
+#include <array>
+#include <cstring>
 
 namespace vitrine::cores::n64 {
 namespace {
@@ -230,7 +231,19 @@ void Machine::next_line(std::uint64_t now) {
     interrupt(Vi, true);
   }
   if (video_) {
-    video_->line(vi_, ram_, hidden_, &renderer_);
+    const auto [from, size] = Video::reads(vi_);
+    static_assert(sizeof(vi_) <= sizeof(devices::n64_rdp::Command::words));
+    devices::n64_rdp::Command registers;
+    std::memcpy(registers.words.data(), vi_.data(), sizeof(vi_));
+    picture_order_ = renderer_.look(
+        from, size,
+        [](void* machine, const devices::n64_rdp::Command& data) {
+          auto& self = *static_cast<Machine*>(machine);
+          std::array<std::uint32_t, 16> vi;
+          std::memcpy(vi.data(), data.words.data(), sizeof(vi));
+          self.video_->line(vi, self.ram_, self.hidden_);
+        },
+        this, registers);
   }
   schedule_line(now);
 }
