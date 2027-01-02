@@ -46,6 +46,27 @@ A file for another board is refused with its number.
 - **What a game saves** goes onto the disk, and Vitrine keeps it as it does for other disks. The tab makes a disk read-only.
 - A `.fds` file has only the blocks of a side. Vitrine puts the gaps, marks and check sums back that the drive's head sees.
 
+## The Famicom's expansion port
+
+"Controllers" plugs these in, by itself for the games that [a table](../src/cores/nes/wanted_controllers.cpp) knows or whose file says it. The two
+controllers stay.
+
+| Setting | What | Seen working with |
+|---|---|---|
+| `powerpad` | Family Trainer's mat, its twelve fields numbered as on the Power Pad's side B; also the Tap-tap Mat | *Athletic World* |
+| `hypershot` | Konami's Hyper Shot, run and jump for two | *Hyper Olympic* |
+| `bandaigun` | Bandai's gun, with the other buttons of a controller (player 1's here) | *Space Shadow* |
+| `partytap` | six buttons for quizzes | *Gimmi a Break* |
+| `mahjong` | Capcom's controller with 21 buttons, three rows | *Ide Yousuke Meijin no Jissen Mahjong* |
+| `pachinko` | a controller (player 1's buttons) with a dial, 0 to 72h | found by *Pachio-kun 4*; no game was played with the dial |
+| `bag` | Exciting Boxing's punching bag, eight places | *Exciting Boxing* |
+| `tablet` | the Oeka Kids tablet; it answers at once, the real one takes some 200 cycles a step | *Anpanman no Hiragana Daisuki* |
+
+The margins of the tablet's sheet were measured by the games' own pointer. Missing: the keyboard of Family BASIC, *Top Rider*'s motorcycle, the Turbo File
+and other boxes for saves, the recorder, the 3D glasses.
+
+Sources: the NESdev wiki, and MAME's `src/devices/bus/nes_ctrl` (BSD-3) for the wiring; nothing is ported.
+
 ## Playing
 
 - **Pads**: a gamepad, or the arrow keys and those that the Controls page shows. The second gamepad is player 2.
@@ -57,7 +78,7 @@ A file for another board is refused with its number.
   Battler II for Barcode World ("Controllers" in the machine's settings, where the game isn't recognised).
 - **Microphone**: M, for the few Famicom games that listen.
 
-"Controllers" is chosen by the file if it is NES 2.0. For an old file choose the Zapper, the paddle or four players in the machine's settings.
+"Controllers" is chosen by the file if it is NES 2.0, and for some 130 games by a table. For others choose it in the machine's settings.
 
 ## Notes
 

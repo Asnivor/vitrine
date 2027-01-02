@@ -1795,6 +1795,7 @@ add_library(vitrine_nes STATIC
   nes/cartridge.h
   nes/colours.h
   nes/controllers.cpp
+  nes/wanted_controllers.cpp
   nes/controllers.h
   nes/disk_slot.h
   nes/disk_system.cpp

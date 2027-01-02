@@ -4,9 +4,12 @@
 // The files and the boards of the Famicom and the NES by themselves, and the consoles with real cartridges (local).
 // Their own test cartridge is in tests/roms/nes.
 
+#include "common/sha1.h"
 #include "cores/nes/cartridge.h"
+#include "cores/nes/controllers.h"
 #include "cores/nes/disk_system.h"
 #include "cores/nes/image.h"
+#include "cores/nes/wanted_controllers.h"
 #include "cores/shared/tests/test_machine.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -16,8 +19,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <initializer_list>
+#include <iterator>
 #include <memory>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -26,10 +33,12 @@
 
 using namespace vitrine;
 using cores::nes::Cartridge;
+using cores::nes::Controllers;
 using cores::nes::DiskCard;
 using cores::nes::DiskSystem;
 using cores::nes::Game;
 using cores::nes::PictureState;
+using cores::nes::Plugged;
 using cores::nes::Region;
 using cores::testing::TestMachine;
 
@@ -541,5 +550,141 @@ TEST_CASE("NES: the same after going back to a state", "[nes][determinism]") {
         return frame % 90 < 8 ? std::vector<std::string>{"P1 Start"} : std::vector<std::string>{"P1 Right", "P1 A"};
       });
     }
+  }
+}
+
+namespace {
+
+// A Famicom's expansion port with one thing in it.
+struct Expansion {
+  explicit Expansion(Plugged what) : controllers(definition, true) {
+    controllers.plug(what);
+    controllers.power_on();
+  }
+  void hold(std::initializer_list<const char*> buttons, std::initializer_list<std::pair<const char*, int>> axes = {}) {
+    emu::InputFrame input(definition);
+    for (const char* name : buttons) {
+      input.set_pressed(definition.find_button(name).value(), true);
+    }
+    for (const auto& [name, value] : axes) {
+      input.set_axis(definition.find_axis(name).value(), value);
+    }
+    controllers.sample(input);
+  }
+  unsigned read(std::size_t port) { return controllers.read(port, true, false) & 0x1EU; }
+  // Bits of one line, the first one highest.
+  unsigned bits(std::size_t port, int line, int count) {
+    unsigned all = 0;
+    for (int bit = 0; bit < count; ++bit) {
+      all = all << 1 | (read(port) >> line & 1U);
+    }
+    return all;
+  }
+  void strobe(std::uint8_t with = 0) {
+    controllers.strobe(static_cast<std::uint8_t>(with | 1));
+    controllers.strobe(with);
+  }
+
+  emu::ControllerDefinition definition{"test"};
+  Controllers controllers;
+};
+
+} // namespace
+
+TEST_CASE("Famicom: the Hyper Shot, the mat and the punching bag answer at once", "[nes][famicom]") {
+  Expansion shot(Plugged::HyperShot);
+  shot.hold({"Hyper Shot 1 Run", "Hyper Shot 2 Jump"});
+  shot.controllers.strobe(0);
+  CHECK(shot.read(1) == 0x12);
+  shot.controllers.strobe(4); // the first player's alone
+  CHECK(shot.read(1) == 0x02);
+  shot.controllers.strobe(2);
+  CHECK(shot.read(1) == 0x10);
+
+  Expansion mat(Plugged::PowerPad);
+  mat.hold({"Power Pad 1", "Power Pad 12"});
+  mat.controllers.strobe(6); // the row of 9 to 12, from the left of the mat's other side
+  CHECK(mat.read(1) == 0x1C);
+  mat.controllers.strobe(5);
+  CHECK(mat.read(1) == 0x1E);
+  mat.controllers.strobe(3);
+  CHECK(mat.read(1) == 0x0E);
+
+  Expansion bag(Plugged::PunchingBag);
+  bag.hold({"Bag Left Hook", "Bag Straight"});
+  bag.controllers.strobe(0);
+  CHECK(bag.read(1) == 0x1C);
+  bag.controllers.strobe(2);
+  CHECK(bag.read(1) == 0x0E);
+}
+
+TEST_CASE("Famicom: the quiz buttons, the Mahjong controller and the dial are shifted out", "[nes][famicom]") {
+  Expansion quiz(Plugged::PartyTap);
+  quiz.hold({"Party Tap 1", "Party Tap 6"});
+  quiz.strobe();
+  CHECK(quiz.read(1) == 0x04);
+  CHECK(quiz.read(1) == 0x10);
+  CHECK(quiz.read(1) == 0x14); // by this it is known
+
+  Expansion mahjong(Plugged::Mahjong);
+  mahjong.hold({"Mahjong A", "Mahjong N", "Mahjong Start"});
+  mahjong.strobe(4);
+  CHECK(mahjong.bits(1, 1, 8) == 0x01);
+  mahjong.strobe(2);
+  CHECK(mahjong.bits(1, 1, 8) == 0x20);
+  mahjong.strobe(6);
+  CHECK(mahjong.bits(1, 1, 8) == 0x02);
+
+  Expansion dial(Plugged::Pachinko);
+  dial.hold({"P1 A"}, {{"Pachinko X", 0x45}});
+  dial.strobe();
+  CHECK(dial.bits(0, 1, 17) == (0x80U << 9 | 1U << 8 | (~0x45U & 0x7FU) << 1 | 1U));
+
+  Expansion gun(Plugged::BandaiGun);
+  gun.hold({"P1 A", "P1 B", "Zapper Trigger"});
+  gun.strobe();
+  CHECK(gun.bits(0, 1, 8) == 0x40); // it has no A
+  CHECK(gun.read(1) == 0x18);       // pulled, and no light
+}
+
+TEST_CASE("Famicom: the tablet gives eighteen bits, each when asked", "[nes][famicom]") {
+  Expansion tablet(Plugged::Tablet);
+  tablet.hold({"Tablet Pen"}, {{"Tablet X", 128}, {"Tablet Y", 120}});
+  tablet.controllers.strobe(0);
+  CHECK(tablet.read(1) == 0);
+  unsigned report = 0;
+  for (int bit = 0; bit < 18; ++bit) {
+    tablet.controllers.strobe(1);
+    CHECK((tablet.read(1) & 4) == 4);
+    tablet.controllers.strobe(3);
+    const unsigned answer = tablet.read(1);
+    CHECK((answer & 4) == 0);
+    report = report << 1 | ((answer & 8) == 0 ? 1U : 0U);
+  }
+  CHECK(report == (128U << 10 | 116U << 2 | 2U));
+}
+
+TEST_CASE("NES: what a game wants is known by its program", "[nes][famicom]") {
+  CHECK_FALSE(cores::nes::wanted_controllers(0).has_value());
+  const auto program = [](const char* game) -> std::optional<std::uint64_t> {
+    const auto file = kCartridges / (std::string(game) + ".nes");
+    if (!std::filesystem::exists(file)) {
+      return std::nullopt;
+    }
+    std::ifstream in(file, std::ios::binary);
+    const std::vector<char> bytes{std::istreambuf_iterator<char>(in), {}};
+    const Game read =
+        cores::nes::read_image(std::span(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()));
+    return std::stoull(sha1_hex(std::as_bytes(std::span(read.prg))).substr(0, 16), nullptr, 16);
+  };
+  constexpr std::array<std::pair<const char*, Plugged>, 3> kGames = {
+      {{"hyperol", Plugged::HyperShot}, {"oekashi", Plugged::Tablet}, {"duckhunt", Plugged::Zapper}}};
+  for (const auto& [game, wanted] : kGames) {
+    const auto known = program(game);
+    if (!known) {
+      SKIP("the cartridges aren't there");
+    }
+    INFO(game);
+    CHECK(cores::nes::wanted_controllers(*known) == wanted);
   }
 }

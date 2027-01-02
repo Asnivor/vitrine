@@ -15,6 +15,7 @@
 #include "cores/nes/controllers.h"
 #include "cores/nes/disk_slot.h"
 #include "cores/nes/image.h"
+#include "cores/nes/wanted_controllers.h"
 #include "cores/shared/barcode_keys.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cartridge_batteries.h"
@@ -27,6 +28,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -94,19 +96,29 @@ struct PluggedName {
   const char* value;
   const char* label;
 };
-constexpr std::array<PluggedName, 6> kPlugged = {
+constexpr std::array<PluggedName, 13> kPlugged = {
     {{Plugged::Pads, "pads", "Two controllers"},
      {Plugged::Four, "four", "Four controllers, by an adapter"},
      {Plugged::Zapper, "zapper", "Controller and Zapper (light gun)"},
      {Plugged::Paddle, "paddle", "Controller and Arkanoid paddle"},
-     {Plugged::PowerPad, "powerpad", "Controller and Power Pad (mat)"},
-     {Plugged::BarcodeBattler, "barcode", "Barcode Battler II (Barcode World)"}}};
+     {Plugged::PowerPad, "powerpad", "Controller and Power Pad or Family Trainer (mat)"},
+     {Plugged::BarcodeBattler, "barcode", "Barcode Battler II (Barcode World)"},
+     {Plugged::HyperShot, "hypershot", "Konami's Hyper Shot (Hyper Olympic, Hyper Sports)"},
+     {Plugged::BandaiGun, "bandaigun", "Bandai's Hyper Shot (Space Shadow's gun)"},
+     {Plugged::PartyTap, "partytap", "Party Tap (six buttons for quizzes)"},
+     {Plugged::Mahjong, "mahjong", "Capcom's Mahjong controller"},
+     {Plugged::Pachinko, "pachinko", "Pachinko controller (with a dial)"},
+     {Plugged::PunchingBag, "bag", "Exciting Boxing's punching bag"},
+     {Plugged::Tablet, "tablet", "Oeka Kids tablet"}}};
 
-// What an NES 2.0 file says that a game wants.
+// What an NES 2.0 file says that a game wants, or what it is known to.
 Plugged wanted(const nes::Game& game) {
-  constexpr std::string_view kBarcodeWorld = "92f055653d33b8e31ec91b458357e75ad2336c33"; // most files don't say so
-  if (game.mapper == 69 && sha1_hex(std::as_bytes(std::span(game.prg))) == kBarcodeWorld) {
-    return Plugged::BarcodeBattler;
+  constexpr std::uint8_t kPads = 1; // or nothing said: most files are like that
+  if (game.expansion <= kPads) {
+    const std::string sum = sha1_hex(std::as_bytes(std::span(game.prg)));
+    std::uint64_t program = 0;
+    std::from_chars(sum.data(), sum.data() + 16, program, 16);
+    return nes::wanted_controllers(program).value_or(Plugged::Pads);
   }
   switch (game.expansion) {
   case 0x02:
@@ -114,13 +126,29 @@ Plugged wanted(const nes::Game& game) {
     return Plugged::Four;
   case 0x08:
     return Plugged::Zapper;
+  case 0x0A:
+    return Plugged::BandaiGun;
   case 0x0B:
   case 0x0C:
+  case 0x0D:
+  case 0x0E:
     return Plugged::PowerPad;
   case 0x0F:
   case 0x10:
     return Plugged::Paddle;
+  case 0x12:
+    return Plugged::HyperShot;
+  case 0x13:
+    return Plugged::Pachinko;
+  case 0x14:
+    return Plugged::PunchingBag;
+  case 0x15:
+    return Plugged::Mahjong;
+  case 0x16:
+    return Plugged::PartyTap;
   case 0x17:
+    return Plugged::Tablet;
+  case 0x18:
     return Plugged::BarcodeBattler;
   default:
     return Plugged::Pads;
@@ -500,7 +528,7 @@ private:
     constexpr int kReach = 2;
     constexpr unsigned kBright = 380; // of three times 255
     const int below = ppu_.line() - controllers_.aim_y();
-    if (controllers_.plugged() != Plugged::Zapper || below < 0 || below > kLines ||
+    if (!controllers_.has_gun() || below < 0 || below > kLines ||
         (below == 0 && ppu_.dot() <= controllers_.aim_x() + kReach)) {
       return false;
     }
@@ -658,14 +686,15 @@ public:
                       "and runs the Japanese games at nearly their own speed. The Titler has clearer colours, some of "
                       "them others.",
                       kModels.front().value, std::move(models));
-      std::vector<SettingOption> plugged = {{"auto", "What the cartridge's file asks for"}};
+      std::vector<SettingOption> plugged = {{"auto", "What the game wants"}};
       for (const PluggedName& name : kPlugged) {
         plugged.push_back({name.value, name.label});
       }
-      schema.add_enum("controllers", "Controllers",
-                      "A game for the Zapper, a paddle or four players needs it plugged in. Only newer files (NES 2.0) "
-                      "say so.",
-                      "auto", std::move(plugged));
+      schema.add_enum(
+          "controllers", "Controllers",
+          "Vitrine plugs in what it knows a game to want, or what the cartridge's file (NES 2.0) says. Choose "
+          "it yourself for a game that it doesn't know.",
+          "auto", std::move(plugged));
       return schema;
     }();
     return kSync;

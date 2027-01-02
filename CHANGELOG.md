@@ -38,6 +38,7 @@ Changes that users will notice. For the technical details see the commit history
 - PC Engine: the Memory Base 128, the box with 128K for saved games that some later CD games can use. It is a setting.
 - Jaguar CD: the Memory Track, the cartridge in which games on disc keep their saves.
 - Game Boy: the Game Boy Printer, which you choose under "Link cable" in the machine's settings. What a game prints is saved as a PNG picture.
+- Famicom: eight more things to plug in, among them the Family Trainer's mat, Konami's Hyper Shot, the Party Tap for quizzes, a Mahjong controller and the Oeka Kids tablet. Vitrine now also knows which controller about 130 NES and Famicom games want, such as the Zapper for *Duck Hunt*, and plugs it in by itself.
 - Mega Drive: light guns. The Menacer and two Justifiers go into the second port by themselves for the games made for them, such as *T2: The Arcade Game* and *Lethal Enforcers*. Aim and shoot with the mouse.
 - Downloads are about 160 MB smaller: the pictures of the machines are packed better.
 

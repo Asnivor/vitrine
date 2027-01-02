@@ -11,7 +11,8 @@
 | `boards_konami.cpp` | VRC1 to VRC7 |
 | `boards_makers.cpp` | Bandai, Irem, Jaleco, Namco, Sunsoft, Taito, NTDEC |
 | `boards_latches.cpp` | boards without a chip of their own, and collections of games |
-| `controllers.h/.cpp` | pads, four-player adapters, Zapper, paddle, Power Pad |
+| `controllers.h/.cpp` | pads, four-player adapters, Zapper, paddle, Power Pad, and what the Famicom's expansion port takes |
+| `wanted_controllers.h/.cpp` | which games want which of them |
 | `colours.h` | the colours, made by `tools/generators/nes_colours.py` |
 
 A new board needs its number in `kKnown` (`cartridge.cpp`), its writes in a `write_` function and its banks in the `map_` one beside it. The banks must
